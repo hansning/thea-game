@@ -36,18 +36,36 @@ local function run(seconds, keepWet)
   end
 end
 
-check(#farm.plots == 40, "the field has 40 tiles (8 x 5)")
-local plot = farm.plots[1]
+-- 0. The farm: mostly tall fallow grass, with an old packed field in the middle
+local counts = {}
+for _, p in ipairs(farm.plots) do counts[p.soil] = (counts[p.soil] or 0) + 1 end
+check(counts.fallow > #farm.plots / 2, "most of the farm is fallow (" .. counts.fallow .. " of " .. #farm.plots .. ")")
+check(counts.hard == 40, "the old field has 40 tiles of packed soil")
+local function firstWith(soil)
+  for _, p in ipairs(farm.plots) do if p.soil == soil and not p.crop then return p end end
+end
 
--- 1. Soil stages: hard -> loose -> bed, in order only
-check(plot.soil == "hard", "field starts hard")
+-- 1. Soil stages: fallow -> mowed -> loose -> bed
+local f = firstWith("fallow")
+check(not act("loosen", f), "can't broadfork tall grass")
+check(act("mow", f) and f.soil == "grass", "the scythe mows it")
+check(not act("mow", f), "can't mow twice")
+check(act("loosen", f) and f.soil == "loose", "then the broadfork loosens it")
+check(act("rake", f) and f.soil == "bed", "and the rake makes a bed")
+
+local plot = firstWith("hard")
 check(not act("rake", plot), "can't rake hard ground")
-check(not act("plant", plot, "base.carrot"), "can't plant in hard ground")
-check(act("loosen", plot) and plot.soil == "loose", "broadfork loosens it")
-check(not act("plant", plot, "base.carrot"), "can't plant before raking")
+check(act("loosen", plot) and plot.soil == "loose", "broadfork loosens packed soil")
 check(act("rake", plot) and plot.soil == "bed", "rake makes a bed")
 check(act("plant", plot, "base.carrot"), "plant a carrot in the bed")
 check(not act("plant", plot, "base.carrot"), "cannot plant twice")
+
+-- 1b. Plant anywhere: worse ground grows slower and gives fewer carrots
+local wild = firstWith("fallow")
+check(act("plant", wild, "base.carrot"), "you can plant straight into tall grass")
+check(farm.yield(wild) < farm.yield(plot), "tall grass gives fewer carrots than a bed")
+check(farming.soils.fallow.growth < farming.soils.bed.growth, "and grows slower")
+farm.apply({ type = "eaten", plot = wild.id })   -- clear it again for the tests below
 
 -- 2. Crops only grow while wet
 run(20)
@@ -85,7 +103,13 @@ while not farm.isReady(plot) do
 end
 check(farm.stage(plot) == 3, "carrot reaches stage 3")
 check(act("harvest", plot), "pick the ready carrot")
-check(farm.carrots == 1 and plot.crop == nil, "carrot counter is 1, bed is empty")
+check(farm.carrots == 3 and plot.crop == nil, "a raked bed gives 3 carrots, bed is empty")
+
+-- 5b. The orange (last) stage only shows once it can be picked
+act("plant", plot, "base.carrot")
+plot.growth = require("data.crops")["base.carrot"].growTime * 0.9
+check(farm.stage(plot) < 3 and not farm.isReady(plot), "almost-grown carrot isn't shown as ready")
+farm.apply({ type = "eaten", plot = plot.id })
 
 -- 6. A broom sweep keeps the raccoon away longer than a shoo
 run(25)
@@ -109,5 +133,22 @@ check(not (fc == plot.col and fr == plot.row), "facing away does not")
 -- 8. The well blocks walking
 local well = map.find("w")[1]
 check(map.isSolid((well.col - 0.5) * map.TILE, (well.row - 0.5) * map.TILE), "the well is solid")
+
+-- 9. The house: inside tiles, and the bed is solid
+check(map.isInside(player.feetTile()) == false, "standing in the field is outdoors")
+local bc, br = math.floor(map.bedsideX / map.TILE) + 1, math.floor(map.bedsideY / map.TILE) + 1
+check(map.isInside(bc, br), "beside the bed is indoors")
+local bed = map.find("B")[1]
+check(map.isSolid((bed.col - 0.5) * map.TILE, (bed.row - 0.5) * map.TILE), "the bed is solid")
+
+-- 10. The clock
+local day = require("src.day")
+check(day.clockText() == "6:00 AM" and day.daylightLeft() == 1, "the day starts at 6:00 AM with full daylight")
+local bedtime = false
+for _ = 1, 16 * farming.secondsPerHour * 10 do bedtime = day.update(0.1) or bedtime end
+check(bedtime, "by 10 PM it's bedtime")
+check(day.daylightLeft() == 0 and day.darkness() > 0.4, "it's dark at night")
+day.nextMorning()
+check(day.number == 2 and day.hour == farming.dayStartHour, "sleeping starts day 2 at 6 AM")
 
 print("All checks passed (raccoon shooed " .. shoos .. " more times while growing)")

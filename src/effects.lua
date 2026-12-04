@@ -70,6 +70,25 @@ function effects.splash(x, y)
   end
 end
 
+-- Grass clippings flying off the scythe, for mowing
+function effects.clippings(x, y, dirX)
+  for i = 1, 16 do
+    local a = -math.pi / 2 + (math.random() - 0.5) * 2.2
+    local speed = 40 + math.random() * 50
+    add(x + (math.random() - 0.5) * 16, y + (math.random() - 0.5) * 8,
+        math.cos(a) * speed + dirX * 30, math.sin(a) * speed,
+        i % 3 == 0 and "wheat" or (i % 3 == 1 and "grass_light" or "grass"), 0.6, 2, 180)
+  end
+end
+
+-- A few drips, poured from the can a little at a time
+function effects.drip(x, y)
+  for i = 1, 3 do
+    add(x + (math.random() - 0.5) * 6, y, (math.random() - 0.5) * 8, 50 + math.random() * 30,
+        i == 1 and "cream" or "lake_light", 0.35, 2, 220)
+  end
+end
+
 -- A picked carrot rises from the plot and fades
 function effects.pickUp(x, y)
   table.insert(popups, { x = x, y = y, t = 0, life = 0.7 })

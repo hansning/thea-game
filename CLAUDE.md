@@ -71,7 +71,12 @@ no names, characters, art or moves from Pokémon, Stardew Valley or any other ga
 - Canadian spelling in all text and comments.
 
 ## Current step
-Step 2, farm basics (in progress): a bigger map with a camera, a field whose tiles go
-hard -> loosened (broadfork) -> raked bed (rake) -> planted (seeds), watering with a can
-that refills at the well, crops grow only while wet. L/R cycle tools.
-Not yet: saving, days and nights, more crops, selling. Ask before adding these.
+Step 2, farm basics (in progress): a 30x24 map with a camera, mostly fallow grass to mow;
+tiles go fallow -> mowed (scythe) -> loosened (broadfork) -> raked bed (rake). You can plant
+into any ground; better soil grows faster and yields more (data/farming.lua). Watering can
+refills at the well; crops grow only while wet. L/R cycle tools. Energy bar, a day clock
+(6 AM to 10 PM), sleep in the bed, and a house you walk into (the view zooms 2x, no new
+screen). HUD: status top left, clock top right, hints and tools along the bottom.
+Approved next, in order, one small PR each: crops grow overnight, saving, selling and
+buying (one or two new crops), organic raccoon deterrents that wear off as pests get used
+to them, small crafting (gather wood, stone, fibre; a few recipes).

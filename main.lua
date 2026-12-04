@@ -12,6 +12,8 @@ local player = require("src.player")
 local raccoon = require("src.raccoon")
 local effects = require("src.effects")
 local camera = require("src.camera")
+local day = require("src.day")
+local hud = require("src.hud")
 local tools = require("data.tools")
 local farming = require("data.farming")
 local palette = require("data.palette")
@@ -19,46 +21,70 @@ local sprites = require("src.sprites")
 
 local BASE = 360          -- the game world is 360x360 pixels
 local SCALE = 2           -- 360 x 2 = 720, the handheld's screen
-local showFps = false
-local hudFont, smallFont
 local canvas              -- the 360x360 picture we draw the world on
-local message = ""        -- a short line shown at the bottom of the screen
-local messageTimer = 0
-local target = {}         -- what A would do right now (worked out every frame)
-local toolIndex = 1       -- which tool in data/tools.lua Thea is holding
-local water = farming.canCapacity   -- how much is in the watering can
 
-local function currentTool() return tools[toolIndex] end
+-- Everything the HUD (src/hud.lua) needs to know, in one table
+local state = {
+  message = "", messageTimer = 0,   -- a short line shown above the tool bar
+  target = {},                      -- what A would do right now (worked out every frame)
+  toolIndex = 1,                    -- which tool in data/tools.lua Thea is holding
+  water = farming.canCapacity,      -- how much is in the watering can
+  showFps = false,
+}
+
+local insideAmount = 0    -- 0 = outdoors, 1 = fully inside the house (eases between)
+local sleepTimer = nil    -- counts up while the screen fades out and back in for sleep
+local SLEEP_FADE = 1.6
+local later = {}          -- little effects waiting to happen (see wait below)
+
+local function currentTool() return tools[state.toolIndex] end
 
 local function say(text)
-  message = text
-  messageTimer = 3
+  state.message = text
+  state.messageTimer = 3
+end
+
+-- Run fn after a short delay: used so clods fly when the fork hits the ground,
+-- not the moment the button is pressed
+local function wait(delay, fn)
+  table.insert(later, { time = delay, fn = fn })
 end
 
 function love.load()
   love.graphics.setDefaultFilter("nearest", "nearest")   -- crisp pixels, no blur
   sprites.load()
+  hud.load()
   canvas = love.graphics.newCanvas(BASE, BASE)
-  hudFont = love.graphics.newFont(24)
-  smallFont = love.graphics.newFont(20)
+  player.energy = farming.energyMax
   farm.setup()
-  say("Face the field and press A to loosen it. L / R switch tools.")
+  say("Mow the tall grass with the scythe. L / R switch tools.")
+end
+
+-- How much energy an action takes (0 if it's free)
+local function energyCost(action)
+  return farming.energyCost[action] or 0
 end
 
 -- Work out what the A button would do right now, so we can show it
 -- on screen before the player presses anything.
--- Order matters: a raccoon nearby comes first, then the well, then the field.
+-- Order matters: a raccoon nearby comes first, then the bed and the well,
+-- then the field.
 local function findTarget()
   if raccoon.inReach(player) then
     return { kind = "raccoon", label = "Shoo" }
   end
   local tool = currentTool()
   local fc, fr = player.facingTile()
+  local letter = map.letter(fc, fr)
 
-  if map.letter(fc, fr) == "w" then
+  if letter == "B" then
+    return { kind = "bed", col = fc, row = fr, label = "Sleep" }
+  end
+
+  if letter == "w" then
     local t = { kind = "well", col = fc, row = fr }
     if tool.id ~= "base.watering_can" then t.note = "The well: switch to the can to fill it"
-    elseif water >= farming.canCapacity then t.note = "The can is full"
+    elseif state.water >= farming.canCapacity then t.note = "The can is full"
     else t.label = "Fill" end
     return t
   end
@@ -68,81 +94,140 @@ local function findTarget()
   if not plot then return { kind = "none", col = fc, row = fr } end
 
   local t = { kind = "plot", plot = plot, col = plot.col, row = plot.row }
+  local soil = plot.soil
   if farm.isReady(plot) then
-    t.label, t.action = "Pick", "harvest"            -- any tool can pick
-  elseif tool.id == "base.broadfork" then
-    if plot.soil == "hard" then t.label, t.action = tool.verb, "loosen"
-    elseif plot.soil == "loose" then t.note = "Loosened! Now the rake"
+    t.label, t.action = "Pick x" .. farm.yield(plot), "harvest"   -- any tool can pick
+    return t
+  end
+  if tool.action == "mow" then
+    if soil == "fallow" and not plot.crop then t.action = "mow"
+    elseif plot.crop then t.note = "Don't mow your crop!"
+    else t.note = "Already short" end
+  elseif tool.action == "loosen" then
+    if (soil == "hard" or soil == "grass") and not plot.crop then t.action = "loosen"
+    elseif soil == "fallow" then t.note = "Too tall: mow it first"
+    elseif soil == "loose" then t.note = "Loosened! Now the rake"
+    elseif plot.crop then t.note = "Something is growing here"
     else t.note = "Already a bed" end
-  elseif tool.id == "base.rake" then
-    if plot.soil == "loose" then t.label, t.action = tool.verb, "rake"
-    elseif plot.soil == "hard" then t.note = "Too hard: broadfork first"
-    else t.note = "Already raked" end
-  elseif tool.id == "base.carrot_seeds" then
-    if plot.soil == "bed" and not plot.crop then t.label, t.action = tool.verb, "plant"
-    elseif plot.crop then t.note = plot.wet > 0 and "Growing..." or "Thirsty! Use the can"
-    else t.note = "Loosen and rake it first" end
-  elseif tool.id == "base.watering_can" then
-    if plot.soil ~= "bed" then t.note = "Water a raked bed"
-    elseif water <= 0 then t.note = "The can is empty: fill it at the well"
-    else t.label, t.action = tool.verb, "water" end
+  elseif tool.action == "rake" then
+    if soil == "loose" and not plot.crop then t.action = "rake"
+    elseif soil == "bed" then t.note = "Already raked"
+    elseif plot.crop then t.note = "Something is growing here"
+    else t.note = "Loosen it with the broadfork first" end
+  elseif tool.action == "plant" then
+    if not plot.crop then
+      t.action = "plant"
+      t.label = "Plant (" .. farm.yield(plot) .. " carrot" .. (farm.yield(plot) > 1 and "s" or "") .. ")"
+    else t.note = plot.wet > 0 and "Growing..." or "Thirsty! Use the can" end
+  elseif tool.action == "water" then
+    if not (plot.crop or soil == "bed") then t.note = "Water a crop or a raked bed"
+    elseif state.water <= 0 then t.note = "The can is empty: fill it at the well"
+    else t.action = "water" end
+  end
+  if t.action then
+    if player.energy < energyCost(t.action) then
+      t.action, t.label = nil, nil
+      t.note = "Too tired: rest in your bed"
+    else
+      t.label = t.label or tool.verb
+    end
   end
   return t
 end
 
--- What each farm action looks like: Thea's pose and the little burst of pixels
+-- What each farm action looks like: Thea's animation and a burst of pixels,
+-- timed to when the tool touches the ground
 local function playActionEffect(action, plot, tool)
-  if action == "loosen" then
-    player.startAction("reach", tool.icon); effects.clods(plot.x, plot.y + 4)
+  local x, y = plot.x, plot.y
+  local fx = player.facingVector()
+  player.startAction(action == "harvest" and "pick" or action, tool and tool.icon)
+  if action == "mow" then
+    wait(0.15, function() effects.clippings(x, y + 2, fx) end)
+  elseif action == "loosen" then
+    wait(0.4, function() effects.clods(x, y + 4) end)
+    wait(0.6, function() effects.dust(x, y + 6) end)
   elseif action == "rake" then
-    player.startAction("reach", tool.icon); effects.dust(plot.x, plot.y + 6)
+    wait(0.1, function() effects.dust(x - 4, y + 6) end)
+    wait(0.4, function() effects.dust(x + 4, y + 6) end)
   elseif action == "plant" then
-    player.startAction("crouch", tool.icon); effects.dust(plot.x, plot.y + 4); effects.sparkle(plot.x, plot.y - 4)
+    wait(0.2, function() effects.dust(x, y + 4); effects.sparkle(x, y - 4) end)
   elseif action == "water" then
-    player.startAction("reach", tool.icon); effects.water(plot.x, plot.y)
+    for i = 0, 5 do wait(0.15 + i * 0.08, function() effects.drip(x, y - 10) end) end
   elseif action == "harvest" then
-    player.startAction("crouch"); effects.pickUp(plot.x, plot.y); effects.sparkle(plot.x, plot.y - 10)
+    for i = 1, farm.lastPicked or 1 do
+      wait((i - 1) * 0.12, function() effects.pickUp(x + (i - 2) * 6, y) end)
+    end
+    effects.sparkle(x, y - 10)
   end
 end
 
 local MESSAGES = {
+  mow = "Swish! Mowed grass grows better than tall grass.",
   loosen = "The broadfork opens the soil without turning it over.",
-  rake = "Smooth and level: ready for seeds.",
-  plant = "Planted! Water it so it can grow.",
+  rake = "Smooth and level: the best bed for seeds.",
   water = "Ahh. Crops grow while the soil is wet.",
-  harvest = "You picked a carrot! The bed is ready for the next one.",
 }
 
--- A button: shoo, fill, or use the current tool on the field
+local function plantMessage(plot)
+  local soilName = farming.soils[plot.soil].name
+  return "Planted in " .. soilName .. ". Water it so it can grow."
+end
+
+-- Sleep: fade out, start a new morning, fade back in
+local function goToSleep(why)
+  if sleepTimer then return end
+  sleepTimer = 0
+  say(why)
+end
+
+local function wakeUp()
+  day.nextMorning()
+  player.energy = farming.energyMax
+  player.x, player.y, player.facing = map.bedsideX, map.bedsideY, "down"
+  player.action = nil
+  say("Good morning! Day " .. day.number .. ". You feel rested.")
+end
+
+-- A button: shoo, sleep, fill, or use the current tool on the field
 local function pressA()
   if player.isBusy() then return end
+  local target = state.target
   if target.kind == "raccoon" then
     player.faceToward(raccoon.x, raccoon.y)
-    player.startAction("reach")
+    player.startAction("shoo")
     local fx, fy = player.facingVector()
     effects.whoosh(player.x + fx * 10, player.y - 14 + fy * 6, fx, fy)
     raccoon.startle("shoo", player.x)
     say("Shoo! The raccoon ran off. It will be back...")
+  elseif target.kind == "bed" then
+    goToSleep("Time for a rest. Zzz...")
   elseif target.kind == "well" and target.label then
-    water = farming.canCapacity
-    player.startAction("reach", currentTool().icon)
-    effects.splash((target.col - 0.5) * map.TILE, (target.row - 0.8) * map.TILE)
+    state.water = farming.canCapacity
+    player.startAction("fill", currentTool().icon)
+    wait(0.2, function() effects.splash((target.col - 0.5) * map.TILE, (target.row - 0.8) * map.TILE) end)
     say("The can is full of cool well water.")
   elseif target.kind == "plot" and target.action then
     local tool = currentTool()
     local plot = target.plot
     local action = { type = target.action, plot = plot.id, crop = tool.crop, by = "p1" }
+    local soilBefore = plot.soil
     if farm.apply(action) then
-      if action.type == "water" then water = water - 1 end
-      playActionEffect(action.type, plot, tool)
-      say(MESSAGES[action.type])
+      player.energy = player.energy - energyCost(action.type)
+      if action.type == "water" then state.water = state.water - 1 end
+      playActionEffect(action.type, plot, action.type ~= "harvest" and tool or nil)
+      if action.type == "plant" then say(plantMessage({ soil = soilBefore }))
+      elseif action.type == "harvest" then
+        local n = farm.lastPicked or 1
+        say(n == 1 and "You picked a carrot!" or ("You picked " .. n .. " carrots!"))
+      else say(MESSAGES[action.type]) end
     end
   end
 end
 
 -- L and R: switch tools
 local function switchTool(step)
-  toolIndex = (toolIndex - 1 + step) % #tools + 1
+  state.toolIndex = (state.toolIndex - 1 + step) % #tools + 1
+  say(currentTool().name)
 end
 
 -- B button: a gentle sweep with the broom. It works anywhere (it's fun),
@@ -159,30 +244,57 @@ local function pressB()
   end
 end
 
+-- Is Thea standing inside the house?
+local function isInside()
+  return map.isInside(player.feetTile())
+end
+
 function love.update(dt)
   dt = math.min(dt, 1 / 20)   -- avoid big jumps if the game stutters
+
+  -- While falling asleep, nothing else happens
+  if sleepTimer then
+    local before = sleepTimer
+    sleepTimer = sleepTimer + dt
+    if before < SLEEP_FADE / 2 and sleepTimer >= SLEEP_FADE / 2 then wakeUp() end
+    if sleepTimer >= SLEEP_FADE then sleepTimer = nil end
+    state.messageTimer = state.messageTimer - dt
+    input.endFrame()
+    return
+  end
 
   local dx, dy = input.getMove()
   if player.isBusy() then dx, dy = 0, 0 end   -- stand still while doing something
   player.update(dt, dx, dy)
   player.animate(dt, dx, dy)
 
-  target = findTarget()
+  -- Ease the zoom in when she steps indoors, and out again when she leaves
+  local goal = isInside() and 1 or 0
+  local step = dt * 3
+  if insideAmount < goal then insideAmount = math.min(goal, insideAmount + step)
+  elseif insideAmount > goal then insideAmount = math.max(goal, insideAmount - step) end
+
+  state.target = findTarget()
   if input.wasPressed("a") then pressA() end
   if input.wasPressed("b") then pressB() end
   if input.wasPressed("l") then switchTool(-1) end
   if input.wasPressed("r") then switchTool(1) end
-  if input.wasPressed("select") then showFps = not showFps end
+  if input.wasPressed("select") then state.showFps = not state.showFps end
 
+  if day.update(dt) then goToSleep("It's late. Thea yawns and heads to bed.") end
   farm.update(dt)
   raccoon.update(dt)
   effects.update(dt)
+  for i = #later, 1, -1 do
+    later[i].time = later[i].time - dt
+    if later[i].time <= 0 then later[i].fn(); table.remove(later, i) end
+  end
   if raccoon.justAte then
     raccoon.justAte = false
     say("Oh no, the raccoon ate your carrot. Plant another!")
   end
 
-  messageTimer = messageTimer - dt
+  state.messageTimer = state.messageTimer - dt
   input.endFrame()
 end
 
@@ -207,142 +319,116 @@ local function drawBrackets(x, y, w, h, colour, alpha)
 end
 
 local function drawCursor()
+  local target = state.target
   local pulse = 1 + math.floor((love.timer.getTime() * 4) % 2)   -- 1 or 2 pixels out
   if target.kind == "raccoon" then
     local x, y = math.floor(raccoon.x), math.floor(raccoon.y)
     drawBrackets(x - 14 - pulse, y - 16 - pulse, 28 + pulse * 2, 26 + pulse * 2, "apple", 1)
-  elseif target.kind == "plot" or target.kind == "well" then
+  elseif target.kind == "plot" or target.kind == "well" or target.kind == "bed" then
     local x, y = (target.col - 1) * map.TILE, (target.row - 1) * map.TILE
     local active = target.label ~= nil
     local p = active and pulse or 0
     drawBrackets(x - p, y - p, map.TILE + p * 2, map.TILE + p * 2, active and "cream" or "sand_light", active and 1 or 0.6)
-  elseif target.col then
+  elseif target.col and insideAmount == 0 then
     local x, y = (target.col - 1) * map.TILE, (target.row - 1) * map.TILE
     drawBrackets(x, y, map.TILE, map.TILE, "cream", 0.35)
   end
 end
 
--- A button hint like (A) Plant, drawn at full size near the bottom
-local function drawButtonHint(x, y, letter, text, colour)
-  love.graphics.setColor(palette.get("ink"))
-  love.graphics.circle("fill", x + 16, y + 16, 17)
-  love.graphics.setColor(palette.get(colour))
-  love.graphics.circle("fill", x + 16, y + 16, 14)
-  love.graphics.setColor(palette.get("ink"))
-  love.graphics.setFont(smallFont)
-  love.graphics.printf(letter, x, y + 5, 32, "center")
-  love.graphics.setFont(hudFont)
-  love.graphics.setColor(palette.get("ink", 0.75))
-  local w = hudFont:getWidth(text) + 16
-  love.graphics.rectangle("fill", x + 36, y + 1, w, 30, 6)
-  love.graphics.setColor(palette.get("cream"))
-  love.graphics.print(text, x + 44, y + 3)
-  return x + 36 + w + 16   -- where the next hint can start
-end
-
-local function drawHints()
-  local y = messageTimer > 0 and 628 or 672
-  local x = 16
-  if target.label then x = drawButtonHint(x, y, "A", target.label, "wheat_light") end
-  if target.kind == "raccoon" then x = drawButtonHint(x, y, "B", "Sweep", "lake_light")
-  elseif target.note then
-    love.graphics.setColor(palette.get("ink", 0.75))
-    love.graphics.rectangle("fill", x, y + 1, hudFont:getWidth(target.note) + 16, 30, 6)
-    love.graphics.setColor(palette.get("cream"))
-    love.graphics.print(target.note, x + 8, y + 3)
-  end
-end
-
--- The well stands on its tile; its picture is taller than the tile
+-- Pictures that stand on a tile but are taller than it
 local wellTile = map.find("w")[1]
+local bedTile = map.find("B")[1]
+local tableTile = map.find("T")[1]
 local function drawWell()
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(sprites.wellImage, (wellTile.col - 1) * map.TILE, wellTile.row * map.TILE - 40)
 end
 
--- The tool bar in the top right: every tool, the one in hand outlined.
--- The can shows how much water is left.
-local function drawToolbar()
-  local size, gap = 44, 6
-  local x0 = 720 - 12 - #tools * (size + gap) + gap
-  for i, tool in ipairs(tools) do
-    local x, y = x0 + (i - 1) * (size + gap), 10
-    local selected = i == toolIndex
-    love.graphics.setColor(palette.get("ink", 0.75))
-    love.graphics.rectangle("fill", x, y, size, size, 6)
-    if selected then
-      love.graphics.setColor(palette.get("wheat_light"))
-      love.graphics.setLineWidth(3)
-      love.graphics.rectangle("line", x - 1, y - 1, size + 2, size + 2, 7)
-    end
-    love.graphics.setColor(1, 1, 1, selected and 1 or 0.6)
-    love.graphics.draw(sprites.toolsImage, sprites.tools[tool.icon], x + 6, y + 6, 0, 2, 2)
-    if tool.id == "base.watering_can" then
-      local w = math.floor((size - 8) * water / farming.canCapacity)
-      love.graphics.setColor(palette.get("ink"))
-      love.graphics.rectangle("fill", x + 4, y + size - 7, size - 8, 4)
-      love.graphics.setColor(palette.get("lake_light"))
-      love.graphics.rectangle("fill", x + 4, y + size - 7, w, 4)
-    end
-  end
-  -- the name of the tool in hand, under the bar, with L and R reminders
-  love.graphics.setFont(smallFont)
-  local label = "L  " .. currentTool().name .. "  R"
-  local w = smallFont:getWidth(label) + 16
-  love.graphics.setColor(palette.get("ink", 0.75))
-  love.graphics.rectangle("fill", 720 - 12 - w, 62, w, 28, 6)
-  love.graphics.setColor(palette.get("cream"))
-  love.graphics.print(label, 720 - 12 - w + 8, 64)
+local function drawFurniture()
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(sprites.bedImage, (bedTile.col - 1) * map.TILE, (bedTile.row - 1) * map.TILE)
+  love.graphics.draw(sprites.tableImage, (tableTile.col - 1) * map.TILE, (tableTile.row - 1) * map.TILE)
 end
 
+-- The outside of the house. It fades away as Thea steps in, like lifting
+-- the roof off a doll's house.
+local houseBottom = map.house.y + map.house.h
+local function drawHouseOutside(alpha)
+  love.graphics.setColor(1, 1, 1, alpha)
+  love.graphics.draw(sprites.houseImage, map.house.x, houseBottom - sprites.houseImage:getHeight())
+end
+
+-- Smooth start and stop for the zoom
+local function ease(x) return x * x * (3 - 2 * x) end
+
 function love.draw()
-  -- 1. Draw the world onto the small canvas, shifted so the camera's view shows
-  camera.follow(player.x, player.y, BASE, BASE, map.width, map.height)
+  -- 1. Work out the zoom. Outdoors we see 360x360 game pixels; indoors we
+  -- zoom in 2x, so we see 180x180 around the house, drawn twice as big.
+  local k = ease(insideAmount)
+  local zoom = 1 + k
+  local view = BASE / zoom
+  local hx = map.house.x + map.house.w / 2
+  local hy = map.house.y + map.house.h / 2 + 20
+  -- outdoors the camera follows Thea; indoors it frames the whole house
+  camera.follow(player.x + (hx - player.x) * k, player.y + (hy - player.y) * k,
+    view, view, map.width, map.height)
+
+  -- 2. Draw the world onto the small canvas, shifted so the camera's view shows
   love.graphics.setCanvas(canvas)
   love.graphics.clear(palette.get("ink"))
   love.graphics.push()
+  love.graphics.scale(zoom)
   love.graphics.translate(-camera.x, -camera.y)
-  map.draw(camera.x, camera.y, BASE, BASE, farm.tileName)
+  map.draw(camera.x, camera.y, view, view, farm.tileName, k > 0)
+  farm.drawWet(palette)
   farm.draw()
+  if k > 0 then drawFurniture() end
   -- Whoever is lower on the screen is "closer", so draw them last (on top)
   local things = {
     { y = player.y, draw = player.draw },
     { y = raccoon.y, draw = raccoon.draw },
     { y = wellTile.row * map.TILE - 3, draw = drawWell },
   }
+  if k < 1 then
+    table.insert(things, { y = houseBottom, draw = function() drawHouseOutside(1 - k) end })
+  end
   table.sort(things, function(a, b) return a.y < b.y end)
   for _, thing in ipairs(things) do thing.draw() end
   effects.draw()
+
+  -- Indoors, dim everything outside the house walls
+  if k > 0 then
+    local h = map.house
+    love.graphics.setColor(palette.get("ink", 0.7 * k))
+    love.graphics.rectangle("fill", camera.x, camera.y, view, h.y - camera.y)                 -- above
+    love.graphics.rectangle("fill", camera.x, h.y + h.h, view, camera.y + view - h.y - h.h)   -- below
+    love.graphics.rectangle("fill", camera.x, h.y, h.x - camera.x, h.h)                       -- left
+    love.graphics.rectangle("fill", h.x + h.w, h.y, camera.x + view - h.x - h.w, h.h)          -- right
+  end
+
+  -- Evening and night: a blue wash over the world (softer indoors, where the lamp is on)
+  local dark = day.darkness() * (1 - 0.6 * k)
+  if dark > 0 then
+    love.graphics.setColor(palette.get("lake_dark", dark))
+    love.graphics.rectangle("fill", camera.x, camera.y, view, view)
+  end
+
   drawCursor()   -- on top of everything, so it's never hidden behind Thea
   love.graphics.pop()
   love.graphics.setCanvas()
 
-  -- 2. Draw the canvas onto the screen, twice as big
+  -- 3. Draw the canvas onto the screen, twice as big
   love.graphics.setColor(1, 1, 1)   -- white = draw the canvas with its own colours
   love.graphics.draw(canvas, 0, 0, 0, SCALE, SCALE)
 
-  -- On-screen text, drawn at full size so it stays sharp
-  love.graphics.setFont(hudFont)
-  love.graphics.setColor(palette.get("ink", 0.6))
-  love.graphics.rectangle("fill", 8, 8, 170, 36)
-  love.graphics.setColor(palette.get("cream"))
-  love.graphics.print("Carrots: " .. farm.carrots, 16, 12)
+  -- 4. On-screen text and icons, drawn at full size so they stay sharp
+  hud.draw(state, farm.carrots, player.energy)
 
-  drawToolbar()
-  drawHints()
-
-  if messageTimer > 0 then
-    love.graphics.setFont(hudFont)
-    love.graphics.setColor(palette.get("ink", 0.7))
-    love.graphics.rectangle("fill", 0, 672, 720, 48)
-    love.graphics.setColor(palette.get("cream"))
-    love.graphics.printf(message, 0, 682, 720, "center")
-  end
-
-  if showFps then
-    love.graphics.setFont(hudFont)
-    love.graphics.setColor(palette.get("wheat_light"))
-    love.graphics.print("FPS " .. love.timer.getFPS(), 16, 50)
+  -- Falling asleep: fade to dark and back
+  if sleepTimer then
+    local a = 1 - math.abs(sleepTimer / (SLEEP_FADE / 2) - 1)
+    love.graphics.setColor(palette.get("ink", a))
+    love.graphics.rectangle("fill", 0, 0, 720, 720)
   end
 end
 

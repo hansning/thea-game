@@ -9,24 +9,39 @@ Read [CLAUDE.md](CLAUDE.md) for the design rules and the current step.
 ## What the prototype does
 
 - A fenced farm, 30 by 24 tiles, bigger than the screen: the camera follows Thea.
-- A field of 40 tiles that starts as hard, packed ground. Each tile goes:
-  **hard** → broadfork → **loosened** → rake → **raked bed** → seeds → **carrot**.
-  The broadfork opens the soil without turning it over, and a bed stays a bed after
-  picking, so there's no digging twice (no-till).
-- Carrots only grow while their bed is **wet**. Watering keeps a bed wet for 30 seconds
-  (it looks darker). The can holds 8 waterings; face the **well** with the can to refill.
-- **L / R** (Q / E on a keyboard) switch tools. The tool bar is in the top right; the can
-  shows how much water is left.
-- A box (the cursor) marks the tile Thea faces. It glows when A will do something, and the
-  hint in the bottom corner says what, or what to do first ("Too hard: broadfork first").
+- Most of the farm is **tall fallow grass**. Mow it with the scythe first. In the middle
+  is an old field of packed soil. Each tile can go:
+  **tall grass** → scythe → **mowed** → broadfork → **loosened** → rake → **raked bed**.
+- You can **plant into anything**, but better ground pays off (see `data/farming.lua`):
+
+  | Ground | Grows at | Carrots per plant | Energy to prepare |
+  | --- | --- | --- | --- |
+  | Tall grass | 40% speed | 1 | 0 |
+  | Mowed grass or packed soil | 55% / 70% | 1 | 2 or 0 |
+  | Loosened soil | 90% | 2 | 3 to 5 |
+  | Raked bed | full speed | 3 | 5 to 7 |
+
+  The hint shows how many carrots you'll get, like "Plant (3 carrots)".
+- Carrots only grow while their ground is **wet**. Watering keeps it wet for 30 seconds.
+  The can holds 8 waterings; face the **well** with the can to refill.
+- **Energy** (top left): tools use a little. When you're too tired, rest in bed.
+- **Clock** (top right): the day runs 6 AM to 10 PM (about 8 minutes). The bar shows the
+  daylight left; it gets dark after sunset. At 10 PM Thea goes to bed by herself. Face the
+  bed and press A to sleep any time: a new day starts and energy is full.
+- **The house**: walk in the front door. The roof fades away and the view zooms in, no
+  loading screen.
+- **L / R** (Q / E on a keyboard) switch tools. The tool bar is along the bottom right;
+  the can shows how much water is left. Hints for A and B are bottom left.
+- Each tool has its own animation: a scythe swing with flying clippings, stepping on the
+  broadfork and leaning back, raking back and forth, crouching to plant, pouring the can.
 - A raccoon sneaks in through the gap in the right-hand fence and goes for the carrot
   nearest the gate. When it's close, red brackets appear around it:
   **A** shoos it (back in 20 seconds), **B** sweeps it with a broom (back in 35 seconds).
   Nobody gets hurt.
 - Face a ready (orange) carrot with any tool and press **A** to pick it.
 
-Numbers to tweak: `data/crops.lua`, `data/animals.lua`, `data/farming.lua` (how long beds
-stay wet, how much the can holds) and `data/tools.lua`. Colours: `data/palette.lua`.
+Numbers to tweak: `data/crops.lua`, `data/animals.lua`, `data/farming.lua` (soils, energy,
+the day) and `data/tools.lua`. Colours: `data/palette.lua`.
 
 | Action | Handheld or gamepad | Keyboard |
 | --- | --- | --- |

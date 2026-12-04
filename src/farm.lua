@@ -1,10 +1,13 @@
 -- src/farm.lua: the state of every field tile, and the ONE function that
 -- changes it: farm.apply(action).
 --
--- Each field tile ("plot") goes through these soil stages:
---   hard  -> (broadfork) -> loose -> (rake) -> bed -> (seeds) -> bed with a crop
--- Watering makes a bed wet for a while. Crops only grow while their bed is wet.
--- After picking, the bed stays a bed: no digging again (that's no-till!).
+-- Every grass or field tile is a "plot". Its soil can be:
+--   fallow (tall grass) -> scythe -> grass (mowed)
+--   grass or hard (packed) -> broadfork -> loose -> rake -> bed
+-- Seeds can go into ANY of these, but better soil grows faster and gives more
+-- (see soils in data/farming.lua). Watering makes a tile wet for a while, and
+-- crops only grow while wet. After picking, the soil stays as it was: a bed
+-- stays a bed, no digging again (that's no-till!).
 --
 -- Why one function? Later, for two players on two handhelds, each change
 -- is sent over the network as a small message like
@@ -23,19 +26,26 @@ farm.plots = {}      -- list of plots; each is { col, row, x, y, soil, wet, crop
 farm.byTile = {}     -- find a plot from its tile: farm.byTile[row][col]
 farm.carrots = 0     -- how many carrots have been picked
 
--- Make a plot for every field tile ("h") on the map
+-- Make a plot for every grass and field tile on the map
+local START_SOIL = { g = "grass", m = "fallow", h = "hard" }
 function farm.setup()
-  for _, t in ipairs(map.find("h")) do
-    local plot = {
-      col = t.col, row = t.row,
-      x = (t.col - 0.5) * map.TILE, y = (t.row - 0.5) * map.TILE,  -- centre, in pixels
-      soil = "hard", wet = 0, crop = nil, growth = 0,
-    }
-    table.insert(farm.plots, plot)
-    plot.id = #farm.plots
-    farm.byTile[t.row] = farm.byTile[t.row] or {}
-    farm.byTile[t.row][t.col] = plot
+  for letter, soil in pairs(START_SOIL) do
+    for _, t in ipairs(map.find(letter)) do
+      local plot = {
+        col = t.col, row = t.row,
+        x = (t.col - 0.5) * map.TILE, y = (t.row - 0.5) * map.TILE,  -- centre, in pixels
+        soil = soil, wet = 0, crop = nil, growth = 0,
+        mowed = false,     -- true once tall grass has been cut (it looks different)
+      }
+      table.insert(farm.plots, plot)
+      farm.byTile[t.row] = farm.byTile[t.row] or {}
+      farm.byTile[t.row][t.col] = plot
+    end
   end
+  -- Number the plots in a fixed order (top to bottom, left to right),
+  -- so both players' handhelds agree on which plot is which.
+  table.sort(farm.plots, function(a, b) return a.row < b.row or (a.row == b.row and a.col < b.col) end)
+  for i, plot in ipairs(farm.plots) do plot.id = i end
 end
 
 function farm.plotAt(col, row)
@@ -43,11 +53,18 @@ function farm.plotAt(col, row)
 end
 
 -- Which stage (1, 2 or 3) a plot's crop is at, or nil if empty.
+-- The last stage (orange carrot) shows only when it's truly ready to pick.
 function farm.stage(plot)
   if not plot.crop then return nil end
   local def = crops[plot.crop]
-  local s = math.floor(plot.growth / def.growTime * def.stages) + 1
-  return math.min(s, def.stages)
+  if farm.isReady(plot) then return def.stages end
+  local s = math.floor(plot.growth / def.growTime * (def.stages - 1)) + 1
+  return math.min(s, def.stages - 1)
+end
+
+-- How many carrots this plot will give, from the soil it was planted in
+function farm.yield(plot)
+  return farming.soils[plot.soil].yield
 end
 
 function farm.isReady(plot)
@@ -59,10 +76,12 @@ function farm.canApply(action)
   local plot = farm.plots[action.plot]
   if not plot then return false end
   local t = action.type
-  if t == "loosen" then return plot.soil == "hard" end
-  if t == "rake" then return plot.soil == "loose" end
-  if t == "plant" then return plot.soil == "bed" and not plot.crop end
-  if t == "water" then return plot.soil == "bed" end
+  -- The soil can't be worked while something is growing in it
+  if t == "mow" then return plot.soil == "fallow" and not plot.crop end
+  if t == "loosen" then return (plot.soil == "hard" or plot.soil == "grass") and not plot.crop end
+  if t == "rake" then return plot.soil == "loose" and not plot.crop end
+  if t == "plant" then return not plot.crop end
+  if t == "water" then return plot.crop ~= nil or plot.soil == "bed" end
   if t == "harvest" then return farm.isReady(plot) end
   if t == "eaten" then return plot.crop ~= nil end
   return false
@@ -73,7 +92,10 @@ function farm.apply(action)
   if not farm.canApply(action) then return false end
   local plot = farm.plots[action.plot]
   local t = action.type
-  if t == "loosen" then
+  if t == "mow" then
+    plot.soil = "grass"
+    plot.mowed = true
+  elseif t == "loosen" then
     plot.soil = "loose"
   elseif t == "rake" then
     plot.soil = "bed"
@@ -83,9 +105,10 @@ function farm.apply(action)
   elseif t == "water" then
     plot.wet = farming.wetTime
   elseif t == "harvest" then
+    farm.lastPicked = farm.yield(plot)   -- so the game can say how many
+    farm.carrots = farm.carrots + farm.lastPicked
     plot.crop = nil
     plot.growth = 0
-    farm.carrots = farm.carrots + 1
   elseif t == "eaten" then            -- a wild animal ate the crop
     plot.crop = nil
     plot.growth = 0
@@ -93,13 +116,15 @@ function farm.apply(action)
   return true
 end
 
--- Every frame: wet beds slowly dry, and crops in wet beds grow.
+-- Every frame: wet ground slowly dries, and crops in wet ground grow,
+-- faster in better-prepared soil.
 function farm.update(dt)
   for _, plot in ipairs(farm.plots) do
     if plot.wet > 0 then
       if plot.crop then
         local def = crops[plot.crop]
-        plot.growth = math.min(plot.growth + dt, def.growTime)
+        local speed = farming.soils[plot.soil].growth
+        plot.growth = math.min(plot.growth + dt * speed, def.growTime)
       end
       plot.wet = math.max(0, plot.wet - dt)
     end
@@ -115,13 +140,28 @@ function farm.cropPlots()
   return list
 end
 
--- Which tile sprite a field tile shows right now
-function farm.tileName(col, row)
+-- Which tile sprite a plot shows right now. grassName is the yard grass
+-- picture the map would use there.
+function farm.tileName(col, row, grassName)
   local plot = farm.plotAt(col, row)
-  if not plot or plot.soil == "hard" then return "soil_hard" end
-  if plot.soil == "loose" then return "soil_loose" end
+  if not plot then return grassName end
+  local soil = plot.soil
+  if soil == "fallow" then return (col + row) % 3 == 0 and "fallow_2" or "fallow" end
+  if soil == "grass" then return plot.mowed and "mowed" or grassName end
+  if soil == "hard" then return "soil_hard" end
+  if soil == "loose" then return "soil_loose" end
   if plot.wet > 0 then return "plot_wet" end
   return "plot"
+end
+
+-- Wet ground that isn't a bed gets a dark, damp look drawn over it
+function farm.drawWet(palette)
+  for _, plot in ipairs(farm.plots) do
+    if plot.wet > 0 and plot.soil ~= "bed" then
+      love.graphics.setColor(palette.get("lake_dark", 0.3))
+      love.graphics.rectangle("fill", plot.x - 12, plot.y - 12, 24, 24)
+    end
+  end
 end
 
 function farm.draw()

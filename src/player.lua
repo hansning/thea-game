@@ -18,6 +18,7 @@ local player = {
   animTime = 0,       -- how long she has been walking, for the animation
   action = nil,       -- what she is busy doing right now, if anything
   actionTime = 0,
+  energy = 100,       -- goes down as she works; sleep fills it again
 }
 
 -- Can her feet stand at (x, y) without touching a fence?
@@ -73,12 +74,14 @@ function player.faceToward(x, y)
   end
 end
 
--- Actions: a short pose that she holds while doing something.
---   "crouch" for planting and picking, "reach" for shooing, "sweep" for the broom.
--- While an action plays she can't walk, so it reads clearly.
-local ACTION_TIME = { crouch = 0.35, reach = 0.35, sweep = 0.4 }
+-- Actions: short animations she plays while doing something. While one
+-- plays she can't walk, so it reads clearly. Each has a length in seconds.
+local ACTION_TIME = {
+  mow = 0.45, loosen = 0.7, rake = 0.6, plant = 0.4, water = 0.7,
+  fill = 0.45, pick = 0.35, shoo = 0.35, sweep = 0.4,
+}
 
--- icon (optional) = a tool picture from tools.png to show in her hands
+-- icon (optional) = the tool picture from tools.png she uses
 function player.startAction(kind, icon)
   player.action = kind
   player.actionTime = 0
@@ -89,10 +92,43 @@ function player.isBusy()
   return player.action ~= nil
 end
 
+-- How far through the current action she is, from 0 to 1
+function player.actionProgress()
+  if not player.action then return 0 end
+  return math.min(1, player.actionTime / ACTION_TIME[player.action])
+end
+
 -- Walking animation: stand, step A, stand, step B, and repeat.
 local WALK_CYCLE = { 1, 2, 1, 3 }
 local FRAME_TIME = 0.14   -- seconds per frame
-local CROUCH, REACH = 4, 5  -- columns in thea.png
+local STAND, CROUCH, REACH = 1, 4, 5  -- columns in thea.png
+
+-- How each tool moves while she uses it. Given t (0 to 1), each returns:
+--   frame (her pose), along (how far in front the tool is), up (how high),
+--   rot (how much the tool is tipped, in radians).
+local function ease(x) return x * x * (3 - 2 * x) end
+local TOOL_MOVES = {
+  -- a wide sweep of the scythe, low across the grass
+  mow = function(t) return t < 0.5 and REACH or CROUCH, 11, 2, -1.3 + ease(t) * 2.4 end,
+  -- lift the broadfork, step it into the ground, then lean back on the handles
+  loosen = function(t)
+    if t < 0.3 then return REACH, 10, 8 * (t / 0.3), 0 end
+    if t < 0.6 then return CROUCH, 10, 8 - 12 * ((t - 0.3) / 0.3), 0 end
+    return REACH, 10, -4, -0.5 * ease((t - 0.6) / 0.4)
+  end,
+  -- pull the rake back and forth twice
+  rake = function(t)
+    local pull = math.sin(t * math.pi * 4)
+    return pull > 0 and REACH or STAND, 9 + 5 * pull, 0, 0.2
+  end,
+  -- crouch and drop the seeds in
+  plant = function(t) return CROUCH, 8, -2 - 4 * math.sin(t * math.pi), 0.3 end,
+  -- tip the can forward and pour
+  water = function(t) return REACH, 12, 3, 0.8 * math.min(1, t * 4) end,
+  -- dip the can into the well
+  fill = function(t) return REACH, 10, -6 * math.sin(t * math.pi), 0.4 end,
+}
+
 
 function player.animate(dt, dx, dy)
   if player.action then
@@ -126,34 +162,44 @@ local function drawBroom(x, feetY)
   love.graphics.draw(sprites.broomImage, math.floor(hx), math.floor(hy), angle, 1, 1, 4, 0)
 end
 
+-- Draw the tool she's using, moving as TOOL_MOVES says
+local function drawTool(x, feetY, move, t)
+  local _, along, up, rot = move(t)
+  local fx, fy = player.facingVector()
+  local flip = player.facing == "left" and -1 or 1
+  local px = x + fx * along
+  local py = feetY - 18 - up + fy * along * 0.6
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(sprites.toolsImage, sprites.tools[player.actionIcon],
+    math.floor(px), math.floor(py), rot * flip, flip, 1, 8, 8)
+end
+
 function player.draw()
-  local frame = 1
-  if player.action == "crouch" then
+  local frame = STAND
+  local t = player.actionProgress()
+  local move = player.action and TOOL_MOVES[player.action]
+  if move then
+    frame = move(t)
+  elseif player.action == "pick" then
     frame = CROUCH
-  elseif player.action == "reach" or player.action == "sweep" then
+  elseif player.action then           -- shoo, sweep
     frame = REACH
   elseif player.animTime > 0 then
     frame = WALK_CYCLE[math.floor(player.animTime / FRAME_TIME) % #WALK_CYCLE + 1]
   end
   local feetY = math.floor(player.y + player.footH / 2 + 0.5)
   local x = math.floor(player.x + 0.5)
+  local toolBehind = player.facing == "up"   -- facing away, her body hides the tool
   -- soft shadow under her feet
   love.graphics.setColor(palette.get("ink", 0.3))
   love.graphics.ellipse("fill", x, feetY - 2, 8, 3)
-  -- When facing up, the broom is behind her, so draw it first
-  if player.action == "sweep" and player.facing == "up" then drawBroom(x, feetY) end
+  if toolBehind and player.action == "sweep" then drawBroom(x, feetY) end
+  if toolBehind and move and player.actionIcon then drawTool(x, feetY, move, t) end
   -- the sprite is 24x48; its feet are at the bottom, 2 pixels up from the edge
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(sprites.theaImage, sprites.thea[player.facing][frame], x - 12, feetY - 46)
-  if player.action == "sweep" and player.facing ~= "up" then drawBroom(x, feetY) end
-  if player.action and player.actionIcon then
-    -- the tool she's using, held out toward the tile she faces, with a little bob
-    local fx, fy = player.facingVector()
-    local bob = math.floor(math.sin(player.actionTime / ACTION_TIME[player.action] * math.pi) * 3)
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.draw(sprites.toolsImage, sprites.tools[player.actionIcon],
-      x - 8 + fx * 14, feetY - 22 + fy * 10 - bob)
-  end
+  if not toolBehind and player.action == "sweep" then drawBroom(x, feetY) end
+  if not toolBehind and move and player.actionIcon then drawTool(x, feetY, move, t) end
 end
 
 return player

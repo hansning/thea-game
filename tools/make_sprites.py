@@ -11,7 +11,8 @@ Outputs (all exact pixels, no blur):
                               columns = stand, step A, step B, crouch, reach
   assets/sprites/broom.png    a broom Thea swings (8x24)
   assets/sprites/well.png     the well (24x40, its base fills one tile)
-  assets/sprites/tools.png    tool icons, 16x16: broadfork, rake, seeds, can, broom
+  assets/sprites/tools.png    tool icons, 16x16: broadfork, rake, seeds, can, broom, scythe
+  assets/sprites/house.png    the farmhouse outside (144x156), bed.png (24x48), table.png (24x24)
   assets/sprites/raccoon.png  raccoon, 24x24 frames facing left: walk A, walk B, eat
   assets/sprites/carrot.png   carrot growth stages 1-3, 24x24 each
   docs/sprites-contact-sheet.png  every sprite, 4x bigger, with labels
@@ -238,6 +239,11 @@ def make_tiles():
         ("soil_hard", tile_soil_hard(5)),
         ("soil_loose", tile_soil_loose(6)),
         ("plot_wet", tile_plot_wet()),
+        ("fallow", tile_fallow(7)),
+        ("fallow_2", tile_fallow(8)),
+        ("mowed", tile_mowed(9)),
+        ("floor", tile_floor()),
+        ("wall", tile_wall()),
     ]
     return tiles
 
@@ -382,9 +388,159 @@ def icon_broom():
     return s
 
 
+def tile_fallow(seed):
+    """Fallow meadow: tall, golden-green grass gone to seed. Mow it first."""
+    rng = random.Random(seed)
+    s = Spr(T, T)
+    s.rect(0, 0, T - 1, T - 1, "grass_dark")
+    for _ in range(26):  # tall blades: dark base, green middle, golden seed tips
+        x, y = rng.randrange(0, T), rng.randrange(6, T + 4)
+        h = rng.randrange(5, 9)
+        for i in range(h):
+            s.p(x, y - i, "grass" if i < h - 2 else "wheat")
+        s.p(x, y - h, "wheat_light")
+        if rng.random() < 0.4:
+            s.p(x + 1, y - h + 1, "wheat_dark")
+    return s
+
+
+def tile_mowed(seed):
+    """Freshly mowed: short stubble with drying clippings."""
+    rng = random.Random(seed)
+    s = Spr(T, T)
+    s.rect(0, 0, T - 1, T - 1, "grass")
+    for _ in range(40):
+        s.p(rng.randrange(T), rng.randrange(T), rng.choice(["grass_light", "grass_dark", "grass_light"]))
+    for _ in range(6):  # clippings
+        x, y = rng.randrange(1, T - 3), rng.randrange(1, T - 1)
+        s.rect(x, y, x + 2, y, rng.choice(["wheat", "wheat_dark"]))
+    return s
+
+
+def tile_floor():
+    """Wide pine floorboards inside the house."""
+    s = Spr(T, T)
+    s.rect(0, 0, T - 1, T - 1, "fence")
+    for y in (0, 6, 12, 18):
+        s.rect(0, y, T - 1, y, "fence_dark")          # gaps between boards
+        s.rect(0, y + 1, T - 1, y + 1, "fence_light")
+    for x, y in ((7, 3), (17, 9), (4, 15), (20, 21)):  # board ends and knots
+        s.rect(x, y - 2, x, y + 2, "fence_dark")
+    s.p(12, 3, "wheat_dark"); s.p(9, 15, "wheat_dark")
+    return s
+
+
+def tile_wall():
+    """Inside face of the limestone walls."""
+    s = Spr(T, T)
+    s.rect(0, 0, T - 1, T - 1, "limestone")
+    for y in (5, 11, 17):
+        s.rect(0, y, T - 1, y, "driftwood")
+    for row, y in enumerate((0, 6, 12, 18)):
+        off = 0 if row % 2 else 6
+        for x in range(off, T, 12):
+            s.rect(x, y, x, y + 4, "driftwood")
+    s.rect(0, 20, T - 1, T - 1, "bark")           # baseboard
+    s.rect(0, 20, T - 1, 20, "fence_dark")
+    return s
+
+
+def make_house():
+    """A County limestone farmhouse with a red roof. 144 wide, 156 tall.
+    The bottom 120 pixels cover the house's 6x5 tiles; the roof pokes 36 above."""
+    s = Spr(144, 156)
+    # front wall of limestone blocks
+    s.rect(4, 106, 139, 153, "limestone")
+    for y in range(106, 154, 8):
+        s.rect(4, y, 139, y, "driftwood")
+        off = 0 if (y // 8) % 2 else 9
+        for x in range(4 + off, 140, 18):
+            s.rect(x, y, x, y + 7, "driftwood")
+    s.rect(4, 106, 139, 108, "bark")              # shadow under the eaves
+    # door (the house's 4th tile from the left: x 72-95)
+    s.rect(76, 118, 91, 153, "barn_dark")
+    s.rect(78, 120, 89, 153, "barn_red")
+    s.rect(78, 120, 78, 153, "apple")
+    s.p(87, 137, "wheat_light"); s.p(87, 138, "wheat")   # knob
+    s.rect(74, 115, 93, 117, "cream")             # lintel
+    # windows with cream frames and lake-blue glass
+    for wx in (22, 108):
+        s.rect(wx, 120, wx + 17, 139, "cream")
+        s.rect(wx + 2, 122, wx + 15, 137, "lake")
+        s.rect(wx + 2, 122, wx + 8, 128, "lake_light")
+        s.rect(wx + 8, 122, wx + 9, 137, "cream"); s.rect(wx + 2, 129, wx + 15, 130, "cream")
+        s.rect(wx - 1, 140, wx + 18, 142, "fence")    # flower box
+        for fx in range(wx, wx + 18, 3):
+            s.p(fx, 139, "lavender"); s.p(fx + 1, 139, "leaf")
+    # roof: rows of shingles, darker toward the eaves
+    for y in range(4, 106):
+        inset = max(0, 10 - y // 2) if y < 20 else 0
+        colour = "barn_red" if (y // 6) % 2 == 0 else "apple"
+        if y > 92:
+            colour = "barn_dark"
+        s.rect(inset, y, 143 - inset, y, colour)
+        if y % 6 == 0:
+            s.rect(inset, y, 143 - inset, y, "barn_dark")
+    for y in range(6, 92, 12):                      # staggered shingle edges
+        for x in range(6 + (y // 12 % 2) * 6, 140, 12):
+            s.rect(x, y, x, y + 5, "barn_dark")
+    s.rect(8, 4, 135, 6, "barn_dark")               # ridge
+    s.rect(8, 4, 135, 4, "maple")
+    # chimney
+    s.rect(104, 0, 117, 18, "limestone")
+    s.rect(114, 0, 117, 18, "driftwood")
+    s.rect(102, 0, 119, 2, "driftwood")
+    s.outline()
+    return s
+
+
+def make_bed():
+    """A bed with a quilt: 24 wide, 48 tall (two tiles)."""
+    s = Spr(24, 48)
+    s.rect(1, 2, 22, 45, "fence_dark")             # frame
+    s.rect(1, 2, 22, 7, "fence")                   # headboard
+    s.rect(1, 2, 22, 2, "fence_light")
+    s.rect(3, 8, 20, 15, "cream")                  # pillow
+    s.rect(3, 14, 20, 15, "sand_light")
+    s.rect(2, 17, 21, 44, "lavender")              # quilt
+    s.rect(2, 17, 21, 18, "lavender_light")
+    for y in range(22, 44, 6):                     # quilt squares
+        s.rect(2, y, 21, y, "grape")
+    for x in (8, 15):
+        s.rect(x, 19, x, 43, "grape")
+    s.outline()
+    return s
+
+
+def make_table():
+    """A small kitchen table with a jar of wildflowers: 24x24."""
+    s = Spr(24, 24)
+    s.rect(2, 8, 21, 16, "fence")
+    s.rect(2, 8, 21, 9, "fence_light")
+    s.rect(2, 16, 21, 17, "fence_dark")
+    s.rect(3, 18, 4, 23, "fence_dark"); s.rect(19, 18, 20, 23, "fence_dark")
+    s.rect(10, 4, 13, 10, "lake_light")            # jar
+    s.p(10, 2, "lavender"); s.p(12, 1, "wheat_light"); s.p(13, 3, "lavender_light")
+    s.p(11, 3, "leaf"); s.p(12, 3, "leaf")
+    s.outline()
+    return s
+
+
+def icon_scythe():
+    s = Spr(16, 16)
+    for i in range(13):                             # long curved handle
+        s.p(3 + i // 2, 15 - i, "fence")
+    s.p(5, 9, "fence_dark"); s.p(6, 8, "fence_dark")  # grip
+    for x in range(8, 16):                          # curved blade
+        s.p(x, 2 + (x - 8) // 3, "limestone")
+        s.p(x, 3 + (x - 8) // 3, "sand_light")
+    s.outline()
+    return s
+
+
 def make_tool_icons():
     return [("broadfork", icon_broadfork()), ("rake", icon_rake()), ("seeds", icon_seeds()),
-            ("can", icon_can()), ("broom", icon_broom())]
+            ("can", icon_can()), ("broom", icon_broom()), ("scythe", icon_scythe())]
 
 
 # ---------------------------------------------------------------- Thea (24x48)
@@ -725,6 +881,9 @@ def main():
     broom.image().save(os.path.join(out, "broom.png"))
     well = make_well()
     well.image().save(os.path.join(out, "well.png"))
+    make_house().image().save(os.path.join(out, "house.png"))
+    make_bed().image().save(os.path.join(out, "bed.png"))
+    make_table().image().save(os.path.join(out, "table.png"))
     icons = make_tool_icons()
     sheet([i for _, i in icons], len(icons)).save(os.path.join(out, "tools.png"))
     sheet(raccoon, 3).save(os.path.join(out, "raccoon.png"))
@@ -737,10 +896,12 @@ def main():
         ("Thea (24x48): down, left, right, up", named[:10]),
         ("", named[10:]),
         ("Broom (8x24), well (24x40) and tool icons (16x16)", [("broom", broom), ("well", well)] + icons),
+        ("House (144x156), bed and table", [("house", make_house()), ("bed", make_bed()), ("table", make_table())]),
         ("Raccoon (24x24)", [("walk A", raccoon[0]), ("walk B", raccoon[1]), ("eating", raccoon[2])]),
         ("Carrot stages (24x24)", [("sprout", carrot[0]), ("leafy", carrot[1]), ("ready", carrot[2])]),
         ("Ground tiles (24x24)", tiles[:8]),
-        ("", tiles[8:]),
+        ("", tiles[8:16]),
+        ("", tiles[16:]),
     ], os.path.join(ROOT, "docs", "sprites-contact-sheet.png"))
     print("Sprites written to assets/sprites/ and docs/sprites-contact-sheet.png")
 
