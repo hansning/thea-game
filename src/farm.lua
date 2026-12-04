@@ -73,6 +73,7 @@ end
 
 -- Would this action work right now? (Used for the button hints too.)
 function farm.canApply(action)
+  if action.type == "rain" then return true end   -- rain falls on the whole farm
   local plot = farm.plots[action.plot]
   if not plot then return false end
   local t = action.type
@@ -90,6 +91,10 @@ end
 -- The one place farm changes happen. Returns true if the action worked.
 function farm.apply(action)
   if not farm.canApply(action) then return false end
+  if action.type == "rain" then
+    for _, p in ipairs(farm.plots) do p.wet = farming.wetTime end
+    return true
+  end
   local plot = farm.plots[action.plot]
   local t = action.type
   if t == "mow" then
@@ -117,8 +122,10 @@ function farm.apply(action)
 end
 
 -- Every frame: wet ground slowly dries, and crops in wet ground grow,
--- faster in better-prepared soil.
-function farm.update(dt)
+-- faster in better-prepared soil. dryRate comes from the weather:
+-- 1 = normal, 2 = a hot day (dries twice as fast), 0 = rain (stays wet).
+function farm.update(dt, dryRate)
+  dryRate = dryRate or 1
   for _, plot in ipairs(farm.plots) do
     if plot.wet > 0 then
       if plot.crop then
@@ -126,8 +133,18 @@ function farm.update(dt)
         local speed = farming.soils[plot.soil].growth
         plot.growth = math.min(plot.growth + dt * speed, def.growTime)
       end
-      plot.wet = math.max(0, plot.wet - dt)
+      plot.wet = math.max(0, plot.wet - dt * dryRate)
     end
+  end
+end
+
+-- Let a long stretch of time pass at once (while Thea sleeps), in small
+-- steps so crops stop growing at the moment their ground dries out.
+function farm.passTime(seconds, dryRate)
+  local step = 5
+  while seconds > 0 do
+    farm.update(math.min(step, seconds), dryRate)
+    seconds = seconds - step
   end
 end
 

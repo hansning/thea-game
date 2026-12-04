@@ -22,8 +22,12 @@ Read [CLAUDE.md](CLAUDE.md) for the design rules and the current step.
   | Raked bed | full speed | 3 | 5 to 7 |
 
   The hint shows how many carrots you'll get, like "Plant (3 carrots)".
-- Carrots only grow while their ground is **wet**. Watering keeps it wet for 30 seconds.
-  The can holds 8 waterings; face the **well** with the can to refill.
+- Carrots only grow while their ground is **wet**. On a mild day, watering keeps it wet for
+  about 8 game hours, so you water about **twice a day**. Nights are cool and dry slowly, so
+  watering in the evening keeps crops growing overnight. The can holds 8 waterings; face the
+  **well** with the can to refill.
+- **Weather** (under the clock) changes each day: **mild**, **hot** (ground dries twice as
+  fast), **cloudy** (dries slower) or **rain** (everything is watered). See `data/weather.lua`.
 - **Energy** (top left): tools use a little. When you're too tired, rest in bed.
 - **Clock** (top right): the day runs 6 AM to 10 PM (about 8 minutes). The bar shows the
   daylight left; it gets dark after sunset. At 10 PM Thea goes to bed by herself. Face the
@@ -34,14 +38,15 @@ Read [CLAUDE.md](CLAUDE.md) for the design rules and the current step.
   the can shows how much water is left. Hints for A and B are bottom left.
 - Each tool has its own animation: a scythe swing with flying clippings, stepping on the
   broadfork and leaning back, raking back and forth, crouching to plant, pouring the can.
-- A raccoon sneaks in through the gap in the right-hand fence and goes for the carrot
-  nearest the gate. When it's close, red brackets appear around it:
-  **A** shoos it (back in 20 seconds), **B** sweeps it with a broom (back in 35 seconds).
-  Nobody gets hurt.
+- A raccoon comes **only at night, at most once a night** (between about 8:30 and 9:30 PM),
+  through the gap in the right-hand fence, and goes for the carrot nearest the gate. When it's
+  close, red brackets appear around it: **A** shoos it, **B** sweeps it with a broom. Either
+  way it goes home until the next night. If Thea goes to bed before it comes, it helps itself
+  to one carrot overnight. Nobody gets hurt.
 - Face a ready (orange) carrot with any tool and press **A** to pick it.
 
 Numbers to tweak: `data/crops.lua`, `data/animals.lua`, `data/farming.lua` (soils, energy,
-the day) and `data/tools.lua`. Colours: `data/palette.lua`.
+the day), `data/weather.lua` and `data/tools.lua`. Colours: `data/palette.lua`.
 
 | Action | Handheld or gamepad | Keyboard |
 | --- | --- | --- |

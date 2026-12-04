@@ -1,7 +1,7 @@
 -- src/raccoon.lua: one raccoon that raids the crop plot.
 --
 -- It is always in one of these moods ("states"):
---   away      - off the map, waiting for a reason to visit
+--   away      - off the map, waiting for night (it visits at most once a day)
 --   sneaking  - walking toward the crop
 --   eating    - at the crop; if it stays long enough, the crop is gone
 --   startled  - Thea shooed it or swept at it: it jumps (or sees stars) for a moment
@@ -21,7 +21,9 @@ local raccoon = {
   id = "base.raccoon",
   state = "away",
   x = 0, y = 0,
-  timer = def.firstVisitDelay,  -- counts down while away, or up while eating
+  timer = 0,                    -- counts up while eating, down while startled
+  visitedTonight = false,       -- it only comes once a night
+  visitHour = def.visitFrom,    -- when it sets out tonight
   targetPlot = nil,            -- which plot it's after (chosen when it sets out)
   scare = "shoo",               -- how it was startled: "shoo" or "broom"
 }
@@ -43,9 +45,8 @@ local function moveToward(tx, ty, speed, dt)
   return false
 end
 
-local function goAway(delay)
+local function goAway()
   raccoon.state = "away"
-  raccoon.timer = delay
 end
 
 -- Pick a crop to go after: the one closest to the gate in the fence
@@ -58,18 +59,38 @@ local function chooseTarget()
   return best
 end
 
-function raccoon.update(dt)
+-- A new day: pick tonight's visiting time. It comes from the day number,
+-- not a random roll, so both handhelds in a two-player game agree.
+function raccoon.newDay(dayNumber)
+  raccoon.visitedTonight = false
+  raccoon.state = "away"
+  local spread = def.visitTo - def.visitFrom
+  raccoon.visitHour = def.visitFrom + ((dayNumber * 37) % 10) / 10 * spread
+end
+
+-- Thea went to bed before the raccoon came: it sneaks one crop in the night.
+-- Returns true if it ate something, so the game can say so in the morning.
+function raccoon.raidWhileAsleep()
+  local wasHere = raccoon.isActive()   -- on its way, or already nibbling
+  raccoon.state = "away"
+  if raccoon.visitedTonight and not wasHere then return false end
+  raccoon.visitedTonight = true
+  local plot = chooseTarget()
+  if not plot then return false end
+  return farm.apply({ type = "eaten", plot = plot.id, by = raccoon.id })
+end
+
+-- hour = the time of day from src/day.lua (21.5 = 9:30 PM)
+function raccoon.update(dt, hour)
   local plot = raccoon.targetPlot
 
   if raccoon.state == "away" then
-    -- Only counts down while something tasty is growing
-    if #farm.cropPlots() > 0 then
-      raccoon.timer = raccoon.timer - dt
-      if raccoon.timer <= 0 then
-        raccoon.targetPlot = chooseTarget()
-        raccoon.state = "sneaking"
-        raccoon.x, raccoon.y = DOOR_X, DOOR_Y
-      end
+    -- Sets out once a night, at its time, and only if something tasty is growing
+    if not raccoon.visitedTonight and hour >= raccoon.visitHour and #farm.cropPlots() > 0 then
+      raccoon.visitedTonight = true
+      raccoon.targetPlot = chooseTarget()
+      raccoon.state = "sneaking"
+      raccoon.x, raccoon.y = DOOR_X, DOOR_Y
     end
 
   elseif raccoon.state == "sneaking" then
@@ -102,12 +123,7 @@ function raccoon.update(dt)
   elseif raccoon.state == "leaving" or raccoon.state == "fleeing" then
     local speed = raccoon.state == "fleeing" and def.runSpeed or def.walkSpeed
     if moveToward(DOOR_X, DOOR_Y, speed, dt) then
-      -- A broom sweep keeps it away longer than a shoo
-      local delay = def.returnDelay
-      if raccoon.state == "fleeing" and raccoon.scare == "broom" then
-        delay = def.returnDelayAfterBroom
-      end
-      goAway(delay)
+      goAway()   -- home until tomorrow night
     end
   end
 end

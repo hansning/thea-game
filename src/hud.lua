@@ -7,6 +7,7 @@ local farming = require("data.farming")
 local tools = require("data.tools")
 local sprites = require("src.sprites")
 local day = require("src.day")
+local weather = require("src.weather")
 
 local hud = {}
 local hudFont, smallFont
@@ -54,9 +55,9 @@ end
 
 -- Top right: a sun (or moon), the day and time, and how much daylight is left
 local function drawClock()
-  local w = 236
+  local w = 252
   local x = 720 - 8 - w
-  panel(x, 8, w, 74)
+  panel(x, 8, w, 104)
   local night = day.hour >= farming.sunsetHour
   if night then
     love.graphics.setColor(palette.get("cream"))
@@ -71,10 +72,15 @@ local function drawClock()
   end
   love.graphics.setFont(hudFont)
   love.graphics.setColor(palette.get("cream"))
-  love.graphics.print("Day " .. day.number .. "   " .. day.clockText(), x + 48, 14)
+  love.graphics.print("Day " .. day.number .. "  " .. day.clockText(), x + 48, 14)
   -- daylight left: the bar shrinks through the day and turns orange near sunset
   local left = day.daylightLeft()
   bar(x + 12, 52, w - 24, 18, left, left > 0.2 and "wheat_light" or "pumpkin")
+  -- today's weather and temperature
+  local today = weather.today
+  love.graphics.setFont(smallFont)
+  love.graphics.setColor(palette.get(today.id == "base.hot" and "pumpkin" or "cream"))
+  love.graphics.print(today.name .. ", " .. today.tempC .. "°C", x + 14, 80)
 end
 
 -- A button hint like (A) Plant

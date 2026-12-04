@@ -1,8 +1,14 @@
 -- data/farming.lua: numbers for working the soil, energy and the day.
 -- Tweak freely.
 
-return {
-  wetTime = 30,       -- seconds a watered tile stays wet; crops only grow while wet
+local farming = {
+  -- Watering: on a mild day, wet ground stays wet for 8 game hours, so you
+  -- water about twice a day (morning and afternoon). Hot days dry it twice
+  -- as fast, cloudy days slower, and rain waters everything (data/weather.lua).
+  -- Nights are cool, so ground dries at half speed: water in the evening
+  -- and crops keep growing while Thea sleeps.
+  wetHours = 8,
+  nightDrying = 0.5,
   canCapacity = 8,    -- how many tiles one full watering can will water
 
   -- You can plant into any ground, but better-prepared soil grows faster
@@ -35,3 +41,8 @@ return {
   bedtimeHour = 22,
   secondsPerHour = 30,
 }
+
+-- The same time in real seconds, which is what the game counts in
+farming.wetTime = farming.wetHours * farming.secondsPerHour
+
+return farming

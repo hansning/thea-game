@@ -14,6 +14,7 @@ local effects = require("src.effects")
 local camera = require("src.camera")
 local day = require("src.day")
 local hud = require("src.hud")
+local weather = require("src.weather")
 local tools = require("data.tools")
 local farming = require("data.farming")
 local palette = require("data.palette")
@@ -180,12 +181,32 @@ local function goToSleep(why)
   say(why)
 end
 
+-- How fast wet ground dries right now: the weather, and slower at night
+local function dryRate()
+  local night = day.hour >= farming.sunsetHour or day.hour < farming.dayStartHour
+  return weather.today.dry * (night and farming.nightDrying or 1)
+end
+
 local function wakeUp()
+  -- The night passes: crops in wet ground keep growing until it dries
+  local hoursAsleep = 24 - day.hour + farming.dayStartHour
+  farm.passTime(hoursAsleep * farming.secondsPerHour, weather.today.dry * farming.nightDrying)
+  -- If the raccoon hadn't come yet, it helped itself while Thea slept
+  local raided = raccoon.raidWhileAsleep()
+
   day.nextMorning()
+  weather.setDay(day.number)
+  raccoon.newDay(day.number)
+  if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
   player.energy = farming.energyMax
   player.x, player.y, player.facing = map.bedsideX, map.bedsideY, "down"
   player.action = nil
-  say("Good morning! Day " .. day.number .. ". You feel rested.")
+  if raided then
+    say("Raccoon tracks! It ate a carrot in the night.")
+    state.morningTip = weather.today.tip
+  else
+    say("Good morning! " .. (weather.today.tip or "A mild day for farming."))
+  end
 end
 
 -- A button: shoo, sleep, fill, or use the current tool on the field
@@ -198,7 +219,7 @@ local function pressA()
     local fx, fy = player.facingVector()
     effects.whoosh(player.x + fx * 10, player.y - 14 + fy * 6, fx, fy)
     raccoon.startle("shoo", player.x)
-    say("Shoo! The raccoon ran off. It will be back...")
+    say("Shoo! The raccoon ran home. It won't be back tonight.")
   elseif target.kind == "bed" then
     goToSleep("Time for a rest. Zzz...")
   elseif target.kind == "well" and target.label then
@@ -240,7 +261,7 @@ local function pressB()
   effects.whoosh(player.x + fx * 12, player.y - 10 + fy * 8, fx, fy)
   if raccoon.inReach(player) then
     raccoon.startle("broom", player.x)
-    say("Swish! The raccoon is seeing stars. It'll stay away longer.")
+    say("Swish! The raccoon is seeing stars. Off home it goes.")
   end
 end
 
@@ -282,12 +303,17 @@ function love.update(dt)
   if input.wasPressed("select") then state.showFps = not state.showFps end
 
   if day.update(dt) then goToSleep("It's late. Thea yawns and heads to bed.") end
-  farm.update(dt)
-  raccoon.update(dt)
+  farm.update(dt, dryRate())
+  raccoon.update(dt, day.hour)
   effects.update(dt)
   for i = #later, 1, -1 do
     later[i].time = later[i].time - dt
     if later[i].time <= 0 then later[i].fn(); table.remove(later, i) end
+  end
+  -- after the raccoon-tracks message, show the weather tip
+  if state.morningTip and state.messageTimer <= 0 then
+    say(state.morningTip)
+    state.morningTip = nil
   end
   if raccoon.justAte then
     raccoon.justAte = false
@@ -405,6 +431,9 @@ function love.draw()
     love.graphics.rectangle("fill", camera.x, h.y, h.x - camera.x, h.h)                       -- left
     love.graphics.rectangle("fill", h.x + h.w, h.y, camera.x + view - h.x - h.w, h.h)          -- right
   end
+
+  -- The weather: rain streaks, or a warm or grey wash (none indoors)
+  if k < 1 then weather.draw(camera.x, camera.y, view, view) end
 
   -- Evening and night: a blue wash over the world (softer indoors, where the lamp is on)
   local dark = day.darkness() * (1 - 0.6 * k)

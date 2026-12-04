@@ -77,6 +77,8 @@ into any ground; better soil grows faster and yields more (data/farming.lua). Wa
 refills at the well; crops grow only while wet. L/R cycle tools. Energy bar, a day clock
 (6 AM to 10 PM), sleep in the bed, and a house you walk into (the view zooms 2x, no new
 screen). HUD: status top left, clock top right, hints and tools along the bottom.
-Approved next, in order, one small PR each: crops grow overnight, saving, selling and
+Weather per day (mild, hot, cloudy, rain; data/weather.lua): water about twice a day on a
+mild day, more when hot; crops keep growing overnight. The raccoon only comes at night,
+at most once a night. Approved next, in order, one small PR each: saving, selling and
 buying (one or two new crops), organic raccoon deterrents that wear off as pests get used
 to them, small crafting (gather wood, stone, fibre; a few recipes).
