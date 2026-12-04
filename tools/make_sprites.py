@@ -1,0 +1,539 @@
+#!/usr/bin/env python3
+"""tools/make_sprites.py: draws Thea's first pixel-art sprites, pixel by pixel.
+
+Run from the repo folder:  python3 tools/make_sprites.py
+It needs Python 3 and Pillow (pip3 install pillow).
+
+Every colour comes from data/palette.lua, so the art always matches the game.
+Outputs (all exact pixels, no blur):
+  assets/sprites/tiles.png    ground tiles, 24x24 each
+  assets/sprites/thea.png     Thea, 24x48 frames: rows = down, left, right, up;
+                              columns = stand, step A, step B
+  assets/sprites/raccoon.png  raccoon, 24x24 frames facing left: walk A, walk B, eat
+  assets/sprites/carrot.png   carrot growth stages 1-3, 24x24 each
+  docs/sprites-contact-sheet.png  every sprite, 4x bigger, with labels
+
+The style aims for rich 16-bit-era shading with a warm, cosy farm feel:
+dark warm outlines, a light from the top left, soft two-tone shading.
+All designs here are original.
+"""
+import os
+import random
+import re
+
+from PIL import Image, ImageDraw
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+
+
+# ---------------------------------------------------------------- palette
+def load_palette():
+    text = open(os.path.join(ROOT, "data", "palette.lua")).read()
+    pal = {}
+    for name, code in re.findall(r'^\s*(\w+)\s*=\s*"([0-9a-fA-F]{6})"', text, re.M):
+        pal[name] = tuple(int(code[i:i + 2], 16) for i in (0, 2, 4))
+    return pal
+
+
+PAL = load_palette()
+
+
+# ---------------------------------------------------------------- a tiny pixel canvas
+class Spr:
+    """A grid of colour names (None = see-through)."""
+
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.px = [[None] * w for _ in range(h)]
+
+    def p(self, x, y, c):
+        if 0 <= x < self.w and 0 <= y < self.h:
+            assert c is None or c in PAL, c
+            self.px[y][x] = c
+
+    def get(self, x, y):
+        if 0 <= x < self.w and 0 <= y < self.h:
+            return self.px[y][x]
+        return None
+
+    def rect(self, x0, y0, x1, y1, c):  # inclusive corners
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                self.p(x, y, c)
+
+    def ellipse(self, cx, cy, rx, ry, c):
+        for y in range(self.h):
+            for x in range(self.w):
+                if ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1:
+                    self.p(x, y, c)
+
+    def recolour_where(self, test, c):
+        for y in range(self.h):
+            for x in range(self.w):
+                if self.px[y][x] is not None and test(x, y):
+                    self.px[y][x] = c
+
+    def outline(self, c="ink"):
+        """Put a dark outline on every empty pixel that touches the sprite."""
+        add = []
+        for y in range(self.h):
+            for x in range(self.w):
+                if self.px[y][x] is None:
+                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        n = self.get(x + dx, y + dy)
+                        if n is not None and n != c:
+                            add.append((x, y))
+                            break
+        for x, y in add:
+            self.px[y][x] = c
+
+    def flipped(self):
+        s = Spr(self.w, self.h)
+        s.px = [row[::-1] for row in self.px]
+        return s
+
+    def paste(self, other, ox=0, oy=0):
+        for y in range(other.h):
+            for x in range(other.w):
+                if other.px[y][x] is not None:
+                    self.p(x + ox, y + oy, other.px[y][x])
+
+    def image(self):
+        img = Image.new("RGBA", (self.w, self.h), (0, 0, 0, 0))
+        for y in range(self.h):
+            for x in range(self.w):
+                c = self.px[y][x]
+                if c:
+                    img.putpixel((x, y), PAL[c] + (255,))
+        return img
+
+
+def sheet(frames, cols):
+    w, h = frames[0].w, frames[0].h
+    rows = (len(frames) + cols - 1) // cols
+    img = Image.new("RGBA", (w * cols, h * rows), (0, 0, 0, 0))
+    for i, f in enumerate(frames):
+        img.paste(f.image(), ((i % cols) * w, (i // cols) * h))
+    return img
+
+
+# ---------------------------------------------------------------- ground tiles
+T = 24
+
+
+def tile_grass(seed, flower=False):
+    rng = random.Random(seed)
+    s = Spr(T, T)
+    s.rect(0, 0, T - 1, T - 1, "grass")
+    # soft darker patches
+    for _ in range(5):
+        x, y = rng.randrange(T), rng.randrange(T)
+        for dx in range(-2, 3):
+            if rng.random() < 0.7:
+                s.p((x + dx) % T, y, "grass_dark" if rng.random() < 0.3 else "grass")
+    # little grass tufts: a dark "v" with a light tip
+    for _ in range(6):
+        x, y = rng.randrange(1, T - 2), rng.randrange(2, T)
+        s.p(x, y, "grass_dark")
+        s.p(x + 2, y, "grass_dark")
+        s.p(x + 1, y - 1, "grass_dark")
+        s.p(x, y - 1, "grass_light")
+        s.p(x + 2, y - 2, "grass_light")
+    for _ in range(8):
+        s.p(rng.randrange(T), rng.randrange(T), "grass_light")
+    if flower:
+        # a small County wildflower
+        fx, fy = rng.randrange(6, 17), rng.randrange(6, 17)
+        petal = rng.choice(["lavender_light", "cream", "wheat_light"])
+        for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)):
+            s.p(fx + dx, fy + dy, petal)
+        s.p(fx, fy, "wheat")
+        s.p(fx, fy + 2, "leaf_dark")
+    return s
+
+
+def tile_path(seed):
+    rng = random.Random(seed)
+    s = Spr(T, T)
+    s.rect(0, 0, T - 1, T - 1, "soil")
+    for _ in range(26):
+        s.p(rng.randrange(T), rng.randrange(T), rng.choice(["soil_light", "soil_dark", "soil_light"]))
+    for _ in range(3):  # pebbles with a shadow under them
+        x, y = rng.randrange(1, T - 3), rng.randrange(1, T - 2)
+        s.p(x, y, "limestone")
+        s.p(x + 1, y, "sand_light")
+        s.p(x, y + 1, "driftwood")
+        s.p(x + 1, y + 1, "soil_dark")
+    return s
+
+
+def tile_plot():
+    s = Spr(T, T)
+    s.rect(0, 0, T - 1, T - 1, "soil_dark")
+    for y in (2, 8, 14, 20):  # tilled furrows: light ridge, dark trench
+        s.rect(1, y, T - 2, y, "soil")
+        s.rect(1, y + 1, T - 2, y + 1, "soil")
+        s.rect(1, y + 3, T - 2, y + 3, "bark")
+        for x in range(2, T - 2, 5):
+            s.p(x, y, "soil_light")
+    # a darker border so the plot reads as its own patch
+    for i in range(T):
+        s.p(i, 0, "bark"); s.p(i, T - 1, "bark"); s.p(0, i, "bark"); s.p(T - 1, i, "bark")
+    return s
+
+
+def fence_piece(left, right, up, down):
+    """A split-rail fence post with rails going the given ways."""
+    f = Spr(T, T)
+    # horizontal rails
+    for y0 in (7, 14):
+        x0 = 0 if left else 10
+        x1 = T - 1 if right else 13
+        if left or right:
+            f.rect(x0, y0, x1, y0 + 2, "fence")
+            f.rect(x0, y0, x1, y0, "fence_light")
+            f.rect(x0, y0 + 2, x1, y0 + 2, "fence_dark")
+    # vertical rails (seen from above, they run up and down)
+    for x0 in (8, 14):
+        y0 = 0 if up else 6
+        y1 = T - 1 if down else 18
+        if up or down:
+            f.rect(x0, y0, x0 + 1, y1, "fence")
+            f.rect(x0, y0, x0, y1, "fence_light")
+    # the post
+    f.rect(10, 4, 13, 20, "fence")
+    f.rect(10, 4, 10, 20, "fence_light")
+    f.rect(13, 4, 13, 20, "fence_dark")
+    f.rect(10, 4, 13, 5, "fence_light")    # sunlit top
+    f.p(12, 10, "fence_dark"); f.p(11, 16, "fence_dark")  # wood grain
+    f.outline()
+    # cast shadow on the grass, down and to the right
+    base = tile_grass(77)
+    for y in range(T):
+        for x in range(T):
+            if f.get(x, y) is None and f.get(x - 1, y - 1) not in (None,):
+                base.p(x, y, "grass_dark")
+    base.paste(f)
+    return base
+
+
+def make_tiles():
+    tiles = [
+        ("grass_1", tile_grass(1)),
+        ("grass_2", tile_grass(2)),
+        ("grass_flower", tile_grass(3, flower=True)),
+        ("path", tile_path(4)),
+        ("plot", tile_plot()),
+        ("fence_h", fence_piece(True, True, False, False)),
+        ("fence_v", fence_piece(False, False, True, True)),
+        ("fence_tl", fence_piece(False, True, False, True)),
+        ("fence_tr", fence_piece(True, False, False, True)),
+        ("fence_bl", fence_piece(False, True, True, False)),
+        ("fence_br", fence_piece(True, False, True, False)),
+        ("fence_end_up", fence_piece(False, False, True, False)),     # bottom of a gap
+        ("fence_end_down", fence_piece(False, False, False, True)),   # top of a gap
+    ]
+    return tiles
+
+
+# ---------------------------------------------------------------- Thea (24x48)
+def thea_frame(direction, step):
+    """direction: down, left, up. step: 0 stand, 1 step A, 2 step B."""
+    s = Spr(24, 48)
+    side = direction == "left"
+    bob = 1 if (side and step) else 0  # body dips a pixel mid-stride
+
+    # --- legs and boots
+    if not side:
+        for i, lx in enumerate((8, 13)):
+            lift = 1 if (step == 1 and i == 0) or (step == 2 and i == 1) else 0
+            s.rect(lx, 36, lx + 2, 42 - lift, "lake")
+            s.rect(lx + 2, 36, lx + 2, 42 - lift, "lake_dark")
+            bx = lx - 1 if i == 0 else lx
+            s.rect(bx, 43 - lift, bx + 3, 45 - lift, "bark")
+            s.rect(bx, 43 - lift, bx + 3, 43 - lift, "driftwood")
+    else:
+        if step == 0:
+            s.rect(11, 36, 13, 42, "lake_dark")       # back leg
+            s.rect(9, 36, 11, 42, "lake")             # front leg
+            s.rect(10, 43, 14, 45, "bark")
+            s.rect(7, 43, 11, 45, "bark")
+            s.rect(7, 43, 10, 43, "driftwood")
+        else:
+            fwd, back = (7, 14) if step == 1 else (8, 13)
+            s.rect(10, 36 + bob, 13, 38, "lake")
+            s.rect(back, 39, back + 2, 42, "lake_dark")
+            s.rect(back, 43, back + 3, 45, "bark")
+            s.rect(fwd, 39, fwd + 2, 42, "lake")
+            s.rect(fwd - 2, 43, fwd + 2, 45, "bark")
+            s.rect(fwd - 2, 43, fwd + 1, 43, "driftwood")
+
+    b = bob
+    # --- body: raspberry jacket with denim overall straps
+    if not side:
+        s.rect(6, 25 + b, 17, 35 + b, "thea")
+        s.p(6, 25 + b, None); s.p(17, 25 + b, None)
+        s.rect(15, 26 + b, 17, 35 + b, "thea_dark")
+        s.rect(6, 35 + b, 17, 35 + b, "thea_dark")
+        if direction == "down":
+            s.rect(9, 30 + b, 14, 35 + b, "lake")            # overall bib
+            s.rect(9, 25 + b, 9, 29 + b, "lake")             # straps
+            s.rect(14, 25 + b, 14, 29 + b, "lake")
+            s.rect(13, 30 + b, 14, 35 + b, "lake_dark")
+            s.p(9, 30 + b, "wheat_light"); s.p(14, 30 + b, "wheat")   # buttons
+            s.rect(10, 25 + b, 13, 25 + b, "cream")          # collar
+        else:
+            s.rect(9, 25 + b, 9, 35 + b, "lake")             # straps cross at the back
+            s.rect(14, 25 + b, 14, 35 + b, "lake_dark")
+            s.rect(8, 33 + b, 15, 35 + b, "lake")
+            s.rect(13, 33 + b, 15, 35 + b, "lake_dark")
+        # arms (a gap of one pixel lets the outline separate them from the body)
+        swing = {0: (0, 0), 1: (-1, 1), 2: (1, -1)}[step]
+        if direction == "up":
+            swing = (swing[1], swing[0])
+        for ax, sh, hand, d in ((3, "thea", "skin", swing[0]), (19, "thea_dark", "skin_shade", swing[1])):
+            s.rect(ax, 26 + b, ax + 1, 32 + b + d, sh)
+            s.rect(ax, 33 + b + d, ax + 1, 34 + b + d, hand)
+    else:
+        s.rect(8, 25 + b, 16, 35 + b, "thea")
+        s.p(8, 25 + b, None); s.p(16, 25 + b, None)
+        s.rect(15, 26 + b, 16, 35 + b, "thea_dark")
+        s.rect(8, 33 + b, 16, 35 + b, "lake")               # overalls at the hip
+        s.rect(15, 33 + b, 16, 35 + b, "lake_dark")
+        s.rect(13, 25 + b, 13, 32 + b, "lake")              # strap
+        # one arm, swinging
+        ax = {0: 10, 1: 8, 2: 12}[step]
+        s.rect(ax, 27 + b, ax + 2, 32 + b, "thea_dark")
+        s.rect(ax, 27 + b, ax, 32 + b, "thea")
+        s.rect(ax, 33 + b, ax + 2, 34 + b, "skin")
+
+    # --- head
+    if not side:
+        s.rect(10, 24 + b, 13, 24 + b, "skin_shade")        # neck
+        s.ellipse(12, 17.5 + b, 7, 7, "skin")
+        s.recolour_where(lambda x, y: y <= 24 + b and x >= 16 and s.get(x, y) == "skin", "skin_shade")
+        # hair
+        s.ellipse(12, 15 + b, 8, 6, "bark")
+        s.rect(4, 13 + b, 6, 22 + b, "bark")
+        s.rect(17, 13 + b, 19, 22 + b, "bark")
+        s.p(4, 22 + b, None); s.p(19, 22 + b, None)
+        if direction == "down":
+            # face shows under a jagged fringe
+            s.rect(7, 16 + b, 16, 23 + b, "skin")
+            s.rect(15, 16 + b, 16, 23 + b, "skin_shade")
+            for fx in (7, 10, 13):
+                s.p(fx, 16 + b, "bark"); s.p(fx + 1, 16 + b, "bark")
+            s.p(8, 17 + b, "bark"); s.p(14, 17 + b, "bark")
+            s.p(6, 15 + b, "driftwood"); s.p(7, 14 + b, "driftwood"); s.p(9, 13 + b, "driftwood")
+            # eyes: tall, with a sparkle
+            for ex in (8, 14):
+                s.rect(ex, 18 + b, ex + 1, 20 + b, "ink")
+                s.p(ex, 18 + b, "cream")
+            s.p(7, 21 + b, "maple"); s.p(16, 21 + b, "maple")   # rosy cheeks
+            s.rect(11, 22 + b, 12, 22 + b, "skin_shade")      # small smile
+        else:
+            # back of the head, with a braid
+            s.ellipse(12, 18 + b, 7.5, 6.5, "bark")
+            s.p(8, 14 + b, "driftwood"); s.p(9, 13 + b, "driftwood"); s.p(10, 15 + b, "driftwood")
+            for y in range(22, 30):
+                s.rect(11, y + b, 12, y + b, "bark" if y % 2 else "driftwood")
+            s.rect(11, 30 + b, 12, 30 + b, "thea")             # hair tie
+    else:
+        s.rect(11, 24 + b, 13, 24 + b, "skin_shade")           # neck
+        s.ellipse(11, 18 + b, 6.5, 6.5, "skin")
+        # hair: a cap over the back of the head, then the face is cleared again
+        s.ellipse(13.5, 16.5 + b, 5.5, 6, "bark")
+        s.recolour_where(lambda x, y: x <= 10 and y >= 15 + b and s.get(x, y) == "bark"
+                         and ((x + 0.5 - 11) / 6.5) ** 2 + ((y + 0.5 - 18 - b) / 6.5) ** 2 <= 1, "skin")
+        s.rect(5, 12 + b, 13, 14 + b, "bark")                  # hair on top, under the hat
+        s.p(5, 15 + b, "bark"); s.p(6, 15 + b, "bark"); s.p(8, 15 + b, "bark")   # fringe
+        s.rect(17, 17 + b, 19, 25 + b, "bark")                 # ponytail
+        s.p(19, 25 + b, None)
+        s.p(18, 20 + b, "driftwood"); s.p(18, 23 + b, "driftwood"); s.p(15, 13 + b, "driftwood")
+        s.p(16, 15 + b, "driftwood")
+        s.rect(17, 17 + b, 19, 17 + b, "thea")                 # hair tie
+        s.rect(12, 18 + b, 12, 20 + b, "skin_shade")           # ear
+        s.p(4, 20 + b, "skin")                                 # little nose
+        s.rect(6, 18 + b, 7, 20 + b, "ink"); s.p(6, 18 + b, "cream")   # eye
+        s.p(8, 21 + b, "maple")                                # rosy cheek
+        s.p(5, 22 + b, "skin_shade")                           # smile
+        s.recolour_where(lambda x, y: y >= 21 + b and 9 <= x <= 11 and s.get(x, y) == "skin", "skin_shade")
+
+    # --- straw hat (drawn last so it sits on top)
+    if not side:
+        s.rect(2, 11 + b, 21, 12 + b, "wheat")
+        s.rect(2, 12 + b, 21, 12 + b, "wheat_dark")
+        s.p(2, 11 + b, None); s.p(21, 11 + b, None)
+        s.ellipse(12, 9 + b, 6, 4.5, "wheat")
+        s.rect(6, 9 + b, 17, 10 + b, "thea")                   # hat band
+        s.recolour_where(lambda x, y: y < 9 + b and x >= 15 and s.get(x, y) == "wheat", "wheat_dark")
+        s.p(8, 6 + b, "wheat_light"); s.p(9, 5 + b, "wheat_light"); s.p(7, 7 + b, "wheat_light")
+        s.rect(3, 11 + b, 8, 11 + b, "wheat_light")
+    else:
+        s.rect(1, 11 + b, 20, 12 + b, "wheat")
+        s.rect(1, 12 + b, 20, 12 + b, "wheat_dark")
+        s.p(1, 11 + b, None); s.p(20, 11 + b, None)
+        s.ellipse(11.5, 9 + b, 5.5, 4.5, "wheat")
+        s.rect(6, 9 + b, 17, 10 + b, "thea")
+        s.recolour_where(lambda x, y: y < 9 + b and x >= 14 and s.get(x, y) == "wheat", "wheat_dark")
+        s.p(8, 6 + b, "wheat_light"); s.p(9, 5 + b, "wheat_light")
+        s.rect(2, 11 + b, 7, 11 + b, "wheat_light")
+
+    s.outline()
+    return s
+
+
+def make_thea():
+    rows = []
+    for d in ("down", "left", "right", "up"):
+        for step in (0, 1, 2):
+            if d == "right":
+                rows.append(thea_frame("left", step).flipped())
+            else:
+                rows.append(thea_frame(d, step))
+    return rows
+
+
+# ---------------------------------------------------------------- raccoon (24x24, faces left)
+def raccoon_frame(pose):
+    """pose: 0 walk A, 1 walk B, 2 eating (head down)."""
+    s = Spr(24, 24)
+    # legs
+    legs = {0: (6, 9, 14, 17), 1: (7, 10, 13, 16), 2: (6, 9, 14, 17)}[pose]
+    for i, lx in enumerate(legs):
+        s.rect(lx, 17, lx + 1, 19, "fur_dark")
+    # tail: plump, with dark rings
+    s.ellipse(20, 11, 3.5, 2.5, "fur_grey")
+    s.ellipse(21.5, 8.5, 2.2, 2.5, "fur_grey")
+    for x in (19, 22):
+        for y in range(5, 15):
+            if s.get(x, y) == "fur_grey":
+                s.p(x, y, "fur_dark")
+    # body: grey back, lighter belly
+    s.ellipse(11.5, 13.5, 7, 4.5, "fur_grey")
+    s.recolour_where(lambda x, y: y >= 16 and s.get(x, y) == "fur_grey", "limestone")
+    s.recolour_where(lambda x, y: y <= 10 and 8 <= x <= 17 and s.get(x, y) == "fur_grey", "fur_dark")
+    s.p(9, 11, "limestone"); s.p(10, 10, "limestone")   # sunlit back
+    # head
+    hy = 13 if pose == 2 else 11
+    s.ellipse(6, hy + 0.5, 4, 3.5, "fur_grey")
+    s.rect(5, hy - 4, 5, hy - 3, "fur_grey"); s.p(4, hy - 3, "fur_grey")    # ears
+    s.rect(8, hy - 4, 8, hy - 3, "fur_grey"); s.p(9, hy - 3, "fur_grey")
+    s.p(5, hy - 3, "fur_dark"); s.p(8, hy - 3, "fur_dark")
+    s.rect(1, hy + 1, 3, hy + 2, "limestone")           # muzzle
+    s.p(0, hy + 1, "ink")                                # nose
+    s.rect(3, hy - 1, 8, hy - 2, "sand_light")           # pale brow
+    s.rect(2, hy, 8, hy, "fur_dark")                     # the mask
+    s.rect(3, hy - 1, 7, hy - 1, "fur_dark")
+    s.p(4, hy - 1, "cream")                              # eye shine
+    s.p(4, hy, "ink")
+    if pose == 2:
+        s.p(1, hy + 3, "carrot")                         # nibbling!
+        s.p(2, hy + 3, "carrot_dark")
+    s.outline()
+    return s
+
+
+def make_raccoon():
+    return [raccoon_frame(0), raccoon_frame(1), raccoon_frame(2)]
+
+
+# ---------------------------------------------------------------- carrot stages
+def carrot_stage(n):
+    s = Spr(24, 24)
+    if n == 1:
+        s.rect(10, 15, 13, 15, "soil_light")
+        s.p(11, 14, "leaf"); s.p(12, 14, "leaf")
+        s.p(10, 13, "sprout"); s.p(9, 12, "sprout")
+        s.p(13, 13, "leaf"); s.p(14, 12, "sprout")
+        s.p(11, 13, "leaf_dark")
+    elif n == 2:
+        s.rect(9, 16, 14, 16, "soil_light")
+        for x, top in ((9, 10), (11, 8), (12, 7), (14, 9)):
+            for y in range(top, 16):
+                s.p(x, y, "leaf")
+            s.p(x, top, "sprout")
+        s.p(10, 12, "leaf_dark"); s.p(13, 11, "leaf_dark")
+        s.p(8, 11, "leaf"); s.p(15, 10, "leaf")
+        s.p(8, 10, "sprout"); s.p(15, 9, "sprout")
+    else:
+        # feathery fronds
+        for x, top in ((7, 8), (9, 5), (11, 3), (12, 4), (14, 5), (16, 8)):
+            for y in range(top, 15):
+                s.p(x, y, "leaf")
+            s.p(x, top, "sprout"); s.p(x - 1, top + 1, "sprout"); s.p(x + 1, top + 1, "leaf")
+        for x in range(8, 16):
+            s.p(x, 13, "leaf_dark"); s.p(x, 14, "leaf_dark")
+        # carrot shoulders peeking from the soil
+        s.rect(9, 15, 14, 18, "carrot")
+        s.rect(13, 15, 14, 18, "carrot_dark")
+        s.rect(10, 15, 11, 16, "pumpkin")
+        s.p(9, 18, "carrot_dark")
+        s.rect(8, 19, 15, 19, "soil_light")
+    s.outline()
+    return s
+
+
+def make_carrot():
+    return [carrot_stage(1), carrot_stage(2), carrot_stage(3)]
+
+
+# ---------------------------------------------------------------- contact sheet
+def contact_sheet(groups, path):
+    from PIL import ImageFont
+    SC = 4
+    font = ImageFont.load_default()
+    pad = 16
+    # lay out each group as a labelled row
+    rows = []
+    for title, items in groups:
+        imgs = [(label, spr.image().resize((spr.w * SC, spr.h * SC), Image.NEAREST)) for label, spr in items]
+        rows.append((title, imgs))
+    width = max(sum(i.width + pad for _, i in imgs) + pad for _, imgs in rows)
+    width = max(width, 600)
+    height = sum(max(i.height for _, i in imgs) + 50 for _, imgs in rows) + pad
+    sheet_img = Image.new("RGBA", (width, height), PAL["sand_light"] + (255,))
+    d = ImageDraw.Draw(sheet_img)
+    y = pad
+    for title, imgs in rows:
+        d.text((pad, y), title, fill=PAL["ink"], font=font)
+        y += 16
+        x = pad
+        for label, im in imgs:
+            sheet_img.alpha_composite(im, (x, y))
+            d.text((x, y + im.height + 2), label, fill=PAL["bark"], font=font)
+            x += im.width + pad
+        y += max(i.height for _, i in imgs) + 34
+    sheet_img.save(path)
+
+
+def main():
+    out = os.path.join(ROOT, "assets", "sprites")
+    os.makedirs(out, exist_ok=True)
+    tiles = make_tiles()
+    thea = make_thea()
+    raccoon = make_raccoon()
+    carrot = make_carrot()
+
+    sheet([t for _, t in tiles], len(tiles)).save(os.path.join(out, "tiles.png"))
+    sheet(thea, 3).save(os.path.join(out, "thea.png"))
+    sheet(raccoon, 3).save(os.path.join(out, "raccoon.png"))
+    sheet(carrot, 3).save(os.path.join(out, "carrot.png"))
+
+    labels = ["stand", "step A", "step B"]
+    contact_sheet([
+        ("Thea (24x48): down, left, right, up", [
+            (f"{d} {labels[i % 3]}", thea[r * 3 + i % 3])
+            for r, d in enumerate(("down", "left", "right", "up")) for i in range(3)][:6]),
+        ("", [(f"{d} {labels[i % 3]}", thea[r * 3 + i % 3])
+              for r, d in enumerate(("down", "left", "right", "up")) for i in range(3)][6:]),
+        ("Raccoon (24x24)", [("walk A", raccoon[0]), ("walk B", raccoon[1]), ("eating", raccoon[2])]),
+        ("Carrot stages (24x24)", [("sprout", carrot[0]), ("leafy", carrot[1]), ("ready", carrot[2])]),
+        ("Ground tiles (24x24)", tiles[:7]),
+        ("", tiles[7:]),
+    ], os.path.join(ROOT, "docs", "sprites-contact-sheet.png"))
+    print("Sprites written to assets/sprites/ and docs/sprites-contact-sheet.png")
+
+
+if __name__ == "__main__":
+    main()

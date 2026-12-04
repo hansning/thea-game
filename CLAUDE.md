@@ -1,0 +1,67 @@
+# Thea — notes for Claude Code
+
+Read this first, every session.
+
+## The game
+Thea is an original top-down 2D action game for two kids. Thea moves from the city to a
+farm. She grows food the organic way, and wildlife eats her crops. The player can deter
+animals organically (companion planting, fences, habitat strips, guardian animals),
+befriend them, catch them, or fight them. A few villagers have small stories with 2 paths each.
+Creatures are real Canadian animals with made-up abilities. Everything must be original:
+no names, characters, art or moves from Pokémon, Stardew Valley or any other game.
+
+## Pillars
+- Organic farming over force.
+- Wildlife is both problem and friend.
+- Gentle and age-appropriate: animals faint and run home, never die. No harsh fail states.
+- Two players on two handhelds, sharing one farm.
+
+## Hardware (every change must run on this)
+- R36 Max handheld, RK3326 chip, 1 GB RAM, 720x720 square screen, ArkOS firmware.
+- Controls: D-pad, two sticks, A/B/X/Y, L1/L2/R1/R2, Start, Select.
+- Small 2D pixel art only. Small textures, no heavy shaders. Aim for 60 fps.
+
+## Art scale and palette (decided 2026-12-04)
+- Tiles are 24x24 pixels. Characters are about 24x48 (one tile wide, two tall).
+  Only their feet collide, so heads can overlap the row above.
+- The world is drawn on a 360x360 canvas (15x15 tiles) and scaled up 2x with
+  nearest-neighbour filtering to fill 720x720. Round positions to whole pixels when drawing.
+- One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
+  Always use palette.get("name"). Never type raw colour numbers into game code.
+  New art must use only palette colours. Add a colour only if truly needed, and stay under 48.
+- On-screen text is drawn at full 720x720 size after scaling, so it stays sharp.
+
+## Tech
+- Engine: LÖVE 11.5 (Lua). Packaged for the handheld with PortMaster.
+- Read buttons with love.joystick / gamepad, not the keyboard. Keyboard is for PC testing only.
+- Window is 720x720. Draw the world at 360x360 and scale up 2x (see Art scale below).
+- Test saving early: file writing has caused problems on ArkOS.
+
+## Code rules
+- Keep it simple and readable. Comment anything that isn't obvious. The owner is new to coding.
+- Data lives in data/ (crops, animals, villagers) as Lua tables, not hard-coded in logic.
+- Give everything a stable ID, like base.raccoon, so add-on packs can come later.
+- Every farm change (till, plant, water, harvest) goes through one function as a small
+  action message. This is what makes two-player networking possible later.
+- Sprites live in assets/sprites/ and are drawn by tools/make_sprites.py
+  (run: python3 tools/make_sprites.py). Style: rich 16-bit-era shading with a warm,
+  cosy farm feel, dark warm outlines, light from the top left. Original designs only.
+  New sprites can stay simple until the game is fun.
+
+## Folder layout
+- main.lua, conf.lua — start here
+- src/ — game code
+- data/ — crops, animals, villagers
+- assets/ — art and sound
+- docs/ — vision and roadmap
+
+## How we work
+- One small step at a time. Each step must run on a PC first, then on the handheld.
+- Suggest the smallest version that works. Flag scope creep and ask before adding features
+  that are not in the current step.
+- After each step: say how to test it, list what's left, and commit with a clear message.
+- Canadian spelling in all text and comments.
+
+## Current step
+Step 1, prototype: Thea walks on one map, one crop grows, one raccoon raids it, and the
+player can shoo it away.
