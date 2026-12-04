@@ -48,6 +48,32 @@ function farm.setup()
   for i, plot in ipairs(farm.plots) do plot.id = i end
 end
 
+-- For saving: everything about each plot that can change, by plot id.
+-- (Its place on the map never changes, so that isn't saved.)
+local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone" }
+
+function farm.saveData()
+  local plots = {}
+  for i, plot in ipairs(farm.plots) do
+    local p = {}
+    for _, f in ipairs(SAVED_FIELDS) do p[f] = plot[f] end
+    plots[i] = p
+  end
+  return { carrots = farm.carrots, plots = plots }
+end
+
+function farm.loadData(data)
+  farm.carrots = data.carrots or 0
+  for i, saved in pairs(data.plots or {}) do
+    local plot = farm.plots[i]
+    if plot then
+      for _, f in ipairs(SAVED_FIELDS) do plot[f] = saved[f] end
+      plot.wet = plot.wet or 0
+      plot.growth = plot.growth or 0
+    end
+  end
+end
+
 function farm.plotAt(col, row)
   return farm.byTile[row] and farm.byTile[row][col]
 end

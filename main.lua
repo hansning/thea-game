@@ -19,6 +19,7 @@ local insects = require("src.insects")
 local pickups = require("src.pickups")
 local bag = require("src.bag")
 local menus = require("src.menus")
+local save = require("src.save")
 local tools = require("data.tools")
 local farming = require("data.farming")
 local palette = require("data.palette")
@@ -67,6 +68,56 @@ local function wait(delay, fn)
   table.insert(later, { time = delay, fn = fn })
 end
 
+-- Things that change once something is built (after crafting, or loading a save)
+local function applyUpgrades()
+  if bag.built["base.big_can"] then
+    state.canCapacity = farming.bigCanCapacity
+    tools[5].icon = 12                    -- show the bigger can in the tool bar
+  end
+  if bag.built["base.bee_hotel"] then
+    farm.plotAt(BEE_HOTEL.col, BEE_HOTEL.row).blocked = true
+    insects.extraBees = 3
+  end
+end
+
+-- Everything that makes up a saved game, as one plain table.
+-- (Weather, seasons and where branches lie come from the day number,
+-- so they don't need saving.)
+local function gatherSave()
+  return {
+    day = day.number,
+    farm = farm.saveData(),
+    bag = { items = bag.items, built = bag.built },
+    pickups = pickups.list,
+    water = state.water,
+    toolIndex = state.toolIndex,
+    speedIndex = state.speedIndex,
+  }
+end
+
+local function applySave(data)
+  day.number = data.day
+  weather.setDay(day.number)
+  farm.loadData(data.farm)
+  bag.items = data.bag.items or {}
+  bag.built = data.bag.built or {}
+  applyUpgrades()
+  pickups.list = data.pickups or {}
+  state.water = math.min(data.water or state.canCapacity, state.canCapacity)
+  state.toolIndex = math.min(data.toolIndex or 1, #tools)
+  state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
+end
+
+-- Save, and say so (or say plainly if it didn't work)
+local function saveGame()
+  local ok, err = save.write(gatherSave())
+  if not ok then
+    print("Save failed: " .. tostring(err))   -- shows in ports/thea/log.txt on the handheld
+    return "(The game couldn't be saved this time.)"
+  end
+  return "Game saved."
+end
+
 function love.load()
   love.graphics.setDefaultFilter("nearest", "nearest")   -- crisp pixels, no blur
   sprites.load()
@@ -76,9 +127,17 @@ function love.load()
   bigCanvas:setFilter("linear", "linear")
   player.energy = farming.energyMax
   farm.setup()
-  pickups.newDay(day.number, day.season().frozen)
+  local saved = save.load()
+  if saved then
+    applySave(saved)
+    -- a saved game always starts in the morning, beside the bed
+    player.x, player.y = map.bedsideX, map.bedsideY
+    say("Welcome back! " .. day.dateText() .. ". " .. (weather.today.tip or "A mild day for farming."))
+  else
+    pickups.newDay(day.number, day.season().frozen)
+    say("Mow the tall grass with the scythe. L / R switch tools.")
+  end
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
-  say("Mow the tall grass with the scythe. L / R switch tools.")
 end
 
 -- How much energy an action takes (0 if it's free)
@@ -255,6 +314,8 @@ local function wakeUp()
   player.energy = farming.energyMax
   player.x, player.y, player.facing = map.bedsideX, map.bedsideY, "down"
   player.action = nil
+  -- Every morning the game saves (a small note shows at the top)
+  state.saveNote, state.saveNoteTimer = saveGame(), 4
   local tip = weather.today.tip or "A mild day for farming."
   if day.season() ~= seasonBefore then
     tip = SEASON_NEWS[day.season().key] .. " " .. (weather.today.tip or "")
@@ -344,14 +405,11 @@ end
 
 -- Called by the crafting menu when something is made
 local function onCraft(recipe)
+  applyUpgrades()
   if recipe.id == "base.big_can" then
-    state.canCapacity = farming.bigCanCapacity
     state.water = state.canCapacity
-    tools[5].icon = 12                    -- show the bigger can in the tool bar
     say("The bigger can holds " .. state.canCapacity .. " waterings. Filled it up!")
   elseif recipe.id == "base.bee_hotel" then
-    farm.plotAt(BEE_HOTEL.col, BEE_HOTEL.row).blocked = true
-    insects.extraBees = 3
     say("The bee hotel is up beside the well. Wild bees will move in!")
   else
     say("Made " .. recipe.name:lower() .. "! You have " .. bag.count(recipe.makes[1]) .. ".")
@@ -373,6 +431,7 @@ function love.update(dt)
     if before < SLEEP_FADE / 2 and sleepTimer >= SLEEP_FADE / 2 then wakeUp() end
     if sleepTimer >= SLEEP_FADE then sleepTimer = nil end
     state.messageTimer = state.messageTimer - dt
+    state.saveNoteTimer = (state.saveNoteTimer or 0) - dt
     input.endFrame()
     return
   end
@@ -432,6 +491,7 @@ function love.update(dt)
   end
 
   state.messageTimer = state.messageTimer - dt
+  state.saveNoteTimer = (state.saveNoteTimer or 0) - dt
   input.endFrame()
 end
 

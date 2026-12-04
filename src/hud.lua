@@ -186,6 +186,16 @@ function hud.draw(state, carrots, energy)
     love.graphics.printf(state.message, 360 - w / 2, y - 41, w, "center")
   end
 
+  -- "Game saved." for a few seconds after waking up
+  if state.saveNoteTimer and state.saveNoteTimer > 0 then
+    love.graphics.setFont(smallFont)
+    local w = smallFont:getWidth(state.saveNote) + 24
+    local alpha = math.min(1, state.saveNoteTimer)
+    pill(360 - w / 2, 14, w, 24, 0.55 * alpha)
+    love.graphics.setColor(palette.get("sand_light", alpha))
+    love.graphics.printf(state.saveNote, 360 - w / 2, 18, w, "center")
+  end
+
   if state.showFps then
     love.graphics.setFont(font)
     love.graphics.setColor(palette.get("wheat_light"))
