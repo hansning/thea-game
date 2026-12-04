@@ -8,7 +8,8 @@ Every colour comes from data/palette.lua, so the art always matches the game.
 Outputs (all exact pixels, no blur):
   assets/sprites/tiles.png    ground tiles, 24x24 each
   assets/sprites/thea.png     Thea, 24x48 frames: rows = down, left, right, up;
-                              columns = stand, step A, step B
+                              columns = stand, step A, step B, crouch, reach
+  assets/sprites/broom.png    a broom Thea swings (8x24)
   assets/sprites/raccoon.png  raccoon, 24x24 frames facing left: walk A, walk B, eat
   assets/sprites/carrot.png   carrot growth stages 1-3, 24x24 each
   docs/sprites-contact-sheet.png  every sprite, 4x bigger, with labels
@@ -237,25 +238,35 @@ def make_tiles():
 
 
 # ---------------------------------------------------------------- Thea (24x48)
-def thea_frame(direction, step):
-    """direction: down, left, up. step: 0 stand, 1 step A, 2 step B."""
+def thea_frame(direction, step, pose=None):
+    """direction: down, left, up. step: 0 stand, 1 step A, 2 step B.
+    pose: None (walking), "crouch" (planting or picking) or "reach" (arms out:
+    shooing or swinging the broom)."""
     s = Spr(24, 48)
     side = direction == "left"
     bob = 1 if (side and step) else 0  # body dips a pixel mid-stride
+    if pose == "crouch":
+        step, bob = 0, 3                # knees bend, whole body drops 3 pixels
+    if pose == "reach":
+        step = 0
 
     # --- legs and boots
     if not side:
         for i, lx in enumerate((8, 13)):
             lift = 1 if (step == 1 and i == 0) or (step == 2 and i == 1) else 0
-            s.rect(lx, 36, lx + 2, 42 - lift, "lake")
-            s.rect(lx + 2, 36, lx + 2, 42 - lift, "lake_dark")
+            s.rect(lx, 36 + bob, lx + 2, 42 - lift, "lake")
+            s.rect(lx + 2, 36 + bob, lx + 2, 42 - lift, "lake_dark")
+            if pose == "crouch":   # knees poke out to the sides
+                s.p(lx - 1 if i == 0 else lx + 3, 40, "lake")
             bx = lx - 1 if i == 0 else lx
             s.rect(bx, 43 - lift, bx + 3, 45 - lift, "bark")
             s.rect(bx, 43 - lift, bx + 3, 43 - lift, "driftwood")
     else:
         if step == 0:
-            s.rect(11, 36, 13, 42, "lake_dark")       # back leg
-            s.rect(9, 36, 11, 42, "lake")             # front leg
+            s.rect(11, 36 + bob, 13, 42, "lake_dark")       # back leg
+            s.rect(9, 36 + bob, 11, 42, "lake")             # front leg
+            if pose == "crouch":
+                s.rect(7, 39, 9, 40, "lake")                # knee bent forward
             s.rect(10, 43, 14, 45, "bark")
             s.rect(7, 43, 11, 45, "bark")
             s.rect(7, 43, 10, 43, "driftwood")
@@ -291,9 +302,22 @@ def thea_frame(direction, step):
         swing = {0: (0, 0), 1: (-1, 1), 2: (1, -1)}[step]
         if direction == "up":
             swing = (swing[1], swing[0])
-        for ax, sh, hand, d in ((3, "thea", "skin", swing[0]), (19, "thea_dark", "skin_shade", swing[1])):
-            s.rect(ax, 26 + b, ax + 1, 32 + b + d, sh)
-            s.rect(ax, 33 + b + d, ax + 1, 34 + b + d, hand)
+        if pose == "reach":
+            # both arms thrown up and out: "Shoo!"
+            for ax, sh, hand, dx in ((3, "thea", "skin", -1), (19, "thea_dark", "skin_shade", 1)):
+                s.rect(ax, 22, ax + 1, 27, sh)
+                s.rect(ax + dx, 19, ax + 1 + dx, 21, sh)
+                s.rect(ax + dx, 17, ax + 1 + dx, 18, hand)
+        elif pose == "crouch" and direction == "down":
+            # hands reach down to the soil in front of her
+            for ax, sh, hand in ((4, "thea", "skin"), (18, "thea_dark", "skin_shade")):
+                s.rect(ax, 26 + b, ax + 1, 32 + b, sh)
+            s.rect(6, 36 + b, 8, 37 + b, "skin")
+            s.rect(15, 36 + b, 17, 37 + b, "skin_shade")
+        else:
+            for ax, sh, hand, d in ((3, "thea", "skin", swing[0]), (19, "thea_dark", "skin_shade", swing[1])):
+                s.rect(ax, 26 + b, ax + 1, 32 + b + d, sh)
+                s.rect(ax, 33 + b + d, ax + 1, 34 + b + d, hand)
     else:
         s.rect(8, 25 + b, 16, 35 + b, "thea")
         s.p(8, 25 + b, None); s.p(16, 25 + b, None)
@@ -302,10 +326,21 @@ def thea_frame(direction, step):
         s.rect(15, 33 + b, 16, 35 + b, "lake_dark")
         s.rect(13, 25 + b, 13, 32 + b, "lake")              # strap
         # one arm, swinging
-        ax = {0: 10, 1: 8, 2: 12}[step]
-        s.rect(ax, 27 + b, ax + 2, 32 + b, "thea_dark")
-        s.rect(ax, 27 + b, ax, 32 + b, "thea")
-        s.rect(ax, 33 + b, ax + 2, 34 + b, "skin")
+        if pose == "reach":
+            # arm stretched forward and up
+            s.rect(5, 24, 9, 26, "thea")
+            s.rect(5, 26, 9, 26, "thea_dark")
+            s.rect(2, 22, 4, 24, "skin")
+        elif pose == "crouch":
+            # arm reaching down to the ground in front
+            s.rect(7, 28 + b, 9, 33 + b, "thea")
+            s.rect(4, 34 + b, 7, 36 + b, "thea")
+            s.rect(2, 37 + b, 4, 38 + b, "skin")
+        else:
+            ax = {0: 10, 1: 8, 2: 12}[step]
+            s.rect(ax, 27 + b, ax + 2, 32 + b, "thea_dark")
+            s.rect(ax, 27 + b, ax, 32 + b, "thea")
+            s.rect(ax, 33 + b, ax + 2, 34 + b, "skin")
 
     # --- head
     if not side:
@@ -383,15 +418,34 @@ def thea_frame(direction, step):
     return s
 
 
+THEA_COLUMNS = [(0, None), (1, None), (2, None), (0, "crouch"), (0, "reach")]
+
+
 def make_thea():
+    """5 columns: stand, step A, step B, crouch, reach. 4 rows: down, left, right, up."""
     rows = []
     for d in ("down", "left", "right", "up"):
-        for step in (0, 1, 2):
+        for step, pose in THEA_COLUMNS:
             if d == "right":
-                rows.append(thea_frame("left", step).flipped())
+                rows.append(thea_frame("left", step, pose).flipped())
             else:
-                rows.append(thea_frame(d, step))
+                rows.append(thea_frame(d, step, pose))
     return rows
+
+
+def make_broom():
+    """A straw broom, handle pointing up, 8x24. The game rotates it to swing."""
+    s = Spr(8, 24)
+    s.rect(3, 0, 4, 14, "fence")
+    s.rect(4, 0, 4, 14, "fence_dark")
+    s.rect(2, 13, 5, 14, "thea")                 # a red binding
+    s.rect(1, 15, 6, 22, "wheat")
+    s.rect(5, 15, 6, 22, "wheat_dark")
+    s.rect(1, 15, 2, 22, "wheat_light")
+    for x in (2, 4):
+        s.p(x, 22, None)
+    s.outline()
+    return s
 
 
 # ---------------------------------------------------------------- raccoon (24x24, faces left)
@@ -516,17 +570,19 @@ def main():
     carrot = make_carrot()
 
     sheet([t for _, t in tiles], len(tiles)).save(os.path.join(out, "tiles.png"))
-    sheet(thea, 3).save(os.path.join(out, "thea.png"))
+    sheet(thea, 5).save(os.path.join(out, "thea.png"))
+    broom = make_broom()
+    broom.image().save(os.path.join(out, "broom.png"))
     sheet(raccoon, 3).save(os.path.join(out, "raccoon.png"))
     sheet(carrot, 3).save(os.path.join(out, "carrot.png"))
 
-    labels = ["stand", "step A", "step B"]
+    labels = ["stand", "step A", "step B", "crouch", "reach"]
+    named = [(f"{d} {labels[i]}", thea[r * 5 + i])
+             for r, d in enumerate(("down", "left", "right", "up")) for i in range(5)]
     contact_sheet([
-        ("Thea (24x48): down, left, right, up", [
-            (f"{d} {labels[i % 3]}", thea[r * 3 + i % 3])
-            for r, d in enumerate(("down", "left", "right", "up")) for i in range(3)][:6]),
-        ("", [(f"{d} {labels[i % 3]}", thea[r * 3 + i % 3])
-              for r, d in enumerate(("down", "left", "right", "up")) for i in range(3)][6:]),
+        ("Thea (24x48): down, left, right, up", named[:10]),
+        ("", named[10:]),
+        ("Broom (8x24)", [("broom", broom)]),
         ("Raccoon (24x24)", [("walk A", raccoon[0]), ("walk B", raccoon[1]), ("eating", raccoon[2])]),
         ("Carrot stages (24x24)", [("sprout", carrot[0]), ("leafy", carrot[1]), ("ready", carrot[2])]),
         ("Ground tiles (24x24)", tiles[:7]),

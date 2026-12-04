@@ -8,23 +8,39 @@ Read [CLAUDE.md](CLAUDE.md) for the design rules and the current step.
 
 ## Step 1 prototype: what it does
 
-- Walk Thea (straw hat, raspberry jacket) around one fenced farm.
-- Stand by the dark plot and press **A** to plant a carrot. It grows in 3 stages over 60 seconds.
-- A raccoon sneaks in through the gap in the right-hand fence.
-  If it sits on the carrot for 5 seconds, the carrot is gone.
-- Walk up to the raccoon and press **A** to shoo it. It runs off and comes back later.
-- When the carrot turns orange, press **A** to harvest it.
+- Walk Thea around one fenced farm. A box (the cursor) shows the tile she's facing:
+  that's where the A button will act. It glows when there's something to do.
+- Face the dark plot and press **A** to plant a carrot. Thea crouches and the soil puffs up.
+  It grows in 3 stages over 60 seconds.
+- A raccoon sneaks in through the gap in the right-hand fence. If it sits on the carrot
+  for 5 seconds, the carrot is gone.
+- When the raccoon is close (about two tiles), red brackets appear around it:
+  - **A** shoos it: Thea waves her arms, it jumps and runs off, and comes back in 20 seconds.
+  - **B** sweeps at it with a broom: it sees stars, runs off, and stays away for 35 seconds.
+    Nobody gets hurt.
+- When the carrot turns orange, face it and press **A** to pick it.
+- Hints in the bottom corner show what each button will do right now.
 - **Select** shows or hides the frame rate.
 
-All the numbers (growth time, raccoon speed, eat time) live in `data/crops.lua` and
+All the numbers (growth time, raccoon speed, reach, eat time) live in `data/crops.lua` and
 `data/animals.lua`. Every colour comes from `data/palette.lua`. Change them, save, and run the game again.
 
-| Action | Handheld or gamepad | Mac keyboard |
+| Action | Handheld or gamepad | Keyboard |
 | --- | --- | --- |
-| Move | D-pad or left stick | Arrow keys |
-| Plant / harvest / shoo | A | Z or Space |
-| Show frame rate | Select | F1 |
+| Move | D-pad or left stick | Arrow keys or WASD |
+| Plant / pick / shoo | A | Z or Space |
+| Sweep with the broom | B | X |
+| Show frame rate | Select | F1 or Tab |
 | Quit | Start + Select | Esc |
+
+## Play it in a browser
+
+The easiest way: open the private **Thea** page on claude.ai
+(<https://claude.ai/artifact/QeT3W1c3rvWpMDtBXX1YnK>), click **Click to play**, and use the
+keyboard. It's the same game, built for the web with [love.js](https://github.com/Davidobot/love.js).
+
+To make a new browser version after changing the game: run `bash tools/make-web.sh`
+(needs Node.js), then ask Claude to republish `build/web/` to that same page.
 
 ## Play it on a Mac
 

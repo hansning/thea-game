@@ -1,10 +1,12 @@
 -- src/raccoon.lua: one raccoon that raids the crop plot.
 --
--- It is always in one of four moods ("states"):
+-- It is always in one of these moods ("states"):
 --   away      - off the map, waiting for a reason to visit
 --   sneaking  - walking toward the crop
 --   eating    - at the crop; if it stays long enough, the crop is gone
---   fleeing   - startled by Thea, running off the map
+--   startled  - Thea shooed it or swept at it: it jumps (or sees stars) for a moment
+--   fleeing   - running off the map, fast
+--   leaving   - strolling off the map after a snack (or when the crop is gone)
 -- Gentle by design: the raccoon never gets hurt, it just runs home.
 
 local animals = require("data.animals")
@@ -20,6 +22,7 @@ local raccoon = {
   x = 0, y = 0,
   timer = def.firstVisitDelay,  -- counts down while away, or up while eating
   targetPlot = 1,
+  scare = "shoo",               -- how it was startled: "shoo" or "broom"
 }
 
 -- Where the raccoon enters and leaves: the gap in the right-hand fence.
@@ -78,23 +81,47 @@ function raccoon.update(dt)
       end
     end
 
+  elseif raccoon.state == "startled" then
+    -- frozen for a moment (jumping, or seeing stars), then it bolts
+    raccoon.timer = raccoon.timer - dt
+    if raccoon.timer <= 0 then raccoon.state = "fleeing" end
+
   elseif raccoon.state == "leaving" or raccoon.state == "fleeing" then
     local speed = raccoon.state == "fleeing" and def.runSpeed or def.walkSpeed
     if moveToward(DOOR_X, DOOR_Y, speed, dt) then
-      goAway(def.returnDelay)
+      -- A broom sweep keeps it away longer than a shoo
+      local delay = def.returnDelay
+      if raccoon.state == "fleeing" and raccoon.scare == "broom" then
+        delay = def.returnDelayAfterBroom
+      end
+      goAway(delay)
     end
   end
 end
 
--- Is the raccoon on the map, close enough for Thea to shoo it?
-function raccoon.canBeShooed(player)
-  local onMap = raccoon.state == "sneaking" or raccoon.state == "eating"
-  return onMap and player.distanceTo(raccoon.x, raccoon.y) <= def.startleDistance
+-- Is the raccoon on the map and up to mischief?
+function raccoon.isActive()
+  return raccoon.state == "sneaking" or raccoon.state == "eating"
 end
 
-function raccoon.startle()
-  raccoon.state = "fleeing"
-  raccoon.alertTime = 0.6   -- how long to show the "!" above its head
+-- Is it close enough for Thea to shoo or sweep at? (Distance from her feet.)
+function raccoon.inReach(player)
+  return raccoon.isActive() and player.distanceTo(raccoon.x, raccoon.y) <= def.reach
+end
+
+-- Kept for the rules check in tests/sim.lua
+function raccoon.canBeShooed(player)
+  return raccoon.inReach(player)
+end
+
+-- kind is "shoo" (A: Thea waves her arms) or "broom" (B: a gentle sweep).
+-- fromX is where Thea is, so the raccoon jumps away from her.
+function raccoon.startle(kind, fromX)
+  raccoon.scare = kind or "shoo"
+  raccoon.state = "startled"
+  raccoon.timer = raccoon.scare == "broom" and 0.7 or 0.35   -- how long it freezes
+  raccoon.startledFor = raccoon.timer
+  if fromX then raccoon.facingRight = fromX < raccoon.x end
 end
 
 function raccoon.draw()
@@ -102,9 +129,13 @@ function raccoon.draw()
   local x, y = math.floor(raccoon.x + 0.5), math.floor(raccoon.y + 0.5)
 
   -- Which frame? Eating has its own frame; walking flips between two.
-  local frame
+  local frame, hop = 1, 0
   if raccoon.state == "eating" then
     frame = (raccoon.timer % 0.6 < 0.3) and 3 or 1   -- nibble, look up, nibble
+  elseif raccoon.state == "startled" then
+    -- a little jump: up and back down over the startled time
+    local t = 1 - raccoon.timer / raccoon.startledFor
+    if raccoon.scare == "shoo" then hop = math.floor(math.sin(t * math.pi) * 8) end
   else
     local speed = raccoon.state == "fleeing" and 0.08 or 0.2
     frame = (love.timer.getTime() % (speed * 2) < speed) and 1 or 2
@@ -115,7 +146,7 @@ function raccoon.draw()
   -- The sprite faces left. To face right, draw it mirrored (scale x by -1).
   local sx = raccoon.facingRight and -1 or 1
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sprites.raccoonImage, sprites.raccoon[frame], x, y - 4, 0, sx, 1, 12, 12)
+  love.graphics.draw(sprites.raccoonImage, sprites.raccoon[frame], x, y - 4 - hop, 0, sx, 1, 12, 12)
 
   if raccoon.state == "eating" then
     -- a small bar showing how close it is to finishing the crop
@@ -124,15 +155,26 @@ function raccoon.draw()
     love.graphics.rectangle("fill", x - 11, y - 21, 22, 5)
     love.graphics.setColor(palette.get("barn_red"))
     love.graphics.rectangle("fill", x - 10, y - 20, w, 3)
-  elseif raccoon.state == "fleeing" then
-    raccoon.alertTime = raccoon.alertTime - love.timer.getDelta()
-    if raccoon.alertTime > 0 then
-      -- a startled "!" above its head
+  elseif raccoon.state == "startled" and raccoon.scare == "shoo" then
+    -- a startled "!" above its head
+    love.graphics.setColor(palette.get("ink"))
+    love.graphics.rectangle("fill", x - 2, y - 28 - hop, 5, 12)
+    love.graphics.setColor(palette.get("cream"))
+    love.graphics.rectangle("fill", x - 1, y - 27 - hop, 3, 6)
+    love.graphics.rectangle("fill", x - 1, y - 20 - hop, 3, 3)
+  elseif raccoon.state == "startled" then
+    -- swept with the broom: a ring of little stars spins over its head
+    local t = love.timer.getTime() * 6
+    for i = 0, 2 do
+      local a = t + i * 2.1
+      local sx2 = math.floor(x + math.cos(a) * 8)
+      local sy2 = math.floor(y - 16 + math.sin(a) * 3)
       love.graphics.setColor(palette.get("ink"))
-      love.graphics.rectangle("fill", x - 2, y - 26, 5, 12)
-      love.graphics.setColor(palette.get("cream"))
-      love.graphics.rectangle("fill", x - 1, y - 25, 3, 6)
-      love.graphics.rectangle("fill", x - 1, y - 18, 3, 3)
+      love.graphics.rectangle("fill", sx2 - 2, sy2 - 1, 5, 3)
+      love.graphics.rectangle("fill", sx2 - 1, sy2 - 2, 3, 5)
+      love.graphics.setColor(palette.get("wheat_light"))
+      love.graphics.rectangle("fill", sx2 - 1, sy2, 3, 1)
+      love.graphics.rectangle("fill", sx2, sy2 - 1, 1, 3)
     end
   end
 end

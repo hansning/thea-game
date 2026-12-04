@@ -9,8 +9,9 @@ return {
     walkSpeed = 33,        -- pixels per second while sneaking toward the crop
     runSpeed = 135,         -- pixels per second when startled
     firstVisitDelay = 8,   -- seconds after planting before it first shows up
-    returnDelay = 20,      -- seconds after being shooed before it comes back
+    returnDelay = 20,      -- seconds after being shooed (A) before it comes back
+    returnDelayAfterBroom = 35,  -- seconds after a broom sweep (B): stays away longer
     eatTime = 5,           -- seconds it must stay at the crop to eat it
-    startleDistance = 42,  -- how close Thea must be to shoo it with A
+    reach = 48,            -- how close Thea's feet must be to shoo (A) or sweep (B) it, about 2 tiles
   },
 }

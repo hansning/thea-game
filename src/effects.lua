@@ -1,0 +1,79 @@
+-- src/effects.lua: little bursts of pixels that make actions feel good.
+-- A "particle" is one tiny square that flies, falls and fades away.
+-- Nothing here changes the game; it only draws.
+
+local palette = require("data.palette")
+local sprites = require("src.sprites")
+
+local effects = {}
+local particles = {}
+local popups = {}      -- things that rise and fade, like a picked carrot
+
+local function add(x, y, vx, vy, colour, life, size, gravity)
+  table.insert(particles, {
+    x = x, y = y, vx = vx, vy = vy, colour = colour,
+    life = life, maxLife = life, size = size or 1, gravity = gravity or 0,
+  })
+end
+
+-- A puff of soil, for planting
+function effects.dust(x, y)
+  for i = 1, 14 do
+    local a = math.random() * math.pi * 2
+    local speed = 25 + math.random() * 35
+    local colour = (i % 3 == 0) and "sand_light" or "soil_light"
+    add(x, y, math.cos(a) * speed, math.sin(a) * speed * 0.5 - 35, colour, 0.5, 3, 140)
+  end
+end
+
+-- A sparkle, for a happy moment (planted, picked)
+function effects.sparkle(x, y)
+  for i = 1, 8 do
+    local a = i / 8 * math.pi * 2
+    add(x, y, math.cos(a) * 45, math.sin(a) * 45, i % 2 == 0 and "wheat_light" or "cream", 0.35, 2)
+  end
+end
+
+-- Little wind lines, for a shoo or a broom sweep
+function effects.whoosh(x, y, dirX, dirY)
+  for i = 1, 6 do
+    local spread = (math.random() - 0.5) * 30
+    add(x + dirY * spread * 0.4, y + dirX * spread * 0.4,
+        dirX * 110 + dirY * spread, dirY * 110 + dirX * spread, "cream", 0.25, 2)
+  end
+end
+
+-- A picked carrot rises from the plot and fades
+function effects.pickUp(x, y)
+  table.insert(popups, { x = x, y = y, t = 0, life = 0.7 })
+end
+
+function effects.update(dt)
+  for i = #particles, 1, -1 do
+    local p = particles[i]
+    p.vy = p.vy + p.gravity * dt
+    p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
+    p.life = p.life - dt
+    if p.life <= 0 then table.remove(particles, i) end
+  end
+  for i = #popups, 1, -1 do
+    local p = popups[i]
+    p.t = p.t + dt
+    if p.t >= p.life then table.remove(popups, i) end
+  end
+end
+
+function effects.draw()
+  for _, p in ipairs(particles) do
+    love.graphics.setColor(palette.get(p.colour, math.min(1, p.life / p.maxLife * 2)))
+    love.graphics.rectangle("fill", math.floor(p.x), math.floor(p.y), p.size, p.size)
+  end
+  for _, p in ipairs(popups) do
+    local k = p.t / p.life
+    love.graphics.setColor(1, 1, 1, 1 - k * k)
+    love.graphics.draw(sprites.carrotImage, sprites.carrot[3],
+      math.floor(p.x - 12), math.floor(p.y - 14 - k * 18))
+  end
+end
+
+return effects

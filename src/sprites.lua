@@ -32,12 +32,13 @@ function sprites.load()
   sprites.theaImage = love.graphics.newImage("assets/sprites/thea.png")
   sprites.raccoonImage = love.graphics.newImage("assets/sprites/raccoon.png")
   sprites.carrotImage = love.graphics.newImage("assets/sprites/carrot.png")
+  sprites.broomImage = love.graphics.newImage("assets/sprites/broom.png")
 
   local tileQuads = cut(sprites.tilesImage, TILE, TILE)[1]
   sprites.tiles = {}
   for i, name in ipairs(TILE_NAMES) do sprites.tiles[name] = tileQuads[i] end
 
-  -- Thea: rows are directions, columns are stand / step A / step B
+  -- Thea: rows are directions, columns are stand / step A / step B / crouch / reach
   local t = cut(sprites.theaImage, 24, 48)
   sprites.thea = { down = t[1], left = t[2], right = t[3], up = t[4] }
 

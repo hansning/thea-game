@@ -48,6 +48,13 @@ no names, characters, art or moves from Pokémon, Stardew Valley or any other ga
   cosy farm feel, dark warm outlines, light from the top left. Original designs only.
   New sprites can stay simple until the game is fun.
 
+## Browser version
+- `bash tools/make-web.sh` builds build/web/ with love.js 11.4.1 (compatibility mode).
+  The game must keep working in LÖVE 11.4 (conf.lua says 11.4) and keep the audio modules on.
+- It's published as the private artifact "Thea", slug bf7cc220-3cd8-4e56-abe8-04f891fd5040
+  (https://claude.ai/artifact/QeT3W1c3rvWpMDtBXX1YnK). After each merged change, rebuild and
+  republish the five files in build/web/ to that slug (publish_files, patch mode).
+
 ## Folder layout
 - main.lua, conf.lua — start here
 - src/ — game code
@@ -57,6 +64,7 @@ no names, characters, art or moves from Pokémon, Stardew Valley or any other ga
 
 ## How we work
 - One small step at a time. Each step must run on a PC first, then on the handheld.
+- Play-test like a player (walk, face, press buttons), not only with tests/sim.lua.
 - Suggest the smallest version that works. Flag scope creep and ask before adding features
   that are not in the current step.
 - After each step: say how to test it, list what's left, and commit with a clear message.
