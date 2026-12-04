@@ -38,7 +38,7 @@ end
 
 local function spawn(id, def, near)
   local x = near and near.x or math.random(24, map.width - 24)
-  local y = near and near.y or math.random(48, map.height - 24)
+  local y = near and near.y or math.random(48, map.farmHeight - 24)
   return { id = id, def = def, x = x, y = y, tx = x, ty = y, t = math.random() * 5 }
 end
 
@@ -49,7 +49,7 @@ local function newTarget(bug, home)
   local cx, cy = bug.x, bug.y
   if bug.def.flight == "bee" and home then cx, cy = home.x, home.y end
   bug.tx = math.max(12, math.min(map.width - 12, cx + (math.random() - 0.5) * range * 2))
-  bug.ty = math.max(30, math.min(map.height - 12, cy + (math.random() - 0.5) * range * 2))
+  bug.ty = math.max(30, math.min(map.farmHeight - 12, cy + (math.random() - 0.5) * range * 2))
 end
 
 -- home = where bees gather (the bee hotel, or the yard)
@@ -66,7 +66,7 @@ function insects.update(dt, home, near)
       if spot then   -- somewhere around that spot, not right on it
         spot = { x = spot.x + math.random(-150, 150), y = spot.y + math.random(-150, 150) }
         spot.x = math.max(12, math.min(map.width - 12, spot.x))
-        spot.y = math.max(30, math.min(map.height - 12, spot.y))
+        spot.y = math.max(30, math.min(map.farmHeight - 12, spot.y))
       end
       table.insert(insects.list, spawn(id, def, spot))
     end

@@ -170,6 +170,16 @@ check(map.isInside(bc, br), "beside the bed is indoors")
 local bed = map.find("B")[1]
 check(map.isSolid((bed.col - 0.5) * map.TILE, (bed.row - 0.5) * map.TILE), "the bed is solid")
 
+-- 9b. The front door leads to a room that's bigger inside than the house looks outside
+check(map.letter(5 + 1, 6) == "D" and not map.isSolid((6 - 0.5) * map.TILE, (6 - 0.5) * map.TILE), "the front door can be walked onto")
+check(not map.isSolid(map.entryX, map.entryY) and map.isInside(map.tileOf(map.entryX, map.entryY)), "Thea lands inside the room")
+check(map.room.w > map.house.w, "the room is wider than the house looks from outside")
+check(#map.find("K") == 1, "there's a stove to cook on")
+local meals = require("data.meals")
+for _, m in ipairs(meals) do
+  if not m.raw then check(m.energy / m.carrots > 6, m.name .. " gives more energy per carrot than eating carrots raw") end
+end
+
 -- 10. The clock
 local day = require("src.day")
 check(day.clockText() == "6:00 AM" and day.daylightLeft() == 1, "the day starts at 6:00 AM with full daylight")

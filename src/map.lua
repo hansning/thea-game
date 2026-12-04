@@ -3,11 +3,18 @@
 --   f = fence          d = dirt path        w = the well
 --   g = yard grass     m = tall fallow grass (mow it first)
 --   h = an old field of packed soil
---   W = house wall     D = house door       H = house floor
---   B = the bed        T = the table
+--   X = the house seen from outside (solid; the house picture covers it)
+--   D = the front door: step on it to go inside
+-- The farm is the top 24 rows: 30 tiles wide, 24 tall (720x576 game pixels),
+-- bigger than the screen, so a camera follows Thea around (see src/camera.lua).
+--
+-- Below the farm, out of sight, is the inside of the house. It's bigger
+-- than the house looks from outside (like in a storybook), so Thea has room
+-- to move. Walking through the front door zooms into it.
+--   W = inside wall    H = floor            E = the way out
+--   B = the bed        T = the table        K = the stove (for cooking)
+--   n = nothing (never seen)
 -- Thea can plant into g, m and h tiles (see src/farm.lua).
--- The map is 30 tiles wide and 24 tall (720x576 game pixels), bigger than
--- the 360x360 screen, so a camera follows Thea around (see src/camera.lua).
 
 local sprites = require("src.sprites")
 
@@ -17,11 +24,11 @@ map.TILE = 24
 
 local layout = {
   "ffffffffffffffffffffffffffffff",
-  "fgWWWWWWgggmmmmmmmmmmmmmmmmmmf",
-  "fgWBHHTWgggmmmmmmmmmmmmmmmmmmf",
-  "fgWBHHHWgggmmmmmmmmmmmmmmmmmmf",
-  "fgWHHHHWgggmmmmmmmmmmmmmmmmmmf",
-  "fgWWWDWWgggmmmmmmmmmmmmmmmmmmf",
+  "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
+  "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
+  "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
+  "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
+  "fgXXXDXXgggmmmmmmmmmmmmmmmmmmf",
   "fggggdggwggmmmmmmmmmmmmmmmmmmf",
   "fggggdgggggmmmmmmmmmmmmmmmmmmf",
   "fggggdgggggmmmmmmmmmmmmmmmmmmf",
@@ -40,17 +47,36 @@ local layout = {
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "ffffffffffffffffffffffffffffff",
+  -- a gap of nothing, so the farm is never seen from inside
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  -- inside the house
+  "WWWWWWWWWWWWnnnnnnnnnnnnnnnnnn",
+  "WBHHHHHHKHHWnnnnnnnnnnnnnnnnnn",
+  "WBHHHHHHHHHWnnnnnnnnnnnnnnnnnn",
+  "WHHHHHHHHHHWnnnnnnnnnnnnnnnnnn",
+  "WHHHTHHHHHHWnnnnnnnnnnnnnnnnnn",
+  "WHHHHHHHHHHWnnnnnnnnnnnnnnnnnn",
+  "WHHHHHHHHHHWnnnnnnnnnnnnnnnnnn",
+  "WWWWWEWWWWWWnnnnnnnnnnnnnnnnnn",
 }
 
 map.cols = #layout[1]
 map.rows = #layout
 map.width = map.cols * map.TILE
 map.height = map.rows * map.TILE
+map.farmRows = 24                         -- the farm part (the house inside is below)
+map.farmHeight = map.farmRows * map.TILE
 
 -- Where Thea starts (in pixels, at her feet): just outside the front door
 map.startX, map.startY = 5.5 * map.TILE, 6.6 * map.TILE
--- Where she wakes up: beside the bed
-map.bedsideX, map.bedsideY = 4.5 * map.TILE, 3.7 * map.TILE
+-- (Where she wakes up and where she comes in are worked out further down,
+-- from where the bed and the way out are in the layout.)
 -- Where the raccoon comes in: the gap in the right-hand fence
 map.doorX, map.doorY = map.width + 15, 11 * map.TILE
 
@@ -71,32 +97,34 @@ function map.tileAt(x, y)
   return map.letter(map.tileOf(x, y))
 end
 
--- Fences, the well, house walls and furniture block walking.
-local SOLID = { f = true, w = true, W = true, B = true, T = true }
+-- Fences, the well, the house, walls and furniture block walking.
+local SOLID = { f = true, w = true, X = true, W = true, B = true, T = true, K = true, n = true }
 function map.isSolid(x, y)
   return SOLID[map.tileAt(x, y)] == true
 end
 
--- Is this tile part of the inside of the house?
-local INSIDE = { H = true, D = true, B = true, T = true }
+-- Is this tile inside the house? (Everything below the farm is.)
 function map.isInside(col, row)
-  return INSIDE[map.letter(col, row)] == true
+  return row > map.farmRows
 end
 
--- The house's outline in pixels (its walls included), found from the layout
-do
+-- The outline, in pixels, of every tile with one of these letters
+local function outline(letters)
   local c1, r1, c2, r2 = 99, 99, 0, 0
   for row, line in ipairs(layout) do
     for col = 1, #line do
-      if line:sub(col, col) == "W" then
+      if letters:find(line:sub(col, col), 1, true) then
         c1, r1 = math.min(c1, col), math.min(r1, row)
         c2, r2 = math.max(c2, col), math.max(r2, row)
       end
     end
   end
-  map.house = { x = (c1 - 1) * map.TILE, y = (r1 - 1) * map.TILE,
-                w = (c2 - c1 + 1) * map.TILE, h = (r2 - r1 + 1) * map.TILE }
+  return { x = (c1 - 1) * map.TILE, y = (r1 - 1) * map.TILE,
+           w = (c2 - c1 + 1) * map.TILE, h = (r2 - r1 + 1) * map.TILE }
 end
+map.house = outline("XD")      -- the house from outside
+
+map.room = outline("WE")       -- the room inside, walls included
 
 -- Every tile with this letter, as a list of { col, row }
 function map.find(letter)
@@ -108,6 +136,16 @@ function map.find(letter)
   end
   return found
 end
+
+-- Where she wakes up: beside the lower half of the bed
+do
+  local bed = map.find("B")[2]
+  map.bedsideX, map.bedsideY = (bed.col + 0.5) * map.TILE, (bed.row - 0.4) * map.TILE
+  -- Where she stands after coming in the front door: just above the way out
+  local exit = map.find("E")[1]
+  map.entryX, map.entryY = (exit.col - 0.5) * map.TILE, (exit.row - 1.4) * map.TILE
+end
+
 
 -- Which fence piece fits at (col, row)? It depends on whether its
 -- neighbours are fences too, so rails join up and corners look right.
@@ -136,8 +174,7 @@ end
 
 -- Draw the tiles the camera can see. fieldTile(col, row) says which
 -- sprite a field tile uses right now (fallow, mowed, loosened, raked...).
--- inside = true when Thea is in the house, so its floor and walls show.
-function map.draw(camX, camY, viewW, viewH, fieldTile, inside)
+function map.draw(camX, camY, viewW, viewH, fieldTile)
   love.graphics.setColor(1, 1, 1)   -- white = draw tiles in their own colours
   local c1, r1 = map.tileOf(camX, camY)
   local c2, r2 = map.tileOf(camX + viewW - 1, camY + viewH - 1)
@@ -148,10 +185,12 @@ function map.draw(camX, camY, viewW, viewH, fieldTile, inside)
       if ch == "w" then name = grassTile(col, row)
       elseif ch == "d" then name = "path"
       elseif ch == "g" or ch == "m" or ch == "h" then name = fieldTile(col, row, grassTile(col, row))
-      elseif ch == "W" then name = inside and "wall" or grassTile(col, row)
-      elseif ch == "H" or ch == "D" or ch == "B" or ch == "T" then name = inside and "floor" or grassTile(col, row)
+      elseif ch == "X" or ch == "D" then name = grassTile(col, row)   -- under the house picture
+      elseif ch == "W" then name = "wall"
+      elseif ch == "H" or ch == "E" or ch == "B" or ch == "T" or ch == "K" then name = "floor"
+      elseif ch == "n" then name = nil                                 -- nothing: stays dark
       else name = fenceTile(col, row) end
-      sprites.drawTile(name, (col - 1) * map.TILE, (row - 1) * map.TILE)
+      if name then sprites.drawTile(name, (col - 1) * map.TILE, (row - 1) * map.TILE) end
     end
   end
 end

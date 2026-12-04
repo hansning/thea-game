@@ -597,11 +597,41 @@ def icon_big_can():
     return s
 
 
+def icon_roast():
+    """Roasted carrots on a plate."""
+    s = Spr(16, 16)
+    s.ellipse(8, 11, 7, 3.5, "cream")
+    s.ellipse(8, 11, 5, 2, "sand_light")
+    for i, (x, y) in enumerate(((3, 9), (6, 8), (9, 10))):
+        s.rect(x, y, x + 4, y + 1, "carrot")
+        s.p(x + 4, y + 1, "carrot_dark")
+        s.p(x + 1, y, "pumpkin")
+    s.p(11, 7, "leaf"); s.p(12, 6, "sprout")     # a sprig of herbs
+    s.outline()
+    return s
+
+
+def icon_soup():
+    """A bowl of carrot soup, still steaming."""
+    s = Spr(16, 16)
+    s.ellipse(8, 10, 7, 4.5, "barn_red")
+    s.rect(1, 6, 15, 9, None)
+    s.ellipse(8, 8.5, 6.5, 2, "pumpkin")
+    s.p(5, 8, "wheat_light"); s.p(9, 9, "carrot_dark")
+    s.rect(3, 9, 13, 10, "barn_red")
+    s.recolour_where(lambda x, y: y >= 12 and s.get(x, y) == "barn_red", "barn_dark")
+    for x, y in ((5, 2), (6, 4), (9, 1), (10, 3)):   # steam
+        s.p(x, y, "cream")
+    s.outline()
+    return s
+
+
 def make_tool_icons():
     return [("broadfork", icon_broadfork()), ("rake", icon_rake()), ("seeds", icon_seeds()),
             ("can", icon_can()), ("broom", icon_broom()), ("scythe", icon_scythe()),
             ("mulch", icon_mulch()), ("wood", icon_wood()), ("stone", icon_stone()),
-            ("fibre", icon_fibre()), ("bee hotel", icon_bee_hotel()), ("big can", icon_big_can())]
+            ("fibre", icon_fibre()), ("bee hotel", icon_bee_hotel()), ("big can", icon_big_can()),
+            ("roast carrots", icon_roast()), ("carrot soup", icon_soup())]
 
 
 # ---------------------------------------------------------------- Thea (24x48)
@@ -933,6 +963,27 @@ def item_mulch():
     return s
 
 
+def make_stove():
+    """A cast-iron wood stove with a pot on top. 24x40, stands on one tile."""
+    s = Spr(24, 40)
+    s.rect(19, 0, 21, 14, "fur_dark")            # stovepipe
+    s.rect(19, 0, 19, 14, "fur_grey")
+    s.rect(2, 14, 21, 36, "fur_dark")            # body
+    s.rect(2, 14, 21, 16, "fur_grey")            # top plate
+    s.rect(3, 14, 6, 14, "limestone")
+    s.rect(5, 21, 18, 31, "ink")                 # fire door
+    s.rect(7, 24, 16, 30, "carrot_dark")         # glowing fire
+    s.rect(9, 26, 14, 30, "pumpkin")
+    s.rect(11, 28, 12, 30, "wheat_light")
+    s.rect(4, 36, 5, 39, "fur_dark"); s.rect(18, 36, 19, 39, "fur_dark")   # legs
+    s.rect(5, 8, 14, 13, "barn_red")             # the pot
+    s.rect(4, 8, 15, 8, "barn_dark")
+    s.rect(6, 9, 8, 12, "apple")
+    s.p(9, 5, "cream"); s.p(10, 3, "cream"); s.p(12, 5, "cream")   # steam
+    s.outline()
+    return s
+
+
 def make_bee_hotel():
     """A little wooden house for wild solitary bees, on a post. 24x40."""
     s = Spr(24, 40)
@@ -1036,6 +1087,7 @@ def main():
     sheet(carrot, 3).save(os.path.join(out, "carrot.png"))
     items = [item_branch(), item_stone(), item_mulch()]
     sheet(items, 3).save(os.path.join(out, "items.png"))
+    make_stove().image().save(os.path.join(out, "stove.png"))
     hotel = make_bee_hotel()
     hotel.image().save(os.path.join(out, "bee_hotel.png"))
     insects = make_insects()
@@ -1048,7 +1100,8 @@ def main():
         ("Thea (24x48): down, left, right, up", named[:10]),
         ("", named[10:]),
         ("Broom (8x24), well (24x40) and tool icons (16x16)", [("broom", broom), ("well", well)] + icons),
-        ("House (144x156), bed and table", [("house", make_house()), ("bed", make_bed()), ("table", make_table())]),
+        ("House (144x156), bed, table and stove", [("house", make_house()), ("bed", make_bed()),
+                                                   ("table", make_table()), ("stove", make_stove())]),
         ("Raccoon (24x24)", [("walk A", raccoon[0]), ("walk B", raccoon[1]), ("eating", raccoon[2])]),
         ("Carrot stages (24x24)", [("sprout", carrot[0]), ("leafy", carrot[1]), ("ready", carrot[2])]),
         ("On the ground (24x24), bee hotel (24x40) and insects (8x8)",

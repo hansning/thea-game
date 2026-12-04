@@ -50,7 +50,8 @@ local state = {
 local BEE_HOTEL = { col = 10, row = 7 }
 local BEE_YARD = { x = 7 * 24, y = 8 * 24 }   -- where bees buzz about otherwise
 
-local insideAmount = 0    -- 0 = outdoors, 1 = fully inside the house (eases between)
+local doorway = nil       -- while walking through a door: { t = 0 to 1 }
+local DOORWAY_TIME = 0.8  -- seconds for the zoom through a door
 local sleepTimer = nil    -- counts up while the screen fades out and back in for sleep
 local SLEEP_FADE = 1.6
 local later = {}          -- little effects waiting to happen (see wait below)
@@ -166,6 +167,9 @@ local function findTarget()
 
   if letter == "B" then
     return { kind = "bed", col = fc, row = fr, label = "Sleep" }
+  end
+  if letter == "K" then
+    return { kind = "stove", col = fc, row = fr, label = "Cook" }
   end
 
   if letter == "w" then
@@ -341,6 +345,8 @@ local function pressA()
     say("Shoo! The raccoon ran home. It won't be back tonight.")
   elseif target.kind == "bed" then
     goToSleep("Time for a rest. Zzz...")
+  elseif target.kind == "stove" then
+    state.menu, state.menuIndex = "cook", 1
   elseif target.kind == "pickup" then
     local item = pickups.take(target.pickup)
     bag.add(item)
@@ -438,6 +444,30 @@ local function newFarm()
   say("A brand-new farm! Mow the tall grass with the scythe.")
 end
 
+-- Eat something from the bag (or a raw carrot) for energy
+local function onEat(meal)
+  if meal.raw then farm.carrots = farm.carrots - 1 else bag.take(meal.id) end
+  local before = player.energy
+  player.energy = math.min(farming.energyMax, player.energy + meal.energy)
+  state.menu = nil
+  say("Yum! " .. meal.name .. ": +" .. math.floor(player.energy - before) .. " energy.")
+end
+
+-- Cook a meal at the stove: it goes in the bag to eat later
+local function onCook(meal)
+  farm.carrots = farm.carrots - meal.carrots
+  state.water = state.water - (meal.water or 0)
+  bag.add(meal.id)
+  state.menu = nil
+  say("You cooked " .. meal.name:lower() .. "! Eat it from your bag (X) for +" .. meal.energy .. " energy.")
+end
+
+-- What the menus need to know and do
+local function menuContext()
+  return { carrots = farm.carrots, water = state.water,
+           onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = newFarm }
+end
+
 -- Is Thea standing inside the house?
 local function isInside()
   return map.isInside(player.feetTile())
@@ -460,7 +490,7 @@ function love.update(dt)
 
   -- A menu is open (crafting or the calendar): the game waits
   if state.menu then
-    menus.update(state, input, onCraft, newFarm)
+    menus.update(state, input, menuContext())
     state.messageTimer = state.messageTimer - dt
     input.endFrame()
     return
@@ -475,15 +505,27 @@ function love.update(dt)
   local gameDt = dt * farming.speeds[state.speedIndex]
 
   local dx, dy = input.getMove()
-  if player.isBusy() then dx, dy = 0, 0 end   -- stand still while doing something
+  if player.isBusy() or doorway then dx, dy = 0, 0 end   -- stand still while busy
   player.update(dt, dx, dy)
   player.animate(dt, dx, dy)
 
-  -- Ease the zoom in when she steps indoors, and out again when she leaves
-  local goal = isInside() and 1 or 0
-  local step = dt * 3
-  if insideAmount < goal then insideAmount = math.min(goal, insideAmount + step)
-  elseif insideAmount > goal then insideAmount = math.max(goal, insideAmount - step) end
+  -- Walking through a door: zoom through it to the other side
+  if doorway then
+    local before = doorway.t
+    doorway.t = doorway.t + dt / DOORWAY_TIME
+    if before < 0.5 and doorway.t >= 0.5 then      -- the dark moment: swap sides
+      if doorway.goingIn then
+        player.x, player.y, player.facing = map.entryX, map.entryY, "up"
+      else
+        player.x, player.y, player.facing = map.startX, map.startY, "down"
+      end
+    end
+    if doorway.t >= 1 then doorway = nil end
+  else
+    local letter = map.letter(player.feetTile())
+    if letter == "D" then doorway = { t = 0, goingIn = true }
+    elseif letter == "E" then doorway = { t = 0, goingIn = false } end
+  end
 
   state.target = findTarget()
   if input.wasPressed("a") then pressA() end
@@ -543,12 +585,13 @@ local function drawCursor()
   if target.kind == "raccoon" then
     local x, y = math.floor(raccoon.x), math.floor(raccoon.y)
     drawBrackets(x - 14 - pulse, y - 16 - pulse, 28 + pulse * 2, 26 + pulse * 2, "apple", 1)
-  elseif target.kind == "plot" or target.kind == "well" or target.kind == "bed" or target.kind == "pickup" then
+  elseif target.kind == "plot" or target.kind == "well" or target.kind == "bed" or target.kind == "pickup"
+      or target.kind == "stove" then
     local x, y = (target.col - 1) * map.TILE, (target.row - 1) * map.TILE
     local active = target.label ~= nil
     local p = active and pulse or 0
     drawBrackets(x - p, y - p, map.TILE + p * 2, map.TILE + p * 2, active and "cream" or "sand_light", active and 1 or 0.6)
-  elseif target.col and insideAmount == 0 then
+  elseif target.col and not isInside() then
     local x, y = (target.col - 1) * map.TILE, (target.row - 1) * map.TILE
     drawBrackets(x, y, map.TILE, map.TILE, "cream", 0.35)
   end
@@ -558,39 +601,68 @@ end
 local wellTile = map.find("w")[1]
 local bedTile = map.find("B")[1]
 local tableTile = map.find("T")[1]
+local stoveTile = map.find("K")[1]
 local function drawWell()
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(sprites.wellImage, (wellTile.col - 1) * map.TILE, wellTile.row * map.TILE - 40)
 end
 
-local function drawFurniture()
+-- The outside of the house: a picture standing on the X tiles
+local houseBottom = map.house.y + map.house.h
+local function drawHouseOutside()
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sprites.bedImage, (bedTile.col - 1) * map.TILE, (bedTile.row - 1) * map.TILE)
-  love.graphics.draw(sprites.tableImage, (tableTile.col - 1) * map.TILE, (tableTile.row - 1) * map.TILE)
+  love.graphics.draw(sprites.houseImage, map.house.x, houseBottom - sprites.houseImage:getHeight())
 end
 
--- The outside of the house. It fades away as Thea steps in, like lifting
--- the roof off a doll's house.
-local houseBottom = map.house.y + map.house.h
-local function drawHouseOutside(alpha)
-  love.graphics.setColor(1, 1, 1, alpha)
-  love.graphics.draw(sprites.houseImage, map.house.x, houseBottom - sprites.houseImage:getHeight())
+-- Firelight: a soft, flickering warm glow around the stove. "add" blending
+-- brightens whatever is underneath, so it shows best when it's dark.
+local function drawFirelight(strength)
+  local cx = (stoveTile.col - 0.5) * map.TILE
+  local cy = stoveTile.row * map.TILE - 8
+  local flicker = 1 + 0.08 * math.sin(love.timer.getTime() * 9) + 0.05 * math.sin(love.timer.getTime() * 23)
+  love.graphics.setBlendMode("add")
+  for i, r in ipairs({ 90, 60, 34 }) do
+    love.graphics.setColor(palette.get(i == 3 and "wheat" or "pumpkin", strength * 0.09 * i))
+    love.graphics.circle("fill", cx, cy, r * flicker)
+  end
+  love.graphics.setBlendMode("alpha")
 end
 
 -- Smooth start and stop for the zoom
 local function ease(x) return x * x * (3 - 2 * x) end
 
+-- Where the camera looks when nothing is moving between inside and outside:
+-- returns the zoom and the centre of the view.
+local INSIDE_ZOOM = 1.35   -- inside, everything is drawn a little bigger
+local function steadyView(inside)
+  if inside then
+    return INSIDE_ZOOM, map.room.x + map.room.w / 2, map.room.y + map.room.h / 2 - 10
+  end
+  camera.follow(player.x, player.y, BASE, BASE, map.width, map.farmHeight)
+  return 1, camera.x + BASE / 2, camera.y + BASE / 2
+end
+
+-- During a doorway zoom: first we rush in toward the door we're walking
+-- through, then (after the screen goes dark for a moment) we arrive at the
+-- other door and settle into the normal view.
+local function doorwayView()
+  local t = doorway.t
+  local inside = isInside()
+  local zoom, cx, cy = steadyView(inside)
+  local door = inside and map.find("E")[1] or map.find("D")[1]
+  local dx, dy = (door.col - 0.5) * map.TILE, (door.row - 0.5) * map.TILE
+  local e = t < 0.5 and ease(t / 0.5) or ease((1 - t) / 0.5)   -- 0 -> 1 -> 0
+  return zoom * (1 + 2 * e), cx + (dx - cx) * e, cy + (dy - cy) * e, e
+end
+
 function love.draw()
-  -- 1. Work out the zoom. Outdoors we see 360x360 game pixels; indoors we
-  -- zoom in 2x, so we see 180x180 around the house, drawn twice as big.
-  local k = ease(insideAmount)
-  local zoom = 1 + k
+  -- 1. Work out the zoom and where the camera looks
+  local zoom, cx, cy, fade = 0, 0, 0, 0
+  if doorway then zoom, cx, cy, fade = doorwayView()
+  else zoom, cx, cy = steadyView(isInside()) end
   local view = BASE / zoom
-  local hx = map.house.x + map.house.w / 2
-  local hy = map.house.y + map.house.h / 2 + 20
-  -- outdoors the camera follows Thea; indoors it frames the whole house
-  camera.follow(player.x + (hx - player.x) * k, player.y + (hy - player.y) * k,
-    view, view, map.width, map.height)
+  camera.x, camera.y = math.floor(cx - view / 2 + 0.5), math.floor(cy - view / 2 + 0.5)
+  local inside = isInside()
 
   -- 2. Draw the world onto the small canvas, shifted so the camera's view shows
   love.graphics.setCanvas(canvas)
@@ -598,16 +670,28 @@ function love.draw()
   love.graphics.push()
   love.graphics.scale(zoom)
   love.graphics.translate(-camera.x, -camera.y)
-  map.draw(camera.x, camera.y, view, view, farm.tileName, k > 0)
+  map.draw(camera.x, camera.y, view, view, farm.tileName)
   farm.drawWet(palette)
   farm.draw()
   pickups.draw()
-  if k > 0 then drawFurniture() end
   -- Whoever is lower on the screen is "closer", so draw them last (on top)
   local things = {
     { y = player.y, draw = player.draw },
     { y = raccoon.y, draw = raccoon.draw },
     { y = wellTile.row * map.TILE - 3, draw = drawWell },
+    { y = houseBottom, draw = drawHouseOutside },
+    { y = (bedTile.row + 1) * map.TILE - 3, draw = function()
+      love.graphics.setColor(1, 1, 1)
+      love.graphics.draw(sprites.bedImage, (bedTile.col - 1) * map.TILE, (bedTile.row - 1) * map.TILE)
+    end },
+    { y = tableTile.row * map.TILE - 3, draw = function()
+      love.graphics.setColor(1, 1, 1)
+      love.graphics.draw(sprites.tableImage, (tableTile.col - 1) * map.TILE, (tableTile.row - 1) * map.TILE)
+    end },
+    { y = stoveTile.row * map.TILE - 3, draw = function()
+      love.graphics.setColor(1, 1, 1)
+      love.graphics.draw(sprites.stoveImage, (stoveTile.col - 1) * map.TILE, stoveTile.row * map.TILE - 40)
+    end },
   }
   if bag.built["base.bee_hotel"] then
     table.insert(things, { y = BEE_HOTEL.row * map.TILE - 3, draw = function()
@@ -615,32 +699,28 @@ function love.draw()
       love.graphics.draw(sprites.beeHotelImage, (BEE_HOTEL.col - 1) * map.TILE, BEE_HOTEL.row * map.TILE - 40)
     end })
   end
-  if k < 1 then
-    table.insert(things, { y = houseBottom, draw = function() drawHouseOutside(1 - k) end })
-  end
   table.sort(things, function(a, b) return a.y < b.y end)
   for _, thing in ipairs(things) do thing.draw() end
   effects.draw()
-  if k < 1 then insects.draw() end
 
-  -- Indoors, dim everything outside the house walls
-  if k > 0 then
-    local h = map.house
-    love.graphics.setColor(palette.get("ink", 0.7 * k))
-    love.graphics.rectangle("fill", camera.x, camera.y, view, h.y - camera.y)                 -- above
-    love.graphics.rectangle("fill", camera.x, h.y + h.h, view, camera.y + view - h.y - h.h)   -- below
-    love.graphics.rectangle("fill", camera.x, h.y, h.x - camera.x, h.h)                       -- left
-    love.graphics.rectangle("fill", h.x + h.w, h.y, camera.x + view - h.x - h.w, h.h)          -- right
+  if not inside then
+    insects.draw()
+    weather.draw(camera.x, camera.y, view, view)   -- rain, snow, or a warm or grey wash
   end
 
-  -- The weather: rain streaks, or a warm or grey wash (none indoors)
-  if k < 1 then weather.draw(camera.x, camera.y, view, view) end
-
-  -- Evening and night: a blue wash over the world (softer indoors, where the lamp is on)
-  local dark = day.darkness() * (1 - 0.6 * k)
+  -- Evening and night: a blue wash over the world (softer indoors, by the fire)
+  local dark = day.darkness() * (inside and 0.5 or 1)
   if dark > 0 then
     love.graphics.setColor(palette.get("lake_dark", dark))
     love.graphics.rectangle("fill", camera.x, camera.y, view, view)
+  end
+  if inside then
+    -- keep the glow inside the room's walls (the scissor only lets drawing
+    -- through inside a rectangle, measured in canvas pixels)
+    local r = map.room
+    love.graphics.setScissor((r.x - camera.x) * zoom, (r.y - camera.y) * zoom, r.w * zoom, r.h * zoom)
+    drawFirelight(0.15 + dark * 1.2)
+    love.graphics.setScissor()
   end
 
   drawCursor()   -- on top of everything, so it's never hidden behind Thea
@@ -654,9 +734,15 @@ function love.draw()
   love.graphics.setCanvas()
   love.graphics.draw(bigCanvas, 0, 0, 0, 720 / (BASE * 2), 720 / (BASE * 2))
 
+  -- the moment of dark in the middle of a doorway zoom
+  if fade > 0 then
+    love.graphics.setColor(palette.get("ink", math.min(1, fade * 1.2)))
+    love.graphics.rectangle("fill", 0, 0, 720, 720)
+  end
+
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
   hud.draw(state, farm.carrots, player.energy)
-  if state.menu then menus.draw(state) end
+  if state.menu then menus.draw(state, menuContext()) end
 
   -- Falling asleep: fade to dark and back
   if sleepTimer then
