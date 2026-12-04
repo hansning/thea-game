@@ -1,1 +1,78 @@
-# Thea-game
+# Thea
+
+An original top-down 2D game for two kids, made with [LÖVE 11.5](https://love2d.org).
+Thea moves from the city to a farm, grows food the organic way, and deals with the
+wildlife that wants to eat it. Built for the R36 Max handheld (ArkOS, 720x720 screen).
+
+Read [CLAUDE.md](CLAUDE.md) for the design rules and the current step.
+
+## Step 1 prototype: what it does
+
+- Walk Thea (pink square) around one fenced farm.
+- Stand by the dark plot and press **A** to plant a carrot. It grows in 3 stages over 60 seconds.
+- A raccoon (grey square with a mask) sneaks in through the gap in the right-hand fence.
+  If it sits on the carrot for 5 seconds, the carrot is gone.
+- Walk up to the raccoon and press **A** to shoo it. It runs off and comes back later.
+- When the carrot turns orange, press **A** to harvest it.
+- **Select** shows or hides the frame rate.
+
+All the numbers (growth time, raccoon speed, eat time) live in `data/crops.lua` and
+`data/animals.lua`. Change them, save, and run the game again.
+
+| Action | Handheld | PC keyboard |
+| --- | --- | --- |
+| Move | D-pad or left stick | Arrow keys |
+| Plant / harvest / shoo | A | Z or Space |
+| Show frame rate | Select | F1 |
+| Quit | Start + Select | Esc |
+
+## Play it on a computer
+
+1. Install LÖVE 11.5 from <https://love2d.org> (Mac: drag love.app into Applications).
+2. Download this repo (green **Code** button, **Download ZIP**) and unzip it.
+3. Drag the unzipped folder (the one with `main.lua` in it) onto the LÖVE app icon.
+   - Mac, from Terminal: `open -n -a love "path/to/thea-game"`
+   - Windows: drag the folder onto `love.exe`.
+
+## Play it on the R36 Max (ArkOS + PortMaster)
+
+You need PortMaster on the handheld (ArkOS includes it under **Options > Tools**).
+
+1. On the handheld, open **PortMaster** with wifi or ethernet connected, and install
+   the **love_11.5** runtime (look for Runtimes in PortMaster's options menu). An easy
+   shortcut: install any free LÖVE game from PortMaster, such as **2048 Plus**, and
+   PortMaster fetches the runtime for you. Thea will tell you if it's still missing.
+2. On your computer, in Terminal, go to this repo folder and run `bash tools/make-port.sh`.
+   It makes a `build/ports/` folder.
+3. Turn off the handheld and put its SD card in your computer. Open the **EASYROMS**
+   drive and find the `ports` folder.
+   (If your R36 Max uses two SD cards, use the `ports` folder on the second card.)
+4. Copy everything inside `build/ports/` into that `ports` folder. You should end up with
+   `ports/Thea.sh` and `ports/thea/gamedata/main.lua`.
+5. Eject the card safely, put it back, and turn on the handheld.
+6. Go to **Ports**. If Thea isn't listed, press Start, choose **Quit**, then
+   **Restart EmulationStation**.
+7. Start **Thea**.
+
+What to check on the handheld:
+- The farm fills the whole square screen, with no black bars.
+- D-pad and left stick both move Thea. A plants, harvests and shoos.
+- Press Select: the frame rate in the top right should stay near 60.
+- Start + Select quits back to the menu.
+- If it doesn't start, look at `ports/thea/log.txt` on the SD card and send it to Claude.
+- If A and B seem swapped, note it down; we'll fix the button mapping in the next step.
+
+## Checking the rules without a window
+
+`luajit tests/sim.lua` (or `lua5.1 tests/sim.lua`) plays through planting, a raccoon raid,
+shooing and harvesting, and prints PASS or FAIL for each.
+
+## Folder layout
+
+- `main.lua`, `conf.lua`: start here
+- `src/`: game code
+- `data/`: crops and animals as tweakable numbers
+- `assets/`: art and sound (empty for now; placeholder shapes)
+- `docs/`: vision and roadmap
+- `portmaster/`: the launcher for the handheld
+- `tools/`: helper scripts

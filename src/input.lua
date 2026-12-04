@@ -1,0 +1,61 @@
+-- src/input.lua: one place that reads buttons.
+-- The handheld uses a gamepad (D-pad, left stick, A, Select).
+-- The keyboard is only for testing on a PC: arrow keys, Z or Space = A, F1 = Select.
+
+local input = {}
+
+local DEADZONE = 0.3      -- ignore small stick wobbles
+local pressed = {}        -- buttons pressed this frame, e.g. pressed.a = true
+
+-- Returns the direction Thea should move, as dx, dy between -1 and 1.
+function input.getMove()
+  local dx, dy = 0, 0
+
+  -- PC keyboard
+  if love.keyboard.isDown("left") then dx = dx - 1 end
+  if love.keyboard.isDown("right") then dx = dx + 1 end
+  if love.keyboard.isDown("up") then dy = dy - 1 end
+  if love.keyboard.isDown("down") then dy = dy + 1 end
+
+  -- Every connected gamepad (on the R36 Max this is the built-in controls)
+  for _, pad in ipairs(love.joystick.getJoysticks()) do
+    if pad:isGamepad() then
+      if pad:isGamepadDown("dpleft") then dx = dx - 1 end
+      if pad:isGamepadDown("dpright") then dx = dx + 1 end
+      if pad:isGamepadDown("dpup") then dy = dy - 1 end
+      if pad:isGamepadDown("dpdown") then dy = dy + 1 end
+      local sx = pad:getGamepadAxis("leftx")
+      local sy = pad:getGamepadAxis("lefty")
+      if math.abs(sx) > DEADZONE then dx = dx + sx end
+      if math.abs(sy) > DEADZONE then dy = dy + sy end
+    end
+  end
+
+  -- Keep diagonal movement from being faster than straight movement
+  local len = math.sqrt(dx * dx + dy * dy)
+  if len > 1 then dx, dy = dx / len, dy / len end
+  return dx, dy
+end
+
+-- True only on the frame the button was first pressed.
+function input.wasPressed(button)
+  return pressed[button] == true
+end
+
+-- Call once at the end of every update so presses only count once.
+function input.endFrame()
+  pressed = {}
+end
+
+-- These are called from main.lua when LÖVE reports a press.
+function input.keypressed(key)
+  if key == "z" or key == "space" or key == "return" then pressed.a = true end
+  if key == "f1" then pressed.select = true end
+end
+
+function input.gamepadpressed(button)
+  if button == "a" then pressed.a = true end
+  if button == "back" then pressed.select = true end   -- "back" is the Select button
+end
+
+return input
