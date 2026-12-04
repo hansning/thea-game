@@ -19,20 +19,30 @@ Read [CLAUDE.md](CLAUDE.md) for the design rules and the current step.
 All the numbers (growth time, raccoon speed, eat time) live in `data/crops.lua` and
 `data/animals.lua`. Change them, save, and run the game again.
 
-| Action | Handheld | PC keyboard |
+| Action | Handheld or gamepad | Mac keyboard |
 | --- | --- | --- |
 | Move | D-pad or left stick | Arrow keys |
 | Plant / harvest / shoo | A | Z or Space |
 | Show frame rate | Select | F1 |
 | Quit | Start + Select | Esc |
 
-## Play it on a computer
+## Play it on a Mac
 
-1. Install LÖVE 11.5 from <https://love2d.org> (Mac: drag love.app into Applications).
-2. Download this repo (green **Code** button, **Download ZIP**) and unzip it.
-3. Drag the unzipped folder (the one with `main.lua` in it) onto the LÖVE app icon.
-   - Mac, from Terminal: `open -n -a love "path/to/thea-game"`
-   - Windows: drag the folder onto `love.exe`.
+You don't need an emulator. LÖVE runs the same game on a Mac in a 720x720 window,
+the same size and shape as the R36 Max screen.
+
+1. Go to <https://love2d.org>, download **LÖVE 11.5 for macOS**, unzip it, and drag
+   **love.app** into your Applications folder.
+2. The first time, right-click love.app in Applications and choose **Open**, then **Open**
+   again. (macOS asks this once for apps from outside the App Store.)
+3. Get the game: on GitHub, green **Code** button, **Download ZIP**, then unzip it.
+   (Or, if you use git: `git clone https://github.com/hansning/thea-game.git`.)
+4. Drag the game folder (the one with `main.lua` inside) onto **love.app**. Thea opens.
+   - Same thing from Terminal: `open -n -a love ~/Downloads/thea-game-main`
+5. Play with the keyboard, or plug in a USB or Bluetooth gamepad (Xbox, PlayStation,
+   8BitDo and similar). Its D-pad, left stick, A and Select work like the handheld's.
+
+On a Mac the frame rate may show far above 60. That's normal; the handheld is what counts.
 
 ## Play it on the R36 Max (ArkOS + PortMaster)
 
@@ -42,9 +52,9 @@ You need PortMaster on the handheld (ArkOS includes it under **Options > Tools**
    the **love_11.5** runtime (look for Runtimes in PortMaster's options menu). An easy
    shortcut: install any free LÖVE game from PortMaster, such as **2048 Plus**, and
    PortMaster fetches the runtime for you. Thea will tell you if it's still missing.
-2. On your computer, in Terminal, go to this repo folder and run `bash tools/make-port.sh`.
+2. On your Mac, in Terminal, go to this repo folder and run `bash tools/make-port.sh`.
    It makes a `build/ports/` folder.
-3. Turn off the handheld and put its SD card in your computer. Open the **EASYROMS**
+3. Turn off the handheld and put its SD card in your Mac. Open the **EASYROMS**
    drive and find the `ports` folder.
    (If your R36 Max uses two SD cards, use the `ports` folder on the second card.)
 4. Copy everything inside `build/ports/` into that `ports` folder. You should end up with
