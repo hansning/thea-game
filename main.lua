@@ -1,19 +1,23 @@
 -- main.lua: where the game starts. LÖVE calls these love.* functions for us:
 --   love.load once at start, then love.update and love.draw every frame.
 --
--- The game world is drawn at 240x240 and scaled up 3 times to fill the
--- 720x720 screen. That keeps pixel art crisp and the handheld's work small.
+-- The game world is drawn on a small 360x360 "canvas" (an off-screen picture),
+-- then that picture is scaled up 2 times to fill the 720x720 screen.
+-- Scaling with "nearest" keeps every pixel a sharp 2x2 square, never blurry.
 
 local input = require("src.input")
 local map = require("src.map")
 local farm = require("src.farm")
 local player = require("src.player")
 local raccoon = require("src.raccoon")
+local palette = require("data.palette")
 
-local SCALE = 3
-local REACH = 20          -- how close Thea must be to the plot to plant or harvest
+local BASE = 360          -- the game world is 360x360 pixels
+local SCALE = 2           -- 360 x 2 = 720, the handheld's screen
+local REACH = 30          -- how close Thea must be to the plot to plant or harvest
 local showFps = false
 local hudFont
+local canvas              -- the 360x360 picture we draw the world on
 local message = ""        -- a short hint shown at the bottom of the screen
 local messageTimer = 0
 
@@ -24,6 +28,7 @@ end
 
 function love.load()
   love.graphics.setDefaultFilter("nearest", "nearest")   -- crisp pixels, no blur
+  canvas = love.graphics.newCanvas(BASE, BASE)
   hudFont = love.graphics.newFont(24)
   local px, py = map.findPlot()
   farm.addPlot(px, py)
@@ -71,31 +76,41 @@ function love.update(dt)
 end
 
 function love.draw()
-  -- World, drawn small then scaled up
-  love.graphics.push()
-  love.graphics.scale(SCALE, SCALE)
+  -- 1. Draw the world onto the small canvas
+  love.graphics.setCanvas(canvas)
+  love.graphics.clear(palette.get("ink"))
   map.draw()
   farm.draw()
-  raccoon.draw()
-  player.draw()
-  love.graphics.pop()
+  -- Whoever is lower on the screen is "closer", so draw them last (on top)
+  if raccoon.y > player.y then
+    player.draw()
+    raccoon.draw()
+  else
+    raccoon.draw()
+    player.draw()
+  end
+  love.graphics.setCanvas()
+
+  -- 2. Draw the canvas onto the screen, twice as big
+  love.graphics.setColor(1, 1, 1)   -- white = draw the canvas with its own colours
+  love.graphics.draw(canvas, 0, 0, 0, SCALE, SCALE)
 
   -- On-screen text, drawn at full size so it stays sharp
   love.graphics.setFont(hudFont)
-  love.graphics.setColor(0, 0, 0, 0.5)
+  love.graphics.setColor(palette.get("ink", 0.6))
   love.graphics.rectangle("fill", 8, 8, 170, 36)
-  love.graphics.setColor(1, 1, 1)
+  love.graphics.setColor(palette.get("cream"))
   love.graphics.print("Carrots: " .. farm.carrots, 16, 12)
 
   if messageTimer > 0 then
-    love.graphics.setColor(0, 0, 0, 0.6)
+    love.graphics.setColor(palette.get("ink", 0.7))
     love.graphics.rectangle("fill", 0, 672, 720, 48)
-    love.graphics.setColor(1, 1, 1)
+    love.graphics.setColor(palette.get("cream"))
     love.graphics.printf(message, 0, 682, 720, "center")
   end
 
   if showFps then
-    love.graphics.setColor(1, 1, 0)
+    love.graphics.setColor(palette.get("wheat_light"))
     love.graphics.print("FPS " .. love.timer.getFPS(), 600, 12)
   end
 end

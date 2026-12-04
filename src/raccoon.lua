@@ -9,6 +9,7 @@
 
 local animals = require("data.animals")
 local farm = require("src.farm")
+local palette = require("data.palette")
 
 local def = animals["base.raccoon"]
 
@@ -21,7 +22,7 @@ local raccoon = {
 }
 
 -- Where the raccoon enters and leaves: the gap in the right-hand fence.
-local DOOR_X, DOOR_Y = 250, 120
+local DOOR_X, DOOR_Y = 375, 180
 
 local function moveToward(tx, ty, speed, dt)
   local dx, dy = tx - raccoon.x, ty - raccoon.y
@@ -96,24 +97,30 @@ end
 
 function raccoon.draw()
   if raccoon.state == "away" then return end
-  local half = def.size / 2
-  love.graphics.setColor(def.colour)
-  love.graphics.rectangle("fill", raccoon.x - half, raccoon.y - half, def.size, def.size)
+  -- Round to whole pixels so it stays crisp
+  local left = math.floor(raccoon.x - def.width / 2 + 0.5)
+  local top = math.floor(raccoon.y - def.height / 2 + 0.5)
+  love.graphics.setColor(palette.get(def.colour))
+  love.graphics.rectangle("fill", left, top, def.width, def.height)
   -- dark mask across the eyes, the raccoon's trademark
-  love.graphics.setColor(0.20, 0.20, 0.22)
-  love.graphics.rectangle("fill", raccoon.x - half + 1, raccoon.y - 3, def.size - 2, 3)
+  love.graphics.setColor(palette.get("fur_dark"))
+  love.graphics.rectangle("fill", left + 2, top + 4, def.width - 4, 4)
+  -- striped tail
+  love.graphics.rectangle("fill", left + def.width, top + 6, 3, 4)
+  love.graphics.setColor(palette.get(def.colour))
+  love.graphics.rectangle("fill", left + def.width + 3, top + 6, 3, 4)
 
   if raccoon.state == "eating" then
     -- a small bar showing how close it is to finishing the crop
-    local w = def.size * (raccoon.timer / def.eatTime)
-    love.graphics.setColor(0.9, 0.2, 0.2)
-    love.graphics.rectangle("fill", raccoon.x - half, raccoon.y - half - 4, w, 2)
+    local w = math.floor(def.width * (raccoon.timer / def.eatTime))
+    love.graphics.setColor(palette.get("barn_red"))
+    love.graphics.rectangle("fill", left, top - 6, w, 3)
   elseif raccoon.state == "fleeing" then
     raccoon.timer = raccoon.timer - love.timer.getDelta()
     if raccoon.timer > 0 then
-      love.graphics.setColor(1, 1, 1)
-      love.graphics.rectangle("fill", raccoon.x - 1, raccoon.y - half - 9, 2, 5)  -- "!"
-      love.graphics.rectangle("fill", raccoon.x - 1, raccoon.y - half - 3, 2, 1)
+      love.graphics.setColor(palette.get("cream"))
+      love.graphics.rectangle("fill", left + def.width / 2 - 1, top - 14, 3, 8)  -- "!"
+      love.graphics.rectangle("fill", left + def.width / 2 - 1, top - 4, 3, 2)
     end
   end
 end

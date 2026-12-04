@@ -21,10 +21,20 @@ no names, characters, art or moves from Pokémon, Stardew Valley or any other ga
 - Controls: D-pad, two sticks, A/B/X/Y, L1/L2/R1/R2, Start, Select.
 - Small 2D pixel art only. Small textures, no heavy shaders. Aim for 60 fps.
 
+## Art scale and palette (decided 2026-12-04)
+- Tiles are 24x24 pixels. Characters are about 24x48 (one tile wide, two tall).
+  Only their feet collide, so heads can overlap the row above.
+- The world is drawn on a 360x360 canvas (15x15 tiles) and scaled up 2x with
+  nearest-neighbour filtering to fill 720x720. Round positions to whole pixels when drawing.
+- One fixed palette of about 40 warm Prince Edward County colours lives in data/palette.lua.
+  Always use palette.get("name"). Never type raw colour numbers into game code.
+  New art must use only palette colours. Add a colour only if truly needed, and stay under 48.
+- On-screen text is drawn at full 720x720 size after scaling, so it stays sharp.
+
 ## Tech
 - Engine: LÖVE 11.5 (Lua). Packaged for the handheld with PortMaster.
 - Read buttons with love.joystick / gamepad, not the keyboard. Keyboard is for PC testing only.
-- Window is 720x720. Draw at a small base size (e.g. 240x240) and scale up 3x.
+- Window is 720x720. Draw the world at 360x360 and scale up 2x (see Art scale below).
 - Test saving early: file writing has caused problems on ArkOS.
 
 ## Code rules

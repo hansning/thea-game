@@ -8,16 +8,16 @@ Read [CLAUDE.md](CLAUDE.md) for the design rules and the current step.
 
 ## Step 1 prototype: what it does
 
-- Walk Thea (pink square) around one fenced farm.
+- Walk Thea (raspberry jacket) around one fenced farm.
 - Stand by the dark plot and press **A** to plant a carrot. It grows in 3 stages over 60 seconds.
-- A raccoon (grey square with a mask) sneaks in through the gap in the right-hand fence.
+- A raccoon (grey with a dark mask) sneaks in through the gap in the right-hand fence.
   If it sits on the carrot for 5 seconds, the carrot is gone.
 - Walk up to the raccoon and press **A** to shoo it. It runs off and comes back later.
 - When the carrot turns orange, press **A** to harvest it.
 - **Select** shows or hides the frame rate.
 
 All the numbers (growth time, raccoon speed, eat time) live in `data/crops.lua` and
-`data/animals.lua`. Change them, save, and run the game again.
+`data/animals.lua`. Every colour comes from `data/palette.lua`. Change them, save, and run the game again.
 
 | Action | Handheld or gamepad | Mac keyboard |
 | --- | --- | --- |
@@ -33,8 +33,13 @@ the same size and shape as the R36 Max screen.
 
 1. Go to <https://love2d.org>, download **LÖVE 11.5 for macOS**, unzip it, and drag
    **love.app** into your Applications folder.
-2. The first time, right-click love.app in Applications and choose **Open**, then **Open**
-   again. (macOS asks this once for apps from outside the App Store.)
+2. The first time you open it, macOS may say it can't check love.app for malware. LÖVE is
+   safe and open source, but its Mac app isn't registered with Apple. To allow it once:
+   - Optional check that your download is genuine: in Terminal, run
+     `shasum -a 256 ~/Downloads/love-11.5-macos.zip`. It should print
+     `6795bb3a1656af6a2fdfe741e150787b481886d3a280327a261a3fdded586913`.
+   - Try to open love.app, then go to **System Settings > Privacy & Security**, scroll down,
+     click **Open Anyway** next to the message about love, and confirm.
 3. Get the game: on GitHub, green **Code** button, **Download ZIP**, then unzip it.
    (Or, if you use git: `git clone https://github.com/hansning/thea-game.git`.)
 4. Drag the game folder (the one with `main.lua` inside) onto **love.app**. Thea opens.
@@ -81,7 +86,7 @@ shooing and harvesting, and prints PASS or FAIL for each.
 
 - `main.lua`, `conf.lua`: start here
 - `src/`: game code
-- `data/`: crops and animals as tweakable numbers
+- `data/`: crops, animals and the colour palette, as tweakable numbers
 - `assets/`: art and sound (empty for now; placeholder shapes)
 - `docs/`: vision and roadmap
 - `portmaster/`: the launcher for the handheld
