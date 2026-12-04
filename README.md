@@ -8,9 +8,9 @@ Read [CLAUDE.md](CLAUDE.md) for the design rules and the current step.
 
 ## Step 1 prototype: what it does
 
-- Walk Thea (raspberry jacket) around one fenced farm.
+- Walk Thea (straw hat, raspberry jacket) around one fenced farm.
 - Stand by the dark plot and press **A** to plant a carrot. It grows in 3 stages over 60 seconds.
-- A raccoon (grey with a dark mask) sneaks in through the gap in the right-hand fence.
+- A raccoon sneaks in through the gap in the right-hand fence.
   If it sits on the carrot for 5 seconds, the carrot is gone.
 - Walk up to the raccoon and press **A** to shoo it. It runs off and comes back later.
 - When the carrot turns orange, press **A** to harvest it.
@@ -87,7 +87,8 @@ shooing and harvesting, and prints PASS or FAIL for each.
 - `main.lua`, `conf.lua`: start here
 - `src/`: game code
 - `data/`: crops, animals and the colour palette, as tweakable numbers
-- `assets/`: art and sound (empty for now; placeholder shapes)
+- `assets/sprites/`: pixel-art sprite sheets, made by `tools/make_sprites.py`
+  (see `docs/sprites-contact-sheet.png` for all of them at 4x)
 - `docs/`: vision and roadmap
 - `portmaster/`: the launcher for the handheld
 - `tools/`: helper scripts

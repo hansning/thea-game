@@ -1,0 +1,53 @@
+-- src/sprites.lua: loads the sprite sheets once and cuts them into frames.
+-- A "sheet" is one PNG holding many frames side by side. A "quad" is LÖVE's
+-- word for a rectangle cut out of a sheet. The sheets are made by
+-- tools/make_sprites.py (or you can paint over them in any pixel-art app).
+
+local sprites = {}
+
+local TILE = 24
+
+-- Order of the tiles in assets/sprites/tiles.png, left to right.
+local TILE_NAMES = {
+  "grass_1", "grass_2", "grass_flower", "path", "plot",
+  "fence_h", "fence_v", "fence_tl", "fence_tr", "fence_bl", "fence_br",
+  "fence_end_up", "fence_end_down",
+}
+
+-- Cut a sheet into a grid of quads: quads[row][col]
+local function cut(image, w, h)
+  local quads = {}
+  local iw, ih = image:getDimensions()
+  for row = 1, ih / h do
+    quads[row] = {}
+    for col = 1, iw / w do
+      quads[row][col] = love.graphics.newQuad((col - 1) * w, (row - 1) * h, w, h, iw, ih)
+    end
+  end
+  return quads
+end
+
+function sprites.load()
+  sprites.tilesImage = love.graphics.newImage("assets/sprites/tiles.png")
+  sprites.theaImage = love.graphics.newImage("assets/sprites/thea.png")
+  sprites.raccoonImage = love.graphics.newImage("assets/sprites/raccoon.png")
+  sprites.carrotImage = love.graphics.newImage("assets/sprites/carrot.png")
+
+  local tileQuads = cut(sprites.tilesImage, TILE, TILE)[1]
+  sprites.tiles = {}
+  for i, name in ipairs(TILE_NAMES) do sprites.tiles[name] = tileQuads[i] end
+
+  -- Thea: rows are directions, columns are stand / step A / step B
+  local t = cut(sprites.theaImage, 24, 48)
+  sprites.thea = { down = t[1], left = t[2], right = t[3], up = t[4] }
+
+  sprites.raccoon = cut(sprites.raccoonImage, 24, 24)[1]   -- walk A, walk B, eating
+  sprites.carrot = cut(sprites.carrotImage, 24, 24)[1]     -- stages 1, 2, 3
+end
+
+-- Draw a tile with its top-left corner at (x, y)
+function sprites.drawTile(name, x, y)
+  love.graphics.draw(sprites.tilesImage, sprites.tiles[name], x, y)
+end
+
+return sprites

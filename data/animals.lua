@@ -5,9 +5,7 @@
 return {
   ["base.raccoon"] = {
     name = "Raccoon",
-    colour = "fur_grey",    -- name from data/palette.lua
-    width = 22,            -- body size in game pixels (a low, wide animal)
-    height = 16,
+    sprite = "assets/sprites/raccoon.png",  -- faces left; flipped to face right
     walkSpeed = 33,        -- pixels per second while sneaking toward the crop
     runSpeed = 135,         -- pixels per second when startled
     firstVisitDelay = 8,   -- seconds after planting before it first shows up

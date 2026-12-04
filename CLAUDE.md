@@ -26,7 +26,7 @@ no names, characters, art or moves from Pokémon, Stardew Valley or any other ga
   Only their feet collide, so heads can overlap the row above.
 - The world is drawn on a 360x360 canvas (15x15 tiles) and scaled up 2x with
   nearest-neighbour filtering to fill 720x720. Round positions to whole pixels when drawing.
-- One fixed palette of about 40 warm Prince Edward County colours lives in data/palette.lua.
+- One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
   Always use palette.get("name"). Never type raw colour numbers into game code.
   New art must use only palette colours. Add a colour only if truly needed, and stay under 48.
 - On-screen text is drawn at full 720x720 size after scaling, so it stays sharp.
@@ -43,7 +43,10 @@ no names, characters, art or moves from Pokémon, Stardew Valley or any other ga
 - Give everything a stable ID, like base.raccoon, so add-on packs can come later.
 - Every farm change (till, plant, water, harvest) goes through one function as a small
   action message. This is what makes two-player networking possible later.
-- Placeholder art (coloured shapes) until the game is fun.
+- Sprites live in assets/sprites/ and are drawn by tools/make_sprites.py
+  (run: python3 tools/make_sprites.py). Style: rich 16-bit-era shading with a warm,
+  cosy farm feel, dark warm outlines, light from the top left. Original designs only.
+  New sprites can stay simple until the game is fun.
 
 ## Folder layout
 - main.lua, conf.lua — start here

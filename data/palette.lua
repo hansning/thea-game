@@ -4,7 +4,7 @@
 --
 -- Rule: never type a colour straight into game code. Pick a name from here,
 -- so every screen and every future piece of pixel art matches.
--- 40 colours. Values are hex codes, like in a paint program.
+-- 42 colours (keep it under 48). Values are hex codes, like in a paint program.
 
 local hex = {
   -- Darks and neutrals (outlines, shadows, text)
@@ -61,7 +61,9 @@ local hex = {
   fur_grey     = "8a8580",  -- raccoon
   fur_dark     = "4d4845",
   skin         = "e8c4a0",
+  skin_shade   = "c99a78",  -- shadow side of faces and hands
   thea         = "c84f6a",  -- Thea's raspberry jacket
+  thea_dark    = "93354d",  -- jacket shadow
 }
 
 -- Turn the hex codes into the 0-to-1 numbers LÖVE uses.

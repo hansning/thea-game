@@ -11,10 +11,11 @@ local farm = require("src.farm")
 local player = require("src.player")
 local raccoon = require("src.raccoon")
 local palette = require("data.palette")
+local sprites = require("src.sprites")
 
 local BASE = 360          -- the game world is 360x360 pixels
 local SCALE = 2           -- 360 x 2 = 720, the handheld's screen
-local REACH = 30          -- how close Thea must be to the plot to plant or harvest
+local REACH = 36          -- how close Thea must be to the plot to plant or harvest
 local showFps = false
 local hudFont
 local canvas              -- the 360x360 picture we draw the world on
@@ -28,6 +29,7 @@ end
 
 function love.load()
   love.graphics.setDefaultFilter("nearest", "nearest")   -- crisp pixels, no blur
+  sprites.load()
   canvas = love.graphics.newCanvas(BASE, BASE)
   hudFont = love.graphics.newFont(24)
   local px, py = map.findPlot()
@@ -60,6 +62,7 @@ function love.update(dt)
 
   local dx, dy = input.getMove()
   player.update(dt, dx, dy)
+  player.animate(dt, dx, dy)
 
   if input.wasPressed("a") then pressA() end
   if input.wasPressed("select") then showFps = not showFps end

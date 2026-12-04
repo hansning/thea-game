@@ -8,7 +8,7 @@
 -- the other handheld and calling farm.apply there too.
 
 local crops = require("data.crops")
-local palette = require("data.palette")
+local sprites = require("src.sprites")
 
 local farm = {}
 
@@ -73,15 +73,10 @@ function farm.draw()
   for _, plot in ipairs(farm.plots) do
     local stage = farm.stage(plot)
     if stage then
-      local def = crops[plot.crop]
-      love.graphics.setColor(palette.get(def.stageColours[stage]))
-      local size = 4 + stage * 4              -- bigger each stage: 8, 12, 16
-      love.graphics.rectangle("fill", plot.x - size / 2, plot.y - size / 2, size, size)
-      if farm.isReady(plot) then
-        -- green leaves on top of the ready carrot
-        love.graphics.setColor(palette.get("leaf"))
-        love.graphics.rectangle("fill", plot.x - 3, plot.y - size / 2 - 6, 6, 6)
-      end
+      -- each crop stage is a 24x24 frame, centred on the plot
+      love.graphics.setColor(1, 1, 1)   -- white = draw the sprite in its own colours
+      love.graphics.draw(sprites.carrotImage, sprites.carrot[stage],
+        math.floor(plot.x - 12), math.floor(plot.y - 12))
     end
   end
 end

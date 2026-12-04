@@ -10,6 +10,7 @@
 local animals = require("data.animals")
 local farm = require("src.farm")
 local palette = require("data.palette")
+local sprites = require("src.sprites")
 
 local def = animals["base.raccoon"]
 
@@ -32,6 +33,7 @@ local function moveToward(tx, ty, speed, dt)
     raccoon.x, raccoon.y = tx, ty
     return true                -- arrived
   end
+  raccoon.facingRight = dx > 0
   raccoon.x = raccoon.x + dx / dist * step
   raccoon.y = raccoon.y + dy / dist * step
   return false
@@ -92,35 +94,45 @@ end
 
 function raccoon.startle()
   raccoon.state = "fleeing"
-  raccoon.timer = 0.6   -- how long to show the "!" above its head
+  raccoon.alertTime = 0.6   -- how long to show the "!" above its head
 end
 
 function raccoon.draw()
   if raccoon.state == "away" then return end
-  -- Round to whole pixels so it stays crisp
-  local left = math.floor(raccoon.x - def.width / 2 + 0.5)
-  local top = math.floor(raccoon.y - def.height / 2 + 0.5)
-  love.graphics.setColor(palette.get(def.colour))
-  love.graphics.rectangle("fill", left, top, def.width, def.height)
-  -- dark mask across the eyes, the raccoon's trademark
-  love.graphics.setColor(palette.get("fur_dark"))
-  love.graphics.rectangle("fill", left + 2, top + 4, def.width - 4, 4)
-  -- striped tail
-  love.graphics.rectangle("fill", left + def.width, top + 6, 3, 4)
-  love.graphics.setColor(palette.get(def.colour))
-  love.graphics.rectangle("fill", left + def.width + 3, top + 6, 3, 4)
+  local x, y = math.floor(raccoon.x + 0.5), math.floor(raccoon.y + 0.5)
+
+  -- Which frame? Eating has its own frame; walking flips between two.
+  local frame
+  if raccoon.state == "eating" then
+    frame = (raccoon.timer % 0.6 < 0.3) and 3 or 1   -- nibble, look up, nibble
+  else
+    local speed = raccoon.state == "fleeing" and 0.08 or 0.2
+    frame = (love.timer.getTime() % (speed * 2) < speed) and 1 or 2
+  end
+
+  love.graphics.setColor(palette.get("ink", 0.3))
+  love.graphics.ellipse("fill", x, y + 7, 8, 2)
+  -- The sprite faces left. To face right, draw it mirrored (scale x by -1).
+  local sx = raccoon.facingRight and -1 or 1
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(sprites.raccoonImage, sprites.raccoon[frame], x, y - 4, 0, sx, 1, 12, 12)
 
   if raccoon.state == "eating" then
     -- a small bar showing how close it is to finishing the crop
-    local w = math.floor(def.width * (raccoon.timer / def.eatTime))
+    local w = math.floor(20 * (raccoon.timer / def.eatTime))
+    love.graphics.setColor(palette.get("ink"))
+    love.graphics.rectangle("fill", x - 11, y - 21, 22, 5)
     love.graphics.setColor(palette.get("barn_red"))
-    love.graphics.rectangle("fill", left, top - 6, w, 3)
+    love.graphics.rectangle("fill", x - 10, y - 20, w, 3)
   elseif raccoon.state == "fleeing" then
-    raccoon.timer = raccoon.timer - love.timer.getDelta()
-    if raccoon.timer > 0 then
+    raccoon.alertTime = raccoon.alertTime - love.timer.getDelta()
+    if raccoon.alertTime > 0 then
+      -- a startled "!" above its head
+      love.graphics.setColor(palette.get("ink"))
+      love.graphics.rectangle("fill", x - 2, y - 26, 5, 12)
       love.graphics.setColor(palette.get("cream"))
-      love.graphics.rectangle("fill", left + def.width / 2 - 1, top - 14, 3, 8)  -- "!"
-      love.graphics.rectangle("fill", left + def.width / 2 - 1, top - 4, 3, 2)
+      love.graphics.rectangle("fill", x - 1, y - 25, 3, 6)
+      love.graphics.rectangle("fill", x - 1, y - 18, 3, 3)
     end
   end
 end
