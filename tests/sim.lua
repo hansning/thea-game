@@ -10,52 +10,216 @@ local farm = require("src.farm")
 local raccoon = require("src.raccoon")
 local player = require("src.player")
 local animals = require("data.animals")
+local farming = require("data.farming")
 
-local px, py = map.findPlot()
-farm.addPlot(px, py)
-local plot = farm.plots[1]
-
-local function run(seconds)
-  local dt = 1 / 60
-  for _ = 1, math.floor(seconds / dt) do
-    farm.update(dt)
-    raccoon.update(dt)
-  end
-end
+farm.setup()
 
 local function check(ok, msg)
   print((ok and "PASS " or "FAIL ") .. msg)
   if not ok then os.exit(1) end
 end
 
--- 1. Planting works, and the raccoon eats an unguarded carrot
-check(farm.apply({ type = "plant", plot = 1, crop = "base.carrot" }), "plant a carrot")
-check(not farm.apply({ type = "plant", plot = 1, crop = "base.carrot" }), "cannot plant twice")
-run(40)
-check(plot.crop == nil, "raccoon ate the unguarded carrot")
-check(raccoon.state == "leaving" or raccoon.state == "away", "raccoon leaves after eating")
+local function act(t, plot, crop)
+  return farm.apply({ type = t, plot = plot.id, crop = crop })
+end
 
--- 2. Shooing: plant again, wait for the raccoon, stand next to it and startle it
-run(30)
-farm.apply({ type = "plant", plot = 1, crop = "base.carrot" })
-local def = animals["base.raccoon"]
+-- keepWet: water any planted bed that has dried out (like a careful player)
+-- hour: the time of day the raccoon sees (it only comes at night)
+local hour = 12
+local function run(seconds, keepWet, dryRate)
+  local dt = 1 / 60
+  for _ = 1, math.floor(seconds / dt) do
+    if keepWet then
+      for _, p in ipairs(farm.plots) do if p.crop and p.wet <= 0 then act("water", p) end end
+    end
+    farm.update(dt, dryRate)
+    raccoon.update(dt, hour)
+  end
+end
+
+-- 0. The farm: mostly tall fallow grass, with an old packed field in the middle
+local counts = {}
+for _, p in ipairs(farm.plots) do counts[p.soil] = (counts[p.soil] or 0) + 1 end
+check(counts.fallow > #farm.plots / 2, "most of the farm is fallow (" .. counts.fallow .. " of " .. #farm.plots .. ")")
+check(counts.hard == 40, "the old field has 40 tiles of packed soil")
+local function firstWith(soil)
+  for _, p in ipairs(farm.plots) do if p.soil == soil and not p.crop then return p end end
+end
+
+-- 1. Soil stages: fallow -> mowed -> loose -> bed
+local f = firstWith("fallow")
+check(not act("loosen", f), "can't broadfork tall grass")
+check(act("mow", f) and f.soil == "grass", "the scythe mows it")
+check(not act("mow", f), "can't mow twice")
+check(act("loosen", f) and f.soil == "loose", "then the broadfork loosens it")
+check(act("rake", f) and f.soil == "bed", "and the rake makes a bed")
+
+local plot = firstWith("hard")
+check(not act("rake", plot), "can't rake hard ground")
+check(act("loosen", plot) and plot.soil == "loose", "broadfork loosens packed soil")
+check(act("rake", plot) and plot.soil == "bed", "rake makes a bed")
+check(act("plant", plot, "base.carrot"), "plant a carrot in the bed")
+check(not act("plant", plot, "base.carrot"), "cannot plant twice")
+
+-- 1b. Plant anywhere: worse ground grows slower and gives fewer carrots
+local wild = firstWith("fallow")
+check(act("plant", wild, "base.carrot"), "you can plant straight into tall grass")
+check(farm.yield(wild) < farm.yield(plot), "tall grass gives fewer carrots than a bed")
+check(farming.soils.fallow.growth < farming.soils.bed.growth, "and grows slower")
+farm.apply({ type = "eaten", plot = wild.id })   -- clear it again for the tests below
+
+-- 2. Crops only grow while wet; watering lasts about half a day
+local H = farming.secondsPerHour
+run(20)
+check(plot.growth == 0, "a dry bed doesn't grow")
+check(act("water", plot) and plot.wet == farming.wetTime, "watering makes the bed wet")
+local before = plot.growth
+farm.update(1)
+check(plot.growth > before, "a wet bed grows")
+farm.update(7 * H - 1)
+check(plot.wet > 0, "still wet 7 hours later on a mild day")
+farm.update(1.5 * H)
+check(plot.wet == 0, "dry after 8 hours: water about twice a day")
+act("water", plot)
+farm.update(4.5 * H, 2)
+check(plot.wet == 0, "on a hot day it's dry in about 4 hours")
+act("water", plot)
+farm.passTime(8 * H, farming.nightDrying)
+check(plot.wet > 0, "watered in the evening, it stays wet all night")
+farm.apply({ type = "eaten", plot = plot.id })
+for _, p in ipairs(farm.plots) do p.wet = 0 end
+farm.apply({ type = "rain" })
+check(plot.wet == farming.wetTime and farm.plots[1].wet == farming.wetTime, "rain waters every tile")
+farm.update(10 * H, 0)
+check(plot.wet == farming.wetTime, "on a rainy day nothing dries")
+
+-- 2b. Weather is picked from the day number, so both players agree
+local weather = require("src.weather")
+check(weather.forDay(1).id == "base.mild", "day 1 is always mild")
+local seen = {}
+for n = 1, 30 do seen[weather.forDay(n).id] = true end
+check(seen["base.hot"] and seen["base.rain"] and seen["base.cloudy"], "a month has hot, rainy and cloudy days")
+
+-- 3. The raccoon only comes at night, once a night
+act("plant", plot, "base.carrot")
+raccoon.newDay(1)
+hour = 14
+run(30, true)
+check(raccoon.state == "away", "no raccoon in the daytime")
+hour = 21.6
+run(0.1, true)
+check(raccoon.state == "sneaking", "it sets out at night")
 local t = 0
-while raccoon.state ~= "eating" and t < 60 do run(0.1); t = t + 0.1 end
+while raccoon.state ~= "eating" and t < 90 do run(0.1, true); t = t + 0.1 end
 check(raccoon.state == "eating", "raccoon reaches the crop")
-player.x, player.y = raccoon.x, raccoon.y + 10
-check(raccoon.canBeShooed(player), "Thea is close enough to shoo it")
-raccoon.startle()
-run(3)
+player.x, player.y = raccoon.x, raccoon.y + 20
+check(raccoon.inReach(player), "raccoon is in reach from almost a tile away")
+raccoon.startle("shoo", player.x)
+run(5, true)
 check(plot.crop ~= nil, "carrot survives after shooing")
 check(raccoon.state == "away", "raccoon ran off the map")
+run(60, true)
+check(raccoon.state == "away", "and doesn't come back the same night")
+check(not raccoon.raidWhileAsleep(), "or while Thea sleeps")
 
--- 3. Harvest: keep shooing until the carrot is ready
-local shoos = 0
-while not farm.isReady(plot) do
-  run(0.5)
-  if raccoon.state == "eating" or raccoon.state == "sneaking" then raccoon.startle(); shoos = shoos + 1 end
-end
+-- 4. If Thea sleeps before it comes, it eats one crop overnight
+raccoon.newDay(2)
+hour = 15
+check(raccoon.raidWhileAsleep() and plot.crop == nil, "an early night means one crop eaten")
+
+-- 5. A carrot left alone at night gets eaten, but the bed stays a bed (no-till)
+raccoon.newDay(3)
+act("plant", plot, "base.carrot")
+hour = 22
+run(30, true)
+check(plot.crop == nil and plot.soil == "bed", "unguarded carrot eaten, bed is still a bed")
+
+-- 6. Grow to the end in the daytime, then pick
+raccoon.newDay(4)
+hour = 12
+act("plant", plot, "base.carrot")
+local guard = 0
+while not farm.isReady(plot) and guard < 2000 do run(1, true); guard = guard + 1 end
 check(farm.stage(plot) == 3, "carrot reaches stage 3")
-check(farm.apply({ type = "harvest", plot = 1 }), "harvest the ready carrot")
-check(farm.carrots == 1 and plot.crop == nil, "carrot counter is 1, plot is empty")
-print("All checks passed (raccoon shooed " .. shoos .. " more times while growing)")
+check(act("harvest", plot), "pick the ready carrot")
+check(farm.carrots == 3 and plot.crop == nil, "a raked bed gives 3 carrots, bed is empty")
+
+-- 6b. The orange (last) stage only shows once it can be picked
+act("plant", plot, "base.carrot")
+plot.growth = require("data.crops")["base.carrot"].growTime * 0.9
+check(farm.stage(plot) < 3 and not farm.isReady(plot), "almost-grown carrot isn't shown as ready")
+farm.apply({ type = "eaten", plot = plot.id })
+
+-- 7. The facing tile: standing below a field tile and facing up targets it
+player.x, player.y = plot.x, plot.y + 24
+player.facing = "up"
+local fc, fr = player.facingTile()
+check(fc == plot.col and fr == plot.row, "facing up from just below points at the tile")
+player.facing = "down"
+fc, fr = player.facingTile()
+check(not (fc == plot.col and fr == plot.row), "facing away does not")
+
+-- 8. The well blocks walking
+local well = map.find("w")[1]
+check(map.isSolid((well.col - 0.5) * map.TILE, (well.row - 0.5) * map.TILE), "the well is solid")
+
+-- 9. The house: inside tiles, and the bed is solid
+check(map.isInside(player.feetTile()) == false, "standing in the field is outdoors")
+local bc, br = math.floor(map.bedsideX / map.TILE) + 1, math.floor(map.bedsideY / map.TILE) + 1
+check(map.isInside(bc, br), "beside the bed is indoors")
+local bed = map.find("B")[1]
+check(map.isSolid((bed.col - 0.5) * map.TILE, (bed.row - 0.5) * map.TILE), "the bed is solid")
+
+-- 10. The clock
+local day = require("src.day")
+check(day.clockText() == "6:00 AM" and day.daylightLeft() == 1, "the day starts at 6:00 AM with full daylight")
+local bedtime = false
+for _ = 1, 16 * farming.secondsPerHour * 10 do bedtime = day.update(0.1) or bedtime end
+check(bedtime, "by 10 PM it's bedtime")
+check(day.daylightLeft() == 0 and day.darkness() > 0.4, "it's dark at night")
+day.nextMorning()
+check(day.number == 2 and day.hour == farming.dayStartHour, "sleeping starts day 2 at 6 AM")
+
+-- 11. Seasons
+check(day.seasonOf(1).key == "spring" and day.seasonOf(11).key == "summer"
+  and day.seasonOf(31).key == "winter" and day.seasonOf(41).key == "spring", "spring, summer, autumn, winter, then spring again")
+check(day.seasonOf(31).grow == 0 and day.seasonOf(31).frozen, "winter ground is frozen")
+check(day.seasonOf(11).sunset > day.seasonOf(31).sunset, "summer evenings are longer than winter ones")
+for n = 31, 40 do check(weather.forDay(n).id ~= "base.hot" and not weather.forDay(n).rain, "no heat waves or rain in winter") end
+raccoon.newDay(36, 17, "base.snow")
+hour = 21
+run(1)
+check(raccoon.state == "away" and not raccoon.raidWhileAsleep(), "the raccoon stays in its den on a snowy night")
+
+-- 12. Crafting and mulch
+local bag = require("src.bag")
+local recipes = require("data.recipes")
+check(not bag.craft(recipes[1]), "can't make mulch without fibre")
+bag.add("base.fibre", 3)
+check(bag.craft(recipes[1]) and bag.count("base.mulch") == 2 and bag.count("base.fibre") == 0, "3 fibre makes 2 mulch")
+bag.add("base.wood", 2); bag.add("base.stone", 3)
+check(bag.craft(recipes[2]) and not bag.craft(recipes[2]), "the bigger can is built once")
+local a, b = firstWith("bed"), nil
+for _, p in ipairs(farm.plots) do if p.soil == "bed" and p ~= a then b = p end end
+check(act("mulch", a) and not act("mulch", a), "mulch a bed once")
+act("water", a); act("water", b)
+farm.update(6 * H)
+farm.update(6 * H)
+check(a.wet > 0 and b.wet == 0, "mulched ground stays wet longer")
+
+-- 13. Insects follow their seasons and hours
+local insects = require("src.insects")
+local kinds = require("data.insects")
+day.number, day.hour = 2, 12
+weather.setDay(2)
+check(insects.isOut(kinds["base.bumblebee"]) or weather.today.id ~= "base.mild", "bees are out on a spring day")
+check(not insects.isOut(kinds["base.firefly"]), "no fireflies in spring")
+day.number, day.hour = 15, 21
+weather.setDay(15)
+check(insects.isOut(kinds["base.firefly"]), "fireflies glow on a summer evening")
+day.hour = 12
+check(not insects.isOut(kinds["base.firefly"]), "but not at noon")
+day.number = 35
+check(not insects.isOut(kinds["base.bumblebee"]) and not insects.isOut(kinds["base.monarch"]), "no insects in winter")
+
+print("All checks passed")

@@ -1,0 +1,18 @@
+-- data/recipes.lua: what Thea can craft (press X). Kept small on purpose:
+-- add more here later.
+--   needs = list of { item id, how many }
+--   makes = { item id, how many } for things that go in the bag
+--   once = true for something you only build once (an upgrade or a building)
+--   icon = which 16x16 picture in assets/sprites/tools.png
+
+return {
+  { id = "base.mulch", name = "Straw mulch", icon = 7,
+    needs = { { "base.fibre", 3 } }, makes = { "base.mulch", 2 },
+    about = "Spread on a plot: it stays wet twice as long." },
+  { id = "base.big_can", name = "Bigger watering can", icon = 12, once = true,
+    needs = { { "base.wood", 2 }, { "base.stone", 3 } },
+    about = "Holds 14 waterings instead of 8." },
+  { id = "base.bee_hotel", name = "Bee hotel", icon = 11, once = true,
+    needs = { { "base.wood", 3 }, { "base.fibre", 2 } },
+    about = "A home for wild bees beside the well. More bees visit." },
+}

@@ -6,25 +6,78 @@ wildlife that wants to eat it. Built for the R36 Max handheld (ArkOS, 720x720 sc
 
 Read [CLAUDE.md](CLAUDE.md) for the design rules and the current step.
 
-## Step 1 prototype: what it does
+## What the prototype does
 
-- Walk Thea (straw hat, raspberry jacket) around one fenced farm.
-- Stand by the dark plot and press **A** to plant a carrot. It grows in 3 stages over 60 seconds.
-- A raccoon sneaks in through the gap in the right-hand fence.
-  If it sits on the carrot for 5 seconds, the carrot is gone.
-- Walk up to the raccoon and press **A** to shoo it. It runs off and comes back later.
-- When the carrot turns orange, press **A** to harvest it.
-- **Select** shows or hides the frame rate.
+- A fenced farm, 30 by 24 tiles, bigger than the screen: the camera follows Thea.
+- Most of the farm is **tall fallow grass**. Mow it with the scythe first. In the middle
+  is an old field of packed soil. Each tile can go:
+  **tall grass** → scythe → **mowed** → broadfork → **loosened** → rake → **raked bed**.
+- You can **plant into anything**, but better ground pays off (see `data/farming.lua`):
 
-All the numbers (growth time, raccoon speed, eat time) live in `data/crops.lua` and
-`data/animals.lua`. Every colour comes from `data/palette.lua`. Change them, save, and run the game again.
+  | Ground | Grows at | Carrots per plant | Energy to prepare |
+  | --- | --- | --- | --- |
+  | Tall grass | 40% speed | 1 | 0 |
+  | Mowed grass or packed soil | 55% / 70% | 1 | 2 or 0 |
+  | Loosened soil | 90% | 2 | 3 to 5 |
+  | Raked bed | full speed | 3 | 5 to 7 |
 
-| Action | Handheld or gamepad | Mac keyboard |
+  The hint shows how many carrots you'll get, like "Plant (3 carrots)".
+- Carrots only grow while their ground is **wet**. On a mild day, watering keeps it wet for
+  about 8 game hours, so you water about **twice a day**. Nights are cool and dry slowly, so
+  watering in the evening keeps crops growing overnight. The can holds 8 waterings; face the
+  **well** with the can to refill.
+- **Weather** (under the clock) changes each day: **mild**, **hot** (ground dries twice as
+  fast), **cloudy** (dries slower) or **rain** (everything is watered). See `data/weather.lua`.
+- **Seasons and calendar** (Start, or M on a keyboard): spring, summer, autumn and winter,
+  10 days each. Summer evenings are long and winter days short. Each season has its own
+  weather. In winter the ground is frozen, so crops rest until spring. The calendar shows
+  the past days' weather, a two-day forecast, and which creatures are about.
+- **Crafting** (X, or C on a keyboard): mowing gives fibre, the broadfork sometimes turns up a
+  stone, and a few fallen branches (wood) turn up each morning. Make straw mulch (soil stays
+  wet twice as long), a bigger watering can, or a bee hotel (more wild bees).
+- **Insects** follow their real cycles: bumblebees on warm days from spring to mid-autumn,
+  monarch butterflies in summer until they fly south, fireflies on summer evenings.
+- **Time speed** (Y, or V on a keyboard): 0.5x, 1x, 1.5x, 2x or 3x. At 1x a day is about 5 minutes.
+- **Energy** (top left): tools use a little. When you're too tired, rest in bed.
+- **Clock** (top right): the day runs 6 AM to 10 PM. The bar shows the
+  daylight left; it gets dark after sunset. At 10 PM Thea goes to bed by herself. Face the
+  bed and press A to sleep any time: a new day starts and energy is full.
+- **The house**: walk in the front door. The roof fades away and the view zooms in, no
+  loading screen.
+- **L / R** (Q / E on a keyboard) switch tools. The tool bar is along the bottom right;
+  the can shows how much water is left. Hints for A and B are bottom left.
+- Each tool has its own animation: a scythe swing with flying clippings, stepping on the
+  broadfork and leaning back, raking back and forth, crouching to plant, pouring the can.
+- A raccoon comes **only at night, at most once a night** (between about 8:30 and 9:30 PM),
+  through the gap in the right-hand fence, and goes for the carrot nearest the gate. When it's
+  close, red brackets appear around it: **A** shoos it, **B** sweeps it with a broom. Either
+  way it goes home until the next night. If Thea goes to bed before it comes, it helps itself
+  to one carrot overnight. Nobody gets hurt.
+- Face a ready (orange) carrot with any tool and press **A** to pick it.
+
+Numbers to tweak: `data/crops.lua`, `data/animals.lua`, `data/farming.lua` (soils, energy,
+the day), `data/weather.lua` and `data/tools.lua`. Colours: `data/palette.lua`.
+
+| Action | Handheld or gamepad | Keyboard |
 | --- | --- | --- |
-| Move | D-pad or left stick | Arrow keys |
-| Plant / harvest / shoo | A | Z or Space |
-| Show frame rate | Select | F1 |
+| Move | D-pad or left stick | Arrow keys or WASD |
+| Use the tool, pick, shoo | A | Z or Space |
+| Switch tools | L / R | Q / E |
+| Sweep with the broom | B | X |
+| Crafting | X | C |
+| Calendar | Start | M |
+| Time speed (0.5x to 3x) | Y | V |
+| Show frame rate | Select | F1 or Tab |
 | Quit | Start + Select | Esc |
+
+## Play it in a browser
+
+The easiest way: open the private **Thea** page on claude.ai
+(<https://claude.ai/artifact/QeT3W1c3rvWpMDtBXX1YnK>), click **Click to play**, and use the
+keyboard. It's the same game, built for the web with [love.js](https://github.com/Davidobot/love.js).
+
+To make a new browser version after changing the game: run `bash tools/make-web.sh`
+(needs Node.js), then ask Claude to republish `build/web/` to that same page.
 
 ## Play it on a Mac
 
