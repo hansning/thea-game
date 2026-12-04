@@ -222,4 +222,35 @@ check(not insects.isOut(kinds["base.firefly"]), "but not at noon")
 day.number = 35
 check(not insects.isOut(kinds["base.bumblebee"]) and not insects.isOut(kinds["base.monarch"]), "no insects in winter")
 
+-- 14. Saving: a fake file system in memory stands in for the SD card
+local files = {}
+love.filesystem = {
+  getInfo = function(n) return files[n] and {} or nil end,
+  read = function(n) return files[n] end,
+  write = function(n, text) files[n] = text; return true end,
+  remove = function(n) files[n] = nil end,
+}
+local save = require("src.save")
+check(save.load() == nil, "no save at first")
+local wet = firstWith("bed")
+check(save.write({ day = 3, farm = farm.saveData() }), "save day 3")
+check(save.write({ day = 4, farm = farm.saveData() }), "save day 4")
+local loaded = save.load()
+check(loaded and loaded.day == 4, "loading picks the newest save")
+check(loaded.farm.plots[wet.id].soil == "bed", "plot soil comes back")
+-- the power cuts out while writing day 5: that file is cut short
+local before = {}
+for k, v in pairs(files) do before[k] = v end
+save.write({ day = 5, farm = farm.saveData() })
+for k, v in pairs(files) do
+  if v ~= before[k] then files[k] = v:sub(1, math.floor(#v / 2)) end
+end
+check(save.load().day == 4, "a half-written save is ignored; day 4 is still there")
+-- loading puts the farm back the way it was
+farm.plots[wet.id].soil = "fallow"
+farm.loadData(save.load().farm)
+check(farm.plots[wet.id].soil == "bed", "farm.loadData restores the plots")
+save.clear()
+check(save.load() == nil, "clearing removes the saves")
+
 print("All checks passed")

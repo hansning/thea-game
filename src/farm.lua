@@ -29,6 +29,7 @@ farm.carrots = 0     -- how many carrots have been picked
 -- Make a plot for every grass and field tile on the map
 local START_SOIL = { g = "grass", m = "fallow", h = "hard" }
 function farm.setup()
+  farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
   for letter, soil in pairs(START_SOIL) do
     for _, t in ipairs(map.find(letter)) do
       local plot = {
@@ -46,6 +47,32 @@ function farm.setup()
   -- so both players' handhelds agree on which plot is which.
   table.sort(farm.plots, function(a, b) return a.row < b.row or (a.row == b.row and a.col < b.col) end)
   for i, plot in ipairs(farm.plots) do plot.id = i end
+end
+
+-- For saving: everything about each plot that can change, by plot id.
+-- (Its place on the map never changes, so that isn't saved.)
+local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone" }
+
+function farm.saveData()
+  local plots = {}
+  for i, plot in ipairs(farm.plots) do
+    local p = {}
+    for _, f in ipairs(SAVED_FIELDS) do p[f] = plot[f] end
+    plots[i] = p
+  end
+  return { carrots = farm.carrots, plots = plots }
+end
+
+function farm.loadData(data)
+  farm.carrots = data.carrots or 0
+  for i, saved in pairs(data.plots or {}) do
+    local plot = farm.plots[i]
+    if plot then
+      for _, f in ipairs(SAVED_FIELDS) do plot[f] = saved[f] end
+      plot.wet = plot.wet or 0
+      plot.growth = plot.growth or 0
+    end
+  end
 end
 
 function farm.plotAt(col, row)
