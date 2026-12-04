@@ -240,6 +240,35 @@ love.filesystem = {
   write = function(n, text) files[n] = text; return true end,
   remove = function(n) files[n] = nil end,
 }
+-- 13. Trees: their trunks are solid, and windy days bring branches under them
+local pickups = require("src.pickups")
+check(#map.trees >= 4, "there are trees on the farm")
+local tree = map.trees[1]
+check(map.isSolid((tree.col - 0.5) * map.TILE, (tree.row - 0.5) * map.TILE), "a tree trunk can't be walked through")
+check(farm.plotAt(tree.col, tree.row) == nil, "nothing gets planted in a tree trunk")
+local function branchesNearTrees()
+  local n, far = 0, 0
+  for _, p in ipairs(pickups.list) do
+    if p.kind == "branch" then
+      local near = false
+      for _, t in ipairs(map.trees) do
+        if math.abs(p.col - t.col) <= 2 and p.row >= t.row and p.row - t.row <= 2 then near = true end
+      end
+      if near then n = n + 1 else far = far + 1 end
+    end
+  end
+  return n, far
+end
+pickups.newDay(5, false, true)
+local windyNear, windyFar = branchesNearTrees()
+check(windyNear >= #map.trees and windyFar == 0, "windy day: branches fall under the trees (" .. windyNear .. ")")
+pickups.newDay(5, false, false)
+local calmNear = branchesNearTrees()
+check(calmNear <= 1, "calm day: at most one branch")
+local hasWindy = false
+for _, w in ipairs(require("data.weather")) do if w.wind then hasWindy = true end end
+check(hasWindy, "there is windy weather")
+
 local save = require("src.save")
 check(save.load() == nil, "no save at first")
 local wet = firstWith("bed")

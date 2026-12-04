@@ -5,6 +5,9 @@
 --   h = an old field of packed soil
 --   X = the house seen from outside (solid; the house picture covers it)
 --   D = the front door: step on it to go inside
+--   M = a sugar maple       P = an eastern white pine (the trunk tile is solid;
+--       the leaves are drawn over the tiles above). On windy days they drop
+--       branches nearby (see src/pickups.lua).
 -- The farm is the top 24 rows: 30 tiles wide, 24 tall (720x576 game pixels),
 -- bigger than the screen, so a camera follows Thea around (see src/camera.lua).
 --
@@ -25,8 +28,8 @@ map.TILE = 24
 local layout = {
   "ffffffffffffffffffffffffffffff",
   "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
+  "fgXXXXXXgggmmmmmmmmmmmmmmmPmmf",
+  "fgXXXXXXgggmmmmMmmmmmmmmmmmmmf",
   "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
   "fgXXXDXXgggmmmmmmmmmmmmmmmmmmf",
   "fggggdggwggmmmmmmmmmmmmmmmmmmf",
@@ -36,14 +39,14 @@ local layout = {
   "fmmmmmmmmmddddddddddmmmmmmmmmm",  -- gap in the fence on the right:
   "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmm",  -- the raccoon's way in
   "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmf",
-  "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmf",
-  "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmf",
+  "fmmmmmMmmmdhhhhhhhhdmmmmmmmmmf",
+  "fmmmmmmmmmdhhhhhhhhdmmmmmmmPmf",
   "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmf",
   "fmmmmmmmmmddddddddddmmmmmmmmmf",
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmMmmmmmf",
+  "fmPmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "ffffffffffffffffffffffffffffff",
@@ -97,8 +100,8 @@ function map.tileAt(x, y)
   return map.letter(map.tileOf(x, y))
 end
 
--- Fences, the well, the house, walls and furniture block walking.
-local SOLID = { f = true, w = true, X = true, W = true, B = true, T = true, K = true, n = true }
+-- Fences, the well, the house, trees, walls and furniture block walking.
+local SOLID = { M = true, P = true, f = true, w = true, X = true, W = true, B = true, T = true, K = true, n = true }
 function map.isSolid(x, y)
   return SOLID[map.tileAt(x, y)] == true
 end
@@ -135,6 +138,15 @@ function map.find(letter)
     end
   end
   return found
+end
+
+-- Every tree on the farm: { col, row, kind = "maple" or "pine" }
+map.trees = {}
+for _, letter in ipairs({ "M", "P" }) do
+  for _, t in ipairs(map.find(letter)) do
+    t.kind = letter == "M" and "maple" or "pine"
+    table.insert(map.trees, t)
+  end
 end
 
 -- Where she wakes up: beside the lower half of the bed
@@ -185,6 +197,7 @@ function map.draw(camX, camY, viewW, viewH, fieldTile)
       if ch == "w" then name = grassTile(col, row)
       elseif ch == "d" then name = "path"
       elseif ch == "g" or ch == "m" or ch == "h" then name = fieldTile(col, row, grassTile(col, row))
+      elseif ch == "M" or ch == "P" then name = grassTile(col, row)     -- grass under a tree
       elseif ch == "X" or ch == "D" then name = grassTile(col, row)   -- under the house picture
       elseif ch == "W" then name = "wall"
       elseif ch == "H" or ch == "E" or ch == "B" or ch == "T" or ch == "K" then name = "floor"

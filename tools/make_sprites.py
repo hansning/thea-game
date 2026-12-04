@@ -984,6 +984,65 @@ def make_stove():
     return s
 
 
+# ---------------------------------------------------------------- trees (48x72)
+def tree_trunk(s, cx, top, bottom):
+    s.rect(cx - 3, top, cx + 2, bottom, "bark")
+    s.rect(cx - 3, top, cx - 2, bottom, "fence")          # lit side
+    s.rect(cx + 2, top, cx + 2, bottom, "ink")
+    s.rect(cx - 5, bottom - 1, cx + 4, bottom, "bark")    # roots flare out
+    s.p(cx - 1, top + 6, "fence_dark"); s.p(cx, top + 12, "fence_dark")
+
+
+def make_maple(season):
+    """Sugar maple: green in spring and summer, red and orange in autumn,
+    bare branches in winter."""
+    s = Spr(48, 72)
+    tree_trunk(s, 24, 34, 69)
+    if season == "winter":
+        # bare branches spreading up and out, with a little snow
+        for i in range(14):
+            s.p(24 - i, 34 - i, "bark"); s.p(24 + i, 34 - i, "bark")
+            s.p(24 - i // 2, 30 - i, "bark"); s.p(24 + i // 2, 30 - i, "bark")
+        for x, y in ((11, 21), (37, 21), (18, 17), (30, 17), (24, 16)):
+            s.rect(x - 1, y - 1, x + 1, y - 1, "cream")
+        s.outline()
+        return s
+    if season == "autumn":
+        dark, mid, light = "barn_dark", "maple", "pumpkin"
+    else:
+        dark, mid, light = "leaf_dark", "leaf", "sprout"
+    # a big round crown made of overlapping leafy clumps
+    for cx, cy, r in ((24, 22, 17), (13, 28, 10), (35, 28, 10), (17, 13, 9), (31, 13, 9), (24, 8, 8)):
+        s.ellipse(cx, cy, r, r * 0.85, mid)
+    # shade underneath and on the right, light on the top left
+    s.recolour_where(lambda x, y: s.get(x, y) == mid and (y > 30 or x > 36), dark)
+    for cx, cy in ((14, 10), (20, 6), (10, 20), (17, 16), (26, 12), (12, 26)):
+        s.ellipse(cx, cy, 2.5, 2, light)
+    for x, y in ((30, 26), (22, 30), (36, 20), (28, 18)):
+        s.p(x, y, dark); s.p(x + 1, y, dark)
+    if season == "autumn":
+        for x, y in ((9, 66), (31, 68), (38, 64), (14, 69)):   # fallen leaves
+            s.p(x, y, "maple"); s.p(x + 1, y, "pumpkin")
+    s.outline()
+    return s
+
+
+def make_pine():
+    """Eastern white pine: tall, layered, soft blue-green, the same all year."""
+    s = Spr(48, 72)
+    tree_trunk(s, 24, 50, 69)
+    for i, (cy, half) in enumerate(((12, 8), (21, 13), (30, 17), (39, 20), (48, 22))):
+        for y in range(cy - 6, cy + 3):
+            w = int(half * (y - (cy - 7)) / 9) + 2
+            s.rect(24 - w, y, 24 + w, y, "grass_dark")
+        s.rect(24 - half, cy + 2, 24 + half, cy + 2, "leaf_dark")
+        s.p(24 - half // 2, cy - 2, "grass"); s.p(24 - half // 2 - 1, cy - 1, "grass")
+        s.p(24 - half // 3, cy, "grass_light")
+    s.rect(24, 3, 24, 6, "grass_dark")
+    s.outline()
+    return s
+
+
 def make_bee_hotel():
     """A little wooden house for wild solitary bees, on a post. 24x40."""
     s = Spr(24, 40)
@@ -1088,6 +1147,8 @@ def main():
     items = [item_branch(), item_stone(), item_mulch()]
     sheet(items, 3).save(os.path.join(out, "items.png"))
     make_stove().image().save(os.path.join(out, "stove.png"))
+    trees = [make_maple("spring"), make_maple("summer"), make_maple("autumn"), make_maple("winter"), make_pine()]
+    sheet(trees, 5).save(os.path.join(out, "trees.png"))
     hotel = make_bee_hotel()
     hotel.image().save(os.path.join(out, "bee_hotel.png"))
     insects = make_insects()
@@ -1104,6 +1165,8 @@ def main():
                                                    ("table", make_table()), ("stove", make_stove())]),
         ("Raccoon (24x24)", [("walk A", raccoon[0]), ("walk B", raccoon[1]), ("eating", raccoon[2])]),
         ("Carrot stages (24x24)", [("sprout", carrot[0]), ("leafy", carrot[1]), ("ready", carrot[2])]),
+        ("Trees (48x72): sugar maple spring, summer, autumn, winter; white pine",
+         [(n, t) for n, t in zip(("maple spring", "maple summer", "maple autumn", "maple winter", "white pine"), trees)]),
         ("On the ground (24x24), bee hotel (24x40) and insects (8x8)",
          [("branch", items[0]), ("stone", items[1]), ("mulch", items[2]), ("bee hotel", hotel)]
          + [(n, f) for n, f in zip(("bee A", "bee B", "monarch A", "monarch B", "firefly on", "firefly off"), insects)]),

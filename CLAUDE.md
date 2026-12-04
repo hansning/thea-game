@@ -81,8 +81,12 @@ and well; crops grow only while wet. Energy, a day clock with a speed toggle (Y:
 rows in the map (src/map.lua), with a stove for cooking (data/meals.lua) and eating from
 the bag (X) for energy. Art: small upgrades along the way (lighting, shadows, frames). Seasons and a calendar (Start;
 data/calendar.lua): weather, daylight and growth follow the season; winter is frozen.
-Weather per day (data/weather.lua). Crafting (X; data/recipes.lua): wood from branches,
-stone from the broadfork, fibre from mowing; mulch, a bigger can, a bee hotel. Insects
+Weather per day (data/weather.lua), including windy days. Trees (M sugar maple, changes
+with the seasons; P white pine) drop branches: two each on windy days, one on calm days.
+Crafting (X; data/recipes.lua): wood from branches,
+stone from the broadfork, fibre from mowing; mulch, a bigger can, a bee hotel that the
+player sets down anywhere (A) and can move later (face it, A). The door zooms and
+dissolves into the room (no black fade), and Thea eases into doorways. Insects
 (data/insects.lua) and the raccoon follow real daily and seasonal cycles.
 Approved next, in order, one small PR each: saving, selling and buying (one or two new
 crops), organic raccoon deterrents that wear off as pests get used to them (a scarecrow

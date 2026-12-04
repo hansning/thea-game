@@ -64,6 +64,15 @@ function hud.weatherIcon(kind, x, y, r)
     cloud(x, y - r * 0.2, "driftwood")
     love.graphics.setColor(palette.get("lake_light"))
     for i = -1, 1 do love.graphics.rectangle("fill", x + i * r * 0.45, y + r * 0.6, 2, r * 0.4) end
+  elseif kind == "wind" then
+    -- three gusty lines with curled ends
+    love.graphics.setColor(palette.get("limestone"))
+    love.graphics.setLineWidth(2)
+    for i = -1, 1 do
+      local ly, len = y + i * r * 0.5, r * (1.2 - math.abs(i) * 0.3)
+      love.graphics.line(x - r * 0.8, ly, x - r * 0.8 + len, ly)
+      love.graphics.arc("line", "open", x - r * 0.8 + len, ly - r * 0.18, r * 0.18, math.pi / 2, -math.pi / 2)
+    end
   elseif kind == "snow" or kind == "frost" then
     love.graphics.setColor(palette.get(kind == "snow" and "cream" or "lake_light"))
     love.graphics.setLineWidth(2)
@@ -130,7 +139,9 @@ local function drawHints(target, y)
   if target.label then x = drawButtonHint(x, y, "A", target.label, "wheat_light") end
   if target.kind == "raccoon" then
     drawButtonHint(x, y, "B", "Sweep", "lake_light")
-  elseif target.note then
+  else
+    if target.bHint then x = drawButtonHint(x, y, "B", target.bHint, "lake_light") end
+    if not target.note then return end
     love.graphics.setFont(smallFont)
     local w = smallFont:getWidth(target.note) + 20
     pill(x, y + 2, w, 22)

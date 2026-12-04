@@ -21,6 +21,7 @@ local wipeAsked = false   -- true after the first Y press in the calendar
 -- ctx.carrots = carrots picked so far.
 local function bagRows(ctx)
   local rows = {}
+  if ctx.canPlaceHotel then table.insert(rows, { kind = "place", label = "Set down the bee hotel" }) end
   for _, meal in ipairs(meals) do
     local have = meal.raw and ctx.carrots or bag.count(meal.id)
     if have > 0 then table.insert(rows, { kind = "eat", meal = meal, have = have }) end
@@ -72,7 +73,10 @@ function menus.update(state, input, ctx)
   if input.wasPressed("down") then state.menuIndex = state.menuIndex % n + 1 end
   if input.wasPressed("a") then
     local row = rows[state.menuIndex]
-    if row.kind == "eat" then
+    if row.kind == "place" then
+      state.menu = nil
+      ctx.onPlaceHotel()
+    elseif row.kind == "eat" then
       ctx.onEat(row.meal)
     elseif row.kind == "cook" and menus.canCook(row.meal, ctx) then
       ctx.onCook(row.meal)
@@ -102,7 +106,7 @@ local function rowIcon(row, x, y)
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(sprites.carrotImage, sprites.carrot[3], x - 4, y - 6, 0, 1.75, 1.75)
   else
-    icon(row.meal and row.meal.icon or row.recipe.icon, x, y, 2.5)
+    icon(row.meal and row.meal.icon or (row.recipe and row.recipe.icon or 11), x, y, 2.5)
   end
 end
 
@@ -134,7 +138,7 @@ local function drawList(state, ctx, title)
   local ry = y + 60
   for i, row in ipairs(rows) do
     -- a small heading when the kind of row changes
-    local heading = row.kind == "eat" and "Eat" or (row.kind == "cook" and "Cook" or "Craft")
+    local heading = ({ place = "Build", eat = "Eat", cook = "Cook" })[row.kind] or "Craft"
     if heading ~= section then
       section = heading
       love.graphics.setFont(hud.smallFont)
@@ -153,7 +157,7 @@ local function drawList(state, ctx, title)
     local done = row.recipe and row.recipe.once and bag.built[row.recipe.id]
     love.graphics.setFont(hud.font)
     love.graphics.setColor(palette.get(done and "driftwood" or "cream"))
-    local name = row.meal and row.meal.name or row.recipe.name
+    local name = row.label or (row.meal and row.meal.name or row.recipe.name)
     if row.kind == "eat" then name = name .. "  x" .. row.have end
     if done then name = name .. "  (built)" end
     love.graphics.print(name, x + 76, ry + 4)
@@ -161,7 +165,9 @@ local function drawList(state, ctx, title)
     love.graphics.setColor(palette.get("sand_light"))
     -- second line: what it gives, or what it needs
     local nx = x + 76
-    if row.kind == "eat" then
+    if row.kind == "place" then
+      love.graphics.print("Carry it to an empty spot, then press A", nx, ry + 32)
+    elseif row.kind == "eat" then
       love.graphics.setColor(palette.get("sprout"))
       love.graphics.print("+" .. row.meal.energy .. " energy", nx, ry + 32)
       love.graphics.setColor(palette.get("sand_light"))
