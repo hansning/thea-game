@@ -43,6 +43,33 @@ function effects.whoosh(x, y, dirX, dirY)
   end
 end
 
+-- Clods of earth flying up, for the broadfork
+function effects.clods(x, y)
+  for i = 1, 10 do
+    local a = -math.pi / 2 + (math.random() - 0.5) * 2
+    local speed = 50 + math.random() * 40
+    add(x + (math.random() - 0.5) * 12, y, math.cos(a) * speed, math.sin(a) * speed,
+        i % 2 == 0 and "soil_dark" or "soil_light", 0.55, 3, 260)
+  end
+end
+
+-- Water drops falling onto a bed
+function effects.water(x, y)
+  for i = 1, 14 do
+    add(x + (math.random() - 0.5) * 18, y - 16 - math.random() * 8,
+        (math.random() - 0.5) * 10, 40 + math.random() * 40, i % 3 == 0 and "cream" or "lake_light", 0.4, 2, 200)
+  end
+end
+
+-- A splash, for filling the can at the well
+function effects.splash(x, y)
+  for i = 1, 12 do
+    local a = -math.pi / 2 + (math.random() - 0.5) * 2.4
+    local speed = 40 + math.random() * 40
+    add(x, y, math.cos(a) * speed, math.sin(a) * speed, i % 3 == 0 and "cream" or "lake_light", 0.5, 2, 220)
+  end
+end
+
 -- A picked carrot rises from the plot and fades
 function effects.pickUp(x, y)
   table.insert(popups, { x = x, y = y, t = 0, life = 0.7 })

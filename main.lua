@@ -11,6 +11,9 @@ local farm = require("src.farm")
 local player = require("src.player")
 local raccoon = require("src.raccoon")
 local effects = require("src.effects")
+local camera = require("src.camera")
+local tools = require("data.tools")
+local farming = require("data.farming")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
 
@@ -22,6 +25,10 @@ local canvas              -- the 360x360 picture we draw the world on
 local message = ""        -- a short line shown at the bottom of the screen
 local messageTimer = 0
 local target = {}         -- what A would do right now (worked out every frame)
+local toolIndex = 1       -- which tool in data/tools.lua Thea is holding
+local water = farming.canCapacity   -- how much is in the watering can
+
+local function currentTool() return tools[toolIndex] end
 
 local function say(text)
   message = text
@@ -34,39 +41,79 @@ function love.load()
   canvas = love.graphics.newCanvas(BASE, BASE)
   hudFont = love.graphics.newFont(24)
   smallFont = love.graphics.newFont(20)
-  local px, py = map.findPlot()
-  farm.addPlot(px, py)
-  say("Walk up to the dark plot. The box shows where you'll plant.")
-end
-
--- The plot's tile, as column and row
-local function plotTile(plot)
-  return math.floor(plot.x / map.TILE) + 1, math.floor(plot.y / map.TILE) + 1
+  farm.setup()
+  say("Face the field and press A to loosen it. L / R switch tools.")
 end
 
 -- Work out what the A button would do right now, so we can show it
 -- on screen before the player presses anything.
--- Order matters: a raccoon nearby comes first, then the plot.
+-- Order matters: a raccoon nearby comes first, then the well, then the field.
 local function findTarget()
   if raccoon.inReach(player) then
-    return { kind = "raccoon", label = "Shoo", canSweep = true }
+    return { kind = "raccoon", label = "Shoo" }
   end
-  local plot = farm.plots[1]
-  local pc, pr = plotTile(plot)
+  local tool = currentTool()
   local fc, fr = player.facingTile()
-  local uc, ur = player.feetTile()
-  -- Generous: the plot counts if she is facing it OR standing on it
-  if (fc == pc and fr == pr) or (uc == pc and ur == pr) then
-    local t = { kind = "plot", col = pc, row = pr }
-    if farm.isReady(plot) then t.label = "Pick"
-    elseif not plot.crop then t.label = "Plant"
-    else t.label = nil; t.note = "Growing..." end
+
+  if map.letter(fc, fr) == "w" then
+    local t = { kind = "well", col = fc, row = fr }
+    if tool.id ~= "base.watering_can" then t.note = "The well: switch to the can to fill it"
+    elseif water >= farming.canCapacity then t.note = "The can is full"
+    else t.label = "Fill" end
     return t
   end
-  return { kind = "none", col = fc, row = fr }
+
+  -- Generous: the plot she faces, or else the one she's standing on
+  local plot = farm.plotAt(fc, fr) or farm.plotAt(player.feetTile())
+  if not plot then return { kind = "none", col = fc, row = fr } end
+
+  local t = { kind = "plot", plot = plot, col = plot.col, row = plot.row }
+  if farm.isReady(plot) then
+    t.label, t.action = "Pick", "harvest"            -- any tool can pick
+  elseif tool.id == "base.broadfork" then
+    if plot.soil == "hard" then t.label, t.action = tool.verb, "loosen"
+    elseif plot.soil == "loose" then t.note = "Loosened! Now the rake"
+    else t.note = "Already a bed" end
+  elseif tool.id == "base.rake" then
+    if plot.soil == "loose" then t.label, t.action = tool.verb, "rake"
+    elseif plot.soil == "hard" then t.note = "Too hard: broadfork first"
+    else t.note = "Already raked" end
+  elseif tool.id == "base.carrot_seeds" then
+    if plot.soil == "bed" and not plot.crop then t.label, t.action = tool.verb, "plant"
+    elseif plot.crop then t.note = plot.wet > 0 and "Growing..." or "Thirsty! Use the can"
+    else t.note = "Loosen and rake it first" end
+  elseif tool.id == "base.watering_can" then
+    if plot.soil ~= "bed" then t.note = "Water a raked bed"
+    elseif water <= 0 then t.note = "The can is empty: fill it at the well"
+    else t.label, t.action = tool.verb, "water" end
+  end
+  return t
 end
 
--- A button: shoo, pick or plant
+-- What each farm action looks like: Thea's pose and the little burst of pixels
+local function playActionEffect(action, plot, tool)
+  if action == "loosen" then
+    player.startAction("reach", tool.icon); effects.clods(plot.x, plot.y + 4)
+  elseif action == "rake" then
+    player.startAction("reach", tool.icon); effects.dust(plot.x, plot.y + 6)
+  elseif action == "plant" then
+    player.startAction("crouch", tool.icon); effects.dust(plot.x, plot.y + 4); effects.sparkle(plot.x, plot.y - 4)
+  elseif action == "water" then
+    player.startAction("reach", tool.icon); effects.water(plot.x, plot.y)
+  elseif action == "harvest" then
+    player.startAction("crouch"); effects.pickUp(plot.x, plot.y); effects.sparkle(plot.x, plot.y - 10)
+  end
+end
+
+local MESSAGES = {
+  loosen = "The broadfork opens the soil without turning it over.",
+  rake = "Smooth and level: ready for seeds.",
+  plant = "Planted! Water it so it can grow.",
+  water = "Ahh. Crops grow while the soil is wet.",
+  harvest = "You picked a carrot! The bed is ready for the next one.",
+}
+
+-- A button: shoo, fill, or use the current tool on the field
 local function pressA()
   if player.isBusy() then return end
   if target.kind == "raccoon" then
@@ -76,21 +123,26 @@ local function pressA()
     effects.whoosh(player.x + fx * 10, player.y - 14 + fy * 6, fx, fy)
     raccoon.startle("shoo", player.x)
     say("Shoo! The raccoon ran off. It will be back...")
-  elseif target.kind == "plot" and target.label == "Pick" then
-    player.startAction("crouch")
-    local plot = farm.plots[1]
-    farm.apply({ type = "harvest", plot = 1, by = "p1" })
-    effects.pickUp(plot.x, plot.y)
-    effects.sparkle(plot.x, plot.y - 10)
-    say("You picked a carrot!")
-  elseif target.kind == "plot" and target.label == "Plant" then
-    player.startAction("crouch")
-    local plot = farm.plots[1]
-    farm.apply({ type = "plant", plot = 1, crop = "base.carrot", by = "p1" })
-    effects.dust(plot.x, plot.y + 4)
-    effects.sparkle(plot.x, plot.y - 4)
-    say("Planted! Keep an eye out for hungry raccoons.")
+  elseif target.kind == "well" and target.label then
+    water = farming.canCapacity
+    player.startAction("reach", currentTool().icon)
+    effects.splash((target.col - 0.5) * map.TILE, (target.row - 0.8) * map.TILE)
+    say("The can is full of cool well water.")
+  elseif target.kind == "plot" and target.action then
+    local tool = currentTool()
+    local plot = target.plot
+    local action = { type = target.action, plot = plot.id, crop = tool.crop, by = "p1" }
+    if farm.apply(action) then
+      if action.type == "water" then water = water - 1 end
+      playActionEffect(action.type, plot, tool)
+      say(MESSAGES[action.type])
+    end
   end
+end
+
+-- L and R: switch tools
+local function switchTool(step)
+  toolIndex = (toolIndex - 1 + step) % #tools + 1
 end
 
 -- B button: a gentle sweep with the broom. It works anywhere (it's fun),
@@ -118,6 +170,8 @@ function love.update(dt)
   target = findTarget()
   if input.wasPressed("a") then pressA() end
   if input.wasPressed("b") then pressB() end
+  if input.wasPressed("l") then switchTool(-1) end
+  if input.wasPressed("r") then switchTool(1) end
   if input.wasPressed("select") then showFps = not showFps end
 
   farm.update(dt)
@@ -157,7 +211,7 @@ local function drawCursor()
   if target.kind == "raccoon" then
     local x, y = math.floor(raccoon.x), math.floor(raccoon.y)
     drawBrackets(x - 14 - pulse, y - 16 - pulse, 28 + pulse * 2, 26 + pulse * 2, "apple", 1)
-  elseif target.kind == "plot" then
+  elseif target.kind == "plot" or target.kind == "well" then
     local x, y = (target.col - 1) * map.TILE, (target.row - 1) * map.TILE
     local active = target.label ~= nil
     local p = active and pulse or 0
@@ -199,22 +253,68 @@ local function drawHints()
   end
 end
 
+-- The well stands on its tile; its picture is taller than the tile
+local wellTile = map.find("w")[1]
+local function drawWell()
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(sprites.wellImage, (wellTile.col - 1) * map.TILE, wellTile.row * map.TILE - 40)
+end
+
+-- The tool bar in the top right: every tool, the one in hand outlined.
+-- The can shows how much water is left.
+local function drawToolbar()
+  local size, gap = 44, 6
+  local x0 = 720 - 12 - #tools * (size + gap) + gap
+  for i, tool in ipairs(tools) do
+    local x, y = x0 + (i - 1) * (size + gap), 10
+    local selected = i == toolIndex
+    love.graphics.setColor(palette.get("ink", 0.75))
+    love.graphics.rectangle("fill", x, y, size, size, 6)
+    if selected then
+      love.graphics.setColor(palette.get("wheat_light"))
+      love.graphics.setLineWidth(3)
+      love.graphics.rectangle("line", x - 1, y - 1, size + 2, size + 2, 7)
+    end
+    love.graphics.setColor(1, 1, 1, selected and 1 or 0.6)
+    love.graphics.draw(sprites.toolsImage, sprites.tools[tool.icon], x + 6, y + 6, 0, 2, 2)
+    if tool.id == "base.watering_can" then
+      local w = math.floor((size - 8) * water / farming.canCapacity)
+      love.graphics.setColor(palette.get("ink"))
+      love.graphics.rectangle("fill", x + 4, y + size - 7, size - 8, 4)
+      love.graphics.setColor(palette.get("lake_light"))
+      love.graphics.rectangle("fill", x + 4, y + size - 7, w, 4)
+    end
+  end
+  -- the name of the tool in hand, under the bar, with L and R reminders
+  love.graphics.setFont(smallFont)
+  local label = "L  " .. currentTool().name .. "  R"
+  local w = smallFont:getWidth(label) + 16
+  love.graphics.setColor(palette.get("ink", 0.75))
+  love.graphics.rectangle("fill", 720 - 12 - w, 62, w, 28, 6)
+  love.graphics.setColor(palette.get("cream"))
+  love.graphics.print(label, 720 - 12 - w + 8, 64)
+end
+
 function love.draw()
-  -- 1. Draw the world onto the small canvas
+  -- 1. Draw the world onto the small canvas, shifted so the camera's view shows
+  camera.follow(player.x, player.y, BASE, BASE, map.width, map.height)
   love.graphics.setCanvas(canvas)
   love.graphics.clear(palette.get("ink"))
-  map.draw()
+  love.graphics.push()
+  love.graphics.translate(-camera.x, -camera.y)
+  map.draw(camera.x, camera.y, BASE, BASE, farm.tileName)
   farm.draw()
   -- Whoever is lower on the screen is "closer", so draw them last (on top)
-  if raccoon.y > player.y then
-    player.draw()
-    raccoon.draw()
-  else
-    raccoon.draw()
-    player.draw()
-  end
+  local things = {
+    { y = player.y, draw = player.draw },
+    { y = raccoon.y, draw = raccoon.draw },
+    { y = wellTile.row * map.TILE - 3, draw = drawWell },
+  }
+  table.sort(things, function(a, b) return a.y < b.y end)
+  for _, thing in ipairs(things) do thing.draw() end
   effects.draw()
   drawCursor()   -- on top of everything, so it's never hidden behind Thea
+  love.graphics.pop()
   love.graphics.setCanvas()
 
   -- 2. Draw the canvas onto the screen, twice as big
@@ -228,6 +328,7 @@ function love.draw()
   love.graphics.setColor(palette.get("cream"))
   love.graphics.print("Carrots: " .. farm.carrots, 16, 12)
 
+  drawToolbar()
   drawHints()
 
   if messageTimer > 0 then
@@ -241,7 +342,7 @@ function love.draw()
   if showFps then
     love.graphics.setFont(hudFont)
     love.graphics.setColor(palette.get("wheat_light"))
-    love.graphics.print("FPS " .. love.timer.getFPS(), 600, 12)
+    love.graphics.print("FPS " .. love.timer.getFPS(), 16, 50)
   end
 end
 

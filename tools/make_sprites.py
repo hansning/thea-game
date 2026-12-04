@@ -10,6 +10,8 @@ Outputs (all exact pixels, no blur):
   assets/sprites/thea.png     Thea, 24x48 frames: rows = down, left, right, up;
                               columns = stand, step A, step B, crouch, reach
   assets/sprites/broom.png    a broom Thea swings (8x24)
+  assets/sprites/well.png     the well (24x40, its base fills one tile)
+  assets/sprites/tools.png    tool icons, 16x16: broadfork, rake, seeds, can, broom
   assets/sprites/raccoon.png  raccoon, 24x24 frames facing left: walk A, walk B, eat
   assets/sprites/carrot.png   carrot growth stages 1-3, 24x24 each
   docs/sprites-contact-sheet.png  every sprite, 4x bigger, with labels
@@ -233,8 +235,156 @@ def make_tiles():
         ("fence_br", fence_piece(True, False, True, False)),
         ("fence_end_up", fence_piece(False, False, True, False)),     # bottom of a gap
         ("fence_end_down", fence_piece(False, False, False, True)),   # top of a gap
+        ("soil_hard", tile_soil_hard(5)),
+        ("soil_loose", tile_soil_loose(6)),
+        ("plot_wet", tile_plot_wet()),
     ]
     return tiles
+
+
+def tile_soil_hard(seed):
+    """Untouched field: packed earth with a few weeds. Needs the broadfork."""
+    rng = random.Random(seed)
+    s = Spr(T, T)
+    s.rect(0, 0, T - 1, T - 1, "soil_light")
+    for _ in range(18):
+        s.p(rng.randrange(T), rng.randrange(T), rng.choice(["wheat_dark", "soil"]))
+    for _ in range(4):  # little cracks in the dry crust
+        x, y = rng.randrange(2, T - 6), rng.randrange(2, T - 3)
+        for i in range(5):
+            s.p(x + i, y + (i % 2), "soil_dark")
+    for _ in range(2):  # weeds
+        x, y = rng.randrange(2, T - 3), rng.randrange(3, T - 1)
+        s.p(x, y, "grass_dark"); s.p(x + 1, y - 1, "grass"); s.p(x - 1, y - 1, "grass")
+    return s
+
+
+def tile_soil_loose(seed):
+    """Loosened with the broadfork: crumbly, with clods and tine holes."""
+    rng = random.Random(seed)
+    s = Spr(T, T)
+    s.rect(0, 0, T - 1, T - 1, "soil_dark")
+    for _ in range(14):  # clods: light top, dark under
+        x, y = rng.randrange(1, T - 3), rng.randrange(1, T - 3)
+        s.rect(x, y, x + 1, y, "soil_light")
+        s.rect(x, y + 1, x + 1, y + 1, "soil")
+        s.p(x + 2, y + 1, "bark")
+    for y in (6, 16):  # two rows of tine holes from the broadfork
+        for x in range(3, T - 2, 4):
+            s.p(x, y, "ink"); s.p(x, y + 1, "bark")
+    return s
+
+
+def tile_plot_wet():
+    """A raked bed that has been watered: darker, with a wet shine."""
+    s = tile_plot()
+    swap = {"soil_dark": "bark", "soil": "soil_dark", "soil_light": "soil", "bark": "ink"}
+    for y in range(T):
+        for x in range(T):
+            c = s.get(x, y)
+            if c in swap:
+                s.p(x, y, swap[c])
+    for x, y in ((5, 3), (15, 9), (9, 15), (19, 21)):   # a few wet glints
+        s.p(x, y, "lake_light")
+    return s
+
+
+def make_well():
+    """A stone well with a little red roof: 24 wide, 40 tall. Its base fills one tile."""
+    s = Spr(24, 40)
+    # stone ring
+    s.ellipse(12, 30, 11, 9, "limestone")
+    s.rect(1, 30, 22, 38, "limestone")
+    s.ellipse(12, 38.5, 11, 2, "limestone")
+    for x in range(1, 23):          # mortar lines
+        if x % 5 == 0:
+            s.rect(x, 31, x, 33, "driftwood"); s.rect(x + 2, 35, x + 2, 37, "driftwood")
+    s.rect(1, 34, 22, 34, "driftwood")
+    s.rect(17, 30, 22, 38, "driftwood")    # shady side
+    s.ellipse(12, 28.5, 8.5, 5, "lake_dark")     # water
+    s.p(9, 27, "lake_light"); s.p(10, 27, "lake_light"); s.p(14, 29, "lake")
+    # posts and roof
+    s.rect(2, 8, 3, 28, "fence_dark"); s.rect(20, 8, 21, 28, "fence_dark")
+    s.rect(2, 8, 2, 28, "fence")
+    s.rect(4, 10, 19, 10, "fence")          # crank bar
+    s.rect(11, 11, 11, 20, "driftwood")     # rope
+    s.rect(9, 21, 13, 24, "fence")          # bucket
+    s.rect(9, 21, 13, 21, "fence_light")
+    for y in range(0, 8):                   # roof
+        s.rect(11 - y - 2, y, 12 + y + 2, y, "barn_red")
+    s.rect(0, 7, 23, 8, "barn_dark")
+    for y in range(1, 7):
+        s.p(12 + y + 1, y, "barn_dark")
+    s.p(10, 2, "apple"); s.p(9, 3, "apple")
+    s.outline()
+    return s
+
+
+def icon_broadfork():
+    s = Spr(16, 16)
+    s.rect(2, 0, 13, 1, "fence")             # T-handle across the top
+    s.rect(2, 0, 13, 0, "fence_light")
+    s.rect(4, 2, 4, 8, "fence"); s.rect(11, 2, 11, 8, "fence")
+    s.rect(2, 9, 13, 10, "limestone")         # steel crossbar
+    s.rect(2, 10, 13, 10, "driftwood")
+    for x in (3, 5, 7, 9, 11, 13):
+        s.rect(x - 1 if x == 13 else x, 11, x - 1 if x == 13 else x, 15, "limestone")
+    s.outline()
+    return s
+
+
+def icon_rake():
+    s = Spr(16, 16)
+    s.rect(7, 0, 8, 9, "fence")
+    s.rect(7, 0, 7, 9, "fence_light")
+    s.rect(1, 10, 14, 11, "driftwood")
+    s.rect(1, 10, 14, 10, "limestone")
+    for x in range(1, 15, 2):
+        s.rect(x, 12, x, 14, "limestone")
+    s.outline()
+    return s
+
+
+def icon_seeds():
+    s = Spr(16, 16)
+    s.ellipse(8, 10, 6, 5.5, "wheat_light")
+    s.recolour_where(lambda x, y: x >= 10, "wheat")
+    s.rect(6, 2, 10, 4, "wheat_light")
+    s.rect(5, 4, 11, 4, "thea")              # tie
+    s.rect(7, 8, 8, 12, "carrot")             # carrot picture
+    s.p(9, 8, "carrot_dark"); s.p(7, 7, "leaf"); s.p(8, 6, "leaf")
+    s.outline()
+    return s
+
+
+def icon_can():
+    s = Spr(16, 16)
+    s.rect(2, 6, 9, 14, "limestone")
+    s.rect(8, 6, 9, 14, "driftwood")
+    s.rect(2, 6, 9, 6, "sand_light")
+    s.rect(3, 3, 8, 3, "driftwood")           # handle
+    s.p(3, 4, "driftwood"); s.p(8, 4, "driftwood"); s.p(3, 5, "driftwood"); s.p(8, 5, "driftwood")
+    for i in range(5):                        # spout
+        s.p(10 + i, 10 - i, "limestone")
+    s.rect(13, 3, 15, 4, "driftwood")          # rose
+    s.outline()
+    return s
+
+
+def icon_broom():
+    s = Spr(16, 16)
+    for i in range(9):
+        s.p(13 - i, i, "fence")
+    s.ellipse(4, 12, 4, 3.5, "wheat")
+    s.p(3, 11, "wheat_light"); s.p(2, 12, "wheat_light"); s.p(6, 13, "wheat_dark")
+    s.rect(5, 8, 6, 9, "thea")
+    s.outline()
+    return s
+
+
+def make_tool_icons():
+    return [("broadfork", icon_broadfork()), ("rake", icon_rake()), ("seeds", icon_seeds()),
+            ("can", icon_can()), ("broom", icon_broom())]
 
 
 # ---------------------------------------------------------------- Thea (24x48)
@@ -573,6 +723,10 @@ def main():
     sheet(thea, 5).save(os.path.join(out, "thea.png"))
     broom = make_broom()
     broom.image().save(os.path.join(out, "broom.png"))
+    well = make_well()
+    well.image().save(os.path.join(out, "well.png"))
+    icons = make_tool_icons()
+    sheet([i for _, i in icons], len(icons)).save(os.path.join(out, "tools.png"))
     sheet(raccoon, 3).save(os.path.join(out, "raccoon.png"))
     sheet(carrot, 3).save(os.path.join(out, "carrot.png"))
 
@@ -582,11 +736,11 @@ def main():
     contact_sheet([
         ("Thea (24x48): down, left, right, up", named[:10]),
         ("", named[10:]),
-        ("Broom (8x24)", [("broom", broom)]),
+        ("Broom (8x24), well (24x40) and tool icons (16x16)", [("broom", broom), ("well", well)] + icons),
         ("Raccoon (24x24)", [("walk A", raccoon[0]), ("walk B", raccoon[1]), ("eating", raccoon[2])]),
         ("Carrot stages (24x24)", [("sprout", carrot[0]), ("leafy", carrot[1]), ("ready", carrot[2])]),
-        ("Ground tiles (24x24)", tiles[:7]),
-        ("", tiles[7:]),
+        ("Ground tiles (24x24)", tiles[:8]),
+        ("", tiles[8:]),
     ], os.path.join(ROOT, "docs", "sprites-contact-sheet.png"))
     print("Sprites written to assets/sprites/ and docs/sprites-contact-sheet.png")
 

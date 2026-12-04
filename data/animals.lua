@@ -6,7 +6,7 @@ return {
   ["base.raccoon"] = {
     name = "Raccoon",
     sprite = "assets/sprites/raccoon.png",  -- faces left; flipped to face right
-    walkSpeed = 33,        -- pixels per second while sneaking toward the crop
+    walkSpeed = 45,        -- pixels per second while sneaking toward the crop
     runSpeed = 135,         -- pixels per second when startled
     firstVisitDelay = 8,   -- seconds after planting before it first shows up
     returnDelay = 20,      -- seconds after being shooed (A) before it comes back

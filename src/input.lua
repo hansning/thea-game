@@ -1,7 +1,8 @@
 -- src/input.lua: one place that reads buttons.
 -- The handheld uses a gamepad (D-pad, left stick, A, Select).
 -- The keyboard is only for testing on a PC or in a browser:
---   arrow keys (or WASD) = move, Z or Space = A, X = B, F1 or Tab = Select.
+--   arrow keys (or WASD) = move, Z or Space = A, X = B, Q and E = L and R,
+--   F1 or Tab = Select.
 
 local input = {}
 
@@ -52,12 +53,16 @@ end
 function input.keypressed(key)
   if key == "z" or key == "space" or key == "return" then pressed.a = true end
   if key == "x" then pressed.b = true end
+  if key == "q" then pressed.l = true end
+  if key == "e" then pressed.r = true end
   if key == "f1" or key == "tab" then pressed.select = true end
 end
 
 function input.gamepadpressed(button)
   if button == "a" then pressed.a = true end
   if button == "b" then pressed.b = true end
+  if button == "leftshoulder" then pressed.l = true end
+  if button == "rightshoulder" then pressed.r = true end
   if button == "back" then pressed.select = true end   -- "back" is the Select button
 end
 

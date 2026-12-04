@@ -11,6 +11,7 @@
 
 local animals = require("data.animals")
 local farm = require("src.farm")
+local map = require("src.map")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
 
@@ -21,12 +22,12 @@ local raccoon = {
   state = "away",
   x = 0, y = 0,
   timer = def.firstVisitDelay,  -- counts down while away, or up while eating
-  targetPlot = 1,
+  targetPlot = nil,            -- which plot it's after (chosen when it sets out)
   scare = "shoo",               -- how it was startled: "shoo" or "broom"
 }
 
 -- Where the raccoon enters and leaves: the gap in the right-hand fence.
-local DOOR_X, DOOR_Y = 375, 180
+local DOOR_X, DOOR_Y = map.doorX, map.doorY
 
 local function moveToward(tx, ty, speed, dt)
   local dx, dy = tx - raccoon.x, ty - raccoon.y
@@ -47,14 +48,25 @@ local function goAway(delay)
   raccoon.timer = delay
 end
 
+-- Pick a crop to go after: the one closest to the gate in the fence
+local function chooseTarget()
+  local best, bestDist
+  for _, plot in ipairs(farm.cropPlots()) do
+    local d = (plot.x - DOOR_X) ^ 2 + (plot.y - DOOR_Y) ^ 2
+    if not best or d < bestDist then best, bestDist = plot, d end
+  end
+  return best
+end
+
 function raccoon.update(dt)
-  local plot = farm.plots[raccoon.targetPlot]
+  local plot = raccoon.targetPlot
 
   if raccoon.state == "away" then
     -- Only counts down while something tasty is growing
-    if plot.crop then
+    if #farm.cropPlots() > 0 then
       raccoon.timer = raccoon.timer - dt
       if raccoon.timer <= 0 then
+        raccoon.targetPlot = chooseTarget()
         raccoon.state = "sneaking"
         raccoon.x, raccoon.y = DOOR_X, DOOR_Y
       end
@@ -62,8 +74,9 @@ function raccoon.update(dt)
 
   elseif raccoon.state == "sneaking" then
     if not plot.crop then
-      -- Crop was harvested before it got there: wander off calmly
-      raccoon.state = "leaving"
+      -- That crop was picked before it got there: try another, or give up
+      raccoon.targetPlot = chooseTarget()
+      if not raccoon.targetPlot then raccoon.state = "leaving" end
     elseif moveToward(plot.x, plot.y, def.walkSpeed, dt) then
       raccoon.state = "eating"
       raccoon.timer = 0
@@ -75,7 +88,7 @@ function raccoon.update(dt)
     else
       raccoon.timer = raccoon.timer + dt
       if raccoon.timer >= def.eatTime then
-        farm.apply({ type = "eaten", plot = raccoon.targetPlot, by = raccoon.id })
+        farm.apply({ type = "eaten", plot = plot.id, by = raccoon.id })
         raccoon.justAte = true   -- main.lua shows a message, then clears this
         raccoon.state = "leaving"
       end

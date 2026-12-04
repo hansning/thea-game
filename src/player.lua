@@ -8,7 +8,7 @@ local palette = require("data.palette")
 local sprites = require("src.sprites")
 
 local player = {
-  x = 180, y = 270,   -- position of her FEET, in game pixels
+  x = map.startX, y = map.startY,   -- position of her FEET, in game pixels
   width = 20,         -- drawn body width
   height = 44,        -- drawn body height
   footW = 16,         -- size of the box that bumps into things
@@ -78,9 +78,11 @@ end
 -- While an action plays she can't walk, so it reads clearly.
 local ACTION_TIME = { crouch = 0.35, reach = 0.35, sweep = 0.4 }
 
-function player.startAction(kind)
+-- icon (optional) = a tool picture from tools.png to show in her hands
+function player.startAction(kind, icon)
   player.action = kind
   player.actionTime = 0
+  player.actionIcon = icon
 end
 
 function player.isBusy()
@@ -144,6 +146,14 @@ function player.draw()
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(sprites.theaImage, sprites.thea[player.facing][frame], x - 12, feetY - 46)
   if player.action == "sweep" and player.facing ~= "up" then drawBroom(x, feetY) end
+  if player.action and player.actionIcon then
+    -- the tool she's using, held out toward the tile she faces, with a little bob
+    local fx, fy = player.facingVector()
+    local bob = math.floor(math.sin(player.actionTime / ACTION_TIME[player.action] * math.pi) * 3)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(sprites.toolsImage, sprites.tools[player.actionIcon],
+      x - 8 + fx * 14, feetY - 22 + fy * 10 - bob)
+  end
 end
 
 return player

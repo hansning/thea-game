@@ -11,7 +11,7 @@ local TILE = 24
 local TILE_NAMES = {
   "grass_1", "grass_2", "grass_flower", "path", "plot",
   "fence_h", "fence_v", "fence_tl", "fence_tr", "fence_bl", "fence_br",
-  "fence_end_up", "fence_end_down",
+  "fence_end_up", "fence_end_down", "soil_hard", "soil_loose", "plot_wet",
 }
 
 -- Cut a sheet into a grid of quads: quads[row][col]
@@ -33,6 +33,8 @@ function sprites.load()
   sprites.raccoonImage = love.graphics.newImage("assets/sprites/raccoon.png")
   sprites.carrotImage = love.graphics.newImage("assets/sprites/carrot.png")
   sprites.broomImage = love.graphics.newImage("assets/sprites/broom.png")
+  sprites.wellImage = love.graphics.newImage("assets/sprites/well.png")
+  sprites.toolsImage = love.graphics.newImage("assets/sprites/tools.png")
 
   local tileQuads = cut(sprites.tilesImage, TILE, TILE)[1]
   sprites.tiles = {}
@@ -44,6 +46,7 @@ function sprites.load()
 
   sprites.raccoon = cut(sprites.raccoonImage, 24, 24)[1]   -- walk A, walk B, eating
   sprites.carrot = cut(sprites.carrotImage, 24, 24)[1]     -- stages 1, 2, 3
+  sprites.tools = cut(sprites.toolsImage, 16, 16)[1]       -- broadfork, rake, seeds, can, broom
 end
 
 -- Draw a tile with its top-left corner at (x, y)

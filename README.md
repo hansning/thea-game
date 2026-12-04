@@ -6,29 +6,33 @@ wildlife that wants to eat it. Built for the R36 Max handheld (ArkOS, 720x720 sc
 
 Read [CLAUDE.md](CLAUDE.md) for the design rules and the current step.
 
-## Step 1 prototype: what it does
+## What the prototype does
 
-- Walk Thea around one fenced farm. A box (the cursor) shows the tile she's facing:
-  that's where the A button will act. It glows when there's something to do.
-- Face the dark plot and press **A** to plant a carrot. Thea crouches and the soil puffs up.
-  It grows in 3 stages over 60 seconds.
-- A raccoon sneaks in through the gap in the right-hand fence. If it sits on the carrot
-  for 5 seconds, the carrot is gone.
-- When the raccoon is close (about two tiles), red brackets appear around it:
-  - **A** shoos it: Thea waves her arms, it jumps and runs off, and comes back in 20 seconds.
-  - **B** sweeps at it with a broom: it sees stars, runs off, and stays away for 35 seconds.
-    Nobody gets hurt.
-- When the carrot turns orange, face it and press **A** to pick it.
-- Hints in the bottom corner show what each button will do right now.
-- **Select** shows or hides the frame rate.
+- A fenced farm, 30 by 24 tiles, bigger than the screen: the camera follows Thea.
+- A field of 40 tiles that starts as hard, packed ground. Each tile goes:
+  **hard** → broadfork → **loosened** → rake → **raked bed** → seeds → **carrot**.
+  The broadfork opens the soil without turning it over, and a bed stays a bed after
+  picking, so there's no digging twice (no-till).
+- Carrots only grow while their bed is **wet**. Watering keeps a bed wet for 30 seconds
+  (it looks darker). The can holds 8 waterings; face the **well** with the can to refill.
+- **L / R** (Q / E on a keyboard) switch tools. The tool bar is in the top right; the can
+  shows how much water is left.
+- A box (the cursor) marks the tile Thea faces. It glows when A will do something, and the
+  hint in the bottom corner says what, or what to do first ("Too hard: broadfork first").
+- A raccoon sneaks in through the gap in the right-hand fence and goes for the carrot
+  nearest the gate. When it's close, red brackets appear around it:
+  **A** shoos it (back in 20 seconds), **B** sweeps it with a broom (back in 35 seconds).
+  Nobody gets hurt.
+- Face a ready (orange) carrot with any tool and press **A** to pick it.
 
-All the numbers (growth time, raccoon speed, reach, eat time) live in `data/crops.lua` and
-`data/animals.lua`. Every colour comes from `data/palette.lua`. Change them, save, and run the game again.
+Numbers to tweak: `data/crops.lua`, `data/animals.lua`, `data/farming.lua` (how long beds
+stay wet, how much the can holds) and `data/tools.lua`. Colours: `data/palette.lua`.
 
 | Action | Handheld or gamepad | Keyboard |
 | --- | --- | --- |
 | Move | D-pad or left stick | Arrow keys or WASD |
-| Plant / pick / shoo | A | Z or Space |
+| Use the tool, pick, shoo | A | Z or Space |
+| Switch tools | L / R | Q / E |
 | Sweep with the broom | B | X |
 | Show frame rate | Select | F1 or Tab |
 | Quit | Start + Select | Esc |

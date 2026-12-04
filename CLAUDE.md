@@ -71,5 +71,7 @@ no names, characters, art or moves from Pokémon, Stardew Valley or any other ga
 - Canadian spelling in all text and comments.
 
 ## Current step
-Step 1, prototype: Thea walks on one map, one crop grows, one raccoon raids it, and the
-player can shoo it away.
+Step 2, farm basics (in progress): a bigger map with a camera, a field whose tiles go
+hard -> loosened (broadfork) -> raked bed (rake) -> planted (seeds), watering with a can
+that refills at the well, crops grow only while wet. L/R cycle tools.
+Not yet: saving, days and nights, more crops, selling. Ask before adding these.

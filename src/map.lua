@@ -1,7 +1,10 @@
--- src/map.lua: the one farm map, made of coloured tiles.
--- Each letter in the layout below is one 24x24 tile:
---   g = grass, d = dirt path, f = fence, p = the crop plot
--- The map is 15 tiles wide and 15 tall, so 360x360 game pixels.
+-- src/map.lua: the farm map, made of 24x24 tiles.
+-- Each letter in the layout below is one tile:
+--   g = grass, d = dirt path, f = fence
+--   h = field ground (starts hard; the broadfork, rake and seeds work here)
+--   w = the well (Thea can't walk through it; face it with the can to refill)
+-- The map is 30 tiles wide and 24 tall (720x576 game pixels), bigger than
+-- the 360x360 screen, so a camera follows Thea around (see src/camera.lua).
 
 local sprites = require("src.sprites")
 
@@ -10,59 +13,79 @@ local map = {}
 map.TILE = 24
 
 local layout = {
-  "fffffffffffffff",
-  "fgggggggggggggf",
-  "fgggggggggggggf",
-  "fgggggggggggggf",
-  "fggggdddddggggf",
-  "fggggdddddggggf",
-  "fggggddpddggggf",
-  "fggggdddddggggg",  -- gap in the fence on the right: the raccoon's way in
-  "fggggdddddggggg",
-  "fgggggggggggggf",
-  "fgggggggggggggf",
-  "fgggggggggggggf",
-  "fgggggggggggggf",
-  "fgggggggggggggf",
-  "fffffffffffffff",
+  "ffffffffffffffffffffffffffffff",
+  "fggggggggggggggggggggggggggggf",
+  "fggggggggggggggggggggggggggggf",
+  "fggggggggggggggggggggggggggggf",
+  "fggggggggggggggggggggggggggggf",
+  "fggggggggggggggggggggggggggggf",
+  "fggggggddddddddddggggggggggggf",
+  "fggggggdhhhhhhhhdggggggggggggf",
+  "fggggggdhhhhhhhhdggggggggggggf",
+  "fggggggdhhhhhhhhdddwgggggggggf",
+  "fggggggdhhhhhhhhdggggggggggggg",  -- gap in the fence on the right:
+  "fggggggdhhhhhhhhdggggggggggggg",  -- the raccoon's way in
+  "fggggggddddddddddggggggggggggf",
+  "fggggggggggdgggggggggggggggggf",
+  "fggggggggggdgggggggggggggggggf",
+  "fggggggggggdgggggggggggggggggf",
+  "fggggggggggggggggggggggggggggf",
+  "fggggggggggggggggggggggggggggf",
+  "fggggggggggggggggggggggggggggf",
+  "fggggggggggggggggggggggggggggf",
+  "fggggggggggggggggggggggggggggf",
+  "fggggggggggggggggggggggggggggf",
+  "fggggggggggggggggggggggggggggf",
+  "ffffffffffffffffffffffffffffff",
 }
 
-map.width = #layout[1] * map.TILE
-map.height = #layout * map.TILE
+map.cols = #layout[1]
+map.rows = #layout
+map.width = map.cols * map.TILE
+map.height = map.rows * map.TILE
+
+-- Where Thea starts (in pixels, at her feet) and where the raccoon comes in
+map.startX, map.startY = 11.5 * map.TILE, 15 * map.TILE
+map.doorX, map.doorY = map.width + 15, 11 * map.TILE
+
+-- The letter at a column and row (counting from 1). Outside the map = fence.
+function map.letter(col, row)
+  local line = layout[row]
+  if not line or col < 1 or col > #line then return "f" end
+  return line:sub(col, col)
+end
+
+-- The column and row of the tile under game pixel (x, y)
+function map.tileOf(x, y)
+  return math.floor(x / map.TILE) + 1, math.floor(y / map.TILE) + 1
+end
 
 -- Returns the letter for the tile under game pixel (x, y).
 function map.tileAt(x, y)
-  local col = math.floor(x / map.TILE) + 1
-  local row = math.floor(y / map.TILE) + 1
-  local line = layout[row]
-  if not line then return "f" end
-  local ch = line:sub(col, col)
-  if ch == "" then return "f" end
-  return ch
+  return map.letter(map.tileOf(x, y))
 end
 
--- Fences block walking. Everything else is walkable.
+-- Fences and the well block walking. Everything else is walkable.
 function map.isSolid(x, y)
-  return map.tileAt(x, y) == "f"
+  local ch = map.tileAt(x, y)
+  return ch == "f" or ch == "w"
 end
 
--- Finds the centre of the crop plot tile ("p").
-function map.findPlot()
+-- Every tile with this letter, as a list of { col, row }
+function map.find(letter)
+  local found = {}
   for row, line in ipairs(layout) do
-    local col = line:find("p")
-    if col then
-      return (col - 0.5) * map.TILE, (row - 0.5) * map.TILE
+    for col = 1, #line do
+      if line:sub(col, col) == letter then table.insert(found, { col = col, row = row }) end
     end
   end
+  return found
 end
 
 -- Which fence piece fits at (col, row)? It depends on whether its
 -- neighbours are fences too, so rails join up and corners look right.
 local function fenceTile(col, row)
-  local function isFence(c, r)
-    local line = layout[r]
-    return line ~= nil and line:sub(c, c) == "f"
-  end
+  local function isFence(c, r) return layout[r] ~= nil and layout[r]:sub(c, c) == "f" end
   local up, down = isFence(col, row - 1), isFence(col, row + 1)
   local left, right = isFence(col - 1, row), isFence(col + 1, row)
   if right and down and not left and not up then return "fence_tl" end
@@ -84,18 +107,21 @@ local function grassTile(col, row)
   return "grass_1"
 end
 
-function map.draw()
+-- Draw the tiles the camera can see. fieldTile(col, row) says which
+-- sprite a field tile uses right now (hard, loosened, raked, wet...).
+function map.draw(camX, camY, viewW, viewH, fieldTile)
   love.graphics.setColor(1, 1, 1)   -- white = draw tiles in their own colours
-  for row, line in ipairs(layout) do
-    for col = 1, #line do
-      local ch = line:sub(col, col)
-      local x, y = (col - 1) * map.TILE, (row - 1) * map.TILE
+  local c1, r1 = map.tileOf(camX, camY)
+  local c2, r2 = map.tileOf(camX + viewW - 1, camY + viewH - 1)
+  for row = math.max(1, r1), math.min(map.rows, r2) do
+    for col = math.max(1, c1), math.min(map.cols, c2) do
+      local ch = map.letter(col, row)
       local name
-      if ch == "g" then name = grassTile(col, row)
+      if ch == "g" or ch == "w" then name = grassTile(col, row)
       elseif ch == "d" then name = "path"
-      elseif ch == "p" then name = "plot"
+      elseif ch == "h" then name = fieldTile(col, row)
       else name = fenceTile(col, row) end
-      sprites.drawTile(name, x, y)
+      sprites.drawTile(name, (col - 1) * map.TILE, (row - 1) * map.TILE)
     end
   end
 end
