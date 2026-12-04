@@ -29,6 +29,7 @@ farm.carrots = 0     -- how many carrots have been picked
 -- Make a plot for every grass and field tile on the map
 local START_SOIL = { g = "grass", m = "fallow", h = "hard" }
 function farm.setup()
+  farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
   for letter, soil in pairs(START_SOIL) do
     for _, t in ipairs(map.find(letter)) do
       local plot = {

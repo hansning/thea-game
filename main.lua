@@ -416,6 +416,28 @@ local function onCraft(recipe)
   end
 end
 
+-- Start a brand-new farm: wipe the save and put everything back to day 1.
+-- (Done in place rather than restarting the program, which the browser
+-- version can't do.)
+local function newFarm()
+  save.clear()
+  day.number, day.hour = 1, farming.dayStartHour
+  weather.setDay(1)
+  farm.setup()
+  bag.items, bag.built = {}, {}
+  insects.list, insects.extraBees = {}, 0
+  tools[5].icon = 4                         -- the small can again
+  state.canCapacity = farming.canCapacity
+  state.water = state.canCapacity
+  state.toolIndex, state.speedIndex, state.menu = 1, farming.startSpeed, nil
+  player.x, player.y, player.facing = map.startX, map.startY, "down"
+  player.energy, player.action = farming.energyMax, nil
+  pickups.newDay(1, false)
+  raccoon.newDay(1, day.sunset(), weather.today.id)
+  later = {}
+  say("A brand-new farm! Mow the tall grass with the scythe.")
+end
+
 -- Is Thea standing inside the house?
 local function isInside()
   return map.isInside(player.feetTile())
@@ -438,7 +460,7 @@ function love.update(dt)
 
   -- A menu is open (crafting or the calendar): the game waits
   if state.menu then
-    menus.update(state, input, onCraft)
+    menus.update(state, input, onCraft, newFarm)
     state.messageTimer = state.messageTimer - dt
     input.endFrame()
     return

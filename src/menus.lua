@@ -13,13 +13,19 @@ local insects = require("src.insects")
 local hud = require("src.hud")
 
 local menus = {}
+local wipeAsked = false   -- true after the first Y press in the calendar
 
--- onCraft(recipe) is called in main.lua after something is made
-function menus.update(state, input, onCraft)
+-- onCraft(recipe) is called in main.lua after something is made.
+-- onNewFarm() wipes the save and starts again (asked twice, to be safe).
+function menus.update(state, input, onCraft, onNewFarm)
   if input.wasPressed("b") or (state.menu == "craft" and input.wasPressed("x"))
      or (state.menu == "calendar" and input.wasPressed("start")) then
     state.menu = nil
+    wipeAsked = false
     return
+  end
+  if state.menu == "calendar" and input.wasPressed("y") then
+    if wipeAsked then onNewFarm() else wipeAsked = true end
   end
   if state.menu == "craft" then
     local n = #bag.recipes
@@ -157,7 +163,13 @@ local function drawCalendar()
     love.graphics.printf("The ground is frozen: crops rest until spring.", x + 24, y + h - 56, w - 48)
   end
   love.graphics.setColor(palette.get("sand_light"))
-  love.graphics.printf("B close", x, y + h - 30, w, "center")
+  if wipeAsked then
+    love.graphics.setColor(palette.get("apple"))
+    love.graphics.printf("Start a brand-new farm? This farm will be gone. Y again: yes   B: no",
+      x + 20, y + h - 30, w - 40, "center")
+  else
+    love.graphics.printf("B close      Y start a new farm", x, y + h - 30, w, "center")
+  end
 end
 
 function menus.draw(state)
