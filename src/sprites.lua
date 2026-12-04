@@ -39,6 +39,9 @@ function sprites.load()
   sprites.houseImage = love.graphics.newImage("assets/sprites/house.png")
   sprites.bedImage = love.graphics.newImage("assets/sprites/bed.png")
   sprites.tableImage = love.graphics.newImage("assets/sprites/table.png")
+  sprites.itemsImage = love.graphics.newImage("assets/sprites/items.png")
+  sprites.beeHotelImage = love.graphics.newImage("assets/sprites/bee_hotel.png")
+  sprites.insectsImage = love.graphics.newImage("assets/sprites/insects.png")
 
   local tileQuads = cut(sprites.tilesImage, TILE, TILE)[1]
   sprites.tiles = {}
@@ -50,7 +53,10 @@ function sprites.load()
 
   sprites.raccoon = cut(sprites.raccoonImage, 24, 24)[1]   -- walk A, walk B, eating
   sprites.carrot = cut(sprites.carrotImage, 24, 24)[1]     -- stages 1, 2, 3
-  sprites.tools = cut(sprites.toolsImage, 16, 16)[1]       -- broadfork, rake, seeds, can, broom, scythe
+  -- broadfork, rake, seeds, can, broom, scythe, mulch, wood, stone, fibre, bee hotel, big can
+  sprites.tools = cut(sprites.toolsImage, 16, 16)[1]
+  sprites.items = cut(sprites.itemsImage, 24, 24)[1]       -- branch, stone, mulch (on a plot)
+  sprites.insects = cut(sprites.insectsImage, 8, 8)[1]     -- bee A/B, monarch A/B, firefly on/off
 end
 
 -- Draw a tile with its top-left corner at (x, y)

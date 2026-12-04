@@ -15,14 +15,22 @@ local camera = require("src.camera")
 local day = require("src.day")
 local hud = require("src.hud")
 local weather = require("src.weather")
+local insects = require("src.insects")
+local pickups = require("src.pickups")
+local bag = require("src.bag")
+local menus = require("src.menus")
 local tools = require("data.tools")
 local farming = require("data.farming")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
 
-local BASE = 360          -- the game world is 360x360 pixels
-local SCALE = 2           -- 360 x 2 = 720, the handheld's screen
-local canvas              -- the 360x360 picture we draw the world on
+-- The game world is drawn on a 400x400 canvas, then shown at 720x720 (1.8x).
+-- 1.8 isn't a whole number, so to keep pixels sharp and even we first blow
+-- the canvas up 2x with hard edges (800x800), then shrink that to 720 with
+-- smoothing. The smoothing only touches the edges between big pixels.
+local BASE = 400
+local canvas              -- the 400x400 picture we draw the world on
+local bigCanvas           -- the same, 800x800
 
 -- Everything the HUD (src/hud.lua) needs to know, in one table
 local state = {
@@ -30,8 +38,16 @@ local state = {
   target = {},                      -- what A would do right now (worked out every frame)
   toolIndex = 1,                    -- which tool in data/tools.lua Thea is holding
   water = farming.canCapacity,      -- how much is in the watering can
+  canCapacity = farming.canCapacity,
+  speedIndex = farming.startSpeed,  -- how fast time passes (see farming.speeds)
+  menu = nil,                       -- "craft" or "calendar" while one is open
+  menuIndex = 1,
   showFps = false,
 }
+
+-- The bee hotel stands here once it's built (a yard tile beside the well)
+local BEE_HOTEL = { col = 10, row = 7 }
+local BEE_YARD = { x = 7 * 24, y = 8 * 24 }   -- where bees buzz about otherwise
 
 local insideAmount = 0    -- 0 = outdoors, 1 = fully inside the house (eases between)
 local sleepTimer = nil    -- counts up while the screen fades out and back in for sleep
@@ -56,8 +72,12 @@ function love.load()
   sprites.load()
   hud.load()
   canvas = love.graphics.newCanvas(BASE, BASE)
+  bigCanvas = love.graphics.newCanvas(BASE * 2, BASE * 2)
+  bigCanvas:setFilter("linear", "linear")
   player.energy = farming.energyMax
   farm.setup()
+  pickups.newDay(day.number, day.season().frozen)
+  raccoon.newDay(day.number, day.sunset(), weather.today.id)
   say("Mow the tall grass with the scythe. L / R switch tools.")
 end
 
@@ -78,6 +98,13 @@ local function findTarget()
   local fc, fr = player.facingTile()
   local letter = map.letter(fc, fr)
 
+  -- a branch or stone on the ground: any tool can pick it up
+  local pickup = pickups.at(fc, fr) or pickups.at(player.feetTile())
+  if pickup then
+    return { kind = "pickup", pickup = pickup, col = pickup.col, row = pickup.row,
+             label = pickups.KINDS[pickup.kind].label }
+  end
+
   if letter == "B" then
     return { kind = "bed", col = fc, row = fr, label = "Sleep" }
   end
@@ -85,7 +112,7 @@ local function findTarget()
   if letter == "w" then
     local t = { kind = "well", col = fc, row = fr }
     if tool.id ~= "base.watering_can" then t.note = "The well: switch to the can to fill it"
-    elseif state.water >= farming.canCapacity then t.note = "The can is full"
+    elseif state.water >= state.canCapacity then t.note = "The can is full"
     else t.label = "Fill" end
     return t
   end
@@ -124,6 +151,16 @@ local function findTarget()
     if not (plot.crop or soil == "bed") then t.note = "Water a crop or a raked bed"
     elseif state.water <= 0 then t.note = "The can is empty: fill it at the well"
     else t.action = "water" end
+  elseif tool.action == "mulch" then
+    if bag.count(tool.item) <= 0 then t.note = "No mulch: craft some with X"
+    elseif soil == "fallow" then t.note = "Mow it first"
+    elseif plot.mulched then t.note = "Already mulched"
+    else t.action = "mulch"; t.label = "Mulch (" .. bag.count(tool.item) .. " left)" end
+  end
+  if plot.blocked then t.action, t.label, t.note = nil, nil, "The bee hotel stands here" end
+  -- winter: the ground is frozen solid
+  if day.season().frozen and (t.action == "loosen" or t.action == "rake" or t.action == "plant") then
+    t.action, t.label, t.note = nil, nil, "The ground is frozen until spring"
   end
   if t.action then
     if player.energy < energyCost(t.action) then
@@ -150,6 +187,8 @@ local function playActionEffect(action, plot, tool)
   elseif action == "rake" then
     wait(0.1, function() effects.dust(x - 4, y + 6) end)
     wait(0.4, function() effects.dust(x + 4, y + 6) end)
+  elseif action == "mulch" then
+    wait(0.2, function() effects.clippings(x, y, 0) end)
   elseif action == "plant" then
     wait(0.2, function() effects.dust(x, y + 4); effects.sparkle(x, y - 4) end)
   elseif action == "water" then
@@ -163,7 +202,8 @@ local function playActionEffect(action, plot, tool)
 end
 
 local MESSAGES = {
-  mow = "Swish! Mowed grass grows better than tall grass.",
+  mow = "Swish! +1 fibre. Mowed grass grows better than tall grass.",
+  mulch = "Straw mulch keeps the soil moist and cool.",
   loosen = "The broadfork opens the soil without turning it over.",
   rake = "Smooth and level: the best bed for seeds.",
   water = "Ahh. Crops grow while the soil is wet.",
@@ -174,6 +214,14 @@ local function plantMessage(plot)
   return "Planted in " .. soilName .. ". Water it so it can grow."
 end
 
+-- What Thea notices on the first morning of each season
+local SEASON_NEWS = {
+  spring = "Spring! The ground has thawed.",
+  summer = "Summer is here: long, warm days.",
+  autumn = "Autumn: the days are getting shorter.",
+  winter = "Winter: the ground is frozen until spring.",
+}
+
 -- Sleep: fade out, start a new morning, fade back in
 local function goToSleep(why)
   if sleepTimer then return end
@@ -183,29 +231,39 @@ end
 
 -- How fast wet ground dries right now: the weather, and slower at night
 local function dryRate()
-  local night = day.hour >= farming.sunsetHour or day.hour < farming.dayStartHour
-  return weather.today.dry * (night and farming.nightDrying or 1)
+  return weather.today.dry * (day.isNight() and farming.nightDrying or 1)
+end
+
+-- How fast crops grow right now: the season (0 in frozen winter) and the weather
+local function growRate()
+  return day.season().grow * (weather.today.grow or 1)
 end
 
 local function wakeUp()
   -- The night passes: crops in wet ground keep growing until it dries
   local hoursAsleep = 24 - day.hour + farming.dayStartHour
-  farm.passTime(hoursAsleep * farming.secondsPerHour, weather.today.dry * farming.nightDrying)
+  farm.passTime(hoursAsleep * farming.secondsPerHour, weather.today.dry * farming.nightDrying, growRate())
   -- If the raccoon hadn't come yet, it helped itself while Thea slept
   local raided = raccoon.raidWhileAsleep()
 
+  local seasonBefore = day.season()
   day.nextMorning()
   weather.setDay(day.number)
-  raccoon.newDay(day.number)
+  raccoon.newDay(day.number, day.sunset(), weather.today.id)
+  pickups.newDay(day.number, day.season().frozen)
   if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
   player.energy = farming.energyMax
   player.x, player.y, player.facing = map.bedsideX, map.bedsideY, "down"
   player.action = nil
+  local tip = weather.today.tip or "A mild day for farming."
+  if day.season() ~= seasonBefore then
+    tip = SEASON_NEWS[day.season().key] .. " " .. (weather.today.tip or "")
+  end
   if raided then
     say("Raccoon tracks! It ate a carrot in the night.")
-    state.morningTip = weather.today.tip
+    state.morningTip = tip
   else
-    say("Good morning! " .. (weather.today.tip or "A mild day for farming."))
+    say("Good morning! " .. tip)
   end
 end
 
@@ -222,8 +280,14 @@ local function pressA()
     say("Shoo! The raccoon ran home. It won't be back tonight.")
   elseif target.kind == "bed" then
     goToSleep("Time for a rest. Zzz...")
+  elseif target.kind == "pickup" then
+    local item = pickups.take(target.pickup)
+    bag.add(item)
+    player.startAction("pick")
+    effects.sparkle(target.pickup.x, target.pickup.y - 6)
+    say("+1 " .. require("data.items")[item].name:lower() .. ". Press X to craft.")
   elseif target.kind == "well" and target.label then
-    state.water = farming.canCapacity
+    state.water = state.canCapacity
     player.startAction("fill", currentTool().icon)
     wait(0.2, function() effects.splash((target.col - 0.5) * map.TILE, (target.row - 0.8) * map.TILE) end)
     say("The can is full of cool well water.")
@@ -235,12 +299,20 @@ local function pressA()
     if farm.apply(action) then
       player.energy = player.energy - energyCost(action.type)
       if action.type == "water" then state.water = state.water - 1 end
+      if action.type == "mulch" then bag.take(tool.item) end
       playActionEffect(action.type, plot, action.type ~= "harvest" and tool or nil)
       if action.type == "plant" then say(plantMessage({ soil = soilBefore }))
       elseif action.type == "harvest" then
         local n = farm.lastPicked or 1
         say(n == 1 and "You picked a carrot!" or ("You picked " .. n .. " carrots!"))
       else say(MESSAGES[action.type]) end
+      -- materials: mowing gives fibre, and the broadfork turns up a stone now and then
+      if action.type == "mow" then bag.add("base.fibre") end
+      if action.type == "loosen" and plot.id % 3 == 0 and not plot.gaveStone then
+        plot.gaveStone = true
+        bag.add("base.stone")
+        say("The broadfork turned up a stone! +1 stone")
+      end
     end
   end
 end
@@ -265,6 +337,27 @@ local function pressB()
   end
 end
 
+-- Where the bee hotel stands, in pixels
+local function beeHotelSpot()
+  return { x = (BEE_HOTEL.col - 0.5) * map.TILE, y = (BEE_HOTEL.row - 0.5) * map.TILE }
+end
+
+-- Called by the crafting menu when something is made
+local function onCraft(recipe)
+  if recipe.id == "base.big_can" then
+    state.canCapacity = farming.bigCanCapacity
+    state.water = state.canCapacity
+    tools[5].icon = 12                    -- show the bigger can in the tool bar
+    say("The bigger can holds " .. state.canCapacity .. " waterings. Filled it up!")
+  elseif recipe.id == "base.bee_hotel" then
+    farm.plotAt(BEE_HOTEL.col, BEE_HOTEL.row).blocked = true
+    insects.extraBees = 3
+    say("The bee hotel is up beside the well. Wild bees will move in!")
+  else
+    say("Made " .. recipe.name:lower() .. "! You have " .. bag.count(recipe.makes[1]) .. ".")
+  end
+end
+
 -- Is Thea standing inside the house?
 local function isInside()
   return map.isInside(player.feetTile())
@@ -284,6 +377,22 @@ function love.update(dt)
     return
   end
 
+  -- A menu is open (crafting or the calendar): the game waits
+  if state.menu then
+    menus.update(state, input, onCraft)
+    state.messageTimer = state.messageTimer - dt
+    input.endFrame()
+    return
+  end
+  if input.wasPressed("x") then state.menu, state.menuIndex = "craft", 1 end
+  if input.wasPressed("start") then state.menu = "calendar" end
+  if input.wasPressed("y") then
+    state.speedIndex = state.speedIndex % #farming.speeds + 1
+    say("Time speed: " .. farming.speeds[state.speedIndex] .. "x")
+  end
+  -- Game time runs faster or slower than real time (Y button)
+  local gameDt = dt * farming.speeds[state.speedIndex]
+
   local dx, dy = input.getMove()
   if player.isBusy() then dx, dy = 0, 0 end   -- stand still while doing something
   player.update(dt, dx, dy)
@@ -302,9 +411,11 @@ function love.update(dt)
   if input.wasPressed("r") then switchTool(1) end
   if input.wasPressed("select") then state.showFps = not state.showFps end
 
-  if day.update(dt) then goToSleep("It's late. Thea yawns and heads to bed.") end
-  farm.update(dt, dryRate())
+  if day.update(gameDt) then goToSleep("It's late. Thea yawns and heads to bed.") end
+  farm.update(gameDt, dryRate(), growRate())
   raccoon.update(dt, day.hour)
+  -- bees gather round the bee hotel if there is one, or else the flowery yard
+  insects.update(dt, bag.built["base.bee_hotel"] and beeHotelSpot() or BEE_YARD, player)
   effects.update(dt)
   for i = #later, 1, -1 do
     later[i].time = later[i].time - dt
@@ -350,7 +461,7 @@ local function drawCursor()
   if target.kind == "raccoon" then
     local x, y = math.floor(raccoon.x), math.floor(raccoon.y)
     drawBrackets(x - 14 - pulse, y - 16 - pulse, 28 + pulse * 2, 26 + pulse * 2, "apple", 1)
-  elseif target.kind == "plot" or target.kind == "well" or target.kind == "bed" then
+  elseif target.kind == "plot" or target.kind == "well" or target.kind == "bed" or target.kind == "pickup" then
     local x, y = (target.col - 1) * map.TILE, (target.row - 1) * map.TILE
     local active = target.label ~= nil
     local p = active and pulse or 0
@@ -408,6 +519,7 @@ function love.draw()
   map.draw(camera.x, camera.y, view, view, farm.tileName, k > 0)
   farm.drawWet(palette)
   farm.draw()
+  pickups.draw()
   if k > 0 then drawFurniture() end
   -- Whoever is lower on the screen is "closer", so draw them last (on top)
   local things = {
@@ -415,12 +527,19 @@ function love.draw()
     { y = raccoon.y, draw = raccoon.draw },
     { y = wellTile.row * map.TILE - 3, draw = drawWell },
   }
+  if bag.built["base.bee_hotel"] then
+    table.insert(things, { y = BEE_HOTEL.row * map.TILE - 3, draw = function()
+      love.graphics.setColor(1, 1, 1)
+      love.graphics.draw(sprites.beeHotelImage, (BEE_HOTEL.col - 1) * map.TILE, BEE_HOTEL.row * map.TILE - 40)
+    end })
+  end
   if k < 1 then
     table.insert(things, { y = houseBottom, draw = function() drawHouseOutside(1 - k) end })
   end
   table.sort(things, function(a, b) return a.y < b.y end)
   for _, thing in ipairs(things) do thing.draw() end
   effects.draw()
+  if k < 1 then insects.draw() end
 
   -- Indoors, dim everything outside the house walls
   if k > 0 then
@@ -446,12 +565,16 @@ function love.draw()
   love.graphics.pop()
   love.graphics.setCanvas()
 
-  -- 3. Draw the canvas onto the screen, twice as big
+  -- 3. Blow the canvas up 2x with hard edges, then shrink it smoothly to 720
   love.graphics.setColor(1, 1, 1)   -- white = draw the canvas with its own colours
-  love.graphics.draw(canvas, 0, 0, 0, SCALE, SCALE)
+  love.graphics.setCanvas(bigCanvas)
+  love.graphics.draw(canvas, 0, 0, 0, 2, 2)
+  love.graphics.setCanvas()
+  love.graphics.draw(bigCanvas, 0, 0, 0, 720 / (BASE * 2), 720 / (BASE * 2))
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
   hud.draw(state, farm.carrots, player.energy)
+  if state.menu then menus.draw(state) end
 
   -- Falling asleep: fade to dark and back
   if sleepTimer then

@@ -24,8 +24,10 @@ no names, characters, art or moves from Pokémon, Stardew Valley or any other ga
 ## Art scale and palette (decided 2026-12-04)
 - Tiles are 24x24 pixels. Characters are about 24x48 (one tile wide, two tall).
   Only their feet collide, so heads can overlap the row above.
-- The world is drawn on a 360x360 canvas (15x15 tiles) and scaled up 2x with
-  nearest-neighbour filtering to fill 720x720. Round positions to whole pixels when drawing.
+- The world is drawn on a 400x400 canvas (about 16.7x16.7 tiles) and shown at 720x720
+  (1.8x). To keep pixels even it's scaled 2x with nearest-neighbour onto an 800x800 canvas,
+  then down to 720 with linear filtering (Hans asked to zoom out a little, 2026-12-04).
+  Round positions to whole pixels when drawing.
 - One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
   Always use palette.get("name"). Never type raw colour numbers into game code.
   New art must use only palette colours. Add a colour only if truly needed, and stay under 48.
@@ -34,7 +36,7 @@ no names, characters, art or moves from Pokémon, Stardew Valley or any other ga
 ## Tech
 - Engine: LÖVE 11.5 (Lua). Packaged for the handheld with PortMaster.
 - Read buttons with love.joystick / gamepad, not the keyboard. Keyboard is for PC testing only.
-- Window is 720x720. Draw the world at 360x360 and scale up 2x (see Art scale below).
+- Window is 720x720. Draw the world at 400x400 and scale up (see Art scale above).
 - Test saving early: file writing has caused problems on ArkOS.
 
 ## Code rules
@@ -71,14 +73,15 @@ no names, characters, art or moves from Pokémon, Stardew Valley or any other ga
 - Canadian spelling in all text and comments.
 
 ## Current step
-Step 2, farm basics (in progress): a 30x24 map with a camera, mostly fallow grass to mow;
-tiles go fallow -> mowed (scythe) -> loosened (broadfork) -> raked bed (rake). You can plant
+Step 2, farm basics (in progress). Done so far: a 30x24 map with a camera, mostly fallow
+grass to mow; fallow -> mowed (scythe) -> loosened (broadfork) -> raked bed (rake). Plant
 into any ground; better soil grows faster and yields more (data/farming.lua). Watering can
-refills at the well; crops grow only while wet. L/R cycle tools. Energy bar, a day clock
-(6 AM to 10 PM), sleep in the bed, and a house you walk into (the view zooms 2x, no new
-screen). HUD: status top left, clock top right, hints and tools along the bottom.
-Weather per day (mild, hot, cloudy, rain; data/weather.lua): water about twice a day on a
-mild day, more when hot; crops keep growing overnight. The raccoon only comes at night,
-at most once a night. Approved next, in order, one small PR each: saving, selling and
-buying (one or two new crops), organic raccoon deterrents that wear off as pests get used
-to them, small crafting (gather wood, stone, fibre; a few recipes).
+and well; crops grow only while wet. Energy, a day clock with a speed toggle (Y: 0.5x to
+3x), sleep in the bed, a walk-in house (zooms 2x). Seasons and a calendar (Start;
+data/calendar.lua): weather, daylight and growth follow the season; winter is frozen.
+Weather per day (data/weather.lua). Crafting (X; data/recipes.lua): wood from branches,
+stone from the broadfork, fibre from mowing; mulch, a bigger can, a bee hotel. Insects
+(data/insects.lua) and the raccoon follow real daily and seasonal cycles.
+Approved next, in order, one small PR each: saving, selling and buying (one or two new
+crops), organic raccoon deterrents that wear off as pests get used to them (a scarecrow
+can be a crafting recipe then).

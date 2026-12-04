@@ -28,8 +28,18 @@ Read [CLAUDE.md](CLAUDE.md) for the design rules and the current step.
   **well** with the can to refill.
 - **Weather** (under the clock) changes each day: **mild**, **hot** (ground dries twice as
   fast), **cloudy** (dries slower) or **rain** (everything is watered). See `data/weather.lua`.
+- **Seasons and calendar** (Start, or M on a keyboard): spring, summer, autumn and winter,
+  10 days each. Summer evenings are long and winter days short. Each season has its own
+  weather. In winter the ground is frozen, so crops rest until spring. The calendar shows
+  the past days' weather, a two-day forecast, and which creatures are about.
+- **Crafting** (X, or C on a keyboard): mowing gives fibre, the broadfork sometimes turns up a
+  stone, and a few fallen branches (wood) turn up each morning. Make straw mulch (soil stays
+  wet twice as long), a bigger watering can, or a bee hotel (more wild bees).
+- **Insects** follow their real cycles: bumblebees on warm days from spring to mid-autumn,
+  monarch butterflies in summer until they fly south, fireflies on summer evenings.
+- **Time speed** (Y, or V on a keyboard): 0.5x, 1x, 1.5x, 2x or 3x. At 1x a day is about 5 minutes.
 - **Energy** (top left): tools use a little. When you're too tired, rest in bed.
-- **Clock** (top right): the day runs 6 AM to 10 PM (about 8 minutes). The bar shows the
+- **Clock** (top right): the day runs 6 AM to 10 PM. The bar shows the
   daylight left; it gets dark after sunset. At 10 PM Thea goes to bed by herself. Face the
   bed and press A to sleep any time: a new day starts and energy is full.
 - **The house**: walk in the front door. The roof fades away and the view zooms in, no
@@ -54,6 +64,9 @@ the day), `data/weather.lua` and `data/tools.lua`. Colours: `data/palette.lua`.
 | Use the tool, pick, shoo | A | Z or Space |
 | Switch tools | L / R | Q / E |
 | Sweep with the broom | B | X |
+| Crafting | X | C |
+| Calendar | Start | M |
+| Time speed (0.5x to 3x) | Y | V |
 | Show frame rate | Select | F1 or Tab |
 | Quit | Start + Select | Esc |
 

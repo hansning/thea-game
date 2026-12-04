@@ -9,6 +9,8 @@ local farming = {
   -- and crops keep growing while Thea sleeps.
   wetHours = 8,
   nightDrying = 0.5,
+  mulchDrying = 0.5,  -- straw mulch: ground dries at half speed
+  bigCanCapacity = 14, -- after crafting the bigger can
   canCapacity = 8,    -- how many tiles one full watering can will water
 
   -- You can plant into any ground, but better-prepared soil grows faster
@@ -33,13 +35,16 @@ local farming = {
     mow = 2, loosen = 3, rake = 2, plant = 1, water = 1, sweep = 1,
   },
 
-  -- The day: from 6 AM, the sun sets at 8 PM, and at 10 PM Thea gets
-  -- sleepy and goes to bed. secondsPerHour is real seconds per game hour,
-  -- so 30 makes a whole day (6 AM to 10 PM) last 8 minutes.
+  -- The day: from 6 AM (sunrise and sunset change with the season, see
+  -- data/calendar.lua), and at 10 PM Thea gets
+  -- sleepy and goes to bed. secondsPerHour is real seconds per game hour
+  -- at normal (1x) speed, so 20 makes a whole day (6 AM to 10 PM) last
+  -- about 5 minutes. The Y button changes the speed (see speeds).
   dayStartHour = 6,
-  sunsetHour = 20,
   bedtimeHour = 22,
-  secondsPerHour = 30,
+  secondsPerHour = 20,
+  speeds = { 0.5, 1, 1.5, 2, 3 },
+  startSpeed = 2,      -- which of the speeds to start on (2 = 1x)
 }
 
 -- The same time in real seconds, which is what the game counts in

@@ -538,9 +538,70 @@ def icon_scythe():
     return s
 
 
+def icon_mulch():
+    s = Spr(16, 16)
+    s.ellipse(8, 11, 7, 4, "wheat")
+    for x, y in ((3, 10), (6, 8), (9, 9), (12, 10), (5, 12), (10, 12)):
+        s.rect(x, y, x + 2, y, "wheat_light")
+    s.p(13, 12, "wheat_dark"); s.p(7, 13, "wheat_dark")
+    s.outline()
+    return s
+
+
+def icon_wood():
+    s = Spr(16, 16)
+    for i, y in enumerate((5, 9)):
+        s.rect(1 + i, y, 14 - i, y + 3, "fence")
+        s.rect(1 + i, y, 14 - i, y, "fence_light")
+        s.ellipse(14 - i, y + 1.5, 1.5, 1.8, "wheat_light")   # cut end
+        s.p(14 - i, y + 1, "fence")
+    s.outline()
+    return s
+
+
+def icon_stone():
+    s = Spr(16, 16)
+    s.ellipse(8, 10, 6, 4.5, "limestone")
+    s.recolour_where(lambda x, y: x >= 10 or y >= 13, "driftwood")
+    s.p(5, 8, "cream"); s.p(6, 7, "cream")
+    s.outline()
+    return s
+
+
+def icon_fibre():
+    s = Spr(16, 16)
+    for i in range(6):
+        x = 4 + i * 2
+        s.rect(x, 3 + (i % 2), x, 13, "grass_light" if i % 2 else "wheat")
+    s.rect(3, 8, 14, 9, "thea")    # tied in a bundle
+    s.outline()
+    return s
+
+
+def icon_bee_hotel():
+    s = Spr(16, 16)
+    s.rect(3, 4, 12, 14, "fence")
+    s.rect(2, 2, 13, 4, "barn_red")
+    s.rect(2, 2, 13, 2, "apple")
+    for y in (6, 9, 12):
+        for x in (5, 8, 11):
+            s.p(x, y, "bark")
+    s.outline()
+    return s
+
+
+def icon_big_can():
+    s = icon_can()
+    s.p(4, 9, "wheat_light"); s.p(5, 9, "wheat_light"); s.p(6, 9, "wheat_light")   # a gold band
+    s.p(4, 10, "wheat"); s.p(5, 10, "wheat"); s.p(6, 10, "wheat")
+    return s
+
+
 def make_tool_icons():
     return [("broadfork", icon_broadfork()), ("rake", icon_rake()), ("seeds", icon_seeds()),
-            ("can", icon_can()), ("broom", icon_broom()), ("scythe", icon_scythe())]
+            ("can", icon_can()), ("broom", icon_broom()), ("scythe", icon_scythe()),
+            ("mulch", icon_mulch()), ("wood", icon_wood()), ("stone", icon_stone()),
+            ("fibre", icon_fibre()), ("bee hotel", icon_bee_hotel()), ("big can", icon_big_can())]
 
 
 # ---------------------------------------------------------------- Thea (24x48)
@@ -648,57 +709,56 @@ def thea_frame(direction, step, pose=None):
             s.rect(ax, 27 + b, ax, 32 + b, "thea")
             s.rect(ax, 33 + b, ax + 2, 34 + b, "skin")
 
-    # --- head
+    # --- head: big and round (cute proportions: about a third of her height)
     if not side:
-        s.rect(10, 24 + b, 13, 24 + b, "skin_shade")        # neck
-        s.ellipse(12, 17.5 + b, 7, 7, "skin")
-        s.recolour_where(lambda x, y: y <= 24 + b and x >= 16 and s.get(x, y) == "skin", "skin_shade")
+        s.ellipse(12, 17.5 + b, 8.5, 8, "skin")
+        s.recolour_where(lambda x, y: y <= 26 + b and x >= 17 and s.get(x, y) == "skin", "skin_shade")
         # hair
-        s.ellipse(12, 15 + b, 8, 6, "bark")
-        s.rect(4, 13 + b, 6, 22 + b, "bark")
-        s.rect(17, 13 + b, 19, 22 + b, "bark")
-        s.p(4, 22 + b, None); s.p(19, 22 + b, None)
+        s.ellipse(12, 14.5 + b, 9, 6.5, "bark")
+        s.rect(3, 13 + b, 5, 23 + b, "bark")
+        s.rect(18, 13 + b, 20, 23 + b, "bark")
+        s.p(3, 23 + b, None); s.p(20, 23 + b, None)
         if direction == "down":
-            # face shows under a jagged fringe
-            s.rect(7, 16 + b, 16, 23 + b, "skin")
-            s.rect(15, 16 + b, 16, 23 + b, "skin_shade")
-            for fx in (7, 10, 13):
-                s.p(fx, 16 + b, "bark"); s.p(fx + 1, 16 + b, "bark")
-            s.p(8, 17 + b, "bark"); s.p(14, 17 + b, "bark")
-            s.p(6, 15 + b, "driftwood"); s.p(7, 14 + b, "driftwood"); s.p(9, 13 + b, "driftwood")
-            # eyes: tall, with a sparkle
+            # face shows under a soft, wavy fringe
+            s.rect(6, 16 + b, 17, 24 + b, "skin")
+            s.rect(16, 16 + b, 17, 24 + b, "skin_shade")
+            for fx in (6, 7, 9, 10, 12, 13, 15, 16):
+                s.p(fx, 16 + b, "bark")
+            s.p(7, 17 + b, "bark"); s.p(13, 17 + b, "bark"); s.p(16, 17 + b, "bark")
+            s.p(6, 14 + b, "driftwood"); s.p(8, 13 + b, "driftwood"); s.p(9, 13 + b, "driftwood")
+            # big shiny eyes
             for ex in (8, 14):
-                s.rect(ex, 18 + b, ex + 1, 20 + b, "ink")
-                s.p(ex, 18 + b, "cream")
-            s.p(7, 21 + b, "maple"); s.p(16, 21 + b, "maple")   # rosy cheeks
-            s.rect(11, 22 + b, 12, 22 + b, "skin_shade")      # small smile
+                s.rect(ex, 18 + b, ex + 1, 21 + b, "ink")
+                s.p(ex, 18 + b, "cream"); s.p(ex + 1, 20 + b, "lake")
+            s.rect(6, 22 + b, 7, 22 + b, "maple"); s.rect(16, 22 + b, 17, 22 + b, "maple")  # rosy cheeks
+            s.p(11, 23 + b, "skin_shade"); s.p(12, 23 + b, "skin_shade")   # small smile
+            s.p(10, 22 + b, "skin_shade"); s.p(13, 22 + b, "skin_shade")
         else:
             # back of the head, with a braid
-            s.ellipse(12, 18 + b, 7.5, 6.5, "bark")
+            s.ellipse(12, 18 + b, 8.5, 7.5, "bark")
             s.p(8, 14 + b, "driftwood"); s.p(9, 13 + b, "driftwood"); s.p(10, 15 + b, "driftwood")
-            for y in range(22, 30):
+            for y in range(24, 31):
                 s.rect(11, y + b, 12, y + b, "bark" if y % 2 else "driftwood")
-            s.rect(11, 30 + b, 12, 30 + b, "thea")             # hair tie
+            s.rect(11, 31 + b, 12, 31 + b, "thea")             # hair tie
     else:
-        s.rect(11, 24 + b, 13, 24 + b, "skin_shade")           # neck
-        s.ellipse(11, 18 + b, 6.5, 6.5, "skin")
+        s.ellipse(11, 17.5 + b, 7.5, 7.5, "skin")
         # hair: a cap over the back of the head, then the face is cleared again
-        s.ellipse(13.5, 16.5 + b, 5.5, 6, "bark")
+        s.ellipse(14, 16 + b, 6.5, 6.5, "bark")
         s.recolour_where(lambda x, y: x <= 10 and y >= 15 + b and s.get(x, y) == "bark"
-                         and ((x + 0.5 - 11) / 6.5) ** 2 + ((y + 0.5 - 18 - b) / 6.5) ** 2 <= 1, "skin")
-        s.rect(5, 12 + b, 13, 14 + b, "bark")                  # hair on top, under the hat
-        s.p(5, 15 + b, "bark"); s.p(6, 15 + b, "bark"); s.p(8, 15 + b, "bark")   # fringe
-        s.rect(17, 17 + b, 19, 25 + b, "bark")                 # ponytail
-        s.p(19, 25 + b, None)
-        s.p(18, 20 + b, "driftwood"); s.p(18, 23 + b, "driftwood"); s.p(15, 13 + b, "driftwood")
+                         and ((x + 0.5 - 11) / 7.5) ** 2 + ((y + 0.5 - 17.5 - b) / 7.5) ** 2 <= 1, "skin")
+        s.rect(4, 11 + b, 14, 14 + b, "bark")                  # hair on top, under the hat
+        s.p(4, 15 + b, "bark"); s.p(5, 15 + b, "bark"); s.p(7, 15 + b, "bark")   # fringe
+        s.rect(18, 17 + b, 20, 25 + b, "bark")                 # ponytail
+        s.p(20, 25 + b, None)
+        s.p(19, 20 + b, "driftwood"); s.p(19, 23 + b, "driftwood"); s.p(15, 13 + b, "driftwood")
         s.p(16, 15 + b, "driftwood")
-        s.rect(17, 17 + b, 19, 17 + b, "thea")                 # hair tie
-        s.rect(12, 18 + b, 12, 20 + b, "skin_shade")           # ear
-        s.p(4, 20 + b, "skin")                                 # little nose
-        s.rect(6, 18 + b, 7, 20 + b, "ink"); s.p(6, 18 + b, "cream")   # eye
-        s.p(8, 21 + b, "maple")                                # rosy cheek
-        s.p(5, 22 + b, "skin_shade")                           # smile
-        s.recolour_where(lambda x, y: y >= 21 + b and 9 <= x <= 11 and s.get(x, y) == "skin", "skin_shade")
+        s.rect(18, 17 + b, 20, 17 + b, "thea")                 # hair tie
+        s.rect(13, 18 + b, 13, 20 + b, "skin_shade")           # ear
+        s.p(3, 20 + b, "skin")                                 # little nose
+        s.rect(5, 18 + b, 6, 21 + b, "ink"); s.p(5, 18 + b, "cream")   # big eye
+        s.rect(7, 22 + b, 8, 22 + b, "maple")                  # rosy cheek
+        s.p(5, 23 + b, "skin_shade")                           # smile
+        s.recolour_where(lambda x, y: y >= 22 + b and 9 <= x <= 12 and s.get(x, y) == "skin", "skin_shade")
 
     # --- straw hat (drawn last so it sits on top)
     if not side:
@@ -756,40 +816,43 @@ def make_broom():
 
 # ---------------------------------------------------------------- raccoon (24x24, faces left)
 def raccoon_frame(pose):
-    """pose: 0 walk A, 1 walk B, 2 eating (head down)."""
+    """pose: 0 walk A, 1 walk B, 2 eating (head down). Chubby, with a big
+    round head and big eyes peeking out of the mask."""
     s = Spr(24, 24)
-    # legs
-    legs = {0: (6, 9, 14, 17), 1: (7, 10, 13, 16), 2: (6, 9, 14, 17)}[pose]
-    for i, lx in enumerate(legs):
-        s.rect(lx, 17, lx + 1, 19, "fur_dark")
-    # tail: plump, with dark rings
-    s.ellipse(20, 11, 3.5, 2.5, "fur_grey")
-    s.ellipse(21.5, 8.5, 2.2, 2.5, "fur_grey")
-    for x in (19, 22):
-        for y in range(5, 15):
-            if s.get(x, y) == "fur_grey":
+    # little legs
+    legs = {0: (8, 11, 14, 17), 1: (9, 12, 13, 16), 2: (8, 11, 14, 17)}[pose]
+    for lx in legs:
+        s.rect(lx, 18, lx + 1, 20, "fur_dark")
+    # fluffy ringed tail, curling up
+    s.ellipse(20.5, 12, 3.5, 3, "fur_grey")
+    s.ellipse(21.5, 8.5, 2.5, 2.8, "fur_grey")
+    for y in range(4, 16):
+        for x in range(17, 25):
+            if s.get(x, y) == "fur_grey" and y in (7, 10, 13):
                 s.p(x, y, "fur_dark")
-    # body: grey back, lighter belly
-    s.ellipse(11.5, 13.5, 7, 4.5, "fur_grey")
-    s.recolour_where(lambda x, y: y >= 16 and s.get(x, y) == "fur_grey", "limestone")
-    s.recolour_where(lambda x, y: y <= 10 and 8 <= x <= 17 and s.get(x, y) == "fur_grey", "fur_dark")
-    s.p(9, 11, "limestone"); s.p(10, 10, "limestone")   # sunlit back
-    # head
-    hy = 13 if pose == 2 else 11
-    s.ellipse(6, hy + 0.5, 4, 3.5, "fur_grey")
-    s.rect(5, hy - 4, 5, hy - 3, "fur_grey"); s.p(4, hy - 3, "fur_grey")    # ears
-    s.rect(8, hy - 4, 8, hy - 3, "fur_grey"); s.p(9, hy - 3, "fur_grey")
-    s.p(5, hy - 3, "fur_dark"); s.p(8, hy - 3, "fur_dark")
-    s.rect(1, hy + 1, 3, hy + 2, "limestone")           # muzzle
-    s.p(0, hy + 1, "ink")                                # nose
-    s.rect(3, hy - 1, 8, hy - 2, "sand_light")           # pale brow
-    s.rect(2, hy, 8, hy, "fur_dark")                     # the mask
-    s.rect(3, hy - 1, 7, hy - 1, "fur_dark")
-    s.p(4, hy - 1, "cream")                              # eye shine
-    s.p(4, hy, "ink")
+    s.p(22, 6, "limestone")
+    # round body: grey back, pale belly
+    s.ellipse(13, 14.5, 6.5, 5, "fur_grey")
+    s.recolour_where(lambda x, y: y >= 17 and s.get(x, y) == "fur_grey", "limestone")
+    s.p(11, 10, "limestone"); s.p(12, 10, "limestone")      # sunlit back
+    # big round head with a pale face, a dark mask and big shiny eyes
+    hy = 13 if pose == 2 else 10
+    s.rect(2, hy - 6, 3, hy - 3, "fur_grey"); s.p(2, hy - 6, None)      # pointy ears
+    s.rect(10, hy - 6, 11, hy - 3, "fur_grey"); s.p(11, hy - 6, None)
+    s.p(3, hy - 4, "fur_dark"); s.p(10, hy - 4, "fur_dark")
+    s.ellipse(6.5, hy + 0.5, 6, 5, "fur_grey")
+    s.rect(3, hy - 3, 10, hy - 2, "limestone")         # pale forehead
+    s.p(6, hy - 3, "fur_grey"); s.p(7, hy - 3, "fur_grey")
+    s.rect(1, hy - 1, 12, hy + 1, "fur_dark")         # the mask
+    for ex in (3, 8):                                  # big eyes with a sparkle
+        s.rect(ex, hy - 1, ex + 1, hy + 1, "ink")
+        s.p(ex, hy - 1, "cream")
+    s.ellipse(6.5, hy + 3, 3.5, 1.8, "limestone")     # pale muzzle
+    s.p(6, hy + 2, "ink"); s.p(7, hy + 2, "ink")       # button nose
+    s.p(5, hy + 4, "driftwood"); s.p(8, hy + 4, "driftwood")   # little smile
     if pose == 2:
-        s.p(1, hy + 3, "carrot")                         # nibbling!
-        s.p(2, hy + 3, "carrot_dark")
+        s.rect(5, hy + 5, 7, hy + 5, "carrot")         # nibbling!
+        s.p(8, hy + 5, "carrot_dark")
     s.outline()
     return s
 
@@ -839,6 +902,89 @@ def make_carrot():
 
 
 # ---------------------------------------------------------------- contact sheet
+# ---------------------------------------------------------------- things on the ground (24x24)
+def item_branch():
+    s = Spr(24, 24)
+    for i in range(14):
+        s.p(5 + i, 15 - i // 3, "fence")
+        s.p(5 + i, 16 - i // 3, "fence_dark")
+    s.p(10, 13, "fence"); s.p(9, 12, "fence"); s.p(8, 11, "leaf")   # a twig with a leaf
+    s.p(15, 12, "leaf"); s.p(16, 11, "leaf_dark")
+    s.outline()
+    return s
+
+
+def item_stone():
+    s = Spr(24, 24)
+    s.ellipse(12, 15, 5, 3.5, "limestone")
+    s.recolour_where(lambda x, y: x >= 14 or y >= 17, "driftwood")
+    s.p(9, 13, "cream"); s.p(10, 12, "cream")
+    s.outline()
+    return s
+
+
+def item_mulch():
+    """Straw over a plot (drawn on top of the soil tile)."""
+    s = Spr(24, 24)
+    for (x, y) in ((2, 3), (8, 2), (15, 4), (4, 9), (12, 8), (18, 10), (2, 15), (9, 14),
+                   (16, 16), (5, 20), (13, 19), (19, 21)):
+        s.rect(x, y, x + 3, y, "wheat_light")
+        s.p(x + 1, y + 1, "wheat_dark")
+    return s
+
+
+def make_bee_hotel():
+    """A little wooden house for wild solitary bees, on a post. 24x40."""
+    s = Spr(24, 40)
+    s.rect(11, 22, 12, 38, "fence")
+    s.rect(12, 22, 12, 38, "fence_dark")
+    s.rect(4, 8, 19, 22, "fence")
+    s.rect(4, 8, 5, 22, "fence_light")
+    s.rect(2, 4, 21, 8, "barn_red")
+    s.rect(2, 4, 21, 5, "apple")
+    for y in (11, 14, 17, 20):
+        for x in (7, 10, 13, 16):
+            s.rect(x, y, x + 1, y + 1, "bark")
+            s.p(x, y, "ink")
+    s.outline()
+    return s
+
+
+def make_insects():
+    """8x8 frames: bee A/B, butterfly A/B, firefly glow on/off."""
+    frames = []
+    for wing in (0, 1):                        # bumblebee: fuzzy stripes
+        s = Spr(8, 8)
+        s.ellipse(4, 5, 3, 2, "wheat_light")
+        s.rect(3, 3, 3, 7, "ink"); s.rect(5, 3, 5, 7, "ink")
+        s.p(1, 5, "ink")
+        if wing == 0:
+            s.rect(3, 1, 5, 2, "cream")
+        else:
+            s.rect(2, 2, 3, 2, "cream"); s.rect(5, 2, 6, 2, "cream")
+        frames.append(s)
+    for wing in (0, 1):                        # monarch butterfly
+        s = Spr(8, 8)
+        s.rect(3, 2, 4, 6, "ink")
+        if wing == 0:
+            s.rect(0, 1, 2, 4, "pumpkin"); s.rect(5, 1, 7, 4, "pumpkin")
+            s.rect(1, 5, 2, 6, "carrot"); s.rect(5, 5, 6, 6, "carrot")
+            s.p(0, 1, "ink"); s.p(7, 1, "ink")
+        else:
+            s.rect(1, 2, 2, 5, "pumpkin"); s.rect(5, 2, 6, 5, "pumpkin")
+        frames.append(s)
+    for glow in (1, 0):                        # firefly: the light blinks
+        s = Spr(8, 8)
+        if glow:
+            s.ellipse(4, 4, 3, 3, "wheat")
+            s.ellipse(4, 4, 1.5, 1.5, "wheat_light")
+            s.p(4, 4, "cream")
+        else:
+            s.rect(3, 3, 4, 4, "fur_dark")
+        frames.append(s)
+    return frames
+
+
 def contact_sheet(groups, path):
     from PIL import ImageFont
     SC = 4
@@ -888,6 +1034,12 @@ def main():
     sheet([i for _, i in icons], len(icons)).save(os.path.join(out, "tools.png"))
     sheet(raccoon, 3).save(os.path.join(out, "raccoon.png"))
     sheet(carrot, 3).save(os.path.join(out, "carrot.png"))
+    items = [item_branch(), item_stone(), item_mulch()]
+    sheet(items, 3).save(os.path.join(out, "items.png"))
+    hotel = make_bee_hotel()
+    hotel.image().save(os.path.join(out, "bee_hotel.png"))
+    insects = make_insects()
+    sheet(insects, 6).save(os.path.join(out, "insects.png"))
 
     labels = ["stand", "step A", "step B", "crouch", "reach"]
     named = [(f"{d} {labels[i]}", thea[r * 5 + i])
@@ -899,6 +1051,9 @@ def main():
         ("House (144x156), bed and table", [("house", make_house()), ("bed", make_bed()), ("table", make_table())]),
         ("Raccoon (24x24)", [("walk A", raccoon[0]), ("walk B", raccoon[1]), ("eating", raccoon[2])]),
         ("Carrot stages (24x24)", [("sprout", carrot[0]), ("leafy", carrot[1]), ("ready", carrot[2])]),
+        ("On the ground (24x24), bee hotel (24x40) and insects (8x8)",
+         [("branch", items[0]), ("stone", items[1]), ("mulch", items[2]), ("bee hotel", hotel)]
+         + [(n, f) for n, f in zip(("bee A", "bee B", "monarch A", "monarch B", "firefly on", "firefly off"), insects)]),
         ("Ground tiles (24x24)", tiles[:8]),
         ("", tiles[8:16]),
         ("", tiles[16:]),

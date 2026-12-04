@@ -180,4 +180,46 @@ check(day.daylightLeft() == 0 and day.darkness() > 0.4, "it's dark at night")
 day.nextMorning()
 check(day.number == 2 and day.hour == farming.dayStartHour, "sleeping starts day 2 at 6 AM")
 
+-- 11. Seasons
+check(day.seasonOf(1).key == "spring" and day.seasonOf(11).key == "summer"
+  and day.seasonOf(31).key == "winter" and day.seasonOf(41).key == "spring", "spring, summer, autumn, winter, then spring again")
+check(day.seasonOf(31).grow == 0 and day.seasonOf(31).frozen, "winter ground is frozen")
+check(day.seasonOf(11).sunset > day.seasonOf(31).sunset, "summer evenings are longer than winter ones")
+for n = 31, 40 do check(weather.forDay(n).id ~= "base.hot" and not weather.forDay(n).rain, "no heat waves or rain in winter") end
+raccoon.newDay(36, 17, "base.snow")
+hour = 21
+run(1)
+check(raccoon.state == "away" and not raccoon.raidWhileAsleep(), "the raccoon stays in its den on a snowy night")
+
+-- 12. Crafting and mulch
+local bag = require("src.bag")
+local recipes = require("data.recipes")
+check(not bag.craft(recipes[1]), "can't make mulch without fibre")
+bag.add("base.fibre", 3)
+check(bag.craft(recipes[1]) and bag.count("base.mulch") == 2 and bag.count("base.fibre") == 0, "3 fibre makes 2 mulch")
+bag.add("base.wood", 2); bag.add("base.stone", 3)
+check(bag.craft(recipes[2]) and not bag.craft(recipes[2]), "the bigger can is built once")
+local a, b = firstWith("bed"), nil
+for _, p in ipairs(farm.plots) do if p.soil == "bed" and p ~= a then b = p end end
+check(act("mulch", a) and not act("mulch", a), "mulch a bed once")
+act("water", a); act("water", b)
+farm.update(6 * H)
+farm.update(6 * H)
+check(a.wet > 0 and b.wet == 0, "mulched ground stays wet longer")
+
+-- 13. Insects follow their seasons and hours
+local insects = require("src.insects")
+local kinds = require("data.insects")
+day.number, day.hour = 2, 12
+weather.setDay(2)
+check(insects.isOut(kinds["base.bumblebee"]) or weather.today.id ~= "base.mild", "bees are out on a spring day")
+check(not insects.isOut(kinds["base.firefly"]), "no fireflies in spring")
+day.number, day.hour = 15, 21
+weather.setDay(15)
+check(insects.isOut(kinds["base.firefly"]), "fireflies glow on a summer evening")
+day.hour = 12
+check(not insects.isOut(kinds["base.firefly"]), "but not at noon")
+day.number = 35
+check(not insects.isOut(kinds["base.bumblebee"]) and not insects.isOut(kinds["base.monarch"]), "no insects in winter")
+
 print("All checks passed")

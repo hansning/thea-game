@@ -1,12 +1,41 @@
--- src/day.lua: the clock. Time moves from 6 AM to 10 PM, then Thea sleeps
--- and a new day starts. Also works out how dark it is outside.
+-- src/day.lua: the clock and the calendar. Time moves from 6 AM to 10 PM,
+-- then Thea sleeps and a new day starts. Also works out the season and
+-- how dark it is outside.
 
 local farming = require("data.farming")
+local calendar = require("data.calendar")
 
 local day = {
-  number = 1,
+  number = 1,                    -- days since the farm began (1 = Spring 1, year 1)
   hour = farming.dayStartHour,   -- 6.5 means 6:30 AM
 }
+
+-- The season for any day number (the farm starts on Spring 1)
+function day.seasonOf(n)
+  local i = math.floor((n - 1) / calendar.daysPerSeason) % #calendar.seasons + 1
+  return calendar.seasons[i]
+end
+
+function day.season() return day.seasonOf(day.number) end
+
+-- Which day of its season day n is (1 to daysPerSeason)
+function day.dayOfSeason(n)
+  return ((n or day.number) - 1) % calendar.daysPerSeason + 1
+end
+
+function day.year()
+  return math.floor((day.number - 1) / (calendar.daysPerSeason * #calendar.seasons)) + 1
+end
+
+-- "Spring 3"
+function day.dateText()
+  return day.season().name .. " " .. day.dayOfSeason()
+end
+
+function day.sunset() return day.season().sunset end
+function day.isNight()
+  return day.hour >= day.season().sunset or day.hour < day.season().sunrise
+end
 
 -- Returns true once, at the moment it gets to bedtime
 function day.update(dt)
@@ -21,17 +50,19 @@ end
 
 -- How much daylight is left, from 1 (sunrise) to 0 (sunset)
 function day.daylightLeft()
-  local total = farming.sunsetHour - farming.dayStartHour
-  return math.max(0, math.min(1, (farming.sunsetHour - day.hour) / total))
+  local s = day.season()
+  local total = s.sunset - s.sunrise
+  return math.max(0, math.min(1, (s.sunset - day.hour) / total))
 end
 
 -- How dark the world looks: 0 = bright day, about 0.55 = night
 function day.darkness()
-  local h = day.hour
-  if h < 7 then return 0.25 * (7 - h) end                 -- dawn brightening
-  if h < 18 then return 0 end
-  if h < farming.sunsetHour then return 0.25 * (h - 18) / 2 end   -- golden hour
-  return math.min(0.55, 0.25 + 0.3 * (h - farming.sunsetHour) / 1.5)
+  local h, s = day.hour, day.season()
+  if h < s.sunrise then return math.min(0.55, 0.15 + 0.3 * (s.sunrise - h)) end   -- before dawn
+  if h < s.sunrise + 0.5 then return 0.15 * (s.sunrise + 0.5 - h) / 0.5 end      -- dawn brightening
+  if h < s.sunset - 2 then return 0 end
+  if h < s.sunset then return 0.25 * (h - (s.sunset - 2)) / 2 end                -- golden hour
+  return math.min(0.55, 0.25 + 0.3 * (h - s.sunset) / 1.5)
 end
 
 -- "9:30 AM"

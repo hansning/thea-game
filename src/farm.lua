@@ -78,7 +78,9 @@ function farm.canApply(action)
   if not plot then return false end
   local t = action.type
   -- The soil can't be worked while something is growing in it
+  if plot.blocked then return false end                -- something is built here
   if t == "mow" then return plot.soil == "fallow" and not plot.crop end
+  if t == "mulch" then return plot.soil ~= "fallow" and not plot.mulched end
   if t == "loosen" then return (plot.soil == "hard" or plot.soil == "grass") and not plot.crop end
   if t == "rake" then return plot.soil == "loose" and not plot.crop end
   if t == "plant" then return not plot.crop end
@@ -109,6 +111,8 @@ function farm.apply(action)
     plot.growth = 0
   elseif t == "water" then
     plot.wet = farming.wetTime
+  elseif t == "mulch" then
+    plot.mulched = true   -- straw keeps the ground wet longer
   elseif t == "harvest" then
     farm.lastPicked = farm.yield(plot)   -- so the game can say how many
     farm.carrots = farm.carrots + farm.lastPicked
@@ -124,26 +128,30 @@ end
 -- Every frame: wet ground slowly dries, and crops in wet ground grow,
 -- faster in better-prepared soil. dryRate comes from the weather:
 -- 1 = normal, 2 = a hot day (dries twice as fast), 0 = rain (stays wet).
-function farm.update(dt, dryRate)
+-- growRate comes from the season and weather: 1 = normal, 0 = frozen.
+-- Mulched ground dries at half speed.
+function farm.update(dt, dryRate, growRate)
   dryRate = dryRate or 1
+  growRate = growRate or 1
   for _, plot in ipairs(farm.plots) do
     if plot.wet > 0 then
       if plot.crop then
         local def = crops[plot.crop]
-        local speed = farming.soils[plot.soil].growth
+        local speed = farming.soils[plot.soil].growth * growRate
         plot.growth = math.min(plot.growth + dt * speed, def.growTime)
       end
-      plot.wet = math.max(0, plot.wet - dt * dryRate)
+      local drying = plot.mulched and farming.mulchDrying or 1
+      plot.wet = math.max(0, plot.wet - dt * dryRate * drying)
     end
   end
 end
 
 -- Let a long stretch of time pass at once (while Thea sleeps), in small
 -- steps so crops stop growing at the moment their ground dries out.
-function farm.passTime(seconds, dryRate)
+function farm.passTime(seconds, dryRate, growRate)
   local step = 5
   while seconds > 0 do
-    farm.update(math.min(step, seconds), dryRate)
+    farm.update(math.min(step, seconds), dryRate, growRate)
     seconds = seconds - step
   end
 end
@@ -183,6 +191,11 @@ end
 
 function farm.draw()
   love.graphics.setColor(1, 1, 1)   -- white = draw sprites in their own colours
+  for _, plot in ipairs(farm.plots) do
+    if plot.mulched then
+      love.graphics.draw(sprites.itemsImage, sprites.items[3], plot.x - 12, plot.y - 12)
+    end
+  end
   for _, plot in ipairs(farm.plots) do
     local stage = farm.stage(plot)
     if stage then

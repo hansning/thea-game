@@ -14,4 +14,6 @@ return {
     about = "Plant anywhere. Better soil means more carrots." },
   { id = "base.watering_can", name = "Watering can", icon = 4, verb = "Water", action = "water",
     about = "Crops only grow while their ground is wet. Refill at the well." },
+  { id = "base.mulch_spreader", name = "Straw mulch", icon = 7, verb = "Mulch", action = "mulch",
+    item = "base.mulch", about = "Spread straw on a plot so it stays wet longer. Craft it from fibre (X)." },
 }

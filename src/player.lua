@@ -77,7 +77,7 @@ end
 -- Actions: short animations she plays while doing something. While one
 -- plays she can't walk, so it reads clearly. Each has a length in seconds.
 local ACTION_TIME = {
-  mow = 0.45, loosen = 0.7, rake = 0.6, plant = 0.4, water = 0.7,
+  mow = 0.45, loosen = 0.7, rake = 0.6, plant = 0.4, water = 0.7, mulch = 0.5,
   fill = 0.45, pick = 0.35, shoo = 0.35, sweep = 0.4,
 }
 
@@ -123,6 +123,8 @@ local TOOL_MOVES = {
   end,
   -- crouch and drop the seeds in
   plant = function(t) return CROUCH, 8, -2 - 4 * math.sin(t * math.pi), 0.3 end,
+  -- scatter straw over the ground
+  mulch = function(t) return t < 0.5 and REACH or CROUCH, 9, 4 - 8 * t, 0.6 * math.sin(t * math.pi * 3) end,
   -- tip the can forward and pour
   water = function(t) return REACH, 12, 3, 0.8 * math.min(1, t * 4) end,
   -- dip the can into the well

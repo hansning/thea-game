@@ -23,7 +23,7 @@ local raccoon = {
   x = 0, y = 0,
   timer = 0,                    -- counts up while eating, down while startled
   visitedTonight = false,       -- it only comes once a night
-  visitHour = def.visitFrom,    -- when it sets out tonight
+  visitHour = 20.5,             -- when it sets out tonight (set by newDay)
   targetPlot = nil,            -- which plot it's after (chosen when it sets out)
   scare = "shoo",               -- how it was startled: "shoo" or "broom"
 }
@@ -61,11 +61,14 @@ end
 
 -- A new day: pick tonight's visiting time. It comes from the day number,
 -- not a random roll, so both handhelds in a two-player game agree.
-function raccoon.newDay(dayNumber)
-  raccoon.visitedTonight = false
+-- sunset = tonight's sunset hour; weatherId = today's weather
+function raccoon.newDay(dayNumber, sunset, weatherId)
   raccoon.state = "away"
-  local spread = def.visitTo - def.visitFrom
-  raccoon.visitHour = def.visitFrom + ((dayNumber * 37) % 10) / 10 * spread
+  -- on snowy or frosty nights it stays curled up in its den
+  raccoon.visitedTonight = def.staysHomeIn[weatherId or ""] == true
+  local a, b = def.visitAfterSunset[1], def.visitAfterSunset[2]
+  local hour = (sunset or 20) + a + ((dayNumber * 37) % 10) / 10 * (b - a)
+  raccoon.visitHour = math.min(hour, def.latestVisit)
 end
 
 -- Thea went to bed before the raccoon came: it sneaks one crop in the night.
