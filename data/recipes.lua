@@ -14,5 +14,5 @@ return {
     about = "Holds 14 waterings instead of 8." },
   { id = "base.bee_hotel", name = "Bee hotel", icon = 11, once = true,
     needs = { { "base.wood", 3 }, { "base.fibre", 2 } },
-    about = "A home for wild bees beside the well. More bees visit." },
+    about = "A home for wild bees. More bees visit." },
 }

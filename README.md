@@ -42,8 +42,12 @@ Read [CLAUDE.md](CLAUDE.md) for the design rules and the current step.
 - **Clock** (top right): the day runs 6 AM to 10 PM. The bar shows the
   daylight left; it gets dark after sunset. At 10 PM Thea goes to bed by herself. Face the
   bed and press A to sleep any time: a new day starts and energy is full.
-- **The house**: walk in the front door. The roof fades away and the view zooms in, no
-  loading screen.
+- **The house**: walk in the front door and the view zooms through it into a roomy kitchen
+  and bedroom, bigger inside than the house looks from outside (like a storybook house). The
+  wood stove glows warmly, most of all at night. Walk out through the door at the bottom.
+- **Cooking and eating**: face the stove and press A to cook. Roasted carrots (2 carrots) give
+  30 energy; carrot soup (3 carrots and a splash of water from your can) gives 50. Meals go in
+  your bag. Press X to open the bag and eat, anywhere. A raw carrot gives 6.
 - **L / R** (Q / E on a keyboard) switch tools. The tool bar is along the bottom right;
   the can shows how much water is left. Hints for A and B are bottom left.
 - Each tool has its own animation: a scythe swing with flying clippings, stepping on the
@@ -64,7 +68,7 @@ the day), `data/weather.lua` and `data/tools.lua`. Colours: `data/palette.lua`.
 | Use the tool, pick, shoo | A | Z or Space |
 | Switch tools | L / R | Q / E |
 | Sweep with the broom | B | X |
-| Crafting | X | C |
+| Bag: eat and craft | X | C |
 | Calendar | Start | M |
 | Time speed (0.5x to 3x) | Y | V |
 | Show frame rate | Select | F1 or Tab |

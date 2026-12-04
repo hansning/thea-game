@@ -77,7 +77,9 @@ Step 2, farm basics (in progress). Done so far: a 30x24 map with a camera, mostl
 grass to mow; fallow -> mowed (scythe) -> loosened (broadfork) -> raked bed (rake). Plant
 into any ground; better soil grows faster and yields more (data/farming.lua). Watering can
 and well; crops grow only while wet. Energy, a day clock with a speed toggle (Y: 0.5x to
-3x), sleep in the bed, a walk-in house (zooms 2x). Seasons and a calendar (Start;
+3x), sleep in the bed, a walk-in house: the front door zooms into a bigger room below the farm
+rows in the map (src/map.lua), with a stove for cooking (data/meals.lua) and eating from
+the bag (X) for energy. Art: small upgrades along the way (lighting, shadows, frames). Seasons and a calendar (Start;
 data/calendar.lua): weather, daylight and growth follow the season; winter is frozen.
 Weather per day (data/weather.lua). Crafting (X; data/recipes.lua): wood from branches,
 stone from the broadfork, fibre from mowing; mulch, a bigger can, a bee hotel. Insects
