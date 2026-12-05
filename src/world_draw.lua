@@ -23,14 +23,37 @@ local palette = require("data.palette")
 
 local world = {}
 local T = map.TILE
-local LEVEL = 8          -- screen pixels per level of raised ground
+local LEVEL = 6          -- screen pixels per level of raised ground
 
--- Raised ground lifts whatever stands on it
-local function liftOf(col, row)
-  local h = map.heightAt(col, row)
-  return h > 0 and h * LEVEL or 0
+-- Smooth ground: the rules give each tile one height, but we draw the
+-- ground through its corners. Each corner sits at the average height of
+-- the four tiles that meet there, so a raised tile becomes a gentle slope,
+-- wedge or ridge instead of a block. (Ponds count as level ground here;
+-- the water is drawn a little lower on its own.)
+local function cornerHeight(col, row)      -- the top-left corner of this tile
+  local sum = 0
+  for _, d in ipairs({ { -1, -1 }, { 0, -1 }, { -1, 0 }, { 0, 0 } }) do
+    sum = sum + math.max(0, map.heightAt(col + d[1], row + d[2]))
+  end
+  return sum / 4
 end
-iso.liftAt = function(x, y) return liftOf(map.tileOf(x, y)) end
+
+-- How high the ground is at any world point, blended between the corners
+local function groundLift(x, y)
+  local col, row = map.tileOf(x, y)
+  local fx, fy = x / T - (col - 1), y / T - (row - 1)          -- 0 to 1 across the tile
+  local a, b = cornerHeight(col, row), cornerHeight(col + 1, row)
+  local c, d = cornerHeight(col, row + 1), cornerHeight(col + 1, row + 1)
+  local top = a + (b - a) * fx
+  local bottom = c + (d - c) * fx
+  return (top + (bottom - top) * fy) * LEVEL
+end
+
+-- Raised ground lifts whatever stands on it (measured at the tile's middle)
+local function liftOf(col, row)
+  return groundLift((col - 0.5) * T, (row - 0.5) * T)
+end
+iso.liftAt = groundLift
 
 -- ------------------------------------------------------------ ground tiles
 -- scrabling's sheet: 32x32 tiles, 11 to a row, numbered from 0. Each is a
@@ -76,6 +99,53 @@ local function groundName(col, row)
   return grassTile(col, row)      -- under fences, the well, trees and the house
 end
 
+-- A tile's top, bent over four corner heights. The diamond on scrabling's
+-- tiles: top point (16, 8), right (32, 16), bottom (16, 24), left (0, 16).
+local slopeMesh
+local function drawSlope(n, sx, sy, a, b, c, d, light, wet)
+  if not slopeMesh then
+    slopeMesh = love.graphics.newMesh(4, "fan", "stream")
+    slopeMesh:setTexture(isoSheet)
+  end
+  local W, H = isoSheet:getDimensions()
+  local u0, v0 = (n % 11) * 32, math.floor(n / 11) * 32
+  local function uv(px, py) return (u0 + px) / W, (v0 + py) / H end
+  local r, g, bl = light, light, light * (wet and 1.05 or 1)
+  -- corners: top = this tile's (x, y); right = (x+T, y); bottom = (x+T, y+T); left = (x, y+T)
+  local tu, tv = uv(16, 8.5); local ru, rv = uv(31.5, 16)
+  local bu, bv = uv(16, 23.5); local lu, lv = uv(0.5, 16)
+  slopeMesh:setVertices({
+    { sx,      sy - a * LEVEL,      tu, tv, r, g, bl, 1 },
+    { sx + 16, sy + 8 - b * LEVEL,  ru, rv, r, g, bl, 1 },
+    { sx,      sy + 16 - d * LEVEL, bu, bv, r, g, bl, 1 },
+    { sx - 16, sy + 8 - c * LEVEL,  lu, lv, r, g, bl, 1 },
+  })
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(slopeMesh)
+end
+
+-- Pond water: plain colour, pale in the shallows by the bank, deeper
+-- blue where it dips, with a slow shimmer so it doesn't look tiled
+local waterMesh
+local function drawWater(sx, sy, a, b, c, d)
+  if not waterMesh then waterMesh = love.graphics.newMesh(4, "fan", "stream") end
+  local t = love.timer.getTime()
+  local function colour(h, wx, wy)
+    local deep = math.min(1, -h / 0.7)                    -- 0 at the bank, 1 in the middle
+    local r1, g1, b1 = palette.get("lake")
+    local r2, g2, b2 = palette.get("lake_dark")
+    local shimmer = 0.04 * math.sin(t * 1.5 + wx * 0.3 + wy * 0.2)
+    return r1 + (r2 - r1) * deep + shimmer, g1 + (g2 - g1) * deep + shimmer, b1 + (b2 - b1) * deep + shimmer
+  end
+  local function v(x, y, h)
+    local r, g, bl = colour(h, x, y)
+    return { x, y - h * LEVEL, 0, 0, r, g, bl, 1 }
+  end
+  waterMesh:setVertices({ v(sx, sy, a), v(sx + 16, sy + 8, b), v(sx, sy + 16, d), v(sx - 16, sy + 8, c) })
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(waterMesh)
+end
+
 -- Draw one grid square's ground
 local function drawGround(col, row)
   local name = groundName(col, row)
@@ -87,19 +157,31 @@ local function drawGround(col, row)
     local plot = farm.plotAt(col, row)
     local h = plot and plot.height or 0
     if h < 0 then
-      -- a pond: water sits a little lower than the ground around it
-      love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(isoSheet, isoQuads[WATER], sx - 16, sy - 8 + 5)
+      -- a pond: the water dips gently from the shore. A corner sits low
+      -- only where water lies all around it, so the banks slope in softly.
+      local function dip(c, r)
+        for _, d in ipairs({ { -1, -1 }, { 0, -1 }, { -1, 0 }, { 0, 0 } }) do
+          if map.heightAt(c + d[1], r + d[2]) >= 0 then return 0 end
+        end
+        return -0.7
+      end
+      drawWater(sx, sy, dip(col, row), dip(col + 1, row), dip(col, row + 1), dip(col + 1, row + 1))
       return
     end
-    -- raised ground: earth blocks stacked up, then the top
-    love.graphics.setColor(1, 1, 1)
-    for level = 0, h - 1 do
-      love.graphics.draw(isoSheet, isoQuads[EARTH], sx - 16, sy - 8 - level * LEVEL)
-    end
     local wet = plot and plot.wet > 0
-    if wet then love.graphics.setColor(0.72, 0.72, 0.8) end
-    love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8 - h * LEVEL)
+    local shade = wet and 0.75 or 1
+    local a, b = cornerHeight(col, row), cornerHeight(col + 1, row)
+    local c, d = cornerHeight(col, row + 1), cornerHeight(col + 1, row + 1)
+    if a == 0 and b == 0 and c == 0 and d == 0 then
+      -- flat ground: the plain picture (quick to draw)
+      love.graphics.setColor(shade, shade, wet and 0.8 or 1)
+      love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8)
+      return
+    end
+    -- sloped or raised ground: stretch the tile's top over its four corners.
+    -- Slopes that face the light (top left) are a touch brighter.
+    local tilt = ((b + d) - (a + c)) * 0.16 + ((c + d) - (a + b)) * 0.10
+    drawSlope(n, sx, sy, a, b, c, d, shade * (1 + tilt), wet)
   else
     -- no isometric picture yet (the house floor): squash the old tile flat
     love.graphics.setColor(1, 1, 1)
@@ -330,7 +412,7 @@ local function sunlight()
   local t = (h - season.sunrise) / (season.sunset - season.sunrise)   -- 0 to 1 across the day
   local side = 2 * t - 1                -- -1: sun on the left, +1: on the right
   local length = 0.3 + 1.2 * side * side
-  local strength = 0.42 * math.min(1, (h - season.sunrise) / 1.5, (season.sunset - h) / 1.5)
+  local strength = 0.3 * math.min(1, (h - season.sunrise) / 1.5, (season.sunset - h) / 1.5)
   local icon = weather.today.icon
   if icon == "cloud" or icon == "rain" or icon == "snow" then strength = strength * 0.35 end
   return -side * length, 0.25 * length, strength
@@ -358,14 +440,19 @@ end
 local function drawShadows(ctx, objects)
   local sx, sy, strength = sunlight()
   if strength <= 0.01 then return end
-  love.graphics.setColor(palette.get("ink", strength))
   for _, o in ipairs(objects) do
     -- o = { x, y (world), height (screen pixels), r (how wide) }
     local fx, fy = iso.point(o.x, o.y)
     fy = fy - iso.liftAt(o.x, o.y)
     local dx, dy = sx * o.height, sy * o.height
-    love.graphics.ellipse("fill", fx + dx / 2, fy + dy / 2, o.r + math.abs(dx) / 2, o.r * 0.45 + dy / 4)
+    local cx, cy = fx + dx / 2, fy + dy / 2
+    local rx, ry = o.r + math.abs(dx) / 2, o.r * 0.45 + dy / 4
+    -- soft edges: a wide faint shadow, then a smaller one inside it
+    love.graphics.setColor(palette.get("ink", strength * 0.5))
+    love.graphics.ellipse("fill", cx, cy, rx * 1.2 + 1, ry * 1.3 + 1)
+    love.graphics.ellipse("fill", cx, cy, rx * 0.85, ry * 0.8)
   end
+  love.graphics.setColor(palette.get("ink", strength * 0.7))
   -- the house: its plot, slid away from the sun and joined up to itself
   local hs = map.house
   local pts = {}
