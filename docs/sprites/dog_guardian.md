@@ -3,7 +3,7 @@
 - **Generated asset:** `assets/sprites/dog_guardian.png` (generated locally; do not commit the PNG in this delivery).
 - **Generator:** `tools/sprites_chatgpt/farm_animals.py` (Python 3 + Pillow; generates all nine farm-animal sheets).
 - **Canvas:** 192×48 RGBA; 8 columns × 2 rows; 24×24 frames, edge-to-edge.
-- **Design:** A broad, sturdy cream-coated guardian with a thick neck, soft dropped ears and a plumed tail. Intended role: calm livestock guardian.
+- **Design:** A broad, sturdy cream-coated guardian with a distinct head, hanging shaded ears, short pale muzzle, four visible legs and a plumed tail. Intended role: calm livestock guardian.
 - **Orientation:** row 1 faces toward the viewer/lower-right; row 2 faces away/upper-right. The rear row has no forward-facing eyes.
 - **Columns:** 1–2 idle; 3–6 four-frame walk cycle; 7–8 resting pose. The resting pose is currently repeated in both final columns.
 - **Anchor:** ground-contact line y=22; horizontal reference x=12. Confirm the runtime's origin convention before integration.
