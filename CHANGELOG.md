@@ -1,0 +1,16 @@
+# Changelog
+
+Newest first. One line per meaningful change; see the pull requests for details.
+
+## 2026-12-05
+- Merged the long design vision into docs/design.md; CLAUDE.md is now short rules and state.
+- Confirmed: switch to an isometric 2.5D view (planned in steps, see docs/design.md).
+- Added scrabling's free isometric tiles and critters (see CREDITS.md). Not used in game yet.
+
+## 2026-12-04
+- PR 5: smoother door (zoom and dissolve), movable bee hotel, seasonal trees, windy days.
+- PR 4: roomy house interior, stove, cooking and eating, firelight.
+- PR 3: saving (two slots, safe writes), new farm.
+- PR 2: farm basics: fallow grass, scythe, broadfork, rake, planting, watering, weather,
+  seasons, calendar, crafting, insects, speed toggle, minimal HUD.
+- PR 1: first prototype: walk, one crop, one raccoon.

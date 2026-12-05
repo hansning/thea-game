@@ -1,0 +1,114 @@
+# Thea: design vision
+
+This is the long-term vision. CLAUDE.md holds the short working rules.
+Each item is marked:
+- **[Confirmed]**: Hans decided it.
+- **[Proposed]**: an idea that hasn't been approved. Don't build it without asking.
+- **[Open]**: still to be discussed.
+
+Most of this is far off. The near-term goal is a small, finished game that's fun.
+
+## 1. The game
+- **[Confirmed]** An ecological farming and action RPG in LÖVE (Lua).
+- **[Confirmed]** Story: Thea returns to her rural hometown after her parents die and
+  inherits their neglected farm. A reluctant return becomes a story of restoring the
+  farm, building relationships, finding wildlife and belonging.
+  (This replaces the earlier "moves from the city" opening. The farm, house and
+  village can stay as they are.)
+- **[Confirmed]** Tone: cosy, whimsical, curious, sometimes adventurous. Welcoming,
+  but not simplistic. Suitable for teens.
+- **[Confirmed]** Player freedom: farming, exploring, relationships, wildlife or
+  building, without having to master every system.
+- **[Proposed]** Long-term ambitions: an open world, more properties and settlements,
+  orchards, livestock, forestry, water management, terrain changes, a village economy,
+  an agrihood, a long story with several endings, local multiplayer.
+
+## 2. Setting and mystery
+- **[Confirmed]** A slow collapse of high-energy industrial life. An AI that calls
+  itself "Mother Earth" (it isn't) has limited people's access to modern technology to
+  protect the planet. Its motives are preservation, not hate, but it took choices away
+  from people. Keep it nuanced: not simply evil, not simply right.
+- **[Confirmed]** Life relies on local resources, hand tools, animals, wind and water.
+- **[Confirmed]** The early game is about Thea, the farm, her parents, the village and
+  wildlife. The AI mystery unfolds slowly in the background.
+- **[Proposed]** Ocular implant: a quiet field guide and journal (species, plants,
+  discoveries, skills, relationships, inventory, map). It only shows what Thea has
+  discovered. It never gives advice, assigns quests, reminds, directs or teleports.
+  Keep the knowledge data, what's been discovered and the screen separate.
+  (The bag, crafting and calendar menus could later become pages of it.)
+
+## 3. Look and camera
+- **[Confirmed 2026-12-05]** Isometric 2.5D: "a 3D feel without doing 3D".
+- **[Proposed]** "Rustic digital" look: earthy colours (muted greens, warm creams,
+  browns, a little amber or blue), botanical details, a field-journal feel with subtle,
+  understated tech in the interface. No holograms or cyberpunk.
+- **[Proposed]** A continuous world: smooth camera, zoom that depends on the area,
+  no loading screens. Split the world into chunks only when it gets big.
+- **[Proposed]** The sun moves east to west (left to right). Long shadows at sunrise,
+  short at noon, a warm sunset, moonlight and lamps at night. Cheap 2D tricks only.
+- **[Confirmed]** Free art packs can be used if their licence allows it (see CREDITS.md).
+
+### Isometric plan [Proposed steps]
+Keep the game playable after every step.
+1. **Grid and drawing.** Keep the farm grid and every rule as they are. Only the
+   drawing changes: each tile becomes a 32x16 diamond (scrabling's tiles), with depth
+   sorting by row + column. Movement follows the D-pad on screen. Saves don't change,
+   because they store plots by row and column, not by screen position.
+2. **Thea and the objects.** Draw Thea, the house, well, trees and bee hotel for the
+   new view (the sprite script draws new angles).
+3. **Wildlife.** The raccoon in four diagonal directions; try the stag and badger.
+4. **Height (later).** Raised ground, slopes and water.
+Keep three kinds of position apart: grid (column, row), world (pixels on the flat
+farm) and screen (where it's drawn). Only the drawing code converts world to screen.
+
+## 4. World simulation
+- **[Confirmed]** Speed toggle 0.5x to 3x changes world time (crops, weather,
+  wildlife, day and night), not Thea's walking or the menus. Built.
+- **[Proposed]** The world keeps going when it's off screen: crops grow, animals and
+  villagers follow schedules, companions do tasks. Close things get full detail, far
+  things a simple summary. One shared game clock for every system.
+
+## 5. Farming and ecology
+- **[Confirmed]** Organic farming, soil that improves with care, weather and seasons.
+  Built so far: soil steps, watering, mulch, weather, seasons, bee hotel, insects.
+- **[Proposed]** Later: organic matter, nutrients, compaction, soil life, crop health,
+  irrigation, rotation, companion planting, pests and helpers, habitat. Plots
+  remember their history. Farming is satisfying but never forced.
+
+## 6. Wildlife and companions
+- **[Confirmed]** Wildlife is central: real Canadian animals with some whimsical
+  abilities. Interactions: watch, shoo, deter, feed, befriend, catch, train.
+- **[Confirmed 2026-12-05]** Hunting exists, for resources and pest control, as one
+  interaction among many. Non-graphic. Companions in battle faint or run home, never die.
+- **[Proposed]** A party of up to six companions, one controlled at a time, switchable
+  in encounters. Extra animals live at the farm. Each keeps its own identity.
+  Companion tasks (pollination, grazing, pest control, guarding, scouting) carry on
+  off screen.
+- Keep species data, each animal's own state, temperament, trust, abilities and tasks
+  separate, and in data files.
+
+## 7. Character progression [Proposed]
+- Pick a former job at the start (engineer, healthcare, artist, educator, public
+  servant, tradesperson, business, scientist): a small head start, not a class.
+- Pick a hobby: a small hidden bonus. More hobbies can be found later.
+- Six skill trees: Agriculture, Crafting, Nature, Engineering, Social, Wilderness
+  (hunting, tracking, trapping, taming, training). Skills grow by use, plus points to
+  spend, plus a few unlocked by discoveries. Nothing is ever locked out for good.
+
+## 8. Saves
+- **[Confirmed]** A player's farm must survive updates.
+- Built: two save slots, safe writing, a save version number.
+- **[Proposed]** Add a content version, migrations for old saves, a backup before each
+  migration, safe defaults for new fields, and keep unknown content instead of
+  deleting it. Stable IDs for everything saved (no list positions).
+
+## 9. Multiplayer
+- **[Open]** The earlier plan was two players on two handhelds sharing one farm, and
+  every farm change already goes through one function so it can be sent later. The new
+  vision says local multiplayer is a long-term "maybe" and not for the first version.
+  Hans to confirm which it is.
+
+## 10. First release [Proposed]
+One farm, a small village and area around it, basic farming, a few animals, first
+taming and companions, a few villagers, a complete introductory story, reliable saving.
+A small, finished game beats a pile of unfinished systems.

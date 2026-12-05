@@ -1,0 +1,23 @@
+# Credits and licences
+
+Most art in Thea is drawn by `tools/make_sprites.py` and is original to this project.
+These third-party packs are also used.
+
+## 32 x 32 Pixel Isometric Tiles (tiles and critters), by scrabling
+- Source: https://scrabling.itch.io/pixel-isometric-tiles (downloaded 2026-12-05)
+- Files: `assets/thirdparty/scrabling/` (the tile sheet; stag, boar, badger and wolf
+  animations)
+- Licence: the page says "Creative Commons Attribution v4.0 International", but the
+  text on the page reads like a custom licence. It says:
+  - The assets may be used in any number of free or commercial projects, including games.
+  - They may be modified.
+  - "No attribution is required" (we credit the artist anyway).
+  - "Do not distribute, re-package or sell the modified and / or unmodified game assets
+    on their own", "except if they are content files of your non-commercial or
+    commercial project".
+- What this means for us: shipping them inside the game is fine. Don't share the
+  files on their own (for example as a separate download or art pack). Keep the game
+  repository private, or check with the artist before making it public.
+- Left out on purpose: the wolf's "death" animation (the game stays gentle), the
+  single-frame copies of the boar (the strips hold the same frames), and the
+  Aseprite source files.
