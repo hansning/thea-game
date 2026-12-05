@@ -3,6 +3,10 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Meadows now grow ChatGPT's native wildflowers (milkweed, black-eyed Susan, wild bergamot,
+  goldenrod, New England aster, little bluestem), changing with each season; a few early
+  wildflowers bloom among the spring leaves. Thea's journal lines for every item and tool
+  are in docs/journal/items.md (from ChatGPT's PR 20), ready for the journal page.
 - ChatGPT's crop pictures replace the stand-ins (tools/sprites_chatgpt/crops.py, from
   PR 21). Its tall corn and squash vine pictures are made too, for later.
 - Selling and buying. A farm stand by the house (honour box): put produce out, and it
