@@ -60,6 +60,11 @@ return {
     stamina = 2,           -- sweeps before it sits down to rest
     trustNeeded = 3,       -- carrots to win it over (a tired one counts 3 at once)
     petEnergy = 2,
+    -- Once tame, it helps on the farm (src/critters.lua morningJobs): each
+    -- morning it nibbles the closest patches of tall grass short, as a
+    -- grazing rabbit really does. It leaves wildflower meadows for the bees.
+    job = { kind = "graze", tiles = 2 },
+    tameNote = "It'll keep some tall grass nibbled short for you.",
     about = "Shy, quick and always hungry. Nibbles clover at the field edge.",
   },
   ["base.red_fox"] = {
@@ -71,6 +76,12 @@ return {
     stamina = 3,
     trustNeeded = 5,
     petEnergy = 2,
+    -- Once tame, it patrols the farm at night. Foxes and raccoons avoid each
+    -- other, so on about half the nights (chance) the raccoon turns back.
+    -- Which nights comes from the day number, not a dice roll, so two
+    -- players' handhelds would agree.
+    job = { kind = "guard", chance = 0.5 },
+    tameNote = "On some nights it'll keep the raccoon away.",
     about = "Watches from the hedgerow. Patient, clever, and fond of a quiet routine.",
   },
 }

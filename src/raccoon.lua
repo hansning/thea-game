@@ -15,6 +15,7 @@ local map = require("src.map")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
 local deterrents = require("src.deterrents")
+local critters = require("src.critters")
 
 local def = animals["base.raccoon"]
 
@@ -57,11 +58,18 @@ end
 -- Pick a crop to go after: the one closest to the gate in the fence that no
 -- working deterrent guards. If every crop is guarded, it still heads for the
 -- closest one, and gets a fright when it comes near (scaredBy is set).
+-- A tame fox on patrol (critters.nightGuard) guards every crop tonight.
 local function chooseTarget()
   local best, bestDist, guarded, guardedDist, guardedBy
+  local fox = critters.nightGuard(raccoon.night)
   for _, plot in ipairs(farm.cropPlots()) do
     local d = (plot.x - DOOR_X) ^ 2 + (plot.y - DOOR_Y) ^ 2
-    local guard, stale = deterrents.guard(plot.col, plot.row, raccoon.night)
+    local guard, stale
+    if fox then
+      guard = { id = fox.id, col = plot.col, row = plot.row, animal = true }
+    else
+      guard, stale = deterrents.guard(plot.col, plot.row, raccoon.night)
+    end
     if guard then
       if not guarded or d < guardedDist then guarded, guardedDist, guardedBy = plot, d, guard end
     elseif not best or d < bestDist then

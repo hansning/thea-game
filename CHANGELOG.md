@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Friends help on the farm: a tame cottontail nibbles the 2 closest patches of tall grass
+  short each morning (not wildflower meadows, not in winter); a tame red fox keeps the
+  raccoon away on about half the nights (data/animals.lua "job"; nights follow the day number).
 - Touch buttons for the browser version: on a phone or tablet, an on-screen D-pad, A/B/X/Y,
   L/R, Start and Select appear under the game (web/index.html only; they press the same
   keys as the keyboard). Nothing changes on the R36 Max.
