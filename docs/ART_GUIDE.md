@@ -88,9 +88,36 @@ Do not force every scene into blue-and-beige or a stereotyped “Japanese” pal
 - Avoid decorative hatch marks that compete with interaction cues.
 
 ### Buildings and props
-- Use confident planes and a few carved material marks. Wood grain, stone joints and roof tiles should follow the construction.
-- Preserve strong value separation for doors, windows, handles and interactive parts.
+
+#### Architectural identity: Asian craft × Ontario farm vernacular
+
+Thea's buildings should feel native to rural Prince Edward County while carrying a quiet, coherent influence from Asian domestic and agricultural architecture. The blend is structural and material, not a decorative costume. A building should still read first as a barn, farmhouse, shed, greenhouse, workshop or market building; the Asian influence gives it a distinctive roofline, spatial rhythm, joinery and relationship to outdoor space.
+
+Use the following design vocabulary selectively:
+
+- **Rooflines:** Start with recognisable Ontario farm forms: gable and gambrel barns, simple sheds, pitched farmhouse roofs, lean-tos and practical covered work areas. Introduce restrained Asian influence through gently lifted eave tips, deeper overhangs, layered roof edges, secondary awnings and elegant timber fascia. Keep the roof structurally plausible; avoid turning ordinary farm buildings into pagodas or temple halls.
+- **Timber and joinery:** Exposed posts and beams, visible braces, pegged-looking joints, layered lintels and carefully proportioned rafters. Let the construction do the decorating. Use the same timber logic for porches, verandas, covered walkways and outdoor work bays.
+- **Walls and materials:** Ontario board-and-batten, weathered siding, fieldstone foundations, painted timber and corrugated metal can sit alongside timber screens, lattice panels, sliding doors and occasional clay or wood roof tiles. Materials should look locally repairable and farm-practical, not pristine or luxurious.
+- **Thresholds and outdoor rooms:** Give buildings useful transitions between inside and outside: deep porches, covered entries, open-sided work shelters, small courtyards, sheltered wash areas and verandas. These spaces should support farm life and create appealing silhouettes in the isometric view.
+- **Windows and openings:** Use a mix of familiar sash windows and practical barn openings with selected lattice, slatted shutters, paper-screen-inspired divisions rendered as durable timber/glass screens, or broad sliding doors. Keep openings legible at gameplay scale.
+- **Colour and age:** Weathered red, muted ochre, warm timber, limestone, charcoal ink and restrained greens should anchor the palette. Let sun, rain, repairs and age show through a few purposeful marks, not noisy surface texture.
+
+#### Influence by building type
+
+- **Barns:** Ontario agricultural identity leads. Use familiar gable or gambrel massing, large sliding doors, loft openings, stone or timber bases and practical additions. Asian influence can appear in extended eaves, exposed timber framing, a covered side bay or a refined ridge/eave profile. It must remain unmistakably a working barn.
+- **Farmhouses and homes:** Allow the strongest Asian influence here: generous verandas, layered eaves, timber screens, sliding doors, interior courtyards or sheltered garden-facing rooms, balanced with Ontario proportions, chimneys, stonework and weather-ready construction.
+- **Sheds and workshops:** Keep them modest and utilitarian. Use simple local shed forms with well-crafted doors, overhangs, timber brackets and occasional lattice or slatted ventilation.
+- **Greenhouses and propagation spaces:** Prioritise practical glass or translucent panels, timber or metal frames, ventilation and attached potting/work areas. Asian influence should be subtle: roof proportions, screened shade structures and covered transition spaces, not ornamental roof shapes that compromise function.
+- **Market, kitchen and community buildings:** These can be the most expressive hybrid buildings: a recognisable farm or rural Ontario structure with a broad welcoming porch, layered roof, open service windows, timber screens and a sheltered gathering edge.
+
+#### Pixel-art treatment
+
+- Build each building from a clear isometric mass first: roof, walls, foundation and openings must separate cleanly at native size.
+- Use roof silhouette and timber framing to carry most of the architectural character; avoid tiny decorative motifs that disappear on the R36 Max.
+- Roof tiles, siding, stone joints and wood grain should follow the construction direction and be indicated with sparse carved marks.
+- Use confident planes and a few material-specific details. Preserve strong value separation for doors, windows, handles and interactive parts.
 - Do not texture every surface. Calm areas are part of the composition.
+- Avoid literal pagoda silhouettes, torii gates, temple ornament, stereotyped “Asian” flourishes or arbitrary East-meets-West decoration. Draw from practical architectural traditions and craft details instead.
 
 ### Landscape and backgrounds
 - Compose with overlapping foreground, middle-ground and distant layers.
