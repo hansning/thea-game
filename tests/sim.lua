@@ -581,4 +581,62 @@ raccoon.newDay(off, 20, "base.clear")
 check(raccoon.raidWhileAsleep() == true, "on other nights the raccoon still comes")
 critters.reset()
 
+-- 24. Catching (data/catching.lua): the bug net and the crate
+local catching = require("src.catching")
+local insects24 = require("src.insects")
+catching.reset(); critters.reset(); critters.newDay(10)
+bag.built = {}
+local me = { x = 200, y = 200, facingVector = function() return 1, 0 end,
+  distanceTo = function(x, y) return math.sqrt((x - 200) ^ 2 + (y - 200) ^ 2) end }
+local bee = { id = "base.bumblebee", def = require("data.insects")["base.bumblebee"], x = 215, y = 200 }
+insects24.list = { bee }
+check(catching.bugInReach(me) == nil, "no bug net, no catching bugs")
+bag.built["base.bug_net"] = true
+check(catching.bugInReach(me) == bee, "with a net, a bug in front can be caught")
+catching.netBug(bee)
+check(#insects24.list == 0 and catching.bugs["base.bumblebee"] == 1, "a netted bug is counted and let go")
+local bun24 = critters.get("base.cottontail")
+bun24.state, bun24.x, bun24.y, bun24.stamina = "resting", 220, 200, 0
+check(catching.crateTarget(me, bun24) == nil, "no crate yet")
+bag.built["base.crate"] = true
+bun24.state = "wander"
+check(catching.crateTarget(me, bun24) == nil, "a lively cottontail won't go in a crate")
+bun24.state = "resting"
+check(catching.crateTarget(me, bun24) == bun24, "a tired one will")
+catching.crateIt(bun24)
+check(catching.crate == "base.cottontail" and bun24.state == "away", "the cottontail is in the crate")
+check(catching.crateTarget(me, bun24) == nil, "one animal per crate")
+catching.release(10)
+check(catching.crate == nil and bun24.awayUntil == 13, "let go at the gate, it stays away 3 nights")
+critters.update(0.1, 12, me, true)
+check(bun24.state == "away", "it doesn't visit while it's staying away")
+critters.newDay(13); critters.update(0.1, 12, me, true)
+check(bun24.state ~= "away", "after 3 nights it's back")
+-- let out on the farm: it lives here, still wild, and the save remembers
+bun24.state = "resting"; catching.crateIt(bun24)
+catching.letOut(300, 200)
+check(bun24.resident and not bun24.tame and bun24.state == "wander", "let out on the farm, it lives here (still wild)")
+critters.update(0.1, 23, me, true)
+check(bun24.state ~= "leaving", "a resident doesn't leave at night")
+local saved24 = critters.saveData()
+critters.loadData(saved24, 13)
+check(critters.get("base.cottontail").resident, "residents are saved")
+-- the raccoon: crate it while it nibbles; it can't live on the farm
+raccoon.state = "eating"; raccoon.x, raccoon.y = 215, 200
+check(catching.crateTarget(me, nil) == "raccoon", "the raccoon can be crated while it nibbles")
+catching.crateIt("raccoon")
+check(not catching.letOut(300, 200) and catching.crate == "base.raccoon", "the raccoon only goes out at the gate")
+local cs = catching.saveData(); catching.loadData(cs)
+check(catching.crate == "base.raccoon" and raccoon.inCrate, "a crated raccoon is saved")
+raccoon.newDay(10, 20, "base.clear")
+check(raccoon.visitedTonight, "a crated raccoon doesn't raid")
+catching.release(10)
+raccoon.newDay(12, 20, "base.clear")
+check(raccoon.visitedTonight, "let go at the gate, it stays away")
+raccoon.newDay(13, 20, "base.clear")
+check(not raccoon.visitedTonight, "and comes back after 3 nights")
+catching.loadData(nil)
+check(catching.crate == nil and raccoon.awayUntil == nil, "older saves: nothing caught")
+catching.reset(); critters.reset(); bag.built = {}
+
 print("All checks passed")

@@ -14,6 +14,7 @@ local farm = require("src.farm")
 local player = require("src.player")
 local raccoon = require("src.raccoon")
 local critters = require("src.critters")
+local catching = require("src.catching")
 local pickups = require("src.pickups")
 local effects = require("src.effects")
 local insects = require("src.insects")
@@ -623,7 +624,17 @@ local function standingThings(ctx)
     if here(wy) then table.insert(list, { depth = iso.depth(wx, wy), draw = fn }) end
   end
 
-  add(player.x, player.y, function() iso.standAt(player.x, player.y, player.draw) end)
+  add(player.x, player.y, function()
+    iso.standAt(player.x, player.y, player.draw)
+    -- carrying a crate: a small wooden box held in front of her, slats and all
+    if catching.crate then
+      local fx, fy = player.facingVector()
+      local x, y = player.x + fx * 6, player.y + fy * 6
+      local lift = groundLift(player.x, player.y) + 12
+      box(x - 6, y - 6, x + 6, y + 6, 9, lift, "fence_light", "fence", "fence_dark")
+      box(x - 6, y - 6, x + 6, y + 6, 1, lift + 4, "fence_dark", "fence_dark", "fence_dark")   -- a slat gap
+    end
+  end)
   add(raccoon.x, raccoon.y, function() iso.standAt(raccoon.x, raccoon.y, raccoon.draw) end)
   for _, a in ipairs(critters.list) do
     if a.state ~= "away" then

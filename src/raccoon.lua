@@ -32,6 +32,8 @@ local raccoon = {
   scaredBy = nil,               -- the deterrent guarding tonight's target, if one works
   passedBy = nil,               -- a deterrent it walked past because it's used to it
   lastNight = nil,              -- what happened while Thea slept: "ate", "scared" or nil
+  inCrate = false,              -- Thea caught it in a crate (src/catching.lua)
+  awayUntil = nil,              -- let go at the gate: it stays away until this day
 }
 
 -- Where the raccoon enters and leaves: the gap in the right-hand fence.
@@ -94,6 +96,10 @@ function raccoon.newDay(dayNumber, sunset, weatherId)
   raccoon.scaredBy, raccoon.passedBy = nil, nil
   -- on snowy or frosty nights it stays curled up in its den
   raccoon.visitedTonight = def.staysHomeIn[weatherId or ""] == true
+  -- in Thea's crate, or let go at the gate a few nights ago: it doesn't come
+  if raccoon.inCrate or (raccoon.awayUntil and dayNumber < raccoon.awayUntil) then
+    raccoon.visitedTonight = true
+  end
   local a, b = def.visitAfterSunset[1], def.visitAfterSunset[2]
   local hour = (sunset or 20) + a + ((dayNumber * 37) % 10) / 10 * (b - a)
   raccoon.visitHour = math.min(hour, def.latestVisit)
@@ -169,6 +175,16 @@ function raccoon.update(dt, hour)
       goAway()   -- home until tomorrow night
     end
   end
+end
+
+-- Can it go in a crate? Only while it's busy nibbling (it doesn't notice Thea)
+function raccoon.canCrate()
+  return raccoon.state == "eating"
+end
+
+function raccoon.crate()
+  raccoon.state, raccoon.inCrate = "away", true
+  raccoon.visitedTonight = true
 end
 
 -- Is the raccoon on the map and up to mischief?

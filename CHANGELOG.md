@@ -3,6 +3,12 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Catching: craft a bug net and a crate (X). B is the wildlife button: B near a bug nets it
+  for a close look (a real fact), then it flies off. Tire an animal out, then B puts it in
+  the crate (the raccoon goes in while it nibbles). Carry it to the gate in the fence and A
+  lets it go: it stays away 3 nights. Or A anywhere on the farm lets a cottontail or fox
+  live here (still wild: win its trust). The lasso waits for a large animal. Saves keep
+  the crate, residents and who's away (no version bump).
 - Friends help on the farm: a tame cottontail nibbles the 2 closest patches of tall grass
   short each morning (not wildflower meadows, not in winter); a tame red fox keeps the
   raccoon away on about half the nights (data/animals.lua "job"; nights follow the day number).

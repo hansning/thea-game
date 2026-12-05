@@ -18,4 +18,11 @@ return {
   { id = "base.scarecrow", name = "Scarecrow", icon = 18,
     needs = { { "base.wood", 2 }, { "base.fibre", 4 } }, makes = { "base.scarecrow", 1 },
     about = "Keeps the raccoon off nearby crops, until it gets used to it." },
+  -- catching gear (data/catching.lua). Stand-in icons until ChatGPT draws them.
+  { id = "base.bug_net", name = "Bug net", icon = 10, once = true,
+    needs = { { "base.wood", 1 }, { "base.fibre", 3 } },
+    about = "Catch a bug (A) for a close look, then let it go." },
+  { id = "base.crate", name = "Crate", icon = 8, once = true,
+    needs = { { "base.wood", 4 } },
+    about = "Tire a small or medium animal out, then crate it (B). Let it go at the gate, or on the farm." },
 }

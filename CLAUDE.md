@@ -163,6 +163,10 @@ red fox (dusk). A = offer a carrot (trust) or pet; B = a gentle sweep that tires
 animal; a resting one trusts food 3x. Nobody gets hurt. Saves v3 store trust by animal ID.
 Tame animals have farm jobs (data/animals.lua "job", critters.morningJobs / nightGuard):
 the cottontail nibbles tall grass each morning, the fox guards against the raccoon some nights.
+Catching (data/catching.lua, src/catching.lua; sizes in data/animals.lua and data/insects.lua):
+craft a bug net and a crate. B = wildlife button: net a bug (look, let go), crate a resting
+animal or the nibbling raccoon. A at the gate lets it go (away 3 nights); A on the farm makes
+it a resident (wild, stays). Lasso (large animals) and birds aren't built yet.
 The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
 tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox use
 ChatGPT's sheets too. Crops: Hans's market list is data in data/crops.lua (real data and
