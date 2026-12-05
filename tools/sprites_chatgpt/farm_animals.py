@@ -83,10 +83,14 @@ def draw_one(name,face,pose,phase):
    poly(d,[(6,13),(3,10),(5,15),(8,17)],"ink")
    poly(d,[(7,13),(5,11),(6,15),(9,16)],shade)
  elif group=="sheep":
-  ell(d,(4,11,20,21),"ink")
-  for x,y,r in ((7,12,4),(12,10,4),(17,13,4),(7,17,4),(13,17,5),(18,17,3)):
+  # One rounded fleece silhouette, with soft overlapping wool scallops.
+  ell(d,(4,10,20,21),"ink")
+  ell(d,(5,11,19,20),body)
+  for x,y,r in ((7,12,3),(12,10,3),(17,13,3),(7,17,3),(13,17,4),(18,17,2)):
    ell(d,(x-r,y-r,x+r,y+r),body)
-  ell(d,(8,15,16,20),belly)
+  ell(d,(8,16,16,20),belly)
+  ell(d,(7,12,3,2), "sand_light")
+  ell(d,(13,11,3,2), "cream")
  elif group=="goat":
   poly(d,[(5,12),(8,10),(15,11),(19,14),(18,19),(14,20),(7,19),(4,16)],"ink")
   poly(d,[(6,12),(9,11),(15,12),(18,15),(17,18),(14,19),(8,18),(5,16)],body)
@@ -162,13 +166,15 @@ def draw_one(name,face,pose,phase):
   # Flat crown, unlike the chicken's comb.
   line(d,[(14,8),(18,7)],"sand_light")
  elif group=="sheep":
-  ell(d,(13,8,20,17),"ink"); ell(d,(14,9,19,16),head)
-  poly(d,[(13,10),(11,8),(12,13),(14,13)],"ink")
-  poly(d,[(19,10),(22,8),(21,13),(19,13)],"ink")
+  # Small dark face, set into the front of the rounded fleece.
+  ell(d,(15,10,20,16),"ink"); ell(d,(16,11,19,15),head)
+  poly(d,[(15,11),(13,10),(14,14),(16,14)],"ink")
+  poly(d,[(19,11),(21,10),(21,14),(19,14)],"ink")
   if face=="front":
-   ell(d,(16,11,17,12),"cream"); ell(d,(19,11,20,12),"cream")
+   s=0
+   ell(d,(17,12,17,12),"cream"); ell(d,(19,12,19,12),"cream")
    ell(d,(17,14,19,15),"ink")
-  else: line(d,[(15,11),(19,12)],"fur_grey")
+  else: line(d,[(16,12),(19,12)],"fur_grey")
  elif group=="goat":
   poly(d,[(13,10),(14,6),(17,7),(20,10),(20,15),(17,17),(13,15),(12,12)],"ink")
   poly(d,[(14,10),(15,7),(17,8),(19,10),(19,14),(17,16),(14,14),(13,12)],head)
