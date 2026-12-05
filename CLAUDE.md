@@ -43,8 +43,10 @@ standing things (iso.standAt, sorted by x + y). The D-pad moves along the grid
 (Up looks up-right on screen). The house is drawn for the angle (house_iso.png);
 fences, walls, the well and furniture are simple 3D boxes (box() in world_draw.lua).
 Thea and the raccoon still use top-down pictures. A forest ring beyond the fence is
-decoration only. Ground has heights (data/terrain.lua; -1 = pond, up to 2), lifted
-8 screen pixels per level; Thea steps one level at a time and can't enter water.
+decoration only. Ground has heights (data/terrain.lua; -1 = pond, up to 2). The rules use one
+height per tile, but the ground is drawn through its corners (average of the four tiles
+meeting there, 6 screen pixels per level), so heights show as gentle slopes and wedges;
+ponds dip softly from the bank. Thea steps one level at a time and can't enter water.
 Keep grid, world and screen positions separate; only drawing code converts to screen.
 
 ## Art scale and palette (decided 2026-12-04)

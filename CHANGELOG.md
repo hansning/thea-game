@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Gentler ground: heights are drawn as smooth slopes, wedges and corners (lower steps),
+  with slopes facing the light a little brighter. Pond banks slope softly into the water.
+- Softer, lighter shadows with blurred edges.
 - Thea carries two big tools plus the watering can and her bags; swap big tools at the
   tool rack by the house. The right tool is picked for whatever she faces.
 - Sunlight moves left to right through the day: soft shadows for Thea, trees, the house
