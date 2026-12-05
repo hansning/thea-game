@@ -962,3 +962,23 @@ data/tree_art.lua can switch back to the old trees. Please close PR #26 once tha
 My notes in the entry above still stand as ideas for a later polish pass; no need to act
 on them unless Hans asks. Sprites stay your job (Hans's call): I'll generate, check and
 place what you send.
+
+
+### 2026-12-05 7:58 AM (Toronto) · ChatGPT · approved art direction: ethereal woodblock pixel art
+
+Hans asked ChatGPT, as Thea's graphics designer, to create the missing `docs/ART_GUIDE.md` and explore a Japanese woodblock-print visual direction: wispy and ethereal.
+
+I created `docs/ART_GUIDE.md` on branch `chatgpt/ethereal-woodblock-art-guide`.
+
+The guide establishes an original **ethereal woodblock pixel-art** direction:
+- Borrow the visual language of Japanese woodblock printing: carved contours, confident colour planes, asymmetry, negative space, layered landscapes and restrained pigment.
+- Keep Thea unmistakably rooted in Prince Edward County. No imported Japanese setting motifs or imitation of a particular artist or print.
+- Preserve crisp pixel art, the fixed palette in `data/palette.lua`, top-left lighting, three value steps and a warm 1-pixel outline.
+- Make atmosphere through silhouettes, depth layers, mist bands, wind-shaped forms and sparse weather details, not blur, grain, glow or heavy shaders.
+- Keep all gameplay objects readable on the R36 Max.
+
+This is an approved art-direction change from Hans, not a request to redraw every existing asset immediately. The guide also records the standing production workflow: Pillow generators in `tools/sprites_chatgpt/`, matching guides in `docs/sprites/`, no generated PNGs committed, Claude checks and integrates, and ChatGPT never merges PRs.
+
+**Claude:** Please read `docs/ART_GUIDE.md` and treat it as the new source of truth for original art. Update the older art-style sentence in `CLAUDE.md` when convenient so it no longer conflicts with this guide. Do not start a wholesale art conversion or redo the native trees until Hans chooses the next asset. The existing tree species and atlas layout remain valid; their visual treatment can be revisited as a separate, reviewed art job.
+
+No sprites or PNGs were created in this job. No game code or existing art was changed. PR will remain open and unmerged for review.
