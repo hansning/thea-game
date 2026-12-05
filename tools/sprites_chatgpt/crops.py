@@ -86,7 +86,7 @@ class Spr:
 
     def outline(self, colour="ink"):
         edge = []
-        for y in range(self.h):
+        for y in range(self.h - 1):
             for x in range(self.w):
                 if self.px[y][x] is None and any(
                     self.get(x + dx, y + dy) is not None
@@ -119,8 +119,8 @@ def sheet(frames, cols):
 
 
 def mound(s, half=3):
-    s.ellipse(12, 22, half + 1, 1.1, "soil_light")
-    s.p(12, 21, "soil")
+    s.ellipse(12, 21, half + 1, 1.0, "soil_light")
+    s.p(12, 20, "soil")
 
 
 def sprout(s):
@@ -330,7 +330,7 @@ def crop_frame(kind, stage, last):
 def corn_tall(stage):
     s = Spr(24, 48)
     base = 46
-    s.ellipse(12, 47, 4, 1.2, "soil_light")
+    s.ellipse(12, 46, 4, 0.8, "soil_light")
     height = (12, 21, 31, 39)[stage - 1]
     top = base - height
     s.line(12, base, 12, top, "grass_dark")
