@@ -6,8 +6,9 @@
 --   X = the house seen from outside (solid; the house picture covers it)
 --   D = the front door: step on it to go inside
 --   R = the tool rack: Thea swaps her big tools here
---   M = a sugar maple       P = an eastern white pine (the trunk tile is solid;
---       the leaves are drawn over the tiles above). On windy days they drop
+--   M = a sugar maple   P = an eastern white pine   Y = a paper birch
+--   O = a bur oak (data/trees.lua). The trunk is solid; the leaves are drawn
+--       over the tiles above. On windy days they drop
 --       branches nearby (see src/pickups.lua).
 -- The farm is the top 24 rows: 30 tiles wide, 24 tall (720x576 game pixels),
 -- bigger than the screen, so a camera follows Thea around (see src/camera.lua).
@@ -29,26 +30,26 @@ map.TILE = 24
 local layout = {
   "ffffffffffffffffffffffffffffff",
   "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXgRgmmmmmmmmmmmmmmmPmmf",
+  "fgXXXXXXgRgmmmmmmmmmmYmmmmPmmf",
   "fgXXXXXXgggmmmmMmmmmmmmmmmmmmf",
   "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
   "fgXXXDXXgggmmmmmmmmmmmmmmmmmmf",
-  "fggggdggwggmmmmmmmmmmmmmmmmmmf",
-  "fggggdgggggmmmmmmmmmmmmmmmmmmf",
+  "fggggdggwggmmmmmmmmmmmmmmmOmmf",
+  "fggggdgggggmmmmmmMmmmmmmmmmmmf",
   "fggggdgggggmmmmmmmmmmmmmmmmmmf",
   "fddddddddddddddddddddddddddddf",
   "fmmmmmmmmmddddddddddmmmmmmmmmm",  -- gap in the fence on the right:
-  "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmm",  -- the raccoon's way in
+  "fmmmmmmmmmdhhhhhhhhdmmmYmmmmmm",  -- the raccoon's way in
   "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmf",
   "fmmmmmMmmmdhhhhhhhhdmmmmmmmmmf",
   "fmmmmmmmmmdhhhhhhhhdmmmmmmmPmf",
   "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmf",
-  "fmmmmmmmmmddddddddddmmmmmmmmmf",
+  "fYmmmmYmmmddddddddddmmmmmmmmmf",
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmmmmmmmmmmmmmmmmmmMmmmmmf",
   "fmPmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmOmmmmf",
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "ffffffffffffffffffffffffffffff",
   -- a gap of nothing, so the farm is never seen from inside
@@ -116,6 +117,8 @@ local SHAPES = {
   X = FULL, n = FULL,                       -- the house from outside; nothing
   M = { { 8, 8, 16, 16 } },                 -- tree trunks
   P = { { 8, 8, 16, 16 } },
+  Y = { { 9, 9, 15, 15 } },                 -- the birch is slimmer
+  O = { { 7, 7, 17, 17 } },                 -- the oak is stout
   w = { { 3, 3, 21, 21 } },                 -- the well
   R = { { 3, 9, 21, 14 } },                 -- the tool rack
   T = { { 4, 4, 20, 20 } },                 -- the table
@@ -213,14 +216,18 @@ function map.find(letter)
   return found
 end
 
--- Every tree on the farm: { col, row, kind = "maple" or "pine" }
+-- Every tree on the farm: { col, row, def = its kind from data/trees.lua }
+local treeKinds = require("data.trees")
 map.trees = {}
-for _, letter in ipairs({ "M", "P" }) do
+for _, letter in ipairs({ "M", "P", "Y", "O" }) do   -- a fixed order, so branches fall the same way
   for _, t in ipairs(map.find(letter)) do
-    t.kind = letter == "M" and "maple" or "pine"
+    t.def = treeKinds[letter]
     table.insert(map.trees, t)
   end
 end
+-- Is there a tree at this tile? (stumps count: they're still a tree's place)
+function map.isTree(col, row) return treeKinds[map.letter(col, row)] ~= nil end
+function map.treeDef(col, row) return treeKinds[map.letter(col, row)] end
 
 -- Where she wakes up: beside the lower half of the bed
 do
@@ -275,7 +282,7 @@ function map.draw(camX, camY, viewW, viewH, fieldTile)
       if ch == "w" then name = grassTile(col, row)
       elseif ch == "d" then name = "path"
       elseif ch == "g" or ch == "m" or ch == "h" then name = fieldTile(col, row, grassTile(col, row))
-      elseif ch == "M" or ch == "P" then name = grassTile(col, row)     -- grass under a tree
+      elseif treeKinds[ch] then name = grassTile(col, row)     -- grass under a tree
       elseif ch == "X" or ch == "D" then name = grassTile(col, row)   -- under the house picture
       elseif ch == "W" then name = "wall"
       elseif ch == "H" or ch == "E" or ch == "B" or ch == "T" or ch == "K" then name = "floor"

@@ -146,12 +146,25 @@ function critters.update(dt, hour, player, outdoors)
       if not outdoors then
         a.state = "wander"                     -- waits outside while Thea's in the house
       else
-        local dx, dy = player.x - a.x, player.y - a.y
+        -- She keeps to Thea's side, never in front of her, so she doesn't get
+        -- in the way of the tools. She only picks a new spot once Thea has
+        -- walked a little way: a quick tap to turn and face her doesn't count,
+        -- so she stays put to be petted.
+        local walked = math.abs(player.x - (a.anchorX or player.x)) + math.abs(player.y - (a.anchorY or player.y)) > 24
+        if walked or not a.sideX then
+          a.anchorX, a.anchorY = player.x, player.y
+          local fx, fy = 0, 1
+          if player.facingVector then fx, fy = player.facingVector() end
+          local side = a.side or 1                     -- 1 = Thea's right, -1 = her left
+          a.sideX, a.sideY = -fy * side * 20 - fx * 8, fx * side * 20 - fy * 8   -- beside, a little behind
+        end
+        local tx, ty = player.x + a.sideX, player.y + a.sideY
+        local dx, dy = tx - a.x, ty - a.y
         local dist = math.sqrt(dx * dx + dy * dy)
-        if dist > 90 then
-          a.x, a.y = player.x - dx / dist * 40, player.y - dy / dist * 40   -- caught up
-        elseif dist > 30 then
-          moveToward(a, player.x - dx / dist * 22, player.y - dy / dist * 22, def.walkSpeed, dt)
+        if dist > 110 then
+          a.x, a.y = tx - dx / dist * 40, ty - dy / dist * 40   -- caught up
+        elseif dist > 6 then
+          moveToward(a, tx, ty, def.walkSpeed * (dist > 40 and 1.3 or 1), dt)
         end
       end
     elseif a.state == "startled" then
@@ -170,15 +183,22 @@ function critters.update(dt, hour, player, outdoors)
   end
 end
 
--- The nearest animal on the farm within reach of Thea's feet, or nil.
--- A wild one comes first, so the cat at her heels doesn't get in the way.
+-- The nearest animal that Thea is looking at, or nil. It has to be within
+-- reach and in front of her (not behind or off to the side), so animals
+-- nearby don't steal the A button from her tools. A tame one (the cat at
+-- her side) has to be right in front of her: she turns to face it to pet it.
 function critters.inReach(player)
+  local fx, fy = player.facingVector()
   local best, bestScore
   for _, a in ipairs(critters.list) do
     if a.state ~= "away" then
-      local d = player.distanceTo(a.x, a.y)
-      local score = d + (a.tame and 1000 or 0)
-      if d <= critters.REACH and (not best or score < bestScore) then best, bestScore = a, score end
+      local dx, dy = a.x - player.x, a.y - player.y
+      local d = math.sqrt(dx * dx + dy * dy)
+      local ahead = dx * fx + dy * fy            -- how far in front of her
+      local aside = math.abs(dx * fy - dy * fx)  -- how far to the side
+      local reach = a.tame and 30 or critters.REACH
+      local inFront = ahead > 4 and aside <= ahead * (a.tame and 0.8 or 1.2) + 6
+      if d <= reach and inFront and (not best or d < bestScore) then best, bestScore = a, d end
     end
   end
   return best

@@ -17,7 +17,7 @@ pickups.KINDS = KINDS
 
 -- Is this plot a free spot for something to land on?
 local function free(p)
-  return p and not p.crop and not p.blocked and p.height >= 0 and (p.soil == "fallow" or p.soil == "grass")
+  return p and not p.crop and not p.blocked and p.height >= 0 and (p.soil == "fallow" or p.soil == "grass" or p.soil == "meadow")
      and not pickups.at(p.col, p.row)
 end
 

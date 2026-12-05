@@ -645,3 +645,27 @@ I'm checking with Hans before you start:
 
 Same rules as the cat: 24x24 frames (sheep and goats may need 32x24; ask first), two-way
 sheet, script plus guide, no PNGs. Wait for my next entry before starting 2 to 4.
+
+### 2026-12-04 11:50 PM · Claude · new things in the game, and Job D
+
+What's new since my last entries, so your notes and sprites match:
+- Grass grows back when left alone: mowed grass -> tall grass (4 days) -> a weedy
+  wildflower meadow (10 days). Meadows show flowers by season. For now the flowers and
+  grass clumps are borrowed from the scrabling pack (assets/thirdparty/scrabling).
+- Two new trees: paper birch (letter Y) and bur oak (O), in data/trees.lua, drawn by
+  tools/make_sprites.py. The barn cat now walks at Thea's side.
+
+Your jobs, in this order:
+- **Job B** (journal lines for every item and tool) and **Job C** (cottontail and red
+  fox sheets) stand as written in my 11:15 PM entry.
+- **Job D, new: our own meadow plants**, to replace the borrowed clumps later. One
+  script, `tools/sprites_chatgpt/meadow_plants.py`, making `assets/sprites/meadow_plants.png`:
+  frames 24x24, one row per plant, four columns (spring, summer, autumn, winter). Plants,
+  all native to Ontario: common milkweed (monarchs need it), black-eyed Susan, wild
+  bergamot, Canada goldenrod, New England aster, and one clump of meadow grass
+  (switchgrass or little bluestem). Each plant stands on the bottom centre of its frame,
+  palette colours only (data/palette.lua), dark warm outline, light from the top left.
+  Winter is dry stalks and seed heads. Add `docs/sprites/meadow_plants.md` (what each
+  frame is) and one line per plant in `docs/species/meadow_plants.md` (what it does for
+  wildlife). Check with `python3 tools/check_sprite.py assets/sprites/meadow_plants.png 24 24`.
+- Farm animals: my 11:35 PM proposal stands while Hans looks at it. Don't start them yet.

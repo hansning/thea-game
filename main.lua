@@ -236,9 +236,9 @@ local function findTarget()
   end
 
   -- a tree: the axe chops it; a stump grows back by itself
-  if letter == "M" or letter == "P" then
+  if map.isTree(fc, fr) then
     local t = { kind = "tree", col = fc, row = fr }
-    local name = letter == "M" and "sugar maple" or "white pine"
+    local name = map.treeDef(fc, fr).name
     if farm.isStump(fc, fr) then t.note = "A " .. name .. " stump. It will sprout again."
     elseif tool.action ~= "chop" then t.note = "A " .. name .. ". Chop it with the axe (L / R)"
     elseif player.energy < energyCost("chop") then t.note = "Too tired: rest in your bed"
@@ -308,12 +308,12 @@ local function findTarget()
   elseif farm.isWater(plot) then
     t.note = "That's the pond"
   elseif tool.action == "mow" then
-    if soil == "fallow" and not plot.crop then t.action = "mow"
+    if farm.isTall(plot) and not plot.crop then t.action = "mow"
     elseif plot.crop then t.note = "Don't mow your crop!"
     else t.note = "Already short" end
   elseif tool.action == "loosen" then
     if (soil == "hard" or soil == "grass") and not plot.crop then t.action = "loosen"
-    elseif soil == "fallow" then t.note = "Too tall: mow it first"
+    elseif farm.isTall(plot) then t.note = "Too tall: mow it first"
     elseif soil == "loose" then t.note = "Loosened! Now the rake"
     elseif plot.crop then t.note = "Something is growing here"
     else t.note = "Already a bed" end
@@ -333,7 +333,7 @@ local function findTarget()
     else t.action = "water" end
   elseif tool.action == "mulch" then
     if bag.count(tool.item) <= 0 then t.note = "No mulch: craft some with X"
-    elseif soil == "fallow" then t.note = "Mow it first"
+    elseif farm.isTall(plot) then t.note = "Mow it first"
     elseif plot.mulched then t.note = "Already mulched"
     else t.action = "mulch"; t.label = "Mulch (" .. bag.count(tool.item) .. " left)" end
   end
@@ -437,6 +437,7 @@ local function wakeUp()
   weather.setDay(day.number)
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
   farm.regrowTrees(day.number)
+  farm.growWild(day.season().frozen)
   critters.newDay()
   pickups.newDay(day.number, day.season().frozen, weather.today.wind)
   if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
@@ -560,7 +561,12 @@ local function pressA()
         say(n == 1 and "You picked a carrot!" or ("You picked " .. n .. " carrots!"))
       else say(MESSAGES[action.type]) end
       -- materials: mowing gives fibre, and the broadfork turns up a stone now and then
-      if action.type == "mow" then bag.add("base.fibre") end
+      if action.type == "mow" then
+        if farm.lastMowedMeadow then
+          for _ = 1, farming.wild.meadowFibre do bag.add("base.fibre") end
+          say("Swish! +" .. farming.wild.meadowFibre .. " fibre from the meadow.")
+        else bag.add("base.fibre") end
+      end
       if action.type == "loosen" and plot.id % 3 == 0 and not plot.gaveStone then
         plot.gaveStone = true
         bag.add("base.stone")
@@ -584,14 +590,14 @@ end
 -- Returns a tool id, or nil if any tool will do.
 local function bestToolFor(col, row)
   local letter = map.letter(col, row)
-  if letter == "M" or letter == "P" then return not farm.isStump(col, row) and "base.axe" or nil end
+  if map.isTree(col, row) then return not farm.isStump(col, row) and "base.axe" or nil end
   if letter == "w" then return "base.watering_can" end
   local plot = farm.plotAt(col, row)
   if not plot or plot.blocked then return nil end
   if farm.isWater(plot) then return "base.watering_can" end
   if farm.isReady(plot) then return nil end                    -- any tool can pick
   if plot.crop then return plot.wet <= 0 and "base.watering_can" or nil end
-  if plot.soil == "fallow" then return "base.scythe" end
+  if farm.isTall(plot) then return "base.scythe" end
   if plot.soil == "grass" or plot.soil == "hard" then return "base.broadfork" end
   if plot.soil == "loose" then return "base.rake" end
   if plot.soil == "bed" then return "base.carrot_seeds" end

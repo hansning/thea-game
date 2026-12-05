@@ -3,6 +3,14 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Grass grows back when left alone: mowed grass turns tall in 4 days, and tall grass
+  becomes a weedy wildflower meadow after 10 (not in winter). Meadow flowers change with
+  the seasons; mowing a meadow gives 2 fibre. Some old fields start as meadow.
+- More trees: paper birch and bur oak join the maples and pines, on the farm and in the
+  forest around it.
+- The barn cat walks at Thea's side instead of in front of her, and only gets petted when
+  Thea turns to face her. Wild animals are only targeted when they're in front of Thea.
+- A softer cursor: thin corner marks that glide from tile to tile.
 - The barn cat now uses ChatGPT's pixel sprite (tools/sprites_chatgpt/barn_cat.py): she faces
   toward or away from you, walks, sits while waiting for Thea and curls up to rest.
 - Taming: a barn cat comes with the farm and follows Thea (pet her once a day for energy).

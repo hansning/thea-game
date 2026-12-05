@@ -23,6 +23,7 @@ local farming = {
   -- gives 1. Loosened soil is the middle road: 2 carrots, a bit less work.
   soils = {
     fallow = { name = "tall grass",    growth = 0.4,  yield = 1 },
+    meadow = { name = "wildflower meadow", growth = 0.4, yield = 1 },
     grass  = { name = "mowed grass",   growth = 0.55, yield = 1 },
     hard   = { name = "packed soil",   growth = 0.7,  yield = 1 },
     loose  = { name = "loosened soil", growth = 0.9,  yield = 2 },
@@ -35,6 +36,12 @@ local farming = {
     mow = 2, loosen = 3, rake = 2, plant = 1, water = 1, sweep = 1,
     dig = 4, pile = 2, chop = 3,
   },
+  -- Grass left alone grows back: mowed grass turns tall after tallAfter
+  -- days, and tall grass becomes a weedy wildflower meadow after
+  -- meadowAfter days (counted from the last mowing). Nothing grows in winter.
+  -- Mowing a meadow gives meadowFibre fibre.
+  wild = { tallAfter = 4, meadowAfter = 10, meadowFibre = 2 },
+
   -- Trees: chops to fell one, wood it gives, days until the stump grows back
   tree = { chops = 3, wood = 3, regrowDays = 6,
   },

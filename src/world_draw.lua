@@ -64,6 +64,7 @@ local ISO_TILE = {
   grass_1 = 22, grass_2 = 23, grass_flower = 24,  -- short yard grass
   mowed = 27,                                     -- cut grass, with stripes
   fallow = 33, fallow_2 = 34,                     -- tall, wild grass
+  meadow = 30, meadow_2 = 31,                     -- left even longer: a weedy meadow
   path = 0,                                       -- dry dirt
   soil_hard = 11,                                 -- packed old field
   soil_loose = 17,                                -- loosened, dark soil
@@ -240,6 +241,8 @@ local function forestSpots(ctx)
 end
 
 -- Forest trees on the screen right now, added to the standing list
+local treeKinds = require("data.trees")
+local FOREST_KINDS = { "P", "M", "P", "Y", "M", "O" }
 local function addForest(add, ctx, frame)
   for row = 1 - FOREST, map.farmRows + FOREST do
     for col = 1 - FOREST, map.cols + FOREST do
@@ -250,10 +253,11 @@ local function addForest(add, ctx, frame)
         local wx, wy = (col - 0.5) * T + (n % 7) - 3, (row - 0.5) * T + (n % 5) - 2
         local sx, sy = iso.point(wx, wy)
         if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30) then
-          local pine = n % 3 == 0
+          -- a mixed wood: pines, maples, birches and oaks
+          local kind = FOREST_KINDS[n % #FOREST_KINDS + 1]
           add(wx, wy, function()
             love.graphics.setColor(1, 1, 1)
-            love.graphics.draw(sprites.treesImage, sprites.trees[pine and 5 or frame],
+            love.graphics.draw(sprites.treesImage, sprites.trees[treeKinds[kind].frames[frame]],
               math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
           end)
         end
@@ -263,51 +267,60 @@ local function addForest(add, ctx, frame)
 end
 
 -- ------------------------------------------------------------ the cursor
+-- Four small corner marks around a box (thin, so they don't shout)
 local function drawBrackets(x, y, w, h, colour, alpha)
-  local L = 7   -- length of each bracket arm
+  local L = 5   -- length of each bracket arm
   local function corners(ox, oy)
-    love.graphics.rectangle("fill", x + ox, y + oy, L, 2)                  -- top left
-    love.graphics.rectangle("fill", x + ox, y + oy, 2, L)
-    love.graphics.rectangle("fill", x + w - L + ox, y + oy, L, 2)          -- top right
-    love.graphics.rectangle("fill", x + w - 2 + ox, y + oy, 2, L)
-    love.graphics.rectangle("fill", x + ox, y + h - 2 + oy, L, 2)          -- bottom left
-    love.graphics.rectangle("fill", x + ox, y + h - L + oy, 2, L)
-    love.graphics.rectangle("fill", x + w - L + ox, y + h - 2 + oy, L, 2)  -- bottom right
-    love.graphics.rectangle("fill", x + w - 2 + ox, y + h - L + oy, 2, L)
+    love.graphics.rectangle("fill", x + ox, y + oy, L, 1)                  -- top left
+    love.graphics.rectangle("fill", x + ox, y + oy, 1, L)
+    love.graphics.rectangle("fill", x + w - L + ox, y + oy, L, 1)          -- top right
+    love.graphics.rectangle("fill", x + w - 1 + ox, y + oy, 1, L)
+    love.graphics.rectangle("fill", x + ox, y + h - 1 + oy, L, 1)          -- bottom left
+    love.graphics.rectangle("fill", x + ox, y + h - L + oy, 1, L)
+    love.graphics.rectangle("fill", x + w - L + ox, y + h - 1 + oy, L, 1)  -- bottom right
+    love.graphics.rectangle("fill", x + w - 1 + ox, y + h - L + oy, 1, L)
   end
-  love.graphics.setColor(palette.get("ink", alpha * 0.6))   -- a dark edge so it shows on any ground
+  love.graphics.setColor(palette.get("ink", alpha * 0.5))   -- a dark edge so it shows on any ground
   corners(1, 1)
   love.graphics.setColor(palette.get(colour, alpha))
   corners(0, 0)
 end
 
+-- The cursor glides from tile to tile instead of jumping, and fades in when
+-- it lands somewhere new (cursor.x, cursor.y: its tile's corner, in world pixels)
+local cursor = { x = nil, y = nil, fade = 0, lift = 0 }
 local CURSOR_KINDS = { rack = true, tree = true, plot = true, well = true, bed = true, pickup = true, stove = true,
                        place = true, hotel = true }
 local function drawCursor(target, inside)
-  local pulse = 1 + math.floor((love.timer.getTime() * 4) % 2)   -- 1 or 2 pixels out
+  local dt = math.min(love.timer.getDelta(), 0.05)
   if target.kind == "raccoon" or target.kind == "critter" then
-    -- brackets stand up around the animal
+    -- small brackets stand up around the animal
+    cursor.x = nil
     local who = target.animal or raccoon
     iso.standAt(who.x, who.y, function()
       local x, y = math.floor(who.x), math.floor(who.y)
-      drawBrackets(x - 14 - pulse, y - 20 - pulse, 28 + pulse * 2, 26 + pulse * 2,
-        target.kind == "raccoon" and "apple" or "wheat_light", 1)
+      drawBrackets(x - 12, y - 18, 24, 22, target.kind == "raccoon" and "apple" or "wheat_light", 0.8)
     end)
     return
   end
-  -- everything else: brackets lying flat on the tile, so they look like a diamond
-  -- (lifted up onto raised ground)
+  if not target.col or not (CURSOR_KINDS[target.kind] or not inside) then cursor.x = nil; return end
+  local tx, ty = (target.col - 1) * T, (target.row - 1) * T
+  local lift = liftOf(target.col, target.row)
+  if not cursor.x or math.abs(cursor.x - tx) + math.abs(cursor.y - ty) > T * 3 then
+    cursor.x, cursor.y, cursor.lift, cursor.fade = tx, ty, lift, 0     -- far away: start there
+  end
+  local k = math.min(1, dt * 18)                  -- glide most of the way in a few frames
+  cursor.x = cursor.x + (tx - cursor.x) * k
+  cursor.y = cursor.y + (ty - cursor.y) * k
+  cursor.lift = cursor.lift + (lift - cursor.lift) * k
+  cursor.fade = math.min(1, cursor.fade + dt * 6)
+  local active = CURSOR_KINDS[target.kind] and target.label ~= nil
+  local alpha = (active and 0.75 or 0.3) * cursor.fade
   love.graphics.push()
-  if target.col then love.graphics.translate(0, -liftOf(target.col, target.row)) end
+  love.graphics.translate(0, -math.floor(cursor.lift + 0.5))
   iso.flat(function()
-    if CURSOR_KINDS[target.kind] then
-      local x, y = (target.col - 1) * T, (target.row - 1) * T
-      local active = target.label ~= nil
-      local p = active and pulse or 0
-      drawBrackets(x - p, y - p, T + p * 2, T + p * 2, active and "cream" or "sand_light", active and 1 or 0.6)
-    elseif target.col and not inside then
-      drawBrackets((target.col - 1) * T, (target.row - 1) * T, T, T, "cream", 0.35)
-    end
+    local x, y = math.floor(cursor.x + 0.5), math.floor(cursor.y + 0.5)
+    drawBrackets(x + 1, y + 1, T - 2, T - 2, active and "cream" or "sand_light", alpha)
   end)
   love.graphics.pop()
 end
@@ -539,6 +552,53 @@ local function drawWindowLight()
   end
 end
 
+-- Wild plants standing in long grass: clumps of grass in tall grass, and
+-- wildflowers in a meadow that change with the season (pictures from
+-- scrabling's sheet). Which plant grows where comes from the tile's place.
+local MEADOW_PLANTS = {
+  spring = { 46, 47, 42, 47 },          -- small early flowers
+  summer = { 41, 44, 42, 41, 46 },      -- the meadow in full bloom
+  autumn = { 45, 43, 41 },              -- going to seed
+  winter = { 45, 43 },                  -- dry stalks
+}
+local GRASS_CLUMPS = { 43, 45, 53 }
+local SEASON_TINT = {                   -- autumn browns the leaves, winter dries them
+  spring = { 1, 1, 1 }, summer = { 1, 1, 1 },
+  autumn = { 1, 0.82, 0.55 }, winter = { 0.8, 0.7, 0.6 },
+}
+local function addWildPlants(add, ctx)
+  local season = day.season().key
+  local tint = SEASON_TINT[season]
+  for _, plot in ipairs(farm.plots) do
+    local meadow = plot.soil == "meadow"
+    local n = hash(plot.col, plot.row)
+    local pic
+    if not plot.crop and not plot.blocked then
+      if meadow then
+        local list = MEADOW_PLANTS[season]
+        pic = list[n % #list + 1]
+        if season ~= "summer" and n % 3 == 0 then pic = nil end   -- fuller in summer
+      elseif plot.soil == "fallow" and n % 3 == 0 then
+        pic = GRASS_CLUMPS[n % #GRASS_CLUMPS + 1]
+      end
+    end
+    if pic then
+      local sx, sy = iso.point(plot.x, plot.y)
+      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20) then
+        -- nudged a little off the middle so the rows don't look planted
+        local ox, oy = n % 5 - 2, math.floor(n / 5) % 3 - 1
+        add(plot.x + ox, plot.y + oy, function()
+          local lift = liftOf(plot.col, plot.row)
+          -- flowers keep their colour; only grass clumps take the season's tint
+          local t = (meadow and (pic == 41 or pic == 44 or pic == 46 or pic == 47 or pic == 42)) and SEASON_TINT.summer or tint
+          love.graphics.setColor(t[1], t[2], t[3])
+          love.graphics.draw(isoSheet, isoQuads[pic], math.floor(sx + ox) - 16, math.floor(sy - lift + oy) - 22)
+        end)
+      end
+    end
+  end
+end
+
 local function standingThings(ctx)
   local list = { inside = ctx.inside }
   -- only things on the same side as Thea (the farm, or inside the house)
@@ -566,6 +626,7 @@ local function standingThings(ctx)
   for _, p in ipairs(pickups.list) do
     add(p.x, p.y, function() iso.standAt(p.x, p.y + 6, function() pickups.drawOne(p) end) end)
   end
+  if not ctx.inside then addWildPlants(add, ctx) end
 
   -- the well, the furniture and the bee hotel
   -- the well and the furniture, as simple boxes in the isometric view
@@ -628,9 +689,10 @@ local function standingThings(ctx)
   end
 
   -- fences: the old fence pictures, standing on their tiles for now
-  -- trees: the maple changes with the seasons, the pine stays green;
+  -- trees: each kind has a picture for each season (data/trees.lua);
   -- on windy days they sway, leaning a little from the base of the trunk
-  local frame = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
+  local season = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
+  local frame = season    -- the maple's picture, used in the forest too
   for i, tree in ipairs(map.trees) do
     local wx, wy = (tree.col - 0.5) * T, (tree.row - 0.5) * T
     local key = tree.col .. "," .. tree.row
@@ -650,7 +712,7 @@ local function standingThings(ctx)
         lean = lean + 0.05 * math.sin(shake * 60) * shake / 0.35
       end
       love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(sprites.treesImage, sprites.trees[tree.kind == "maple" and frame or 5],
+      love.graphics.draw(sprites.treesImage, sprites.trees[tree.def.frames[season]],
         math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72, lean, 0)
     end)
   end

@@ -366,5 +366,38 @@ check(critters.get("base.cottontail").tame and critters.get("base.red_fox").trus
 critters.loadData(nil)
 check(critters.get("base.barn_cat").tame and not critters.get("base.cottontail").tame, "an older save starts with just the cat")
 critters.update(0.1, 23.5, { x = 100, y = 100 }, true)
+-- The cat keeps to Thea's side, and only counts as "in reach" when she faces it
+local thea = { x = 200, y = 200, facingVector = function() return 1, 0 end }
+thea.distanceTo = function(x, y) return math.sqrt((thea.x - x) ^ 2 + (thea.y - y) ^ 2) end
+critters.newDay(); cat = critters.get("base.barn_cat"); critters.update(0.1, 12, thea, true)
+for _ = 1, 200 do critters.update(0.05, 12, thea, true) end
+check(math.abs(cat.y - thea.y) > 12, "the cat sits beside Thea, not in front of her")
+check(critters.inReach(thea) ~= cat, "the cat at her side doesn't take the A button")
+cat.x, cat.y = thea.x + 18, thea.y
+check(critters.inReach(thea) == cat, "facing the cat, she can pet it")
+
+-- 17. Grass grows back: mowed grass turns tall, then into a wildflower meadow
+farm.setup()
+local g
+for _, p in ipairs(farm.plots) do if p.soil == "fallow" and not p.crop and p.height >= 0 then g = p; break end end
+local meadows = 0
+for _, p in ipairs(farm.plots) do if p.soil == "meadow" then meadows = meadows + 1 end end
+check(meadows > 0, "some old fields start out as meadow")
+farm.apply({ type = "mow", plot = g.id })
+check(g.soil == "grass" and g.wild == 0, "mowing cuts it short")
+for _ = 1, farming.wild.tallAfter do farm.growWild(false) end
+check(g.soil == "fallow", "left alone, mowed grass grows tall again")
+farm.growWild(true)
+check(g.soil == "fallow" and g.wild == farming.wild.tallAfter, "nothing grows in winter")
+for _ = farming.wild.tallAfter + 1, farming.wild.meadowAfter do farm.growWild(false) end
+check(g.soil == "meadow", "tall grass left long enough becomes a wildflower meadow")
+check(farm.apply({ type = "mow", plot = g.id }) and farm.lastMowedMeadow and g.soil == "grass",
+  "the scythe cuts a meadow back to grass")
+local bedPlot = farm.plots[1]
+bedPlot.soil = "bed"
+for _ = 1, 20 do farm.growWild(false) end
+check(bedPlot.soil == "bed", "worked soil doesn't turn back to grass")
+local saved2 = farm.saveData(); farm.setup(); farm.loadData(saved2)
+check(farm.plots[g.id].wild == g.wild and farm.plots[g.id].soil == g.soil, "how wild the grass is gets saved")
 
 print("All checks passed")
