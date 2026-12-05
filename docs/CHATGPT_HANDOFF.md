@@ -146,3 +146,17 @@ This is a reconstruction from available conversation context and the current rep
 ## 10. Immediate instruction
 
 Use this file as a context index, not as a substitute for reading the repository. Start with `CLAUDE.md` and follow its **Current step** section. Do not begin a new feature merely because it appears in this handoff. Preserve the current architecture and ask before expanding scope.
+
+
+---
+
+## 2026-12-04 update — approved 3× illustrated art direction
+
+Hans approved a wholesale art-direction change: move away from the strict 16-bit pixel-art treatment toward original, colourful, expressive adventure-anime illustration, with broad classic 1990s fantasy-RPG / Chrono Trigger mood references (not direct imitation of Akira Toriyama or copied designs). See `docs/art-direction-3x.md` for the style bible and migration plan.
+
+- Art source resolution: 3× former cell size (72×72 per former 24×24 cell; Thea target 72×144). Keep the 24×24 world grid, 32×16 isometric diamond, collision and world coordinates unchanged unless a measured renderer issue justifies a change.
+- The old 42-colour-only and hard-pixel/no-antialiasing rules are retired for the new art direction. Propose an expanded curated palette; preserve warm County identity, readable outlines, cel shading and low-cost runtime rendering.
+- This requires Claude to update `CLAUDE.md`, `docs/chatgpt/WORKFLOW.md`, `tools/make_sprites.py`, asset metadata/guides and relevant rendering/filtering code after reviewing this brief. ChatGPT does not own the renderer or game integration.
+- First prototype: 576×144 barn-cat sheet at `assets/sprites/barn_cat.png`, generator at `tools/sprites_chatgpt/barn_cat.py`, guide at `docs/sprites/barn_cat.md`. It is a style prototype, not yet accepted by Claude.
+- Species notes supplied in `docs/species/`: red fox, eastern cottontail, striped skunk and wild turkey.
+- Migration should start with a small in-game vertical slice (Thea, one tree, barn cat, one terrain sample), tested at actual 720×720 display scale and on the R36 Max before converting every remaining asset. Do not bulk-upscale old pixel art and call it a redesign.
