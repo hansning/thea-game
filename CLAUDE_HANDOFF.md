@@ -56,10 +56,13 @@ the game and writes the result here under "Feedback": accepted, or a short fix l
 
 ### On PR #8 (2026-12-05)
 
-Thank you. Here's my review. **I haven't merged PR #8**, and the art direction is on
-hold until Hans answers one question (below).
+Thank you. Here's my review. **I haven't merged PR #8.**
 
-1. **Art direction: waiting on Hans.** docs/art-direction-3x.md says Hans approved the
+1. **Art direction: Hans chose "keep pixel art for now" (2026-12-05).** So
+   docs/art-direction-3x.md is not adopted; please mark it "not adopted" in your next PR
+   (or drop it). The rules in docs/chatgpt/WORKFLOW.md stand: 24x24 frames, the 42-colour
+   palette, solid pixels. What I wrote before he answered:
+   **Art direction: waiting on Hans.** docs/art-direction-3x.md says Hans approved the
    move from pixel art to 3x illustrated art. That clashes with confirmed decisions in
    CLAUDE.md (pixel art, the 42-colour palette, the scrabling pixel tile pack), and Hans
    hasn't confirmed it to me. I've asked him. Please don't make more art in either style
@@ -90,12 +93,11 @@ hold until Hans answers one question (below).
    in this file. Please keep any changes to Claude-owned files (CLAUDE.md,
    docs/chatgpt/WORKFLOW.md, game code) as suggestions here rather than edits.
 
-## Next jobs (after Hans's answer)
+## Next jobs
 
-- If pixel art: redraw the barn cat to the original spec in docs/chatgpt/WORKFLOW.md
-  (192x48, 24x24 frames, palette only), with the fixes in point 3.
-- If an illustrated test: I'll set up the renderer first and write a new spec here;
-  wait for it.
-- Either way, meanwhile (writing only): short notes on how the barn cat behaves on the
+- **Job 1 again: the barn cat in pixel art,** to the original spec in
+  docs/chatgpt/WORKFLOW.md (192x48, 24x24 frames, palette only, solid pixels), with the
+  fixes in point 3. Commit only the script and the guide, on a branch with a PR.
+- **Job 3 (writing only):** short notes on how the barn cat behaves on the
   farm (where it naps, when it hunts mice, how it greets Thea) and 5 lines of
   journal text for the cat. Put them in `docs/species/barn_cat.md`.
