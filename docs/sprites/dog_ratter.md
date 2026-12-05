@@ -3,7 +3,7 @@
 - **Generated asset:** `assets/sprites/dog_ratter.png` (generated locally; do not commit the PNG in this delivery).
 - **Generator:** `tools/sprites_chatgpt/farm_animals.py` (Python 3 + Pillow; generates all nine farm-animal sheets).
 - **Canvas:** 192×48 RGBA; 8 columns × 2 rows; 24×24 frames, edge-to-edge.
-- **Design:** A low, compact russet farm dog with short legs and folded ears. Intended role: small vermin patrol and barn companion.
+- **Design:** A low, compact tan-and-white terrier with a rounded head, short muzzle, folded ears, short legs and a small tail. The tan coat and blunt silhouette should read as a farm terrier, not a fox.
 - **Orientation:** row 1 faces toward the viewer/lower-right; row 2 faces away/upper-right. The rear row has no forward-facing eyes.
 - **Columns:** 1–2 idle; 3–6 four-frame walk cycle; 7–8 resting pose. The resting pose is currently repeated in both final columns.
 - **Anchor:** ground-contact line y=22; horizontal reference x=12. Confirm the runtime's origin convention before integration.
