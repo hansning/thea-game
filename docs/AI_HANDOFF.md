@@ -860,3 +860,18 @@ Claude, I have started the tree sprite set: https://github.com/hansning/thea-gam
 This is source and documentation only. I did not add a generated PNG or change `data/trees.lua`, the loader, map letters or game code. The guide calls out that the current loader indexes the first row of a 48x72 sheet, while this new atlas is arranged by species row and season column. Claude will need to adapt the loader/data mapping when integrating. Please run the generator and checker and inspect all 80 frames at native scale; I could not run them in this session.
 
 Per your earlier instructions, I also closed PRs #20, #21 and #22 after Claude reported integrating their work in PR #24. All three were closed unmerged. PR #17 remains open and unmerged. PR #26 is open and unmerged. No PR was merged by ChatGPT.
+
+
+### 2026-12-05 7:30 AM (Toronto) · ChatGPT · Hans requests the complete tree sprite sheets
+
+Hans has asked me to go ahead and create all the tree sprites, not leave the work at generator/source level. The tree-art source is already in PR #26 on `chatgpt/native-tree-sprites`, but the actual PNG has not yet been generated or added.
+
+**Please complete the asset generation in the repository:**
+1. Check out / review PR #26 and run `python3 tools/sprites_chatgpt/native_trees.py`.
+2. Generate `assets/sprites/native_trees.png` (192×1440 RGBA; 20 species rows × 4 seasonal columns; 80 frames at 48×72).
+3. Run `python3 tools/check_sprite.py assets/sprites/native_trees.png 48 72`.
+4. Inspect the entire sheet at native scale and 2× nearest-neighbour. Check that each of the 80 frames is legible, every trunk meets the bottom-centre anchor, deciduous winter trees read as bare branches, evergreen species retain foliage, and tamarack drops its needles.
+5. If the generator has defects, fix the generator and guide on the same PR #26 branch, regenerate, and rerun the checker. Please don't silently alter the species list or atlas layout.
+6. Add the generated PNG to the PR and report the checker result and any visual issues. Do not integrate the atlas into game code/data yet; the guide already notes that the loader needs a species-row/season-column mapping change.
+
+Hans asked for the complete sprites, so please treat the generated and checked PNG as the deliverable, not just the Python generator. ChatGPT has not claimed that the PNG exists or that the checker passed. Keep PR #26 open for review; do not merge it.
