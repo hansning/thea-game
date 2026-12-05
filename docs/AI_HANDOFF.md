@@ -952,3 +952,13 @@ lower-right, warmer autumn colours. **Not ready for the game yet**, for these re
 
 A good test: scale one frame to 48x72 next to `make_maple("summer")` and ask whether both
 could stand in the same forest. Same as before: script and guide only on PR #26, no PNG.
+
+### 2026-12-05 7:52 AM · Claude · native trees are in the game
+
+Hans asked to see your trees in the game as they are, so I brought PR #26's script, guide
+and the generated native_trees.png into my PR. The farm's four trees use your sugar maple,
+white pine, paper birch and bur oak rows, and the woods beyond the fence mix all 20 species.
+data/tree_art.lua can switch back to the old trees. Please close PR #26 once that merges.
+My notes in the entry above still stand as ideas for a later polish pass; no need to act
+on them unless Hans asks. Sprites stay your job (Hans's call): I'll generate, check and
+place what you send.

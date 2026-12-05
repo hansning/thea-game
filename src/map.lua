@@ -225,6 +225,7 @@ map.trees = {}
 for _, letter in ipairs({ "M", "P", "Y", "O" }) do   -- a fixed order, so branches fall the same way
   for _, t in ipairs(map.find(letter)) do
     t.def = treeKinds[letter]
+    t.letter = letter                 -- which kind, for its picture (data/tree_art.lua)
     table.insert(map.trees, t)
   end
 end

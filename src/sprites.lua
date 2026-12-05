@@ -70,6 +70,9 @@ function sprites.load()
   sprites.items = cut(sprites.itemsImage, 24, 24)[1]       -- branch, stone, mulch (on a plot)
   -- maple in spring, summer, autumn, winter; then the white pine
   sprites.trees = cut(sprites.treesImage, 48, 72)[1]
+  -- ChatGPT's 20 native trees: [species row][season] (data/tree_art.lua)
+  sprites.nativeTreesImage = love.graphics.newImage("assets/sprites/native_trees.png")
+  sprites.nativeTrees = cut(sprites.nativeTreesImage, 48, 72)
   sprites.insects = cut(sprites.insectsImage, 8, 8)[1]
   -- animals with their own two-way sheet (front row, back row), by file name
   sprites.sheets = {}
