@@ -62,6 +62,8 @@ function input.keypressed(key)
   -- up and down also count as presses, for moving through menus
   if key == "up" or key == "w" then pressed.up = true end
   if key == "down" or key == "s" then pressed.down = true end
+  if key == "left" or key == "a" then pressed.left = true end
+  if key == "right" or key == "d" then pressed.right = true end
 end
 
 function input.gamepadpressed(button)
@@ -75,6 +77,8 @@ function input.gamepadpressed(button)
   if button == "back" then pressed.select = true end   -- "back" is the Select button
   if button == "dpup" then pressed.up = true end
   if button == "dpdown" then pressed.down = true end
+  if button == "dpleft" then pressed.left = true end
+  if button == "dpright" then pressed.right = true end
 end
 
 return input

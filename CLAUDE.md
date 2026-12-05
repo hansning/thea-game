@@ -139,7 +139,10 @@ animal; a resting one trusts food 3x. Nobody gets hurt. Saves v3 store trust by 
 The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
 tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox use
 ChatGPT's sheets too. Crops: Hans's market list is data in data/crops.lua (real data and
-the conversion in docs/crops.md); only the carrot is plantable until the seed pouch. Next: the round "ocular" menu with tabs (inventory first).
+the conversion in docs/crops.md); the round menu (X, src/ocular.lua: Bag, Seeds, Craft pages; L / R change page) picks
+the seed, and the seed pouch plants any crop (stand-in pictures in crops.png). Crop rules
+beyond growing time (seasons, frost, repeat harvests, habits) are not built yet.
+Next: selling and buying.
 Approved next, in order, one small PR each: saving, selling and buying (one or two new
 crops), organic raccoon deterrents that wear off as pests get used to them (a scarecrow
 can be a crafting recipe then).

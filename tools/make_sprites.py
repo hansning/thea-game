@@ -1124,6 +1124,127 @@ def make_carrot():
     return [carrot_stage(1), carrot_stage(2), carrot_stage(3)]
 
 
+# ---------------------------------------------------------------- crops (24x24)
+# Simple stand-ins for Hans's market crops until ChatGPT's pictures come
+# (docs/AI_HANDOFF.md, Job E). One row per crop in CROP_ORDER (keep it the
+# same as "order" in data/crops.lua), four columns: the growing stages, the
+# last one ready to pick. Crops with three stages repeat the last one.
+CROP_ORDER = ["carrot", "bok_choy", "cauliflower", "gai_lan", "tomato", "green_bean",
+              "snow_pea", "pepper", "onion", "green_onion", "cilantro", "corn", "squash"]
+
+
+def soil_mound(s, w=3):
+    s.rect(12 - w, 21, 11 + w, 21, "soil_light")
+
+
+def leaf_blob(s, cx, cy, rx, ry, dark, mid, light):
+    s.ellipse(cx, cy, rx, ry, mid)
+    s.recolour_where(lambda x, y: s.get(x, y) == mid and (x > cx + rx * 0.3 or y > cy + ry * 0.4), dark)
+    s.p(int(cx - rx * 0.4), int(cy - ry * 0.4), light)
+
+
+def sprout(s):
+    soil_mound(s, 2)
+    s.p(11, 19, "leaf"); s.p(12, 19, "leaf"); s.p(11, 20, "leaf_dark")
+    s.p(10, 18, "sprout"); s.p(13, 18, "sprout")
+
+
+def stake(s, top=3):
+    s.rect(12, top, 12, 21, "fence")
+    s.p(12, top, "fence_light")
+
+
+def crop_frame(kind, stage, last):
+    s = Spr(24, 24)
+    ready = stage == last
+    grow = stage / last          # 0.25 .. 1
+    if stage == 1 and kind != "carrot":
+        sprout(s); s.outline(); return s
+    if kind in ("bok_choy", "cauliflower", "gai_lan"):
+        soil_mound(s, 4)
+        r = 3 + int(5 * grow)
+        dark, mid, light = ("leaf_dark", "leaf", "sprout") if kind != "gai_lan" else ("grass_dark", "lake_light", "sky")
+        if kind == "bok_choy":
+            for x in range(12 - r // 2, 12 + r // 2 + 1, 2):
+                s.rect(x, 20 - r, x, 20, "cream")          # white stems
+        leaf_blob(s, 12, 19 - r // 2, r, r * 0.8, dark, mid, light)
+        if kind == "cauliflower" and ready:
+            s.ellipse(12, 14, 3.5, 2.5, "cream"); s.p(13, 15, "sand_light")
+        if kind == "gai_lan" and ready:
+            for x, y in ((10, 9), (12, 8), (14, 9)):
+                s.p(x, y, "cream"); s.p(x, y + 1, "grass_dark")
+    elif kind in ("tomato", "snow_pea"):
+        stake(s, 4)
+        h = 4 + int(12 * grow)
+        for i in range(h):
+            y = 20 - i
+            s.p(11 - (i % 3 == 0), y, "leaf"); s.p(13 + (i % 4 == 0), y, "leaf_dark")
+            if i % 3 == 1: s.p(10, y, "sprout")
+        if ready:
+            fruit = "apple" if kind == "tomato" else "sprout"
+            for x, y in ((10, 12), (14, 15), (11, 17), (14, 9)):
+                s.rect(x, y, x + 1, y + (kind == "snow_pea"), fruit)
+                if kind == "tomato": s.p(x, y, "maple")
+    elif kind in ("green_bean", "pepper"):
+        soil_mound(s, 4)
+        r = 2 + int(5 * grow)
+        leaf_blob(s, 12, 20 - r, r + 1, r, "leaf_dark", "leaf", "sprout")
+        if ready:
+            if kind == "green_bean":
+                for x in (9, 12, 15):
+                    s.rect(x, 17, x, 21, "grass_light")
+            else:
+                for x, y, c in ((9, 15, "apple"), (14, 14, "grass_dark"), (12, 18, "apple")):
+                    s.rect(x, y, x + 1, y + 2, c)
+    elif kind in ("onion", "green_onion", "cilantro"):
+        soil_mound(s, 3)
+        h = 4 + int(10 * grow)
+        stalks = (10, 12, 14) if kind != "green_onion" else (9, 11, 12, 14, 15)
+        for x in stalks:
+            for y in range(21 - h, 21):
+                s.p(x, y, "lake_light" if kind == "onion" else ("grass_light" if kind == "green_onion" else "leaf"))
+        if kind == "cilantro":
+            for x in stalks:
+                s.ellipse(x + 0.5, 21 - h, 1.6, 1.2, "sprout")
+        if ready and kind == "onion":
+            s.ellipse(12, 20, 3, 2.2, "sand_light"); s.p(13, 20, "wheat")
+        if ready and kind == "green_onion":
+            s.rect(9, 19, 15, 20, "cream")
+    elif kind == "corn":
+        soil_mound(s, 2)
+        h = 5 + int(16 * grow)
+        s.rect(12, 21 - h, 12, 21, "grass")
+        for i in range(2, h, 4):
+            s.p(11 - (i % 8 == 2), 21 - i, "leaf"); s.p(13 + (i % 8 == 6), 21 - i, "leaf_dark")
+            s.p(10 - (i % 8 == 2), 20 - i, "leaf"); s.p(14 + (i % 8 == 6), 20 - i, "leaf_dark")
+        if ready:
+            s.rect(13, 11, 14, 15, "wheat"); s.p(14, 10, "wheat_dark")   # an ear
+            s.p(12, 21 - h - 1, "wheat_light")                              # tassel
+    elif kind == "squash":
+        r = 3 + int(6 * grow)
+        for cx in (12 - r // 2, 12 + r // 2):
+            leaf_blob(s, cx, 19, r * 0.7, r * 0.45, "leaf_dark", "leaf", "sprout")
+        if ready:
+            s.ellipse(14, 19, 3.5, 2.5, "pumpkin"); s.p(13, 18, "wheat_light"); s.p(14, 16, "grass_dark")
+    s.outline()
+    return s
+
+
+def make_crops():
+    """All crops: CROP_ORDER rows x 4 stage columns. The carrot keeps its own
+    drawing (carrot_stage) so it looks the same as before."""
+    stages = {"carrot": 3, "bok_choy": 3, "cauliflower": 4, "gai_lan": 3, "tomato": 4,
+              "green_bean": 3, "snow_pea": 3, "pepper": 4, "onion": 3, "green_onion": 3,
+              "cilantro": 3, "corn": 4, "squash": 4}
+    frames = []
+    for kind in CROP_ORDER:
+        last = stages[kind]
+        for col in range(1, 5):
+            stage = min(col, last)
+            frames.append(carrot_stage(stage) if kind == "carrot" else crop_frame(kind, stage, last))
+    return frames
+
+
 # ---------------------------------------------------------------- contact sheet
 # ---------------------------------------------------------------- things on the ground (24x24)
 def item_branch():
@@ -1409,6 +1530,8 @@ def main():
     critters = make_critters()
     sheet(critters, 3).save(os.path.join(out, "critters.png"))
     sheet(carrot, 3).save(os.path.join(out, "carrot.png"))
+    crops = make_crops()
+    sheet(crops, 4).save(os.path.join(out, "crops.png"))
     items = [item_branch(), item_stone(), item_mulch()]
     sheet(items, 3).save(os.path.join(out, "items.png"))
     make_stove().image().save(os.path.join(out, "stove.png"))
@@ -1436,6 +1559,8 @@ def main():
          [(f"{k} {n}", critters[i * 3 + j]) for i, k in enumerate(("cat", "cottontail", "fox"))
           for j, n in enumerate(("A", "B", "rest"))]),
         ("Carrot stages (24x24)", [("sprout", carrot[0]), ("leafy", carrot[1]), ("ready", carrot[2])]),
+        ("Crops, stand-ins (24x24): stages 1 to 4", [(CROP_ORDER[i // 4][:8] + str(i % 4 + 1), f) for i, f in enumerate(crops[:28])]),
+        ("", [(CROP_ORDER[(i + 28) // 4][:8] + str(i % 4 + 1), f) for i, f in enumerate(crops[28:])]),
         ("Trees (48x72): sugar maple spring, summer, autumn, winter; white pine",
          [(n, t) for n, t in zip(("maple spring", "maple summer", "maple autumn", "maple winter", "white pine"), trees)]),
         ("Paper birch and bur oak (48x72): spring, summer, autumn, winter",

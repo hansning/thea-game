@@ -400,4 +400,17 @@ check(bedPlot.soil == "bed", "worked soil doesn't turn back to grass")
 local saved2 = farm.saveData(); farm.setup(); farm.loadData(saved2)
 check(farm.plots[g.id].wild == g.wild and farm.plots[g.id].soil == g.soil, "how wild the grass is gets saved")
 
+-- 18. Any crop can be planted; picked ones that aren't carrots are named, not counted as carrots
+farm.setup()
+local tp
+for _, p in ipairs(farm.plots) do if p.soil == "hard" then tp = p; break end end
+check(farm.apply({ type = "plant", plot = tp.id, crop = "base.tomato" }), "a tomato can be planted")
+tp.growth = require("data.crops")["base.tomato"].growTime
+local carrotsBefore = farm.carrots
+check(farm.apply({ type = "harvest", plot = tp.id }) and farm.lastPickedCrop == "base.tomato"
+  and farm.carrots == carrotsBefore, "picking tomatoes doesn't count them as carrots")
+for id, c in pairs(require("data.crops")) do
+  check(c.row and c.growTime > 0, id .. " has a picture row and a growing time")
+end
+
 print("All checks passed")

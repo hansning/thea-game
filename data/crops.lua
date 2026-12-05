@@ -13,7 +13,8 @@
 --   growHours  game hours of WET soil (at full speed) until ready. Worked out
 --              below from realDays, so the carrot (70 real days) takes 24.
 --   stages     how many pictures it has while growing (the last = ready)
---   sprite     its picture sheet (nil = not drawn yet)
+--   row        its row of pictures in assets/sprites/crops.png (stand-ins drawn by
+--              tools/make_sprites.py until ChatGPT's crop pictures come)
 --   likes      "cool" (spring and autumn; slows and may bolt in summer heat)
 --              or "warm" (summer; slow in spring; killed by frost)        later
 --   frost      "hardy" (keeps going into late autumn) or "tender"            later
@@ -40,7 +41,6 @@ local HOURS_PER_REAL_DAY = 24 / 70
 local crops = {
   ["base.carrot"] = {
     name = "Carrot", realDays = 70, stages = 3,
-    sprite = "assets/sprites/carrot.png",   -- one 24x24 frame per stage
     likes = "cool", frost = "hardy", water = "medium", harvest = "once", yield = 3,
     pests = { "base.cottontail" }, friends = { "base.onion", "base.green_onion" },
   },
@@ -123,6 +123,11 @@ local crops = {
     pests = { "base.raccoon" }, friends = { "base.corn", "base.green_bean" },
   },
 }
+
+-- The order crops are listed in (the seed pouch, and their rows of pictures)
+local ORDER = { "carrot", "bok_choy", "cauliflower", "gai_lan", "tomato", "green_bean",
+                "snow_pea", "pepper", "onion", "green_onion", "cilantro", "corn", "squash" }
+for i, key in ipairs(ORDER) do crops["base." .. key].row = i end
 
 -- growHours and growTime (real seconds, which is what the game counts in)
 for _, crop in pairs(crops) do

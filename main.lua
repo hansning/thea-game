@@ -20,6 +20,8 @@ local insects = require("src.insects")
 local pickups = require("src.pickups")
 local bag = require("src.bag")
 local menus = require("src.menus")
+local ocular = require("src.ocular")
+local crops = require("data.crops")
 local save = require("src.save")
 local tools = require("data.tools")
 local farming = require("data.farming")
@@ -48,6 +50,8 @@ local state = {
   speedIndex = farming.startSpeed,  -- how fast time passes (see farming.speeds)
   menu = nil,                       -- "craft" or "calendar" while one is open
   menuIndex = 1,
+  tab = 1,                          -- which page of the round menu (X) is showing
+  seed = "base.carrot",             -- what the seed pouch plants (pick it in the round menu)
   showFps = false,
   beeHotel = nil,                   -- where the bee hotel stands: { col, row }, once placed
   placing = false,                  -- true while carrying the bee hotel to a spot
@@ -128,6 +132,7 @@ local function gatherSave()
     speedIndex = state.speedIndex,
     beeHotel = state.beeHotel or false,   -- false = built but not set down yet
     animals = critters.saveData(),         -- trust and who's tame, by animal ID
+    seed = state.seed,                     -- what the seed pouch plants
   }
 end
 
@@ -149,6 +154,7 @@ local function applySave(data)
   state.toolIndex = data.toolIndex or 1
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
   critters.loadData(data.animals)   -- older saves have none: the barn cat starts tame
+  state.seed = crops[data.seed or ""] and data.seed or "base.carrot"
 end
 
 -- Save, and say so (or say plainly if it didn't work)
@@ -325,7 +331,7 @@ local function findTarget()
   elseif tool.action == "plant" then
     if not plot.crop then
       t.action = "plant"
-      t.label = "Plant (" .. farm.yield(plot) .. " carrot" .. (farm.yield(plot) > 1 and "s" or "") .. ")"
+      t.label = "Plant " .. crops[state.seed].name:lower()
     else t.note = plot.wet > 0 and "Growing..." or "Thirsty! Use the can" end
   elseif tool.action == "water" then
     if not (plot.crop or soil == "bed") then t.note = "Water a crop or a raked bed"
@@ -379,7 +385,8 @@ local function playActionEffect(action, plot, tool)
     wait(0.5, function() effects.dust(x, y + 6) end)
   elseif action == "harvest" then
     for i = 1, farm.lastPicked or 1 do
-      wait((i - 1) * 0.12, function() effects.pickUp(x + (i - 2) * 6, y) end)
+      local row = crops[farm.lastPickedCrop or "base.carrot"].row
+      wait((i - 1) * 0.12, function() effects.pickUp(x + (i - 2) * 6, y, row) end)
     end
     effects.sparkle(x, y - 10)
   end
@@ -547,7 +554,7 @@ local function pressA()
   elseif target.kind == "plot" and target.action then
     local tool = currentTool()
     local plot = target.plot
-    local action = { type = target.action, plot = plot.id, crop = tool.crop, by = "p1" }
+    local action = { type = target.action, plot = plot.id, crop = tool.action == "plant" and state.seed or nil, by = "p1" }
     local soilBefore = plot.soil
     if farm.apply(action) then
       player.energy = player.energy - energyCost(action.type)
@@ -558,7 +565,9 @@ local function pressA()
       if action.type == "plant" then say(plantMessage({ soil = soilBefore }))
       elseif action.type == "harvest" then
         local n = farm.lastPicked or 1
-        say(n == 1 and "You picked a carrot!" or ("You picked " .. n .. " carrots!"))
+        local picked = farm.lastPickedCrop or "base.carrot"
+        if picked ~= "base.carrot" then bag.add(picked, n) end   -- carrots are counted on their own
+        say("You picked " .. n .. " " .. crops[picked].name:lower() .. "! (X to see your bag)")
       else say(MESSAGES[action.type]) end
       -- materials: mowing gives fibre, and the broadfork turns up a stone now and then
       if action.type == "mow" then
@@ -704,6 +713,7 @@ local function newFarm()
   state.canCapacity = farming.canCapacity
   state.water = state.canCapacity
   state.toolIndex, state.speedIndex, state.menu = 1, farming.startSpeed, nil
+  state.seed, state.tab = "base.carrot", 1
   player.x, player.y, player.facing = map.startX, map.startY, "down"
   player.energy, player.action = farming.energyMax, nil
   pickups.newDay(1, false, weather.today.wind)
@@ -734,7 +744,12 @@ end
 
 -- What the menus need to know and do
 local function menuContext()
-  return { carrots = farm.carrots, water = state.water,
+  return { carrots = farm.carrots, water = state.water, seed = state.seed,
+           onChooseSeed = function(id)
+             state.seed = id
+             state.menu = nil
+             say(crops[id].name .. " seeds in your pouch. Plant with the seed pouch (L / R).")
+           end,
            onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = newFarm,
            tools = tools, carried = state.carried, onRack = onRack,
            canPlaceHotel = bag.built["base.bee_hotel"] and not state.beeHotel and not state.placing,
@@ -766,12 +781,13 @@ function love.update(dt)
 
   -- A menu is open (crafting or the calendar): the game waits
   if state.menu then
-    menus.update(state, input, menuContext())
+    if state.menu == "ocular" then ocular.update(state, input, menuContext())
+    else menus.update(state, input, menuContext()) end
     state.messageTimer = state.messageTimer - dt
     input.endFrame()
     return
   end
-  if input.wasPressed("x") then state.menu, state.menuIndex = "craft", 1 end
+  if input.wasPressed("x") then state.menu, state.menuIndex = "ocular", 1 end
   if input.wasPressed("start") then state.menu = "calendar" end
   if input.wasPressed("y") then
     state.speedIndex = state.speedIndex % #farming.speeds + 1
@@ -927,7 +943,8 @@ function love.draw()
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
   hud.draw(state, farm.carrots, player.energy)
-  if state.menu then menus.draw(state, menuContext()) end
+  if state.menu == "ocular" then ocular.draw(state, menuContext())
+  elseif state.menu then menus.draw(state, menuContext()) end
 
   -- Falling asleep: fade to dark and back
   if sleepTimer then
