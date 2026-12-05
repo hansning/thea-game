@@ -19,6 +19,7 @@ local crops = require("data.crops")
 local sprites = require("src.sprites")
 local bag = require("src.bag")
 local hud = require("src.hud")
+local market = require("src.market")
 
 local ocular = {}
 
@@ -81,6 +82,7 @@ local function seedEntries(ctx)
   local list = {}
   for _, c in ipairs(cropList) do
     table.insert(list, { name = c.def.name, crop = c.id, about = seedAbout(c.def), kind = "seed",
+      count = market.seeds(c.id),
       action = ctx.seed == c.id and nil or "Choose", chosen = ctx.seed == c.id })
   end
   return list
@@ -206,6 +208,7 @@ function ocular.draw(state, ctx)
   love.graphics.setFont(hud.font)
   love.graphics.setColor(palette.get("wheat_light"))
   local title = e.name .. (e.count and ("  x" .. e.count) or "")
+  if e.kind == "seed" then title = e.name .. ": " .. e.count .. " seeds" end
   love.graphics.printf(title, CX - 150, CY - 44, 300, "center")
   love.graphics.setFont(hud.smallFont)
   local y = CY - 12

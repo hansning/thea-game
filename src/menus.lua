@@ -14,6 +14,13 @@ local day = require("src.day")
 local weather = require("src.weather")
 local insects = require("src.insects")
 local hud = require("src.hud")
+local crops = require("data.crops")
+local market = require("src.market")
+
+-- crops in their fixed order (data/crops.lua row)
+local cropIds = {}
+for id in pairs(crops) do table.insert(cropIds, id) end
+table.sort(cropIds, function(a, b) return crops[a].row < crops[b].row end)
 
 local menus = {}
 local wipeAsked = false   -- true after the first Y press in the calendar
@@ -42,6 +49,20 @@ end
 
 function menus.rows(state, ctx)
   if state.menu == "craft" then return bagRows(ctx) end
+  if state.menu == "stand" then
+    -- produce Thea has picked: carrots are counted on their own
+    local rows = {}
+    for _, id in ipairs(cropIds) do
+      local have = id == "base.carrot" and ctx.carrots or bag.count(id)
+      if have > 0 then table.insert(rows, { kind = "stand", crop = id, have = have }) end
+    end
+    return rows
+  end
+  if state.menu == "mail" then
+    local rows = {}
+    for _, id in ipairs(cropIds) do table.insert(rows, { kind = "order", crop = id }) end
+    return rows
+  end
   if state.menu == "cook" then return stoveRows() end
   if state.menu == "rack" then
     -- the big tools: Thea carries two at a time
@@ -88,6 +109,10 @@ function menus.update(state, input, ctx)
     local row = rows[state.menuIndex]
     if row.kind == "rack" then
       ctx.onRack(row.tool)
+    elseif row.kind == "stand" then
+      ctx.onPutOut(row.crop)
+    elseif row.kind == "order" then
+      ctx.onOrder(row.crop)
     elseif row.kind == "place" then
       state.menu = nil
       ctx.onPlaceHotel()
@@ -117,7 +142,10 @@ end
 
 -- One row's picture: a tool icon, or a carrot for the raw carrot
 local function rowIcon(row, x, y)
-  if row.meal and row.meal.raw then
+  if row.crop then
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(sprites.cropsImage, sprites.crops[crops[row.crop].row][4], x - 6, y - 10, 0, 1.75, 1.75)
+  elseif row.meal and row.meal.raw then
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(sprites.carrotImage, sprites.carrot[3], x - 4, y - 6, 0, 1.75, 1.75)
   else
@@ -136,6 +164,16 @@ local function drawList(state, ctx, title)
   local shown = { { 0, ctx.carrots }, { items["base.wood"].icon, bag.count("base.wood") },
     { items["base.stone"].icon, bag.count("base.stone") }, { items["base.fibre"].icon, bag.count("base.fibre") },
     { items["base.mulch"].icon, bag.count("base.mulch") } }
+  if state.menu == "stand" or state.menu == "mail" then
+    shown = {}   -- money instead of materials
+    love.graphics.setColor(palette.get("wheat_light"))
+    local line = "$" .. ctx.money
+    if state.menu == "stand" then
+      local n, value = market.standTotal()
+      line = line .. "     On the stand: " .. n .. (n > 0 and (" (sells tonight for $" .. value .. ")") or "")
+    end
+    love.graphics.print(line, x + 210, y + 16)
+  end
   for _, s2 in ipairs(shown) do
     if s2[1] == 0 then
       love.graphics.setColor(1, 1, 1)
@@ -151,10 +189,22 @@ local function drawList(state, ctx, title)
   local rows = menus.rows(state, ctx)
   local section
   local ry = y + 60
+  -- long lists scroll: show VISIBLE rows around the chosen one
+  local VISIBLE = 7
+  local first = math.max(1, math.min(state.menuIndex - 3, #rows - VISIBLE + 1))
+  love.graphics.setFont(hud.smallFont)
+  love.graphics.setColor(palette.get("sand_light"))
+  if #rows == 0 and state.menu == "stand" then
+    love.graphics.print("Nothing to sell yet: pick some crops first.", x + 24, ry)
+  end
+  if first > 1 then love.graphics.print("more above", x + w - 110, y + 44) end
+  if first + VISIBLE <= #rows then love.graphics.print("more below", x + w - 110, y + h - 54) end
   for i, row in ipairs(rows) do
+   if i >= first and i < first + VISIBLE then
     -- a small heading when the kind of row changes
     local heading = ({ place = "Build", eat = "Eat", cook = "Cook",
-                       rack = "Carry two big tools" })[row.kind] or "Craft"
+                       rack = "Carry two big tools", stand = "Put out to sell (A puts them all out)",
+                       order = "Seed packets by mail (they arrive tomorrow)" })[row.kind] or "Craft"
     if heading ~= section then
       section = heading
       love.graphics.setFont(hud.smallFont)
@@ -173,7 +223,10 @@ local function drawList(state, ctx, title)
     local done = row.recipe and row.recipe.once and bag.built[row.recipe.id]
     love.graphics.setFont(hud.font)
     love.graphics.setColor(palette.get(done and "driftwood" or "cream"))
-    local name = row.label or (row.tool and row.tool.name) or (row.meal and row.meal.name or row.recipe.name)
+    local name = row.label or (row.tool and row.tool.name) or (row.crop and crops[row.crop].name)
+      or (row.meal and row.meal.name or row.recipe.name)
+    if row.kind == "stand" then name = name .. "  x" .. row.have end
+    if row.kind == "order" then name = name .. " seeds" end
     if row.kind == "rack" then name = name .. (row.carried and "  (carrying)" or "") end
     if row.kind == "eat" then name = name .. "  x" .. row.have end
     if done then name = name .. "  (built)" end
@@ -184,6 +237,16 @@ local function drawList(state, ctx, title)
     local nx = x + 76
     if row.kind == "rack" then
       love.graphics.print(row.tool.about, nx, ry + 32)
+    elseif row.kind == "stand" then
+      love.graphics.print("$" .. market.price(row.crop).sell .. " each", nx, ry + 32)
+    elseif row.kind == "order" then
+      local p = market.price(row.crop)
+      love.graphics.setColor(palette.get(ctx.money >= p.packet and "sprout" or "apple"))
+      love.graphics.print("$" .. p.packet, nx, ry + 32)
+      love.graphics.setColor(palette.get("sand_light"))
+      local extra = "  You have " .. market.seeds(row.crop)
+      if market.orderedCount(row.crop) > 0 then extra = extra .. ", " .. market.orderedCount(row.crop) .. " packet(s) coming" end
+      love.graphics.print("for " .. p.seeds .. " seeds." .. extra, nx + 40, ry + 32)
     elseif row.kind == "place" then
       love.graphics.print("Carry it to an empty spot, then press A", nx, ry + 32)
     elseif row.kind == "eat" then
@@ -213,10 +276,11 @@ local function drawList(state, ctx, title)
       love.graphics.print(row.recipe.about, nx + 6, ry + 32)
     end
     ry = ry + 64
+   end
   end
   love.graphics.setFont(hud.smallFont)
   love.graphics.setColor(palette.get("sand_light"))
-  love.graphics.printf("Up / Down choose    A " .. (state.menu == "cook" and "cook" or "pick") .. "    B close",
+  love.graphics.printf("Up / Down choose    A " .. (({ cook = "cook", stand = "put out", mail = "order" })[state.menu] or "pick") .. "    B close",
     x, y + h - 30, w, "center")
 end
 
@@ -297,6 +361,8 @@ function menus.draw(state, ctx)
   if state.menu == "craft" then drawList(state, ctx, "Bag")
   elseif state.menu == "cook" then drawList(state, ctx, "Wood stove")
   elseif state.menu == "rack" then drawList(state, ctx, "Tool rack")
+  elseif state.menu == "stand" then drawList(state, ctx, "Farm stand")
+  elseif state.menu == "mail" then drawList(state, ctx, "Seed catalogue")
   else drawCalendar() end
 end
 

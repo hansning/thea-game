@@ -13,8 +13,11 @@ local items = {
 
 -- Every crop is an item too, once it's picked (same ID as the crop).
 -- crop = true means "draw its ripe picture" instead of an icon.
+-- Its seeds are an item too: "base.tomato" seeds are "base.tomato_seeds".
 for id, crop in pairs(require("data.crops")) do
-  items[id] = { name = crop.name, crop = true, about = "Picked from the garden. Selling comes soon." }
+  items[id] = { name = crop.name, crop = true, about = "Picked from the garden. Sell it at the farm stand." }
+  items[id .. "_seeds"] = { name = crop.name .. " seeds", icon = 3, seedsOf = id,
+    about = "Plant with the seed pouch. Order more at the mailbox." }
 end
 
 return items

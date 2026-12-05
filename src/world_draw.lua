@@ -242,6 +242,8 @@ end
 
 -- Forest trees on the screen right now, added to the standing list
 local treeKinds = require("data.trees")
+local market = require("src.market")
+local crops = require("data.crops")
 local FOREST_KINDS = { "P", "M", "P", "Y", "M", "O" }
 local function addForest(add, ctx, frame)
   for row = 1 - FOREST, map.farmRows + FOREST do
@@ -290,7 +292,7 @@ end
 -- it lands somewhere new (cursor.x, cursor.y: its tile's corner, in world pixels)
 local cursor = { x = nil, y = nil, fade = 0, lift = 0 }
 local CURSOR_KINDS = { rack = true, tree = true, plot = true, well = true, bed = true, pickup = true, stove = true,
-                       place = true, hotel = true }
+                       place = true, hotel = true, mailbox = true, stand = true }
 local function drawCursor(target, inside)
   local dt = math.min(love.timer.getDelta(), 0.05)
   if target.kind == "raccoon" or target.kind == "critter" then
@@ -751,6 +753,42 @@ local function standingThings(ctx)
               i = i + 1
             end
           end
+        end)
+      elseif ch == "Q" then
+        -- the mailbox: a post and a box; the red flag is up when mail has come
+        add(wx, wy, function()
+          local x, y = (col - 1) * T, (row - 1) * T
+          box(x + 11, y + 11, x + 13, y + 13, 16, 0, "fence_light", "fence", "fence_dark")
+          box(x + 7, y + 9, x + 17, y + 15, 7, 16, "limestone", "fur_grey", "fur_dark")
+          if market.hasMail() then   -- the flag stands up on the side
+            box(x + 15, y + 16, x + 16, y + 17, 9, 19, "apple", "apple", "barn_red")
+            box(x + 15, y + 16, x + 19, y + 17, 3, 25, "apple", "apple", "barn_red")
+          end
+        end)
+      elseif ch == "S" then
+        -- the farm stand: a wooden table under a little roof, with what's for
+        -- sale laid out on top and the honour box at one end
+        add(wx, wy, function()
+          local x, y = (col - 1) * T, (row - 1) * T
+          for _, p in ipairs({ { 3, 6 }, { 19, 6 }, { 3, 16 }, { 19, 16 } }) do
+            box(x + p[1], y + p[2], x + p[1] + 2, y + p[2] + 2, 11, 0, "fence_light", "fence", "fence_dark")
+          end
+          box(x + 2, y + 5, x + 22, y + 19, 2, 11, "fence_light", "fence", "fence_dark")      -- table top
+          -- up to three kinds of produce laid out on the table, a little smaller
+          local spots = { { 8, 9 }, { 15, 11 }, { 9, 15 } }
+          local ids = {}
+          for id, n in pairs(market.stand) do if n > 0 then table.insert(ids, id) end end
+          table.sort(ids)   -- the same order every frame
+          for i = 1, math.min(3, #ids) do
+            local px, py = iso.point(x + spots[i][1], y + spots[i][2])
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.draw(sprites.cropsImage, sprites.crops[crops[ids[i]].row][4],
+              math.floor(px) - 9, math.floor(py) - 13 - 13, 0, 0.75, 0.75)
+          end
+          box(x + 17, y + 14, x + 21, y + 18, 5, 13, "barn_red", "barn_dark", "barn_dark")    -- honour box
+          -- a little sign on a post at the back
+          box(x + 3, y + 3, x + 4, y + 4, 22, 0, "fence_light", "fence", "fence_dark")
+          box(x + 2, y + 1, x + 4, y + 9, 7, 18, "cream", "sand_light", "sand_light")
         end)
       elseif ch == "f" and row <= map.farmRows then
         add(wx, wy, function() drawFence(col, row) end)

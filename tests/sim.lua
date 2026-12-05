@@ -413,4 +413,24 @@ for id, c in pairs(require("data.crops")) do
   check(c.row and c.growTime > 0, id .. " has a picture row and a growing time")
 end
 
+-- 19. Selling and buying: the stand sells overnight; seeds come by mail and run out
+local market = require("src.market")
+bag.items = {}
+market.reset()
+check(market.money == 20 and market.seeds("base.carrot") == 10, "a new farm starts with $20 and 10 carrot seeds")
+check(not market.order("base.squash") or market.money == 16, "a packet costs money")
+check(market.orderedCount("base.squash") == 1 and market.seeds("base.squash") == 0, "ordered seeds don't come straight away")
+bag.add("base.tomato", 3); bag.take("base.tomato", 3); market.putOut("base.tomato", 3)
+local n, value = market.standTotal()
+check(n == 3 and value == 6, "three tomatoes on the stand are worth $6")
+check(market.overnight() == 6 and market.money == 22, "overnight they sell and the money goes in the box")
+check(market.hasMail() and market.collectMail() == 1 and market.seeds("base.squash") == 6,
+  "next morning the squash seeds are in the mailbox")
+for _ = 1, 20 do market.order("base.carrot") end
+check(market.money >= 0, "you can't spend more than you have")
+local saved3 = market.saveData(); market.money = 0; market.loadData(saved3)
+check(market.money == saved3.money, "money is saved")
+market.loadData(nil)
+check(market.money == 20, "an older save gets the starting money")
+
 print("All checks passed")

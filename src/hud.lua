@@ -86,11 +86,16 @@ end
 
 -- Top left: carrots, and Thea's energy as a thin bar
 local function drawStatus(carrots, energy)
-  -- just Thea's energy, as a thin bar (what's in the bag lives in the menus)
+  -- Thea's energy, as a thin bar, and her money (what's in the bag lives in the menus)
   pill(8, 8, 132, 24, 0.45)
   local amount = energy / farming.energyMax
   local colour = amount > 0.5 and "sprout" or (amount > 0.2 and "wheat_light" or "apple")
   bar(20, 16, 108, 7, amount, colour)
+  local money = "$" .. require("src.market").money
+  love.graphics.setFont(smallFont)
+  pill(8, 36, smallFont:getWidth(money) + 20, 22, 0.45)
+  love.graphics.setColor(palette.get("wheat_light"))
+  love.graphics.print(money, 18, 38)
 end
 
 -- Top right: weather icon, time, date (and speed if not 1x), daylight bar
