@@ -161,6 +161,8 @@ data/animals.lua "pet" (home = wander the farm, combat = come to Thea's side aft
 wild animal, outside = follow; the open world isn't built yet). Face the cat to pet her. Taming (src/critters.lua, data/animals.lua): barn cat (tame, follows), cottontail (day),
 red fox (dusk). A = offer a carrot (trust) or pet; B = a gentle sweep that tires a wild
 animal; a resting one trusts food 3x. Nobody gets hurt. Saves v3 store trust by animal ID.
+Tame animals have farm jobs (data/animals.lua "job", critters.morningJobs / nightGuard):
+the cottontail nibbles tall grass each morning, the fox guards against the raccoon some nights.
 The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
 tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox use
 ChatGPT's sheets too. Crops: Hans's market list is data in data/crops.lua (real data and

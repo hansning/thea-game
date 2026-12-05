@@ -13,6 +13,7 @@
 
 local animals = require("data.animals")
 local map = require("src.map")
+local farm = require("src.farm")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
 
@@ -265,6 +266,58 @@ function critters.feed(a)
 end
 
 -- ---------------------------------------------------------------- saving
+-- ------------------------------------------------------------ farm jobs
+-- Tame animals help on the farm (data/animals.lua "job"). Jobs follow the
+-- day number, never a random roll, so two players' handhelds would agree.
+
+-- true on roughly `chance` of the days (0.5 = about every other day)
+local function luckyDay(dayNumber, chance)
+  return (dayNumber * 53) % 100 < chance * 100
+end
+
+-- The tame animal guarding the crops tonight (the fox), or nil.
+-- src/raccoon.lua asks this when it picks a crop.
+function critters.nightGuard(night)
+  for _, a in ipairs(critters.list) do
+    local job = a.def.job
+    if a.tame and job and job.kind == "guard" and luckyDay(night or 1, job.chance) then return a end
+  end
+  return nil
+end
+
+-- Each morning (main.lua wakeUp): grazers nibble the closest tall grass
+-- short. Returns a list of news lines for the morning message.
+-- frozen = winter (nothing grows, so nothing to nibble)
+function critters.morningJobs(frozen)
+  local news = {}
+  if frozen then return news end
+  for _, a in ipairs(critters.list) do
+    local job = a.def.job
+    if a.tame and job and job.kind == "graze" then
+      local trimmed = 0
+      for _ = 1, job.tiles do
+        -- the closest patch of tall grass (not a wildflower meadow)
+        local best, bestDist
+        for _, plot in ipairs(farm.plots) do
+          if plot.soil == "fallow" and farm.canApply({ type = "mow", plot = plot.id }) then
+            local d = (plot.x - a.x) ^ 2 + (plot.y - a.y) ^ 2
+            if not best or d < bestDist then best, bestDist = plot, d end
+          end
+        end
+        if not best then break end
+        farm.apply({ type = "mow", plot = best.id, by = a.id })
+        a.x, a.y = best.x, best.y      -- it's sitting by its breakfast
+        trimmed = trimmed + 1
+      end
+      if trimmed > 0 then
+        table.insert(news, "Your " .. a.def.name:lower() .. " nibbled " .. trimmed
+          .. (trimmed == 1 and " patch" or " patches") .. " of tall grass short.")
+      end
+    end
+  end
+  return news
+end
+
 -- Saved by animal ID: { ["base.cottontail"] = { trust = 2, tame = false }, ... }
 function critters.saveData()
   local out = {}

@@ -548,4 +548,37 @@ testing.on = false
 market.money = 0; market.reset()
 check(market.money == 20, "testing mode off: the real starting money")
 
+-- 23. Friends help on the farm (data/animals.lua "job")
+farm.setup(); critters.reset(); critters.newDay()
+local bun23, fox23 = critters.get("base.cottontail"), critters.get("base.red_fox")
+local function tallCount()
+  local n = 0
+  for _, p in ipairs(farm.plots) do if p.soil == "fallow" then n = n + 1 end end
+  return n
+end
+local before = tallCount()
+check(#critters.morningJobs(false) == 0 and tallCount() == before, "a wild cottontail doesn't help")
+bun23.tame = true; bun23.x, bun23.y = 300, 200
+local news = critters.morningJobs(false)
+check(#news == 1 and tallCount() == before - 2, "a tame cottontail nibbles 2 patches of tall grass each morning")
+check(#critters.morningJobs(true) == 0, "in winter there's nothing to nibble")
+local guarded, nights = 0, 20
+check(critters.nightGuard(2) == nil, "a wild fox guards nothing")
+fox23.tame = true
+for n = 1, nights do if critters.nightGuard(n) then guarded = guarded + 1 end end
+check(guarded >= 7 and guarded <= 13, "a tame fox guards about half the nights (" .. guarded .. " of " .. nights .. ")")
+local night
+for n = 1, nights do if critters.nightGuard(n) then night = n; break end end
+local p23
+for _, p in ipairs(farm.plots) do if p.soil == "hard" and not p.blocked then p23 = p; break end end
+act("plant", p23, "base.carrot")
+raccoon.newDay(night, 20, "base.clear")
+check(raccoon.raidWhileAsleep() == false and raccoon.lastNight == "scared" and raccoon.scaredBy.animal,
+  "on a fox night, the raccoon turns back")
+local off
+for n = 1, nights do if not critters.nightGuard(n) then off = n; break end end
+raccoon.newDay(off, 20, "base.clear")
+check(raccoon.raidWhileAsleep() == true, "on other nights the raccoon still comes")
+critters.reset()
+
 print("All checks passed")

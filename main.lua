@@ -28,6 +28,7 @@ local market = require("src.market")
 local deterrents = require("src.deterrents")
 local testing = require("data.testing")
 local deterrentDefs = require("data.deterrents")
+local animalDefs = require("data.animals")
 local save = require("src.save")
 local tools = require("data.tools")
 local farming = require("data.farming")
@@ -129,6 +130,7 @@ end
 -- The plain name of something Thea can carry and set down
 local function placingName(id)
   if id == "base.bee_hotel" then return "bee hotel" end
+  if animalDefs[id] then return animalDefs[id].name:lower() end   -- a tame fox on guard
   return deterrentDefs[id].name:lower()
 end
 
@@ -500,6 +502,7 @@ local function wakeUp()
   farm.regrowTrees(day.number)
   farm.growWild(day.season().frozen)
   critters.newDay()
+  local jobNews = critters.morningJobs(day.season().frozen)   -- tame animals help out
   pickups.newDay(day.number, day.season().frozen, weather.today.wind)
   if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
   -- a frosty or snowy night, or the first day of winter: tender crops die
@@ -527,12 +530,16 @@ local function wakeUp()
   if earned > 0 then tip = "The honour box at the farm stand holds $" .. earned .. "! " .. tip end
   if market.hasMail() then tip = tip .. " Seeds came in the mail." end
   if frostNews then tip = frostNews .. " " .. tip end
+  if #jobNews > 0 then tip = tip .. " " .. table.concat(jobNews, " ") end
   if passedBy then
     say("Raccoon tracks, right past the " .. placingName(passedBy.id)
       .. "! It's used to it now. Try moving it.")
     state.morningTip = tip
   elseif raided then
     say("Raccoon tracks! It ate a crop in the night.")
+    state.morningTip = tip
+  elseif scaredBy and scaredBy.animal then
+    say("Your " .. placingName(scaredBy.id) .. " chased the raccoon off in the night. Your crops are safe!")
     state.morningTip = tip
   elseif scaredBy then
     say("Raccoon tracks by the " .. placingName(scaredBy.id) .. ", but it turned back. Your crops are safe!")
@@ -572,7 +579,8 @@ local function pressA()
       local result = critters.feed(a)
       effects.hearts(a.x, a.y - 14)
       if result == "tamed" then
-        say("The " .. a.def.name:lower() .. " trusts you now! It'll stay on the farm.")
+        say("The " .. a.def.name:lower() .. " trusts you now! It'll stay on the farm."
+          .. (a.def.tameNote and (" " .. a.def.tameNote) or ""))
       elseif a.state == "resting" then
         say("The tired " .. a.def.name:lower() .. " eats from your hand. Much more trust!")
       else
@@ -1005,7 +1013,8 @@ function love.update(dt)
   end
   if raccoon.justScared then
     raccoon.justScared = false
-    say("The " .. placingName(raccoon.scaredBy.id) .. " gave the raccoon a fright! Off it runs.")
+    say(raccoon.scaredBy.animal and ("Your " .. placingName(raccoon.scaredBy.id) .. " chased the raccoon off!")
+      or ("The " .. placingName(raccoon.scaredBy.id) .. " gave the raccoon a fright! Off it runs."))
   end
 
   state.messageTimer = state.messageTimer - dt
