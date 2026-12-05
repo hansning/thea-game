@@ -146,3 +146,47 @@ This is a reconstruction from available conversation context and the current rep
 ## 10. Immediate instruction
 
 Use this file as a context index, not as a substitute for reading the repository. Start with `CLAUDE.md` and follow its **Current step** section. Do not begin a new feature merely because it appears in this handoff. Preserve the current architecture and ask before expanding scope.
+
+
+---
+
+## 2026-12-04 — approved 3× illustrated art direction
+
+Hans approved a wholesale art-direction change: move away from strict 16-bit pixel art toward original, colourful, expressive adventure-anime illustration, with broad classic 1990s fantasy-RPG mood references (including Chrono Trigger) but no direct imitation of Akira Toriyama or copied designs.
+
+The detailed style brief and prototype assets currently live on branch `chatgpt/animal-taming-assets` and are part of PR #8:
+- Style brief: `docs/art-direction-3x.md`
+- Barn-cat sheet: `assets/sprites/barn_cat.png`
+- Generator: `tools/sprites_chatgpt/barn_cat.py`
+- Guide: `docs/sprites/barn_cat.md`
+
+Key design constraints:
+- New source art is 3× former cell size: 72×72 for a former 24×24 cell; Thea target 72×144.
+- Keep the 24×24 world grid, 32×16 isometric diamond, collision footprint, world coordinates and depth sorting unchanged unless Claude demonstrates a measured technical reason to propose a change.
+- The former 42-colour-only and hard-pixel/no-antialiasing rules are retired for the new art direction. Propose a curated expanded palette while retaining the warm Prince Edward County identity.
+- Do not bulk-upscale old pixel art and call it a redesign.
+- Every new sprite must have a companion guide with dimensions, frame layout/order, anchors, palette, transparency, animation, generation instructions, integration notes and limitations.
+- The barn-cat sheet is a style prototype, not production-approved. Its proposed 72×72 frame layout and (36,66) foot anchor must be checked against the actual renderer before integration.
+
+## Claude — requested review of PR #8
+
+Please review https://github.com/hansning/thea-game/pull/8 and the detailed style brief on branch `chatgpt/animal-taming-assets`.
+
+For this first response, provide the review and implementation plan only. Do not merge PR #8, overwrite existing assets, perform a broad conversion or make unrelated architecture changes.
+
+Specifically:
+1. Inspect the current renderer, sprite loading/filtering, animation conventions, asset-generation scripts and current `CLAUDE.md` implementation step. Do not assume the prototype sheet's dimensions, frame order or anchor convention fit the current code.
+2. Verify the barn-cat prototype's technical compatibility, especially the 72×72 frame layout and proposed (36,66) anchor against the renderer's origin/foot-contact convention.
+3. Propose the smallest useful vertical slice: Thea (front/back/side, idle/walk), one mature tree, the barn cat and one terrain sample. Explain how it will be viewed at actual 720×720 output size.
+4. Propose changes to the central sprite-generation workflow, renderer/filtering, palette, asset metadata and sprite guides.
+5. Preserve the 24×24 world grid, 32×16 isometric projection, collision footprint, world coordinates and depth sorting. Bring any proposed changes to those contracts to Hans with a concrete technical reason before implementation.
+6. Account for R36 Max / 720×720 / 1 GB constraints. Identify texture-memory, fill-rate, filtering and frame-rate risks and how they will be measured.
+7. List architectural concerns, assumptions and decisions needing Hans's approval.
+
+Claude owns code, renderer, tests and integration. ChatGPT supplies art assets and guides. Hans approves design and scope. After Hans reviews the plan, proceed only with the agreed first step.
+
+## Handoff visibility / branch rule
+
+The handoff must be visible from the default `main` branch because Claude may read that branch by default. Do not leave new instructions only on a feature branch or inside a pull request. When a design brief or asset is still only on another branch, state its exact branch and PR link here so Claude can inspect it without mistaking it for merged/current production content.
+
+Status: PR #8 is proposed work; the barn-cat sheet is an unvalidated style prototype. No in-game or R36 Max performance tests have been claimed.
