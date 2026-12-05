@@ -3,6 +3,10 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Selling and buying. A farm stand by the house (honour box): put produce out, and it
+  sells overnight; the money shows under the energy bar. A mailbox by the fence: order
+  seed packets from the catalogue, and they arrive the next morning. Seeds now run out;
+  a new farm starts with $20 and 10 carrot seeds (older saves get the same). Saves v4.
 - The round menu (X): Thea's ocular implant, a ring of pages. L / R change page (Bag,
   Seeds, Craft), the D-pad moves around the ring, A uses the one in the middle.
 - The seed pouch plants any of Hans's 13 crops (pick the seed on the Seeds page). Simple

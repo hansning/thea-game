@@ -142,7 +142,8 @@ ChatGPT's sheets too. Crops: Hans's market list is data in data/crops.lua (real 
 the conversion in docs/crops.md); the round menu (X, src/ocular.lua: Bag, Seeds, Craft pages; L / R change page) picks
 the seed, and the seed pouch plants any crop (stand-in pictures in crops.png). Crop rules
 beyond growing time (seasons, frost, repeat harvests, habits) are not built yet.
-Next: selling and buying.
-Approved next, in order, one small PR each: saving, selling and buying (one or two new
-crops), organic raccoon deterrents that wear off as pests get used to them (a scarecrow
+Selling and buying (src/market.lua, data/market.lua): S = farm stand (honour box, sells
+overnight), Q = mailbox (seed catalogue, packets arrive next morning). Seeds are bag items
+("base.tomato_seeds") and run out. Saves v4 add money, stand, orders and mail.
+Approved next, one small PR: organic raccoon deterrents that wear off as pests get used to them (a scarecrow
 can be a crafting recipe then).

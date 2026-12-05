@@ -22,6 +22,7 @@ local bag = require("src.bag")
 local menus = require("src.menus")
 local ocular = require("src.ocular")
 local crops = require("data.crops")
+local market = require("src.market")
 local save = require("src.save")
 local tools = require("data.tools")
 local farming = require("data.farming")
@@ -133,6 +134,7 @@ local function gatherSave()
     beeHotel = state.beeHotel or false,   -- false = built but not set down yet
     animals = critters.saveData(),         -- trust and who's tame, by animal ID
     seed = state.seed,                     -- what the seed pouch plants
+    market = market.saveData(),            -- money, the stand, seed orders
   }
 end
 
@@ -155,6 +157,7 @@ local function applySave(data)
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
   critters.loadData(data.animals)   -- older saves have none: the barn cat starts tame
   state.seed = crops[data.seed or ""] and data.seed or "base.carrot"
+  market.loadData(data.market)      -- older saves: starting money and carrot seeds
 end
 
 -- Save, and say so (or say plainly if it didn't work)
@@ -184,6 +187,7 @@ function love.load()
     player.x, player.y = map.bedsideX, map.bedsideY
     say("Welcome back! " .. day.dateText() .. ". " .. (weather.today.tip or "A mild day for farming."))
   else
+    market.reset()
     pickups.newDay(day.number, day.season().frozen, weather.today.wind)
     say("Mow the tall grass with the scythe. L / R switch tools.")
   end
@@ -235,6 +239,14 @@ local function findTarget()
   local hotel = state.beeHotel
   if hotel and hotel.col == fc and hotel.row == fr then
     return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
+  end
+  -- the mailbox: seed orders come here; the farm stand: sell produce
+  if letter == "Q" then
+    return { kind = "mailbox", col = fc, row = fr,
+             label = market.hasMail() and "Collect mail" or "Seed catalogue" }
+  end
+  if letter == "S" then
+    return { kind = "stand", col = fc, row = fr, label = "Farm stand" }
   end
   -- the tool rack by the house: swap big tools
   if letter == "R" then
@@ -329,9 +341,11 @@ local function findTarget()
     elseif plot.crop then t.note = "Something is growing here"
     else t.note = "Loosen it with the broadfork first" end
   elseif tool.action == "plant" then
-    if not plot.crop then
+    if not plot.crop and market.seeds(state.seed) <= 0 then
+      t.note = "No " .. crops[state.seed].name:lower() .. " seeds: order some at the mailbox"
+    elseif not plot.crop then
       t.action = "plant"
-      t.label = "Plant " .. crops[state.seed].name:lower()
+      t.label = "Plant " .. crops[state.seed].name:lower() .. " (" .. market.seeds(state.seed) .. ")"
     else t.note = plot.wet > 0 and "Growing..." or "Thirsty! Use the can" end
   elseif tool.action == "water" then
     if not (plot.crop or soil == "bed") then t.note = "Water a crop or a raked bed"
@@ -448,6 +462,7 @@ local function wakeUp()
   critters.newDay()
   pickups.newDay(day.number, day.season().frozen, weather.today.wind)
   if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
+  local earned = market.overnight()      -- the stand's takings; seed orders arrive
   player.energy = farming.energyMax
   player.x, player.y, player.facing = map.bedsideX, map.bedsideY, "down"
   player.action = nil
@@ -457,6 +472,8 @@ local function wakeUp()
   if day.season() ~= seasonBefore then
     tip = SEASON_NEWS[day.season().key] .. " " .. (weather.today.tip or "")
   end
+  if earned > 0 then tip = "The honour box at the farm stand holds $" .. earned .. "! " .. tip end
+  if market.hasMail() then tip = tip .. " Seeds came in the mail." end
   if raided then
     say("Raccoon tracks! It ate a carrot in the night.")
     state.morningTip = tip
@@ -508,6 +525,17 @@ local function pressA()
     state.menu, state.menuIndex = "cook", 1
   elseif target.kind == "rack" then
     state.menu, state.menuIndex = "rack", 1
+  elseif target.kind == "mailbox" then
+    if market.hasMail() then
+      local n = market.collectMail()
+      player.startAction("pick")
+      effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+      say(n .. " seed packet" .. (n > 1 and "s" or "") .. " from the mail! They're in your bag (X).")
+    else
+      state.menu, state.menuIndex = "mail", 1
+    end
+  elseif target.kind == "stand" then
+    state.menu, state.menuIndex = "stand", 1
   elseif target.kind == "tree" and target.label then
     local col, row = target.col, target.row
     if farm.apply({ type = "chop", col = col, row = row, day = day.number, by = "p1" }) then
@@ -560,6 +588,7 @@ local function pressA()
       player.energy = player.energy - energyCost(action.type)
       if action.type == "water" then state.water = state.water - 1 end
       if action.type == "mulch" or action.type == "pile" then bag.take(tool.item) end
+      if action.type == "plant" then bag.take(market.seedItem(state.seed)) end
       if action.type == "dig" then bag.add("base.earth") end
       playActionEffect(action.type, plot, action.type ~= "harvest" and tool or nil)
       if action.type == "plant" then say(plantMessage({ soil = soilBefore }))
@@ -706,6 +735,7 @@ local function newFarm()
   weather.setDay(1)
   farm.setup()
   bag.items, bag.built = {}, {}
+  market.reset()
   insects.list, insects.extraBees = {}, 0
   state.beeHotel, state.placing = nil, false
   toolById("base.watering_can").icon = 4   -- the small can again
@@ -744,7 +774,21 @@ end
 
 -- What the menus need to know and do
 local function menuContext()
-  return { carrots = farm.carrots, water = state.water, seed = state.seed,
+  return { carrots = farm.carrots, water = state.water, seed = state.seed, money = market.money,
+           onPutOut = function(cropId)
+             local n
+             if cropId == "base.carrot" then n = farm.carrots; farm.carrots = 0
+             else n = bag.count(cropId); bag.take(cropId, n) end
+             market.putOut(cropId, n)
+             say(n .. " " .. crops[cropId].name:lower() .. " on the stand. They'll sell overnight.")
+           end,
+           onOrder = function(cropId)
+             if market.order(cropId) then
+               say("Ordered " .. crops[cropId].name:lower() .. " seeds. They'll come in the mail tomorrow.")
+             else
+               say("Not enough money yet. Sell some produce at the farm stand.")
+             end
+           end,
            onChooseSeed = function(id)
              state.seed = id
              state.menu = nil

@@ -6,6 +6,7 @@
 --   X = the house seen from outside (solid; the house picture covers it)
 --   D = the front door: step on it to go inside
 --   R = the tool rack: Thea swaps her big tools here
+--   Q = the mailbox (seed orders)   S = the farm stand (selling)
 --   M = a sugar maple   P = an eastern white pine   Y = a paper birch
 --   O = a bur oak (data/trees.lua). The trunk is solid; the leaves are drawn
 --       over the tiles above. On windy days they drop
@@ -35,7 +36,7 @@ local layout = {
   "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
   "fgXXXDXXgggmmmmmmmmmmmmmmmmmmf",
   "fggggdggwggmmmmmmmmmmmmmmmOmmf",
-  "fggggdgggggmmmmmmMmmmmmmmmmmmf",
+  "fgQgSdgggggmmmmmmMmmmmmmmmmmmf",
   "fggggdgggggmmmmmmmmmmmmmmmmmmf",
   "fddddddddddddddddddddddddddddf",
   "fmmmmmmmmmddddddddddmmmmmmmmmm",  -- gap in the fence on the right:
@@ -121,6 +122,8 @@ local SHAPES = {
   O = { { 7, 7, 17, 17 } },                 -- the oak is stout
   w = { { 3, 3, 21, 21 } },                 -- the well
   R = { { 3, 9, 21, 14 } },                 -- the tool rack
+  Q = { { 9, 9, 15, 15 } },                 -- the mailbox post
+  S = { { 2, 5, 22, 19 } },                 -- the farm stand
   T = { { 4, 4, 20, 20 } },                 -- the table
   K = { { 3, -18, 21, 0 } },                -- the stove, pushed back against the wall
   -- the bed is two tiles long, tucked into the corner of the room

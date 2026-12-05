@@ -19,6 +19,7 @@ local crops = require("data.crops")
 local sprites = require("src.sprites")
 local bag = require("src.bag")
 local hud = require("src.hud")
+local market = require("src.market")
 
 local ocular = {}
 
@@ -81,6 +82,7 @@ local function seedEntries(ctx)
   local list = {}
   for _, c in ipairs(cropList) do
     table.insert(list, { name = c.def.name, crop = c.id, about = seedAbout(c.def), kind = "seed",
+      count = market.seeds(c.id),
       action = ctx.seed == c.id and nil or "Choose", chosen = ctx.seed == c.id })
   end
   return list

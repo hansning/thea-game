@@ -1,0 +1,93 @@
+-- src/market.lua: money, the farm stand and seed orders by mail.
+--
+-- The farm stand (by the house) is an honour-box stand: Thea puts produce
+-- out, and overnight passers-by buy it and leave money in the box. For now
+-- everything on the stand sells each night.
+-- The mailbox takes seed orders from a catalogue; the packets arrive the
+-- next morning, and Thea collects them from the mailbox.
+-- Prices live in data/market.lua. Seeds are bag items named after their
+-- crop: "base.tomato" seeds are "base.tomato_seeds" (market.seedItem).
+
+local prices = require("data.market")
+local bag = require("src.bag")
+
+local market = {
+  money = 0,
+  stand = {},     -- crop id -> how many are out on the stand
+  ordered = {},   -- crop id -> packets ordered today (they come tomorrow)
+  mail = {},      -- crop id -> packets waiting in the mailbox
+}
+
+function market.seedItem(cropId) return cropId .. "_seeds" end
+function market.seeds(cropId) return bag.count(market.seedItem(cropId)) end
+function market.price(cropId) return prices.crops[cropId] end
+
+-- A new farm: starting money and a few carrot seeds
+function market.reset()
+  market.money, market.stand, market.ordered, market.mail = prices.startMoney, {}, {}, {}
+  for id, n in pairs(prices.startSeeds) do bag.add(market.seedItem(id), n) end
+end
+
+-- Put n of a crop out on the stand (the caller takes them from the bag)
+function market.putOut(cropId, n)
+  market.stand[cropId] = (market.stand[cropId] or 0) + n
+end
+
+-- How many things are on the stand, and what they'll fetch
+function market.standTotal()
+  local count, value = 0, 0
+  for id, n in pairs(market.stand) do
+    count = count + n
+    value = value + n * market.price(id).sell
+  end
+  return count, value
+end
+
+-- Order one packet, if there's money for it. Returns true if it worked.
+function market.order(cropId)
+  local p = market.price(cropId)
+  if market.money < p.packet then return false end
+  market.money = market.money - p.packet
+  market.ordered[cropId] = (market.ordered[cropId] or 0) + 1
+  return true
+end
+
+function market.orderedCount(cropId) return market.ordered[cropId] or 0 end
+
+-- Each morning: the stand's takings go in the money box, and yesterday's
+-- orders arrive in the mailbox. Returns the money earned overnight.
+function market.overnight()
+  local _, earned = market.standTotal()
+  market.money = market.money + earned
+  market.stand = {}
+  for id, n in pairs(market.ordered) do market.mail[id] = (market.mail[id] or 0) + n end
+  market.ordered = {}
+  return earned
+end
+
+function market.hasMail() return next(market.mail) ~= nil end
+
+-- Open the mailbox: the seed packets go into the bag. Returns how many packets.
+function market.collectMail()
+  local packets = 0
+  for id, n in pairs(market.mail) do
+    bag.add(market.seedItem(id), n * market.price(id).seeds)
+    packets = packets + n
+  end
+  market.mail = {}
+  return packets
+end
+
+function market.saveData()
+  return { money = market.money, stand = market.stand, ordered = market.ordered, mail = market.mail }
+end
+
+-- data is nil for saves made before selling and buying (version 3 and older):
+-- they get the starting money and seeds, like a new farm
+function market.loadData(data)
+  if not data then market.reset(); return end
+  market.money = data.money or 0
+  market.stand, market.ordered, market.mail = data.stand or {}, data.ordered or {}, data.mail or {}
+end
+
+return market
