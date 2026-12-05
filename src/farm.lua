@@ -238,21 +238,23 @@ function farm.drawWet(palette)
   end
 end
 
-function farm.draw()
+-- Flat things on the ground: straw mulch
+function farm.drawFlat()
   love.graphics.setColor(1, 1, 1)   -- white = draw sprites in their own colours
   for _, plot in ipairs(farm.plots) do
     if plot.mulched then
       love.graphics.draw(sprites.itemsImage, sprites.items[3], plot.x - 12, plot.y - 12)
     end
   end
-  for _, plot in ipairs(farm.plots) do
-    local stage = farm.stage(plot)
-    if stage then
-      -- each crop stage is a 24x24 frame, centred on the plot
-      love.graphics.draw(sprites.carrotImage, sprites.carrot[stage],
-        math.floor(plot.x - 12), math.floor(plot.y - 12))
-    end
-  end
+end
+
+-- One growing crop (each stage is a 24x24 frame, centred on the plot)
+function farm.drawCrop(plot)
+  local stage = farm.stage(plot)
+  if not stage then return end
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(sprites.carrotImage, sprites.carrot[stage],
+    math.floor(plot.x - 12), math.floor(plot.y - 12))
 end
 
 return farm

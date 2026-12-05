@@ -175,6 +175,11 @@ local function fenceTile(col, row)
   return "fence_end_down"
 end
 
+-- Draw the fence piece for one fence tile (at its flat world position)
+function map.drawFence(col, row)
+  sprites.drawTile(fenceTile(col, row), (col - 1) * map.TILE, (row - 1) * map.TILE)
+end
+
 -- Grass varies a little from tile to tile. The pattern is fixed (not random)
 -- so the map looks the same every time, and on both players' handhelds.
 local function grassTile(col, row)

@@ -8,6 +8,7 @@ local weather = require("src.weather")
 local map = require("src.map")
 local sprites = require("src.sprites")
 
+local iso = require("src.iso")
 local insects = { list = {} }
 insects.extraBees = 0   -- more bees visit once there's a bee hotel
 
@@ -100,8 +101,9 @@ function insects.draw()
       frame = (bug.t % 0.2 < 0.1) and f[1] or f[2]          -- quick wing flaps
     end
     local bob = bug.def.flight == "flutter" and math.floor(math.sin(bug.t * 6) * 2) or 0
+    local sx, sy = iso.point(bug.x, bug.y)       -- where it is in the isometric view
     love.graphics.draw(sprites.insectsImage, sprites.insects[frame],
-      math.floor(bug.x - 4), math.floor(bug.y - 20 + bob))
+      math.floor(sx - 4), math.floor(sy - 20 + bob))
   end
 end
 

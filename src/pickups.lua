@@ -73,12 +73,11 @@ function pickups.take(pickup)
   end
 end
 
-function pickups.draw()
+-- One branch or stone, drawn at its spot
+function pickups.drawOne(p)
   love.graphics.setColor(1, 1, 1)
-  for _, p in ipairs(pickups.list) do
-    love.graphics.draw(sprites.itemsImage, sprites.items[KINDS[p.kind].frame],
-      math.floor(p.x - 12), math.floor(p.y - 12))
-  end
+  love.graphics.draw(sprites.itemsImage, sprites.items[KINDS[p.kind].frame],
+    math.floor(p.x - 12), math.floor(p.y - 12))
 end
 
 return pickups

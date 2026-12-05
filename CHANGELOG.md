@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Isometric stage 1: the farm and the house room are drawn in an isometric view with
+  scrabling's ground tiles. Rules, saves and controls work as before.
 - Merged the long design vision into docs/design.md; CLAUDE.md is now short rules and state.
 - Confirmed: switch to an isometric 2.5D view (planned in steps, see docs/design.md).
 - Saves are now version 2: plots are saved by column and row. Version 1 saves still load

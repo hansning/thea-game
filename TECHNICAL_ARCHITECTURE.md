@@ -1,6 +1,7 @@
 # Thea: technical architecture for the isometric switch
 
-Status: **proposal, waiting for Hans's approval** (2026-12-05).
+Status: **approved by Hans 2026-12-05**, with the grid-aligned D-pad (option a).
+Stage 1 done (src/iso.lua, src/world_draw.lua).
 Each point is marked **[Confirmed]** (Hans decided), **[Recommended]** (my advice) or
 **[Open]** (still to decide).
 

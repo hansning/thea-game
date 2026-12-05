@@ -24,6 +24,8 @@ local tools = require("data.tools")
 local farming = require("data.farming")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
+local iso = require("src.iso")
+local worldDraw = require("src.world_draw")
 
 -- The game world is drawn on a 400x400 canvas, then shown at 720x720 (1.8x).
 -- 1.8 isn't a whole number, so to keep pixels sharp and even we first blow
@@ -612,73 +614,6 @@ end
 
 -- The cursor: four corner brackets around a tile (or around the raccoon).
 -- Bright and gently pulsing when A will do something there, faint otherwise.
-local function drawBrackets(x, y, w, h, colour, alpha)
-  local L = 7   -- length of each bracket arm
-  local function corners(ox, oy)
-    love.graphics.rectangle("fill", x + ox, y + oy, L, 2)                  -- top left
-    love.graphics.rectangle("fill", x + ox, y + oy, 2, L)
-    love.graphics.rectangle("fill", x + w - L + ox, y + oy, L, 2)          -- top right
-    love.graphics.rectangle("fill", x + w - 2 + ox, y + oy, 2, L)
-    love.graphics.rectangle("fill", x + ox, y + h - 2 + oy, L, 2)          -- bottom left
-    love.graphics.rectangle("fill", x + ox, y + h - L + oy, 2, L)
-    love.graphics.rectangle("fill", x + w - L + ox, y + h - 2 + oy, L, 2)  -- bottom right
-    love.graphics.rectangle("fill", x + w - 2 + ox, y + h - L + oy, 2, L)
-  end
-  love.graphics.setColor(palette.get("ink", alpha * 0.6))   -- a dark edge so it shows on any ground
-  corners(1, 1)
-  love.graphics.setColor(palette.get(colour, alpha))
-  corners(0, 0)
-end
-
-local function drawCursor()
-  local target = state.target
-  local pulse = 1 + math.floor((love.timer.getTime() * 4) % 2)   -- 1 or 2 pixels out
-  if target.kind == "raccoon" then
-    local x, y = math.floor(raccoon.x), math.floor(raccoon.y)
-    drawBrackets(x - 14 - pulse, y - 16 - pulse, 28 + pulse * 2, 26 + pulse * 2, "apple", 1)
-  elseif target.kind == "plot" or target.kind == "well" or target.kind == "bed" or target.kind == "pickup"
-      or target.kind == "stove" or target.kind == "place" or target.kind == "hotel" then
-    local x, y = (target.col - 1) * map.TILE, (target.row - 1) * map.TILE
-    local active = target.label ~= nil
-    local p = active and pulse or 0
-    drawBrackets(x - p, y - p, map.TILE + p * 2, map.TILE + p * 2, active and "cream" or "sand_light", active and 1 or 0.6)
-  elseif target.col and not isInside() then
-    local x, y = (target.col - 1) * map.TILE, (target.row - 1) * map.TILE
-    drawBrackets(x, y, map.TILE, map.TILE, "cream", 0.35)
-  end
-end
-
--- Pictures that stand on a tile but are taller than it
-local wellTile = map.find("w")[1]
-local bedTile = map.find("B")[1]
-local tableTile = map.find("T")[1]
-local stoveTile = map.find("K")[1]
-local function drawWell()
-  love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sprites.wellImage, (wellTile.col - 1) * map.TILE, wellTile.row * map.TILE - 40)
-end
-
--- The outside of the house: a picture standing on the X tiles
-local houseBottom = map.house.y + map.house.h
-local function drawHouseOutside()
-  love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sprites.houseImage, map.house.x, houseBottom - sprites.houseImage:getHeight())
-end
-
--- Firelight: a soft, flickering warm glow around the stove. "add" blending
--- brightens whatever is underneath, so it shows best when it's dark.
-local function drawFirelight(strength)
-  local cx = (stoveTile.col - 0.5) * map.TILE
-  local cy = stoveTile.row * map.TILE - 8
-  local flicker = 1 + 0.08 * math.sin(love.timer.getTime() * 9) + 0.05 * math.sin(love.timer.getTime() * 23)
-  love.graphics.setBlendMode("add")
-  for i, r in ipairs({ 90, 60, 34 }) do
-    love.graphics.setColor(palette.get(i == 3 and "wheat" or "pumpkin", strength * 0.09 * i))
-    love.graphics.circle("fill", cx, cy, r * flicker)
-  end
-  love.graphics.setBlendMode("alpha")
-end
-
 -- Smooth start and stop for the zoom
 local function ease(x) return x * x * (3 - 2 * x) end
 
@@ -687,10 +622,9 @@ local function ease(x) return x * x * (3 - 2 * x) end
 local INSIDE_ZOOM = 1.35   -- inside, everything is drawn a little bigger
 local function steadyView(inside)
   if inside then
-    return INSIDE_ZOOM, map.room.x + map.room.w / 2, map.room.y + map.room.h / 2 - 10
+    return INSIDE_ZOOM, map.room.x + map.room.w / 2, map.room.y + map.room.h / 2
   end
-  camera.follow(player.x, player.y, BASE, BASE, map.width, map.farmHeight)
-  return 1, camera.x + BASE / 2, camera.y + BASE / 2
+  return 1, player.x, player.y              -- outside, the camera follows Thea
 end
 
 -- During a doorway zoom the new side starts a little zoomed in, centred
@@ -709,8 +643,10 @@ function love.draw()
   if doorway and doorway.moved then zoom, cx, cy = doorwayView()
   else zoom, cx, cy = steadyView(isInside()) end
   local view = BASE / zoom
-  camera.x, camera.y = math.floor(cx - view / 2 + 0.5), math.floor(cy - view / 2 + 0.5)
   local inside = isInside()
+  -- the centre of the view in the isometric picture, aimed at Thea's middle
+  local icx, icy = iso.point(cx, cy)
+  camera.x, camera.y = math.floor(icx - view / 2 + 0.5), math.floor(icy - 20 - view / 2 + 0.5)
 
   -- 2. Draw the world onto the small canvas, shifted so the camera's view shows
   love.graphics.setCanvas(canvas)
@@ -718,82 +654,8 @@ function love.draw()
   love.graphics.push()
   love.graphics.scale(zoom)
   love.graphics.translate(-camera.x, -camera.y)
-  map.draw(camera.x, camera.y, view, view, farm.tileName)
-  farm.drawWet(palette)
-  farm.draw()
-  pickups.draw()
-  -- Whoever is lower on the screen is "closer", so draw them last (on top)
-  local things = {
-    { y = player.y, draw = player.draw },
-    { y = raccoon.y, draw = raccoon.draw },
-    { y = wellTile.row * map.TILE - 3, draw = drawWell },
-    { y = houseBottom, draw = drawHouseOutside },
-    { y = (bedTile.row + 1) * map.TILE - 3, draw = function()
-      love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(sprites.bedImage, (bedTile.col - 1) * map.TILE, (bedTile.row - 1) * map.TILE)
-    end },
-    { y = tableTile.row * map.TILE - 3, draw = function()
-      love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(sprites.tableImage, (tableTile.col - 1) * map.TILE, (tableTile.row - 1) * map.TILE)
-    end },
-    { y = stoveTile.row * map.TILE - 3, draw = function()
-      love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(sprites.stoveImage, (stoveTile.col - 1) * map.TILE, stoveTile.row * map.TILE - 40)
-    end },
-  }
-  -- trees: the maple changes with the seasons, the pine stays green.
-  -- On windy days they sway, leaning a little from the base of the trunk.
-  local frame = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
-  local windy = weather.today.wind
-  for i, tree in ipairs(map.trees) do
-    table.insert(things, { y = tree.row * map.TILE - 3, draw = function()
-      local lean = 0
-      if windy then lean = 0.06 * math.sin(love.timer.getTime() * 2.2 + i) end
-      love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(sprites.treesImage, sprites.trees[tree.kind == "maple" and frame or 5],
-        (tree.col - 0.5) * map.TILE, tree.row * map.TILE + 1, 0, 1, 1, 24, 72, lean, 0)
-    end })
-  end
-  if state.beeHotel then
-    local h = state.beeHotel
-    table.insert(things, { y = h.row * map.TILE - 3, draw = function()
-      love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(sprites.beeHotelImage, (h.col - 1) * map.TILE, h.row * map.TILE - 40)
-    end })
-  end
-  -- while carrying the bee hotel: a see-through preview where it would go
-  local t = state.target
-  if t.kind == "place" and not doorway then
-    table.insert(things, { y = t.row * map.TILE - 3, draw = function()
-      love.graphics.setColor(1, 1, 1, t.label and 0.6 or 0.25)
-      love.graphics.draw(sprites.beeHotelImage, (t.col - 1) * map.TILE, t.row * map.TILE - 40)
-    end })
-  end
-  table.sort(things, function(a, b) return a.y < b.y end)
-  for _, thing in ipairs(things) do thing.draw() end
-  effects.draw()
-
-  if not inside then
-    insects.draw()
-    weather.draw(camera.x, camera.y, view, view)   -- rain, snow, or a warm or grey wash
-  end
-
-  -- Evening and night: a blue wash over the world (softer indoors, by the fire)
-  local dark = day.darkness() * (inside and 0.5 or 1)
-  if dark > 0 then
-    love.graphics.setColor(palette.get("lake_dark", dark))
-    love.graphics.rectangle("fill", camera.x, camera.y, view, view)
-  end
-  if inside then
-    -- keep the glow inside the room's walls (the scissor only lets drawing
-    -- through inside a rectangle, measured in canvas pixels)
-    local r = map.room
-    love.graphics.setScissor((r.x - camera.x) * zoom, (r.y - camera.y) * zoom, r.w * zoom, r.h * zoom)
-    drawFirelight(0.15 + dark * 1.2)
-    love.graphics.setScissor()
-  end
-
-  if not doorway then drawCursor() end   -- on top of everything, never hidden behind Thea
+  worldDraw.draw({ state = state, doorway = doorway, inside = inside,
+                   camX = camera.x, camY = camera.y, view = view, zoom = zoom })
   love.graphics.pop()
 
   if doorway and not doorway.captured then
@@ -803,8 +665,9 @@ function love.draw()
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(canvas)
     local door = isInside() and map.find("E")[1] or map.find("D")[1]
-    doorway.sx = ((door.col - 0.5) * map.TILE - camera.x) * zoom
-    doorway.sy = ((door.row - 0.5) * map.TILE - camera.y) * zoom
+    local dx, dy = iso.point((door.col - 0.5) * map.TILE, (door.row - 0.5) * map.TILE)
+    doorway.sx = (dx - camera.x) * zoom
+    doorway.sy = (dy - camera.y) * zoom
     doorway.captured = true
   elseif doorway and doorway.moved then
     -- The old picture rushes toward the door and fades out

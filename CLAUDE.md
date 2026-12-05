@@ -35,15 +35,19 @@ and point out any clash with an earlier decision.
 - Small 2D pixel art only. Small textures, no heavy shaders. Aim for 60 fps.
 
 ## View (decided 2026-12-05)
-Switching to an isometric 2.5D view ("a 3D feel without 3D"). The plan, waiting for
-Hans's approval, is TECHNICAL_ARCHITECTURE.md. Until step 1 lands, the game is still top-down as described below.
+Isometric 2.5D view ("a 3D feel without 3D"), plan approved 2026-12-05 in
+TECHNICAL_ARCHITECTURE.md. Stage 1 is done: the rules still work on a flat grid of
+24x24 world pixels; src/iso.lua turns world points into screen points (32x16 diamonds),
+and src/world_draw.lua draws the ground (scrabling's tiles), flat things (iso.flat) and
+standing things (iso.standAt, sorted by x + y). The D-pad moves along the grid
+(Up looks up-right on screen). Thea and objects still use top-down pictures until stage 2.
 Keep grid, world and screen positions separate; only drawing code converts to screen.
 
 ## Art scale and palette (decided 2026-12-04)
-- Tiles are 24x24 pixels. Characters are about 24x48 (one tile wide, two tall).
+- Tiles are 24x24 world pixels, drawn as 32x16 diamonds on screen. Characters are about 24x48 (one tile wide, two tall).
   Only their feet collide, so heads can overlap the row above.
 - The world is drawn on a 400x400 canvas (about 16.7x16.7 tiles) and shown at 720x720
-  (1.8x). To keep pixels even it's scaled 2x with nearest-neighbour onto an 800x800 canvas,
+  (1.8x), about 12 diamonds across. To keep pixels even it's scaled 2x with nearest-neighbour onto an 800x800 canvas,
   then down to 720 with linear filtering (Hans asked to zoom out a little, 2026-12-04).
   Round positions to whole pixels when drawing.
 - One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
