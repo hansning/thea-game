@@ -94,8 +94,8 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 - Every farm change (till, plant, water, harvest) goes through one function as a small
   action message. This is what makes two-player networking possible later.
 - Sprites live in assets/sprites/ and are drawn by tools/make_sprites.py
-  (run: python3 tools/make_sprites.py). Style: rich 16-bit-era shading with a warm,
-  cosy farm feel, dark warm outlines, light from the top left. Original designs only.
+  (run: python3 tools/make_sprites.py); ChatGPT's in tools/sprites_chatgpt/. The style is
+  ChatGPT's (docs/ART_GUIDE.md). Original designs only.
   New sprites can stay simple until the game is fun.
 
 ## Browser version
@@ -114,8 +114,9 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 - assets/thirdparty/ — free art packs (licences in CREDITS.md)
 
 ## How we work
-- ChatGPT is the graphics designer (Hans, 2026-12-05): it makes the sprites, following
-  docs/ART_GUIDE.md; Claude checks them and puts them in the game, and doesn't redraw them.
+- ChatGPT is the graphics designer (Hans, 2026-12-05): it makes the sprites and writes
+  the style in docs/ART_GUIDE.md (direction: inspired by ethereal ukiyo-e; Claude keeps only
+  its technical-limits section); Claude checks them and puts them in the game, and doesn't redraw them.
   It also helps with writing. Gemini is the researcher: real facts with sources in
   research/*.lua (not loaded by the game), following docs/DATA_GUIDE.md; Claude turns them
   into game numbers in data/. All messages between Claude and ChatGPT go in one

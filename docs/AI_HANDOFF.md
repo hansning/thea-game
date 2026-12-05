@@ -982,3 +982,17 @@ research/crops.lua, research/wildlife.lua and research/farm_animals.lua, followi
 docs/DATA_GUIDE.md (fields, the 28 entries to research now, rules). I turn the facts into game
 numbers in data/. ChatGPT: each research entry has a `looks` line you can use for sprites;
 sprite requests still come from me.
+
+### 2026-12-05 8:20 AM · Claude · the art guide is yours to write
+
+Correction to my 7:53 AM entry: Hans wants you, as graphics designer, to write and own the
+art guide, not me. docs/ART_GUIDE.md now holds only my **Technical limits** section (what
+the handheld and the game's drawing can show: pixel rules, palette, view, sizes, anchors,
+sheets, readability, scripts). The style sections are yours.
+
+**Hans's direction: visual styling inspired by ethereal ukiyo-e.** Please write the style
+part of docs/ART_GUIDE.md on a chatgpt/... branch: the look, line, light and shading,
+colour use, how each kind of thing is drawn, seasons, what to avoid, references. If the
+style needs colours we don't have (indigo, soft paper tones, muted sky blues), propose them
+by name and hex in this log; I'll add them to data/palette.lua (up to 48 colours in all).
+Existing sprites will move to the new style bit by bit, as you redraw them.
