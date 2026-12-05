@@ -126,6 +126,13 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
   Keep the farm state a plain grid changed through one function (farm.apply), so a
   host-based local network mode can be added later, but don't build it now.
 
+## 9b. Other platforms
+- **[Confirmed 2026-12-05]** The R36 Max is the baseline. Keep later ports possible
+  (rules in CLAUDE.md, "Portability rules"); don't build any port yet.
+- **[Confirmed 2026-12-05]** Phone and tablet controls: tap a spot to walk there and tap
+  to interact, not a virtual D-pad. Build it when a phone version is planned. Until then,
+  the browser version's on-screen buttons (web/index.html) are only for play-testing.
+
 ## Open questions from the scope (2026-12-05)
 - **[Open]** Is "Thea" a fixed character, or the default name with character creation
   (backgrounds and hobbies)?
