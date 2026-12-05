@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Testing mode (data/testing.lua, on for now): crops grow 10x faster, tools cost no
+  energy, and money is topped up to $5,000 each morning. Set on = false to play for real.
 - Pets wander. The barn cat now roams the farm on her own instead of trailing Thea. When
   Thea sweeps at a wild animal (the raccoon, a cottontail or the fox), the cat comes to her
   side for a little while, then goes back to pottering about. Each pet's behaviour is data

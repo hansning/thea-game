@@ -4,6 +4,8 @@
 
 love = { graphics = {}, timer = { getDelta = function() return 0 end } }
 package.path = "./?.lua;" .. package.path
+-- The rules are checked with the real play values, not testing mode
+require("data.testing").on = false
 
 local map = require("src.map")
 local farm = require("src.farm")
@@ -485,5 +487,14 @@ local savedD = deterrents.saveData(); deterrents.reset(); deterrents.loadData(sa
 check(#deterrents.list == 1 and deterrents.list[1].placedDay == 20, "scarecrows are saved with the day they were set down")
 deterrents.loadData(nil)
 check(#deterrents.list == 0, "an older save has no scarecrows")
+
+-- 21. Testing mode (data/testing.lua) tops up money; switched off, the real values are back
+local testing = require("data.testing")
+testing.on = true
+market.reset()
+check(market.money >= testing.money, "testing mode: lots of money")
+testing.on = false
+market.money = 0; market.reset()
+check(market.money == 20, "testing mode off: the real starting money")
 
 print("All checks passed")
