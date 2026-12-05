@@ -659,4 +659,30 @@ local y0 = ow.y
 for _ = 1, 600 do ow.update(1 / 30, 0, -1) end     -- north, into the lake?
 check(ow.letter(math.floor(ow.x / 24) + 1, math.floor(ow.y / 24) + 1) ~= "~", "Thea can't walk into the lake")
 
+-- 26. Villagers: routines, talking, friendship, the store
+local villagers = require("src.villagers")
+local vdata = require("data.villagers")
+villagers.reset()
+local mag = villagers.get("base.marguerite")
+check(villagers.spotAt(mag.def, 10) == "work" and villagers.spotAt(mag.def, 22) == "home", "Marguerite works by day and goes home at night")
+for _ = 1, 600 do villagers.update(1 / 30, 10) end
+check(mag.present and villagers.atWork(mag), "by mid-morning she's outside the general store")
+local line1 = villagers.talk(mag, 1)
+check(mag.friendship == 1 and line1 == vdata.people["base.marguerite"].lines[1][1], "the first chat of the day makes a friend point")
+villagers.talk(mag, 1)
+check(mag.friendship == 1, "talking again the same day doesn't add more")
+local closer
+for d = 2, 3 do _, closer = villagers.talk(mag, d) end
+check(closer and villagers.levelName(mag) == "friendly", "after 3 days of chats she's friendly")
+for _ = 1, 900 do villagers.update(1 / 30, 22) end
+check(not mag.present, "at night she's gone home")
+local vs = villagers.saveData(); villagers.loadData(vs)
+check(villagers.get("base.marguerite").friendship == 3, "friendships are saved")
+villagers.loadData(nil)
+check(villagers.get("base.marguerite").friendship == 0, "older saves: nobody met yet")
+market.money = 10
+local seedsBefore = market.seeds("base.carrot")
+check(market.buy("base.carrot") and market.seeds("base.carrot") == seedsBefore + 10 and market.money == 7,
+  "the general store sells a packet straight into the bag")
+
 print("All checks passed")

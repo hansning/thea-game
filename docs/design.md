@@ -105,6 +105,9 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
   going into the village (or another place) zooms back in to a view like the farm's.
   Built first: the area map, the farm, and the village with closed buildings, before
   villagers. Later places (woods, lake shore, neighbours) plug in the same way.
+- **[Built 2026-12-05]** First villagers: three with daily routines, talking, a simple
+  friendship level and a shop open when its keeper is in. Names, looks and lines are
+  placeholders until Hans names them.
 
 ## 7. Character progression [Proposed]
 - Pick a former job at the start (engineer, healthcare, artist, educator, public

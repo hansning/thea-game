@@ -15,6 +15,7 @@ local player = require("src.player")
 local raccoon = require("src.raccoon")
 local critters = require("src.critters")
 local catching = require("src.catching")
+local villagers = require("src.villagers")
 local pickups = require("src.pickups")
 local effects = require("src.effects")
 local insects = require("src.insects")
@@ -825,6 +826,24 @@ local function standingThings(ctx)
       box(x + 3, y + 3, x + 5, y + 5, 22, 0, "fence_light", "fence", "fence_dark")         -- post
       box(x + 4, y - 4, x + 20, y + 4, 6, 14, "cream", "sand_light", "fence_dark")          -- arm pointing east
     end)
+  end
+
+  -- the villagers (data/villagers.lua): stand-in figures made of boxes, with
+  -- a little bob while they walk, until ChatGPT draws them
+  if ctx.region == "village" then
+    for _, v in ipairs(villagers.list) do
+      if v.present then
+        add(v.x, v.y, function()
+          local x, y = math.floor(v.x), math.floor(v.y)
+          local bob = v.moving and (math.floor(love.timer.getTime() * 8) % 2) or 0
+          local l = v.def.look
+          box(x - 3, y - 2, x + 3, y + 2, 10, 0, l.trousers, l.trousers, "ink")            -- legs
+          box(x - 4, y - 3, x + 4, y + 3, 11, 10 + bob, l.shirt, l.shirt, "ink")           -- body
+          box(x - 3, y - 3, x + 3, y + 3, 8, 21 + bob, l.skin, l.skin, "skin_shade")       -- head
+          box(x - 3, y - 3, x + 3, y + 3, 3, 28 + bob, l.hair, l.hair, l.hair)             -- hair
+        end)
+      end
+    end
   end
 
   -- the village buildings (data/village.lua): simple boxes for now, a wall

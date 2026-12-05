@@ -3,6 +3,10 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- First villagers: three people (placeholder names Marguerite, Owen and Mei) walk into the
+  village each morning, keep to a daily routine and go home at night. Face one and press A
+  to talk; the first chat each day raises friendship (just met, friendly, friends). The
+  general store opens when its keeper is at work and sells seed packets straight to the bag.
 - Clearer ways out (Hans): trees, the house and village buildings turn see-through when
   Thea walks behind them; a dirt road now runs to the farm's gap in the fence and on
   through a clearing in the woods, with a signpost; the village has stone gateposts and a

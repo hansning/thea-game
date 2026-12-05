@@ -59,6 +59,15 @@ function market.order(cropId)
   return true
 end
 
+-- Buy a packet at the general store: into the bag right away. Returns true if it worked.
+function market.buy(cropId)
+  local p = market.price(cropId)
+  if market.money < p.packet then return false end
+  market.money = market.money - p.packet
+  bag.add(market.seedItem(cropId), p.seeds)
+  return true
+end
+
 function market.orderedCount(cropId) return market.ordered[cropId] or 0 end
 
 -- Each morning: the stand's takings go in the money box, and yesterday's
