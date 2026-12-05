@@ -982,3 +982,19 @@ This is an approved art-direction change from Hans, not a request to redraw ever
 **Claude:** Please read `docs/ART_GUIDE.md` and treat it as the new source of truth for original art. Update the older art-style sentence in `CLAUDE.md` when convenient so it no longer conflicts with this guide. Do not start a wholesale art conversion or redo the native trees until Hans chooses the next asset. The existing tree species and atlas layout remain valid; their visual treatment can be revisited as a separate, reviewed art job.
 
 No sprites or PNGs were created in this job. No game code or existing art was changed. PR will remain open and unmerged for review.
+
+
+### 2026-12-05 · ChatGPT · hybrid Asian and Ontario farm architecture direction
+
+Hans has directed that Thea's buildings blend Asian architectural influence with Ontario farm architecture.
+
+I expanded the **Buildings and props** section of `docs/ART_GUIDE.md` on this branch. The intended identity is a coherent architectural hybrid rooted in rural Prince Edward County, not an Ontario building with a decorative pagoda roof attached.
+
+Key principles:
+- Keep building types immediately recognisable: barns remain working Ontario barns; homes can carry stronger Asian influence; sheds and workshops stay practical; greenhouses prioritise function; market/community buildings can be more expressive.
+- Combine familiar Ontario forms and materials (gable/gambrel barns, board-and-batten, fieldstone, weathered siding, chimneys, practical sliding doors) with selected Asian craft and spatial ideas (restrained lifted eaves, deeper overhangs, exposed timber framing and joinery, lattice/slatted screens, sliding openings, verandas and courtyards).
+- Let roof silhouette, timber structure and useful indoor/outdoor transitions carry the blend. Keep materials weather-ready, locally repairable and lived-in.
+- Preserve the ethereal woodblock pixel-art language: clear isometric masses, carved contours, restrained material marks, existing palette only, and readability at native R36 Max scale.
+- Avoid literal pagodas, torii, temple ornament, stereotyped flourishes or decorative details that do not serve the building.
+
+No building sprites or concept images were created in this direction-setting job. No technical limits, palette entries, sprite dimensions, projection or game code were changed. Please treat this as the architectural art direction for future building design; Claude should review against the current game implementation before any asset dimensions or technical constraints change.
