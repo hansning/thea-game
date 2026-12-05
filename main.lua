@@ -39,7 +39,9 @@ local bigCanvas           -- the same, 800x800
 local state = {
   message = "", messageTimer = 0,   -- a short line shown above the tool bar
   target = {},                      -- what A would do right now (worked out every frame)
-  toolIndex = 1,                    -- which tool in data/tools.lua Thea is holding
+  toolIndex = 1,                    -- which tool in her hand list she's holding
+  carried = { "base.scythe", "base.broadfork" },   -- her two big tools (the rest are on the rack)
+  manualTile = nil,                 -- the tile she picked a tool for herself (L / R)
   water = farming.canCapacity,      -- how much is in the watering can
   canCapacity = farming.canCapacity,
   speedIndex = farming.startSpeed,  -- how fast time passes (see farming.speeds)
@@ -61,7 +63,31 @@ local sleepTimer = nil    -- counts up while the screen fades out and back in fo
 local SLEEP_FADE = 1.6
 local later = {}          -- little effects waiting to happen (see wait below)
 
-local function currentTool() return tools[state.toolIndex] end
+-- What Thea has in hand: the two big tools she chose at the rack, the
+-- watering can, and the seeds and materials in her bag (data/tools.lua, size)
+local function toolById(id)
+  for _, t in ipairs(tools) do if t.id == id then return t end end
+end
+local function handTools()
+  local list = {}
+  for _, t in ipairs(tools) do
+    local carried = false
+    for _, id in ipairs(state.carried) do if id == t.id then carried = true end end
+    if t.size ~= "big" or carried then table.insert(list, t) end
+  end
+  return list
+end
+local function currentTool()
+  state.hand = handTools()
+  state.toolIndex = math.max(1, math.min(state.toolIndex, #state.hand))
+  return state.hand[state.toolIndex]
+end
+local function selectTool(id)
+  for i, t in ipairs(handTools()) do
+    if t.id == id then state.toolIndex = i; return true end
+  end
+  return false
+end
 
 local function say(text)
   state.message = text
@@ -78,7 +104,7 @@ end
 local function applyUpgrades()
   if bag.built["base.big_can"] then
     state.canCapacity = farming.bigCanCapacity
-    tools[5].icon = 12                    -- show the bigger can in the tool bar
+    toolById("base.watering_can").icon = 12   -- show the bigger can in the tool bar
   end
   if bag.built["base.bee_hotel"] then
     if state.beeHotel then farm.plotAt(state.beeHotel.col, state.beeHotel.row).blocked = true end
@@ -97,6 +123,7 @@ local function gatherSave()
     pickups = pickups.list,
     water = state.water,
     toolIndex = state.toolIndex,
+    carried = state.carried,
     speedIndex = state.speedIndex,
     beeHotel = state.beeHotel or false,   -- false = built but not set down yet
   }
@@ -116,7 +143,8 @@ local function applySave(data)
   applyUpgrades()
   pickups.list = data.pickups or {}
   state.water = math.min(data.water or state.canCapacity, state.canCapacity)
-  state.toolIndex = math.min(data.toolIndex or 1, #tools)
+  state.carried = data.carried or { "base.scythe", "base.broadfork" }
+  state.toolIndex = data.toolIndex or 1
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
 end
 
@@ -182,6 +210,11 @@ local function findTarget()
   if hotel and hotel.col == fc and hotel.row == fr then
     return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
   end
+  -- the tool rack by the house: swap big tools
+  if letter == "R" then
+    return { kind = "rack", col = fc, row = fr, label = "Swap tools" }
+  end
+
   -- a tree: the axe chops it; a stump grows back by itself
   if letter == "M" or letter == "P" then
     local t = { kind = "tree", col = fc, row = fr }
@@ -418,6 +451,8 @@ local function pressA()
     goToSleep("Time for a rest. Zzz...")
   elseif target.kind == "stove" then
     state.menu, state.menuIndex = "cook", 1
+  elseif target.kind == "rack" then
+    state.menu, state.menuIndex = "rack", 1
   elseif target.kind == "tree" and target.label then
     local col, row = target.col, target.row
     if farm.apply({ type = "chop", col = col, row = row, day = day.number, by = "p1" }) then
@@ -490,8 +525,62 @@ end
 
 -- L and R: switch tools
 local function switchTool(step)
-  state.toolIndex = (state.toolIndex - 1 + step) % #tools + 1
+  local n = #handTools()
+  state.toolIndex = (state.toolIndex - 1 + step) % n + 1
+  -- she chose this herself: don't swap it automatically while she faces this tile
+  local fc, fr = player.facingTile()
+  state.manualTile = fc .. "," .. fr
   say(currentTool().name)
+end
+
+-- The tool that fits what Thea is facing (the next step for that ground).
+-- Returns a tool id, or nil if any tool will do.
+local function bestToolFor(col, row)
+  local letter = map.letter(col, row)
+  if letter == "M" or letter == "P" then return not farm.isStump(col, row) and "base.axe" or nil end
+  if letter == "w" then return "base.watering_can" end
+  local plot = farm.plotAt(col, row)
+  if not plot or plot.blocked then return nil end
+  if farm.isWater(plot) then return "base.watering_can" end
+  if farm.isReady(plot) then return nil end                    -- any tool can pick
+  if plot.crop then return plot.wet <= 0 and "base.watering_can" or nil end
+  if plot.soil == "fallow" then return "base.scythe" end
+  if plot.soil == "grass" or plot.soil == "hard" then return "base.broadfork" end
+  if plot.soil == "loose" then return "base.rake" end
+  if plot.soil == "bed" then return "base.carrot_seeds" end
+end
+
+-- Every frame: pick the right tool for what she faces, if she has it.
+-- If she doesn't, remember which one she'd need, to say so.
+local function autoPickTool()
+  state.missingTool = nil
+  local fc, fr = player.facingTile()
+  local key = fc .. "," .. fr
+  if state.manualTile == key then return end      -- she chose for herself
+  state.manualTile = nil
+  local id = bestToolFor(fc, fr)
+  if not id or currentTool().id == id then return end
+  if not selectTool(id) then state.missingTool = toolById(id) end
+end
+
+-- At the tool rack: take a big tool, or put one back. Two at most: taking a
+-- third puts back the one she's had longest.
+local function onRack(tool)
+  for i, id in ipairs(state.carried) do
+    if id == tool.id then
+      table.remove(state.carried, i)
+      say("Hung the " .. tool.name:lower() .. " back on the rack.")
+      return
+    end
+  end
+  local note = ""
+  if #state.carried >= 2 then
+    local old = toolById(table.remove(state.carried, 1))
+    note = " (put back the " .. old.name:lower() .. ")"
+  end
+  table.insert(state.carried, tool.id)
+  selectTool(tool.id)
+  say("Took the " .. tool.name:lower() .. note .. ".")
 end
 
 -- B button: a gentle sweep with the broom. It works anywhere (it's fun),
@@ -543,7 +632,8 @@ local function newFarm()
   bag.items, bag.built = {}, {}
   insects.list, insects.extraBees = {}, 0
   state.beeHotel, state.placing = nil, false
-  tools[5].icon = 4                         -- the small can again
+  toolById("base.watering_can").icon = 4   -- the small can again
+  state.carried = { "base.scythe", "base.broadfork" }
   state.canCapacity = farming.canCapacity
   state.water = state.canCapacity
   state.toolIndex, state.speedIndex, state.menu = 1, farming.startSpeed, nil
@@ -577,6 +667,7 @@ end
 local function menuContext()
   return { carrots = farm.carrots, water = state.water,
            onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = newFarm,
+           tools = tools, carried = state.carried, onRack = onRack,
            canPlaceHotel = bag.built["base.bee_hotel"] and not state.beeHotel and not state.placing,
            onPlaceHotel = function()
              state.placing = true
@@ -648,7 +739,11 @@ function love.update(dt)
     elseif letter == "E" then doorway = { t = 0, goingIn = false } end
   end
 
+  autoPickTool()
   state.target = findTarget()
+  if state.missingTool and not state.target.action and not state.target.label then
+    state.target.note = "Needs the " .. state.missingTool.name:lower() .. ": swap at the tool rack"
+  end
   -- the tool in her hands while she walks (how she holds it: data/tools.lua)
   player.carry = { icon = currentTool().icon, grip = currentTool().grip }
   if input.wasPressed("a") then pressA() end
@@ -724,7 +819,7 @@ function love.draw()
   love.graphics.push()
   love.graphics.scale(zoom)
   love.graphics.translate(-camera.x, -camera.y)
-  worldDraw.draw({ state = state, doorway = doorway, inside = inside,
+  worldDraw.draw({ state = state, tools = tools, doorway = doorway, inside = inside,
                    camX = camera.x, camY = camera.y, view = view, zoom = zoom })
   love.graphics.pop()
 

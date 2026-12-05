@@ -122,8 +122,12 @@ player sets down anywhere (A) and can move later (face it, A). The door zooms an
 dissolves into the room (no black fade), and Thea eases into doorways. Insects
 (data/insects.lua) and the raccoon follow real daily and seasonal cycles. Shovel (dig,
 gives earth) and earth (pile) reshape the ground; ponds fill the can. Axe fells trees
-(farm.trees: chops, stumps regrow). Next approved: the round "ocular" menu with tabs
-(inventory first), replacing the bag.
+(farm.trees: chops, stumps regrow). Thea carries 2 big tools (data/tools.lua size) plus
+the can; the tool rack (R) swaps them, and the right tool is picked automatically.
+Sun shadows move left to right (world_draw sunlight()). Solid things block only their
+shape (map.lua SHAPES, boxes in pixels that may spill into the next tile); walls are thin.
+Next approved (Hans chose 2026-12-05): animal taming, a few more animals, and a tame barn
+cat at the start. Then the round "ocular" menu with tabs (inventory first).
 Approved next, in order, one small PR each: saving, selling and buying (one or two new
 crops), organic raccoon deterrents that wear off as pests get used to them (a scarecrow
 can be a crafting recipe then).

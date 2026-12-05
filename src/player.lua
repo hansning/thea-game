@@ -85,6 +85,10 @@ function player.facingTile()
   local fx, fy = player.facingVector()
   local px = player.x + fx * 16
   local py = player.y + fy * 14
+  -- something solid there (a tree trunk, the bed)? Then that's what she faces,
+  -- even when it sits off-centre or spills into the next tile
+  local col, row = map.thingAt(px, py)
+  if col then return col, row end
   return math.floor(px / map.TILE) + 1, math.floor(py / map.TILE) + 1
 end
 

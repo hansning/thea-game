@@ -168,7 +168,12 @@ check(map.isInside(player.feetTile()) == false, "standing in the field is outdoo
 local bc, br = math.floor(map.bedsideX / map.TILE) + 1, math.floor(map.bedsideY / map.TILE) + 1
 check(map.isInside(bc, br), "beside the bed is indoors")
 local bed = map.find("B")[1]
-check(map.isSolid((bed.col - 0.5) * map.TILE, (bed.row - 0.5) * map.TILE), "the bed is solid")
+check(map.isSolid((bed.col - 1) * map.TILE, (bed.row - 0.5) * map.TILE), "the bed is solid")
+-- things fill only part of their tile: walls are thin, trees block at the trunk
+local wallCol, wallRow = map.room.x / map.TILE + 1, map.room.y / map.TILE + 3
+check(map.letter(wallCol, wallRow) == "W" and map.isSolid((wallCol - 1) * map.TILE + 2, (wallRow - 0.5) * map.TILE)
+  and not map.isSolid((wallCol - 1) * map.TILE + 12, (wallRow - 0.5) * map.TILE), "walls are a thin strip, not a whole tile")
+check(map.thingAt((bed.col - 1) * map.TILE - 10, (bed.row - 0.5) * map.TILE) == bed.col, "the bed can reach past its own tile")
 
 -- 9b. The front door leads to a room that's bigger inside than the house looks outside
 check(map.letter(5 + 1, 6) == "D" and not map.isSolid((6 - 0.5) * map.TILE, (6 - 0.5) * map.TILE), "the front door can be walked onto")
@@ -245,6 +250,7 @@ local pickups = require("src.pickups")
 check(#map.trees >= 4, "there are trees on the farm")
 local tree = map.trees[1]
 check(map.isSolid((tree.col - 0.5) * map.TILE, (tree.row - 0.5) * map.TILE), "a tree trunk can't be walked through")
+check(not map.isSolid((tree.col - 1) * map.TILE + 2, (tree.row - 1) * map.TILE + 2), "the corner of a tree's tile is open")
 check(farm.plotAt(tree.col, tree.row) == nil, "nothing gets planted in a tree trunk")
 local function branchesNearTrees()
   local n, far = 0, 0

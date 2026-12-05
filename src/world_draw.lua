@@ -71,7 +71,7 @@ local function groundName(col, row)
   if ch == "d" then return "path" end
   if ch == "E" then return "path" end            -- the way out: a dirt doorstep
   if ch == "H" or ch == "B" or ch == "T" or ch == "K" then return "floor" end
-  if ch == "W" then return "wall" end
+  if ch == "W" then return "floor" end         -- walls are thin: floor runs under them
   if ch == "n" then return nil end
   return grassTile(col, row)      -- under fences, the well, trees and the house
 end
@@ -137,6 +137,25 @@ local function drawGroundLayer(camX, camY, view, inside)
   end
 end
 
+-- Where the forest trees on screen stand (for their shadows)
+local function forestSpots(ctx)
+  local spots = {}
+  for row = 1 - FOREST, map.farmRows + FOREST do
+    for col = 1 - FOREST, map.cols + FOREST do
+      local n = hash(col, row)
+      local nearFence = col >= 0 and col <= map.cols + 1 and row >= 0 and row <= map.farmRows + 1
+      if not inFarm(col, row) and not nearFence and n % 5 < 2 then
+        local wx, wy = (col - 0.5) * T + (n % 7) - 3, (row - 0.5) * T + (n % 5) - 2
+        local sx, sy = iso.point(wx, wy)
+        if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60) then
+          table.insert(spots, { x = wx, y = wy, height = 60, r = 12 })
+        end
+      end
+    end
+  end
+  return spots
+end
+
 -- Forest trees on the screen right now, added to the standing list
 local function addForest(add, ctx, frame)
   for row = 1 - FOREST, map.farmRows + FOREST do
@@ -179,7 +198,7 @@ local function drawBrackets(x, y, w, h, colour, alpha)
   corners(0, 0)
 end
 
-local CURSOR_KINDS = { plot = true, well = true, bed = true, pickup = true, stove = true,
+local CURSOR_KINDS = { rack = true, tree = true, plot = true, well = true, bed = true, pickup = true, stove = true,
                        place = true, hotel = true }
 local function drawCursor(target, inside)
   local pulse = 1 + math.floor((love.timer.getTime() * 4) % 2)   -- 1 or 2 pixels out
@@ -300,6 +319,136 @@ local function drawWellBox(col, row)
   box(cx - 11, cy - 8, cx + 11, cy + 8, 3, 36, "barn_red", "barn_dark", "barn_dark")
 end
 
+-- ------------------------------------------------------------ sunlight
+-- The sun rises on the left of the screen and sets on the right, so in the
+-- morning shadows stretch right, at noon they're short, and in the evening
+-- they stretch left. Returns which way shadows point (x, y on screen, per
+-- pixel of height) and how dark they are (0 = no sun: night or clouds).
+local function sunlight()
+  local season, h = day.season(), day.hour
+  if h <= season.sunrise or h >= season.sunset then return 0, 0, 0 end
+  local t = (h - season.sunrise) / (season.sunset - season.sunrise)   -- 0 to 1 across the day
+  local side = 2 * t - 1                -- -1: sun on the left, +1: on the right
+  local length = 0.3 + 1.2 * side * side
+  local strength = 0.42 * math.min(1, (h - season.sunrise) / 1.5, (season.sunset - h) / 1.5)
+  local icon = weather.today.icon
+  if icon == "cloud" or icon == "rain" or icon == "snow" then strength = strength * 0.35 end
+  return -side * length, 0.25 * length, strength
+end
+
+-- Gift wrapping: the outline around a handful of points (for the house's shadow)
+local function hull(points)
+  local start = 1
+  for i, p in ipairs(points) do if p[1] < points[start][1] then start = i end end
+  local out, current = {}, start
+  repeat
+    table.insert(out, points[current][1]); table.insert(out, points[current][2])
+    local nextI = current % #points + 1
+    for i = 1, #points do
+      local a, b, c = points[current], points[nextI], points[i]
+      local cross = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])
+      if cross < 0 then nextI = i end
+    end
+    current = nextI
+  until current == start or #out > 40
+  return out
+end
+
+-- Soft shadows on the ground, cast away from the sun
+local function drawShadows(ctx, objects)
+  local sx, sy, strength = sunlight()
+  if strength <= 0.01 then return end
+  love.graphics.setColor(palette.get("ink", strength))
+  for _, o in ipairs(objects) do
+    -- o = { x, y (world), height (screen pixels), r (how wide) }
+    local fx, fy = iso.point(o.x, o.y)
+    fy = fy - iso.liftAt(o.x, o.y)
+    local dx, dy = sx * o.height, sy * o.height
+    love.graphics.ellipse("fill", fx + dx / 2, fy + dy / 2, o.r + math.abs(dx) / 2, o.r * 0.45 + dy / 4)
+  end
+  -- the house: its plot, slid away from the sun and joined up to itself
+  local hs = map.house
+  local pts = {}
+  for _, c in ipairs({ { hs.x, hs.y }, { hs.x + hs.w, hs.y }, { hs.x + hs.w, hs.y + hs.h }, { hs.x, hs.y + hs.h } }) do
+    local px, py = iso.point(c[1], c[2])
+    table.insert(pts, { px, py })
+    table.insert(pts, { px + sx * 70, py + sy * 70 })
+  end
+  if not ctx.inside then love.graphics.polygon("fill", hull(pts)) end
+end
+
+-- ------------------------------------------------------------ windows
+-- Windows in the room's two tall walls (the back wall and the left wall).
+-- Each is { side = "back" or "left", from, to (world pixels along the
+-- wall), at (where the wall's inner face is) }. Sills at 12, tops at 26 high.
+local WINDOW_LOW, WINDOW_HIGH = 12, 26
+local function roomWindows()
+  local r = map.room
+  local inner = 6                              -- walls are 6 pixels thick
+  local wins = {}
+  for _, c in ipairs({ 4, 7 }) do              -- back wall, counted from the left corner
+    local x = r.x + (c - 1) * T
+    table.insert(wins, { side = "back", from = x + 5, to = x + 19, at = r.y + inner })
+  end
+  for _, rr in ipairs({ 4, 6 }) do             -- left wall, counted from the top corner
+    local y = r.y + (rr - 1) * T
+    table.insert(wins, { side = "left", from = y + 5, to = y + 19, at = r.x + inner })
+  end
+  return wins
+end
+
+-- A point on a window: along the wall, at a height
+local function windowPoint(w, along, up)
+  local x, y
+  if w.side == "back" then x, y = along, w.at else x, y = w.at, along end
+  local sx, sy = iso.point(x, y)
+  return sx, sy - up
+end
+
+-- The glass, drawn on the wall's inner face (sky by day, dusk blue at night)
+local function drawWindow(w)
+  local ax, ay = windowPoint(w, w.from, WINDOW_LOW)
+  local bx, by = windowPoint(w, w.to, WINDOW_LOW)
+  local cx, cy = windowPoint(w, w.to, WINDOW_HIGH)
+  local dx, dy = windowPoint(w, w.from, WINDOW_HIGH)
+  love.graphics.setColor(palette.get(day.darkness() > 0.5 and "lake_dark" or "sky"))
+  love.graphics.polygon("fill", ax, ay, bx, by, cx, cy, dx, dy)
+  love.graphics.setColor(palette.get("fence_dark"))          -- frame and a cross bar
+  love.graphics.setLineWidth(1)
+  love.graphics.polygon("line", ax, ay, bx, by, cx, cy, dx, dy)
+  local mx1, my1 = windowPoint(w, (w.from + w.to) / 2, WINDOW_LOW)
+  local mx2, my2 = windowPoint(w, (w.from + w.to) / 2, WINDOW_HIGH)
+  love.graphics.line(mx1, my1, mx2, my2)
+end
+
+-- Sunlight through the windows: a bright patch on the floor that slides
+-- across the room as the sun moves (the same sun that casts the shadows)
+local function drawWindowLight()
+  local sx, sy, strength = sunlight()
+  if strength <= 0.01 then return end
+  -- turn the screen direction of the light into a direction on the floor
+  local wx, wy = iso.toWorld(sx, sy)
+  -- the sun sits high over the back of the house at midday, so its light
+  -- always leans a little into the room through the back windows
+  wx, wy = wx * 1.6, wy * 1.6 + 0.7
+  love.graphics.setColor(palette.get("cream", math.min(0.6, strength * 1.6)))
+  for _, w in ipairs(roomWindows()) do
+    -- light only comes in if it heads into the room from that wall
+    local into = (w.side == "back" and wy > 0.05) or (w.side == "left" and wx > 0.05)
+    if into then
+      local pts = {}
+      for _, c in ipairs({ { w.from, WINDOW_LOW }, { w.to, WINDOW_LOW }, { w.to, WINDOW_HIGH }, { w.from, WINDOW_HIGH } }) do
+        local x, y
+        if w.side == "back" then x, y = c[1], w.at else x, y = w.at, c[1] end
+        -- where a ray through this bit of glass lands on the floor
+        local px, py = iso.point(x + wx * c[2], y + wy * c[2])
+        table.insert(pts, px); table.insert(pts, py)
+      end
+      love.graphics.polygon("fill", pts)
+    end
+  end
+end
+
 local function standingThings(ctx)
   local list = { inside = ctx.inside }
   -- only things on the same side as Thea (the farm, or inside the house)
@@ -338,6 +487,7 @@ local function standingThings(ctx)
   end
   do
     local x, y = at(stoveTile.col, stoveTile.row)
+    y = y - 21                         -- pushed back against the wall (see map.lua)
     add(x + 12, y + 12, function()
       box(x + 3, y + 3, x + 21, y + 21, 18, 0, "bark", "fence_dark", "ink")             -- iron body
       local fx, fy = iso.point(x + 12, y + 21)                                          -- the fire door
@@ -349,6 +499,7 @@ local function standingThings(ctx)
   end
   do
     local x, y = at(bedTile.col, bedTile.row)
+    x, y = x - 20, y - 20              -- tucked into the corner (see map.lua)
     add(x + 12, y + 24, function()
       box(x + 2, y + 2, x + 22, y + 46, 6, 0, "fence_light", "fence", "fence_dark")     -- frame
       box(x + 3, y + 14, x + 21, y + 45, 3, 6, "lavender_light", "grape", "grape")     -- quilt
@@ -421,21 +572,48 @@ local function standingThings(ctx)
 
   -- fences and the room's back walls stand up; front walls stay low so we
   -- can see into the room
-  local room = map.room
-  local topRow, leftCol = room.y / T + 1, room.x / T + 1
   for row = 1, map.rows do
     for col = 1, map.cols do
       local ch = map.letter(col, row)
-      local wall = ch == "W" and (row == topRow or col == leftCol)
       local wx, wy = (col - 0.5) * T, (row - 0.5) * T
-      if ch == "f" and row <= map.farmRows then
+      if ch == "R" then
+        -- the tool rack: two posts and a rail, with the big tools she left here
+        add(wx, wy, function()
+          local x, y = (col - 1) * T, (row - 1) * T
+          box(x + 3, y + 10, x + 6, y + 13, 24, 0, "fence_light", "fence", "fence_dark")
+          box(x + 18, y + 10, x + 21, y + 13, 24, 0, "fence_light", "fence", "fence_dark")
+          box(x + 3, y + 10, x + 21, y + 13, 3, 22, "fence_light", "fence", "fence_dark")
+          local i = 0
+          for _, t in ipairs(ctx.tools or {}) do
+            local carried = false
+            for _, id in ipairs(ctx.state.carried) do if id == t.id then carried = true end end
+            if t.size == "big" and not carried then
+              local px, py = iso.point(x + 6 + i * 4, y + 13)
+              love.graphics.setColor(1, 1, 1)
+              love.graphics.draw(sprites.toolsImage, sprites.tools[t.icon], math.floor(px) - 6, math.floor(py) - 22)
+              i = i + 1
+            end
+          end
+        end)
+      elseif ch == "f" and row <= map.farmRows then
         add(wx, wy, function() drawFence(col, row) end)
       elseif ch == "W" then
-        -- back walls stand tall; front walls stay low so we can see in
+        -- thin walls along the room's edge (the same strips that block
+        -- walking): back walls stand tall, front walls stay low so we can see in
         local x, y = (col - 1) * T, (row - 1) * T
-        add(wx, wy, function()
-          box(x, y, x + T, y + T, wall and 36 or 6, 0, "sand_light", "limestone", "driftwood")
-        end)
+        for _, b in ipairs(map.wallStrips(col, row)) do
+          local back = b[2] == 0 and b[4] == 6 or b[1] == 0 and b[3] == 6   -- top or left strip
+          add(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2, function()
+            box(x + b[1], y + b[2], x + b[3], y + b[4], back and 36 or 6, 0, "sand_light", "limestone", "driftwood")
+            if back then
+              for _, w in ipairs(roomWindows()) do
+                local along = w.side == "back" and x + 12 or y + 12
+                local right = (w.side == "back") == (b[4] == 6 and b[3] == 24)   -- this strip is that wall
+                if right and along > w.from and along < w.to then drawWindow(w) end
+              end
+            end
+          end)
+        end
       end
     end
   end
@@ -458,6 +636,26 @@ function world.draw(ctx)
       love.graphics.pop()
     end
   end
+  -- shadows: Thea, the raccoon, trees (farm and forest) and a few objects
+  if not ctx.inside then
+    local objects = {
+      { x = player.x, y = player.y, height = 40, r = 6 },
+      { x = (wellTile.col - 0.5) * T, y = (wellTile.row - 0.5) * T, height = 36, r = 10 },
+    }
+    if raccoon.x > -50 then table.insert(objects, { x = raccoon.x, y = raccoon.y, height = 14, r = 7 }) end
+    for _, tree in ipairs(map.trees) do
+      local stump = farm.isStump(tree.col, tree.row)
+      table.insert(objects, { x = (tree.col - 0.5) * T, y = (tree.row - 0.5) * T,
+                              height = stump and 6 or 60, r = stump and 5 or 12 })
+    end
+    if ctx.state.beeHotel then
+      local h = ctx.state.beeHotel
+      table.insert(objects, { x = (h.col - 0.5) * T, y = (h.row - 0.5) * T, height = 30, r = 6 })
+    end
+    for _, f in ipairs(forestSpots(ctx)) do table.insert(objects, f) end
+    drawShadows(ctx, objects)
+  end
+  if ctx.inside then drawWindowLight() end
   for _, thing in ipairs(standingThings(ctx)) do thing.draw() end
   effects.draw()
 

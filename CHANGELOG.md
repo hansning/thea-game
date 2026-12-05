@@ -3,6 +3,12 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Thea carries two big tools plus the watering can and her bags; swap big tools at the
+  tool rack by the house. The right tool is picked for whatever she faces.
+- Sunlight moves left to right through the day: soft shadows for Thea, trees, the house
+  and the well (long in the morning and evening, faint on cloudy days).
+- Things fill only part of their tile: tree trunks, fence rails, thin house walls; the bed
+  and stove sit against the walls. Windows in the house let sunlight patches onto the floor.
 - Isometric house, fences, walls, well, furniture and bee hotel. A forest beyond the fence.
 - Ground heights: a pond and a small rise. Shovel digs down (ponds), earth piles up.
   Ponds fill the watering can. Heights are saved (older saves get the starting pond).

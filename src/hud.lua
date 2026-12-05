@@ -150,9 +150,10 @@ end
 -- The can shows how much water is left; mulch shows how many you have.
 local function drawToolbar(state, y)
   local size, gap = 34, 4
-  local x0 = 720 - 10 - #tools * (size + gap) + gap
-  pill(x0 - 8, y - 4, #tools * (size + gap) + 12, size + 8, 0.35)
-  for i, tool in ipairs(tools) do
+  local hand = state.hand or tools          -- what Thea has in hand right now
+  local x0 = 720 - 10 - #hand * (size + gap) + gap
+  pill(x0 - 8, y - 4, #hand * (size + gap) + 12, size + 8, 0.35)
+  for i, tool in ipairs(hand) do
     local selected = i == state.toolIndex
     local x = x0 + (i - 1) * (size + gap)
     local ty = selected and y - 6 or y

@@ -5,6 +5,7 @@
 --   h = an old field of packed soil
 --   X = the house seen from outside (solid; the house picture covers it)
 --   D = the front door: step on it to go inside
+--   R = the tool rack: Thea swaps her big tools here
 --   M = a sugar maple       P = an eastern white pine (the trunk tile is solid;
 --       the leaves are drawn over the tiles above). On windy days they drop
 --       branches nearby (see src/pickups.lua).
@@ -28,7 +29,7 @@ map.TILE = 24
 local layout = {
   "ffffffffffffffffffffffffffffff",
   "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXgggmmmmmmmmmmmmmmmPmmf",
+  "fgXXXXXXgRgmmmmmmmmmmmmmmmPmmf",
   "fgXXXXXXgggmmmmMmmmmmmmmmmmmmf",
   "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
   "fgXXXDXXgggmmmmmmmmmmmmmmmmmmf",
@@ -104,10 +105,78 @@ end
 -- water. src/farm.lua fills this in once the farm exists.
 function map.heightAt(col, row) return 0 end
 
--- Fences, the well, the house, trees, walls and furniture block walking.
-local SOLID = { M = true, P = true, f = true, w = true, X = true, W = true, B = true, T = true, K = true, n = true }
+-- Fences, the well, the house, trees, walls and furniture block walking,
+-- but only the part of their tile they really fill: a tree blocks at its
+-- trunk, a fence along its rails, a wall is a thin strip at the edge of
+-- the room. Each shape is a list of boxes in pixels, measured from the
+-- tile's top-left corner: { left, top, right, bottom }. A box may reach
+-- past its own tile (below 0 or past 24), like the bed tucked into the corner.
+local FULL = { { 0, 0, 24, 24 } }
+local SHAPES = {
+  X = FULL, n = FULL,                       -- the house from outside; nothing
+  M = { { 8, 8, 16, 16 } },                 -- tree trunks
+  P = { { 8, 8, 16, 16 } },
+  w = { { 3, 3, 21, 21 } },                 -- the well
+  R = { { 3, 9, 21, 14 } },                 -- the tool rack
+  T = { { 4, 4, 20, 20 } },                 -- the table
+  K = { { 3, -18, 21, 0 } },                -- the stove, pushed back against the wall
+  -- the bed is two tiles long, tucked into the corner of the room
+  B = function(col, row)
+    if map.letter(col, row - 1) == "B" then return { { -18, -24, 2, -2 } } end
+    return { { -18, -18, 2, 0 } }
+  end,
+  -- a fence: a post in the middle, rails out to the fences beside it
+  f = function(col, row)
+    local boxes = { { 9, 9, 15, 15 } }
+    local function fence(c, r) return map.letter(c, r) == "f" end
+    if fence(col - 1, row) then table.insert(boxes, { 0, 10, 12, 14 }) end
+    if fence(col + 1, row) then table.insert(boxes, { 12, 10, 24, 14 }) end
+    if fence(col, row - 1) then table.insert(boxes, { 10, 0, 14, 12 }) end
+    if fence(col, row + 1) then table.insert(boxes, { 10, 12, 14, 24 }) end
+    return boxes
+  end,
+  -- a wall: a thin strip on the room's outer edge, so the floor reaches
+  -- most of the way into the wall's tile
+  W = function(col, row) return map.wallStrips(col, row) end,
+}
+
+-- The wall strips of a wall tile (a corner has two)
+function map.wallStrips(col, row)
+  local r, T = map.room, map.TILE
+  local top, left = r.y / T + 1, r.x / T + 1
+  local bottom, right = (r.y + r.h) / T, (r.x + r.w) / T
+  local strips = {}
+  if row == top then table.insert(strips, { 0, 0, 24, 6 }) end
+  if row == bottom then table.insert(strips, { 0, 18, 24, 24 }) end
+  if col == left then table.insert(strips, { 0, 0, 6, 24 }) end
+  if col == right then table.insert(strips, { 18, 0, 24, 24 }) end
+  return strips
+end
+
+-- The boxes a tile blocks (an empty list if it can be walked through)
+function map.shapeOf(col, row)
+  if col < 1 or col > map.cols or row < 1 or row > map.rows then return FULL end   -- off the map
+  local shape = SHAPES[map.letter(col, row)]
+  if type(shape) == "function" then return shape(col, row) end
+  return shape or {}
+end
+
+-- Which solid thing covers this point? Returns its tile (col, row), or
+-- nothing. Shapes can spill into the tiles next door, so look there too.
+function map.thingAt(x, y)
+  local c0, r0 = map.tileOf(x, y)
+  for row = r0 - 1, r0 + 1 do
+    for col = c0 - 1, c0 + 1 do
+      local lx, ly = x - (col - 1) * map.TILE, y - (row - 1) * map.TILE   -- where, from that tile's corner
+      for _, b in ipairs(map.shapeOf(col, row)) do
+        if lx >= b[1] and lx < b[3] and ly >= b[2] and ly < b[4] then return col, row end
+      end
+    end
+  end
+end
+
 function map.isSolid(x, y)
-  return SOLID[map.tileAt(x, y)] == true
+  return map.thingAt(x, y) ~= nil
 end
 
 -- Is this tile inside the house? (Everything below the farm is.)
