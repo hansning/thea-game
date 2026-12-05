@@ -26,6 +26,7 @@ local ocular = require("src.ocular")
 local crops = require("data.crops")
 local market = require("src.market")
 local deterrents = require("src.deterrents")
+local testing = require("data.testing")
 local deterrentDefs = require("data.deterrents")
 local save = require("src.save")
 local tools = require("data.tools")
@@ -213,6 +214,7 @@ end
 
 -- How much energy an action takes (0 if it's free)
 local function energyCost(action)
+  if testing.on and testing.freeEnergy then return 0 end   -- testing mode (data/testing.lua)
   return farming.energyCost[action] or 0
 end
 
@@ -470,7 +472,9 @@ end
 
 -- How fast crops grow right now: the season (0 in frozen winter) and the weather
 local function growRate()
-  return day.season().grow * (weather.today.grow or 1)
+  local rate = day.season().grow * (weather.today.grow or 1)
+  if testing.on then rate = rate * testing.growthSpeed end   -- testing mode (data/testing.lua)
+  return rate
 end
 
 local function wakeUp()

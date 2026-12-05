@@ -124,6 +124,10 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
   add a line to CHANGELOG.md, and commit with a clear message.
 - Canadian spelling in all text and comments.
 
+## Testing mode
+data/testing.lua has on = true while Hans tests (fast growth, free energy, lots of money).
+The real values stay in data/; turn testing off before real play. tests/sim.lua switches it off.
+
 ## Current step
 Step 2, farm basics (in progress). Done so far: a 30x24 map with a camera, mostly fallow
 grass to mow; fallow -> mowed (scythe) -> loosened (broadfork) -> raked bed (rake). Plant
