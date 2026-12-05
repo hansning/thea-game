@@ -246,6 +246,18 @@ local market = require("src.market")
 local deterrents = require("src.deterrents")
 local crops = require("data.crops")
 local FOREST_KINDS = { "P", "M", "P", "Y", "M", "O" }
+local treeArt = require("data.tree_art")
+
+-- The picture for a tree: its sheet and frame. letter = its kind on the map;
+-- forestN = a number for a tree in the woods (picks a species from the mix).
+local function treePicture(letter, season, forestN)
+  if treeArt.art == "native" then
+    local row = forestN and treeArt.forest[forestN % #treeArt.forest + 1] or treeArt.rows[letter]
+    return sprites.nativeTreesImage, sprites.nativeTrees[row][season]
+  end
+  if forestN then letter = FOREST_KINDS[forestN % #FOREST_KINDS + 1] end
+  return sprites.treesImage, sprites.trees[treeKinds[letter].frames[season]]
+end
 local function addForest(add, ctx, frame)
   for row = 1 - FOREST, map.farmRows + FOREST do
     for col = 1 - FOREST, map.cols + FOREST do
@@ -257,11 +269,10 @@ local function addForest(add, ctx, frame)
         local sx, sy = iso.point(wx, wy)
         if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30) then
           -- a mixed wood: pines, maples, birches and oaks
-          local kind = FOREST_KINDS[n % #FOREST_KINDS + 1]
           add(wx, wy, function()
             love.graphics.setColor(1, 1, 1)
-            love.graphics.draw(sprites.treesImage, sprites.trees[treeKinds[kind].frames[frame]],
-              math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
+            local image, quad = treePicture(nil, frame, n)
+            love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
           end)
         end
       end
@@ -738,7 +749,8 @@ local function standingThings(ctx)
         lean = lean + 0.05 * math.sin(shake * 60) * shake / 0.35
       end
       love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(sprites.treesImage, sprites.trees[tree.def.frames[season]],
+      local image, quad = treePicture(tree.letter, season)
+      love.graphics.draw(image, quad,
         math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72, lean, 0)
     end)
   end

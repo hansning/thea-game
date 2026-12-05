@@ -138,7 +138,7 @@ rows in the map (src/map.lua), with a stove for cooking (data/meals.lua) and eat
 the bag (X) for energy. Art: small upgrades along the way (lighting, shadows, frames). Seasons and a calendar (Start;
 data/calendar.lua): weather, daylight and growth follow the season; winter is frozen.
 Weather per day (data/weather.lua), including windy days. Trees (data/trees.lua: M sugar maple, P white pine, Y paper birch, O bur oak; seasonal
-pictures) drop branches: two each on windy days, one on calm days.
+pictures; ChatGPT's 20 native species in native_trees.png, chosen in data/tree_art.lua) drop branches: two each on windy days, one on calm days.
 Crafting (X; data/recipes.lua): wood from branches,
 stone from the broadfork, fibre from mowing; mulch, a bigger can, a bee hotel that the
 player sets down anywhere (A) and can move later (face it, A). The door zooms and

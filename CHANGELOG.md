@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- ChatGPT's 20 native Ontario trees are in the game (tools/sprites_chatgpt/native_trees.py,
+  from PR 26): the farm's maples, pine, birch and oak use them, and the woods beyond the
+  fence are a mix of all 20 species. data/tree_art.lua switches back to the old trees.
 - Testing mode (data/testing.lua, on for now): crops grow 10x faster, tools cost no
   energy, and money is topped up to $5,000 each morning. Set on = false to play for real.
 - Pets wander. The barn cat now roams the farm on her own instead of trailing Thea. When
