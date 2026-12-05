@@ -3,7 +3,7 @@
 - **Generated asset:** `assets/sprites/sheep.png` (generated locally; do not commit the PNG in this delivery).
 - **Generator:** `tools/sprites_chatgpt/farm_animals.py` (Python 3 + Pillow; generates all nine farm-animal sheets).
 - **Canvas:** 192×48 RGBA; 8 columns × 2 rows; 24×24 frames, edge-to-edge.
-- **Design:** A woolly cream sheep with a dark face and dark lower legs; the fleece is built from readable rounded clumps.
+- **Design:** A rounded cream fleece with a deliberately smaller dark face and dark lower legs. Overlapping soft wool clumps keep the body round rather than making the face compete with it.
 - **Orientation:** row 1 faces toward the viewer/lower-right; row 2 faces away/upper-right. The rear row has no forward-facing eyes.
 - **Columns:** 1–2 idle; 3–6 four-frame walk cycle; 7–8 resting pose. The resting pose is currently repeated in both final columns.
 - **Anchor:** ground-contact line y=22; horizontal reference x=12. Confirm the runtime's origin convention before integration.
