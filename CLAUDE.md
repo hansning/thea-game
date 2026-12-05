@@ -99,6 +99,8 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
 - assets/thirdparty/ — free art packs (licences in CREDITS.md)
 
 ## How we work
+- ChatGPT helps with art and writing. All messages between Claude and ChatGPT go in one
+  append-only log, docs/AI_HANDOFF.md: add a dated entry at the bottom, never edit old ones.
 - One small step at a time. Each step must run on a PC first, then on the handheld.
 - Play-test like a player (walk, face, press buttons), not only with tests/sim.lua.
 - Suggest the smallest version that works. Flag scope creep and ask before adding features
@@ -132,7 +134,7 @@ Taming (src/critters.lua, data/animals.lua): barn cat (tame, follows), cottontai
 red fox (dusk). A = offer a carrot (trust) or pet; B = a gentle sweep that tires a wild
 animal; a resting one trusts food 3x. Nobody gets hurt. Saves v3 store trust by animal ID.
 Stand-in sprites in critters.png (tools/make_sprites.py) until ChatGPT's pixel cat
-(CLAUDE_HANDOFF.md). Next: the round "ocular" menu with tabs (inventory first).
+(docs/AI_HANDOFF.md). Next: the round "ocular" menu with tabs (inventory first).
 Approved next, in order, one small PR each: saving, selling and buying (one or two new
 crops), organic raccoon deterrents that wear off as pests get used to them (a scarecrow
 can be a crafting recipe then).
