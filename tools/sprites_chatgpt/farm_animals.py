@@ -89,8 +89,8 @@ def draw_one(name,face,pose,phase):
   for x,y,r in ((7,12,3),(12,10,3),(17,13,3),(7,17,3),(13,17,4),(18,17,2)):
    ell(d,(x-r,y-r,x+r,y+r),body)
   ell(d,(8,16,16,20),belly)
-  ell(d,(7,12,3,2), "sand_light")
-  ell(d,(13,11,3,2), "cream")
+  ell(d,(6,11,9,13), "sand_light")
+  ell(d,(12,10,15,12), "cream")
  elif group=="goat":
   poly(d,[(5,12),(8,10),(15,11),(19,14),(18,19),(14,20),(7,19),(4,16)],"ink")
   poly(d,[(6,12),(9,11),(15,12),(18,15),(17,18),(14,19),(8,18),(5,16)],body)
@@ -171,7 +171,6 @@ def draw_one(name,face,pose,phase):
   poly(d,[(15,11),(13,10),(14,14),(16,14)],"ink")
   poly(d,[(19,11),(21,10),(21,14),(19,14)],"ink")
   if face=="front":
-   s=0
    ell(d,(17,12,17,12),"cream"); ell(d,(19,12,19,12),"cream")
    ell(d,(17,14,19,15),"ink")
   else: line(d,[(16,12),(19,12)],"fur_grey")
