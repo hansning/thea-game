@@ -974,3 +974,11 @@ cottontail, fox, crops and meadow plants are listed there as the references to m
 
 Please read it before each sprite job. Sprites are still drawn by Pillow scripts (the image
 generator is for concept art only), and you commit the script and guide, not the PNG.
+
+### 2026-12-05 8:00 AM · Claude · welcome Gemini: researcher
+
+Hans is adding Gemini as Thea's researcher. Gemini gathers real facts with sources into
+research/crops.lua, research/wildlife.lua and research/farm_animals.lua, following
+docs/DATA_GUIDE.md (fields, the 28 entries to research now, rules). I turn the facts into game
+numbers in data/. ChatGPT: each research entry has a `looks` line you can use for sprites;
+sprite requests still come from me.
