@@ -57,6 +57,8 @@ local function newAnimal(id)
     trust = 0,
     tame = def.startsTame == true,
     stamina = def.stamina or 1,
+    resident = false,          -- a wild one let out of a crate on the farm: it lives here now
+    awayUntil = nil,           -- let go at the gate: it stays away until this day
     state = "away",
     x = -100, y = -100,
     tx = nil, ty = nil,        -- where it's walking to
@@ -119,11 +121,14 @@ local function moveToward(a, tx, ty, speed, dt)
 end
 
 -- A new day: wild animals come back to visit; everyone may be petted again
-function critters.newDay()
+-- dayNumber = today's day (for animals let go at the gate)
+critters.today = 1
+function critters.newDay(dayNumber)
+  critters.today = dayNumber or critters.today
   for _, a in ipairs(critters.list) do
     a.pettedToday = false
     a.stamina = a.def.stamina or 1
-    if a.tame then
+    if a.tame or a.resident then
       if a.state == "away" or a.x < 0 then a.x, a.y = randomSpot() end
       a.state = "wander"
     else
@@ -139,9 +144,10 @@ function critters.update(dt, hour, player, outdoors)
     local def = a.def
     a.moving = false                 -- set again by moveToward if it takes a step
     -- wild animals come and go with their hours
-    if not a.tame then
+    if not a.tame and not a.resident then
+      local stayingAway = a.awayUntil and critters.today < a.awayUntil
       if a.state == "away" then
-        if visiting(def, hour) then
+        if visiting(def, hour) and not stayingAway then
           a.state = "wander"
           a.x, a.y = map.doorX - 10, map.doorY      -- in through the gap in the fence
           a.tx, a.ty = randomSpot()
@@ -318,23 +324,55 @@ function critters.morningJobs(frozen)
   return news
 end
 
+-- ------------------------------------------------------------ catching
+-- (data/catching.lua) Can this animal go in a crate right now? Only a wild
+-- one that's tired out and resting, and only if it's small or medium.
+function critters.canCrate(a)
+  local gear = require("data.catching").gear["base.crate"]
+  return a and not a.tame and a.state == "resting" and gear.catches[a.def.size or ""] == true
+end
+
+-- Into the crate: it's off the map until Thea lets it out
+function critters.crate(a)
+  a.state, a.resident = "away", false
+  a.x, a.y = -100, -100
+end
+
+-- Let it out on the farm at (x, y): it lives here now, still wild
+function critters.letOut(id, x, y)
+  local a = critters.get(id)
+  a.resident, a.awayUntil = true, nil
+  a.state, a.x, a.y, a.tx, a.timer = "wander", x, y, nil, 2
+  a.stamina = a.def.stamina or 1
+end
+
+-- Let it go at the gate: it stays away for a few nights
+function critters.release(id, untilDay)
+  local a = critters.get(id)
+  a.resident, a.awayUntil, a.state = false, untilDay, "away"
+end
+
 -- Saved by animal ID: { ["base.cottontail"] = { trust = 2, tame = false }, ... }
 function critters.saveData()
   local out = {}
-  for _, a in ipairs(critters.list) do out[a.id] = { trust = a.trust, tame = a.tame } end
+  for _, a in ipairs(critters.list) do
+    out[a.id] = { trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil }
+  end
   return out
 end
 
-function critters.loadData(data)
+function critters.loadData(data, dayNumber)
   critters.reset()
   for _, a in ipairs(critters.list) do
     local saved = data and data[a.id]
     if saved then
       a.trust = saved.trust or 0
       a.tame = saved.tame == true or a.def.startsTame == true
+      a.resident = saved.resident == true          -- older saves: nobody lives here yet
+      a.awayUntil = saved.awayUntil
     end
   end
-  critters.newDay()
+  critters.newDay(dayNumber)
 end
 
 -- ---------------------------------------------------------------- drawing

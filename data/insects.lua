@@ -10,6 +10,8 @@
 
 return {
   ["base.bumblebee"] = {
+    size = "tiny", one = "bumblebee",
+    caught = "Its fuzzy coat is dusted yellow with pollen.",
     name = "Bumblebees", frames = { 1, 2 }, count = 4, flight = "bee",
     about = "out on warm days from spring to mid-autumn, visiting flowers",
     seasons = { spring = true, summer = true, autumn = { 1, 6 } },
@@ -17,6 +19,8 @@ return {
     restsIn = { ["base.rain"] = true, ["base.snow"] = true, ["base.frost"] = true },
   },
   ["base.monarch"] = {
+    size = "tiny", one = "monarch",
+    caught = "Orange and black wings: a warning to birds that it tastes bad. Its caterpillars eat only milkweed.",
     name = "Monarch butterflies", frames = { 3, 4 }, count = 2, flight = "flutter",
     about = "here in summer, then they fly south to Mexico in early autumn",
     seasons = { summer = true, autumn = { 1, 4 } },
@@ -24,6 +28,8 @@ return {
     restsIn = { ["base.rain"] = true, ["base.cloudy"] = true },
   },
   ["base.firefly"] = {
+    size = "tiny", one = "firefly",
+    caught = "Not a fly at all: a beetle. Its belly glows to find a mate.",
     name = "Fireflies", frames = { 5, 6 }, count = 8, flight = "drift",
     about = "glow at dusk on summer evenings",
     seasons = { summer = true },

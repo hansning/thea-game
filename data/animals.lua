@@ -4,6 +4,7 @@
 
 return {
   ["base.raccoon"] = {
+    size = "medium",       -- what can catch it (data/catching.lua): a crate
     name = "Raccoon",
     sprite = "assets/sprites/raccoon.png",  -- faces left; flipped to face right
     walkSpeed = 45,        -- pixels per second while sneaking toward the crop
@@ -32,6 +33,7 @@ return {
   -- animal just has a sit. Once it trusts Thea enough, it's tame and stays.
   -- frame = which row of assets/sprites/critters.png (walk A, walk B, resting)
   ["base.barn_cat"] = {
+    size = "small",
     name = "Barn cat", frame = 1,
     -- ChatGPT's pixel cat: two rows (facing the viewer, facing away), eight
     -- columns (idle 1-2, walk 3-6, sitting 7, asleep 8). Made by
@@ -51,6 +53,7 @@ return {
     about = "Came with the farm. Keeps the mice out of the shed and likes a chin scratch.",
   },
   ["base.cottontail"] = {
+    size = "small",
     name = "Cottontail", frame = 2,
     sheet = "assets/sprites/cottontail.png",   -- ChatGPT's two-way sheet (tools/sprites_chatgpt)
     -- Eastern cottontails feed at dawn and dusk; here, from early morning
@@ -68,6 +71,7 @@ return {
     about = "Shy, quick and always hungry. Nibbles clover at the field edge.",
   },
   ["base.red_fox"] = {
+    size = "medium",
     name = "Red fox", frame = 3,
     sheet = "assets/sprites/red_fox.png",
     -- Foxes hunt mice along field edges from dusk into the night.

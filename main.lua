@@ -13,6 +13,7 @@ local farm = require("src.farm")
 local player = require("src.player")
 local raccoon = require("src.raccoon")
 local critters = require("src.critters")
+local catching = require("src.catching")
 local effects = require("src.effects")
 local camera = require("src.camera")
 local day = require("src.day")
@@ -152,6 +153,7 @@ local function gatherSave()
     seed = state.seed,                     -- what the seed pouch plants
     market = market.saveData(),            -- money, the stand, seed orders
     deterrents = deterrents.saveData(),    -- scarecrows: where, and since which day
+    catching = catching.saveData(),        -- what's in the crate, bugs netted
   }
 end
 
@@ -173,7 +175,8 @@ local function applySave(data)
   state.carried = data.carried or { "base.scythe", "base.broadfork" }
   state.toolIndex = data.toolIndex or 1
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
-  critters.loadData(data.animals)   -- older saves have none: the barn cat starts tame
+  critters.loadData(data.animals, data.day)   -- older saves have none: the barn cat starts tame
+  catching.loadData(data.catching)            -- older saves have none: nothing caught yet
   state.seed = crops[data.seed or ""] and data.seed or "base.carrot"
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
 end
@@ -211,7 +214,7 @@ function love.load()
     say("Mow the tall grass with the scythe. L / R switch tools.")
   end
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
-  if not saved then critters.newDay() end
+  if not saved then critters.newDay(day.number) end
 end
 
 -- How much energy an action takes (0 if it's free)
@@ -225,6 +228,24 @@ end
 -- Order matters: a raccoon nearby comes first, then the bed and the well,
 -- then the field.
 local function findTarget()
+  -- carrying a crate (both hands): A lets the animal go, nothing else
+  if catching.crate then
+    local name = catching.crateName()
+    local fc, fr = player.facingTile()
+    local t = { kind = "crate", col = fc, row = fr }
+    if catching.atGate(player) then
+      t.label = "Let the " .. name .. " go"
+    elseif map.isInside(player.feetTile()) then
+      t.note = "The " .. name .. " is in the crate. Take it outside"
+    elseif catching.crate == raccoon.id then
+      t.note = "Take the raccoon to the gate in the fence"
+    elseif not map.isSolid((fc - 0.5) * map.TILE, (fr - 0.5) * map.TILE)
+        and map.heightAt(fc, fr) >= 0 and fr <= map.farmRows then
+      t.label = "Let it live here"
+      t.note = "Or take it to the gate to let it go"
+    end
+    return t
+  end
   if raccoon.inReach(player) then
     return { kind = "raccoon", label = "Shoo" }
   end
@@ -501,7 +522,7 @@ local function wakeUp()
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
   farm.regrowTrees(day.number)
   farm.growWild(day.season().frozen)
-  critters.newDay()
+  critters.newDay(day.number)
   local jobNews = critters.morningJobs(day.season().frozen)   -- tame animals help out
   pickups.newDay(day.number, day.season().frozen, weather.today.wind)
   if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
@@ -553,6 +574,21 @@ end
 local function pressA()
   if player.isBusy() then return end
   local target = state.target
+  if target.kind == "crate" then
+    if not target.label then say((target.note or "") .. ".") return end
+    local name = catching.crateName()
+    player.startAction("pick")
+    if catching.atGate(player) then
+      catching.release(day.number)
+      say("You open the crate and the " .. name .. " dashes off into the woods. It'll stay away a few nights.")
+    else
+      local x, y = (target.col - 0.5) * map.TILE, (target.row - 0.5) * map.TILE
+      catching.letOut(x, y)
+      effects.hearts(x, y - 14)
+      say("The " .. name .. " sniffs about and settles in. It lives on the farm now. Win its trust with food.")
+    end
+    return
+  end
   if target.kind == "raccoon" then
     player.faceToward(raccoon.x, raccoon.y)
     player.startAction("shoo")
@@ -773,6 +809,34 @@ local function pressB()
     state.placing = false
     return
   end
+  if catching.crate then
+    say("Your hands are full with the crate. A lets the " .. catching.crateName() .. " out.")
+    return
+  end
+  -- B is the wildlife button: a tired animal goes in the crate...
+  local crateWhat = catching.crateTarget(player, critters.inReach(player))
+  if crateWhat then
+    local x, y = crateWhat == "raccoon" and raccoon.x or crateWhat.x, crateWhat == "raccoon" and raccoon.y or crateWhat.y
+    player.faceToward(x, y)
+    player.startAction("pick")
+    catching.crateIt(crateWhat)
+    effects.sparkle(x, y - 10)
+    if crateWhat == "raccoon" then
+      say("Got it! The raccoon is in the crate, grumbling. Carry it to the gate in the fence (A).")
+    else
+      say("In the crate! Let the " .. catching.crateName() .. " go at the gate, or on the farm to live here (A).")
+    end
+    return
+  end
+  -- ...and a bug goes in the net, for a close look
+  local bug = not raccoon.inReach(player) and not critters.inReach(player) and catching.bugInReach(player)
+  if bug then
+    player.faceToward(bug.x, bug.y)
+    player.startAction("sweep")
+    effects.sparkle(bug.x, bug.y - 16)
+    say(catching.netBug(bug))
+    return
+  end
   if raccoon.inReach(player) then player.faceToward(raccoon.x, raccoon.y)
   elseif critters.inReach(player) then player.faceToward(critters.inReach(player).x, critters.inReach(player).y) end
   player.startAction("sweep")
@@ -792,7 +856,8 @@ local function pressB()
     critters.callPets()
     local name = a.def.name:lower()
     if result == "rest" then
-      say("The " .. name .. " is tired and sits down. Offer it a carrot now.")
+      say("The " .. name .. " is tired and sits down. Offer it a carrot now"
+        .. (catching.crateTarget(player, a) and ", or crate it (B)." or "."))
     else
       say("Swish! The " .. name .. " hops away, puffing a little.")
     end
@@ -845,7 +910,8 @@ local function newFarm()
   pickups.newDay(1, false, weather.today.wind)
   raccoon.newDay(1, day.sunset(), weather.today.id)
   critters.reset()
-  critters.newDay()
+  critters.newDay(day.number)
+  catching.reset()
   later = {}
   say("A brand-new farm! Mow the tall grass with the scythe.")
 end
@@ -977,6 +1043,17 @@ function love.update(dt)
 
   autoPickTool()
   state.target = findTarget()
+  -- B is the wildlife button: crate a tired animal, or net a bug
+  if not catching.crate and not state.placing then
+    local t = state.target
+    local crateWhat = catching.crateTarget(player, t.kind == "critter" and t.animal or nil)
+    if crateWhat then
+      t.bHint = "Crate it"
+    elseif t.kind ~= "critter" and t.kind ~= "raccoon" then
+      local bug = catching.bugInReach(player)
+      if bug then t.bHint = "Net the " .. bug.def.one end
+    end
+  end
   if state.missingTool and not state.target.action and not state.target.label then
     state.target.note = "Needs the " .. state.missingTool.name:lower() .. ": swap at the tool rack"
   end
