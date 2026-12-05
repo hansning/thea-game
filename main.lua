@@ -103,7 +103,9 @@ end
 local function applySave(data)
   day.number = data.day
   weather.setDay(day.number)
-  farm.loadData(data.farm)
+  -- version 1 saves made before the trees (they have no beeHotel entry)
+  -- remember plots by list position, back when tree tiles were plots too
+  farm.loadData(data.farm, data.version == 1 and data.beeHotel == nil)
   bag.items = data.bag.items or {}
   bag.built = data.bag.built or {}
   state.beeHotel = data.beeHotel or nil

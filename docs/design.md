@@ -48,7 +48,7 @@ Most of this is far off. The near-term goal is a small, finished game that's fun
   short at noon, a warm sunset, moonlight and lamps at night. Cheap 2D tricks only.
 - **[Confirmed]** Free art packs can be used if their licence allows it (see CREDITS.md).
 
-### Isometric plan [Proposed steps]
+### Isometric plan [Proposed steps; full plan in TECHNICAL_ARCHITECTURE.md]
 Keep the game playable after every step.
 1. **Grid and drawing.** Keep the farm grid and every rule as they are. Only the
    drawing changes: each tile becomes a 32x16 diamond (scrabling's tiles), with depth
@@ -103,10 +103,9 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
   deleting it. Stable IDs for everything saved (no list positions).
 
 ## 9. Multiplayer
-- **[Open]** The earlier plan was two players on two handhelds sharing one farm, and
-  every farm change already goes through one function so it can be sent later. The new
-  vision says local multiplayer is a long-term "maybe" and not for the first version.
-  Hans to confirm which it is.
+- **[Confirmed 2026-12-05]** Long-term. A reliable single-player game comes first.
+  Keep the farm state a plain grid changed through one function (farm.apply), so a
+  host-based local network mode can be added later, but don't build it now.
 
 ## 10. First release [Proposed]
 One farm, a small village and area around it, basic farming, a few animals, first

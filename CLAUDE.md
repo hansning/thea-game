@@ -24,7 +24,8 @@ and point out any clash with an earlier decision.
   pest control) but is never graphic. Companions faint and run home, never die.
   No harsh fail states.
 - Player freedom: no system is forced.
-- Two players sharing one farm: still the plan, but its timing is open (docs/design.md 9).
+- Single-player first. Two players sharing one farm is long-term (docs/design.md 9):
+  keep it possible, don't build it.
 
 ## Hardware (every change must run on this)
 - R36 Max handheld, RK3326 chip, 1 GB RAM, 720x720 square screen, ArkOS firmware.
@@ -32,8 +33,8 @@ and point out any clash with an earlier decision.
 - Small 2D pixel art only. Small textures, no heavy shaders. Aim for 60 fps.
 
 ## View (decided 2026-12-05)
-Switching to an isometric 2.5D view ("a 3D feel without 3D"), in the steps listed in
-docs/design.md. Until step 1 lands, the game is still top-down as described below.
+Switching to an isometric 2.5D view ("a 3D feel without 3D"). The plan, waiting for
+Hans's approval, is TECHNICAL_ARCHITECTURE.md. Until step 1 lands, the game is still top-down as described below.
 Keep grid, world and screen positions separate; only drawing code converts to screen.
 
 ## Art scale and palette (decided 2026-12-04)

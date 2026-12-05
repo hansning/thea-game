@@ -292,4 +292,30 @@ check(farm.plots[wet.id].soil == "bed", "farm.loadData restores the plots")
 save.clear()
 check(save.load() == nil, "clearing removes the saves")
 
+-- 14. Old saves (version 1) kept plots in list order, and back then the tree
+-- tiles were plots too. They must still land on the right tiles.
+farm.setup()
+local oldOrder = {}
+for _, letter in ipairs({ "g", "m", "h", "M", "P" }) do
+  for _, t in ipairs(map.find(letter)) do table.insert(oldOrder, t) end
+end
+table.sort(oldOrder, function(a, b) return a.row < b.row or (a.row == b.row and a.col < b.col) end)
+local lastIndex = #oldOrder                     -- the bottom-right plot, after every tree
+local last = oldOrder[lastIndex]
+local v1plots = {}
+for i = 1, #oldOrder do v1plots[i] = { soil = "fallow", wet = 0, growth = 0 } end
+v1plots[lastIndex].soil = "bed"
+files["thea-slot1.sav"] = 'return { version = 1, count = 1, day = 2, farm = { carrots = 0, plots = '
+  .. "{" .. string.rep('{ soil = "fallow" },', lastIndex - 1) .. '{ soil = "bed" } } } }\n-- end of save\n'
+local v1 = save.load()
+check(v1 and v1.version == 1, "a version 1 save still loads")
+check(files["thea-backup-v1.sav"] ~= nil, "an old save is backed up before it's changed")
+farm.loadData(v1.farm, v1.version == 1 and v1.beeHotel == nil)
+check(farm.plotAt(last.col, last.row).soil == "bed", "old plot data lands on the right tile")
+-- new saves remember each plot by column and row
+check(save.write({ day = 3, farm = farm.saveData() }), "save after loading an old one")
+local v2 = save.load()
+check(v2.version == save.VERSION and v2.farm.plots[1].col ~= nil, "plots are saved with their place")
+save.clear()
+
 print("All checks passed")

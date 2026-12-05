@@ -5,6 +5,10 @@ Newest first. One line per meaningful change; see the pull requests for details.
 ## 2026-12-05
 - Merged the long design vision into docs/design.md; CLAUDE.md is now short rules and state.
 - Confirmed: switch to an isometric 2.5D view (planned in steps, see docs/design.md).
+- Saves are now version 2: plots are saved by column and row. Version 1 saves still load
+  (backed up first), so adding trees can't shift an old farm's soil.
+- TECHNICAL_ARCHITECTURE.md: the isometric plan, waiting for approval.
+- Multiplayer confirmed as long-term; single-player first.
 - Added scrabling's free isometric tiles and critters (see CREDITS.md). Not used in game yet.
 
 ## 2026-12-04

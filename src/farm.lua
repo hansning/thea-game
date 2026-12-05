@@ -58,15 +58,37 @@ function farm.saveData()
   for i, plot in ipairs(farm.plots) do
     local p = {}
     for _, f in ipairs(SAVED_FIELDS) do p[f] = plot[f] end
+    p.col, p.row = plot.col, plot.row      -- where it is: this is its saved ID
     plots[i] = p
   end
   return { carrots = farm.carrots, plots = plots }
 end
 
-function farm.loadData(data)
+-- Very old saves (version 1) only remember each plot's place in the list.
+-- Before the trees came, tree tiles were plots too, so those saves need the
+-- old list: pass treesWerePlots = true for them.
+local function oldPlotList(treesWerePlots)
+  local list = {}
+  local letters = treesWerePlots and { "g", "m", "h", "M", "P" } or { "g", "m", "h" }
+  for _, letter in ipairs(letters) do
+    for _, t in ipairs(map.find(letter)) do table.insert(list, t) end
+  end
+  table.sort(list, function(a, b) return a.row < b.row or (a.row == b.row and a.col < b.col) end)
+  return list
+end
+
+function farm.loadData(data, treesWerePlots)
   farm.carrots = data.carrots or 0
+  local old
   for i, saved in pairs(data.plots or {}) do
-    local plot = farm.plots[i]
+    local plot
+    if saved.col then
+      plot = farm.plotAt(saved.col, saved.row)
+    else
+      old = old or oldPlotList(treesWerePlots)
+      local t = old[i]
+      plot = t and farm.plotAt(t.col, t.row)   -- nil for a tile that's now a tree
+    end
     if plot then
       for _, f in ipairs(SAVED_FIELDS) do plot[f] = saved[f] end
       plot.wet = plot.wet or 0
