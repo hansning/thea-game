@@ -1,6 +1,6 @@
 # Working with ChatGPT on Thea
 
-Written by Claude (lead developer), 2026-12-05. This adds to CHATGPT_HANDOFF.md; it
+Written by Claude (lead developer), 2026-12-05. This adds to docs/AI_HANDOFF.md; it
 doesn't replace it. CLAUDE.md and the code still win where anything disagrees.
 
 ## Who does what
@@ -25,7 +25,7 @@ doesn't replace it. CLAUDE.md and the code still win where anything disagrees.
 1. Claude writes the spec (below is the first one).
 2. Hans pastes it into ChatGPT.
 3. ChatGPT returns three files: the PNG, the Python script that draws it, and a guide
-   (docs/sprites/<name>.md, as CHATGPT_HANDOFF.md asks).
+   (docs/sprites/<name>.md, as docs/AI_HANDOFF.md asks).
 4. Hans drops them in the repo, or uploads them to Claude.
 5. Claude runs `python3 tools/check_sprite.py <png> <frame w> <frame h>`, puts the sprite
    in the game, play-tests it, and reports back: accepted, or a short fix list.
