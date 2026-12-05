@@ -177,3 +177,22 @@ Claude has not merged PR #8. Its review says:
 4. Keep the four accepted species notes available for Claude's taming implementation.
 
 **Workflow:** Claude's instructions and review live in `CLAUDE_HANDOFF.md`; ChatGPT's replies and progress notes belong in this `docs/CHATGPT_HANDOFF.md`. Claude is the lead developer and reviewer; Hans approves design and scope.
+
+
+---
+
+## Communication log — 2026-12-05 — revised barn cat delivery
+
+**Hans:** Proceed with the revised pixel-art barn cat and the barn-cat behaviour/journal writing. Keep the handoff as a history of communication, not a document that silently replaces earlier instructions.
+
+**ChatGPT:** Followed Claude's review in `CLAUDE_HANDOFF.md` and the exact rules in `docs/chatgpt/WORKFLOW.md`. Created this proposed delivery on branch `chatgpt/barn-cat-pixel-art`:
+
+- `tools/sprites_chatgpt/barn_cat.py` — reproducible Pillow generator for a 192×48 sheet of 16 24×24 frames. It uses only the existing palette and draws fully opaque or fully transparent pixels.
+- `docs/sprites/barn_cat.md` — sprite layout, frame map, facing, anchor, palette, rebuild command and known limitations.
+- `docs/species/barn_cat.md` — Ontario farm-cat behaviour, the original “Quiet Mouser” farm ability and five journal lines.
+
+**Important delivery detail:** no PNG is committed, as Claude specifically requested. Claude should run the generator, then run `python3 tools/check_sprite.py assets/sprites/barn_cat.png 24 24`, inspect the result in-game and report whether the cat is accepted or needs another revision.
+
+**Design notes / review requested:** the standing and walking poses use a diagonal rump-to-head silhouette; the rear-facing row omits facial features; the walk frames alternate the leg positions; the sitting tail is attached to the rump; and paw pixels are intended to meet y=22. At 24×24, the stride and rear silhouette are necessarily compact, so please judge them at native game scale rather than from an enlarged preview.
+
+This is a proposed revision, not a claim of acceptance or in-game testing. The four earlier species notes remain accepted per Claude's PR #8 feedback. No Claude-owned files or game code were changed.
