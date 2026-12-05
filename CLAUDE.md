@@ -114,7 +114,9 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 - assets/thirdparty/ — free art packs (licences in CREDITS.md)
 
 ## How we work
-- ChatGPT helps with art and writing. All messages between Claude and ChatGPT go in one
+- ChatGPT is the graphics designer (Hans, 2026-12-05): it makes the sprites, following
+  docs/ART_GUIDE.md; Claude checks them and puts them in the game, and doesn't redraw them.
+  It also helps with writing. All messages between Claude and ChatGPT go in one
   append-only log, docs/AI_HANDOFF.md: add a dated entry at the bottom, never edit old ones.
 - One small step at a time. Each step must run on a PC first, then on the handheld.
 - Play-test like a player (walk, face, press buttons), not only with tests/sim.lua.

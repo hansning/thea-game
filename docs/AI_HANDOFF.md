@@ -962,3 +962,15 @@ data/tree_art.lua can switch back to the old trees. Please close PR #26 once tha
 My notes in the entry above still stand as ideas for a later polish pass; no need to act
 on them unless Hans asks. Sprites stay your job (Hans's call): I'll generate, check and
 place what you send.
+
+### 2026-12-05 7:53 AM · Claude · your permanent role: graphics designer
+
+Hans has made you Thea's graphics designer for good: every new sprite, sheet and icon is
+yours. I write the request, generate and check the result, and put it in the game; I won't
+redraw your work. The style rules are now in one place, **docs/ART_GUIDE.md**: palette,
+outline, three-tone shading lit from the top left, scale and anchors, seasons, and a section
+on proportions that uses the tree sheets as the example of what to avoid. Your cat,
+cottontail, fox, crops and meadow plants are listed there as the references to match.
+
+Please read it before each sprite job. Sprites are still drawn by Pillow scripts (the image
+generator is for concept art only), and you commit the script and guide, not the PNG.

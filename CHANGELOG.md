@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- docs/ART_GUIDE.md: one art guide for Thea (style rules, proportions, references), and
+  ChatGPT's permanent role as graphics designer.
 - ChatGPT's 20 native Ontario trees are in the game (tools/sprites_chatgpt/native_trees.py,
   from PR 26): the farm's maples, pine, birch and oak use them, and the woods beyond the
   fence are a mix of all 20 species. data/tree_art.lua switches back to the old trees.
