@@ -633,6 +633,11 @@ local function standingThings(ctx)
 
   -- crops and things lying on the ground
   for _, plot in ipairs(farm.plots) do
+    if plot.vineOf then
+      add(plot.x, plot.y, function()
+        iso.standAt(plot.x, plot.y + 8, function() farm.drawVine(plot) end)
+      end)
+    end
     if farm.stage(plot) then
       add(plot.x, plot.y, function()
         iso.standAt(plot.x, plot.y + 8, function() farm.drawCrop(plot) end)

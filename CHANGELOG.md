@@ -3,6 +3,12 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Crop habits. Frost: on frosty or snowy nights (and the first day of winter) tender crops
+  (tomato, beans, pepper, corn, squash) die; hardy ones live. Seasons: warm crops grow at
+  half speed in spring and autumn, cool crops slow down in summer (data/farming.lua
+  seasonFit). Picking again: tomatoes, beans, peas, peppers, gai lan, green onions and
+  cilantro regrow after a picking, a few times over. Squash: once half grown it sends a vine
+  into an empty neighbouring tile (ChatGPT's vine picture); with no room it gives less.
 - Research catalogue for Gemini (docs/DATA_GUIDE.md, research/*.lua, tests/research_check.lua):
   real facts with sources for the 13 crops, 6 wild animals and 9 farm animals, kept apart
   from the game's own numbers.

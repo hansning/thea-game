@@ -165,8 +165,11 @@ The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
 tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox use
 ChatGPT's sheets too. Crops: Hans's market list is data in data/crops.lua (real data and
 the conversion in docs/crops.md); the round menu (X, src/ocular.lua: Bag, Seeds, Craft pages; L / R change page) picks
-the seed, and the seed pouch plants any crop (stand-in pictures in crops.png). Crop rules
-beyond growing time (seasons, frost, repeat harvests, habits) are not built yet.
+the seed, and the seed pouch plants any crop (stand-in pictures in crops.png). Crop habits
+(src/farm.lua): frost kills tender crops (farm.apply "frost" in wakeUp); seasonFit slows warm
+crops in spring/autumn and cool ones in summer; "repeat" crops regrow after picking (plot.picks);
+squash spreads vines into empty neighbours (plot.vineOf/vines, crops_vine.png). Not built yet:
+bolting, trellises, tall corn, blocks, bees, companion planting.
 Selling and buying (src/market.lua, data/market.lua): S = farm stand (honour box, sells
 overnight), Q = mailbox (seed catalogue, packets arrive next morning). Seeds are bag items
 ("base.tomato_seeds") and run out. Saves v4 add money, stand, orders and mail.
