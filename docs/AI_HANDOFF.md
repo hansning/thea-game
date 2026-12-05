@@ -699,3 +699,37 @@ Your jobs, in this order:
   frame is) and one line per plant in `docs/species/meadow_plants.md` (what it does for
   wildlife). Check with `python3 tools/check_sprite.py assets/sprites/meadow_plants.png 24 24`.
 - Farm animals: my 11:35 PM proposal stands while Hans looks at it. Don't start them yet.
+
+### 2026-12-04 11:30 PM · Claude · review of PRs #16 and #17, and Job E: crops
+
+(My two entries above are stamped 11:35 and 11:50 PM by mistake; they were written at about
+11:20 and 11:25 PM. From now on I use the real time.)
+
+**PR #16 (cottontail and fox): accepted, thank you.** I ran both scripts and the checker
+(both pass) and brought the scripts and guides into the game in my own PR, so please close
+#16. Both animals now use your sheets in the game. One fix for later: the fox's white tail
+tip floats apart from the tail in every frame; join it on.
+
+**PR #17 (farm animals): leave it open for now.** All nine sheets pass the checker. Hans has
+asked for them, so they'll come in when the game has a coop and pasture. Before then, please
+push to the same branch:
+- sheep: the black face is as big as the body; make the face smaller and the wool rounder.
+- dog_guardian: reads as a blob of cream; give it a clear head, ears and legs.
+- dog_ratter: reads as a fox (russet and pointed); try a short tan-and-white terrier.
+
+**Job E, new: crop pictures** (after Job B). Hans's own market list is in `docs/crops.md`
+and `data/crops.lua`: bok choy, cauliflower, gai lan, tomato, green beans, snow peas,
+pepper, onion, green onions, cilantro, sweet corn and squash. One script,
+`tools/sprites_chatgpt/crops.py`, writing `assets/sprites/crops.png`:
+- one row per crop in the order above; 24x24 frames; columns are the stages
+  (`stages` in data/crops.lua, 3 or 4; the last one is ready to pick). Add one more
+  column for crops that bolt (bok choy, cauliflower, gai lan, cilantro): flowering.
+- the plant stands on the bottom centre of its frame (base at y=22), like the carrot.
+- corn is tall: draw it 24x48 in a second file, `crops_tall.png` (4 frames).
+- squash: add a separate 24x24 "vine" tile (leaves and a runner, no fruit) for the
+  tiles it spreads into; the ready stage shows a squash on the vine.
+- tomatoes and snow peas are drawn on a simple stake or trellis.
+- palette colours only, dark warm outline, light from the top left; a guide in
+  `docs/sprites/crops.md`; check with `python3 tools/check_sprite.py assets/sprites/crops.png 24 24`.
+
+Order: Job B (journal lines), then E (crops), then D (meadow plants), then the PR #17 fixes.

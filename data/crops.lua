@@ -1,19 +1,133 @@
 -- data/crops.lua: every crop in the game, as plain numbers you can tweak.
 -- Each crop has a stable ID (like "base.carrot") so add-on packs can add more later.
+-- These are the vegetables Hans grows and sells. Where the numbers come from
+-- (real growing data, and how it's turned into game numbers) is in docs/crops.md.
+--
+-- Only the carrot can be planted so far. The rest are ready for when the
+-- seed pouch (in the round menu) and their pictures arrive. Fields marked
+-- "later" are written down now but nothing in the game uses them yet.
+--
+-- What each field means:
+--   name       what the player sees
+--   realDays   real days from planting out to the first harvest (Ontario)
+--   growHours  game hours of WET soil (at full speed) until ready. Worked out
+--              below from realDays, so the carrot (70 real days) takes 24.
+--   stages     how many pictures it has while growing (the last = ready)
+--   sprite     its picture sheet (nil = not drawn yet)
+--   likes      "cool" (spring and autumn; slows and may bolt in summer heat)
+--              or "warm" (summer; slow in spring; killed by frost)        later
+--   frost      "hardy" (keeps going into late autumn) or "tender"            later
+--   water      "low", "medium" or "high": how fast its ground dries          later
+--   harvest    "once" (pull it up) or "repeat" (pick again after regrowHours) later
+--   regrowHours, picks   for "repeat": hours to the next picking, how many  later
+--   yield      how many it gives in a raked bed (lower in rougher ground)   later
+--   habit      how it grows, the things that make it feel real            later:
+--                spreads = vines reach into this many neighbouring tiles
+--                trellis = needs a support (stake, trellis) or yields less
+--                tall    = tiles high: hides what's behind it, shades its neighbours
+--                bolts   = in summer heat it flowers and turns bitter if not picked
+--                block   = grows better with this many of its own kind next to it
+--                feedsSoil = leaves the ground better for the next crop (beans, peas)
+--                needsBees = needs pollinators (the bee hotel helps)
+--   pests      wild animals that come for it (animal IDs)                   later
+--   friends    good neighbours (companion planting)                         later
 
 local farming = require("data.farming")
 
+-- 70 real days = 24 game hours (the carrot); every crop uses the same scale
+local HOURS_PER_REAL_DAY = 24 / 70
+
 local crops = {
   ["base.carrot"] = {
-    name = "Carrot",
-    growHours = 24,  -- game hours of WET soil (at full speed) until it's ready to pick.
-                     -- Watered twice a day in a raked bed, that's about a day and a half.
-    stages = 3,      -- sprout, leafy, ready
+    name = "Carrot", realDays = 70, stages = 3,
     sprite = "assets/sprites/carrot.png",   -- one 24x24 frame per stage
+    likes = "cool", frost = "hardy", water = "medium", harvest = "once", yield = 3,
+    pests = { "base.cottontail" }, friends = { "base.onion", "base.green_onion" },
+  },
+  ["base.bok_choy"] = {
+    name = "Bok choy", realDays = 45, stages = 3,
+    likes = "cool", frost = "hardy", water = "high", harvest = "once", yield = 2,
+    habit = { bolts = true },
+    pests = { "base.cottontail" }, friends = { "base.cilantro", "base.onion" },
+  },
+  ["base.cauliflower"] = {
+    name = "Cauliflower", realDays = 70, stages = 4,
+    likes = "cool", frost = "hardy", water = "high", harvest = "once", yield = 1,
+    -- fussy: it needs steady water, and its leaves are tied over the head
+    -- to keep it white (a small extra step before picking)
+    habit = { bolts = true },
+    pests = { "base.cottontail" }, friends = { "base.onion" },
+  },
+  ["base.gai_lan"] = {
+    name = "Gai lan", realDays = 60, stages = 3,
+    likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
+    regrowHours = 6, picks = 3, yield = 2,     -- cut the main stem, side shoots follow
+    habit = { bolts = true },
+    pests = { "base.cottontail" }, friends = { "base.cilantro" },
+  },
+  ["base.tomato"] = {
+    name = "Tomato", realDays = 70, stages = 4,
+    likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
+    regrowHours = 4, picks = 6, yield = 2,
+    habit = { trellis = true },                -- staked or caged; sprawls without
+    pests = { "base.raccoon" }, friends = { "base.cilantro", "base.onion" },
+  },
+  ["base.green_bean"] = {
+    name = "Green beans", realDays = 55, stages = 3,
+    likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
+    regrowHours = 3, picks = 5, yield = 2,
+    habit = { feedsSoil = true },              -- bush beans: no trellis needed
+    pests = { "base.cottontail" }, friends = { "base.corn", "base.squash" },
+  },
+  ["base.snow_pea"] = {
+    name = "Snow peas", realDays = 60, stages = 3,
+    likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
+    regrowHours = 3, picks = 5, yield = 2,
+    habit = { trellis = true, feedsSoil = true },
+    pests = { "base.cottontail" }, friends = { "base.carrot" },
+  },
+  ["base.pepper"] = {
+    name = "Pepper", realDays = 70, stages = 4,
+    likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
+    regrowHours = 5, picks = 5, yield = 1,
+    pests = {}, friends = { "base.tomato", "base.onion" },
+  },
+  ["base.onion"] = {
+    name = "Onion", realDays = 100, stages = 3,
+    likes = "cool", frost = "hardy", water = "low", harvest = "once", yield = 1,
+    pests = {}, friends = { "base.carrot", "base.tomato" },   -- its smell confuses pests
+  },
+  ["base.green_onion"] = {
+    name = "Green onions", realDays = 60, stages = 3,
+    likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
+    regrowHours = 10, picks = 3, yield = 2,    -- cut and come again
+    pests = {}, friends = { "base.carrot" },
+  },
+  ["base.cilantro"] = {
+    name = "Cilantro", realDays = 50, stages = 3,
+    likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
+    regrowHours = 6, picks = 2, yield = 2,
+    habit = { bolts = true },                  -- bolted cilantro gives coriander seed
+    pests = {}, friends = { "base.tomato", "base.bok_choy" },
+  },
+  ["base.corn"] = {
+    name = "Sweet corn", realDays = 80, stages = 4,
+    likes = "warm", frost = "tender", water = "high", harvest = "once", yield = 2,
+    habit = { tall = 2, block = 3 },           -- wind-pollinated: plant in blocks
+    pests = { "base.raccoon" }, friends = { "base.green_bean", "base.squash" },
+  },
+  ["base.squash"] = {
+    name = "Squash", realDays = 100, stages = 4,
+    likes = "warm", frost = "tender", water = "medium", harvest = "once", yield = 3,
+    habit = { spreads = 1, needsBees = true }, -- winter squash: big vines, keeps all winter
+    pests = { "base.raccoon" }, friends = { "base.corn", "base.green_bean" },
   },
 }
 
--- growTime: the same in real seconds, which is what the game counts in
-for _, crop in pairs(crops) do crop.growTime = crop.growHours * farming.secondsPerHour end
+-- growHours and growTime (real seconds, which is what the game counts in)
+for _, crop in pairs(crops) do
+  crop.growHours = crop.growHours or math.floor(crop.realDays * HOURS_PER_REAL_DAY + 0.5)
+  crop.growTime = crop.growHours * farming.secondsPerHour
+end
 
 return crops

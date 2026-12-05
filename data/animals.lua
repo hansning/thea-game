@@ -44,6 +44,7 @@ return {
   },
   ["base.cottontail"] = {
     name = "Cottontail", frame = 2,
+    sheet = "assets/sprites/cottontail.png",   -- ChatGPT's two-way sheet (tools/sprites_chatgpt)
     -- Eastern cottontails feed at dawn and dusk; here, from early morning
     -- to evening. They're quick but tire fast.
     hours = { 6, 20 },
@@ -55,6 +56,7 @@ return {
   },
   ["base.red_fox"] = {
     name = "Red fox", frame = 3,
+    sheet = "assets/sprites/red_fox.png",
     -- Foxes hunt mice along field edges from dusk into the night.
     hours = { 17, 23 },
     walkSpeed = 45, runSpeed = 140,
