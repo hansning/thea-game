@@ -43,6 +43,7 @@ function sprites.load()
   sprites.itemsImage = love.graphics.newImage("assets/sprites/items.png")
   sprites.beeHotelImage = love.graphics.newImage("assets/sprites/bee_hotel.png")
   sprites.insectsImage = love.graphics.newImage("assets/sprites/insects.png")
+  sprites.treesImage = love.graphics.newImage("assets/sprites/trees.png")
 
   local tileQuads = cut(sprites.tilesImage, TILE, TILE)[1]
   sprites.tiles = {}
@@ -57,6 +58,8 @@ function sprites.load()
   -- broadfork, rake, seeds, can, broom, scythe, mulch, wood, stone, fibre, bee hotel, big can
   sprites.tools = cut(sprites.toolsImage, 16, 16)[1]
   sprites.items = cut(sprites.itemsImage, 24, 24)[1]       -- branch, stone, mulch (on a plot)
+  -- maple in spring, summer, autumn, winter; then the white pine
+  sprites.trees = cut(sprites.treesImage, 48, 72)[1]
   sprites.insects = cut(sprites.insectsImage, 8, 8)[1]     -- bee A/B, monarch A/B, firefly on/off
 end
 

@@ -28,12 +28,29 @@ local function fits(x, y)
     or map.isSolid(x - hw, y + hh - 1) or map.isSolid(x + hw - 1, y + hh - 1))
 end
 
+-- Slide a little toward a gap: if walking straight into a wall that has an
+-- opening (like a doorway) just beside her, ease her into line with it.
+-- Without this, little hands have to line Thea up exactly with a door.
+local function easeIntoGap(along, step, tryAt)
+  local centre = (math.floor(along / map.TILE) + 0.5) * map.TILE
+  if math.abs(centre - along) < 1 or not tryAt(centre) then return along end
+  if centre > along then return math.min(centre, along + step) end
+  return math.max(centre, along - step)
+end
+
 function player.update(dt, dx, dy)
+  local step = player.speed * dt
   -- Move sideways and up/down separately, so Thea slides along fences
-  local nx = player.x + dx * player.speed * dt
-  if fits(nx, player.y) and nx > 0 and nx < map.width then player.x = nx end
-  local ny = player.y + dy * player.speed * dt
-  if fits(player.x, ny) and ny > 0 and ny < map.height then player.y = ny end
+  local nx = player.x + dx * step
+  if fits(nx, player.y) and nx > 0 and nx < map.width then player.x = nx
+  elseif dx ~= 0 and dy == 0 then
+    player.y = easeIntoGap(player.y, step, function(cy) return fits(nx, cy) end)
+  end
+  local ny = player.y + dy * step
+  if fits(player.x, ny) and ny > 0 and ny < map.height then player.y = ny
+  elseif dy ~= 0 and dx == 0 then
+    player.x = easeIntoGap(player.x, step, function(cx) return fits(cx, ny) end)
+  end
 end
 
 function player.distanceTo(x, y)

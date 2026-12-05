@@ -16,7 +16,12 @@ local save = {}
 
 local FILES = { "thea-slot1.sav", "thea-slot2.sav" }
 local END_MARK = "-- end of save"
-save.VERSION = 1   -- bump this if the save layout ever changes
+save.VERSION = 2   -- bump this if the save layout ever changes
+-- Version history (older saves still load; see farm.loadData):
+--   1: plots saved in list order
+--   2: plots saved with their column and row (so new trees or map changes
+--      can't shift a plot's data onto the wrong tile)
+local OLDEST = 1
 
 -- Turn a Lua value (numbers, strings, true/false, tables) into text
 local function serialize(value, out)
@@ -55,7 +60,9 @@ local function readFile(name)
   if not chunk then return nil end
   setfenv(chunk, {})          -- the save can't touch anything else in the game
   local ok, data = pcall(chunk)
-  if not ok or type(data) ~= "table" or data.version ~= save.VERSION then return nil end
+  if not ok or type(data) ~= "table" or type(data.version) ~= "number"
+     or data.version < OLDEST or data.version > save.VERSION then return nil end
+  data.file = name
   return data
 end
 
@@ -66,6 +73,13 @@ function save.load()
     local data = readFile(name)
     if data and (not best or data.count > best.count) then best = data end
   end
+  -- An older save gets copied once before the game changes it, just in case
+  if best and best.version < save.VERSION then
+    local backup = "thea-backup-v" .. best.version .. ".sav"
+    if not love.filesystem.getInfo(backup) then
+      love.filesystem.write(backup, love.filesystem.read(best.file))
+    end
+  end
   return best
 end
 
@@ -74,6 +88,7 @@ end
 function save.write(data)
   local newest = save.load()
   data.version = save.VERSION
+  data.file = nil
   data.count = (newest and newest.count or 0) + 1     -- which save is newer
   local name = FILES[data.count % 2 + 1]              -- take turns: slot1, slot2, slot1...
   local out = { "return " }

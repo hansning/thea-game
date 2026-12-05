@@ -240,6 +240,35 @@ love.filesystem = {
   write = function(n, text) files[n] = text; return true end,
   remove = function(n) files[n] = nil end,
 }
+-- 13. Trees: their trunks are solid, and windy days bring branches under them
+local pickups = require("src.pickups")
+check(#map.trees >= 4, "there are trees on the farm")
+local tree = map.trees[1]
+check(map.isSolid((tree.col - 0.5) * map.TILE, (tree.row - 0.5) * map.TILE), "a tree trunk can't be walked through")
+check(farm.plotAt(tree.col, tree.row) == nil, "nothing gets planted in a tree trunk")
+local function branchesNearTrees()
+  local n, far = 0, 0
+  for _, p in ipairs(pickups.list) do
+    if p.kind == "branch" then
+      local near = false
+      for _, t in ipairs(map.trees) do
+        if math.abs(p.col - t.col) <= 2 and p.row >= t.row and p.row - t.row <= 2 then near = true end
+      end
+      if near then n = n + 1 else far = far + 1 end
+    end
+  end
+  return n, far
+end
+pickups.newDay(5, false, true)
+local windyNear, windyFar = branchesNearTrees()
+check(windyNear >= #map.trees and windyFar == 0, "windy day: branches fall under the trees (" .. windyNear .. ")")
+pickups.newDay(5, false, false)
+local calmNear = branchesNearTrees()
+check(calmNear <= 1, "calm day: at most one branch")
+local hasWindy = false
+for _, w in ipairs(require("data.weather")) do if w.wind then hasWindy = true end end
+check(hasWindy, "there is windy weather")
+
 local save = require("src.save")
 check(save.load() == nil, "no save at first")
 local wet = firstWith("bed")
@@ -262,5 +291,31 @@ farm.loadData(save.load().farm)
 check(farm.plots[wet.id].soil == "bed", "farm.loadData restores the plots")
 save.clear()
 check(save.load() == nil, "clearing removes the saves")
+
+-- 14. Old saves (version 1) kept plots in list order, and back then the tree
+-- tiles were plots too. They must still land on the right tiles.
+farm.setup()
+local oldOrder = {}
+for _, letter in ipairs({ "g", "m", "h", "M", "P" }) do
+  for _, t in ipairs(map.find(letter)) do table.insert(oldOrder, t) end
+end
+table.sort(oldOrder, function(a, b) return a.row < b.row or (a.row == b.row and a.col < b.col) end)
+local lastIndex = #oldOrder                     -- the bottom-right plot, after every tree
+local last = oldOrder[lastIndex]
+local v1plots = {}
+for i = 1, #oldOrder do v1plots[i] = { soil = "fallow", wet = 0, growth = 0 } end
+v1plots[lastIndex].soil = "bed"
+files["thea-slot1.sav"] = 'return { version = 1, count = 1, day = 2, farm = { carrots = 0, plots = '
+  .. "{" .. string.rep('{ soil = "fallow" },', lastIndex - 1) .. '{ soil = "bed" } } } }\n-- end of save\n'
+local v1 = save.load()
+check(v1 and v1.version == 1, "a version 1 save still loads")
+check(files["thea-backup-v1.sav"] ~= nil, "an old save is backed up before it's changed")
+farm.loadData(v1.farm, v1.version == 1 and v1.beeHotel == nil)
+check(farm.plotAt(last.col, last.row).soil == "bed", "old plot data lands on the right tile")
+-- new saves remember each plot by column and row
+check(save.write({ day = 3, farm = farm.saveData() }), "save after loading an old one")
+local v2 = save.load()
+check(v2.version == save.VERSION and v2.farm.plots[1].col ~= nil, "plots are saved with their place")
+save.clear()
 
 print("All checks passed")

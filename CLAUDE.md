@@ -2,24 +2,42 @@
 
 Read this first, every session.
 
+## Your role
+You're the technical partner on Thea. Build a robust, expandable game, keep what works,
+explain decisions plainly (Hans is new to coding), flag risks and trade-offs, and keep the
+work in proportion to where the game is now. Don't build the long-term vision early.
+
 ## The game
-Thea is an original top-down 2D action game for two kids. Thea moves from the city to a
-farm. She grows food the organic way, and wildlife eats her crops. The player can deter
-animals organically (companion planting, fences, habitat strips, guardian animals),
-befriend them, catch them, or fight them. A few villagers have small stories with 2 paths each.
-Creatures are real Canadian animals with made-up abilities. Everything must be original:
-no names, characters, art or moves from Pokémon, Stardew Valley or any other game.
+An ecological farming and action RPG. Thea returns to her hometown after her parents die
+and restores their neglected farm. She grows food the organic way, and wildlife eats her
+crops: she can deter animals organically, befriend, catch, train or hunt them. Creatures
+are real Canadian animals with made-up abilities. Our own designs and names must be
+original (nothing from Pokémon, Stardew Valley or other games). Free art packs are fine
+when their licence allows it: record each in CREDITS.md.
+North star: docs/scope.md, Hans's complete game scope (the whole vision, in phases; not
+a to-do list). Confirmed decisions and what's actually decided live in docs/design.md,
+marked confirmed or proposed. Read the part that
+matters before a design change. Don't turn a proposal into a requirement without asking,
+and point out any clash with an earlier decision.
 
 ## Pillars
-- Organic farming over force.
-- Wildlife is both problem and friend.
-- Gentle and age-appropriate: animals faint and run home, never die. No harsh fail states.
-- Two players on two handhelds, sharing one farm.
+- Organic farming over force. Wildlife is both problem and friend.
+- Cosy, curious, sometimes adventurous; suitable for teens. Hunting exists (resources and
+  pest control) but is never graphic. Companions faint and run home, never die.
+  No harsh fail states.
+- Player freedom: no system is forced.
+- Single-player first. Two players sharing one farm is long-term (docs/design.md 9):
+  keep it possible, don't build it.
 
 ## Hardware (every change must run on this)
 - R36 Max handheld, RK3326 chip, 1 GB RAM, 720x720 square screen, ArkOS firmware.
 - Controls: D-pad, two sticks, A/B/X/Y, L1/L2/R1/R2, Start, Select.
 - Small 2D pixel art only. Small textures, no heavy shaders. Aim for 60 fps.
+
+## View (decided 2026-12-05)
+Switching to an isometric 2.5D view ("a 3D feel without 3D"). The plan, waiting for
+Hans's approval, is TECHNICAL_ARCHITECTURE.md. Until step 1 lands, the game is still top-down as described below.
+Keep grid, world and screen positions separate; only drawing code converts to screen.
 
 ## Art scale and palette (decided 2026-12-04)
 - Tiles are 24x24 pixels. Characters are about 24x48 (one tile wide, two tall).
@@ -30,7 +48,8 @@ no names, characters, art or moves from Pokémon, Stardew Valley or any other ga
   Round positions to whole pixels when drawing.
 - One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
   Always use palette.get("name"). Never type raw colour numbers into game code.
-  New art must use only palette colours. Add a colour only if truly needed, and stay under 48.
+  Our own new art must use only palette colours. Add a colour only if truly needed, and
+  stay under 48. Third-party packs (assets/thirdparty/) keep their own colours.
 - On-screen text is drawn at full 720x720 size after scaling, so it stays sharp.
 
 ## Tech
@@ -38,6 +57,10 @@ no names, characters, art or moves from Pokémon, Stardew Valley or any other ga
 - Read buttons with love.joystick / gamepad, not the keyboard. Keyboard is for PC testing only.
 - Window is 720x720. Draw the world at 400x400 and scale up (see Art scale above).
 - Test saving early: file writing has caused problems on ArkOS.
+- Saves must survive updates: bump save.VERSION and write a migration when the save
+  shape changes; give new fields safe defaults. Never use list positions as saved IDs.
+- Speed toggle changes world time only, never Thea's walking or the menus.
+- Never claim something was tested on the handheld unless it was.
 
 ## Code rules
 - Keep it simple and readable. Comment anything that isn't obvious. The owner is new to coding.
@@ -62,14 +85,16 @@ no names, characters, art or moves from Pokémon, Stardew Valley or any other ga
 - src/ — game code
 - data/ — crops, animals, villagers
 - assets/ — art and sound
-- docs/ — vision and roadmap
+- docs/ — design.md (the long vision) and screenshots
+- assets/thirdparty/ — free art packs (licences in CREDITS.md)
 
 ## How we work
 - One small step at a time. Each step must run on a PC first, then on the handheld.
 - Play-test like a player (walk, face, press buttons), not only with tests/sim.lua.
 - Suggest the smallest version that works. Flag scope creep and ask before adding features
   that are not in the current step.
-- After each step: say how to test it, list what's left, and commit with a clear message.
+- After each step: say how to test it, what was and wasn't tested, list what's left,
+  add a line to CHANGELOG.md, and commit with a clear message.
 - Canadian spelling in all text and comments.
 
 ## Current step
@@ -81,8 +106,12 @@ and well; crops grow only while wet. Energy, a day clock with a speed toggle (Y:
 rows in the map (src/map.lua), with a stove for cooking (data/meals.lua) and eating from
 the bag (X) for energy. Art: small upgrades along the way (lighting, shadows, frames). Seasons and a calendar (Start;
 data/calendar.lua): weather, daylight and growth follow the season; winter is frozen.
-Weather per day (data/weather.lua). Crafting (X; data/recipes.lua): wood from branches,
-stone from the broadfork, fibre from mowing; mulch, a bigger can, a bee hotel. Insects
+Weather per day (data/weather.lua), including windy days. Trees (M sugar maple, changes
+with the seasons; P white pine) drop branches: two each on windy days, one on calm days.
+Crafting (X; data/recipes.lua): wood from branches,
+stone from the broadfork, fibre from mowing; mulch, a bigger can, a bee hotel that the
+player sets down anywhere (A) and can move later (face it, A). The door zooms and
+dissolves into the room (no black fade), and Thea eases into doorways. Insects
 (data/insects.lua) and the raccoon follow real daily and seasonal cycles.
 Approved next, in order, one small PR each: saving, selling and buying (one or two new
 crops), organic raccoon deterrents that wear off as pests get used to them (a scarecrow

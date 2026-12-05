@@ -44,14 +44,17 @@ local state = {
   menu = nil,                       -- "craft" or "calendar" while one is open
   menuIndex = 1,
   showFps = false,
+  beeHotel = nil,                   -- where the bee hotel stands: { col, row }, once placed
+  placing = false,                  -- true while carrying the bee hotel to a spot
 }
 
--- The bee hotel stands here once it's built (a yard tile beside the well)
-local BEE_HOTEL = { col = 10, row = 7 }
+-- Old saves (from before the bee hotel could be moved) had it here
+local OLD_BEE_HOTEL = { col = 10, row = 7 }
 local BEE_YARD = { x = 7 * 24, y = 8 * 24 }   -- where bees buzz about otherwise
 
-local doorway = nil       -- while walking through a door: { t = 0 to 1 }
-local DOORWAY_TIME = 0.8  -- seconds for the zoom through a door
+local doorway = nil       -- while walking through a door: { t = 0 to 1, ... }
+local snapshot            -- a copy of the last picture before going through a door
+local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
 local sleepTimer = nil    -- counts up while the screen fades out and back in for sleep
 local SLEEP_FADE = 1.6
 local later = {}          -- little effects waiting to happen (see wait below)
@@ -76,7 +79,7 @@ local function applyUpgrades()
     tools[5].icon = 12                    -- show the bigger can in the tool bar
   end
   if bag.built["base.bee_hotel"] then
-    farm.plotAt(BEE_HOTEL.col, BEE_HOTEL.row).blocked = true
+    if state.beeHotel then farm.plotAt(state.beeHotel.col, state.beeHotel.row).blocked = true end
     insects.extraBees = 3
   end
 end
@@ -93,15 +96,21 @@ local function gatherSave()
     water = state.water,
     toolIndex = state.toolIndex,
     speedIndex = state.speedIndex,
+    beeHotel = state.beeHotel or false,   -- false = built but not set down yet
   }
 end
 
 local function applySave(data)
   day.number = data.day
   weather.setDay(day.number)
-  farm.loadData(data.farm)
+  -- version 1 saves made before the trees (they have no beeHotel entry)
+  -- remember plots by list position, back when tree tiles were plots too
+  farm.loadData(data.farm, data.version == 1 and data.beeHotel == nil)
   bag.items = data.bag.items or {}
   bag.built = data.bag.built or {}
+  state.beeHotel = data.beeHotel or nil
+  if data.beeHotel == nil and bag.built["base.bee_hotel"] then state.beeHotel = OLD_BEE_HOTEL end
+  state.placing = false
   applyUpgrades()
   pickups.list = data.pickups or {}
   state.water = math.min(data.water or state.canCapacity, state.canCapacity)
@@ -126,6 +135,7 @@ function love.load()
   canvas = love.graphics.newCanvas(BASE, BASE)
   bigCanvas = love.graphics.newCanvas(BASE * 2, BASE * 2)
   bigCanvas:setFilter("linear", "linear")
+  snapshot = love.graphics.newCanvas(BASE, BASE)
   player.energy = farming.energyMax
   farm.setup()
   local saved = save.load()
@@ -135,7 +145,7 @@ function love.load()
     player.x, player.y = map.bedsideX, map.bedsideY
     say("Welcome back! " .. day.dateText() .. ". " .. (weather.today.tip or "A mild day for farming."))
   else
-    pickups.newDay(day.number, day.season().frozen)
+    pickups.newDay(day.number, day.season().frozen, weather.today.wind)
     say("Mow the tall grass with the scythe. L / R switch tools.")
   end
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
@@ -165,6 +175,11 @@ local function findTarget()
              label = pickups.KINDS[pickup.kind].label }
   end
 
+  -- the bee hotel: set it down on a free spot, or pick it up to move it
+  local hotel = state.beeHotel
+  if hotel and hotel.col == fc and hotel.row == fr then
+    return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
+  end
   if letter == "B" then
     return { kind = "bed", col = fc, row = fr, label = "Sleep" }
   end
@@ -177,6 +192,14 @@ local function findTarget()
     if tool.id ~= "base.watering_can" then t.note = "The well: switch to the can to fill it"
     elseif state.water >= state.canCapacity then t.note = "The can is full"
     else t.label = "Fill" end
+    return t
+  end
+
+  if state.placing and not map.isInside(fc, fr) then
+    local spot = farm.plotAt(fc, fr)
+    local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
+    if spot and not spot.crop and not spot.blocked then t.label = "Set bee hotel here"
+    else t.note = "Find an empty patch of ground" end
     return t
   end
 
@@ -313,7 +336,7 @@ local function wakeUp()
   day.nextMorning()
   weather.setDay(day.number)
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
-  pickups.newDay(day.number, day.season().frozen)
+  pickups.newDay(day.number, day.season().frozen, weather.today.wind)
   if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
   player.energy = farming.energyMax
   player.x, player.y, player.facing = map.bedsideX, map.bedsideY, "down"
@@ -347,6 +370,17 @@ local function pressA()
     goToSleep("Time for a rest. Zzz...")
   elseif target.kind == "stove" then
     state.menu, state.menuIndex = "cook", 1
+  elseif target.kind == "place" and target.label then
+    state.beeHotel, state.placing = { col = target.col, row = target.row }, false
+    applyUpgrades()
+    player.startAction("pick")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    say("The bee hotel is up! Wild bees will move in. Face it and press A to move it.")
+  elseif target.kind == "hotel" then
+    farm.plotAt(target.col, target.row).blocked = false
+    state.beeHotel, state.placing = nil, true
+    player.startAction("pick")
+    say("Carrying the bee hotel. Face an empty spot and press A.")
   elseif target.kind == "pickup" then
     local item = pickups.take(target.pickup)
     bag.add(item)
@@ -394,6 +428,11 @@ end
 -- and if the raccoon is close it gets a fright and stays away longer.
 local function pressB()
   if player.isBusy() then return end
+  if state.placing then
+    state.placing = false
+    say("The bee hotel is in your bag. Set it down any time from the bag (X).")
+    return
+  end
   if raccoon.inReach(player) then player.faceToward(raccoon.x, raccoon.y) end
   player.startAction("sweep")
   local fx, fy = player.facingVector()
@@ -406,7 +445,7 @@ end
 
 -- Where the bee hotel stands, in pixels
 local function beeHotelSpot()
-  return { x = (BEE_HOTEL.col - 0.5) * map.TILE, y = (BEE_HOTEL.row - 0.5) * map.TILE }
+  return { x = (state.beeHotel.col - 0.5) * map.TILE, y = (state.beeHotel.row - 0.5) * map.TILE }
 end
 
 -- Called by the crafting menu when something is made
@@ -416,7 +455,8 @@ local function onCraft(recipe)
     state.water = state.canCapacity
     say("The bigger can holds " .. state.canCapacity .. " waterings. Filled it up!")
   elseif recipe.id == "base.bee_hotel" then
-    say("The bee hotel is up beside the well. Wild bees will move in!")
+    state.placing = true
+    say("A bee hotel! Face an empty spot and press A to set it down.")
   else
     say("Made " .. recipe.name:lower() .. "! You have " .. bag.count(recipe.makes[1]) .. ".")
   end
@@ -432,13 +472,14 @@ local function newFarm()
   farm.setup()
   bag.items, bag.built = {}, {}
   insects.list, insects.extraBees = {}, 0
+  state.beeHotel, state.placing = nil, false
   tools[5].icon = 4                         -- the small can again
   state.canCapacity = farming.canCapacity
   state.water = state.canCapacity
   state.toolIndex, state.speedIndex, state.menu = 1, farming.startSpeed, nil
   player.x, player.y, player.facing = map.startX, map.startY, "down"
   player.energy, player.action = farming.energyMax, nil
-  pickups.newDay(1, false)
+  pickups.newDay(1, false, weather.today.wind)
   raccoon.newDay(1, day.sunset(), weather.today.id)
   later = {}
   say("A brand-new farm! Mow the tall grass with the scythe.")
@@ -465,7 +506,12 @@ end
 -- What the menus need to know and do
 local function menuContext()
   return { carrots = farm.carrots, water = state.water,
-           onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = newFarm }
+           onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = newFarm,
+           canPlaceHotel = bag.built["base.bee_hotel"] and not state.beeHotel and not state.placing,
+           onPlaceHotel = function()
+             state.placing = true
+             say("Face an empty spot and press A to set the bee hotel down.")
+           end }
 end
 
 -- Is Thea standing inside the house?
@@ -510,17 +556,22 @@ function love.update(dt)
   player.animate(dt, dx, dy)
 
   -- Walking through a door: zoom through it to the other side
+  -- Walking through a door. The steps: (1) love.draw keeps a snapshot of
+  -- the picture as it is, (2) Thea moves to the other side, (3) the snapshot
+  -- zooms in toward the door and dissolves away, showing the new side
+  -- settling into place underneath. No dark screen in between.
   if doorway then
-    local before = doorway.t
-    doorway.t = doorway.t + dt / DOORWAY_TIME
-    if before < 0.5 and doorway.t >= 0.5 then      -- the dark moment: swap sides
+    if doorway.captured and not doorway.moved then
+      doorway.moved = true
       if doorway.goingIn then
         player.x, player.y, player.facing = map.entryX, map.entryY, "up"
       else
         player.x, player.y, player.facing = map.startX, map.startY, "down"
       end
+    elseif doorway.moved then
+      doorway.t = doorway.t + dt / DOORWAY_TIME
+      if doorway.t >= 1 then doorway = nil end
     end
-    if doorway.t >= 1 then doorway = nil end
   else
     local letter = map.letter(player.feetTile())
     if letter == "D" then doorway = { t = 0, goingIn = true }
@@ -538,7 +589,7 @@ function love.update(dt)
   farm.update(gameDt, dryRate(), growRate())
   raccoon.update(dt, day.hour)
   -- bees gather round the bee hotel if there is one, or else the flowery yard
-  insects.update(dt, bag.built["base.bee_hotel"] and beeHotelSpot() or BEE_YARD, player)
+  insects.update(dt, state.beeHotel and beeHotelSpot() or BEE_YARD, player)
   effects.update(dt)
   for i = #later, 1, -1 do
     later[i].time = later[i].time - dt
@@ -586,7 +637,7 @@ local function drawCursor()
     local x, y = math.floor(raccoon.x), math.floor(raccoon.y)
     drawBrackets(x - 14 - pulse, y - 16 - pulse, 28 + pulse * 2, 26 + pulse * 2, "apple", 1)
   elseif target.kind == "plot" or target.kind == "well" or target.kind == "bed" or target.kind == "pickup"
-      or target.kind == "stove" then
+      or target.kind == "stove" or target.kind == "place" or target.kind == "hotel" then
     local x, y = (target.col - 1) * map.TILE, (target.row - 1) * map.TILE
     local active = target.label ~= nil
     local p = active and pulse or 0
@@ -642,23 +693,20 @@ local function steadyView(inside)
   return 1, camera.x + BASE / 2, camera.y + BASE / 2
 end
 
--- During a doorway zoom: first we rush in toward the door we're walking
--- through, then (after the screen goes dark for a moment) we arrive at the
--- other door and settle into the normal view.
+-- During a doorway zoom the new side starts a little zoomed in, centred
+-- near the door Thea just came through, and eases out to the normal view.
 local function doorwayView()
-  local t = doorway.t
-  local inside = isInside()
-  local zoom, cx, cy = steadyView(inside)
-  local door = inside and map.find("E")[1] or map.find("D")[1]
+  local e = ease(math.min(1, doorway.t))          -- 0 -> 1
+  local zoom, cx, cy = steadyView(isInside())
+  local door = isInside() and map.find("E")[1] or map.find("D")[1]
   local dx, dy = (door.col - 0.5) * map.TILE, (door.row - 0.5) * map.TILE
-  local e = t < 0.5 and ease(t / 0.5) or ease((1 - t) / 0.5)   -- 0 -> 1 -> 0
-  return zoom * (1 + 2 * e), cx + (dx - cx) * e, cy + (dy - cy) * e, e
+  return zoom * (1 + 0.7 * (1 - e)), dx + (cx - dx) * e, dy + (cy - dy) * e
 end
 
 function love.draw()
   -- 1. Work out the zoom and where the camera looks
-  local zoom, cx, cy, fade = 0, 0, 0, 0
-  if doorway then zoom, cx, cy, fade = doorwayView()
+  local zoom, cx, cy
+  if doorway and doorway.moved then zoom, cx, cy = doorwayView()
   else zoom, cx, cy = steadyView(isInside()) end
   local view = BASE / zoom
   camera.x, camera.y = math.floor(cx - view / 2 + 0.5), math.floor(cy - view / 2 + 0.5)
@@ -693,10 +741,32 @@ function love.draw()
       love.graphics.draw(sprites.stoveImage, (stoveTile.col - 1) * map.TILE, stoveTile.row * map.TILE - 40)
     end },
   }
-  if bag.built["base.bee_hotel"] then
-    table.insert(things, { y = BEE_HOTEL.row * map.TILE - 3, draw = function()
+  -- trees: the maple changes with the seasons, the pine stays green.
+  -- On windy days they sway, leaning a little from the base of the trunk.
+  local frame = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
+  local windy = weather.today.wind
+  for i, tree in ipairs(map.trees) do
+    table.insert(things, { y = tree.row * map.TILE - 3, draw = function()
+      local lean = 0
+      if windy then lean = 0.06 * math.sin(love.timer.getTime() * 2.2 + i) end
       love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(sprites.beeHotelImage, (BEE_HOTEL.col - 1) * map.TILE, BEE_HOTEL.row * map.TILE - 40)
+      love.graphics.draw(sprites.treesImage, sprites.trees[tree.kind == "maple" and frame or 5],
+        (tree.col - 0.5) * map.TILE, tree.row * map.TILE + 1, 0, 1, 1, 24, 72, lean, 0)
+    end })
+  end
+  if state.beeHotel then
+    local h = state.beeHotel
+    table.insert(things, { y = h.row * map.TILE - 3, draw = function()
+      love.graphics.setColor(1, 1, 1)
+      love.graphics.draw(sprites.beeHotelImage, (h.col - 1) * map.TILE, h.row * map.TILE - 40)
+    end })
+  end
+  -- while carrying the bee hotel: a see-through preview where it would go
+  local t = state.target
+  if t.kind == "place" and not doorway then
+    table.insert(things, { y = t.row * map.TILE - 3, draw = function()
+      love.graphics.setColor(1, 1, 1, t.label and 0.6 or 0.25)
+      love.graphics.draw(sprites.beeHotelImage, (t.col - 1) * map.TILE, t.row * map.TILE - 40)
     end })
   end
   table.sort(things, function(a, b) return a.y < b.y end)
@@ -723,8 +793,30 @@ function love.draw()
     love.graphics.setScissor()
   end
 
-  drawCursor()   -- on top of everything, so it's never hidden behind Thea
+  if not doorway then drawCursor() end   -- on top of everything, never hidden behind Thea
   love.graphics.pop()
+
+  if doorway and not doorway.captured then
+    -- Keep a copy of this picture, and remember where the door is on it
+    love.graphics.setCanvas(snapshot)
+    love.graphics.clear(0, 0, 0, 0)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(canvas)
+    local door = isInside() and map.find("E")[1] or map.find("D")[1]
+    doorway.sx = ((door.col - 0.5) * map.TILE - camera.x) * zoom
+    doorway.sy = ((door.row - 0.5) * map.TILE - camera.y) * zoom
+    doorway.captured = true
+  elseif doorway and doorway.moved then
+    -- The old picture rushes toward the door and fades out
+    love.graphics.setCanvas(canvas)
+    local e = ease(math.min(1, doorway.t))
+    local grow = 1 + 2.5 * e
+    love.graphics.setColor(1, 1, 1, 1 - e)
+    -- it grows around the door, and the door drifts to the middle of the view
+    local px = doorway.sx + (BASE / 2 - doorway.sx) * e
+    local py = doorway.sy + (BASE / 2 - doorway.sy) * e
+    love.graphics.draw(snapshot, px, py, 0, grow, grow, doorway.sx, doorway.sy)
+  end
   love.graphics.setCanvas()
 
   -- 3. Blow the canvas up 2x with hard edges, then shrink it smoothly to 720
@@ -734,11 +826,6 @@ function love.draw()
   love.graphics.setCanvas()
   love.graphics.draw(bigCanvas, 0, 0, 0, 720 / (BASE * 2), 720 / (BASE * 2))
 
-  -- the moment of dark in the middle of a doorway zoom
-  if fade > 0 then
-    love.graphics.setColor(palette.get("ink", math.min(1, fade * 1.2)))
-    love.graphics.rectangle("fill", 0, 0, 720, 720)
-  end
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
   hud.draw(state, farm.carrots, player.energy)

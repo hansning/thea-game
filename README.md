@@ -33,8 +33,9 @@ Read [CLAUDE.md](CLAUDE.md) for the design rules and the current step.
   weather. In winter the ground is frozen, so crops rest until spring. The calendar shows
   the past days' weather, a two-day forecast, and which creatures are about.
 - **Crafting** (X, or C on a keyboard): mowing gives fibre, the broadfork sometimes turns up a
-  stone, and a few fallen branches (wood) turn up each morning. Make straw mulch (soil stays
-  wet twice as long), a bigger watering can, or a bee hotel (more wild bees).
+  stone. Sugar maples and white pines drop branches (wood), lots on windy days. Make straw
+  mulch (soil stays wet twice as long), a bigger watering can, or a bee hotel (more wild
+  bees): carry it to any empty spot and press A, and face it and press A to move it.
 - **Insects** follow their real cycles: bumblebees on warm days from spring to mid-autumn,
   monarch butterflies in summer until they fly south, fireflies on summer evenings.
 - **Time speed** (Y, or V on a keyboard): 0.5x, 1x, 1.5x, 2x or 3x. At 1x a day is about 5 minutes.
