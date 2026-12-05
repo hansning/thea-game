@@ -1217,8 +1217,9 @@ function love.draw()
   if travel and travel.moved then
     -- the new view starts at the old one's zoom and eases to its own
     local e = ease(math.min(1, travel.t))
-    if travel.mode == "out" then zoom = zoom * (2 - e)      -- the map: from 1x out to 0.5x
-    else zoom = zoom * (0.5 + 0.5 * e) end                  -- a place: from 0.5x in to 1x
+    local far = overworld.ZOOM
+    if travel.mode == "out" then zoom = far + (1 - far) * (1 - e)   -- the map: from 1x out to its own zoom
+    else zoom = zoom * (far + (1 - far) * e) end                     -- a place: from the map's zoom in to 1x
   end
   local view = BASE / zoom
   local inside = isInside()

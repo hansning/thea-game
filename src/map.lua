@@ -39,8 +39,8 @@ local layout = {
   "fgQgSdgggggmmmmmmMmmmmmmmmmmmf",
   "fggggdgggggmmmmmmmmmmmmmmmmmmf",
   "fddddddddddddddddddddddddddddf",
-  "fmmmmmmmmmddddddddddmmmmmmmmmm",  -- gap in the fence on the right:
-  "fmmmmmmmmmdhhhhhhhhdmmmYmmmmmm",  -- the raccoon's way in
+  "fmmmmmmmmmdddddddddddddddddddd",  -- gap in the fence on the right: the road
+  "fmmmmmmmmmdhhhhhhhhdmmmYmmmmdd",  -- out (and the raccoon's way in)
   "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmf",
   "fmmmmmMmmmdhhhhhhhhdmmmmmmmmmf",
   "fmmmmmmmmmdhhhhhhhhdmmmmmmmPmf",
@@ -84,15 +84,16 @@ local layout = {
   -- the village (rows 50-69). Thea comes in along the road on the left (Z).
   --   l = lawn   c = cobbled street   s = the stone square   N = notice board
   --   1 to 9 = buildings (which one: data/village.lua)   Z = the road out
+  --   G = stone gateposts either side of the road
   "llllllllllllllllllllllllllllll",
   "l111111ll22222222ll3333333llll",
   "l111111ll22222222ll3333333llll",
   "l111111ll22222222ll3333333llll",
   "l111111ll22222222ll3333333llll",
-  "lllcclllllllccllllllllclllllll",
+  "Gllcclllllllccllllllllclllllll",
   "cccccccccccccccccccccccccccccl",
   "Zccccccccccccccccccccccccccccl",
-  "llllllllllllssscssslllllllllll",
+  "Glllllllllllssscssslllllllllll",
   "llllllllllllssssssslllllllllll",
   "llllllllllllsssNssslllllllllll",
   "llllllllllllssssssslllllllllll",
@@ -124,6 +125,22 @@ map.regions = {
   house   = { first = 32, last = 39, outdoors = false },
   village = { first = 50, last = 69, outdoors = true },
 }
+
+-- The roads out, through the woods around each place: tiles beyond the edge
+-- that are a road instead of trees (so the way out is easy to see)
+map.roadsOut = {}
+for col = map.cols + 1, map.cols + 10 do                                                       -- east of the farm
+  map.roadsOut[col .. ",11"] = "path"; map.roadsOut[col .. ",12"] = "path"
+end
+for col = -9, 0 do map.roadsOut[col .. ",56"] = "cobble"; map.roadsOut[col .. ",57"] = "cobble" end   -- west of the village
+function map.roadOut(col, row) return map.roadsOut[col .. "," .. row] end
+-- Woods kept clear so the road out can be seen: trees just south of a road
+-- stand in front of it in this view, so east of the farm gate there's a
+-- clearing (the village's road runs west, with nothing in front of it)
+function map.clearOfTrees(col, row)
+  if map.roadOut(col, row) or map.roadOut(col, row - 1) or map.roadOut(col, row + 1) then return true end
+  return col > map.cols and row >= 9 and row <= 20
+end
 
 -- Which place a row belongs to (nil for the gaps between them)
 function map.regionOfRow(row)
@@ -172,6 +189,7 @@ local FULL = { { 0, 0, 24, 24 } }
 local SHAPES = {
   X = FULL, n = FULL,                       -- the house from outside; nothing
   N = { { 6, 9, 18, 15 } },                 -- the village notice board
+  G = { { 8, 8, 16, 16 } },                 -- a village gatepost
   M = { { 8, 8, 16, 16 } },                 -- tree trunks
   P = { { 8, 8, 16, 16 } },
   Y = { { 9, 9, 15, 15 } },                 -- the birch is slimmer

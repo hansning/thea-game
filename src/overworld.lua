@@ -12,6 +12,8 @@ local sprites = require("src.sprites")
 local palette = require("data.palette")
 local player = require("src.player")
 local day = require("src.day")
+local map = require("src.map")
+local farm = require("src.farm")
 
 local overworld = {
   x = 0, y = 0,        -- where Thea is, in map pixels (at her feet)
@@ -19,7 +21,7 @@ local overworld = {
 }
 
 local T = 24
-overworld.ZOOM = 0.5   -- drawn at half size: everything looks far away
+overworld.ZOOM = 0.75  -- drawn smaller: everything looks far away
 local rows, cols = #data.layout, #data.layout[1]
 
 function overworld.letter(col, row)
@@ -29,6 +31,25 @@ function overworld.letter(col, row)
 end
 local function letterAt(x, y) return overworld.letter(math.floor(x / T) + 1, math.floor(y / T) + 1) end
 local function walkable(x, y) return letterAt(x, y) ~= "~" end
+
+-- The farm's block of squares on the map (the F letters), in map pixels
+local farmBlock
+do
+  local c1, r1, c2, r2 = 99, 99, 0, 0
+  for row = 1, rows do
+    for col = 1, cols do
+      if overworld.letter(col, row) == "F" then
+        c1, r1 = math.min(c1, col), math.min(r1, row)
+        c2, r2 = math.max(c2, col), math.max(r2, row)
+      end
+    end
+  end
+  local w, h = (c2 - c1 + 1) * T, (r2 - r1 + 1) * T
+  -- the whole farm (30 x 24 tiles) shrunk to fit, centred in the block
+  local scale = math.min(w / map.cols, h / map.farmRows)
+  farmBlock = { x = (c1 - 1) * T + (w - scale * map.cols) / 2, y = (r1 - 1) * T + (h - scale * map.farmRows) / 2,
+                s = scale }
+end
 
 -- Put Thea on the map, coming out of a place ("base.farm", "base.village")
 function overworld.enter(placeId)
@@ -72,6 +93,61 @@ local function loadQuads()
   end
 end
 
+-- The colour of one farm tile, seen from far above (the real farm right now)
+local TREES = { M = true, P = true, Y = true, O = true }
+local function farmColour(col, row)
+  local ch = map.letter(col, row)
+  if ch == "f" or ch == "R" or ch == "Q" or ch == "S" then return "fence_dark" end
+  if ch == "d" then return "soil_light" end
+  if ch == "w" then return "limestone" end
+  local plot = farm.plotAt(col, row)
+  if not plot then return "grass" end              -- the yard, under the house and trees
+  if plot.height < 0 then return "lake" end
+  if plot.crop then return farm.isReady(plot) and "carrot" or "leaf" end
+  if plot.vineOf then return "leaf" end
+  if plot.soil == "fallow" then return "grass_dark" end
+  if plot.soil == "meadow" then return "lavender" end
+  if plot.soil == "grass" then return "grass_light" end
+  if plot.soil == "loose" then return "soil" end
+  if plot.soil == "bed" then return "soil_dark" end
+  return "soil_light"                               -- the old packed field
+end
+
+-- The farm on the map: a tiny copy of the real one, with its fields, crops,
+-- pond, house and trees as they are today
+local function drawMiniFarm(standing, season, world)
+  local b = farmBlock
+  iso.flat(function()
+    for row = 1, map.farmRows do
+      for col = 1, map.cols do
+        love.graphics.setColor(palette.get(farmColour(col, row)))
+        love.graphics.rectangle("fill", b.x + (col - 1) * b.s, b.y + (row - 1) * b.s, b.s, b.s)
+      end
+    end
+  end)
+  local k = b.s / map.TILE                          -- how much smaller than the real farm
+  -- the house
+  local h = map.house
+  table.insert(standing, { depth = b.x + (h.x + h.w / 2) * k + b.y + (h.y + h.h / 2) * k, draw = function()
+    local px, py = iso.point(b.x, b.y)
+    local o = world.HOUSE_ISO_ORIGIN
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(sprites.houseIsoImage, px - o[1] * k, py - o[2] * k, 0, k, k)
+  end })
+  -- the trees (felled ones are left out)
+  for _, t in ipairs(map.trees) do
+    if not farm.isStump(t.col, t.row) then
+      local tx, ty = b.x + (t.col - 0.5) * b.s, b.y + (t.row - 0.5) * b.s
+      table.insert(standing, { depth = tx + ty, draw = function()
+        local img, q = world.treePicture(t.letter, season)
+        local px, py = iso.point(tx, ty)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(img, q, px, py, 0, k * 1.6, k * 1.6, 24, 70)
+      end })
+    end
+  end
+end
+
 -- camX, camY = the top-left of the view (in screen pixels before zooming);
 -- view = how wide the view is. world = src/world_draw.lua (for boxes and trees)
 function overworld.draw(camX, camY, view, world)
@@ -104,13 +180,6 @@ function overworld.draw(camX, camY, view, world)
               love.graphics.draw(img, q, px, py, 0, 0.45, 0.45, 24, 70)
             end })
           end
-        elseif ch == "F" then
-          table.insert(standing, { depth = cx + cy, draw = function()
-            local px, py = iso.point(cx, cy)
-            love.graphics.setColor(1, 1, 1)
-            local img = sprites.houseIsoImage
-            love.graphics.draw(img, px, py + 4, 0, 0.3, 0.3, img:getWidth() / 2, img:getHeight())
-          end })
         elseif ch == "V" then
           -- three little roofs huddled together
           table.insert(standing, { depth = cx + cy, draw = function()
@@ -122,6 +191,8 @@ function overworld.draw(camX, camY, view, world)
       end
     end
   end
+  drawMiniFarm(standing, season, world)
+
   -- Thea, small, walking across the county
   table.insert(standing, { depth = overworld.x + overworld.y, draw = function()
     local sx, sy = iso.point(overworld.x, overworld.y)
