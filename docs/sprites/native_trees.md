@@ -10,6 +10,9 @@
 - Foot anchor: x=24, y=71.
 - Pixel art uses only colours from `data/palette.lua`; no antialiasing, gradients or partial alpha.
 - Each tree is drawn to a shared frame size, but canopy width, crown form and overall height vary by species. The shortest silhouettes are roughly 58 pixels; the tallest reach about 68 pixels.
+- Broadleaf crowns are built from 5–9 overlapping ellipse clumps, with a dark lower/right tone, a mid-tone leaf mass and small upper-left highlight dabs. Irregular 2×2 glints add texture without a regular dot pattern.
+- Conifers use layered foliage tiers: white pine has broad, slightly ragged shelves; hemlock has drooping branch tips; cedar is a narrow, soft column.
+- Trunks have a lighter left edge, darker right edge, subtle root flare and species-specific bark marks. Branch scaffolds connect into the crown and remain visible through selected gaps.
 
 ## Species and row order
 
@@ -43,7 +46,7 @@ These are native Ontario species chosen to represent common southern/eastern Ont
 - **Spring:** fresh, lighter foliage; black cherry has a small suggestion of blossom.
 - **Summer:** fullest mature green canopy.
 - **Autumn:** species-appropriate gold, amber, russet and red tones, using the limited game palette.
-- **Winter:** deciduous trees lose their leaves and show branching structure. White pine, hemlock and cedar keep their foliage. Tamarack is deciduous and loses its needles.
+- **Winter:** deciduous trees lose their leaves and show branching structure, including fine twigs at the outer crown. White pine, hemlock and cedar keep their foliage. Tamarack is deciduous and loses its needles; a few gold needles remain in autumn.
 
 The seasonal frames are intended as visual states, not a botanical claim that every individual tree changes colour identically each year.
 
@@ -62,4 +65,4 @@ python3 tools/sprites_chatgpt/native_trees.py
 python3 tools/check_sprite.py assets/sprites/native_trees.png 48 72
 ```
 
-Inspect at native scale and at 2× nearest-neighbour. Check that each winter deciduous silhouette reads as branches, evergreen silhouettes retain their needles, and every trunk meets the bottom-centre anchor.
+Inspect at native scale and at 2× nearest-neighbour. Compare the detail and outline weight against `make_maple`, `make_oak` and `make_pine` in `tools/make_sprites.py`. Check that broadleaf crowns read as overlapping leaf clumps rather than single blobs or polygons; each crown has three readable tones and irregular 2×2 texture dabs; trunks show two tones, root flare and branches entering the crown; pine has ragged horizontal tiers; hemlock tips droop; cedar stays narrow; winter deciduous silhouettes read as branching trees; evergreen silhouettes retain their needles; and every trunk meets the bottom-centre anchor.
