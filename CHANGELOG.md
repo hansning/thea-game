@@ -3,6 +3,12 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- The round menu (X): Thea's ocular implant, a ring of pages. L / R change page (Bag,
+  Seeds, Craft), the D-pad moves around the ring, A uses the one in the middle.
+- The seed pouch plants any of Hans's 13 crops (pick the seed on the Seeds page). Simple
+  stand-in pictures for now (assets/sprites/crops.png) until ChatGPT's crop art. Picked
+  crops other than carrots go in the bag. Growing rules beyond time (seasons, frost,
+  repeat picking, spreading vines) come in later steps.
 - The cottontail and red fox now use ChatGPT's pixel sprite sheets.
 - Hans's market vegetables are written down as game data (data/crops.lua, docs/crops.md):
   real growing times, seasons, frost, water, repeat harvests and habits (squash spreads,

@@ -37,6 +37,7 @@ Most of this is far off. The near-term goal is a small, finished game that's fun
   discovered. It never gives advice, assigns quests, reminds, directs or teleports.
   Keep the knowledge data, what's been discovered and the screen separate.
   (The bag, crafting and calendar menus could later become pages of it.)
+  Built 2026-12-05: the round menu (X) with Bag, Seeds and Craft pages (src/ocular.lua).
 
 ## 3. Look and camera
 - **[Confirmed 2026-12-05]** Isometric 2.5D: "a 3D feel without doing 3D".

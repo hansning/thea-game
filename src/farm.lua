@@ -264,7 +264,8 @@ function farm.apply(action)
     plot.mulched = true   -- straw keeps the ground wet longer
   elseif t == "harvest" then
     farm.lastPicked = farm.yield(plot)   -- so the game can say how many
-    farm.carrots = farm.carrots + farm.lastPicked
+    farm.lastPickedCrop = plot.crop      -- and what (anything but carrots goes in the bag)
+    if plot.crop == "base.carrot" then farm.carrots = farm.carrots + farm.lastPicked end
     plot.crop = nil
     plot.growth = 0
   elseif t == "eaten" then            -- a wild animal ate the crop
@@ -350,7 +351,7 @@ function farm.drawCrop(plot)
   local stage = farm.stage(plot)
   if not stage then return end
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sprites.carrotImage, sprites.carrot[stage],
+  love.graphics.draw(sprites.cropsImage, sprites.crops[crops[plot.crop].row][stage],
     math.floor(plot.x - 12), math.floor(plot.y - 12))
 end
 

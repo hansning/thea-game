@@ -14,8 +14,9 @@ return {
     about = "Opens the ground without turning it over, so the soil life stays put." },
   { id = "base.rake", size = "big", name = "Rake", icon = 2, verb = "Rake", action = "rake", grip = "shoulder",
     about = "Levels loosened soil into a smooth bed for seeds." },
-  { id = "base.carrot_seeds", size = "bag", name = "Carrot seeds", icon = 3, verb = "Plant", action = "plant", crop = "base.carrot", grip = "side",
-    about = "Plant anywhere. Better soil means more carrots." },
+  -- (its ID stays carrot_seeds so older saves still find it)
+  { id = "base.carrot_seeds", size = "bag", name = "Seed pouch", icon = 3, verb = "Plant", action = "plant", grip = "side",
+    about = "Plant anywhere. Better soil means a bigger harvest. Pick the seed with X." },
   { id = "base.watering_can", size = "small", name = "Watering can", icon = 4, verb = "Water", action = "water", grip = "side",
     about = "Crops only grow while their ground is wet. Refill at the well." },
   { id = "base.mulch_spreader", size = "bag", name = "Straw mulch", icon = 7, verb = "Mulch", action = "mulch", grip = "front",

@@ -1,5 +1,6 @@
--- src/menus.lua: the bag (X: eat and craft), the stove (cook) and the
--- calendar (Start). While one is open the game waits.
+-- src/menus.lua: the stove (cook), the tool rack and the calendar (Start).
+-- While one is open the game waits. (The bag and crafting moved to the
+-- round menu, src/ocular.lua; the old "craft" list here is no longer opened.)
 -- Up/down choose, A picks, B closes.
 
 local palette = require("data.palette")
