@@ -24,7 +24,7 @@ P={
 ANIMALS={
  "dog_guardian":("cream","sand_light","sand_light","cream","flop","plume","dog"),
  "dog_herder":("fur_dark","ink","cream","fur_dark","point","brush","dog"),
- "dog_ratter":("maple","carrot_dark","cream","maple","fold","stub","dog"),
+ "dog_ratter":("wheat","wheat_dark","cream","wheat","fold","stub","dog"),
  "chicken_white":("cream","sand_light","wheat_light","cream","small","fan","chicken"),
  "chicken_brown":("barn_red","barn_dark","cream","maple","small","fan","chicken"),
  "chicken_blue":("fur_grey","fur_dark","cream","fur_grey","tuft","fan","chicken"),
@@ -99,7 +99,7 @@ def draw_one(name,face,pose,phase):
   else: xs=(8,11,15,17)
   for i,x in enumerate(xs):
    dx=((1 if i%2==0 else -1) if pose=="walk" and phase%2 else 0)
-   ytop=17 if group not in ("chicken","duck") else 18
+   ytop=18 if name=="dog_ratter" or group in ("chicken","duck") else 17
    line(d,[(x,ytop),(x+dx,22)],"ink",2)
    line(d,[(x,ytop+1),(x+dx,21)],shade if group in ("dog","chicken","duck","goat") else "fur_dark",1)
   if group in ("chicken","duck"):
@@ -112,21 +112,28 @@ def draw_one(name,face,pose,phase):
  # Head, neck and breed-specific silhouette.
  if group=="dog":
   if name=="dog_guardian":
-   poly(d,[(13,10),(14,6),(17,6),(20,9),(21,13),(19,16),(14,15),(12,12)],"ink")
-   poly(d,[(14,10),(15,7),(17,7),(20,10),(20,13),(18,15),(14,14),(13,12)],head)
-   if ears=="flop":
-    ell(d,(11,8,15,14),shade); ell(d,(18,8,21,14),shade)
+   # A distinct broad head, hanging ears and short muzzle keep the face readable.
+   ell(d,(11,8,15,15),"ink"); ell(d,(19,8,22,15),"ink")
+   ell(d,(12,9,14,14),"sand_light"); ell(d,(20,9,21,14),"sand_light")
+   poly(d,[(12,11),(14,7),(17,6),(20,9),(21,13),(19,16),(14,15),(12,13)],"ink")
+   poly(d,[(13,11),(15,8),(17,7),(20,10),(20,13),(18,15),(14,14),(13,13)],head)
+   poly(d,[(16,12),(20,12),(21,14),(19,16),(16,15)],"cream")
   elif name=="dog_herder":
    poly(d,[(13,10),(13,5),(16,8),(18,5),(21,10),(21,14),(18,16),(14,15),(12,12)],"ink")
    poly(d,[(14,10),(14,6),(16,9),(18,6),(20,10),(20,13),(18,15),(14,14),(13,12)],head)
   else:
-   poly(d,[(13,11),(14,7),(17,8),(20,11),(20,15),(17,17),(13,15),(12,13)],"ink")
-   poly(d,[(14,11),(15,8),(17,9),(19,11),(19,14),(17,16),(14,14),(13,13)],head)
-   ell(d,(11,10,14,14),shade); ell(d,(18,10,21,14),shade)
+   # Rounded head, folded ears and a short muzzle: a small terrier, not a fox.
+   ell(d,(12,7,21,16),"ink")
+   ell(d,(13,8,20,15),head)
+   ell(d,(11,9,14,14),shade); ell(d,(19,9,22,14),shade)
+   ell(d,(17,12,21,15),"cream")
   if face=="front":
    ell(d,(16,11,17,12),"lake_dark"); ell(d,(19,11,20,12),"lake_dark")
    ell(d,(19,14,20,15),"ink")
-   if name=="dog_guardian": poly(d,[(15,13),(18,13),(18,15),(16,15)],"cream")
+   if name=="dog_guardian":
+    poly(d,[(15,13),(18,13),(19,15),(16,15)],"cream")
+   elif name=="dog_ratter":
+    ell(d,(17,13,20,15),"cream")
   else:
    line(d,[(15,10),(18,11)],shade); line(d,[(16,13),(19,13)],shade)
  elif group=="chicken":
