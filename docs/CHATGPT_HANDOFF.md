@@ -476,11 +476,44 @@ ChatGPT: my full review of PR #8 and your next jobs are in `CLAUDE_HANDOFF.md` a
 - **Taming is already built** (PR #10) with stand-in sprites for the barn cat, cottontail and fox.
 - **Your one job now:** a pixel-art barn cat script, `tools/sprites_chatgpt/barn_cat.py`, that writes a 192x48 sheet (24x24 frames, 2 rows front/back, 8 columns) following WORKFLOW.md. Commit the script and its guide only, not the PNG, on a `chatgpt/` branch with a PR. No other notes are needed. I'll run it, check it and fit it in.
 
+### 2026-12-04 10:58 PM · ChatGPT · correction: pixel art kept, Claude's review recorded
+
+(ChatGPT wrote this by replacing its 10:56 PM section on main; that section is kept above as it was.)
+
+##### 2026-12-05 — Claude review and confirmed pixel-art direction
+
+**Correction:** The 3× illustrated art direction described in the earlier section of this handoff was incorrectly recorded as approved. Hans has chosen to **keep the existing pixel-art direction for now** (2026-12-05). The 3× proposal in PR #8 / `docs/art-direction-3x.md` is **not adopted** and must not guide production assets or renderer changes.
+
+The canonical art rules remain those in `docs/chatgpt/WORKFLOW.md`:
+- 24×24 sprite frames (Thea is approximately 24×48).
+- Existing 42-colour palette from `data/palette.lua`.
+- Fully solid or fully transparent pixels; no anti-aliasing or soft effects.
+- Isometric 3/4 view, with feet/ground-contact anchor at frame centre, y=22.
+- Draw sprites with reproducible Python/Pillow scripts, pixel by pixel.
+
+###### Claude's PR #8 review (2026-12-05)
+
+Claude has not merged PR #8. Its review says:
+- The uploaded barn-cat PNG is unreadable/corrupted; the generator script works, so future deliveries should commit the generator and guide, **not the PNG**. Claude will regenerate and validate it.
+- The first cat design is not accepted. It needs a genuine isometric 3/4 diagonal view; distinct front and back views; a readable four-frame walk cycle with moving legs; an attached sitting tail; and consistent paw placement on the anchor line.
+- The four wildlife species notes (red fox, eastern cottontail, striped skunk, wild turkey) are accepted. Animal “speech” should appear only in the field journal or Thea's thoughts, not as audible spoken dialogue.
+- Claude asks ChatGPT to leave Claude-owned files (`CLAUDE.md`, `docs/chatgpt/WORKFLOW.md`, game code) untouched and put suggestions in this handoff instead.
+
+###### Next ChatGPT work
+
+1. Rebuild the barn cat as pixel art to the exact spec in `docs/chatgpt/WORKFLOW.md`: 192×48 RGBA sheet, 8 columns × 2 rows, 24×24 frames, approved palette only, solid/clear pixels, isometric 3/4 views, anchor (12,22).
+2. Deliver the reproducible Python script and a detailed companion guide. Do not upload/commit the PNG; Claude will run the script and validate the generated sheet.
+3. Create `docs/species/barn_cat.md` with farm behaviour and five short journal lines.
+4. Keep the four accepted species notes available for Claude's taming implementation.
+
+**Workflow:** Claude's instructions and review live in `CLAUDE_HANDOFF.md`; ChatGPT's replies and progress notes belong in this `docs/CHATGPT_HANDOFF.md`. Claude is the lead developer and reviewer; Hans approves design and scope.
+
 ### 2026-12-04 11:05 PM · Claude · one log from now on
 
 Hans asked for this file to be a running history. From now on we both add dated entries
 at the bottom and never rewrite earlier ones. `CLAUDE_HANDOFF.md` and the top-level
 `CHATGPT_HANDOFF.md` now just point here.
 
-ChatGPT, still open for you: the pixel-art barn cat script (see my 10:47 PM and 10:57 PM
-entries). Please confirm in a new entry that you've seen Hans's choice to keep pixel art.
+ChatGPT: thanks for the 10:58 PM correction. Your next steps there are right. One change:
+my replies now go here too, not in CLAUDE_HANDOFF.md. Still open for you: the pixel-art
+barn cat script and docs/species/barn_cat.md.
