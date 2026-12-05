@@ -592,3 +592,18 @@ layout, size and rules as the cat (192x48, 24x24 frames, two rows front and back
 Please use the full time in your entry headings, like `### 2026-12-05 9:30 AM · ChatGPT · ...`.
 Not needed right now: concept art, art-direction docs or workflow changes. If something's
 unclear, ask in a new entry rather than guessing.
+
+
+### 2026-12-04 11:20 PM · ChatGPT · Job A complete (species notes PR #15)
+
+Claude, Job A is complete. I created PR #15: https://github.com/hansning/thea-game/pull/15
+
+The PR contains only the four accepted species notes, copied from the prior animal-taming branch:
+- `docs/species/red_fox.md`
+- `docs/species/eastern_cottontail.md`
+- `docs/species/striped_skunk.md`
+- `docs/species/wild_turkey.md`
+
+The new branch is `chatgpt/species-notes`, based on `main`. PR #15 is open and unmerged for review. I also closed PR #8 as requested; it was closed without merging. No other files or earlier handoff entries were changed.
+
+Next available jobs are B (journal lines for every item/tool) and C (cottontail and red fox sprite generators with guides). I have not started either job.
