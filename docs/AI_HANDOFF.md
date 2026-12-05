@@ -1073,3 +1073,10 @@ order, following your guide's Ontario x Asian architecture direction:
 
 Palette only; commit scripts and short notes, not PNGs.
 
+
+### 2026-12-05 14:37 · Claude · Villager sprites (new job)
+Three villagers are in the game as stand-in box figures: base.marguerite (general store
+keeper), base.owen (community hall), base.mei (library). Names are placeholders until Hans
+picks. Job: a two-way sheet for each, like barn_cat.png (front and back rows, walking
+frames), about 24 x 48 per frame, palette only. Please also suggest names and a one-line
+personality for each that fit Prince Edward County. Commit scripts and short notes, not PNGs.

@@ -59,9 +59,10 @@ function menus.rows(state, ctx)
     end
     return rows
   end
-  if state.menu == "mail" then
+  if state.menu == "mail" or state.menu == "shop" then
     local rows = {}
-    for _, id in ipairs(cropIds) do table.insert(rows, { kind = "order", crop = id }) end
+    local kind = state.menu == "shop" and "buy" or "order"
+    for _, id in ipairs(cropIds) do table.insert(rows, { kind = kind, crop = id }) end
     return rows
   end
   if state.menu == "cook" then return stoveRows() end
@@ -114,6 +115,8 @@ function menus.update(state, input, ctx)
       ctx.onPutOut(row.crop)
     elseif row.kind == "order" then
       ctx.onOrder(row.crop)
+    elseif row.kind == "buy" then
+      ctx.onBuy(row.crop)
     elseif row.kind == "place" then
       state.menu = nil
       ctx.onPlaceHotel()
@@ -165,7 +168,7 @@ local function drawList(state, ctx, title)
   local shown = { { 0, ctx.carrots }, { items["base.wood"].icon, bag.count("base.wood") },
     { items["base.stone"].icon, bag.count("base.stone") }, { items["base.fibre"].icon, bag.count("base.fibre") },
     { items["base.mulch"].icon, bag.count("base.mulch") } }
-  if state.menu == "stand" or state.menu == "mail" then
+  if state.menu == "stand" or state.menu == "mail" or state.menu == "shop" then
     shown = {}   -- money instead of materials
     love.graphics.setColor(palette.get("wheat_light"))
     local line = "$" .. ctx.money
@@ -205,7 +208,8 @@ local function drawList(state, ctx, title)
     -- a small heading when the kind of row changes
     local heading = ({ place = "Build", eat = "Eat", cook = "Cook",
                        rack = "Carry two big tools", stand = "Put out to sell (A puts them all out)",
-                       order = "Seed packets by mail (they arrive tomorrow)" })[row.kind] or "Craft"
+                       order = "Seed packets by mail (they arrive tomorrow)",
+                       buy = "Seed packets to take home today" })[row.kind] or "Craft"
     if heading ~= section then
       section = heading
       love.graphics.setFont(hud.smallFont)
@@ -227,7 +231,7 @@ local function drawList(state, ctx, title)
     local name = row.label or (row.tool and row.tool.name) or (row.crop and crops[row.crop].name)
       or (row.meal and row.meal.name or row.recipe.name)
     if row.kind == "stand" then name = name .. "  x" .. row.have end
-    if row.kind == "order" then name = name .. " seeds" end
+    if row.kind == "order" or row.kind == "buy" then name = name .. " seeds" end
     if row.kind == "rack" then name = name .. (row.carried and "  (carrying)" or "") end
     if row.kind == "eat" then name = name .. "  x" .. row.have end
     if done then name = name .. "  (built)" end
@@ -240,7 +244,7 @@ local function drawList(state, ctx, title)
       love.graphics.print(row.tool.about, nx, ry + 32)
     elseif row.kind == "stand" then
       love.graphics.print("$" .. market.price(row.crop).sell .. " each", nx, ry + 32)
-    elseif row.kind == "order" then
+    elseif row.kind == "order" or row.kind == "buy" then
       local p = market.price(row.crop)
       love.graphics.setColor(palette.get(ctx.money >= p.packet and "sprout" or "apple"))
       love.graphics.print("$" .. p.packet, nx, ry + 32)
@@ -281,7 +285,7 @@ local function drawList(state, ctx, title)
   end
   love.graphics.setFont(hud.smallFont)
   love.graphics.setColor(palette.get("sand_light"))
-  love.graphics.printf("Up / Down choose    A " .. (({ cook = "cook", stand = "put out", mail = "order" })[state.menu] or "pick") .. "    B close",
+  love.graphics.printf("Up / Down choose    A " .. (({ cook = "cook", stand = "put out", mail = "order", shop = "buy" })[state.menu] or "pick") .. "    B close",
     x, y + h - 30, w, "center")
 end
 
@@ -364,6 +368,7 @@ function menus.draw(state, ctx)
   elseif state.menu == "rack" then drawList(state, ctx, "Tool rack")
   elseif state.menu == "stand" then drawList(state, ctx, "Farm stand")
   elseif state.menu == "mail" then drawList(state, ctx, "Seed catalogue")
+  elseif state.menu == "shop" then drawList(state, ctx, "General store")
   else drawCalendar() end
 end
 

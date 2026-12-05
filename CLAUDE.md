@@ -187,3 +187,7 @@ overnight), Q = mailbox (seed catalogue, packets arrive next morning). Seeds are
 Raccoon deterrents (data/deterrents.lua, src/deterrents.lua): a craftable scarecrow guards
 crops within 3 tiles; the raccoon gets used to it (full for 3 nights, gone after about a week)
 unless it's moved. Saved as a list with the day each was set down (no version bump needed).
+Villagers (data/villagers.lua, src/villagers.lua): three people with daily routines (walk in
+by the road, work spot, square, home at night), A = talk; the first chat of the day adds
+friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1) sells
+seeds at once (market.buy) while its keeper is in. Names are placeholders; stand-in box figures.

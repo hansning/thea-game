@@ -16,6 +16,7 @@ local critters = require("src.critters")
 local catching = require("src.catching")
 local overworld = require("src.overworld")
 local village = require("data.village")
+local villagers = require("src.villagers")
 local effects = require("src.effects")
 local camera = require("src.camera")
 local day = require("src.day")
@@ -163,6 +164,7 @@ local function gatherSave()
     market = market.saveData(),            -- money, the stand, seed orders
     deterrents = deterrents.saveData(),    -- scarecrows: where, and since which day
     catching = catching.saveData(),        -- what's in the crate, bugs netted
+    villagers = villagers.saveData(),      -- friendships, by villager ID
   }
 end
 
@@ -186,6 +188,7 @@ local function applySave(data)
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
   critters.loadData(data.animals, data.day)   -- older saves have none: the barn cat starts tame
   catching.loadData(data.catching)            -- older saves have none: nothing caught yet
+  villagers.loadData(data.villagers)          -- older saves: nobody met yet
   state.seed = crops[data.seed or ""] and data.seed or "base.carrot"
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
 end
@@ -278,11 +281,19 @@ local function findTarget()
   local fc, fr = player.facingTile()
   local letter = map.letter(fc, fr)
 
-  -- the village: a building's door, or the notice board
+  -- the village: someone to talk to, a building's door, or the notice board
+  local person = villagers.inReach(player)
+  if person then
+    return { kind = "villager", villager = person, label = "Talk to " .. person.def.name,
+             note = villagers.levelName(person) }
+  end
   local building = map.buildingAt(fc, fr)
   if building then
     local def = village.buildings[building.number]
-    return { kind = "building", building = def, label = "Knock", note = def.name }
+    local keeper = villagers.keeperOf(building.number)
+    local open = keeper and villagers.atWork(keeper)
+    return { kind = "building", building = def, number = building.number, keeper = keeper, open = open,
+             label = (open and building.number == 1) and "Go in" or "Knock", note = def.name }
   end
   if letter == "N" then return { kind = "notice", col = fc, row = fr, label = "Read the notice board" } end
 
@@ -524,6 +535,7 @@ end
 
 local function wakeUp()
   state.scene, travel = "place", nil    -- she always wakes up at home
+  villagers.newDay()
   -- The night passes: crops in wet ground keep growing until it dries
   local hoursAsleep = 24 - day.hour + farming.dayStartHour
   farm.season = day.season().key
@@ -607,8 +619,27 @@ local function pressA()
     end
     return
   end
-  if target.kind == "building" then
-    say(target.building.closed)
+  if target.kind == "villager" then
+    local v = target.villager
+    player.faceToward(v.x, v.y)
+    local line, closer = villagers.talk(v, day.number)
+    say(v.def.name .. ": \"" .. line .. "\"")
+    if closer then state.morningTip = "You and " .. v.def.name .. " are " .. villagers.levelName(v) .. " now." end
+    return
+  elseif target.kind == "building" then
+    if target.open and target.number == 1 then
+      state.menu, state.menuIndex = "shop", 1          -- the general store: seeds to take home now
+    elseif target.open then
+      say(target.keeper.def.name .. " is right outside. Say hello!")
+    else
+      local hours = ""
+      if target.keeper then
+        for _, part in ipairs(target.keeper.def.day) do
+          if part[3] == "work" then hours = " Open " .. part[1] .. ":00 to " .. part[2] .. ":00." end
+        end
+      end
+      say(target.building.closed .. hours)
+    end
     return
   elseif target.kind == "notice" then
     say(village.notice)
@@ -937,6 +968,7 @@ local function newFarm()
   critters.reset()
   critters.newDay(day.number)
   catching.reset()
+  villagers.reset()
   later = {}
   say("A brand-new farm! Mow the tall grass with the scythe.")
 end
@@ -972,6 +1004,13 @@ local function menuContext()
            onOrder = function(cropId)
              if market.order(cropId) then
                say("Ordered " .. crops[cropId].name:lower() .. " seeds. They'll come in the mail tomorrow.")
+             else
+               say("Not enough money yet. Sell some produce at the farm stand.")
+             end
+           end,
+           onBuy = function(cropId)
+             if market.buy(cropId) then
+               say(villagers.keeperOf(1).def.name .. " wraps a packet of " .. crops[cropId].name:lower() .. " seeds. They're in your bag.")
              else
                say("Not enough money yet. Sell some produce at the farm stand.")
              end
@@ -1151,6 +1190,7 @@ function love.update(dt)
   farm.season = day.season().key          -- warm and cool crops grow at their own pace
   farm.update(gameDt, dryRate(), growRate())
   raccoon.update(dt, day.hour)
+  villagers.update(dt, day.hour)
   -- (on the area map, pets walk along with her: "outdoors")
   critters.update(dt, day.hour, player, state.scene == "overworld" or not isInside())
   -- bees gather round the bee hotel if there is one, or else the flowery yard
