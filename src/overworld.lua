@@ -1,0 +1,145 @@
+-- src/overworld.lua: the area map, the county seen from far above
+-- (data/overworld.lua). Thea walks across it, small, from one place to
+-- another. Stepping onto a place (the farm, the village) zooms back in.
+-- World time keeps running while she travels.
+--
+-- Positions here are "map pixels": 24 to a square, like the farm's tiles,
+-- but drawn at half size, so the whole county feels far below.
+
+local data = require("data.overworld")
+local iso = require("src.iso")
+local sprites = require("src.sprites")
+local palette = require("data.palette")
+local player = require("src.player")
+local day = require("src.day")
+
+local overworld = {
+  x = 0, y = 0,        -- where Thea is, in map pixels (at her feet)
+  arrived = nil,       -- the place she just stepped onto (main.lua zooms in)
+}
+
+local T = 24
+overworld.ZOOM = 0.5   -- drawn at half size: everything looks far away
+local rows, cols = #data.layout, #data.layout[1]
+
+function overworld.letter(col, row)
+  local line = data.layout[row]
+  if not line or col < 1 or col > #line then return "~" end
+  return line:sub(col, col)
+end
+local function letterAt(x, y) return overworld.letter(math.floor(x / T) + 1, math.floor(y / T) + 1) end
+local function walkable(x, y) return letterAt(x, y) ~= "~" end
+
+-- Put Thea on the map, coming out of a place ("base.farm", "base.village")
+function overworld.enter(placeId)
+  local a = data.places[placeId].arrive
+  overworld.x, overworld.y = (a.col - 0.5) * T, (a.row - 0.5) * T
+  overworld.arrived = nil
+  overworld.from = placeId
+end
+
+-- dx, dy = the stick or D-pad, like on the farm
+function overworld.update(dt, dx, dy)
+  local speed = data.speed * (letterAt(overworld.x, overworld.y) == "=" and data.roadSpeed or 1)
+  local nx, ny = overworld.x + dx * speed * dt, overworld.y + dy * speed * dt
+  if walkable(nx, overworld.y) then overworld.x = nx end
+  if walkable(overworld.x, ny) then overworld.y = ny end
+  -- stepped onto a place? (not the one she just left, until she steps off it)
+  local here = letterAt(overworld.x, overworld.y)
+  local onPlace
+  for id, p in pairs(data.places) do if p.letter == here then onPlace = id end end
+  if onPlace and onPlace ~= overworld.from then overworld.arrived = onPlace end
+  if not onPlace then overworld.from = nil end
+end
+
+-- The name of the place Thea is next to or on (for the HUD), or nil
+function overworld.placeName()
+  local here = letterAt(overworld.x, overworld.y)
+  for _, p in pairs(data.places) do if p.letter == here then return p.name end end
+end
+
+-- ---------------------------------------------------------------- drawing
+local sheet, quads
+local GROUND = { g = { 22, 23 }, t = { 33, 34 }, f = { 26, 25 }, ["="] = { 0 }, b = { 9 },
+                 F = { 22 }, V = { 61 }, ["~"] = { 96, 99 } }
+local function hash(c, r) return (c * 73856093 + r * 19349663) % 1000 end
+
+local function loadQuads()
+  sheet = sprites.isoTilesImage
+  quads = {}
+  for i = 0, 120 do
+    quads[i] = love.graphics.newQuad((i % 11) * 32, math.floor(i / 11) * 32, 32, 32, sheet:getDimensions())
+  end
+end
+
+-- camX, camY = the top-left of the view (in screen pixels before zooming);
+-- view = how wide the view is. world = src/world_draw.lua (for boxes and trees)
+function overworld.draw(camX, camY, view, world)
+  if not sheet then loadQuads() end
+  love.graphics.clear(palette.get("lake_dark"))
+  local season = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
+  local standing = {}
+  for row = 1, rows do
+    for col = 1, cols do
+      local ch = overworld.letter(col, row)
+      local x, y = (col - 1) * T, (row - 1) * T
+      local sx, sy = iso.point(x, y)
+      if sx + 16 >= camX and sx - 16 <= camX + view and sy + 32 >= camY and sy - 60 <= camY + view then
+        local pics = GROUND[ch] or GROUND.g
+        local n = pics[hash(col, row) % #pics + 1]
+        -- water shimmers gently
+        local shade = ch == "~" and (0.92 + 0.06 * math.sin(love.timer.getTime() + col * 0.7 + row)) or 1
+        love.graphics.setColor(shade, shade, shade)
+        love.graphics.draw(sheet, quads[n], sx - 16, sy - 8)
+        local cx, cy = x + T / 2, y + T / 2
+        if ch == "t" then
+          -- a clump of trees, small because they're far away
+          for k = 0, 1 do
+            local h = hash(col + k * 5, row)
+            local tx, ty = x + 6 + (h % 12), y + 6 + ((h / 12) % 12)
+            table.insert(standing, { depth = tx + ty, draw = function()
+              local img, q = world.treePicture(nil, season, h + k)
+              local px, py = iso.point(tx, ty)
+              love.graphics.setColor(1, 1, 1)
+              love.graphics.draw(img, q, px, py, 0, 0.45, 0.45, 24, 70)
+            end })
+          end
+        elseif ch == "F" then
+          table.insert(standing, { depth = cx + cy, draw = function()
+            local px, py = iso.point(cx, cy)
+            love.graphics.setColor(1, 1, 1)
+            local img = sprites.houseIsoImage
+            love.graphics.draw(img, px, py + 4, 0, 0.3, 0.3, img:getWidth() / 2, img:getHeight())
+          end })
+        elseif ch == "V" then
+          -- three little roofs huddled together
+          table.insert(standing, { depth = cx + cy, draw = function()
+            world.box(x + 2, y + 3, x + 10, y + 11, 6, 0, "barn_red", "limestone", "driftwood")
+            world.box(x + 13, y + 2, x + 22, y + 9, 7, 0, "lake_dark", "cream", "limestone")
+            world.box(x + 6, y + 14, x + 14, y + 22, 5, 0, "fence_dark", "sand_light", "limestone")
+          end })
+        end
+      end
+    end
+  end
+  -- Thea, small, walking across the county
+  table.insert(standing, { depth = overworld.x + overworld.y, draw = function()
+    local sx, sy = iso.point(overworld.x, overworld.y)
+    love.graphics.push()
+    love.graphics.translate(math.floor(sx + 0.5), math.floor(sy + 0.5))
+    love.graphics.scale(0.6)
+    love.graphics.translate(-player.x, -player.y)
+    player.draw()
+    love.graphics.pop()
+  end })
+  table.sort(standing, function(a, b) return a.depth < b.depth end)
+  for _, s in ipairs(standing) do s.draw() end
+  -- evening and night: the same blue wash as on the farm
+  local dark = day.darkness()
+  if dark > 0 then
+    love.graphics.setColor(palette.get("lake_dark", dark))
+    love.graphics.rectangle("fill", camX, camY, view, view)
+  end
+end
+
+return overworld

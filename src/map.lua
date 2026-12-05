@@ -70,6 +70,40 @@ local layout = {
   "WHHHHHHHHHHWnnnnnnnnnnnnnnnnnn",
   "WHHHHHHHHHHWnnnnnnnnnnnnnnnnnn",
   "WWWWWEWWWWWWnnnnnnnnnnnnnnnnnn",
+  -- another gap, so the village never shows the house (rows 40-49)
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  -- the village (rows 50-69). Thea comes in along the road on the left (Z).
+  --   l = lawn   c = cobbled street   s = the stone square   N = notice board
+  --   1 to 9 = buildings (which one: data/village.lua)   Z = the road out
+  "llllllllllllllllllllllllllllll",
+  "l111111ll22222222ll3333333llll",
+  "l111111ll22222222ll3333333llll",
+  "l111111ll22222222ll3333333llll",
+  "l111111ll22222222ll3333333llll",
+  "lllcclllllllccllllllllclllllll",
+  "cccccccccccccccccccccccccccccl",
+  "Zccccccccccccccccccccccccccccl",
+  "llllllllllllssscssslllllllllll",
+  "llllllllllllssssssslllllllllll",
+  "llllllllllllsssNssslllllllllll",
+  "llllllllllllssssssslllllllllll",
+  "llllllllllllssssssslllllllllll",
+  "llllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllll",
 }
 
 map.cols = #layout[1]
@@ -78,6 +112,27 @@ map.width = map.cols * map.TILE
 map.height = map.rows * map.TILE
 map.farmRows = 24                         -- the farm part (the house inside is below)
 map.farmHeight = map.farmRows * map.TILE
+
+-- The places in this one big grid, each a band of rows. They never see each
+-- other: gaps of "n" sit between them, and walking between them is a zoom
+-- (the front door, or the area map for the farm and the village).
+-- outdoors = it has sky, weather, shadows and woods around it.
+-- (Later places, like the forest or the lake shore, can be added the same way;
+-- if the grid grows too big for the handheld, each can load on its own.)
+map.regions = {
+  farm    = { first = 1,  last = 24, outdoors = true },
+  house   = { first = 32, last = 39, outdoors = false },
+  village = { first = 50, last = 69, outdoors = true },
+}
+
+-- Which place a row belongs to (nil for the gaps between them)
+function map.regionOfRow(row)
+  for name, r in pairs(map.regions) do
+    if row >= r.first and row <= r.last then return name end
+  end
+  return nil
+end
+function map.regionAt(col, row) return map.regionOfRow(row) end
 
 -- Where Thea starts (in pixels, at her feet): just outside the front door
 map.startX, map.startY = 5.5 * map.TILE, 6.6 * map.TILE
@@ -116,6 +171,7 @@ function map.heightAt(col, row) return 0 end
 local FULL = { { 0, 0, 24, 24 } }
 local SHAPES = {
   X = FULL, n = FULL,                       -- the house from outside; nothing
+  N = { { 6, 9, 18, 15 } },                 -- the village notice board
   M = { { 8, 8, 16, 16 } },                 -- tree trunks
   P = { { 8, 8, 16, 16 } },
   Y = { { 9, 9, 15, 15 } },                 -- the birch is slimmer
@@ -162,7 +218,9 @@ end
 -- The boxes a tile blocks (an empty list if it can be walked through)
 function map.shapeOf(col, row)
   if col < 1 or col > map.cols or row < 1 or row > map.rows then return FULL end   -- off the map
-  local shape = SHAPES[map.letter(col, row)]
+  local ch = map.letter(col, row)
+  if ch:match("%d") then return FULL end    -- a village building
+  local shape = SHAPES[ch]
   if type(shape) == "function" then return shape(col, row) end
   return shape or {}
 end
@@ -185,9 +243,9 @@ function map.isSolid(x, y)
   return map.thingAt(x, y) ~= nil
 end
 
--- Is this tile inside the house? (Everything below the farm is.)
+-- Is this tile inside the house?
 function map.isInside(col, row)
-  return row > map.farmRows
+  return map.regionOfRow(row) == "house"
 end
 
 -- The outline, in pixels, of every tile with one of these letters
@@ -232,6 +290,33 @@ end
 -- Is there a tree at this tile? (stumps count: they're still a tree's place)
 function map.isTree(col, row) return treeKinds[map.letter(col, row)] ~= nil end
 function map.treeDef(col, row) return treeKinds[map.letter(col, row)] end
+
+-- The village buildings (letters 1 to 9): each one's outline in tiles
+map.buildings = {}
+for n = 1, 9 do
+  local tiles = map.find(tostring(n))
+  if #tiles > 0 then
+    local c1, r1, c2, r2 = 99, 999, 0, 0
+    for _, t in ipairs(tiles) do
+      c1, r1 = math.min(c1, t.col), math.min(r1, t.row)
+      c2, r2 = math.max(c2, t.col), math.max(r2, t.row)
+    end
+    table.insert(map.buildings, { number = n, col1 = c1, row1 = r1, col2 = c2, row2 = r2 })
+  end
+end
+function map.buildingAt(col, row)
+  local n = tonumber(map.letter(col, row))
+  if not n then return nil end
+  for _, b in ipairs(map.buildings) do if b.number == n then return b end end
+end
+
+-- Where Thea arrives in the village from the area map: on the road, just
+-- in from the way out (Z); and on the farm: just inside the gap in the fence
+do
+  local z = map.find("Z")[1]
+  map.villageEntryX, map.villageEntryY = (z.col + 1.5) * map.TILE, (z.row - 0.5) * map.TILE
+  map.farmEntryX, map.farmEntryY = (map.cols - 2.5) * map.TILE, 11 * map.TILE
+end
 
 -- Where she wakes up: beside the lower half of the bed
 do

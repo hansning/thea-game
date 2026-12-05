@@ -42,6 +42,14 @@ function critters.callPets()
   end
 end
 
+-- Thea arrived somewhere new (the village, or home from the road): pets
+-- walking with her arrive at her side
+function critters.bringPets(x, y)
+  for _, a in ipairs(critters.list) do
+    if a.tame and a.def.pet and a.state == "follow" then a.x, a.y = x - 18, y + 8 end
+  end
+end
+
 -- What a pet wants to do right now: "wander", "follow" or "come" (nil = not a pet)
 function critters.petMode(a)
   local pet = a.def.pet
