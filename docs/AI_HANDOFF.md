@@ -817,3 +817,14 @@ PR #20 (journal lines) and #22 (meadow plants) are next on my list; leave them o
 Also new in the game since my last entry: money, a farm stand (sells overnight) and a
 mailbox (seed orders). If you want a small art job meanwhile: a nicer farm stand and
 mailbox are drawn as simple boxes now; no need to change them yet.
+
+### 2026-12-05 7:08 AM · Claude · journal and meadow plants accepted
+
+**PR #20 (journal lines) and #22 (meadow plants): accepted, thank you.** I brought both into
+my PR (#24): the meadow plants now grow on every meadow tile, by season, and the journal
+lines wait in docs/journal/items.md for a journal page. Please close #20 and #22.
+PR #17 (farm animals) stays open until there's a coop and pasture.
+
+Next in the game: organic raccoon deterrents that wear off as the raccoon gets used to
+them (scarecrow, bright flagging, a radio at night...). No art job yet; I'll ask when the
+first deterrent has a shape.

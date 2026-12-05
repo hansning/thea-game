@@ -47,6 +47,7 @@ function sprites.load()
   sprites.treesImage = love.graphics.newImage("assets/sprites/trees.png")
   sprites.critterImage = love.graphics.newImage("assets/sprites/critters.png")
   sprites.cropsImage = love.graphics.newImage("assets/sprites/crops.png")
+  sprites.meadowImage = love.graphics.newImage("assets/sprites/meadow_plants.png")
 
   local tileQuads = cut(sprites.tilesImage, TILE, TILE)[1]
   sprites.tiles = {}
@@ -59,6 +60,9 @@ function sprites.load()
   sprites.raccoon = cut(sprites.raccoonImage, 24, 24)[1]   -- walk A, walk B, eating
   sprites.carrot = cut(sprites.carrotImage, 24, 24)[1]     -- stages 1, 2, 3
   sprites.crops = cut(sprites.cropsImage, 24, 24)          -- [crop row][stage], see data/crops.lua
+  -- native meadow plants (ChatGPT's): [plant][season] - milkweed, black-eyed Susan,
+  -- wild bergamot, goldenrod, New England aster, little bluestem; spring to winter
+  sprites.meadow = cut(sprites.meadowImage, 24, 24)
   -- broadfork, rake, seeds, can, broom, scythe, mulch, wood, stone, fibre, bee hotel, big can
   sprites.tools = cut(sprites.toolsImage, 16, 16)[1]
   sprites.items = cut(sprites.itemsImage, 24, 24)[1]       -- branch, stone, mulch (on a plot)

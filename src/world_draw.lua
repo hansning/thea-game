@@ -554,16 +554,13 @@ local function drawWindowLight()
   end
 end
 
--- Wild plants standing in long grass: clumps of grass in tall grass, and
--- wildflowers in a meadow that change with the season (pictures from
--- scrabling's sheet). Which plant grows where comes from the tile's place.
-local MEADOW_PLANTS = {
-  spring = { 46, 47, 42, 47 },          -- small early flowers
-  summer = { 41, 44, 42, 41, 46 },      -- the meadow in full bloom
-  autumn = { 45, 43, 41 },              -- going to seed
-  winter = { 45, 43 },                  -- dry stalks
-}
+-- Wild plants standing in long grass: clumps of grass in tall grass
+-- (scrabling's pictures), and native wildflowers in a meadow that change
+-- with the season (ChatGPT's meadow_plants.png). Which plant grows where
+-- comes from the tile's place.
+local SEASON_COLUMN = { spring = 1, summer = 2, autumn = 3, winter = 4 }
 local GRASS_CLUMPS = { 43, 45, 53 }
+local SPRING_FLOWERS = { 46, 47 }       -- scrabling's small early flowers
 local SEASON_TINT = {                   -- autumn browns the leaves, winter dries them
   spring = { 1, 1, 1 }, summer = { 1, 1, 1 },
   autumn = { 1, 0.82, 0.55 }, winter = { 0.8, 0.7, 0.6 },
@@ -572,29 +569,34 @@ local function addWildPlants(add, ctx)
   local season = day.season().key
   local tint = SEASON_TINT[season]
   for _, plot in ipairs(farm.plots) do
-    local meadow = plot.soil == "meadow"
     local n = hash(plot.col, plot.row)
-    local pic
+    local plant, clump
     if not plot.crop and not plot.blocked then
-      if meadow then
-        local list = MEADOW_PLANTS[season]
-        pic = list[n % #list + 1]
-        if season ~= "summer" and n % 3 == 0 then pic = nil end   -- fuller in summer
+      if plot.soil == "meadow" then
+        plant = n % #sprites.meadow + 1                -- one of the six natives
+        -- in spring they're still low leaves, so some early wildflowers bloom between
+        if season == "spring" and n % 3 == 0 then plant, clump = nil, SPRING_FLOWERS[n % 2 + 1] end
       elseif plot.soil == "fallow" and n % 3 == 0 then
-        pic = GRASS_CLUMPS[n % #GRASS_CLUMPS + 1]
+        clump = GRASS_CLUMPS[n % #GRASS_CLUMPS + 1]
       end
     end
-    if pic then
+    if plant or clump then
       local sx, sy = iso.point(plot.x, plot.y)
       if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20) then
         -- nudged a little off the middle so the rows don't look planted
         local ox, oy = n % 5 - 2, math.floor(n / 5) % 3 - 1
         add(plot.x + ox, plot.y + oy, function()
           local lift = liftOf(plot.col, plot.row)
-          -- flowers keep their colour; only grass clumps take the season's tint
-          local t = (meadow and (pic == 41 or pic == 44 or pic == 46 or pic == 47 or pic == 42)) and SEASON_TINT.summer or tint
-          love.graphics.setColor(t[1], t[2], t[3])
-          love.graphics.draw(isoSheet, isoQuads[pic], math.floor(sx + ox) - 16, math.floor(sy - lift + oy) - 22)
+          if plant then
+            -- the plant's base sits at (12, 22) in its picture
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.draw(sprites.meadowImage, sprites.meadow[plant][SEASON_COLUMN[season]],
+              math.floor(sx + ox) - 12, math.floor(sy - lift + oy) - 20)
+          else
+            local t = plot.soil == "meadow" and SEASON_TINT.spring or tint   -- flowers keep their colour
+            love.graphics.setColor(t[1], t[2], t[3])
+            love.graphics.draw(isoSheet, isoQuads[clump], math.floor(sx + ox) - 16, math.floor(sy - lift + oy) - 22)
+          end
         end)
       end
     end
