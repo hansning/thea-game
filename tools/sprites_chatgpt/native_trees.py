@@ -191,21 +191,77 @@ def crown_points(form, cx, top, width, height):
     return None
 
 
+def crown_clumps(form, cx, top, width, height):
+    """Return 5–9 overlapping crown blobs as normalised (x, y, rx, ry) values.
+
+    The layouts deliberately vary the outline, not just the species colour.
+    Each blob is an ellipse; together they make a leafy, irregular silhouette.
+    """
+    layouts = {
+        "round": ((.50,.22,.23,.25),(.25,.38,.25,.28),(.75,.38,.25,.28),
+                  (.18,.64,.20,.23),(.48,.62,.28,.29),(.82,.64,.18,.22),(.50,.84,.22,.16)),
+        "oval": ((.50,.18,.22,.24),(.29,.37,.22,.28),(.70,.36,.22,.27),
+                 (.35,.65,.22,.27),(.66,.65,.22,.27),(.50,.83,.20,.17)),
+        "broad": ((.25,.28,.24,.25),(.50,.20,.25,.24),(.76,.29,.24,.25),
+                  (.15,.56,.20,.25),(.40,.58,.25,.27),(.68,.58,.25,.27),(.88,.56,.15,.22)),
+        "spreading": ((.18,.34,.22,.22),(.40,.25,.25,.23),(.67,.24,.25,.23),
+                      (.86,.38,.17,.20),(.28,.62,.23,.24),(.57,.61,.28,.25),(.82,.66,.17,.20)),
+        "dome": ((.50,.18,.23,.24),(.24,.38,.25,.26),(.76,.38,.25,.26),
+                 (.18,.64,.19,.22),(.50,.63,.29,.29),(.82,.65,.18,.22)),
+        "column": ((.50,.16,.20,.22),(.31,.34,.20,.22),(.68,.36,.20,.23),
+                   (.42,.57,.23,.24),(.63,.70,.20,.21),(.40,.84,.18,.15)),
+        "open": ((.50,.18,.20,.21),(.23,.37,.20,.23),(.77,.36,.20,.23),
+                 (.35,.60,.22,.22),(.66,.62,.22,.22),(.50,.82,.18,.16)),
+        "irregular": ((.39,.18,.21,.23),(.69,.26,.22,.24),(.20,.43,.20,.23),
+                      (.50,.48,.27,.28),(.81,.55,.18,.21),(.30,.75,.21,.20),(.64,.80,.22,.17)),
+    }
+    blobs = layouts.get(form, layouts["round"])
+    return [(cx + (x - .5) * width, top + y * height,
+             max(2.5, rx * width), max(2.0, ry * height)) for x,y,rx,ry in blobs]
+
+
 def draw_crown(frame, form, cx, top, width, height, colour, highlight):
-    if form in ("round", "oval"):
-        ry = height * (0.48 if form == "round" else 0.5)
-        rx = width * (0.5 if form == "round" else 0.43)
-        frame.ellipse(cx, top + ry, rx, ry, colour)
-        frame.ellipse(cx - rx * .22, top + ry * .35, rx * .48, ry * .28, highlight)
-        frame.ellipse(cx + rx * .52, top + ry * 1.2, rx * .36, ry * .4, colour)
-    else:
-        pts = crown_points(form, cx, top, width, height)
-        frame.polygon(pts, colour)
-        # A restrained upper-left highlight, kept inside the canopy.
-        frame.polygon([(cx - width * .28, top + height * .18),
-                       (cx - width * .08, top + height * .07),
-                       (cx + width * .02, top + height * .36),
-                       (cx - width * .28, top + height * .48)], highlight)
+    """Layer individual leafy clumps with shade, mid-tone and upper-left light."""
+    blobs = crown_clumps(form, cx, top, width, height)
+    dark = "leaf_dark" if colour not in ("maple", "pumpkin", "wheat", "wheat_dark") else "barn_dark"
+    # Pine/hemlock/cedar use their own tiered silhouettes, not broadleaf blobs.
+    if form in ("pine", "drooping", "cedar"):
+        tiers = 5 if form == "pine" else (6 if form == "drooping" else 4)
+        for i in range(tiers):
+            y = top + height * (i + .55) / tiers
+            half = width * (.16 + .34 * (i + 1) / tiers)
+            sag = (i % 2) if form == "drooping" else 0
+            frame.ellipse(cx, y, half * .82, max(2, height / (tiers * 1.55)), dark)
+            frame.ellipse(cx - 1, y - 1, half * .78, max(2, height / (tiers * 1.7)), colour)
+            # Ragged, slightly lifted left shelves; hemlock tips droop.
+            frame.line(cx - half, round(y), cx - half * .52, round(y + sag + 1), highlight)
+            frame.line(cx + half * .78, round(y + sag), cx + half * .45, round(y + 1), dark)
+        if form == "drooping":
+            for side in (-1, 1):
+                for i in range(3):
+                    x = cx + side * (width * (.30 + .09 * i))
+                    frame.line(round(x), round(top + height * .48), round(x + side * 1.5),
+                               round(top + height * (.72 + .07 * i)), dark)
+        return
+
+    # Draw dark lower/right lobes first, then the main overlapping leaf clumps.
+    for bx, by, rx, ry in blobs:
+        frame.ellipse(bx + 1.2, by + 2.0, rx, ry * .96, dark)
+    for bx, by, rx, ry in blobs:
+        frame.ellipse(bx, by, rx, ry, colour)
+    # Light comes from the upper-left. Each clump gets a small highlight dab.
+    for bx, by, rx, ry in blobs:
+        frame.ellipse(bx - rx * .30, by - ry * .28, max(1.5, rx * .25),
+                      max(1.5, ry * .19), highlight)
+    # Irregular 2x2 leaf glints, not evenly spaced polka dots.
+    for i, (bx, by, rx, ry) in enumerate(blobs):
+        for ox, oy in ((-.42,-.18),(-.12,-.42),(.18,-.24)):
+            x, y = round(bx + ox * rx), round(by + oy * ry)
+            if (i + x + y) % 3:
+                frame.p(x, y, highlight)
+                frame.p(x + 1, y, highlight)
+                frame.p(x, y + 1, highlight)
+
 
 
 def branch_skeleton(frame, cx, top, width, height, bark):
@@ -232,23 +288,28 @@ def draw_tree(defn, season):
     crown_bottom = top + crown_h
     trunk_top = top + crown_h * (0.56 if form not in ("pine", "cedar", "drooping") else 0.78)
     trunk_width = 3 if width < 38 else 4
-
-    # Trunk and visible scaffold branches.
-    frame.polygon([(cx - trunk_width, 70), (cx - trunk_width + 1, trunk_top),
-                   (cx + trunk_width - 1, trunk_top), (cx + trunk_width, 70)], bark)
-    frame.line(cx, 69, cx, round(trunk_top), "soil_light" if bark != "cream" else "limestone")
-
     evergreen = not deciduous
     bare = deciduous and season == "winter"
+    if name == "tamarack" and season in ("autumn", "winter"):
+        bare = True
+
+    # Branches sit behind the foliage, then a few scaffold limbs are picked
+    # back out over it so the crown has visible structure rather than a solid cap.
     if bare:
         branch_skeleton(frame, cx, top, width, crown_h, bark)
-        # Fine branch tips make the silhouette legible without filling the crown.
-        frame.line(cx - 2, round(top + crown_h * .3), round(cx - width * .38), round(top + 2), bark)
-        frame.line(cx + 2, round(top + crown_h * .34), round(cx + width * .38), round(top + 4), bark)
+        for side in (-1, 1):
+            for i in range(5):
+                x0 = cx + side * (4 + i * 2)
+                y0 = round(top + crown_h * (.34 + (i % 3) * .10))
+                frame.line(x0, y0, round(cx + side * width * (.34 + i * .025)),
+                           round(top + i * 2), bark)
+        if name == "tamarack" and season == "autumn":
+            # A few gold needles remain while the larch turns.
+            for side in (-1, 1):
+                for i in range(6):
+                    frame.p(cx + side * (5 + i * 2), round(top + crown_h * (.35 + (i % 3) * .12)), "wheat")
     else:
-        if evergreen and season != "winter":
-            colour = leaf_colour
-        elif evergreen:
+        if evergreen:
             colour = leaf_colour
         elif season == "spring":
             colour = "sprout"
@@ -256,40 +317,39 @@ def draw_tree(defn, season):
             colour = autumn_colour
         else:
             colour = leaf_colour
+        highlight = ("wheat_light" if season == "autumn" else
+                     ("grass_light" if season in ("spring", "summer") else "leaf"))
+        draw_crown(frame, form, cx, top, width, crown_h, colour, highlight)
 
-        # Tamarack is the one conifer that loses its needles in autumn/winter.
-        if name == "tamarack" and season in ("autumn", "winter"):
-            bare = True
-            branch_skeleton(frame, cx, top, width, crown_h, bark)
-            if season == "autumn":
-                for side in (-1, 1):
-                    for i in range(5):
-                        x = cx + side * (4 + i * 3)
-                        y = round(top + crown_h * (.28 + (i % 3) * .12))
-                        frame.p(x, y, "wheat")
-        else:
-            draw_crown(frame, form, cx, top, width, crown_h, colour,
-                       "grass_light" if season in ("spring", "summer") else
-                       ("wheat_light" if season == "autumn" else "leaf"))
-            # Small foliage clusters give broadleaf crowns a natural, varied edge.
-            if form not in ("pine", "cedar", "drooping"):
-                for dx, dy in ((-width * .28, .35), (width * .28, .45), (-width * .12, .76)):
-                    x = round(cx + dx)
-                    y = round(top + crown_h * dy)
-                    frame.ellipse(x, y, max(2, width * .08), max(2, crown_h * .07),
-                                  "leaf_light" if "leaf_light" in PAL else "sprout")
-            if name == "black_cherry" and season == "spring":
-                for dx, dy in ((-7, 18), (4, 15), (9, 25), (-10, 30)):
-                    frame.p(dx + cx, top + dy, "cream")
-                    frame.p(dx + cx + 1, top + dy, "sand_light")
+        # Branches peek through lower gaps and connect the crown to the trunk.
+        branch_skeleton(frame, cx, top, width, crown_h, bark)
+        # Small species-specific detail: blossoms on black cherry in spring.
+        if name == "black_cherry" and season == "spring":
+            for dx, dy in ((-7, 18), (4, 15), (9, 25), (-10, 30)):
+                frame.p(cx + dx, top + dy, "cream")
+                frame.p(cx + dx + 1, top + dy, "sand_light")
 
-    # Species-specific bark texture; white birch/aspen show pale trunks.
+    # Trunk is drawn over the canopy base: two bark tones, a lit left edge,
+    # tapering upward and a subtle root flare at ground contact.
+    frame.polygon([(cx - trunk_width - 2, 70), (cx - trunk_width, round(trunk_top)),
+                   (cx + trunk_width - 1, round(trunk_top)), (cx + trunk_width + 2, 70)], bark)
+    light_bark = "cream" if bark == "cream" else ("limestone" if bark == "driftwood" else "fence")
+    shade_bark = "driftwood" if bark == "cream" else "fence_dark"
+    frame.line(cx - trunk_width + 1, 69, cx - trunk_width, round(trunk_top), light_bark)
+    frame.line(cx + trunk_width, 69, cx + trunk_width - 1, round(trunk_top), shade_bark)
+    frame.line(cx - trunk_width - 2, 69, cx + trunk_width + 2, 69, bark)
+    # Bark marks and distinctive texture.
     if bark == "cream":
-        frame.line(cx - 1, round(trunk_top + 8), cx - 2, 67, "bark")
-        frame.line(cx + 1, round(trunk_top + 18), cx + 1, 65, "driftwood")
-    elif bark == "wheat_dark":
-        for y in range(round(trunk_top + 8), 66, 8):
-            frame.p(cx - 1, y, "wheat")
+        for y in range(round(trunk_top + 8), 66, 6):
+            frame.p(cx - 1 + (y % 2), y, "ink")
+            frame.p(cx + (y % 3), y + 2, "driftwood")
+    elif name == "shagbark_hickory":
+        for y in range(round(trunk_top + 5), 65, 7):
+            frame.line(cx - 2, y, cx - 3, y + 3, "fence")
+            frame.line(cx + 1, y + 2, cx + 2, y + 5, "driftwood")
+    elif name in ("yellow_birch", "paper_birch"):
+        for y in range(round(trunk_top + 6), 66, 7):
+            frame.p(cx - 1, y, "fence_dark")
     frame.outline()
     return frame
 
