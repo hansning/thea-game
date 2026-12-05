@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Touch buttons for the browser version: on a phone or tablet, an on-screen D-pad, A/B/X/Y,
+  L/R, Start and Select appear under the game (web/index.html only; they press the same
+  keys as the keyboard). Nothing changes on the R36 Max.
 - Ready for future ports (nothing changes on the R36 Max): buttons are named by job in
   data/controls.lua, the 720x720 picture fits any window with bars at the sides
   (src/screen.lua; the PC window can be resized), the farm pauses while the game is in the
