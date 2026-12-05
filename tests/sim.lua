@@ -4,6 +4,8 @@
 
 love = { graphics = {}, timer = { getDelta = function() return 0 end } }
 package.path = "./?.lua;" .. package.path
+-- The rules are checked with the real play values, not testing mode
+require("data.testing").on = false
 
 local map = require("src.map")
 local farm = require("src.farm")
@@ -355,7 +357,17 @@ local cat, bunny, fox = critters.get("base.barn_cat"), critters.get("base.cotton
 check(cat.tame and cat.state ~= "away", "the barn cat starts tame and on the farm")
 critters.update(0.1, 12, { x = 100, y = 100 }, true)
 check(bunny.state ~= "away" and fox.state == "away", "at noon the cottontail visits, the fox doesn't")
-check(cat.state == "follow", "outdoors, the cat follows Thea")
+check(cat.state == "wander", "at home, the cat wanders the farm on her own")
+critters.callPets()
+critters.update(0.1, 12, { x = 100, y = 100 }, true)
+check(cat.state == "follow", "when Thea sweeps at a wild animal, the cat comes to her side")
+critters.update(cat.def.comeTime + 1, 12, { x = 100, y = 100 }, true)
+critters.update(0.1, 12, { x = 100, y = 100 }, true)
+check(cat.state == "wander", "a little later she goes back to pottering about")
+critters.place = "outside"
+critters.update(0.1, 12, { x = 100, y = 100 }, true)
+check(cat.state == "follow", "in the open world (later), she follows Thea")
+critters.place = "home"
 for i = 1, bunny.def.stamina do critters.tire(bunny, bunny.x - 10, bunny.y) end
 check(bunny.state == "resting", "enough gentle sweeps and it sits down to rest")
 check(critters.feed(bunny) == "tamed", "one carrot while it rests wins it over")
@@ -475,5 +487,65 @@ local savedD = deterrents.saveData(); deterrents.reset(); deterrents.loadData(sa
 check(#deterrents.list == 1 and deterrents.list[1].placedDay == 20, "scarecrows are saved with the day they were set down")
 deterrents.loadData(nil)
 check(#deterrents.list == 0, "an older save has no scarecrows")
+
+-- 22. Crop habits: frost, picking again, squash vines, seasons
+farm.setup()
+local crops22 = require("data.crops")
+local function freshPlot(skip)
+  for _, p in ipairs(farm.plots) do
+    if p.soil == "hard" and not p.crop and not p.vineOf and not p.blocked and p ~= skip then return p end
+  end
+end
+local tom, car = freshPlot(), nil
+act("plant", tom, "base.tomato"); car = freshPlot(); act("plant", car, "base.carrot")
+check(farm.apply({ type = "frost" }) and tom.crop == nil and car.crop == "base.carrot",
+  "frost kills the tender tomato; the hardy carrot lives")
+check(farm.lastFrosted["base.tomato"] == 1, "the game knows what the frost took")
+-- repeat picking: green beans give 5 pickings, then they're done
+local bean = freshPlot()
+act("plant", bean, "base.green_bean")
+local bdef = crops22["base.green_bean"]
+for i = 1, bdef.picks do
+  bean.growth = bdef.growTime
+  check(act("harvest", bean), "beans picked, time " .. i)
+end
+check(bean.crop == nil, "after " .. bdef.picks .. " pickings the beans are finished")
+local tom2 = freshPlot(); act("plant", tom2, "base.tomato"); tom2.growth = crops22["base.tomato"].growTime
+act("harvest", tom2)
+check(tom2.crop == "base.tomato" and not farm.isReady(tom2) and farm.picksLeft > 0, "after a picking, the tomato grows more")
+-- squash: past half grown, a vine reaches into an empty neighbour
+farm.setup()
+local sq
+for _, p in ipairs(farm.plots) do
+  local r = farm.plotAt(p.col + 1, p.row)
+  if p.soil == "hard" and r and r.soil == "hard" then sq = p; break end
+end
+act("plant", sq, "base.squash")
+local sdef = crops22["base.squash"]
+sq.wet = 999
+farm.update(sdef.growTime * 1.5)
+local vine = farm.plotAt(sq.col + 1, sq.row)
+check(sq.vines == 1 and vine.vineOf ~= nil, "a half-grown squash sends a vine into the next tile")
+check(not farm.canApply({ type = "plant", plot = vine.id, crop = "base.carrot" }), "you can't plant on the vine")
+sq.growth = sdef.growTime
+local full = farm.yield(sq)
+act("harvest", sq)
+check(vine.vineOf == nil, "picking the squash clears its vine")
+
+-- seasons: a warm crop crawls in spring, a cool one slows in summer
+farm.season = "spring"
+check(farm.seasonFit("base.tomato") == 0.5 and farm.seasonFit("base.carrot") == 1, "spring: tomatoes slow, carrots happy")
+farm.season = "summer"
+check(farm.seasonFit("base.tomato") == 1 and farm.seasonFit("base.carrot") < 1, "summer: tomatoes happy, carrots slow")
+farm.season = nil
+
+-- 21. Testing mode (data/testing.lua) tops up money; switched off, the real values are back
+local testing = require("data.testing")
+testing.on = true
+market.reset()
+check(market.money >= testing.money, "testing mode: lots of money")
+testing.on = false
+market.money = 0; market.reset()
+check(market.money == 20, "testing mode off: the real starting money")
 
 print("All checks passed")

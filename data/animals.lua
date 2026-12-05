@@ -38,7 +38,14 @@ return {
     -- tools/sprites_chatgpt/barn_cat.py; see docs/sprites/barn_cat.md.
     sheet = "assets/sprites/barn_cat.png",
     startsTame = true,     -- she comes with the farm
-    follows = true,        -- trots along after Thea outdoors
+    -- What a pet does, depending on where Thea is and what she's doing
+    -- (src/critters.lua petMode). Only "home" and "combat" happen in the game
+    -- so far; "outside" waits for the open world beyond the farm.
+    --   wander = potters about the home area on her own
+    --   follow = trots along at Thea's side
+    --   come   = hurries to Thea's side and stays there for a while
+    pet = { home = "wander", outside = "follow", combat = "come" },
+    comeTime = 12,         -- seconds she stays by Thea after Thea sweeps at a wild animal
     walkSpeed = 60, runSpeed = 120,
     petEnergy = 5,         -- the first pet of the day cheers Thea up a little
     about = "Came with the farm. Keeps the mice out of the shed and likes a chin scratch.",

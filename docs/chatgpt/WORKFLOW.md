@@ -32,6 +32,8 @@ doesn't replace it. CLAUDE.md and the code still win where anything disagrees.
 
 ## Rules every sprite follows
 
+The full art guide (style, proportions, what to avoid, references) is docs/ART_GUIDE.md.
+
 - **Colours:** only the 42 palette colours (hex list below; the source is data/palette.lua).
 - **Pixels:** every pixel is fully solid or fully clear. No anti-aliasing, no soft
   shadows, no glow. The game draws the ground shadows itself.

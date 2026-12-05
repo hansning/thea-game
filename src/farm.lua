@@ -100,7 +100,7 @@ map.heightAt = farm.heightAt   -- so walking (src/player.lua) can ask the map
 -- For saving: everything about each plot that can change, by plot id.
 -- (Its place on the map never changes, so that isn't saved.)
 local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
-                       "height", "wild" }
+                       "height", "wild", "picks", "vineOf", "vines" }
 
 function farm.saveData()
   local plots = {}
@@ -177,6 +177,56 @@ function farm.plotAt(col, row)
   return farm.byTile[row] and farm.byTile[row][col]
 end
 
+-- ------------------------------------------------------------ crop habits
+-- The season right now ("spring", "summer"...), set by main.lua each frame.
+-- nil means "don't care" (the rules check in tests/sim.lua).
+farm.season = nil
+
+-- How well a crop suits the season: 1 = full speed (data/farming.lua seasonFit)
+local function seasonFit(def)
+  if not farm.season then return 1 end
+  local fit = farming.seasonFit[def.likes or "cool"]
+  return fit and fit[farm.season] or 1
+end
+farm.seasonFit = function(cropId) return seasonFit(crops[cropId]) end
+
+-- Squash vines: a spreading crop, once it's half grown, sends vines into
+-- empty neighbouring tiles (data/crops.lua habit.spreads = how many). A vine
+-- tile can't be planted until the squash is picked. A squash with no room
+-- to spread gives less.
+local NEIGHBOURS = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }
+local function plotKey(plot) return plot.col .. "," .. plot.row end
+
+local function freeForVine(p)
+  return p and not p.crop and not p.blocked and not p.vineOf and p.height >= 0
+end
+
+local function spreadVines(plot, def)
+  local want = def.habit and def.habit.spreads
+  if not want or (plot.vines or 0) >= want then return end
+  if plot.growth < def.growTime / 2 then return end
+  for _, d in ipairs(NEIGHBOURS) do
+    if (plot.vines or 0) >= want then break end
+    local n = farm.plotAt(plot.col + d[1], plot.row + d[2])
+    if freeForVine(n) then
+      n.vineOf = plotKey(plot)
+      plot.vines = (plot.vines or 0) + 1
+    end
+  end
+end
+
+-- The crop is gone (picked, eaten or frosted): its vines wither too
+local function clearCrop(plot)
+  if plot.vines then
+    local key = plotKey(plot)
+    for _, d in ipairs(NEIGHBOURS) do
+      local n = farm.plotAt(plot.col + d[1], plot.row + d[2])
+      if n and n.vineOf == key then n.vineOf = nil end
+    end
+  end
+  plot.crop, plot.growth, plot.picks, plot.vines = nil, 0, nil, nil
+end
+
 -- Which stage (1, 2 or 3) a plot's crop is at, or nil if empty.
 -- The last stage (orange carrot) shows only when it's truly ready to pick.
 function farm.stage(plot)
@@ -189,7 +239,12 @@ end
 
 -- How many carrots this plot will give, from the soil it was planted in
 function farm.yield(plot)
-  return farming.soils[plot.soil].yield
+  local n = farming.soils[plot.soil].yield
+  -- a spreading crop (squash) that had no room for its vines gives less
+  local def = plot.crop and crops[plot.crop]
+  local spreads = def and def.habit and def.habit.spreads
+  if spreads and (plot.vines or 0) < spreads then n = math.max(1, n - 1) end
+  return n
 end
 
 function farm.isReady(plot)
@@ -198,7 +253,7 @@ end
 
 -- Would this action work right now? (Used for the button hints too.)
 function farm.canApply(action)
-  if action.type == "rain" then return true end   -- rain falls on the whole farm
+  if action.type == "rain" or action.type == "frost" then return true end   -- the whole farm
   if action.type == "chop" then                   -- a tree, not a plot
     return map.isTree(action.col, action.row) and not farm.isStump(action.col, action.row)
   end
@@ -207,6 +262,7 @@ function farm.canApply(action)
   local t = action.type
   -- The soil can't be worked while something is growing in it
   if plot.blocked then return false end                -- something is built here
+  if plot.vineOf and t ~= "water" and t ~= "mulch" then return false end   -- squash vines lie here
   if t == "dig" then return not plot.crop and plot.height > terrain.lowest end
   if t == "pile" then return not plot.crop and plot.height < terrain.highest end
   if plot.height < 0 then return false end              -- nothing else works in a pond
@@ -214,7 +270,7 @@ function farm.canApply(action)
   if t == "mulch" then return not farm.isTall(plot) and not plot.mulched end
   if t == "loosen" then return (plot.soil == "hard" or plot.soil == "grass") and not plot.crop end
   if t == "rake" then return plot.soil == "loose" and not plot.crop end
-  if t == "plant" then return not plot.crop end
+  if t == "plant" then return not plot.crop and not plot.vineOf end
   if t == "water" then return plot.crop ~= nil or plot.soil == "bed" end
   if t == "harvest" then return farm.isReady(plot) end
   if t == "eaten" then return plot.crop ~= nil end
@@ -226,6 +282,18 @@ function farm.apply(action)
   if not farm.canApply(action) then return false end
   if action.type == "rain" then
     for _, p in ipairs(farm.plots) do p.wet = farming.wetTime end
+    return true
+  end
+  if action.type == "frost" then
+    -- a frosty night: tender crops (tomato, beans, pepper, corn, squash) die;
+    -- hardy ones shrug it off. farm.lastFrosted lists what was lost.
+    farm.lastFrosted = {}
+    for _, p in ipairs(farm.plots) do
+      if p.crop and crops[p.crop].frost == "tender" then
+        farm.lastFrosted[p.crop] = (farm.lastFrosted[p.crop] or 0) + 1
+        clearCrop(p)
+      end
+    end
     return true
   end
   if action.type == "chop" then
@@ -263,14 +331,21 @@ function farm.apply(action)
   elseif t == "mulch" then
     plot.mulched = true   -- straw keeps the ground wet longer
   elseif t == "harvest" then
+    local def = crops[plot.crop]
     farm.lastPicked = farm.yield(plot)   -- so the game can say how many
     farm.lastPickedCrop = plot.crop      -- and what (anything but carrots goes in the bag)
     if plot.crop == "base.carrot" then farm.carrots = farm.carrots + farm.lastPicked end
-    plot.crop = nil
-    plot.growth = 0
+    -- "repeat" crops (tomatoes, beans...) grow more to pick, a few times over
+    plot.picks = (plot.picks or 0) + 1
+    farm.picksLeft = 0
+    if def.harvest == "repeat" and plot.picks < (def.picks or 1) then
+      plot.growth = math.max(0, def.growTime - (def.regrowHours or 1) * farming.secondsPerHour)
+      farm.picksLeft = def.picks - plot.picks
+    else
+      clearCrop(plot)
+    end
   elseif t == "eaten" then            -- a wild animal ate the crop
-    plot.crop = nil
-    plot.growth = 0
+    clearCrop(plot)
   end
   return true
 end
@@ -287,8 +362,9 @@ function farm.update(dt, dryRate, growRate)
     if plot.wet > 0 then
       if plot.crop then
         local def = crops[plot.crop]
-        local speed = farming.soils[plot.soil].growth * growRate
+        local speed = farming.soils[plot.soil].growth * growRate * seasonFit(def)
         plot.growth = math.min(plot.growth + dt * speed, def.growTime)
+        spreadVines(plot, def)
       end
       local drying = plot.mulched and farming.mulchDrying or 1
       plot.wet = math.max(0, plot.wet - dt * dryRate * drying)
@@ -347,6 +423,12 @@ function farm.drawMulch(plot)
 end
 
 -- One growing crop (each stage is a 24x24 frame, centred on the plot)
+-- A squash vine reaching into a neighbouring tile (ChatGPT's crops_vine.png)
+function farm.drawVine(plot)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(sprites.vineImage, math.floor(plot.x - 12), math.floor(plot.y - 12))
+end
+
 function farm.drawCrop(plot)
   local stage = farm.stage(plot)
   if not stage then return end

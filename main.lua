@@ -26,6 +26,7 @@ local ocular = require("src.ocular")
 local crops = require("data.crops")
 local market = require("src.market")
 local deterrents = require("src.deterrents")
+local testing = require("data.testing")
 local deterrentDefs = require("data.deterrents")
 local save = require("src.save")
 local tools = require("data.tools")
@@ -213,6 +214,7 @@ end
 
 -- How much energy an action takes (0 if it's free)
 local function energyCost(action)
+  if testing.on and testing.freeEnergy then return 0 end   -- testing mode (data/testing.lua)
   return farming.energyCost[action] or 0
 end
 
@@ -317,7 +319,7 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
-    if spot and not spot.crop and not spot.blocked and not farm.isWater(spot) then t.label = "Set " .. placingName(state.placing) .. " here"
+    if spot and not spot.crop and not spot.blocked and not spot.vineOf and not farm.isWater(spot) then t.label = "Set " .. placingName(state.placing) .. " here"
     else t.note = "Find an empty patch of ground" end
     return t
   end
@@ -370,6 +372,8 @@ local function findTarget()
   elseif tool.action == "plant" then
     if not plot.crop and market.seeds(state.seed) <= 0 then
       t.note = "No " .. crops[state.seed].name:lower() .. " seeds: order some at the mailbox"
+    elseif plot.vineOf then
+      t.note = "Squash vines are growing here"
     elseif not plot.crop then
       t.action = "plant"
       t.label = "Plant " .. crops[state.seed].name:lower() .. " (" .. market.seeds(state.seed) .. ")"
@@ -385,6 +389,9 @@ local function findTarget()
     else t.action = "mulch"; t.label = "Mulch (" .. bag.count(tool.item) .. " left)" end
   end
   if plot.blocked then t.action, t.label, t.note = nil, nil, "Something stands here" end
+  if plot.vineOf and t.action ~= "water" and t.action ~= "mulch" then
+    t.action, t.label, t.note = nil, nil, "Squash vines are growing here"
+  end
   -- winter: the ground is frozen solid
   if day.season().frozen and (t.action == "loosen" or t.action == "rake" or t.action == "plant"
       or t.action == "dig" or t.action == "pile") then
@@ -470,12 +477,15 @@ end
 
 -- How fast crops grow right now: the season (0 in frozen winter) and the weather
 local function growRate()
-  return day.season().grow * (weather.today.grow or 1)
+  local rate = day.season().grow * (weather.today.grow or 1)
+  if testing.on then rate = rate * testing.growthSpeed end   -- testing mode (data/testing.lua)
+  return rate
 end
 
 local function wakeUp()
   -- The night passes: crops in wet ground keep growing until it dries
   local hoursAsleep = 24 - day.hour + farming.dayStartHour
+  farm.season = day.season().key
   farm.passTime(hoursAsleep * farming.secondsPerHour, weather.today.dry * farming.nightDrying, growRate())
   -- If the raccoon hadn't come yet, it helped itself while Thea slept
   local raided = raccoon.raidWhileAsleep()
@@ -492,6 +502,18 @@ local function wakeUp()
   critters.newDay()
   pickups.newDay(day.number, day.season().frozen, weather.today.wind)
   if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
+  -- a frosty or snowy night, or the first day of winter: tender crops die
+  local frostNews
+  if weather.today.id == "base.frost" or weather.today.snow or day.season().frozen then
+    farm.season = day.season().key
+    farm.apply({ type = "frost", by = "weather" })
+    local lost = {}
+    for id, n in pairs(farm.lastFrosted) do table.insert(lost, n .. " " .. crops[id].name:lower()) end
+    if #lost > 0 then
+      table.sort(lost)
+      frostNews = "Frost in the night! Lost: " .. table.concat(lost, ", ") .. ". Warm crops can't take frost."
+    end
+  end
   local earned = market.overnight()      -- the stand's takings; seed orders arrive
   player.energy = farming.energyMax
   player.x, player.y, player.facing = map.bedsideX, map.bedsideY, "down"
@@ -504,6 +526,7 @@ local function wakeUp()
   end
   if earned > 0 then tip = "The honour box at the farm stand holds $" .. earned .. "! " .. tip end
   if market.hasMail() then tip = tip .. " Seeds came in the mail." end
+  if frostNews then tip = frostNews .. " " .. tip end
   if passedBy then
     say("Raccoon tracks, right past the " .. placingName(passedBy.id)
       .. "! It's used to it now. Try moving it.")
@@ -653,7 +676,9 @@ local function pressA()
         local n = farm.lastPicked or 1
         local picked = farm.lastPickedCrop or "base.carrot"
         if picked ~= "base.carrot" then bag.add(picked, n) end   -- carrots are counted on their own
-        say("You picked " .. n .. " " .. crops[picked].name:lower() .. "! (X to see your bag)")
+        local more = (farm.picksLeft or 0) > 0
+          and (" It will give " .. farm.picksLeft .. " more picking" .. (farm.picksLeft > 1 and "s" or "") .. ".") or ""
+        say("You picked " .. n .. " " .. crops[picked].name:lower() .. "!" .. more .. " (X to see your bag)")
       else say(MESSAGES[action.type]) end
       -- materials: mowing gives fibre, and the broadfork turns up a stone now and then
       if action.type == "mow" then
@@ -747,6 +772,7 @@ local function pressB()
   effects.whoosh(player.x + fx * 12, player.y - 10 + fy * 8, fx, fy)
   if raccoon.inReach(player) then
     raccoon.startle("broom", player.x)
+    critters.callPets()                        -- the cat comes running to help
     say("Swish! The raccoon is seeing stars. Off home it goes.")
     return
   end
@@ -755,6 +781,7 @@ local function pressB()
   if a and not a.tame then
     player.faceToward(a.x, a.y)
     local result = critters.tire(a, player.x, player.y)
+    critters.callPets()
     local name = a.def.name:lower()
     if result == "rest" then
       say("The " .. name .. " is tired and sits down. Offer it a carrot now.")
@@ -954,6 +981,7 @@ function love.update(dt)
   if input.wasPressed("fps") then state.showFps = not state.showFps end
 
   if day.update(gameDt) then goToSleep("It's late. Thea yawns and heads to bed.") end
+  farm.season = day.season().key          -- warm and cool crops grow at their own pace
   farm.update(gameDt, dryRate(), growRate())
   raccoon.update(dt, day.hour)
   critters.update(dt, day.hour, player, not isInside())

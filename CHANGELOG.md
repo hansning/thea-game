@@ -6,6 +6,27 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Touch buttons for the browser version: on a phone or tablet, an on-screen D-pad, A/B/X/Y,
   L/R, Start and Select appear under the game (web/index.html only; they press the same
   keys as the keyboard). Nothing changes on the R36 Max.
+- Crop habits. Frost: on frosty or snowy nights (and the first day of winter) tender crops
+  (tomato, beans, pepper, corn, squash) die; hardy ones live. Seasons: warm crops grow at
+  half speed in spring and autumn, cool crops slow down in summer (data/farming.lua
+  seasonFit). Picking again: tomatoes, beans, peas, peppers, gai lan, green onions and
+  cilantro regrow after a picking, a few times over. Squash: once half grown it sends a vine
+  into an empty neighbouring tile (ChatGPT's vine picture); with no room it gives less.
+- Research catalogue for Gemini (docs/DATA_GUIDE.md, research/*.lua, tests/research_check.lua):
+  real facts with sources for the 13 crops, 6 wild animals and 9 farm animals, kept apart
+  from the game's own numbers.
+- docs/ART_GUIDE.md: ChatGPT's art guide (it writes the style; direction: inspired by
+  ethereal ukiyo-e) with Claude's technical limits; ChatGPT's permanent role as graphics designer.
+- ChatGPT's 20 native Ontario trees are in the game (tools/sprites_chatgpt/native_trees.py,
+  from PR 26): the farm's maples, pine, birch and oak use them, and the woods beyond the
+  fence are a mix of all 20 species. data/tree_art.lua switches back to the old trees.
+- Testing mode (data/testing.lua, on for now): crops grow 10x faster, tools cost no
+  energy, and money is topped up to $5,000 each morning. Set on = false to play for real.
+- Pets wander. The barn cat now roams the farm on her own instead of trailing Thea. When
+  Thea sweeps at a wild animal (the raccoon, a cottontail or the fox), the cat comes to her
+  side for a little while, then goes back to pottering about. Each pet's behaviour is data
+  (data/animals.lua "pet": home, outside, combat), so "follow Thea in the open world" is
+  ready for when there's an open world.
 - Ready for future ports (nothing changes on the R36 Max): buttons are named by job in
   data/controls.lua, the 720x720 picture fits any window with bars at the sides
   (src/screen.lua; the PC window can be resized), the farm pauses while the game is in the

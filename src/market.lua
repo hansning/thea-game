@@ -23,9 +23,16 @@ function market.seeds(cropId) return bag.count(market.seedItem(cropId)) end
 function market.price(cropId) return prices.crops[cropId] end
 
 -- A new farm: starting money and a few carrot seeds
+-- Testing mode (data/testing.lua): keep plenty of money to try things with
+local function topUp()
+  local testing = require("data.testing")
+  if testing.on then market.money = math.max(market.money, testing.money) end
+end
+
 function market.reset()
   market.money, market.stand, market.ordered, market.mail = prices.startMoney, {}, {}, {}
   for id, n in pairs(prices.startSeeds) do bag.add(market.seedItem(id), n) end
+  topUp()
 end
 
 -- Put n of a crop out on the stand (the caller takes them from the bag)
@@ -62,6 +69,7 @@ function market.overnight()
   market.stand = {}
   for id, n in pairs(market.ordered) do market.mail[id] = (market.mail[id] or 0) + n end
   market.ordered = {}
+  topUp()
   return earned
 end
 
@@ -88,6 +96,7 @@ function market.loadData(data)
   if not data then market.reset(); return end
   market.money = data.money or 0
   market.stand, market.ordered, market.mail = data.stand or {}, data.ordered or {}, data.mail or {}
+  topUp()
 end
 
 return market

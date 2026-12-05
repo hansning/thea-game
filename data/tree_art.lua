@@ -1,0 +1,19 @@
+-- data/tree_art.lua: which pictures the trees use.
+--
+-- art = "native":  ChatGPT's sheet of 20 native Ontario trees
+--                  (assets/sprites/native_trees.png, made by
+--                  tools/sprites_chatgpt/native_trees.py; one species per row,
+--                  spring / summer / autumn / winter across).
+-- art = "classic": our first four trees (assets/sprites/trees.png).
+-- To switch back, change "native" to "classic". Nothing else changes: the
+-- trees still stand in the same places and chop the same way.
+
+return {
+  art = "native",
+  -- the farm's trees (map letters in data/trees.lua) -> their row in the native sheet
+  rows = { M = 1, P = 17, Y = 9, O = 6 },
+  -- the woods beyond the fence: a mix of every species, by row. Some rows
+  -- appear twice so the common trees of the County (maples, pine, cedar)
+  -- show up more often.
+  forest = { 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 17, 18, 19, 19, 20 },
+}
