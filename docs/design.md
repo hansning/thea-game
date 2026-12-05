@@ -1,6 +1,7 @@
 # Thea: design vision
 
-This is the long-term vision. CLAUDE.md holds the short working rules.
+This records decisions about the vision in docs/scope.md (Hans's complete scope, the
+north star). CLAUDE.md holds the short working rules.
 Each item is marked:
 - **[Confirmed]**: Hans decided it.
 - **[Proposed]**: an idea that hasn't been approved. Don't build it without asking.
@@ -106,6 +107,16 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
 - **[Confirmed 2026-12-05]** Long-term. A reliable single-player game comes first.
   Keep the farm state a plain grid changed through one function (farm.apply), so a
   host-based local network mode can be added later, but don't build it now.
+
+## Open questions from the scope (2026-12-05)
+- **[Open]** Is "Thea" a fixed character, or the default name with character creation
+  (backgrounds and hobbies)?
+- **[Open]** The scope's Phase 1 (village, taming, combat, crafting, cooking, story,
+  saving) is large. A smaller first slice is worth agreeing on.
+- Hunting for meat and hides is in scope; keep it non-graphic (see section 6).
+- Two-handheld co-op is Phase 4. The action-message design (farm.apply) stays.
+- Living soil per tile and terrain height for terraforming are planned; the isometric
+  plan leaves room for both (TECHNICAL_ARCHITECTURE.md, 3.4).
 
 ## 10. First release [Proposed]
 One farm, a small village and area around it, basic farming, a few animals, first

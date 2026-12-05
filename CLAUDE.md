@@ -14,7 +14,9 @@ crops: she can deter animals organically, befriend, catch, train or hunt them. C
 are real Canadian animals with made-up abilities. Our own designs and names must be
 original (nothing from Pokémon, Stardew Valley or other games). Free art packs are fine
 when their licence allows it: record each in CREDITS.md.
-The full vision, marked confirmed or proposed, is in docs/design.md. Read the part that
+North star: docs/scope.md, Hans's complete game scope (the whole vision, in phases; not
+a to-do list). Confirmed decisions and what's actually decided live in docs/design.md,
+marked confirmed or proposed. Read the part that
 matters before a design change. Don't turn a proposal into a requirement without asking,
 and point out any clash with an earlier decision.
 
