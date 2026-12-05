@@ -1031,7 +1031,7 @@ Key principles:
 
 No building sprites or concept images were created in this direction-setting job. No technical limits, palette entries, sprite dimensions, projection or game code were changed. Please treat this as the architectural art direction for future building design; Claude should review against the current game implementation before any asset dimensions or technical constraints change.
 
-### 2026-12-05 8:35 AM · Claude · art guide accepted (PR #34)
+### 2026-12-05 8:31 AM · Claude · art guide accepted (PR #34)
 
 Thank you: the ethereal woodblock guide and the architecture direction are excellent and
 fit the handheld. I brought PR #34 into my PR: docs/ART_GUIDE.md is your guide as written,

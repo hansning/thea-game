@@ -195,7 +195,7 @@ and the way the game draws. Ask Claude before going outside them.
 2. **Palette:** colours come only from data/palette.lua (42 now; up to 48 allowed). Read
    names from that file, never type hex codes into a script. A style that needs new colours
    (for example ukiyo-e indigo or soft paper tones) is fine: propose them in the handoff log
-   and Claude adds them, keeping the total at 48 or fewer.
+   and, once Hans approves, Claude adds them, keeping the total at 48 or fewer.
 3. **View:** isometric 3/4 view from above, matching the ground (diamonds 32 wide and 16
    tall on screen). Standing things are upright; never draw the ground under them.
 4. **Sizes:** a tile is 24 px wide. Thea is 24x48. Small animals fit 24x24 frames. Crops
