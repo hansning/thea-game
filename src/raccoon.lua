@@ -14,6 +14,7 @@ local farm = require("src.farm")
 local map = require("src.map")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
+local deterrents = require("src.deterrents")
 
 local def = animals["base.raccoon"]
 
@@ -25,7 +26,11 @@ local raccoon = {
   visitedTonight = false,       -- it only comes once a night
   visitHour = 20.5,             -- when it sets out tonight (set by newDay)
   targetPlot = nil,            -- which plot it's after (chosen when it sets out)
-  scare = "shoo",               -- how it was startled: "shoo" or "broom"
+  scare = "shoo",               -- how it was startled: "shoo", "broom" or "scarecrow"
+  night = 1,                    -- which day's night it is (for the deterrents)
+  scaredBy = nil,               -- the deterrent guarding tonight's target, if one works
+  passedBy = nil,               -- a deterrent it walked past because it's used to it
+  lastNight = nil,              -- what happened while Thea slept: "ate", "scared" or nil
 }
 
 -- Where the raccoon enters and leaves: the gap in the right-hand fence.
@@ -49,14 +54,27 @@ local function goAway()
   raccoon.state = "away"
 end
 
--- Pick a crop to go after: the one closest to the gate in the fence
+-- Pick a crop to go after: the one closest to the gate in the fence that no
+-- working deterrent guards. If every crop is guarded, it still heads for the
+-- closest one, and gets a fright when it comes near (scaredBy is set).
 local function chooseTarget()
-  local best, bestDist
+  local best, bestDist, guarded, guardedDist, guardedBy
   for _, plot in ipairs(farm.cropPlots()) do
     local d = (plot.x - DOOR_X) ^ 2 + (plot.y - DOOR_Y) ^ 2
-    if not best or d < bestDist then best, bestDist = plot, d end
+    local guard, stale = deterrents.guard(plot.col, plot.row, raccoon.night)
+    if guard then
+      if not guarded or d < guardedDist then guarded, guardedDist, guardedBy = plot, d, guard end
+    elseif not best or d < bestDist then
+      best, bestDist = plot, d
+      raccoon.passedBy = stale
+    end
   end
-  return best
+  if best then
+    raccoon.scaredBy = nil
+    return best
+  end
+  raccoon.scaredBy = guardedBy
+  return guarded
 end
 
 -- A new day: pick tonight's visiting time. It comes from the day number,
@@ -64,6 +82,8 @@ end
 -- sunset = tonight's sunset hour; weatherId = today's weather
 function raccoon.newDay(dayNumber, sunset, weatherId)
   raccoon.state = "away"
+  raccoon.night = dayNumber
+  raccoon.scaredBy, raccoon.passedBy = nil, nil
   -- on snowy or frosty nights it stays curled up in its den
   raccoon.visitedTonight = def.staysHomeIn[weatherId or ""] == true
   local a, b = def.visitAfterSunset[1], def.visitAfterSunset[2]
@@ -71,15 +91,22 @@ function raccoon.newDay(dayNumber, sunset, weatherId)
   raccoon.visitHour = math.min(hour, def.latestVisit)
 end
 
--- Thea went to bed before the raccoon came: it sneaks one crop in the night.
--- Returns true if it ate something, so the game can say so in the morning.
+-- Thea went to bed before the raccoon came: it sneaks one crop in the night,
+-- unless a deterrent scares it off. Returns true if it ate something.
+-- lastNight says what happened ("ate", "scared" or nil) for the morning message.
 function raccoon.raidWhileAsleep()
   local wasHere = raccoon.isActive()   -- on its way, or already nibbling
   raccoon.state = "away"
+  raccoon.lastNight = nil
   if raccoon.visitedTonight and not wasHere then return false end
   raccoon.visitedTonight = true
   local plot = chooseTarget()
   if not plot then return false end
+  if raccoon.scaredBy then
+    raccoon.lastNight = "scared"
+    return false
+  end
+  raccoon.lastNight = "ate"
   return farm.apply({ type = "eaten", plot = plot.id, by = raccoon.id })
 end
 
@@ -101,6 +128,11 @@ function raccoon.update(dt, hour)
       -- That crop was picked before it got there: try another, or give up
       raccoon.targetPlot = chooseTarget()
       if not raccoon.targetPlot then raccoon.state = "leaving" end
+    elseif raccoon.scaredBy and (plot.x - raccoon.x) ^ 2 + (plot.y - raccoon.y) ^ 2 < def.spookDistance ^ 2 then
+      -- close to a guarded crop: the scarecrow gives it a fright and it bolts
+      local d = raccoon.scaredBy
+      raccoon.startle("scarecrow", (d.col - 0.5) * map.TILE)
+      raccoon.justScared = true   -- main.lua shows a message, then clears this
     elseif moveToward(plot.x, plot.y, def.walkSpeed, dt) then
       raccoon.state = "eating"
       raccoon.timer = 0
@@ -151,7 +183,7 @@ end
 function raccoon.startle(kind, fromX)
   raccoon.scare = kind or "shoo"
   raccoon.state = "startled"
-  raccoon.timer = raccoon.scare == "broom" and 0.7 or 0.35   -- how long it freezes
+  raccoon.timer = raccoon.scare == "shoo" and 0.35 or 0.7   -- how long it freezes
   raccoon.startledFor = raccoon.timer
   if fromX then raccoon.facingRight = fromX < raccoon.x end
 end
@@ -167,7 +199,7 @@ function raccoon.draw()
   elseif raccoon.state == "startled" then
     -- a little jump: up and back down over the startled time
     local t = 1 - raccoon.timer / raccoon.startledFor
-    if raccoon.scare == "shoo" then hop = math.floor(math.sin(t * math.pi) * 8) end
+    if raccoon.scare ~= "broom" then hop = math.floor(math.sin(t * math.pi) * 8) end
   else
     local speed = raccoon.state == "fleeing" and 0.08 or 0.2
     frame = (love.timer.getTime() % (speed * 2) < speed) and 1 or 2
@@ -187,7 +219,7 @@ function raccoon.draw()
     love.graphics.rectangle("fill", x - 11, y - 21, 22, 5)
     love.graphics.setColor(palette.get("barn_red"))
     love.graphics.rectangle("fill", x - 10, y - 20, w, 3)
-  elseif raccoon.state == "startled" and raccoon.scare == "shoo" then
+  elseif raccoon.state == "startled" and raccoon.scare ~= "broom" then
     -- a startled "!" above its head
     love.graphics.setColor(palette.get("ink"))
     love.graphics.rectangle("fill", x - 2, y - 28 - hop, 5, 12)

@@ -3,6 +3,12 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Raccoon deterrents. Craft a scarecrow (2 wood, 4 fibre) and set it down near your crops:
+  the raccoon won't touch crops within 3 tiles of it, and gets a fright if it comes close.
+  Raccoons get used to it, though: it works every night for 3 nights, then less and less,
+  and after about a week it's ignored. Moving it to a new spot makes it scary again. Its
+  label says when it's wearing off, and morning messages say what happened in the night
+  (data/deterrents.lua, src/deterrents.lua). Saves keep where each one stands.
 - Meadows now grow ChatGPT's native wildflowers (milkweed, black-eyed Susan, wild bergamot,
   goldenrod, New England aster, little bluestem), changing with each season; a few early
   wildflowers bloom among the spring leaves. Thea's journal lines for every item and tool

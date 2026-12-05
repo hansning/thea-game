@@ -42,6 +42,13 @@ local function bagEntries(ctx)
     table.insert(list, { name = "Bee hotel", icon = 11, about = "Ready to set down: carry it to an empty spot.",
       action = "Set down", kind = "place" })
   end
+  -- scarecrows (and other deterrents) waiting in the bag
+  for id, def in pairs(require("data.deterrents")) do
+    if bag.count(id) > 0 then
+      table.insert(list, { name = def.name, count = bag.count(id), icon = def.icon, about = def.about,
+        action = "Set down", kind = "placeDeterrent", placeId = id })
+    end
+  end
   for _, meal in ipairs(meals) do
     local have = meal.raw and ctx.carrots or bag.count(meal.id)
     if have > 0 then
@@ -111,7 +118,7 @@ end
 
 -- ------------------------------------------------------------ buttons
 -- ctx (from main.lua) has: carrots, seed, canPlaceHotel and the functions
--- onEat(meal), onCraft(recipe), onChooseSeed(id), onPlaceHotel()
+-- onEat(meal), onCraft(recipe), onChooseSeed(id), onPlaceHotel(), onPlace(id)
 function ocular.update(state, input, ctx)
   if input.wasPressed("b") or input.wasPressed("x") then state.menu = nil; return end
   if input.wasPressed("l") then state.tab = (state.tab - 2) % #TABS + 1; state.menuIndex = 1 end
@@ -128,6 +135,7 @@ function ocular.update(state, input, ctx)
     if e.kind == "eat" then ctx.onEat(e.meal)
     elseif e.kind == "seed" then ctx.onChooseSeed(e.crop)
     elseif e.kind == "place" then state.menu = nil; ctx.onPlaceHotel()
+    elseif e.kind == "placeDeterrent" then state.menu = nil; ctx.onPlace(e.placeId)
     elseif e.kind == "craft" and bag.craft(e.recipe) then state.menu = nil; ctx.onCraft(e.recipe)
     end
   end

@@ -23,6 +23,8 @@ local menus = require("src.menus")
 local ocular = require("src.ocular")
 local crops = require("data.crops")
 local market = require("src.market")
+local deterrents = require("src.deterrents")
+local deterrentDefs = require("data.deterrents")
 local save = require("src.save")
 local tools = require("data.tools")
 local farming = require("data.farming")
@@ -55,7 +57,7 @@ local state = {
   seed = "base.carrot",             -- what the seed pouch plants (pick it in the round menu)
   showFps = false,
   beeHotel = nil,                   -- where the bee hotel stands: { col, row }, once placed
-  placing = false,                  -- true while carrying the bee hotel to a spot
+  placing = false,                  -- what Thea is carrying to a spot: "base.bee_hotel", "base.scarecrow" or false
 }
 
 -- Old saves (from before the bee hotel could be moved) had it here
@@ -116,6 +118,14 @@ local function applyUpgrades()
     if state.beeHotel then farm.plotAt(state.beeHotel.col, state.beeHotel.row).blocked = true end
     insects.extraBees = 3
   end
+  -- scarecrows stand on their tiles: nothing can be planted there
+  for _, d in ipairs(deterrents.list) do farm.plotAt(d.col, d.row).blocked = true end
+end
+
+-- The plain name of something Thea can carry and set down
+local function placingName(id)
+  if id == "base.bee_hotel" then return "bee hotel" end
+  return deterrentDefs[id].name:lower()
 end
 
 -- Everything that makes up a saved game, as one plain table.
@@ -135,6 +145,7 @@ local function gatherSave()
     animals = critters.saveData(),         -- trust and who's tame, by animal ID
     seed = state.seed,                     -- what the seed pouch plants
     market = market.saveData(),            -- money, the stand, seed orders
+    deterrents = deterrents.saveData(),    -- scarecrows: where, and since which day
   }
 end
 
@@ -149,6 +160,7 @@ local function applySave(data)
   state.beeHotel = data.beeHotel or nil
   if data.beeHotel == nil and bag.built["base.bee_hotel"] then state.beeHotel = OLD_BEE_HOTEL end
   state.placing = false
+  deterrents.loadData(data.deterrents)   -- older saves have none
   applyUpgrades()
   pickups.list = data.pickups or {}
   state.water = math.min(data.water or state.canCapacity, state.canCapacity)
@@ -240,6 +252,17 @@ local function findTarget()
   if hotel and hotel.col == fc and hotel.row == fr then
     return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
   end
+  -- a scarecrow: pick it up to move it. Its label says when the raccoon is
+  -- getting used to it (see data/deterrents.lua)
+  local scarecrow = deterrents.at(fc, fr)
+  if scarecrow then
+    local name = deterrentDefs[scarecrow.id].name:lower()
+    local strength = deterrents.strength(scarecrow, day.number)
+    local label = "Move " .. name
+    if strength <= 0 then label = label .. " (worn off)"
+    elseif strength < 1 then label = label .. " (wearing off)" end
+    return { kind = "deterrent", deterrent = scarecrow, col = fc, row = fr, label = label }
+  end
   -- the mailbox: seed orders come here; the farm stand: sell produce
   if letter == "Q" then
     return { kind = "mailbox", col = fc, row = fr,
@@ -290,7 +313,7 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
-    if spot and not spot.crop and not spot.blocked and not farm.isWater(spot) then t.label = "Set bee hotel here"
+    if spot and not spot.crop and not spot.blocked and not farm.isWater(spot) then t.label = "Set " .. placingName(state.placing) .. " here"
     else t.note = "Find an empty patch of ground" end
     return t
   end
@@ -357,7 +380,7 @@ local function findTarget()
     elseif plot.mulched then t.note = "Already mulched"
     else t.action = "mulch"; t.label = "Mulch (" .. bag.count(tool.item) .. " left)" end
   end
-  if plot.blocked then t.action, t.label, t.note = nil, nil, "The bee hotel stands here" end
+  if plot.blocked then t.action, t.label, t.note = nil, nil, "Something stands here" end
   -- winter: the ground is frozen solid
   if day.season().frozen and (t.action == "loosen" or t.action == "rake" or t.action == "plant"
       or t.action == "dig" or t.action == "pile") then
@@ -452,6 +475,9 @@ local function wakeUp()
   farm.passTime(hoursAsleep * farming.secondsPerHour, weather.today.dry * farming.nightDrying, growRate())
   -- If the raccoon hadn't come yet, it helped itself while Thea slept
   local raided = raccoon.raidWhileAsleep()
+  -- remember why, before the new day clears it: a scarecrow it ignored, or one that scared it
+  local passedBy = raided and raccoon.passedBy
+  local scaredBy = raccoon.lastNight == "scared" and raccoon.scaredBy
 
   local seasonBefore = day.season()
   day.nextMorning()
@@ -474,8 +500,15 @@ local function wakeUp()
   end
   if earned > 0 then tip = "The honour box at the farm stand holds $" .. earned .. "! " .. tip end
   if market.hasMail() then tip = tip .. " Seeds came in the mail." end
-  if raided then
-    say("Raccoon tracks! It ate a carrot in the night.")
+  if passedBy then
+    say("Raccoon tracks, right past the " .. placingName(passedBy.id)
+      .. "! It's used to it now. Try moving it.")
+    state.morningTip = tip
+  elseif raided then
+    say("Raccoon tracks! It ate a crop in the night.")
+    state.morningTip = tip
+  elseif scaredBy then
+    say("Raccoon tracks by the " .. placingName(scaredBy.id) .. ", but it turned back. Your crops are safe!")
     state.morningTip = tip
   else
     say("Good morning! " .. tip)
@@ -557,17 +590,37 @@ local function pressA()
         end
       end)
     end
-  elseif target.kind == "place" and target.label then
+  elseif target.kind == "place" and target.label and state.placing == "base.bee_hotel" then
     state.beeHotel, state.placing = { col = target.col, row = target.row }, false
     applyUpgrades()
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     say("The bee hotel is up! Wild bees will move in. Face it and press A to move it.")
+  elseif target.kind == "place" and target.label then
+    -- a scarecrow: it comes out of the bag and starts fresh in its new spot
+    local id = state.placing
+    if bag.take(id) then
+      deterrents.place(id, target.col, target.row, day.number)
+      applyUpgrades()
+      player.startAction("pick")
+      effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+      say("The " .. placingName(id) .. " is up! It guards crops " .. deterrentDefs[id].radius
+        .. " steps around it. Raccoons get used to it, so move it every few days.")
+    end
+    state.placing = false
   elseif target.kind == "hotel" then
     farm.plotAt(target.col, target.row).blocked = false
-    state.beeHotel, state.placing = nil, true
+    state.beeHotel, state.placing = nil, "base.bee_hotel"
     player.startAction("pick")
     say("Carrying the bee hotel. Face an empty spot and press A.")
+  elseif target.kind == "deterrent" then
+    local d = target.deterrent
+    farm.plotAt(d.col, d.row).blocked = false
+    deterrents.remove(d)
+    bag.add(d.id)
+    state.placing = d.id
+    player.startAction("pick")
+    say("Carrying the " .. placingName(d.id) .. ". Face an empty spot and press A. A new spot will surprise the raccoon again.")
   elseif target.kind == "pickup" then
     local item = pickups.take(target.pickup)
     bag.add(item)
@@ -679,8 +732,8 @@ end
 local function pressB()
   if player.isBusy() then return end
   if state.placing then
+    say("The " .. placingName(state.placing) .. " is in your bag. Set it down any time from the bag (X).")
     state.placing = false
-    say("The bee hotel is in your bag. Set it down any time from the bag (X).")
     return
   end
   if raccoon.inReach(player) then player.faceToward(raccoon.x, raccoon.y)
@@ -719,8 +772,11 @@ local function onCraft(recipe)
     state.water = state.canCapacity
     say("The bigger can holds " .. state.canCapacity .. " waterings. Filled it up!")
   elseif recipe.id == "base.bee_hotel" then
-    state.placing = true
+    state.placing = "base.bee_hotel"
     say("A bee hotel! Face an empty spot and press A to set it down.")
+  elseif deterrentDefs[recipe.id] then
+    state.placing = recipe.id
+    say("A " .. placingName(recipe.id) .. "! Face an empty spot near your crops and press A to set it down.")
   else
     say("Made " .. recipe.name:lower() .. "! You have " .. bag.count(recipe.makes[1]) .. ".")
   end
@@ -738,6 +794,7 @@ local function newFarm()
   market.reset()
   insects.list, insects.extraBees = {}, 0
   state.beeHotel, state.placing = nil, false
+  deterrents.reset()
   toolById("base.watering_can").icon = 4   -- the small can again
   state.carried = { "base.scythe", "base.broadfork" }
   state.canCapacity = farming.canCapacity
@@ -798,8 +855,12 @@ local function menuContext()
            tools = tools, carried = state.carried, onRack = onRack,
            canPlaceHotel = bag.built["base.bee_hotel"] and not state.beeHotel and not state.placing,
            onPlaceHotel = function()
-             state.placing = true
+             state.placing = "base.bee_hotel"
              say("Face an empty spot and press A to set the bee hotel down.")
+           end,
+           onPlace = function(id)
+             state.placing = id
+             say("Face an empty spot near your crops and press A to set the " .. placingName(id) .. " down.")
            end }
 end
 
@@ -899,7 +960,13 @@ function love.update(dt)
   end
   if raccoon.justAte then
     raccoon.justAte = false
-    say("Oh no, the raccoon ate your carrot. Plant another!")
+    say(raccoon.passedBy and ("The raccoon walked right past the " .. placingName(raccoon.passedBy.id)
+      .. " and ate a crop. It's used to it: move it somewhere new.")
+      or "Oh no, the raccoon ate a crop. Plant another!")
+  end
+  if raccoon.justScared then
+    raccoon.justScared = false
+    say("The " .. placingName(raccoon.scaredBy.id) .. " gave the raccoon a fright! Off it runs.")
   end
 
   state.messageTimer = state.messageTimer - dt
