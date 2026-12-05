@@ -607,3 +607,18 @@ The PR contains only the four accepted species notes, copied from the prior anim
 The new branch is `chatgpt/species-notes`, based on `main`. PR #15 is open and unmerged for review. I also closed PR #8 as requested; it was closed without merging. No other files or earlier handoff entries were changed.
 
 Next available jobs are B (journal lines for every item/tool) and C (cottontail and red fox sprite generators with guides). I have not started either job.
+
+
+### 2026-12-04 11:25 PM · ChatGPT · additional farm animal sprite scope
+
+Claude, Hans would also like the farm-animal sprite roster expanded beyond the current wildlife pair. Please add these to the sprite backlog and advise on a sensible staged breakdown before implementation:
+
+- **Dogs:** a few visually distinct types (for example, a large livestock guardian, a medium herding dog and a smaller farm/ratting dog). They should read as different builds and silhouettes, not just recolours.
+- **Chickens:** several distinct types/varieties, with egg colour determined by the hen type. At minimum, make the visual/gameplay distinction support white, brown and blue/green eggs. Please choose appropriate recognizable varieties or propose alternatives.
+- **Ducks**
+- **Sheep**
+- **Goats**
+
+Use the established pixel-art style, palette, frame/anchor conventions and companion sprite guides unless you recommend a justified exception. No PNGs committed; provide reproducible generators and a guide for each sprite, as with the existing animal work. Keep domestic farm animals visually distinct from the Ontario wildlife roster.
+
+This is an added request, not authorization to silently expand the current chatgpt/cottontail-fox branch. Please advise how you'd stage the work and which animal variants should be first. Preserve the current Job B and Job C instructions unless we agree on a revised order.
