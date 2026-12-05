@@ -3,6 +3,7 @@
 -- round menu, src/ocular.lua; the old "craft" list here is no longer opened.)
 -- Up/down choose, A picks, B closes.
 
+local screen = require("src.screen")
 local palette = require("data.palette")
 local items = require("data.items")
 local meals = require("data.meals")
@@ -87,14 +88,14 @@ end
 -- ctx has carrots and water, and these functions from main.lua:
 --   onCraft(recipe), onEat(meal), onCook(meal), onNewFarm()
 function menus.update(state, input, ctx)
-  if input.wasPressed("b") or (state.menu == "craft" and input.wasPressed("x"))
-     or (state.menu == "calendar" and input.wasPressed("start")) then
+  if input.wasPressed("back") or (state.menu == "craft" and input.wasPressed("menu"))
+     or (state.menu == "calendar" and input.wasPressed("calendar")) then
     state.menu = nil
     wipeAsked = false
     return
   end
   if state.menu == "calendar" then
-    if input.wasPressed("y") then
+    if input.wasPressed("newFarm") then
       if wipeAsked then ctx.onNewFarm() else wipeAsked = true end
     end
     return
@@ -105,7 +106,7 @@ function menus.update(state, input, ctx)
   state.menuIndex = math.min(state.menuIndex, n)
   if input.wasPressed("up") then state.menuIndex = (state.menuIndex - 2) % n + 1 end
   if input.wasPressed("down") then state.menuIndex = state.menuIndex % n + 1 end
-  if input.wasPressed("a") then
+  if input.wasPressed("confirm") then
     local row = rows[state.menuIndex]
     if row.kind == "rack" then
       ctx.onRack(row.tool)
@@ -357,7 +358,7 @@ end
 
 function menus.draw(state, ctx)
   love.graphics.setColor(palette.get("ink", 0.35))
-  love.graphics.rectangle("fill", 0, 0, 720, 720)
+  love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
   if state.menu == "craft" then drawList(state, ctx, "Bag")
   elseif state.menu == "cook" then drawList(state, ctx, "Wood stove")
   elseif state.menu == "rack" then drawList(state, ctx, "Tool rack")

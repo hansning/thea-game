@@ -1,11 +1,13 @@
 -- main.lua: where the game starts. LÖVE calls these love.* functions for us:
 --   love.load once at start, then love.update and love.draw every frame.
 --
--- The game world is drawn on a small 360x360 "canvas" (an off-screen picture),
--- then that picture is scaled up 2 times to fill the 720x720 screen.
--- Scaling with "nearest" keeps every pixel a sharp 2x2 square, never blurry.
+-- The game world is drawn on a small 400x400 "canvas" (an off-screen picture),
+-- then that picture is scaled up to fill the 720x720 screen (see BASE below).
+-- The HUD and menus are drawn on top at 720x720. src/screen.lua fits that
+-- 720x720 picture into whatever window the game really has.
 
 local input = require("src.input")
+local screen = require("src.screen")
 local map = require("src.map")
 local farm = require("src.farm")
 local player = require("src.player")
@@ -69,6 +71,7 @@ local snapshot            -- a copy of the last picture before going through a d
 local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
 local sleepTimer = nil    -- counts up while the screen fades out and back in for sleep
 local SLEEP_FADE = 1.6
+local paused = false      -- true while the game is in the background (love.focus)
 local later = {}          -- little effects waiting to happen (see wait below)
 
 -- What Thea has in hand: the two big tools she chose at the rack, the
@@ -184,6 +187,7 @@ end
 
 function love.load()
   love.graphics.setDefaultFilter("nearest", "nearest")   -- crisp pixels, no blur
+  screen.fit()                                           -- fit 720x720 into the window
   sprites.load()
   hud.load()
   canvas = love.graphics.newCanvas(BASE, BASE)
@@ -872,6 +876,13 @@ end
 function love.update(dt)
   dt = math.min(dt, 1 / 20)   -- avoid big jumps if the game stutters
 
+  -- In the background (another window, or the browser tab lost focus): the
+  -- farm waits, so no time passes while nobody is playing.
+  if paused then
+    input.endFrame()
+    return
+  end
+
   -- While falling asleep, nothing else happens
   if sleepTimer then
     local before = sleepTimer
@@ -892,9 +903,9 @@ function love.update(dt)
     input.endFrame()
     return
   end
-  if input.wasPressed("x") then state.menu, state.menuIndex = "ocular", 1 end
-  if input.wasPressed("start") then state.menu = "calendar" end
-  if input.wasPressed("y") then
+  if input.wasPressed("menu") then state.menu, state.menuIndex = "ocular", 1 end
+  if input.wasPressed("calendar") then state.menu = "calendar" end
+  if input.wasPressed("speed") then
     state.speedIndex = state.speedIndex % #farming.speeds + 1
     say("Time speed: " .. farming.speeds[state.speedIndex] .. "x")
   end
@@ -936,11 +947,11 @@ function love.update(dt)
   end
   -- the tool in her hands while she walks (how she holds it: data/tools.lua)
   player.carry = { icon = currentTool().icon, grip = currentTool().grip }
-  if input.wasPressed("a") then pressA() end
-  if input.wasPressed("b") then pressB() end
-  if input.wasPressed("l") then switchTool(-1) end
-  if input.wasPressed("r") then switchTool(1) end
-  if input.wasPressed("select") then state.showFps = not state.showFps end
+  if input.wasPressed("use") then pressA() end
+  if input.wasPressed("sweep") then pressB() end
+  if input.wasPressed("prevTool") then switchTool(-1) end
+  if input.wasPressed("nextTool") then switchTool(1) end
+  if input.wasPressed("fps") then state.showFps = not state.showFps end
 
   if day.update(gameDt) then goToSleep("It's late. Thea yawns and heads to bed.") end
   farm.update(gameDt, dryRate(), growRate())
@@ -1049,7 +1060,10 @@ function love.draw()
   love.graphics.setCanvas(bigCanvas)
   love.graphics.draw(canvas, 0, 0, 0, 2, 2)
   love.graphics.setCanvas()
-  love.graphics.draw(bigCanvas, 0, 0, 0, 720 / (BASE * 2), 720 / (BASE * 2))
+
+  -- From here on we draw the 720x720 picture, fitted into the real window
+  screen.begin()
+  love.graphics.draw(bigCanvas, 0, 0, 0, screen.W / (BASE * 2), screen.H / (BASE * 2))
 
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
@@ -1061,8 +1075,36 @@ function love.draw()
   if sleepTimer then
     local a = 1 - math.abs(sleepTimer / (SLEEP_FADE / 2) - 1)
     love.graphics.setColor(palette.get("ink", a))
-    love.graphics.rectangle("fill", 0, 0, 720, 720)
+    love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
   end
+
+  -- Paused in the background: dim the picture and say so
+  if paused then
+    love.graphics.setColor(palette.get("ink", 0.6))
+    love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
+    love.graphics.setColor(palette.get("cream"))
+    love.graphics.printf("Paused", 0, screen.H / 2 - 10, screen.W, "center")
+  end
+  love.graphics.setColor(1, 1, 1)
+  screen.finish()
+end
+
+-- The window changed size (on a PC): fit the picture again
+function love.resize(w, h)
+  screen.fit(w, h)
+end
+
+-- The game lost or got back focus, or was hidden or shown. While it's in
+-- the background, world time stops (see love.update). On the R36 Max the
+-- game always has focus, so this never happens there.
+local hasFocus, isVisible = true, true
+function love.focus(f)
+  hasFocus = f
+  paused = not (hasFocus and isVisible)
+end
+function love.visible(v)
+  isVisible = v
+  paused = not (hasFocus and isVisible)
 end
 
 -- Pass button presses to the input module

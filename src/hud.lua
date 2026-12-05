@@ -4,6 +4,7 @@
 --   top right: weather, time, date and a thin daylight bar
 --   bottom: a short message, button hints, and the tool bar
 
+local screen = require("src.screen")
 local palette = require("data.palette")
 local farming = require("data.farming")
 local tools = require("data.tools")
@@ -100,7 +101,7 @@ end
 
 -- Top right: weather icon, time, date (and speed if not 1x), daylight bar
 local function drawClock(speed)
-  local w, x = 204, 720 - 8 - 204
+  local w, x = 204, screen.W - 8 - 204
   pill(x, 8, w, 52, 0.45)
   local icon = weather.today.icon
   if day.isNight() and (icon == "sun" or icon == "hot") then icon = "moon" end
@@ -156,7 +157,7 @@ end
 local function drawToolbar(state, y)
   local size, gap = 34, 4
   local hand = state.hand or tools          -- what Thea has in hand right now
-  local x0 = 720 - 10 - #hand * (size + gap) + gap
+  local x0 = screen.W - 10 - #hand * (size + gap) + gap
   pill(x0 - 8, y - 4, #hand * (size + gap) + 12, size + 8, 0.35)
   for i, tool in ipairs(hand) do
     local selected = i == state.toolIndex
@@ -186,17 +187,17 @@ function hud.draw(state, carrots, energy)
   drawStatus(carrots, energy)
   drawClock(farming.speeds[state.speedIndex])
 
-  local y = 720 - 10 - 30           -- the bottom row
+  local y = screen.H - 10 - 30           -- the bottom row
   drawToolbar(state, y)
   drawHints(state.target, y + 2)
 
   if state.messageTimer > 0 then
     love.graphics.setFont(font)
-    local w = math.min(700, font:getWidth(state.message) + 32)
+    local w = math.min(screen.W - 20, font:getWidth(state.message) + 32)
     local alpha = math.min(1, state.messageTimer * 2)   -- fades out at the end
-    pill(360 - w / 2, y - 44, w, 30, 0.6 * alpha)
+    pill(screen.W / 2 - w / 2, y - 44, w, 30, 0.6 * alpha)
     love.graphics.setColor(palette.get("cream", alpha))
-    love.graphics.printf(state.message, 360 - w / 2, y - 41, w, "center")
+    love.graphics.printf(state.message, screen.W / 2 - w / 2, y - 41, w, "center")
   end
 
   -- "Game saved." for a few seconds after waking up
@@ -204,9 +205,9 @@ function hud.draw(state, carrots, energy)
     love.graphics.setFont(smallFont)
     local w = smallFont:getWidth(state.saveNote) + 24
     local alpha = math.min(1, state.saveNoteTimer)
-    pill(360 - w / 2, 14, w, 24, 0.55 * alpha)
+    pill(screen.W / 2 - w / 2, 14, w, 24, 0.55 * alpha)
     love.graphics.setColor(palette.get("sand_light", alpha))
-    love.graphics.printf(state.saveNote, 360 - w / 2, 18, w, "center")
+    love.graphics.printf(state.saveNote, screen.W / 2 - w / 2, 18, w, "center")
   end
 
   if state.showFps then
