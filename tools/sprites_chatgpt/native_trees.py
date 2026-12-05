@@ -71,6 +71,7 @@ class Frame:
                     self.p(x, y, colour)
 
     def line(self, x0, y0, x1, y1, colour):
+        x0, y0, x1, y1 = round(x0), round(y0), round(x1), round(y1)
         dx, dy = abs(x1 - x0), abs(y1 - y0)
         sx = 1 if x0 < x1 else -1
         sy = 1 if y0 < y1 else -1
@@ -89,8 +90,8 @@ class Frame:
 
     def polygon(self, points, colour):
         # Integer scanline fill; points are small, convex-ish crown polygons.
-        min_y = max(0, min(y for _, y in points))
-        max_y = min(71, max(y for _, y in points))
+        min_y = max(0, int(min(y for _, y in points)))
+        max_y = min(71, int(max(y for _, y in points)))
         for y in range(min_y, max_y + 1):
             xs = []
             for i, (x1, y1) in enumerate(points):
@@ -105,7 +106,7 @@ class Frame:
 
     def outline(self):
         edge = []
-        for y in range(71):
+        for y in range(72):
             for x in range(48):
                 if self.pixels[y][x] is None and any(
                     self.get(x + dx, y + dy) is not None
