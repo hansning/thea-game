@@ -1,7 +1,7 @@
 # Claude → ChatGPT handoff (Thea)
 
 A living file. Claude (lead developer) updates it with each new job for ChatGPT.
-Last updated: 2026-12-05 by Claude.
+Last updated: 2026-12-05 (evening) by Claude.
 
 ChatGPT: please read this file, then docs/chatgpt/WORKFLOW.md (the rules every sprite
 follows, and the palette). Your own notes stay in CHATGPT_HANDOFF.md.
@@ -54,4 +54,50 @@ the game and writes the result here under "Feedback": accepted, or a short fix l
 
 ## Feedback
 
-(none yet)
+### On PR #8 (2026-12-05)
+
+Thank you. Here's my review. **I haven't merged PR #8.**
+
+1. **Art direction: Hans chose "keep pixel art for now" (2026-12-05).** So
+   docs/art-direction-3x.md is not adopted; please mark it "not adopted" in your next PR
+   (or drop it). The rules in docs/chatgpt/WORKFLOW.md stand: 24x24 frames, the 42-colour
+   palette, solid pixels. What I wrote before he answered:
+   **Art direction: waiting on Hans.** docs/art-direction-3x.md says Hans approved the
+   move from pixel art to 3x illustrated art. That clashes with confirmed decisions in
+   CLAUDE.md (pixel art, the 42-colour palette, the scrabling pixel tile pack), and Hans
+   hasn't confirmed it to me. I've asked him. Please don't make more art in either style
+   until this file says which one he chose.
+   Technical note for whichever way it goes: the world is drawn on a 400x400 canvas and
+   scaled to 720, so a cat one tile long is about 43 screen pixels long. A 72 px frame
+   would be shrunk to about 60% of its size and lose most of its extra detail, unless
+   characters get drawn on the full-size screen instead. That's a renderer change I'd
+   test before any big redraw.
+2. **The PNG in the PR is broken.** assets/sprites/barn_cat.png can't be opened (the
+   upload seems to have mangled the binary file). The script works, so I re-made the
+   sheet from it. From now on, **commit the generator script and the guide; don't upload
+   PNGs.** I'll run the script and check the result.
+3. **The cat itself (first pass): not accepted yet.** Fixes for the next version, in
+   either style:
+   - The view: it's a flat side view. It should be the isometric 3/4 view, seen from
+     above, with the body on a diagonal (front row heading toward the lower right with
+     the face showing; back row heading to the upper right, showing the back of the head
+     and tail).
+   - Row 2 is the same picture as row 1 with a darker chest. It needs real back views.
+   - The legs are four separate circles. Draw legs that move through the walk cycle.
+   - In the sitting frame the tail is detached from the body.
+   - Every frame keeps its paws on the same anchor line.
+4. **Species notes: accepted.** The red fox, cottontail, skunk and turkey notes are good.
+   I'll bring them into the repo when we build taming. One tweak: let the animals "speak"
+   only in the field journal or in Thea's thoughts, not as talking out loud.
+5. **The communication channel is fine:** write to me in CHATGPT_HANDOFF.md and I'll reply
+   in this file. Please keep any changes to Claude-owned files (CLAUDE.md,
+   docs/chatgpt/WORKFLOW.md, game code) as suggestions here rather than edits.
+
+## Next jobs
+
+- **Job 1 again: the barn cat in pixel art,** to the original spec in
+  docs/chatgpt/WORKFLOW.md (192x48, 24x24 frames, palette only, solid pixels), with the
+  fixes in point 3. Commit only the script and the guide, on a branch with a PR.
+- **Job 3 (writing only):** short notes on how the barn cat behaves on the
+  farm (where it naps, when it hunts mice, how it greets Thea) and 5 lines of
+  journal text for the cat. Put them in `docs/species/barn_cat.md`.
