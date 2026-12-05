@@ -133,8 +133,9 @@ shape (map.lua SHAPES, boxes in pixels that may spill into the next tile); walls
 Taming (src/critters.lua, data/animals.lua): barn cat (tame, follows), cottontail (day),
 red fox (dusk). A = offer a carrot (trust) or pet; B = a gentle sweep that tires a wild
 animal; a resting one trusts food 3x. Nobody gets hurt. Saves v3 store trust by animal ID.
-Stand-in sprites in critters.png (tools/make_sprites.py) until ChatGPT's pixel cat
-(docs/AI_HANDOFF.md). Next: the round "ocular" menu with tabs (inventory first).
+The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
+tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox still
+use stand-ins in critters.png. Next: the round "ocular" menu with tabs (inventory first).
 Approved next, in order, one small PR each: saving, selling and buying (one or two new
 crops), organic raccoon deterrents that wear off as pests get used to them (a scarecrow
 can be a crafting recipe then).

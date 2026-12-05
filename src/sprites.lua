@@ -63,6 +63,14 @@ function sprites.load()
   -- maple in spring, summer, autumn, winter; then the white pine
   sprites.trees = cut(sprites.treesImage, 48, 72)[1]
   sprites.insects = cut(sprites.insectsImage, 8, 8)[1]
+  -- animals with their own two-way sheet (front row, back row), by file name
+  sprites.sheets = {}
+  for _, def in pairs(require("data.animals")) do
+    if def.sheet and not sprites.sheets[def.sheet] then
+      local image = love.graphics.newImage(def.sheet)
+      sprites.sheets[def.sheet] = { image = image, rows = cut(image, 24, 24) }
+    end
+  end
   -- barn cat, cottontail, red fox: each a row of walk A, walk B, resting
   sprites.critters = {}
   for _, row in ipairs(cut(sprites.critterImage, 24, 24)) do

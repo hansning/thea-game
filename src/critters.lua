@@ -90,6 +90,8 @@ local function moveToward(a, tx, ty, speed, dt)
     return true          -- bumped into something: call it arrived and choose again
   end
   a.facingRight = dx > 0
+  a.dirX, a.dirY = dx, dy           -- which way it's heading (for its picture)
+  a.moving = true
   a.x, a.y = nx, ny
   return false
 end
@@ -112,6 +114,7 @@ end
 function critters.update(dt, hour, player, outdoors)
   for _, a in ipairs(critters.list) do
     local def = a.def
+    a.moving = false                 -- set again by moveToward if it takes a step
     -- wild animals come and go with their hours
     if not a.tame then
       if a.state == "away" then
@@ -236,9 +239,32 @@ function critters.loadData(data)
 end
 
 -- ---------------------------------------------------------------- drawing
+-- An animal with its own two-way sheet (like ChatGPT's barn cat): it faces
+-- toward the viewer or away, and is mirrored when heading left on screen.
+local function drawFromSheet(a, x, y)
+  local sheet = sprites.sheets[a.def.sheet]
+  local dx, dy = a.dirX or 1, a.dirY or 1
+  local screenX, screenY = dx - dy, dx + dy        -- the heading, as seen on screen
+  local row = screenY >= 0 and 1 or 2              -- 1: toward the viewer, 2: away
+  local t = love.timer.getTime()
+  local col
+  if a.state == "resting" then col = 8                        -- curled up asleep
+  elseif a.moving then col = 3 + math.floor(t * 8) % 4        -- walking, 8 frames a second
+  elseif a.state == "follow" then col = 7                     -- sits and waits for Thea
+  else col = 1 + math.floor(t * 2) % 2 end                     -- idle, breathing
+  local mirror = screenX < 0 and -1 or 1
+  love.graphics.setColor(1, 1, 1)
+  -- the paws touch the ground at pixel (12, 22) of each frame
+  love.graphics.draw(sheet.image, sheet.rows[row][col], x, y, 0, mirror, 1, 12, 22)
+end
+
 -- Drawn standing at its feet (world_draw puts it in the right place)
 function critters.drawOne(a)
   local x, y = math.floor(a.x + 0.5), math.floor(a.y + 0.5)
+  if a.def.sheet and sprites.sheets and sprites.sheets[a.def.sheet] then
+    drawFromSheet(a, x, y)
+    return
+  end
   local frame
   if a.state == "resting" then
     frame = 3
