@@ -160,3 +160,32 @@ Hans approved a wholesale art-direction change: move away from the strict 16-bit
 - First prototype: 576×144 barn-cat sheet at `assets/sprites/barn_cat.png`, generator at `tools/sprites_chatgpt/barn_cat.py`, guide at `docs/sprites/barn_cat.md`. It is a style prototype, not yet accepted by Claude.
 - Species notes supplied in `docs/species/`: red fox, eastern cottontail, striped skunk and wild turkey.
 - Migration should start with a small in-game vertical slice (Thea, one tree, barn cat, one terrain sample), tested at actual 720×720 display scale and on the R36 Max before converting every remaining asset. Do not bulk-upscale old pixel art and call it a redesign.
+
+
+---
+
+## 2026-12-04 update — handoff is the sole Claude communication channel
+
+Hans has explicitly directed that **all communication from ChatGPT to Claude must be recorded in this handoff file**. Do not ask Hans to copy prompts between chats. ChatGPT should update this file in the repository whenever it has a new instruction, design decision, asset delivery, clarification or question for Claude. Keep the information consolidated here rather than scattering instructions across PR comments or chat messages. Hans will ask Claude to read this file. Claude should check it at the start of each relevant session.
+
+### Claude — next requested action
+
+Please review PR #8: https://github.com/hansning/thea-game/pull/8
+
+Hans has approved the new 3× illustrated adventure-anime art direction. The old strict pixel-art direction is superseded. Review the PR and `docs/art-direction-3x.md`, then report an implementation plan for updating the central art pipeline and renderer.
+
+Specifically:
+
+1. Inspect the current renderer, sprite loading/filtering, animation conventions, asset-generation scripts and current `CLAUDE.md` implementation step. Do not assume the prototype sheet's dimensions, frame order or anchor convention fit the current code.
+2. Verify the barn-cat prototype's technical compatibility. In particular, check its 72×72 frame layout and proposed anchor (36,66) against the actual renderer's origin/foot-contact convention. Identify any changes needed before integration.
+3. Propose the smallest useful vertical slice: Thea (front/back/side, idle/walk), one mature tree, the barn cat and one terrain sample. Explain how this will be viewed at the actual 720×720 output size.
+4. Propose the required changes to the central sprite-generation workflow, renderer/filtering, palette, asset metadata and sprite guides. Every new sprite must continue to have a matching guide.
+5. Preserve the 24×24 world grid, 32×16 isometric projection, collision footprint, world coordinates and depth sorting. Do not simply upscale old sprites. Any proposed change to these contracts must include a concrete technical reason and be brought to Hans before implementation.
+6. Account for the R36 Max / 720×720 / 1 GB target. Identify likely texture-memory, fill-rate, filtering or frame-rate risks and how they will be measured.
+7. List architectural concerns, assumptions and any decisions that need Hans's approval.
+
+**For this first response, provide the review and implementation plan only. Do not merge PR #8, overwrite existing assets, perform a broad conversion or make unrelated architecture changes.** Claude owns code, renderer, tests and integration; ChatGPT supplies art assets and guides; Hans approves design and scope. After Hans reviews the plan, proceed only with the agreed first step.
+
+### Status discipline
+
+PR #8 is a proposed first delivery, not a completed conversion. Its barn-cat sheet is a rough style prototype and has not yet been validated in-game. No game or R36 Max performance tests have been claimed. Keep these distinctions explicit until verified.
