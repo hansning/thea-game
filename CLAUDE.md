@@ -118,8 +118,8 @@ and well; crops grow only while wet. Energy, a day clock with a speed toggle (Y:
 rows in the map (src/map.lua), with a stove for cooking (data/meals.lua) and eating from
 the bag (X) for energy. Art: small upgrades along the way (lighting, shadows, frames). Seasons and a calendar (Start;
 data/calendar.lua): weather, daylight and growth follow the season; winter is frozen.
-Weather per day (data/weather.lua), including windy days. Trees (M sugar maple, changes
-with the seasons; P white pine) drop branches: two each on windy days, one on calm days.
+Weather per day (data/weather.lua), including windy days. Trees (data/trees.lua: M sugar maple, P white pine, Y paper birch, O bur oak; seasonal
+pictures) drop branches: two each on windy days, one on calm days.
 Crafting (X; data/recipes.lua): wood from branches,
 stone from the broadfork, fibre from mowing; mulch, a bigger can, a bee hotel that the
 player sets down anywhere (A) and can move later (face it, A). The door zooms and
@@ -130,11 +130,15 @@ gives earth) and earth (pile) reshape the ground; ponds fill the can. Axe fells 
 the can; the tool rack (R) swaps them, and the right tool is picked automatically.
 Sun shadows move left to right (world_draw sunlight()). Solid things block only their
 shape (map.lua SHAPES, boxes in pixels that may spill into the next tile); walls are thin.
-Taming (src/critters.lua, data/animals.lua): barn cat (tame, follows), cottontail (day),
+Grass grows back (farm.growWild, data/farming.lua wild): mowed -> tall
+after 4 days -> weedy wildflower meadow after 10; meadow flowers change with the season.
+The cursor is thin and glides; animals are targeted only in front of Thea, and the cat
+keeps to her side (face her to pet her). Taming (src/critters.lua, data/animals.lua): barn cat (tame, follows), cottontail (day),
 red fox (dusk). A = offer a carrot (trust) or pet; B = a gentle sweep that tires a wild
 animal; a resting one trusts food 3x. Nobody gets hurt. Saves v3 store trust by animal ID.
-Stand-in sprites in critters.png (tools/make_sprites.py) until ChatGPT's pixel cat
-(docs/AI_HANDOFF.md). Next: the round "ocular" menu with tabs (inventory first).
+The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
+tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox still
+use stand-ins in critters.png. Next: the round "ocular" menu with tabs (inventory first).
 Approved next, in order, one small PR each: saving, selling and buying (one or two new
 crops), organic raccoon deterrents that wear off as pests get used to them (a scarecrow
 can be a crafting recipe then).

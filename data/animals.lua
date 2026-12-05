@@ -32,6 +32,10 @@ return {
   -- frame = which row of assets/sprites/critters.png (walk A, walk B, resting)
   ["base.barn_cat"] = {
     name = "Barn cat", frame = 1,
+    -- ChatGPT's pixel cat: two rows (facing the viewer, facing away), eight
+    -- columns (idle 1-2, walk 3-6, sitting 7, asleep 8). Made by
+    -- tools/sprites_chatgpt/barn_cat.py; see docs/sprites/barn_cat.md.
+    sheet = "assets/sprites/barn_cat.png",
     startsTame = true,     -- she comes with the farm
     follows = true,        -- trots along after Thea outdoors
     walkSpeed = 60, runSpeed = 120,

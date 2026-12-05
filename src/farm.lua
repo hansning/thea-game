@@ -3,6 +3,8 @@
 --
 -- Every grass or field tile is a "plot". Its soil can be:
 --   fallow (tall grass) -> scythe -> grass (mowed)
+--   grass left alone grows back: grass -> fallow -> meadow (wildflowers);
+--   the scythe cuts a meadow back to grass too (farm.growWild, each morning)
 --   grass or hard (packed) -> broadfork -> loose -> rake -> bed
 -- Seeds can go into ANY of these, but better soil grows faster and gives more
 -- (see soils in data/farming.lua). Watering makes a tile wet for a while, and
@@ -56,6 +58,7 @@ function farm.setup()
         x = (t.col - 0.5) * map.TILE, y = (t.row - 0.5) * map.TILE,  -- centre, in pixels
         soil = soil, wet = 0, crop = nil, growth = 0,
         mowed = false,     -- true once tall grass has been cut (it looks different)
+        wild = 0,          -- days since it was last mowed or worked (grass grows back)
       }
       table.insert(farm.plots, plot)
       farm.byTile[t.row] = farm.byTile[t.row] or {}
@@ -65,7 +68,16 @@ function farm.setup()
   -- Number the plots in a fixed order (top to bottom, left to right),
   -- so both players' handhelds agree on which plot is which.
   table.sort(farm.plots, function(a, b) return a.row < b.row or (a.row == b.row and a.col < b.col) end)
-  for i, plot in ipairs(farm.plots) do plot.id = i; plot.height = 0 end
+  for i, plot in ipairs(farm.plots) do
+    plot.id = i; plot.height = 0
+    -- the old fields have been left a while: some tall grass is nearly a
+    -- meadow, and some patches already are (fixed by place, not random)
+    if plot.soil == "fallow" then
+      local n = (plot.col * 7 + plot.row * 11) % 13
+      plot.wild = n
+      if n >= farming.wild.meadowAfter then plot.soil = "meadow" end
+    end
+  end
   -- the pond and the rise the farm starts with (data/terrain.lua)
   for _, t in ipairs(terrain.start) do
     local plot = farm.plotAt(t[1], t[2])
@@ -88,7 +100,7 @@ map.heightAt = farm.heightAt   -- so walking (src/player.lua) can ask the map
 -- For saving: everything about each plot that can change, by plot id.
 -- (Its place on the map never changes, so that isn't saved.)
 local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
-                       "height" }
+                       "height", "wild" }
 
 function farm.saveData()
   local plots = {}
@@ -132,7 +144,31 @@ function farm.loadData(data, treesWerePlots)
       for _, f in ipairs(SAVED_FIELDS) do plot[f] = saved[f] end
       plot.wet = plot.wet or 0
       plot.growth = plot.growth or 0
+      plot.wild = plot.wild or 0          -- older saves: the grass starts growing back now
       plot.height = plot.height or startHeight or 0   -- older saves: the starting pond and rise
+    end
+  end
+end
+
+-- Tall grass or a meadow: the scythe comes first
+function farm.isTall(plot)
+  return plot.soil == "fallow" or plot.soil == "meadow"
+end
+
+-- Each morning (not in winter): grass nobody looks after grows back.
+-- Mowed grass turns tall, and tall grass turns into a wildflower meadow.
+-- Worked soil (loosened, raked) and anything with a crop stays as it is.
+function farm.growWild(frozen)
+  if frozen then return end
+  for _, plot in ipairs(farm.plots) do
+    local grassy = plot.soil == "grass" or plot.soil == "fallow"
+    if grassy and not plot.crop and not plot.blocked and plot.height >= 0 then
+      plot.wild = (plot.wild or 0) + 1
+      if plot.soil == "grass" and plot.wild >= farming.wild.tallAfter then
+        plot.soil, plot.mowed = "fallow", false
+      elseif plot.soil == "fallow" and plot.wild >= farming.wild.meadowAfter then
+        plot.soil = "meadow"
+      end
     end
   end
 end
@@ -164,8 +200,7 @@ end
 function farm.canApply(action)
   if action.type == "rain" then return true end   -- rain falls on the whole farm
   if action.type == "chop" then                   -- a tree, not a plot
-    local letter = map.letter(action.col, action.row)
-    return (letter == "M" or letter == "P") and not farm.isStump(action.col, action.row)
+    return map.isTree(action.col, action.row) and not farm.isStump(action.col, action.row)
   end
   local plot = farm.plots[action.plot]
   if not plot then return false end
@@ -175,8 +210,8 @@ function farm.canApply(action)
   if t == "dig" then return not plot.crop and plot.height > terrain.lowest end
   if t == "pile" then return not plot.crop and plot.height < terrain.highest end
   if plot.height < 0 then return false end              -- nothing else works in a pond
-  if t == "mow" then return plot.soil == "fallow" and not plot.crop end
-  if t == "mulch" then return plot.soil ~= "fallow" and not plot.mulched end
+  if t == "mow" then return farm.isTall(plot) and not plot.crop end
+  if t == "mulch" then return not farm.isTall(plot) and not plot.mulched end
   if t == "loosen" then return (plot.soil == "hard" or plot.soil == "grass") and not plot.crop end
   if t == "rake" then return plot.soil == "loose" and not plot.crop end
   if t == "plant" then return not plot.crop end
@@ -204,7 +239,9 @@ function farm.apply(action)
   end
   local plot = farm.plots[action.plot]
   local t = action.type
+  plot.wild = 0                     -- any work keeps the wild grass back
   if t == "mow" then
+    farm.lastMowedMeadow = plot.soil == "meadow"
     plot.soil = "grass"
     plot.mowed = true
   elseif t == "loosen" then
@@ -284,6 +321,7 @@ function farm.tileName(col, row, grassName)
   if not plot then return grassName end
   local soil = plot.soil
   if soil == "fallow" then return (col + row) % 3 == 0 and "fallow_2" or "fallow" end
+  if soil == "meadow" then return (col * 3 + row) % 4 == 0 and "meadow_2" or "meadow" end
   if soil == "grass" then return plot.mowed and "mowed" or grassName end
   if soil == "hard" then return "soil_hard" end
   if soil == "loose" then return "soil_loose" end

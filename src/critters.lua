@@ -90,6 +90,8 @@ local function moveToward(a, tx, ty, speed, dt)
     return true          -- bumped into something: call it arrived and choose again
   end
   a.facingRight = dx > 0
+  a.dirX, a.dirY = dx, dy           -- which way it's heading (for its picture)
+  a.moving = true
   a.x, a.y = nx, ny
   return false
 end
@@ -112,6 +114,7 @@ end
 function critters.update(dt, hour, player, outdoors)
   for _, a in ipairs(critters.list) do
     local def = a.def
+    a.moving = false                 -- set again by moveToward if it takes a step
     -- wild animals come and go with their hours
     if not a.tame then
       if a.state == "away" then
@@ -143,12 +146,25 @@ function critters.update(dt, hour, player, outdoors)
       if not outdoors then
         a.state = "wander"                     -- waits outside while Thea's in the house
       else
-        local dx, dy = player.x - a.x, player.y - a.y
+        -- She keeps to Thea's side, never in front of her, so she doesn't get
+        -- in the way of the tools. She only picks a new spot once Thea has
+        -- walked a little way: a quick tap to turn and face her doesn't count,
+        -- so she stays put to be petted.
+        local walked = math.abs(player.x - (a.anchorX or player.x)) + math.abs(player.y - (a.anchorY or player.y)) > 24
+        if walked or not a.sideX then
+          a.anchorX, a.anchorY = player.x, player.y
+          local fx, fy = 0, 1
+          if player.facingVector then fx, fy = player.facingVector() end
+          local side = a.side or 1                     -- 1 = Thea's right, -1 = her left
+          a.sideX, a.sideY = -fy * side * 20 - fx * 8, fx * side * 20 - fy * 8   -- beside, a little behind
+        end
+        local tx, ty = player.x + a.sideX, player.y + a.sideY
+        local dx, dy = tx - a.x, ty - a.y
         local dist = math.sqrt(dx * dx + dy * dy)
-        if dist > 90 then
-          a.x, a.y = player.x - dx / dist * 40, player.y - dy / dist * 40   -- caught up
-        elseif dist > 30 then
-          moveToward(a, player.x - dx / dist * 22, player.y - dy / dist * 22, def.walkSpeed, dt)
+        if dist > 110 then
+          a.x, a.y = tx - dx / dist * 40, ty - dy / dist * 40   -- caught up
+        elseif dist > 6 then
+          moveToward(a, tx, ty, def.walkSpeed * (dist > 40 and 1.3 or 1), dt)
         end
       end
     elseif a.state == "startled" then
@@ -167,15 +183,22 @@ function critters.update(dt, hour, player, outdoors)
   end
 end
 
--- The nearest animal on the farm within reach of Thea's feet, or nil.
--- A wild one comes first, so the cat at her heels doesn't get in the way.
+-- The nearest animal that Thea is looking at, or nil. It has to be within
+-- reach and in front of her (not behind or off to the side), so animals
+-- nearby don't steal the A button from her tools. A tame one (the cat at
+-- her side) has to be right in front of her: she turns to face it to pet it.
 function critters.inReach(player)
+  local fx, fy = player.facingVector()
   local best, bestScore
   for _, a in ipairs(critters.list) do
     if a.state ~= "away" then
-      local d = player.distanceTo(a.x, a.y)
-      local score = d + (a.tame and 1000 or 0)
-      if d <= critters.REACH and (not best or score < bestScore) then best, bestScore = a, score end
+      local dx, dy = a.x - player.x, a.y - player.y
+      local d = math.sqrt(dx * dx + dy * dy)
+      local ahead = dx * fx + dy * fy            -- how far in front of her
+      local aside = math.abs(dx * fy - dy * fx)  -- how far to the side
+      local reach = a.tame and 30 or critters.REACH
+      local inFront = ahead > 4 and aside <= ahead * (a.tame and 0.8 or 1.2) + 6
+      if d <= reach and inFront and (not best or d < bestScore) then best, bestScore = a, d end
     end
   end
   return best
@@ -236,9 +259,32 @@ function critters.loadData(data)
 end
 
 -- ---------------------------------------------------------------- drawing
+-- An animal with its own two-way sheet (like ChatGPT's barn cat): it faces
+-- toward the viewer or away, and is mirrored when heading left on screen.
+local function drawFromSheet(a, x, y)
+  local sheet = sprites.sheets[a.def.sheet]
+  local dx, dy = a.dirX or 1, a.dirY or 1
+  local screenX, screenY = dx - dy, dx + dy        -- the heading, as seen on screen
+  local row = screenY >= 0 and 1 or 2              -- 1: toward the viewer, 2: away
+  local t = love.timer.getTime()
+  local col
+  if a.state == "resting" then col = 8                        -- curled up asleep
+  elseif a.moving then col = 3 + math.floor(t * 8) % 4        -- walking, 8 frames a second
+  elseif a.state == "follow" then col = 7                     -- sits and waits for Thea
+  else col = 1 + math.floor(t * 2) % 2 end                     -- idle, breathing
+  local mirror = screenX < 0 and -1 or 1
+  love.graphics.setColor(1, 1, 1)
+  -- the paws touch the ground at pixel (12, 22) of each frame
+  love.graphics.draw(sheet.image, sheet.rows[row][col], x, y, 0, mirror, 1, 12, 22)
+end
+
 -- Drawn standing at its feet (world_draw puts it in the right place)
 function critters.drawOne(a)
   local x, y = math.floor(a.x + 0.5), math.floor(a.y + 0.5)
+  if a.def.sheet and sprites.sheets and sprites.sheets[a.def.sheet] then
+    drawFromSheet(a, x, y)
+    return
+  end
   local frame
   if a.state == "resting" then
     frame = 3

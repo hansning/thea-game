@@ -1236,6 +1236,76 @@ def make_pine():
     return s
 
 
+def make_birch(season):
+    """Paper birch: a slim white trunk with dark marks and a light, airy
+    crown; bright yellow in autumn, bare and pale in winter."""
+    s = Spr(48, 72)
+    cx = 24
+    s.rect(cx - 2, 30, cx + 1, 69, "cream")                 # white papery bark
+    s.rect(cx + 1, 30, cx + 1, 69, "limestone")             # shade side
+    for y in (35, 41, 46, 52, 57, 63):                      # dark bark marks
+        s.p(cx - 2 + (y % 3), y, "ink"); s.p(cx - 1 + (y % 3), y, "fur_dark")
+    s.rect(cx - 4, 68, cx + 3, 69, "limestone")             # roots
+    if season == "winter":
+        for i in range(12):
+            s.p(cx - i // 2, 30 - i, "limestone"); s.p(cx + i // 2, 30 - i, "limestone")
+            s.p(cx - i, 34 - i // 2, "fur_grey"); s.p(cx + i, 34 - i // 2, "fur_grey")
+        for x, y in ((14, 29), (34, 29), (20, 20), (28, 20)):
+            s.rect(x - 1, y - 1, x + 1, y - 1, "cream")
+        s.outline()
+        return s
+    if season == "autumn":
+        dark, mid, light = "wheat_dark", "wheat", "wheat_light"
+    else:
+        dark, mid, light = "grass_dark", "grass_light", "sprout"
+    # a narrow, loose crown: small clumps with gaps between them
+    for x, y, r in ((24, 12, 8), (17, 20, 7), (31, 21, 7), (21, 28, 6), (29, 30, 6), (24, 22, 6)):
+        s.ellipse(x, y, r, r * 0.9, mid)
+    s.recolour_where(lambda x, y: s.get(x, y) == mid and (y > 27 or x > 31), dark)
+    for x, y in ((20, 9), (15, 18), (25, 15), (19, 25)):
+        s.ellipse(x, y, 2, 1.5, light)
+    if season == "autumn":
+        for x, y in ((12, 67), (33, 68), (37, 65)):
+            s.p(x, y, "wheat"); s.p(x + 1, y, "wheat_light")
+    s.outline()
+    return s
+
+
+def make_oak(season):
+    """Bur oak: a short, thick trunk and a wide, dark, rugged crown;
+    russet brown in autumn, gnarled bare branches in winter."""
+    s = Spr(48, 72)
+    cx = 24
+    s.rect(cx - 4, 38, cx + 3, 69, "bark")
+    s.rect(cx - 4, 38, cx - 3, 69, "driftwood")
+    s.rect(cx + 3, 38, cx + 3, 69, "ink")
+    for y in (44, 51, 58, 64):                               # rough ridged bark
+        s.p(cx - 1, y, "fence_dark"); s.p(cx + 1, y + 3, "fence_dark")
+    s.rect(cx - 7, 67, cx + 6, 69, "bark")
+    if season == "winter":
+        for i in range(16):                                  # crooked, spreading limbs
+            s.p(cx - i, 38 - i // 2 - (i % 4 == 0), "bark"); s.p(cx + i, 38 - i // 2 - (i % 3 == 0), "bark")
+            s.p(cx - i // 3, 34 - i, "bark"); s.p(cx + i // 3, 34 - i, "bark")
+        for x, y in ((9, 29), (39, 29), (20, 19), (28, 19)):
+            s.rect(x - 1, y - 1, x + 1, y - 1, "cream")
+        s.outline()
+        return s
+    if season == "autumn":
+        dark, mid, light = "fence_dark", "fence", "fence_light"
+    else:
+        dark, mid, light = "leaf_dark", "leaf", "grass_light"
+    # wide and low: the crown is broader than it is tall
+    for x, y, r in ((24, 26, 18), (9, 30, 9), (39, 30, 9), (15, 18, 10), (33, 18, 10), (24, 13, 9)):
+        s.ellipse(x, y, r, r * 0.75, mid)
+    s.recolour_where(lambda x, y: s.get(x, y) == mid and (y > 32 or x > 38), dark)
+    for x, y in ((13, 15), (20, 10), (9, 25), (17, 22), (27, 14)):
+        s.ellipse(x, y, 2.5, 1.8, light)
+    for x, y in ((30, 30), (20, 34), (36, 24), (26, 22), (12, 32)):
+        s.p(x, y, dark); s.p(x + 1, y, dark)
+    s.outline()
+    return s
+
+
 def make_bee_hotel():
     """A little wooden house for wild solitary bees, on a post. 24x40."""
     s = Spr(24, 40)
@@ -1342,8 +1412,10 @@ def main():
     items = [item_branch(), item_stone(), item_mulch()]
     sheet(items, 3).save(os.path.join(out, "items.png"))
     make_stove().image().save(os.path.join(out, "stove.png"))
-    trees = [make_maple("spring"), make_maple("summer"), make_maple("autumn"), make_maple("winter"), make_pine()]
-    sheet(trees, 5).save(os.path.join(out, "trees.png"))
+    seasons = ("spring", "summer", "autumn", "winter")
+    trees = ([make_maple(x) for x in seasons] + [make_pine()]
+             + [make_birch(x) for x in seasons] + [make_oak(x) for x in seasons])
+    sheet(trees, 13).save(os.path.join(out, "trees.png"))
     sheet([make_iso_house()], 1).save(os.path.join(out, "house_iso.png"))
     hotel = make_bee_hotel()
     hotel.image().save(os.path.join(out, "bee_hotel.png"))
@@ -1366,6 +1438,8 @@ def main():
         ("Carrot stages (24x24)", [("sprout", carrot[0]), ("leafy", carrot[1]), ("ready", carrot[2])]),
         ("Trees (48x72): sugar maple spring, summer, autumn, winter; white pine",
          [(n, t) for n, t in zip(("maple spring", "maple summer", "maple autumn", "maple winter", "white pine"), trees)]),
+        ("Paper birch and bur oak (48x72): spring, summer, autumn, winter",
+         [(f"{k} {x}", trees[5 + i * 4 + j]) for i, k in enumerate(("birch", "oak")) for j, x in enumerate(seasons)]),
         ("On the ground (24x24), bee hotel (24x40) and insects (8x8)",
          [("branch", items[0]), ("stone", items[1]), ("mulch", items[2]), ("bee hotel", hotel)]
          + [(n, f) for n, f in zip(("bee A", "bee B", "monarch A", "monarch B", "firefly on", "firefly off"), insects)]),
