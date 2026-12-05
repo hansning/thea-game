@@ -147,8 +147,9 @@ Sun shadows move left to right (world_draw sunlight()). Solid things block only 
 shape (map.lua SHAPES, boxes in pixels that may spill into the next tile); walls are thin.
 Grass grows back (farm.growWild, data/farming.lua wild): mowed -> tall
 after 4 days -> weedy wildflower meadow after 10; meadow flowers change with the season.
-The cursor is thin and glides; animals are targeted only in front of Thea, and the cat
-keeps to her side (face her to pet her). Taming (src/critters.lua, data/animals.lua): barn cat (tame, follows), cottontail (day),
+The cursor is thin and glides; animals are targeted only in front of Thea, and pets follow
+data/animals.lua "pet" (home = wander the farm, combat = come to Thea's side after a sweep at a
+wild animal, outside = follow; the open world isn't built yet). Face the cat to pet her. Taming (src/critters.lua, data/animals.lua): barn cat (tame, follows), cottontail (day),
 red fox (dusk). A = offer a carrot (trust) or pet; B = a gentle sweep that tires a wild
 animal; a resting one trusts food 3x. Nobody gets hurt. Saves v3 store trust by animal ID.
 The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by

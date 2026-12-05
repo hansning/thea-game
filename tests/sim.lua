@@ -355,7 +355,17 @@ local cat, bunny, fox = critters.get("base.barn_cat"), critters.get("base.cotton
 check(cat.tame and cat.state ~= "away", "the barn cat starts tame and on the farm")
 critters.update(0.1, 12, { x = 100, y = 100 }, true)
 check(bunny.state ~= "away" and fox.state == "away", "at noon the cottontail visits, the fox doesn't")
-check(cat.state == "follow", "outdoors, the cat follows Thea")
+check(cat.state == "wander", "at home, the cat wanders the farm on her own")
+critters.callPets()
+critters.update(0.1, 12, { x = 100, y = 100 }, true)
+check(cat.state == "follow", "when Thea sweeps at a wild animal, the cat comes to her side")
+critters.update(cat.def.comeTime + 1, 12, { x = 100, y = 100 }, true)
+critters.update(0.1, 12, { x = 100, y = 100 }, true)
+check(cat.state == "wander", "a little later she goes back to pottering about")
+critters.place = "outside"
+critters.update(0.1, 12, { x = 100, y = 100 }, true)
+check(cat.state == "follow", "in the open world (later), she follows Thea")
+critters.place = "home"
 for i = 1, bunny.def.stamina do critters.tire(bunny, bunny.x - 10, bunny.y) end
 check(bunny.state == "resting", "enough gentle sweeps and it sits down to rest")
 check(critters.feed(bunny) == "tamed", "one carrot while it rests wins it over")

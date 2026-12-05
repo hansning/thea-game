@@ -747,6 +747,7 @@ local function pressB()
   effects.whoosh(player.x + fx * 12, player.y - 10 + fy * 8, fx, fy)
   if raccoon.inReach(player) then
     raccoon.startle("broom", player.x)
+    critters.callPets()                        -- the cat comes running to help
     say("Swish! The raccoon is seeing stars. Off home it goes.")
     return
   end
@@ -755,6 +756,7 @@ local function pressB()
   if a and not a.tame then
     player.faceToward(a.x, a.y)
     local result = critters.tire(a, player.x, player.y)
+    critters.callPets()
     local name = a.def.name:lower()
     if result == "rest" then
       say("The " .. name .. " is tired and sits down. Offer it a carrot now.")
