@@ -47,6 +47,7 @@ function sprites.load()
   sprites.treesImage = love.graphics.newImage("assets/sprites/trees.png")
   sprites.critterImage = love.graphics.newImage("assets/sprites/critters.png")
   sprites.cropsImage = love.graphics.newImage("assets/sprites/crops.png")
+  sprites.vineImage = love.graphics.newImage("assets/sprites/crops_vine.png")   -- a squash vine tile
   sprites.meadowImage = love.graphics.newImage("assets/sprites/meadow_plants.png")
   -- scrabling's isometric ground tiles (a free pack; see CREDITS.md)
   sprites.isoTilesImage = love.graphics.newImage("assets/thirdparty/scrabling/tiles/isometric_tiles.png")

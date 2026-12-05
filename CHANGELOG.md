@@ -3,6 +3,17 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Crop habits. Frost: on frosty or snowy nights (and the first day of winter) tender crops
+  (tomato, beans, pepper, corn, squash) die; hardy ones live. Seasons: warm crops grow at
+  half speed in spring and autumn, cool crops slow down in summer (data/farming.lua
+  seasonFit). Picking again: tomatoes, beans, peas, peppers, gai lan, green onions and
+  cilantro regrow after a picking, a few times over. Squash: once half grown it sends a vine
+  into an empty neighbouring tile (ChatGPT's vine picture); with no room it gives less.
+- Research catalogue for Gemini (docs/DATA_GUIDE.md, research/*.lua, tests/research_check.lua):
+  real facts with sources for the 13 crops, 6 wild animals and 9 farm animals, kept apart
+  from the game's own numbers.
+- docs/ART_GUIDE.md: ChatGPT's art guide (it writes the style; direction: inspired by
+  ethereal ukiyo-e) with Claude's technical limits; ChatGPT's permanent role as graphics designer.
 - ChatGPT's 20 native Ontario trees are in the game (tools/sprites_chatgpt/native_trees.py,
   from PR 26): the farm's maples, pine, birch and oak use them, and the woods beyond the
   fence are a mix of all 20 species. data/tree_art.lua switches back to the old trees.

@@ -488,6 +488,57 @@ check(#deterrents.list == 1 and deterrents.list[1].placedDay == 20, "scarecrows 
 deterrents.loadData(nil)
 check(#deterrents.list == 0, "an older save has no scarecrows")
 
+-- 22. Crop habits: frost, picking again, squash vines, seasons
+farm.setup()
+local crops22 = require("data.crops")
+local function freshPlot(skip)
+  for _, p in ipairs(farm.plots) do
+    if p.soil == "hard" and not p.crop and not p.vineOf and not p.blocked and p ~= skip then return p end
+  end
+end
+local tom, car = freshPlot(), nil
+act("plant", tom, "base.tomato"); car = freshPlot(); act("plant", car, "base.carrot")
+check(farm.apply({ type = "frost" }) and tom.crop == nil and car.crop == "base.carrot",
+  "frost kills the tender tomato; the hardy carrot lives")
+check(farm.lastFrosted["base.tomato"] == 1, "the game knows what the frost took")
+-- repeat picking: green beans give 5 pickings, then they're done
+local bean = freshPlot()
+act("plant", bean, "base.green_bean")
+local bdef = crops22["base.green_bean"]
+for i = 1, bdef.picks do
+  bean.growth = bdef.growTime
+  check(act("harvest", bean), "beans picked, time " .. i)
+end
+check(bean.crop == nil, "after " .. bdef.picks .. " pickings the beans are finished")
+local tom2 = freshPlot(); act("plant", tom2, "base.tomato"); tom2.growth = crops22["base.tomato"].growTime
+act("harvest", tom2)
+check(tom2.crop == "base.tomato" and not farm.isReady(tom2) and farm.picksLeft > 0, "after a picking, the tomato grows more")
+-- squash: past half grown, a vine reaches into an empty neighbour
+farm.setup()
+local sq
+for _, p in ipairs(farm.plots) do
+  local r = farm.plotAt(p.col + 1, p.row)
+  if p.soil == "hard" and r and r.soil == "hard" then sq = p; break end
+end
+act("plant", sq, "base.squash")
+local sdef = crops22["base.squash"]
+sq.wet = 999
+farm.update(sdef.growTime * 1.5)
+local vine = farm.plotAt(sq.col + 1, sq.row)
+check(sq.vines == 1 and vine.vineOf ~= nil, "a half-grown squash sends a vine into the next tile")
+check(not farm.canApply({ type = "plant", plot = vine.id, crop = "base.carrot" }), "you can't plant on the vine")
+sq.growth = sdef.growTime
+local full = farm.yield(sq)
+act("harvest", sq)
+check(vine.vineOf == nil, "picking the squash clears its vine")
+
+-- seasons: a warm crop crawls in spring, a cool one slows in summer
+farm.season = "spring"
+check(farm.seasonFit("base.tomato") == 0.5 and farm.seasonFit("base.carrot") == 1, "spring: tomatoes slow, carrots happy")
+farm.season = "summer"
+check(farm.seasonFit("base.tomato") == 1 and farm.seasonFit("base.carrot") < 1, "summer: tomatoes happy, carrots slow")
+farm.season = nil
+
 -- 21. Testing mode (data/testing.lua) tops up money; switched off, the real values are back
 local testing = require("data.testing")
 testing.on = true

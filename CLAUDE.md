@@ -94,8 +94,8 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 - Every farm change (till, plant, water, harvest) goes through one function as a small
   action message. This is what makes two-player networking possible later.
 - Sprites live in assets/sprites/ and are drawn by tools/make_sprites.py
-  (run: python3 tools/make_sprites.py). Style: rich 16-bit-era shading with a warm,
-  cosy farm feel, dark warm outlines, light from the top left. Original designs only.
+  (run: python3 tools/make_sprites.py); ChatGPT's in tools/sprites_chatgpt/. The style is
+  ChatGPT's (docs/ART_GUIDE.md). Original designs only.
   New sprites can stay simple until the game is fun.
 
 ## Browser version
@@ -114,7 +114,12 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 - assets/thirdparty/ — free art packs (licences in CREDITS.md)
 
 ## How we work
-- ChatGPT helps with art and writing. All messages between Claude and ChatGPT go in one
+- ChatGPT is the graphics designer (Hans, 2026-12-05): it makes the sprites and writes
+  the style in docs/ART_GUIDE.md (direction: inspired by ethereal ukiyo-e; Claude keeps only
+  its technical-limits section); Claude checks them and puts them in the game, and doesn't redraw them.
+  It also helps with writing. Gemini is the researcher: real facts with sources in
+  research/*.lua (not loaded by the game), following docs/DATA_GUIDE.md; Claude turns them
+  into game numbers in data/. All messages between Claude and ChatGPT go in one
   append-only log, docs/AI_HANDOFF.md: add a dated entry at the bottom, never edit old ones.
 - One small step at a time. Each step must run on a PC first, then on the handheld.
 - Play-test like a player (walk, face, press buttons), not only with tests/sim.lua.
@@ -160,8 +165,11 @@ The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
 tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox use
 ChatGPT's sheets too. Crops: Hans's market list is data in data/crops.lua (real data and
 the conversion in docs/crops.md); the round menu (X, src/ocular.lua: Bag, Seeds, Craft pages; L / R change page) picks
-the seed, and the seed pouch plants any crop (stand-in pictures in crops.png). Crop rules
-beyond growing time (seasons, frost, repeat harvests, habits) are not built yet.
+the seed, and the seed pouch plants any crop (stand-in pictures in crops.png). Crop habits
+(src/farm.lua): frost kills tender crops (farm.apply "frost" in wakeUp); seasonFit slows warm
+crops in spring/autumn and cool ones in summer; "repeat" crops regrow after picking (plot.picks);
+squash spreads vines into empty neighbours (plot.vineOf/vines, crops_vine.png). Not built yet:
+bolting, trellises, tall corn, blocks, bees, companion planting.
 Selling and buying (src/market.lua, data/market.lua): S = farm stand (honour box, sells
 overnight), Q = mailbox (seed catalogue, packets arrive next morning). Seeds are bag items
 ("base.tomato_seeds") and run out. Saves v4 add money, stand, orders and mail.

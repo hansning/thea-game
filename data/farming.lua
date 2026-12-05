@@ -41,6 +41,13 @@ local farming = {
   -- meadowAfter days (counted from the last mowing). Nothing grows in winter.
   -- Mowing a meadow gives meadowFibre fibre.
   wild = { tallAfter = 4, meadowAfter = 10, meadowFibre = 2 },
+  -- How fast a crop grows in each season, by what it likes (data/crops.lua
+  -- "likes"). Warm crops (tomato, squash) crawl in cool spring and autumn;
+  -- cool crops (lettuce-like greens, peas) slow down in summer heat.
+  seasonFit = {
+    warm = { spring = 0.5, summer = 1, autumn = 0.5, winter = 0 },
+    cool = { spring = 1, summer = 0.6, autumn = 1, winter = 0 },
+  },
 
   -- Trees: chops to fell one, wood it gives, days until the stump grows back
   tree = { chops = 3, wood = 3, regrowDays = 6,
