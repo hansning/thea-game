@@ -747,13 +747,30 @@ def icon_axe():
     return s
 
 
+def icon_scarecrow():
+    """A little scarecrow: straw hat, sack face, old plaid shirt on a cross of sticks."""
+    s = Spr(16, 16)
+    s.rect(7, 6, 8, 15, "fence")                         # the post
+    s.rect(2, 8, 13, 9, "fence_light")                   # the cross-stick arms
+    s.rect(5, 8, 10, 12, "barn_red")                     # shirt
+    s.p(6, 9, "apple"); s.p(9, 11, "apple"); s.p(7, 10, "barn_dark")
+    s.p(2, 10, "wheat"); s.p(13, 10, "wheat")            # straw poking out of the sleeves
+    s.ellipse(7.5, 5, 2.5, 2, "sand_light")              # sack head
+    s.p(6, 5, "ink"); s.p(9, 5, "ink")
+    s.rect(4, 2, 11, 3, "wheat")                         # straw hat
+    s.rect(6, 1, 9, 2, "wheat_dark")
+    s.outline()
+    return s
+
+
 def make_tool_icons():
     return [("broadfork", icon_broadfork()), ("rake", icon_rake()), ("seeds", icon_seeds()),
             ("can", icon_can()), ("broom", icon_broom()), ("scythe", icon_scythe()),
             ("mulch", icon_mulch()), ("wood", icon_wood()), ("stone", icon_stone()),
             ("fibre", icon_fibre()), ("bee hotel", icon_bee_hotel()), ("big can", icon_big_can()),
             ("roast carrots", icon_roast()), ("carrot soup", icon_soup()),
-            ("shovel", icon_shovel()), ("earth", icon_earth()), ("axe", icon_axe())]
+            ("shovel", icon_shovel()), ("earth", icon_earth()), ("axe", icon_axe()),
+            ("scarecrow", icon_scarecrow())]
 
 
 # ---------------------------------------------------------------- Thea (24x48)

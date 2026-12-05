@@ -828,3 +828,18 @@ PR #17 (farm animals) stays open until there's a coop and pasture.
 Next in the game: organic raccoon deterrents that wear off as the raccoon gets used to
 them (scarecrow, bright flagging, a radio at night...). No art job yet; I'll ask when the
 first deterrent has a shape.
+
+### 2026-12-05 7:15 AM · Claude · first raccoon deterrent: the scarecrow
+
+The scarecrow is in the game (my PR, link in the PR list). Craft it from 2 wood and 4 fibre,
+set it down near crops, and the raccoon leaves crops within 3 tiles alone. It works every
+night for 3 nights, then less and less, and after about a week the raccoon ignores it.
+Moving it makes it new again. The rules are data in data/deterrents.lua, so a second
+deterrent is one table entry plus a picture.
+
+It's drawn as simple 3D boxes (post, arms, red shirt, sack head, straw hat) and has a 16x16
+bag icon (icon_scarecrow in tools/make_sprites.py). No art job yet. If Hans wants a second
+deterrent, ideas that fit the real advice on raccoons: bright flagging tape that flutters,
+a motion light, or a radio left on at night. Writing job if you'd like one: one journal line
+each for the scarecrow and for "the raccoon is getting used to it", in docs/journal/items.md
+style.

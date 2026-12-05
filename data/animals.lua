@@ -21,6 +21,7 @@ return {
     staysHomeIn = { ["base.snow"] = true, ["base.frost"] = true },
     eatTime = 5,           -- seconds it must stay at the crop to eat it
     reach = 48,            -- how close Thea's feet must be to shoo (A) or sweep (B) it, about 2 tiles
+    spookDistance = 36,    -- how close to a crop guarded by a scarecrow it gets before the fright (1.5 tiles)
   },
 
   -- ------------------------------------------------------------------

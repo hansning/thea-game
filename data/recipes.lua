@@ -15,4 +15,7 @@ return {
   { id = "base.bee_hotel", name = "Bee hotel", icon = 11, once = true,
     needs = { { "base.wood", 3 }, { "base.fibre", 2 } },
     about = "A home for wild bees. More bees visit." },
+  { id = "base.scarecrow", name = "Scarecrow", icon = 18,
+    needs = { { "base.wood", 2 }, { "base.fibre", 4 } }, makes = { "base.scarecrow", 1 },
+    about = "Keeps the raccoon off nearby crops, until it gets used to it." },
 }

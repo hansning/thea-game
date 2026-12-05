@@ -243,6 +243,7 @@ end
 -- Forest trees on the screen right now, added to the standing list
 local treeKinds = require("data.trees")
 local market = require("src.market")
+local deterrents = require("src.deterrents")
 local crops = require("data.crops")
 local FOREST_KINDS = { "P", "M", "P", "Y", "M", "O" }
 local function addForest(add, ctx, frame)
@@ -292,7 +293,7 @@ end
 -- it lands somewhere new (cursor.x, cursor.y: its tile's corner, in world pixels)
 local cursor = { x = nil, y = nil, fade = 0, lift = 0 }
 local CURSOR_KINDS = { rack = true, tree = true, plot = true, well = true, bed = true, pickup = true, stove = true,
-                       place = true, hotel = true, mailbox = true, stand = true }
+                       place = true, hotel = true, deterrent = true, mailbox = true, stand = true }
 local function drawCursor(target, inside)
   local dt = math.min(love.timer.getDelta(), 0.05)
   if target.kind == "raccoon" or target.kind == "critter" then
@@ -684,11 +685,32 @@ local function standingThings(ctx)
     local h = ctx.state.beeHotel
     add((h.col - 0.5) * T, (h.row - 0.5) * T, function() hotel(h.col, h.row) end)
   end
-  -- while carrying the bee hotel: a see-through preview where it would go
+  -- a scarecrow: a post with cross-stick arms, an old red shirt, a sack
+  -- head and a straw hat, all simple boxes. Its arms sway on windy days.
+  local function scarecrow(col, row)
+    local x, y = at(col, row)
+    local lift = liftOf(col, row)
+    local sway = weather.today.wind and math.floor(math.sin(love.timer.getTime() * 3 + col) * 1.5 + 0.5) or 0
+    box(x + 11, y + 11, x + 13, y + 13, 30, lift, "fence", "fence", "fence_dark")                      -- post
+    box(x + 3, y + 11 + sway, x + 21, y + 13 + sway, 2, lift + 19, "fence_light", "fence", "fence_dark") -- arms
+    box(x + 8, y + 9, x + 16, y + 15, 11, lift + 10, "apple", "barn_red", "barn_dark")                  -- shirt
+    box(x + 9, y + 10, x + 15, y + 14, 6, lift + 22, "sand_light", "sand_light", "limestone")           -- head
+    local ex, ey = iso.point(x + 10, y + 14)                                                             -- eyes
+    love.graphics.setColor(palette.get("ink"))
+    love.graphics.rectangle("fill", math.floor(ex), math.floor(ey - lift - 26), 1, 1)
+    love.graphics.rectangle("fill", math.floor(ex + 3), math.floor(ey - lift - 25), 1, 1)
+    box(x + 6, y + 7, x + 18, y + 17, 1, lift + 28, "wheat", "wheat_dark", "wheat_dark")               -- hat brim
+    box(x + 9, y + 10, x + 15, y + 14, 3, lift + 29, "wheat_light", "wheat", "wheat_dark")             -- hat crown
+  end
+  for _, d in ipairs(deterrents.list) do
+    add((d.col - 0.5) * T, (d.row - 0.5) * T, function() scarecrow(d.col, d.row) end)
+  end
+  -- while carrying the bee hotel or a scarecrow: a preview where it would go
   local t = ctx.state.target
   if t.kind == "place" and not ctx.doorway then
     add((t.col - 0.5) * T, (t.row - 0.5) * T, function()
-      if t.label then hotel(t.col, t.row) end
+      if not t.label then return end
+      if ctx.state.placing == "base.bee_hotel" then hotel(t.col, t.row) else scarecrow(t.col, t.row) end
     end)
   end
 

@@ -433,4 +433,47 @@ check(market.money == saved3.money, "money is saved")
 market.loadData(nil)
 check(market.money == 20, "an older save gets the starting money")
 
+-- 20. Scarecrows keep the raccoon off nearby crops, until it gets used to them
+local deterrents = require("src.deterrents")
+local ddefs = require("data.deterrents")
+farm.setup(); deterrents.reset()
+local cp
+for _, p in ipairs(farm.plots) do if p.soil == "hard" and not p.blocked then cp = p; break end end
+local function plantHere() cp.crop, cp.growth = nil, 0; check(act("plant", cp, "base.carrot"), "a carrot to guard") end
+plantHere()
+local sc = deterrents.place("base.scarecrow", cp.col + 1, cp.row, 10)
+check(deterrents.strength(sc, 10) == 1 and deterrents.strength(sc, 12) == 1, "a new scarecrow works fully for a few nights")
+check(deterrents.strength(sc, 14) < 1 and deterrents.strength(sc, 14) > 0, "then it starts to wear off")
+check(deterrents.strength(sc, 10 + ddefs["base.scarecrow"].freshNights + ddefs["base.scarecrow"].fadeNights) == 0,
+  "after about a week the raccoon ignores it")
+raccoon.newDay(10)
+check(not raccoon.raidWhileAsleep() and cp.crop and raccoon.lastNight == "scared",
+  "on its first night the scarecrow scares the raccoon off")
+-- awake: the raccoon heads for the guarded crop and gets a fright on the way
+raccoon.newDay(11); hour = 22
+local frightened
+for _ = 1, 600 do run(0.1, true); if raccoon.state == "startled" then frightened = true end; if raccoon.state == "away" and frightened then break end end
+check(frightened and raccoon.scare == "scarecrow" and cp.crop, "watching at night: the raccoon jumps and runs, the crop is fine")
+-- a week later it walks right past
+raccoon.newDay(20)
+check(raccoon.raidWhileAsleep() and raccoon.passedBy == sc, "a week on, it walks right past the old scarecrow")
+-- moving it makes it new again
+plantHere()
+deterrents.remove(sc)
+sc = deterrents.place("base.scarecrow", cp.col, cp.row + 1, 20)
+raccoon.newDay(20)
+check(not raccoon.raidWhileAsleep() and cp.crop, "moved to a new spot, it works again")
+-- a crop outside its reach is still fair game: the raccoon goes for that one instead
+local far
+for _, p in ipairs(farm.plots) do
+  if p.soil == "hard" and not p.blocked and math.abs(p.col - sc.col) > 4 then far = p; break end
+end
+check(act("plant", far, "base.carrot"), "a carrot far from the scarecrow")
+raccoon.newDay(21)
+check(raccoon.raidWhileAsleep() and far.crop == nil and cp.crop, "it eats the unguarded carrot and leaves the guarded one")
+local savedD = deterrents.saveData(); deterrents.reset(); deterrents.loadData(savedD)
+check(#deterrents.list == 1 and deterrents.list[1].placedDay == 20, "scarecrows are saved with the day they were set down")
+deterrents.loadData(nil)
+check(#deterrents.list == 0, "an older save has no scarecrows")
+
 print("All checks passed")

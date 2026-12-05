@@ -145,5 +145,6 @@ beyond growing time (seasons, frost, repeat harvests, habits) are not built yet.
 Selling and buying (src/market.lua, data/market.lua): S = farm stand (honour box, sells
 overnight), Q = mailbox (seed catalogue, packets arrive next morning). Seeds are bag items
 ("base.tomato_seeds") and run out. Saves v4 add money, stand, orders and mail.
-Approved next, one small PR: organic raccoon deterrents that wear off as pests get used to them (a scarecrow
-can be a crafting recipe then).
+Raccoon deterrents (data/deterrents.lua, src/deterrents.lua): a craftable scarecrow guards
+crops within 3 tiles; the raccoon gets used to it (full for 3 nights, gone after about a week)
+unless it's moved. Saved as a list with the day each was set down (no version bump needed).
