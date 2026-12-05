@@ -4,7 +4,7 @@
 -- Each animal is in one of these moods ("states"):
 --   away      - not on the farm right now (wild ones visit during their hours)
 --   wander    - strolling about the farm
---   follow    - (the barn cat) trotting along after Thea
+--   follow    - (a pet) trotting along after Thea, or come to her side
 --   startled  - just swept with the broom: a little hop away
 --   resting   - tired out: it sits down for a while, and trusts food more
 --   leaving   - its hours are over: heading out through the gap in the fence
@@ -27,6 +27,27 @@ critters.REACH = 40         -- how close Thea's feet must be to offer food, pet 
 -- The animals, in a fixed order (saves use their IDs, never positions)
 local ORDER = { "base.barn_cat", "base.cottontail", "base.red_fox" }
 critters.list = {}
+
+-- Where Thea is, for the pets (data/animals.lua "pet"): "home" on the farm,
+-- "outside" in the open world (not built yet). main.lua could change it.
+critters.place = "home"
+critters.engaged = 0        -- seconds left of "Thea is busy with a wild animal"
+
+-- Thea swept at a wild animal (the closest thing to combat for now):
+-- pets come to her side for a while.
+function critters.callPets()
+  for _, a in ipairs(critters.list) do
+    if a.tame and a.def.pet then critters.engaged = math.max(critters.engaged, a.def.comeTime or 10) end
+  end
+end
+
+-- What a pet wants to do right now: "wander", "follow" or "come" (nil = not a pet)
+function critters.petMode(a)
+  local pet = a.def.pet
+  if not (a.tame and pet) then return nil end
+  if critters.engaged > 0 then return pet.combat end
+  return pet[critters.place]
+end
 
 local function newAnimal(id)
   local def = animals[id]
@@ -112,6 +133,7 @@ end
 
 -- player: Thea (for following). outdoors: is Thea on the farm (not in the house)?
 function critters.update(dt, hour, player, outdoors)
+  critters.engaged = math.max(0, critters.engaged - dt)
   for _, a in ipairs(critters.list) do
     local def = a.def
     a.moving = false                 -- set again by moveToward if it takes a step
@@ -135,16 +157,20 @@ function critters.update(dt, hour, player, outdoors)
     end
 
     if a.state == "wander" then
-      if def.follows and outdoors then a.state = "follow" end
-      if not a.tx then a.tx, a.ty = randomSpot(a.tame and player or nil) end
+      local mode = critters.petMode(a)
+      if (mode == "follow" or mode == "come") and outdoors then a.state = "follow" end
+      -- a pet at home roams the whole farm; it doesn't trail after Thea
+      if not a.tx then a.tx, a.ty = randomSpot() end
       a.timer = a.timer - dt
       if a.timer <= 0 and moveToward(a, a.tx, a.ty, def.walkSpeed * 0.6, dt) then
         a.tx, a.ty = nil, nil
         a.timer = love.math.random(2, 6)       -- stop and sniff about for a bit
       end
     elseif a.state == "follow" then
-      if not outdoors then
-        a.state = "wander"                     -- waits outside while Thea's in the house
+      local mode = critters.petMode(a)
+      if not outdoors or mode == "wander" then
+        a.state = "wander"                     -- back to pottering about (or waits outside the house)
+        a.tx, a.ty, a.sideX = nil, nil, nil
       else
         -- She keeps to Thea's side, never in front of her, so she doesn't get
         -- in the way of the tools. She only picks a new spot once Thea has

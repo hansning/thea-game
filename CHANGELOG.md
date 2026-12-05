@@ -3,6 +3,11 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Pets wander. The barn cat now roams the farm on her own instead of trailing Thea. When
+  Thea sweeps at a wild animal (the raccoon, a cottontail or the fox), the cat comes to her
+  side for a little while, then goes back to pottering about. Each pet's behaviour is data
+  (data/animals.lua "pet": home, outside, combat), so "follow Thea in the open world" is
+  ready for when there's an open world.
 - Ready for future ports (nothing changes on the R36 Max): buttons are named by job in
   data/controls.lua, the 720x720 picture fits any window with bars at the sides
   (src/screen.lua; the PC window can be resized), the farm pauses while the game is in the
