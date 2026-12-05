@@ -10,6 +10,7 @@ local map = require("src.map")
 local farm = require("src.farm")
 local player = require("src.player")
 local raccoon = require("src.raccoon")
+local critters = require("src.critters")
 local effects = require("src.effects")
 local camera = require("src.camera")
 local day = require("src.day")
@@ -126,6 +127,7 @@ local function gatherSave()
     carried = state.carried,
     speedIndex = state.speedIndex,
     beeHotel = state.beeHotel or false,   -- false = built but not set down yet
+    animals = critters.saveData(),         -- trust and who's tame, by animal ID
   }
 end
 
@@ -146,6 +148,7 @@ local function applySave(data)
   state.carried = data.carried or { "base.scythe", "base.broadfork" }
   state.toolIndex = data.toolIndex or 1
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
+  critters.loadData(data.animals)   -- older saves have none: the barn cat starts tame
 end
 
 -- Save, and say so (or say plainly if it didn't work)
@@ -179,6 +182,7 @@ function love.load()
     say("Mow the tall grass with the scythe. L / R switch tools.")
   end
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
+  if not saved then critters.newDay() end
 end
 
 -- How much energy an action takes (0 if it's free)
@@ -193,6 +197,22 @@ end
 local function findTarget()
   if raccoon.inReach(player) then
     return { kind = "raccoon", label = "Shoo" }
+  end
+  -- an animal close by: pet a friend, or offer a carrot to a wild one
+  local animal = critters.inReach(player)
+  if animal then
+    local t = { kind = "critter", animal = animal }
+    if animal.tame then
+      t.label = "Pet the " .. animal.def.name:lower()
+    elseif farm.carrots > 0 then
+      t.label = "Offer a carrot"
+      t.bHint = "Tire out"
+      if animal.state == "resting" then t.note = "Tired: food means more now" end
+    else
+      t.bHint = "Tire out"
+      t.note = "Bring a carrot to win its trust"
+    end
+    return t
   end
   local tool = currentTool()
   local fc, fr = player.facingTile()
@@ -417,6 +437,7 @@ local function wakeUp()
   weather.setDay(day.number)
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
   farm.regrowTrees(day.number)
+  critters.newDay()
   pickups.newDay(day.number, day.season().frozen, weather.today.wind)
   if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
   player.energy = farming.energyMax
@@ -447,6 +468,32 @@ local function pressA()
     effects.whoosh(player.x + fx * 10, player.y - 14 + fy * 6, fx, fy)
     raccoon.startle("shoo", player.x)
     say("Shoo! The raccoon ran home. It won't be back tonight.")
+  elseif target.kind == "critter" and target.label then
+    local a = target.animal
+    player.faceToward(a.x, a.y)
+    player.startAction("pick")
+    if a.tame then
+      local name = a.def.name:lower()
+      if not a.pettedToday then
+        a.pettedToday = true
+        player.energy = math.min(farming.energyMax, player.energy + (a.def.petEnergy or 0))
+        say("You scratch the " .. name .. "'s ears. +" .. (a.def.petEnergy or 0) .. " energy.")
+      else
+        say("The " .. name .. " blinks at you slowly.")
+      end
+      effects.hearts(a.x, a.y - 14)
+    else
+      farm.carrots = farm.carrots - 1
+      local result = critters.feed(a)
+      effects.hearts(a.x, a.y - 14)
+      if result == "tamed" then
+        say("The " .. a.def.name:lower() .. " trusts you now! It'll stay on the farm.")
+      elseif a.state == "resting" then
+        say("The tired " .. a.def.name:lower() .. " eats from your hand. Much more trust!")
+      else
+        say("The " .. a.def.name:lower() .. " grabs the carrot, watching you.")
+      end
+    end
   elseif target.kind == "bed" then
     goToSleep("Time for a rest. Zzz...")
   elseif target.kind == "stove" then
@@ -592,13 +639,27 @@ local function pressB()
     say("The bee hotel is in your bag. Set it down any time from the bag (X).")
     return
   end
-  if raccoon.inReach(player) then player.faceToward(raccoon.x, raccoon.y) end
+  if raccoon.inReach(player) then player.faceToward(raccoon.x, raccoon.y)
+  elseif critters.inReach(player) then player.faceToward(critters.inReach(player).x, critters.inReach(player).y) end
   player.startAction("sweep")
   local fx, fy = player.facingVector()
   effects.whoosh(player.x + fx * 12, player.y - 10 + fy * 8, fx, fy)
   if raccoon.inReach(player) then
     raccoon.startle("broom", player.x)
     say("Swish! The raccoon is seeing stars. Off home it goes.")
+    return
+  end
+  -- a gentle sweep tires a wild animal out; a tired one sits down to rest
+  local a = critters.inReach(player)
+  if a and not a.tame then
+    player.faceToward(a.x, a.y)
+    local result = critters.tire(a, player.x, player.y)
+    local name = a.def.name:lower()
+    if result == "rest" then
+      say("The " .. name .. " is tired and sits down. Offer it a carrot now.")
+    else
+      say("Swish! The " .. name .. " hops away, puffing a little.")
+    end
   end
 end
 
@@ -641,6 +702,8 @@ local function newFarm()
   player.energy, player.action = farming.energyMax, nil
   pickups.newDay(1, false, weather.today.wind)
   raccoon.newDay(1, day.sunset(), weather.today.id)
+  critters.reset()
+  critters.newDay()
   later = {}
   say("A brand-new farm! Mow the tall grass with the scythe.")
 end
@@ -755,6 +818,7 @@ function love.update(dt)
   if day.update(gameDt) then goToSleep("It's late. Thea yawns and heads to bed.") end
   farm.update(gameDt, dryRate(), growRate())
   raccoon.update(dt, day.hour)
+  critters.update(dt, day.hour, player, not isInside())
   -- bees gather round the bee hotel if there is one, or else the flowery yard
   insects.update(dt, state.beeHotel and beeHotelSpot() or BEE_YARD, player)
   effects.update(dt)

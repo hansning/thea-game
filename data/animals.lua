@@ -22,4 +22,41 @@ return {
     eatTime = 5,           -- seconds it must stay at the crop to eat it
     reach = 48,            -- how close Thea's feet must be to shoo (A) or sweep (B) it, about 2 tiles
   },
+
+  -- ------------------------------------------------------------------
+  -- Animals Thea can tame. Wild ones visit during their hours, wander the
+  -- farm, and slowly come to trust her if she offers food. A gentle sweep
+  -- with the broom (B) tires one out; a tired animal sits down to rest, and
+  -- food offered then counts for much more. Nobody ever gets hurt: a tired
+  -- animal just has a sit. Once it trusts Thea enough, it's tame and stays.
+  -- frame = which row of assets/sprites/critters.png (walk A, walk B, resting)
+  ["base.barn_cat"] = {
+    name = "Barn cat", frame = 1,
+    startsTame = true,     -- she comes with the farm
+    follows = true,        -- trots along after Thea outdoors
+    walkSpeed = 60, runSpeed = 120,
+    petEnergy = 5,         -- the first pet of the day cheers Thea up a little
+    about = "Came with the farm. Keeps the mice out of the shed and likes a chin scratch.",
+  },
+  ["base.cottontail"] = {
+    name = "Cottontail", frame = 2,
+    -- Eastern cottontails feed at dawn and dusk; here, from early morning
+    -- to evening. They're quick but tire fast.
+    hours = { 6, 20 },
+    walkSpeed = 35, runSpeed = 110,
+    stamina = 2,           -- sweeps before it sits down to rest
+    trustNeeded = 3,       -- carrots to win it over (a tired one counts 3 at once)
+    petEnergy = 2,
+    about = "Shy, quick and always hungry. Nibbles clover at the field edge.",
+  },
+  ["base.red_fox"] = {
+    name = "Red fox", frame = 3,
+    -- Foxes hunt mice along field edges from dusk into the night.
+    hours = { 17, 23 },
+    walkSpeed = 45, runSpeed = 140,
+    stamina = 3,
+    trustNeeded = 5,
+    petEnergy = 2,
+    about = "Watches from the hedgerow. Patient, clever, and fond of a quiet routine.",
+  },
 }

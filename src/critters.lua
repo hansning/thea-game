@@ -1,0 +1,275 @@
+-- src/critters.lua: the animals Thea can tame (the barn cat, a cottontail
+-- and a red fox; their numbers are in data/animals.lua).
+--
+-- Each animal is in one of these moods ("states"):
+--   away      - not on the farm right now (wild ones visit during their hours)
+--   wander    - strolling about the farm
+--   follow    - (the barn cat) trotting along after Thea
+--   startled  - just swept with the broom: a little hop away
+--   resting   - tired out: it sits down for a while, and trusts food more
+--   leaving   - its hours are over: heading out through the gap in the fence
+--
+-- Gentle by design: a sweep only tires an animal out. Nobody gets hurt.
+
+local animals = require("data.animals")
+local map = require("src.map")
+local palette = require("data.palette")
+local sprites = require("src.sprites")
+
+local critters = {}
+
+local T = map.TILE
+local REST_TIME = 25        -- seconds a tired animal sits before it perks up
+local TIRED_BONUS = 3       -- food offered to a resting animal counts this many times
+local RECOVER_TIME = 12     -- seconds to get back one point of stamina
+critters.REACH = 40         -- how close Thea's feet must be to offer food, pet or sweep
+
+-- The animals, in a fixed order (saves use their IDs, never positions)
+local ORDER = { "base.barn_cat", "base.cottontail", "base.red_fox" }
+critters.list = {}
+
+local function newAnimal(id)
+  local def = animals[id]
+  return {
+    id = id, def = def,
+    trust = 0,
+    tame = def.startsTame == true,
+    stamina = def.stamina or 1,
+    state = "away",
+    x = -100, y = -100,
+    tx = nil, ty = nil,        -- where it's walking to
+    timer = 0,
+    facingRight = false,
+    pettedToday = false,
+  }
+end
+
+function critters.reset()
+  critters.list = {}
+  for _, id in ipairs(ORDER) do table.insert(critters.list, newAnimal(id)) end
+end
+critters.reset()
+
+function critters.get(id)
+  for _, a in ipairs(critters.list) do if a.id == id then return a end end
+end
+
+-- Is this hour inside an animal's visiting hours?
+local function visiting(def, hour)
+  if not def.hours then return true end
+  return hour >= def.hours[1] and hour < def.hours[2]
+end
+
+-- A random spot on the open farm to wander to (inside the fence)
+local function randomSpot(near)
+  for _ = 1, 12 do
+    local x, y
+    if near then
+      x = near.x + love.math.random(-60, 60)
+      y = near.y + love.math.random(-60, 60)
+    else
+      x = love.math.random(2 * T, (map.cols - 1) * T)
+      y = love.math.random(2 * T, (map.farmRows - 1) * T)
+    end
+    x = math.max(2 * T, math.min((map.cols - 1) * T, x))
+    y = math.max(2 * T, math.min((map.farmRows - 1) * T, y))
+    if not map.isSolid(x, y) and map.heightAt(map.tileOf(x, y)) >= 0 then return x, y end
+  end
+  return 15 * T, 9 * T
+end
+
+-- Step toward a point; returns true on arrival. Blocked? Pick a new spot.
+local function moveToward(a, tx, ty, speed, dt)
+  local dx, dy = tx - a.x, ty - a.y
+  local dist = math.sqrt(dx * dx + dy * dy)
+  local step = speed * dt
+  if dist <= step then a.x, a.y = tx, ty; return true end
+  local nx, ny = a.x + dx / dist * step, a.y + dy / dist * step
+  local onFarm = nx > 0 and nx < map.width and ny > 0 and ny < map.farmHeight
+  if onFarm and (map.isSolid(nx, ny) or map.heightAt(map.tileOf(nx, ny)) < 0) then
+    return true          -- bumped into something: call it arrived and choose again
+  end
+  a.facingRight = dx > 0
+  a.x, a.y = nx, ny
+  return false
+end
+
+-- A new day: wild animals come back to visit; everyone may be petted again
+function critters.newDay()
+  for _, a in ipairs(critters.list) do
+    a.pettedToday = false
+    a.stamina = a.def.stamina or 1
+    if a.tame then
+      if a.state == "away" or a.x < 0 then a.x, a.y = randomSpot() end
+      a.state = "wander"
+    else
+      a.state = "away"
+    end
+  end
+end
+
+-- player: Thea (for following). outdoors: is Thea on the farm (not in the house)?
+function critters.update(dt, hour, player, outdoors)
+  for _, a in ipairs(critters.list) do
+    local def = a.def
+    -- wild animals come and go with their hours
+    if not a.tame then
+      if a.state == "away" then
+        if visiting(def, hour) then
+          a.state = "wander"
+          a.x, a.y = map.doorX - 10, map.doorY      -- in through the gap in the fence
+          a.tx, a.ty = randomSpot()
+        end
+      elseif not visiting(def, hour) and a.state ~= "leaving" then
+        a.state = "leaving"
+      end
+    end
+
+    -- getting its breath back
+    if a.state ~= "resting" and a.stamina < (def.stamina or 1) then
+      a.recover = (a.recover or 0) + dt
+      if a.recover >= RECOVER_TIME then a.recover = 0; a.stamina = a.stamina + 1 end
+    end
+
+    if a.state == "wander" then
+      if def.follows and outdoors then a.state = "follow" end
+      if not a.tx then a.tx, a.ty = randomSpot(a.tame and player or nil) end
+      a.timer = a.timer - dt
+      if a.timer <= 0 and moveToward(a, a.tx, a.ty, def.walkSpeed * 0.6, dt) then
+        a.tx, a.ty = nil, nil
+        a.timer = love.math.random(2, 6)       -- stop and sniff about for a bit
+      end
+    elseif a.state == "follow" then
+      if not outdoors then
+        a.state = "wander"                     -- waits outside while Thea's in the house
+      else
+        local dx, dy = player.x - a.x, player.y - a.y
+        local dist = math.sqrt(dx * dx + dy * dy)
+        if dist > 90 then
+          a.x, a.y = player.x - dx / dist * 40, player.y - dy / dist * 40   -- caught up
+        elseif dist > 30 then
+          moveToward(a, player.x - dx / dist * 22, player.y - dy / dist * 22, def.walkSpeed, dt)
+        end
+      end
+    elseif a.state == "startled" then
+      a.timer = a.timer - dt
+      moveToward(a, a.tx, a.ty, def.runSpeed, dt)
+      if a.timer <= 0 then a.state = "wander"; a.tx = nil end
+    elseif a.state == "resting" then
+      a.timer = a.timer - dt
+      if a.timer <= 0 then
+        a.state = "wander"
+        a.stamina = def.stamina or 1
+      end
+    elseif a.state == "leaving" then
+      if moveToward(a, map.doorX, map.doorY, def.walkSpeed, dt) then a.state = "away" end
+    end
+  end
+end
+
+-- The nearest animal on the farm within reach of Thea's feet, or nil.
+-- A wild one comes first, so the cat at her heels doesn't get in the way.
+function critters.inReach(player)
+  local best, bestScore
+  for _, a in ipairs(critters.list) do
+    if a.state ~= "away" then
+      local d = player.distanceTo(a.x, a.y)
+      local score = d + (a.tame and 1000 or 0)
+      if d <= critters.REACH and (not best or score < bestScore) then best, bestScore = a, score end
+    end
+  end
+  return best
+end
+
+-- A gentle sweep: the animal hops away and gets a little more tired.
+-- Returns "rest" if it's now tired enough to sit down, or "hop".
+function critters.tire(a, fromX, fromY)
+  if a.tame then return nil end
+  a.stamina = math.max(0, a.stamina - 1)
+  if a.stamina == 0 then
+    a.state = "resting"
+    a.timer = REST_TIME
+    return "rest"
+  end
+  -- hop a couple of tiles away from Thea
+  local dx, dy = a.x - fromX, a.y - fromY
+  local dist = math.max(1, math.sqrt(dx * dx + dy * dy))
+  a.tx = math.max(2 * T, math.min((map.cols - 1) * T, a.x + dx / dist * 50))
+  a.ty = math.max(2 * T, math.min((map.farmRows - 1) * T, a.y + dy / dist * 50))
+  a.state = "startled"
+  a.timer = 0.4
+  return "hop"
+end
+
+-- Offer food. Returns "tamed", "closer" (trust went up) or nil.
+function critters.feed(a)
+  if a.tame then return nil end
+  local gain = a.state == "resting" and TIRED_BONUS or 1
+  a.trust = math.min(a.def.trustNeeded, a.trust + gain)
+  if a.trust >= a.def.trustNeeded then
+    a.tame = true
+    a.state = "wander"
+    return "tamed"
+  end
+  a.timer = 1.5                  -- stays put a moment to eat
+  return "closer"
+end
+
+-- ---------------------------------------------------------------- saving
+-- Saved by animal ID: { ["base.cottontail"] = { trust = 2, tame = false }, ... }
+function critters.saveData()
+  local out = {}
+  for _, a in ipairs(critters.list) do out[a.id] = { trust = a.trust, tame = a.tame } end
+  return out
+end
+
+function critters.loadData(data)
+  critters.reset()
+  for _, a in ipairs(critters.list) do
+    local saved = data and data[a.id]
+    if saved then
+      a.trust = saved.trust or 0
+      a.tame = saved.tame == true or a.def.startsTame == true
+    end
+  end
+  critters.newDay()
+end
+
+-- ---------------------------------------------------------------- drawing
+-- Drawn standing at its feet (world_draw puts it in the right place)
+function critters.drawOne(a)
+  local x, y = math.floor(a.x + 0.5), math.floor(a.y + 0.5)
+  local frame
+  if a.state == "resting" then
+    frame = 3
+  elseif a.state == "wander" and a.timer > 0 then
+    frame = 1                                   -- standing still
+  else
+    local speed = a.state == "startled" and 0.08 or 0.18
+    frame = (love.timer.getTime() % (speed * 2) < speed) and 1 or 2
+  end
+  local hop = a.state == "startled" and math.floor(math.sin((0.4 - a.timer) / 0.4 * math.pi) * 6) or 0
+  local sx = a.facingRight and -1 or 1          -- the pictures face left
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(sprites.critterImage, sprites.critters[(a.def.frame - 1) * 3 + frame],
+    x, y - 10 - hop, 0, sx, 1, 12, 12)
+
+  if a.state == "resting" then
+    -- a sleepy "z" drifting up
+    local t = love.timer.getTime() % 1.5
+    love.graphics.setColor(palette.get("cream", 1 - t / 1.5))
+    love.graphics.print("z", x + 4, y - 30 - t * 6, 0, 0.5, 0.5)
+  end
+  if not a.tame and a.trust > 0 then
+    -- trust so far: small hearts filling in
+    for i = 1, a.def.trustNeeded do
+      local hx = x - a.def.trustNeeded * 3 + (i - 1) * 6
+      love.graphics.setColor(palette.get("ink"))
+      love.graphics.rectangle("fill", hx - 1, y - 28, 6, 5)
+      love.graphics.setColor(palette.get(i <= a.trust and "apple" or "driftwood"))
+      love.graphics.rectangle("fill", hx, y - 27, 4, 3)
+    end
+  end
+end
+
+return critters

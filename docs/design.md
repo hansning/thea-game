@@ -87,6 +87,13 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
   off screen.
 - Keep species data, each animal's own state, temperament, trust, abilities and tasks
   separate, and in data files.
+- **[Confirmed 2026-12-05]** Taming comes before the round menu, with a tame barn cat at
+  the start and a few more animals. Hans: combat goes with taming, and low-health animals
+  are easier to tame.
+- **[Proposed, built as a first step]** Tiring, not hurting: a gentle sweep lowers an
+  animal's stamina; at zero it sits to rest, and food offered then counts 3x toward
+  trust. Feeding alone also works. Tamed animals stay on the farm; the cat follows Thea.
+  Real-time companion fights come later and can grow out of stamina.
 
 ## 7. Character progression [Proposed]
 - Pick a former job at the start (engineer, healthcare, artist, educator, public

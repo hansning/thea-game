@@ -1013,6 +1013,77 @@ def make_raccoon():
     return [raccoon_frame(0), raccoon_frame(1), raccoon_frame(2)]
 
 
+# ---------------------------------------------------------------- farm animals
+# Simple stand-in sprites for the animals you can tame (24x24, facing left
+# like the raccoon). Each has three frames: walk A, walk B, resting.
+# ChatGPT may replace the barn cat with a better one later.
+CRITTERS = {
+    #            body       shade         belly         ears  tail
+    "cat":       ("carrot", "carrot_dark", "cream",      "pointy", "long"),
+    "cottontail": ("soil_light", "soil", "limestone",   "long",   "puff"),
+    "fox":       ("maple", "carrot_dark", "cream",       "pointy", "bushy"),
+}
+
+
+def critter_frame(kind, pose):
+    body, shade, belly, ears, tail = CRITTERS[kind]
+    s = Spr(24, 24)
+    rest = pose == 2
+    by = 15 if rest else 14                      # body height (lower when resting)
+    # legs (tucked under when resting)
+    if not rest:
+        legs = (8, 11, 14, 17) if pose == 0 else (9, 12, 13, 16)
+        for lx in legs:
+            s.rect(lx, by + 3, lx + 1, by + 6, shade)
+    # tail
+    if tail == "long":
+        for i in range(7):
+            s.p(18 + i // 2, by - 1 - i, body)
+            s.p(19 + i // 2, by - 1 - i, shade if i % 2 else body)
+    elif tail == "puff":
+        s.ellipse(19.5, by - 1, 2.5, 2.5, "cream")
+    else:  # bushy, with a white tip
+        s.ellipse(20, by - 1, 3.5, 2.6, body)
+        s.ellipse(22.5, by - 2, 1.5, 1.5, "cream")
+    # body
+    s.ellipse(13, by, 6.5, 4.5, body)
+    s.recolour_where(lambda x, y: y >= by + 2 and s.get(x, y) == body, belly)
+    if kind == "cat":
+        for sx in (11, 14, 17):                   # tabby stripes
+            s.p(sx, by - 3, shade); s.p(sx, by - 2, shade)
+    # head
+    hy = by - 4
+    if ears == "long":
+        s.rect(4, hy - 8, 5, hy - 2, body); s.rect(7, hy - 7, 8, hy - 2, body)
+        s.p(4, hy - 6, "skin_shade"); s.p(7, hy - 5, "skin_shade")
+    else:
+        s.rect(2, hy - 5, 3, hy - 2, body); s.p(2, hy - 5, None)
+        s.rect(8, hy - 5, 9, hy - 2, body); s.p(9, hy - 5, None)
+        if kind == "cat":
+            s.p(2, hy - 4, None)                 # a little notch in one ear
+    s.ellipse(6, hy + 0.5, 5, 4, body)
+    s.ellipse(5.5, hy + 2.5, 3, 1.6, belly)      # pale muzzle
+    if kind == "fox":
+        s.rect(0, hy + 2, 2, hy + 3, belly)       # a longer snout
+        s.p(0, hy + 2, "ink")
+    else:
+        s.p(3, hy + 1, "ink")                     # nose
+    eye = "leaf_dark" if kind == "cat" else "ink"
+    if rest:
+        s.p(4, hy, shade); s.p(5, hy, shade)      # eyes closed, dozing
+    else:
+        s.rect(4, hy - 1, 5, hy, eye); s.p(4, hy - 1, "cream")
+    s.outline()
+    return s
+
+
+def make_critters():
+    frames = []
+    for kind in ("cat", "cottontail", "fox"):
+        frames += [critter_frame(kind, 0), critter_frame(kind, 1), critter_frame(kind, 2)]
+    return frames
+
+
 # ---------------------------------------------------------------- carrot stages
 def carrot_stage(n):
     s = Spr(24, 24)
@@ -1265,6 +1336,8 @@ def main():
     icons = make_tool_icons()
     sheet([i for _, i in icons], len(icons)).save(os.path.join(out, "tools.png"))
     sheet(raccoon, 3).save(os.path.join(out, "raccoon.png"))
+    critters = make_critters()
+    sheet(critters, 3).save(os.path.join(out, "critters.png"))
     sheet(carrot, 3).save(os.path.join(out, "carrot.png"))
     items = [item_branch(), item_stone(), item_mulch()]
     sheet(items, 3).save(os.path.join(out, "items.png"))
@@ -1287,6 +1360,9 @@ def main():
         ("House (144x156), bed, table and stove", [("house", make_house()), ("bed", make_bed()),
                                                    ("table", make_table()), ("stove", make_stove())]),
         ("Raccoon (24x24)", [("walk A", raccoon[0]), ("walk B", raccoon[1]), ("eating", raccoon[2])]),
+        ("Barn cat, cottontail and red fox (24x24): walk A, walk B, resting",
+         [(f"{k} {n}", critters[i * 3 + j]) for i, k in enumerate(("cat", "cottontail", "fox"))
+          for j, n in enumerate(("A", "B", "rest"))]),
         ("Carrot stages (24x24)", [("sprout", carrot[0]), ("leafy", carrot[1]), ("ready", carrot[2])]),
         ("Trees (48x72): sugar maple spring, summer, autumn, winter; white pine",
          [(n, t) for n, t in zip(("maple spring", "maple summer", "maple autumn", "maple winter", "white pine"), trees)]),

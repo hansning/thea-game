@@ -128,8 +128,11 @@ gives earth) and earth (pile) reshape the ground; ponds fill the can. Axe fells 
 the can; the tool rack (R) swaps them, and the right tool is picked automatically.
 Sun shadows move left to right (world_draw sunlight()). Solid things block only their
 shape (map.lua SHAPES, boxes in pixels that may spill into the next tile); walls are thin.
-Next approved (Hans chose 2026-12-05): animal taming, a few more animals, and a tame barn
-cat at the start. Then the round "ocular" menu with tabs (inventory first).
+Taming (src/critters.lua, data/animals.lua): barn cat (tame, follows), cottontail (day),
+red fox (dusk). A = offer a carrot (trust) or pet; B = a gentle sweep that tires a wild
+animal; a resting one trusts food 3x. Nobody gets hurt. Saves v3 store trust by animal ID.
+Stand-in sprites in critters.png (tools/make_sprites.py) until ChatGPT's pixel cat
+(CLAUDE_HANDOFF.md). Next: the round "ocular" menu with tabs (inventory first).
 Approved next, in order, one small PR each: saving, selling and buying (one or two new
 crops), organic raccoon deterrents that wear off as pests get used to them (a scarecrow
 can be a crafting recipe then).
