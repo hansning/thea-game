@@ -3,6 +3,20 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Thea carries two big tools plus the watering can and her bags; swap big tools at the
+  tool rack by the house. The right tool is picked for whatever she faces.
+- Sunlight moves left to right through the day: soft shadows for Thea, trees, the house
+  and the well (long in the morning and evening, faint on cloudy days).
+- Things fill only part of their tile: tree trunks, fence rails, thin house walls; the bed
+  and stove sit against the walls. Windows in the house let sunlight patches onto the floor.
+- Isometric house, fences, walls, well, furniture and bee hotel. A forest beyond the fence.
+- Ground heights: a pond and a small rise. Shovel digs down (ponds), earth piles up.
+  Ponds fill the watering can. Heights are saved (older saves get the starting pond).
+- Axe: three chops fell a tree for 3 wood; the stump grows back in 6 days.
+- Thea carries each tool in its own way (shoulder, side or front); new dig, pile and chop moves.
+- No carrot counter on screen any more (the bag shows it).
+- Isometric stage 1: the farm and the house room are drawn in an isometric view with
+  scrabling's ground tiles. Rules, saves and controls work as before.
 - Merged the long design vision into docs/design.md; CLAUDE.md is now short rules and state.
 - Confirmed: switch to an isometric 2.5D view (planned in steps, see docs/design.md).
 - Saves are now version 2: plots are saved by column and row. Version 1 saves still load

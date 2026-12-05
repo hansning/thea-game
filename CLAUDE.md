@@ -35,15 +35,23 @@ and point out any clash with an earlier decision.
 - Small 2D pixel art only. Small textures, no heavy shaders. Aim for 60 fps.
 
 ## View (decided 2026-12-05)
-Switching to an isometric 2.5D view ("a 3D feel without 3D"). The plan, waiting for
-Hans's approval, is TECHNICAL_ARCHITECTURE.md. Until step 1 lands, the game is still top-down as described below.
+Isometric 2.5D view ("a 3D feel without 3D"), plan approved 2026-12-05 in
+TECHNICAL_ARCHITECTURE.md. Stage 1 is done: the rules still work on a flat grid of
+24x24 world pixels; src/iso.lua turns world points into screen points (32x16 diamonds),
+and src/world_draw.lua draws the ground (scrabling's tiles), flat things (iso.flat) and
+standing things (iso.standAt, sorted by x + y). The D-pad moves along the grid
+(Up looks up-right on screen). The house is drawn for the angle (house_iso.png);
+fences, walls, the well and furniture are simple 3D boxes (box() in world_draw.lua).
+Thea and the raccoon still use top-down pictures. A forest ring beyond the fence is
+decoration only. Ground has heights (data/terrain.lua; -1 = pond, up to 2), lifted
+8 screen pixels per level; Thea steps one level at a time and can't enter water.
 Keep grid, world and screen positions separate; only drawing code converts to screen.
 
 ## Art scale and palette (decided 2026-12-04)
-- Tiles are 24x24 pixels. Characters are about 24x48 (one tile wide, two tall).
+- Tiles are 24x24 world pixels, drawn as 32x16 diamonds on screen. Characters are about 24x48 (one tile wide, two tall).
   Only their feet collide, so heads can overlap the row above.
 - The world is drawn on a 400x400 canvas (about 16.7x16.7 tiles) and shown at 720x720
-  (1.8x). To keep pixels even it's scaled 2x with nearest-neighbour onto an 800x800 canvas,
+  (1.8x), about 12 diamonds across. To keep pixels even it's scaled 2x with nearest-neighbour onto an 800x800 canvas,
   then down to 720 with linear filtering (Hans asked to zoom out a little, 2026-12-04).
   Round positions to whole pixels when drawing.
 - One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
@@ -112,7 +120,14 @@ Crafting (X; data/recipes.lua): wood from branches,
 stone from the broadfork, fibre from mowing; mulch, a bigger can, a bee hotel that the
 player sets down anywhere (A) and can move later (face it, A). The door zooms and
 dissolves into the room (no black fade), and Thea eases into doorways. Insects
-(data/insects.lua) and the raccoon follow real daily and seasonal cycles.
+(data/insects.lua) and the raccoon follow real daily and seasonal cycles. Shovel (dig,
+gives earth) and earth (pile) reshape the ground; ponds fill the can. Axe fells trees
+(farm.trees: chops, stumps regrow). Thea carries 2 big tools (data/tools.lua size) plus
+the can; the tool rack (R) swaps them, and the right tool is picked automatically.
+Sun shadows move left to right (world_draw sunlight()). Solid things block only their
+shape (map.lua SHAPES, boxes in pixels that may spill into the next tile); walls are thin.
+Next approved (Hans chose 2026-12-05): animal taming, a few more animals, and a tame barn
+cat at the start. Then the round "ocular" menu with tabs (inventory first).
 Approved next, in order, one small PR each: saving, selling and buying (one or two new
 crops), organic raccoon deterrents that wear off as pests get used to them (a scarecrow
 can be a crafting recipe then).

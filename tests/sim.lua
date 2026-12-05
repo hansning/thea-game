@@ -168,7 +168,12 @@ check(map.isInside(player.feetTile()) == false, "standing in the field is outdoo
 local bc, br = math.floor(map.bedsideX / map.TILE) + 1, math.floor(map.bedsideY / map.TILE) + 1
 check(map.isInside(bc, br), "beside the bed is indoors")
 local bed = map.find("B")[1]
-check(map.isSolid((bed.col - 0.5) * map.TILE, (bed.row - 0.5) * map.TILE), "the bed is solid")
+check(map.isSolid((bed.col - 1) * map.TILE, (bed.row - 0.5) * map.TILE), "the bed is solid")
+-- things fill only part of their tile: walls are thin, trees block at the trunk
+local wallCol, wallRow = map.room.x / map.TILE + 1, map.room.y / map.TILE + 3
+check(map.letter(wallCol, wallRow) == "W" and map.isSolid((wallCol - 1) * map.TILE + 2, (wallRow - 0.5) * map.TILE)
+  and not map.isSolid((wallCol - 1) * map.TILE + 12, (wallRow - 0.5) * map.TILE), "walls are a thin strip, not a whole tile")
+check(map.thingAt((bed.col - 1) * map.TILE - 10, (bed.row - 0.5) * map.TILE) == bed.col, "the bed can reach past its own tile")
 
 -- 9b. The front door leads to a room that's bigger inside than the house looks outside
 check(map.letter(5 + 1, 6) == "D" and not map.isSolid((6 - 0.5) * map.TILE, (6 - 0.5) * map.TILE), "the front door can be walked onto")
@@ -245,6 +250,7 @@ local pickups = require("src.pickups")
 check(#map.trees >= 4, "there are trees on the farm")
 local tree = map.trees[1]
 check(map.isSolid((tree.col - 0.5) * map.TILE, (tree.row - 0.5) * map.TILE), "a tree trunk can't be walked through")
+check(not map.isSolid((tree.col - 1) * map.TILE + 2, (tree.row - 1) * map.TILE + 2), "the corner of a tree's tile is open")
 check(farm.plotAt(tree.col, tree.row) == nil, "nothing gets planted in a tree trunk")
 local function branchesNearTrees()
   local n, far = 0, 0
@@ -317,5 +323,27 @@ check(save.write({ day = 3, farm = farm.saveData() }), "save after loading an ol
 local v2 = save.load()
 check(v2.version == save.VERSION and v2.farm.plots[1].col ~= nil, "plots are saved with their place")
 save.clear()
+
+-- 15. Terrain: the shovel digs a pond, earth fills it and builds up; the
+-- axe fells a tree that grows back. All through farm.apply, and saved.
+farm.setup()
+local spot = farm.plotAt(20, 5)
+check(spot.height == 0, "ground starts level")
+check(farm.apply({ type = "dig", plot = spot.id }) and farm.isWater(spot), "digging level ground makes a pond")
+check(not farm.apply({ type = "plant", plot = spot.id, crop = "base.carrot" }), "can't plant in a pond")
+check(not farm.apply({ type = "dig", plot = spot.id }), "a pond can't go deeper")
+farm.apply({ type = "pile", plot = spot.id }); farm.apply({ type = "pile", plot = spot.id })
+check(spot.height == 1, "earth fills the pond and makes a mound")
+check(farm.heightAt(3, 18) == -1, "the farm starts with a pond")
+local tree = map.trees[1]
+for i = 1, 3 do farm.apply({ type = "chop", col = tree.col, row = tree.row, day = 4 }) end
+check(farm.isStump(tree.col, tree.row) and farm.lastFelled, "three chops fell a tree")
+check(not farm.apply({ type = "chop", col = tree.col, row = tree.row, day = 4 }), "a stump can't be chopped")
+local data = farm.saveData()
+farm.setup()
+farm.loadData(data)
+check(farm.plotAt(20, 5).height == 1 and farm.isStump(tree.col, tree.row), "heights and stumps are saved")
+farm.regrowTrees(4 + farming.tree.regrowDays)
+check(not farm.isStump(tree.col, tree.row), "the stump grows back into a tree")
 
 print("All checks passed")

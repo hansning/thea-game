@@ -4,6 +4,7 @@
 
 local palette = require("data.palette")
 local sprites = require("src.sprites")
+local iso = require("src.iso")
 
 local effects = {}
 local particles = {}
@@ -12,6 +13,7 @@ local popups = {}      -- things that rise and fade, like a picked carrot
 local function add(x, y, vx, vy, colour, life, size, gravity)
   table.insert(particles, {
     x = x, y = y, vx = vx, vy = vy, colour = colour,
+    ox = x, oy = y,      -- where it started: it's drawn relative to this spot
     life = life, maxLife = life, size = size or 1, gravity = gravity or 0,
   })
 end
@@ -91,7 +93,7 @@ end
 
 -- A picked carrot rises from the plot and fades
 function effects.pickUp(x, y)
-  table.insert(popups, { x = x, y = y, t = 0, life = 0.7 })
+  table.insert(popups, { x = x, y = y, ox = x, oy = y, t = 0, life = 0.7 })
 end
 
 function effects.update(dt)
@@ -109,16 +111,25 @@ function effects.update(dt)
   end
 end
 
+-- Each burst is drawn around the isometric spot where it started; the way
+-- it flies and falls from there stays on screen, like before.
+local function screen(p)
+  local sx, sy = iso.point(p.ox, p.oy)
+  return sx + p.x - p.ox, sy + p.y - p.oy
+end
+
 function effects.draw()
   for _, p in ipairs(particles) do
     love.graphics.setColor(palette.get(p.colour, math.min(1, p.life / p.maxLife * 2)))
-    love.graphics.rectangle("fill", math.floor(p.x), math.floor(p.y), p.size, p.size)
+    local x, y = screen(p)
+    love.graphics.rectangle("fill", math.floor(x), math.floor(y), p.size, p.size)
   end
   for _, p in ipairs(popups) do
     local k = p.t / p.life
+    local x, y = screen(p)
     love.graphics.setColor(1, 1, 1, 1 - k * k)
     love.graphics.draw(sprites.carrotImage, sprites.carrot[3],
-      math.floor(p.x - 12), math.floor(p.y - 14 - k * 18))
+      math.floor(x - 12), math.floor(y - 14 - k * 18))
   end
 end
 

@@ -24,6 +24,8 @@ local tools = require("data.tools")
 local farming = require("data.farming")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
+local iso = require("src.iso")
+local worldDraw = require("src.world_draw")
 
 -- The game world is drawn on a 400x400 canvas, then shown at 720x720 (1.8x).
 -- 1.8 isn't a whole number, so to keep pixels sharp and even we first blow
@@ -37,7 +39,9 @@ local bigCanvas           -- the same, 800x800
 local state = {
   message = "", messageTimer = 0,   -- a short line shown above the tool bar
   target = {},                      -- what A would do right now (worked out every frame)
-  toolIndex = 1,                    -- which tool in data/tools.lua Thea is holding
+  toolIndex = 1,                    -- which tool in her hand list she's holding
+  carried = { "base.scythe", "base.broadfork" },   -- her two big tools (the rest are on the rack)
+  manualTile = nil,                 -- the tile she picked a tool for herself (L / R)
   water = farming.canCapacity,      -- how much is in the watering can
   canCapacity = farming.canCapacity,
   speedIndex = farming.startSpeed,  -- how fast time passes (see farming.speeds)
@@ -59,7 +63,31 @@ local sleepTimer = nil    -- counts up while the screen fades out and back in fo
 local SLEEP_FADE = 1.6
 local later = {}          -- little effects waiting to happen (see wait below)
 
-local function currentTool() return tools[state.toolIndex] end
+-- What Thea has in hand: the two big tools she chose at the rack, the
+-- watering can, and the seeds and materials in her bag (data/tools.lua, size)
+local function toolById(id)
+  for _, t in ipairs(tools) do if t.id == id then return t end end
+end
+local function handTools()
+  local list = {}
+  for _, t in ipairs(tools) do
+    local carried = false
+    for _, id in ipairs(state.carried) do if id == t.id then carried = true end end
+    if t.size ~= "big" or carried then table.insert(list, t) end
+  end
+  return list
+end
+local function currentTool()
+  state.hand = handTools()
+  state.toolIndex = math.max(1, math.min(state.toolIndex, #state.hand))
+  return state.hand[state.toolIndex]
+end
+local function selectTool(id)
+  for i, t in ipairs(handTools()) do
+    if t.id == id then state.toolIndex = i; return true end
+  end
+  return false
+end
 
 local function say(text)
   state.message = text
@@ -76,7 +104,7 @@ end
 local function applyUpgrades()
   if bag.built["base.big_can"] then
     state.canCapacity = farming.bigCanCapacity
-    tools[5].icon = 12                    -- show the bigger can in the tool bar
+    toolById("base.watering_can").icon = 12   -- show the bigger can in the tool bar
   end
   if bag.built["base.bee_hotel"] then
     if state.beeHotel then farm.plotAt(state.beeHotel.col, state.beeHotel.row).blocked = true end
@@ -95,6 +123,7 @@ local function gatherSave()
     pickups = pickups.list,
     water = state.water,
     toolIndex = state.toolIndex,
+    carried = state.carried,
     speedIndex = state.speedIndex,
     beeHotel = state.beeHotel or false,   -- false = built but not set down yet
   }
@@ -114,7 +143,8 @@ local function applySave(data)
   applyUpgrades()
   pickups.list = data.pickups or {}
   state.water = math.min(data.water or state.canCapacity, state.canCapacity)
-  state.toolIndex = math.min(data.toolIndex or 1, #tools)
+  state.carried = data.carried or { "base.scythe", "base.broadfork" }
+  state.toolIndex = data.toolIndex or 1
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
 end
 
@@ -180,6 +210,25 @@ local function findTarget()
   if hotel and hotel.col == fc and hotel.row == fr then
     return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
   end
+  -- the tool rack by the house: swap big tools
+  if letter == "R" then
+    return { kind = "rack", col = fc, row = fr, label = "Swap tools" }
+  end
+
+  -- a tree: the axe chops it; a stump grows back by itself
+  if letter == "M" or letter == "P" then
+    local t = { kind = "tree", col = fc, row = fr }
+    local name = letter == "M" and "sugar maple" or "white pine"
+    if farm.isStump(fc, fr) then t.note = "A " .. name .. " stump. It will sprout again."
+    elseif tool.action ~= "chop" then t.note = "A " .. name .. ". Chop it with the axe (L / R)"
+    elseif player.energy < energyCost("chop") then t.note = "Too tired: rest in your bed"
+    else
+      local done = (farm.treeState(fc, fr) or { chops = 0 }).chops or 0
+      t.label = "Chop (" .. (farming.tree.chops - done) .. ")"
+    end
+    return t
+  end
+
   if letter == "B" then
     return { kind = "bed", col = fc, row = fr, label = "Sleep" }
   end
@@ -187,9 +236,14 @@ local function findTarget()
     return { kind = "stove", col = fc, row = fr, label = "Cook" }
   end
 
-  if letter == "w" then
+  -- a pond works like the well, as long as Thea isn't holding the shovel or earth
+  local facingPlot = farm.plotAt(fc, fr)
+  local pond = farm.isWater(facingPlot) and tool.action ~= "dig" and tool.action ~= "pile"
+  if letter == "w" or pond then
     local t = { kind = "well", col = fc, row = fr }
-    if tool.id ~= "base.watering_can" then t.note = "The well: switch to the can to fill it"
+    if tool.id ~= "base.watering_can" then
+      t.note = pond and "The pond: fill the can here, or reshape it with the shovel"
+        or "The well: switch to the can to fill it"
     elseif state.water >= state.canCapacity then t.note = "The can is full"
     else t.label = "Fill" end
     return t
@@ -198,13 +252,13 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
-    if spot and not spot.crop and not spot.blocked then t.label = "Set bee hotel here"
+    if spot and not spot.crop and not spot.blocked and not farm.isWater(spot) then t.label = "Set bee hotel here"
     else t.note = "Find an empty patch of ground" end
     return t
   end
 
   -- Generous: the plot she faces, or else the one she's standing on
-  local plot = farm.plotAt(fc, fr) or farm.plotAt(player.feetTile())
+  local plot = facingPlot or farm.plotAt(player.feetTile())
   if not plot then return { kind = "none", col = fc, row = fr } end
 
   local t = { kind = "plot", plot = plot, col = plot.col, row = plot.row }
@@ -213,7 +267,27 @@ local function findTarget()
     t.label, t.action = "Pick x" .. farm.yield(plot), "harvest"   -- any tool can pick
     return t
   end
-  if tool.action == "mow" then
+  local underFoot = plot ~= facingPlot
+  if (tool.action == "dig" or tool.action == "pile") and underFoot then
+    t.note = "Face the ground you want to reshape"
+  elseif tool.action == "dig" then
+    if plot.crop then t.note = "Something is growing here"
+    elseif plot.height <= -1 then t.note = "This pond is as deep as it goes"
+    else
+      t.action = "dig"
+      t.label = plot.height == 0 and "Dig a pond" or "Dig down"
+    end
+  elseif tool.action == "pile" then
+    if bag.count(tool.item) <= 0 then t.note = "No earth: dig some with the shovel"
+    elseif plot.crop then t.note = "Something is growing here"
+    elseif plot.height >= 2 then t.note = "That's as high as it goes"
+    else
+      t.action = "pile"
+      t.label = (plot.height < 0 and "Fill in" or "Pile up") .. " (" .. bag.count(tool.item) .. " earth)"
+    end
+  elseif farm.isWater(plot) then
+    t.note = "That's the pond"
+  elseif tool.action == "mow" then
     if soil == "fallow" and not plot.crop then t.action = "mow"
     elseif plot.crop then t.note = "Don't mow your crop!"
     else t.note = "Already short" end
@@ -245,7 +319,8 @@ local function findTarget()
   end
   if plot.blocked then t.action, t.label, t.note = nil, nil, "The bee hotel stands here" end
   -- winter: the ground is frozen solid
-  if day.season().frozen and (t.action == "loosen" or t.action == "rake" or t.action == "plant") then
+  if day.season().frozen and (t.action == "loosen" or t.action == "rake" or t.action == "plant"
+      or t.action == "dig" or t.action == "pile") then
     t.action, t.label, t.note = nil, nil, "The ground is frozen until spring"
   end
   if t.action then
@@ -279,6 +354,9 @@ local function playActionEffect(action, plot, tool)
     wait(0.2, function() effects.dust(x, y + 4); effects.sparkle(x, y - 4) end)
   elseif action == "water" then
     for i = 0, 5 do wait(0.15 + i * 0.08, function() effects.drip(x, y - 10) end) end
+  elseif action == "dig" or action == "pile" then
+    wait(0.35, function() effects.clods(x, y + 4) end)
+    wait(0.5, function() effects.dust(x, y + 6) end)
   elseif action == "harvest" then
     for i = 1, farm.lastPicked or 1 do
       wait((i - 1) * 0.12, function() effects.pickUp(x + (i - 2) * 6, y) end)
@@ -293,6 +371,8 @@ local MESSAGES = {
   loosen = "The broadfork opens the soil without turning it over.",
   rake = "Smooth and level: the best bed for seeds.",
   water = "Ahh. Crops grow while the soil is wet.",
+  dig = "Dug a level down. +1 earth.",
+  pile = "Piled the earth up a level.",
 }
 
 local function plantMessage(plot)
@@ -336,6 +416,7 @@ local function wakeUp()
   day.nextMorning()
   weather.setDay(day.number)
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
+  farm.regrowTrees(day.number)
   pickups.newDay(day.number, day.season().frozen, weather.today.wind)
   if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
   player.energy = farming.energyMax
@@ -370,6 +451,29 @@ local function pressA()
     goToSleep("Time for a rest. Zzz...")
   elseif target.kind == "stove" then
     state.menu, state.menuIndex = "cook", 1
+  elseif target.kind == "rack" then
+    state.menu, state.menuIndex = "rack", 1
+  elseif target.kind == "tree" and target.label then
+    local col, row = target.col, target.row
+    if farm.apply({ type = "chop", col = col, row = row, day = day.number, by = "p1" }) then
+      player.energy = player.energy - energyCost("chop")
+      player.startAction("chop", currentTool().icon)
+      local felled = farm.lastFelled
+      -- the hit lands partway through the swing (see chop in src/player.lua)
+      wait(0.33, function()
+        local x, y = (col - 0.5) * map.TILE, (row - 0.5) * map.TILE
+        effects.clods(x, y - 6)
+        worldDraw.shakeTree(col, row, felled)
+        if felled then
+          bag.add("base.wood", farming.tree.wood)
+          effects.sparkle(x, y - 20)
+          say("Timber! +" .. farming.tree.wood .. " wood. The stump will sprout again in "
+            .. farming.tree.regrowDays .. " days.")
+        else
+          say("Thunk! A few more chops.")
+        end
+      end)
+    end
   elseif target.kind == "place" and target.label then
     state.beeHotel, state.placing = { col = target.col, row = target.row }, false
     applyUpgrades()
@@ -400,7 +504,8 @@ local function pressA()
     if farm.apply(action) then
       player.energy = player.energy - energyCost(action.type)
       if action.type == "water" then state.water = state.water - 1 end
-      if action.type == "mulch" then bag.take(tool.item) end
+      if action.type == "mulch" or action.type == "pile" then bag.take(tool.item) end
+      if action.type == "dig" then bag.add("base.earth") end
       playActionEffect(action.type, plot, action.type ~= "harvest" and tool or nil)
       if action.type == "plant" then say(plantMessage({ soil = soilBefore }))
       elseif action.type == "harvest" then
@@ -420,8 +525,62 @@ end
 
 -- L and R: switch tools
 local function switchTool(step)
-  state.toolIndex = (state.toolIndex - 1 + step) % #tools + 1
+  local n = #handTools()
+  state.toolIndex = (state.toolIndex - 1 + step) % n + 1
+  -- she chose this herself: don't swap it automatically while she faces this tile
+  local fc, fr = player.facingTile()
+  state.manualTile = fc .. "," .. fr
   say(currentTool().name)
+end
+
+-- The tool that fits what Thea is facing (the next step for that ground).
+-- Returns a tool id, or nil if any tool will do.
+local function bestToolFor(col, row)
+  local letter = map.letter(col, row)
+  if letter == "M" or letter == "P" then return not farm.isStump(col, row) and "base.axe" or nil end
+  if letter == "w" then return "base.watering_can" end
+  local plot = farm.plotAt(col, row)
+  if not plot or plot.blocked then return nil end
+  if farm.isWater(plot) then return "base.watering_can" end
+  if farm.isReady(plot) then return nil end                    -- any tool can pick
+  if plot.crop then return plot.wet <= 0 and "base.watering_can" or nil end
+  if plot.soil == "fallow" then return "base.scythe" end
+  if plot.soil == "grass" or plot.soil == "hard" then return "base.broadfork" end
+  if plot.soil == "loose" then return "base.rake" end
+  if plot.soil == "bed" then return "base.carrot_seeds" end
+end
+
+-- Every frame: pick the right tool for what she faces, if she has it.
+-- If she doesn't, remember which one she'd need, to say so.
+local function autoPickTool()
+  state.missingTool = nil
+  local fc, fr = player.facingTile()
+  local key = fc .. "," .. fr
+  if state.manualTile == key then return end      -- she chose for herself
+  state.manualTile = nil
+  local id = bestToolFor(fc, fr)
+  if not id or currentTool().id == id then return end
+  if not selectTool(id) then state.missingTool = toolById(id) end
+end
+
+-- At the tool rack: take a big tool, or put one back. Two at most: taking a
+-- third puts back the one she's had longest.
+local function onRack(tool)
+  for i, id in ipairs(state.carried) do
+    if id == tool.id then
+      table.remove(state.carried, i)
+      say("Hung the " .. tool.name:lower() .. " back on the rack.")
+      return
+    end
+  end
+  local note = ""
+  if #state.carried >= 2 then
+    local old = toolById(table.remove(state.carried, 1))
+    note = " (put back the " .. old.name:lower() .. ")"
+  end
+  table.insert(state.carried, tool.id)
+  selectTool(tool.id)
+  say("Took the " .. tool.name:lower() .. note .. ".")
 end
 
 -- B button: a gentle sweep with the broom. It works anywhere (it's fun),
@@ -473,7 +632,8 @@ local function newFarm()
   bag.items, bag.built = {}, {}
   insects.list, insects.extraBees = {}, 0
   state.beeHotel, state.placing = nil, false
-  tools[5].icon = 4                         -- the small can again
+  toolById("base.watering_can").icon = 4   -- the small can again
+  state.carried = { "base.scythe", "base.broadfork" }
   state.canCapacity = farming.canCapacity
   state.water = state.canCapacity
   state.toolIndex, state.speedIndex, state.menu = 1, farming.startSpeed, nil
@@ -507,6 +667,7 @@ end
 local function menuContext()
   return { carrots = farm.carrots, water = state.water,
            onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = newFarm,
+           tools = tools, carried = state.carried, onRack = onRack,
            canPlaceHotel = bag.built["base.bee_hotel"] and not state.beeHotel and not state.placing,
            onPlaceHotel = function()
              state.placing = true
@@ -578,7 +739,13 @@ function love.update(dt)
     elseif letter == "E" then doorway = { t = 0, goingIn = false } end
   end
 
+  autoPickTool()
   state.target = findTarget()
+  if state.missingTool and not state.target.action and not state.target.label then
+    state.target.note = "Needs the " .. state.missingTool.name:lower() .. ": swap at the tool rack"
+  end
+  -- the tool in her hands while she walks (how she holds it: data/tools.lua)
+  player.carry = { icon = currentTool().icon, grip = currentTool().grip }
   if input.wasPressed("a") then pressA() end
   if input.wasPressed("b") then pressB() end
   if input.wasPressed("l") then switchTool(-1) end
@@ -612,73 +779,6 @@ end
 
 -- The cursor: four corner brackets around a tile (or around the raccoon).
 -- Bright and gently pulsing when A will do something there, faint otherwise.
-local function drawBrackets(x, y, w, h, colour, alpha)
-  local L = 7   -- length of each bracket arm
-  local function corners(ox, oy)
-    love.graphics.rectangle("fill", x + ox, y + oy, L, 2)                  -- top left
-    love.graphics.rectangle("fill", x + ox, y + oy, 2, L)
-    love.graphics.rectangle("fill", x + w - L + ox, y + oy, L, 2)          -- top right
-    love.graphics.rectangle("fill", x + w - 2 + ox, y + oy, 2, L)
-    love.graphics.rectangle("fill", x + ox, y + h - 2 + oy, L, 2)          -- bottom left
-    love.graphics.rectangle("fill", x + ox, y + h - L + oy, 2, L)
-    love.graphics.rectangle("fill", x + w - L + ox, y + h - 2 + oy, L, 2)  -- bottom right
-    love.graphics.rectangle("fill", x + w - 2 + ox, y + h - L + oy, 2, L)
-  end
-  love.graphics.setColor(palette.get("ink", alpha * 0.6))   -- a dark edge so it shows on any ground
-  corners(1, 1)
-  love.graphics.setColor(palette.get(colour, alpha))
-  corners(0, 0)
-end
-
-local function drawCursor()
-  local target = state.target
-  local pulse = 1 + math.floor((love.timer.getTime() * 4) % 2)   -- 1 or 2 pixels out
-  if target.kind == "raccoon" then
-    local x, y = math.floor(raccoon.x), math.floor(raccoon.y)
-    drawBrackets(x - 14 - pulse, y - 16 - pulse, 28 + pulse * 2, 26 + pulse * 2, "apple", 1)
-  elseif target.kind == "plot" or target.kind == "well" or target.kind == "bed" or target.kind == "pickup"
-      or target.kind == "stove" or target.kind == "place" or target.kind == "hotel" then
-    local x, y = (target.col - 1) * map.TILE, (target.row - 1) * map.TILE
-    local active = target.label ~= nil
-    local p = active and pulse or 0
-    drawBrackets(x - p, y - p, map.TILE + p * 2, map.TILE + p * 2, active and "cream" or "sand_light", active and 1 or 0.6)
-  elseif target.col and not isInside() then
-    local x, y = (target.col - 1) * map.TILE, (target.row - 1) * map.TILE
-    drawBrackets(x, y, map.TILE, map.TILE, "cream", 0.35)
-  end
-end
-
--- Pictures that stand on a tile but are taller than it
-local wellTile = map.find("w")[1]
-local bedTile = map.find("B")[1]
-local tableTile = map.find("T")[1]
-local stoveTile = map.find("K")[1]
-local function drawWell()
-  love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sprites.wellImage, (wellTile.col - 1) * map.TILE, wellTile.row * map.TILE - 40)
-end
-
--- The outside of the house: a picture standing on the X tiles
-local houseBottom = map.house.y + map.house.h
-local function drawHouseOutside()
-  love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sprites.houseImage, map.house.x, houseBottom - sprites.houseImage:getHeight())
-end
-
--- Firelight: a soft, flickering warm glow around the stove. "add" blending
--- brightens whatever is underneath, so it shows best when it's dark.
-local function drawFirelight(strength)
-  local cx = (stoveTile.col - 0.5) * map.TILE
-  local cy = stoveTile.row * map.TILE - 8
-  local flicker = 1 + 0.08 * math.sin(love.timer.getTime() * 9) + 0.05 * math.sin(love.timer.getTime() * 23)
-  love.graphics.setBlendMode("add")
-  for i, r in ipairs({ 90, 60, 34 }) do
-    love.graphics.setColor(palette.get(i == 3 and "wheat" or "pumpkin", strength * 0.09 * i))
-    love.graphics.circle("fill", cx, cy, r * flicker)
-  end
-  love.graphics.setBlendMode("alpha")
-end
-
 -- Smooth start and stop for the zoom
 local function ease(x) return x * x * (3 - 2 * x) end
 
@@ -687,10 +787,9 @@ local function ease(x) return x * x * (3 - 2 * x) end
 local INSIDE_ZOOM = 1.35   -- inside, everything is drawn a little bigger
 local function steadyView(inside)
   if inside then
-    return INSIDE_ZOOM, map.room.x + map.room.w / 2, map.room.y + map.room.h / 2 - 10
+    return INSIDE_ZOOM, map.room.x + map.room.w / 2, map.room.y + map.room.h / 2
   end
-  camera.follow(player.x, player.y, BASE, BASE, map.width, map.farmHeight)
-  return 1, camera.x + BASE / 2, camera.y + BASE / 2
+  return 1, player.x, player.y              -- outside, the camera follows Thea
 end
 
 -- During a doorway zoom the new side starts a little zoomed in, centred
@@ -709,8 +808,10 @@ function love.draw()
   if doorway and doorway.moved then zoom, cx, cy = doorwayView()
   else zoom, cx, cy = steadyView(isInside()) end
   local view = BASE / zoom
-  camera.x, camera.y = math.floor(cx - view / 2 + 0.5), math.floor(cy - view / 2 + 0.5)
   local inside = isInside()
+  -- the centre of the view in the isometric picture, aimed at Thea's middle
+  local icx, icy = iso.point(cx, cy)
+  camera.x, camera.y = math.floor(icx - view / 2 + 0.5), math.floor(icy - 20 - view / 2 + 0.5)
 
   -- 2. Draw the world onto the small canvas, shifted so the camera's view shows
   love.graphics.setCanvas(canvas)
@@ -718,82 +819,8 @@ function love.draw()
   love.graphics.push()
   love.graphics.scale(zoom)
   love.graphics.translate(-camera.x, -camera.y)
-  map.draw(camera.x, camera.y, view, view, farm.tileName)
-  farm.drawWet(palette)
-  farm.draw()
-  pickups.draw()
-  -- Whoever is lower on the screen is "closer", so draw them last (on top)
-  local things = {
-    { y = player.y, draw = player.draw },
-    { y = raccoon.y, draw = raccoon.draw },
-    { y = wellTile.row * map.TILE - 3, draw = drawWell },
-    { y = houseBottom, draw = drawHouseOutside },
-    { y = (bedTile.row + 1) * map.TILE - 3, draw = function()
-      love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(sprites.bedImage, (bedTile.col - 1) * map.TILE, (bedTile.row - 1) * map.TILE)
-    end },
-    { y = tableTile.row * map.TILE - 3, draw = function()
-      love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(sprites.tableImage, (tableTile.col - 1) * map.TILE, (tableTile.row - 1) * map.TILE)
-    end },
-    { y = stoveTile.row * map.TILE - 3, draw = function()
-      love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(sprites.stoveImage, (stoveTile.col - 1) * map.TILE, stoveTile.row * map.TILE - 40)
-    end },
-  }
-  -- trees: the maple changes with the seasons, the pine stays green.
-  -- On windy days they sway, leaning a little from the base of the trunk.
-  local frame = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
-  local windy = weather.today.wind
-  for i, tree in ipairs(map.trees) do
-    table.insert(things, { y = tree.row * map.TILE - 3, draw = function()
-      local lean = 0
-      if windy then lean = 0.06 * math.sin(love.timer.getTime() * 2.2 + i) end
-      love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(sprites.treesImage, sprites.trees[tree.kind == "maple" and frame or 5],
-        (tree.col - 0.5) * map.TILE, tree.row * map.TILE + 1, 0, 1, 1, 24, 72, lean, 0)
-    end })
-  end
-  if state.beeHotel then
-    local h = state.beeHotel
-    table.insert(things, { y = h.row * map.TILE - 3, draw = function()
-      love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(sprites.beeHotelImage, (h.col - 1) * map.TILE, h.row * map.TILE - 40)
-    end })
-  end
-  -- while carrying the bee hotel: a see-through preview where it would go
-  local t = state.target
-  if t.kind == "place" and not doorway then
-    table.insert(things, { y = t.row * map.TILE - 3, draw = function()
-      love.graphics.setColor(1, 1, 1, t.label and 0.6 or 0.25)
-      love.graphics.draw(sprites.beeHotelImage, (t.col - 1) * map.TILE, t.row * map.TILE - 40)
-    end })
-  end
-  table.sort(things, function(a, b) return a.y < b.y end)
-  for _, thing in ipairs(things) do thing.draw() end
-  effects.draw()
-
-  if not inside then
-    insects.draw()
-    weather.draw(camera.x, camera.y, view, view)   -- rain, snow, or a warm or grey wash
-  end
-
-  -- Evening and night: a blue wash over the world (softer indoors, by the fire)
-  local dark = day.darkness() * (inside and 0.5 or 1)
-  if dark > 0 then
-    love.graphics.setColor(palette.get("lake_dark", dark))
-    love.graphics.rectangle("fill", camera.x, camera.y, view, view)
-  end
-  if inside then
-    -- keep the glow inside the room's walls (the scissor only lets drawing
-    -- through inside a rectangle, measured in canvas pixels)
-    local r = map.room
-    love.graphics.setScissor((r.x - camera.x) * zoom, (r.y - camera.y) * zoom, r.w * zoom, r.h * zoom)
-    drawFirelight(0.15 + dark * 1.2)
-    love.graphics.setScissor()
-  end
-
-  if not doorway then drawCursor() end   -- on top of everything, never hidden behind Thea
+  worldDraw.draw({ state = state, tools = tools, doorway = doorway, inside = inside,
+                   camX = camera.x, camY = camera.y, view = view, zoom = zoom })
   love.graphics.pop()
 
   if doorway and not doorway.captured then
@@ -803,8 +830,9 @@ function love.draw()
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(canvas)
     local door = isInside() and map.find("E")[1] or map.find("D")[1]
-    doorway.sx = ((door.col - 0.5) * map.TILE - camera.x) * zoom
-    doorway.sy = ((door.row - 0.5) * map.TILE - camera.y) * zoom
+    local dx, dy = iso.point((door.col - 0.5) * map.TILE, (door.row - 0.5) * map.TILE)
+    doorway.sx = (dx - camera.x) * zoom
+    doorway.sy = (dy - camera.y) * zoom
     doorway.captured = true
   elseif doorway and doorway.moved then
     -- The old picture rushes toward the door and fades out

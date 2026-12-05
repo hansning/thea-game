@@ -33,6 +33,10 @@ local farming = {
   energyMax = 100,
   energyCost = {
     mow = 2, loosen = 3, rake = 2, plant = 1, water = 1, sweep = 1,
+    dig = 4, pile = 2, chop = 3,
+  },
+  -- Trees: chops to fell one, wood it gives, days until the stump grows back
+  tree = { chops = 3, wood = 3, regrowDays = 6,
   },
 
   -- The day: from 6 AM (sunrise and sunset change with the season, see
