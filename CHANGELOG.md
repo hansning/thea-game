@@ -3,6 +3,10 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- The cottontail and red fox now use ChatGPT's pixel sprite sheets.
+- Hans's market vegetables are written down as game data (data/crops.lua, docs/crops.md):
+  real growing times, seasons, frost, water, repeat harvests and habits (squash spreads,
+  corn grows tall in blocks, peas climb, cilantro bolts). Only the carrot is plantable yet.
 - Grass grows back when left alone: mowed grass turns tall in 4 days, and tall grass
   becomes a weedy wildflower meadow after 10 (not in winter). Meadow flowers change with
   the seasons; mowing a meadow gives 2 fibre. Some old fields start as meadow.

@@ -137,8 +137,9 @@ keeps to her side (face her to pet her). Taming (src/critters.lua, data/animals.
 red fox (dusk). A = offer a carrot (trust) or pet; B = a gentle sweep that tires a wild
 animal; a resting one trusts food 3x. Nobody gets hurt. Saves v3 store trust by animal ID.
 The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
-tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox still
-use stand-ins in critters.png. Next: the round "ocular" menu with tabs (inventory first).
+tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox use
+ChatGPT's sheets too. Crops: Hans's market list is data in data/crops.lua (real data and
+the conversion in docs/crops.md); only the carrot is plantable until the seed pouch. Next: the round "ocular" menu with tabs (inventory first).
 Approved next, in order, one small PR each: saving, selling and buying (one or two new
 crops), organic raccoon deterrents that wear off as pests get used to them (a scarecrow
 can be a crafting recipe then).
