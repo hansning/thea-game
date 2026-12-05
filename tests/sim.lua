@@ -346,4 +346,25 @@ check(farm.plotAt(20, 5).height == 1 and farm.isStump(tree.col, tree.row), "heig
 farm.regrowTrees(4 + farming.tree.regrowDays)
 check(not farm.isStump(tree.col, tree.row), "the stump grows back into a tree")
 
+-- 16. Taming: the barn cat starts tame; a cottontail visits by day, tires
+-- out after a couple of sweeps, and a tired one trusts food much more
+love.math = love.math or { random = function(a, b) return math.random(a, b) end }
+local critters = require("src.critters")
+critters.reset(); critters.newDay()
+local cat, bunny, fox = critters.get("base.barn_cat"), critters.get("base.cottontail"), critters.get("base.red_fox")
+check(cat.tame and cat.state ~= "away", "the barn cat starts tame and on the farm")
+critters.update(0.1, 12, { x = 100, y = 100 }, true)
+check(bunny.state ~= "away" and fox.state == "away", "at noon the cottontail visits, the fox doesn't")
+check(cat.state == "follow", "outdoors, the cat follows Thea")
+for i = 1, bunny.def.stamina do critters.tire(bunny, bunny.x - 10, bunny.y) end
+check(bunny.state == "resting", "enough gentle sweeps and it sits down to rest")
+check(critters.feed(bunny) == "tamed", "one carrot while it rests wins it over")
+check(critters.feed(fox) == "closer" and fox.trust == 1, "a carrot to a lively animal counts once")
+local saved = critters.saveData()
+critters.loadData(saved)
+check(critters.get("base.cottontail").tame and critters.get("base.red_fox").trust == 1, "trust and tame animals are saved")
+critters.loadData(nil)
+check(critters.get("base.barn_cat").tame and not critters.get("base.cottontail").tame, "an older save starts with just the cat")
+critters.update(0.1, 23.5, { x = 100, y = 100 }, true)
+
 print("All checks passed")

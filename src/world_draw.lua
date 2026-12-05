@@ -13,6 +13,7 @@ local map = require("src.map")
 local farm = require("src.farm")
 local player = require("src.player")
 local raccoon = require("src.raccoon")
+local critters = require("src.critters")
 local pickups = require("src.pickups")
 local effects = require("src.effects")
 local insects = require("src.insects")
@@ -284,11 +285,13 @@ local CURSOR_KINDS = { rack = true, tree = true, plot = true, well = true, bed =
                        place = true, hotel = true }
 local function drawCursor(target, inside)
   local pulse = 1 + math.floor((love.timer.getTime() * 4) % 2)   -- 1 or 2 pixels out
-  if target.kind == "raccoon" then
-    -- brackets stand up around the raccoon
-    iso.standAt(raccoon.x, raccoon.y, function()
-      local x, y = math.floor(raccoon.x), math.floor(raccoon.y)
-      drawBrackets(x - 14 - pulse, y - 16 - pulse, 28 + pulse * 2, 26 + pulse * 2, "apple", 1)
+  if target.kind == "raccoon" or target.kind == "critter" then
+    -- brackets stand up around the animal
+    local who = target.animal or raccoon
+    iso.standAt(who.x, who.y, function()
+      local x, y = math.floor(who.x), math.floor(who.y)
+      drawBrackets(x - 14 - pulse, y - 20 - pulse, 28 + pulse * 2, 26 + pulse * 2,
+        target.kind == "raccoon" and "apple" or "wheat_light", 1)
     end)
     return
   end
@@ -546,6 +549,11 @@ local function standingThings(ctx)
 
   add(player.x, player.y, function() iso.standAt(player.x, player.y, player.draw) end)
   add(raccoon.x, raccoon.y, function() iso.standAt(raccoon.x, raccoon.y, raccoon.draw) end)
+  for _, a in ipairs(critters.list) do
+    if a.state ~= "away" then
+      add(a.x, a.y, function() iso.standAt(a.x, a.y, function() critters.drawOne(a) end) end)
+    end
+  end
 
   -- crops and things lying on the ground
   for _, plot in ipairs(farm.plots) do
@@ -730,6 +738,9 @@ function world.draw(ctx)
       { x = (wellTile.col - 0.5) * T, y = (wellTile.row - 0.5) * T, height = 36, r = 10 },
     }
     if raccoon.x > -50 then table.insert(objects, { x = raccoon.x, y = raccoon.y, height = 14, r = 7 }) end
+    for _, a in ipairs(critters.list) do
+      if a.state ~= "away" then table.insert(objects, { x = a.x, y = a.y, height = 12, r = 6 }) end
+    end
     for _, tree in ipairs(map.trees) do
       local stump = farm.isStump(tree.col, tree.row)
       table.insert(objects, { x = (tree.col - 0.5) * T, y = (tree.row - 0.5) * T,

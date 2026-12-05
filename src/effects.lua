@@ -92,6 +92,14 @@ function effects.drip(x, y)
 end
 
 -- A picked carrot rises from the plot and fades
+-- Little hearts drifting up, for petting or feeding an animal
+function effects.hearts(x, y)
+  for i = 1, 5 do
+    add(x + (math.random() - 0.5) * 14, y, (math.random() - 0.5) * 12, -25 - math.random() * 20,
+        i % 2 == 0 and "apple" or "thea", 0.9, 2)
+  end
+end
+
 function effects.pickUp(x, y)
   table.insert(popups, { x = x, y = y, ox = x, oy = y, t = 0, life = 0.7 })
 end

@@ -16,7 +16,7 @@ local save = {}
 
 local FILES = { "thea-slot1.sav", "thea-slot2.sav" }
 local END_MARK = "-- end of save"
-save.VERSION = 2   -- bump this if the save layout ever changes
+save.VERSION = 3   -- bump this if the save layout ever changes
 -- Version history (older saves still load; see farm.loadData):
 --   1: plots saved in list order
 --   2: plots saved with their column and row (so new trees or map changes

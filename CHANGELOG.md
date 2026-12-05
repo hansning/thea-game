@@ -3,6 +3,11 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Taming: a barn cat comes with the farm and follows Thea (pet her once a day for energy).
+  A cottontail visits by day and a red fox at dusk. Offer carrots (A) to build trust; a
+  gentle broom sweep (B) tires an animal out, and a resting one trusts food three times
+  as much. Tamed animals stay on the farm. Stand-in sprites until the pixel cat arrives.
+  Saves are now version 3 (older saves start with just the cat tame).
 - Gentler ground: heights are drawn as smooth slopes, wedges and corners (lower steps),
   with slopes facing the light a little brighter. Pond banks slope softly into the water.
 - Softer, lighter shadows with blurred edges.

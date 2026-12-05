@@ -45,6 +45,7 @@ function sprites.load()
   sprites.beeHotelImage = love.graphics.newImage("assets/sprites/bee_hotel.png")
   sprites.insectsImage = love.graphics.newImage("assets/sprites/insects.png")
   sprites.treesImage = love.graphics.newImage("assets/sprites/trees.png")
+  sprites.critterImage = love.graphics.newImage("assets/sprites/critters.png")
 
   local tileQuads = cut(sprites.tilesImage, TILE, TILE)[1]
   sprites.tiles = {}
@@ -61,7 +62,12 @@ function sprites.load()
   sprites.items = cut(sprites.itemsImage, 24, 24)[1]       -- branch, stone, mulch (on a plot)
   -- maple in spring, summer, autumn, winter; then the white pine
   sprites.trees = cut(sprites.treesImage, 48, 72)[1]
-  sprites.insects = cut(sprites.insectsImage, 8, 8)[1]     -- bee A/B, monarch A/B, firefly on/off
+  sprites.insects = cut(sprites.insectsImage, 8, 8)[1]
+  -- barn cat, cottontail, red fox: each a row of walk A, walk B, resting
+  sprites.critters = {}
+  for _, row in ipairs(cut(sprites.critterImage, 24, 24)) do
+    for _, q in ipairs(row) do table.insert(sprites.critters, q) end
+  end     -- bee A/B, monarch A/B, firefly on/off
 end
 
 -- Draw a tile with its top-left corner at (x, y)
