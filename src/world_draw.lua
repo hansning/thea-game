@@ -75,7 +75,7 @@ local EARTH = 0           -- the sides of raised ground
 local FOREST_FLOOR = { 33, 34, 35, 22, 23, 29 }   -- outside the fence
 
 local function loadTiles()
-  isoSheet = love.graphics.newImage("assets/thirdparty/scrabling/tiles/isometric_tiles.png")
+  isoSheet = sprites.isoTilesImage     -- loaded once, in src/sprites.lua
   isoQuads = {}
   for i = 0, 120 do
     isoQuads[i] = love.graphics.newQuad((i % 11) * 32, math.floor(i / 11) * 32, 32, 32,

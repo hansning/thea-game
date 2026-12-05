@@ -3,6 +3,10 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Ready for future ports (nothing changes on the R36 Max): buttons are named by job in
+  data/controls.lua, the 720x720 picture fits any window with bars at the sides
+  (src/screen.lua; the PC window can be resized), the farm pauses while the game is in the
+  background, and CLAUDE.md has portability rules.
 - Raccoon deterrents. Craft a scarecrow (2 wood, 4 fibre) and set it down near your crops:
   the raccoon won't touch crops within 3 tiles of it, and gets a fright if it comes close.
   Raccoons get used to it, though: it works every night for 3 nights, then less and less,
