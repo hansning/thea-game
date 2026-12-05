@@ -3,6 +3,12 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Clearer ways out (Hans): trees, the house and village buildings turn see-through when
+  Thea walks behind them; a dirt road now runs to the farm's gap in the fence and on
+  through a clearing in the woods, with a signpost; the village has stone gateposts and a
+  cobbled road out through the trees. The area map shows a small live copy of the farm
+  (fields, crops, pond, house and trees as they are) on a bigger block, and the map is
+  drawn a little closer (0.75x).
 - The outside world: walk out through the gap in the farm fence and the view zooms out to
   an area map of the county (data/overworld.lua, src/overworld.lua), with the farm, a
   road, woods, fields and the lake. Walk onto the village and it zooms back in to a

@@ -223,6 +223,10 @@ local function drawGroundLayer(camX, camY, view, inside)
       if onScreen(sx, sy, camX, camY, view, 16) then
         if inside or inFarm(col, row) then
           drawGround(col, row)
+        elseif map.roadOut(col, row) then
+          -- the road out through the woods
+          love.graphics.setColor(1, 1, 1)
+          love.graphics.draw(isoSheet, isoQuads[ISO_TILE[map.roadOut(col, row)]], sx - 16, sy - 8)
         else
           love.graphics.setColor(0.85, 0.9, 0.85)    -- a little shadier under the trees
           love.graphics.draw(isoSheet, isoQuads[FOREST_FLOOR[hash(col, row) % #FOREST_FLOOR + 1]], sx - 16, sy - 8)
@@ -232,6 +236,17 @@ local function drawGroundLayer(camX, camY, view, inside)
   end
 end
 
+-- Something tall standing in front of Thea fades so she can be seen behind
+-- it (Hans, 2026-12-05). sx, sy = where its base is on screen; depth = its
+-- iso depth; w, h = roughly how wide and tall it is on screen.
+-- Returns the alpha to draw it with.
+local function seeThrough(sx, sy, depth, w, h)
+  if depth <= iso.depth(player.x, player.y) then return 1 end   -- it's behind her
+  local px, py = iso.point(player.x, player.y)
+  local overlaps = math.abs(px - sx) < w / 2 + 6 and py > sy - h and py - 40 < sy
+  return overlaps and 0.4 or 1
+end
+
 -- Where the forest trees on screen stand (for their shadows)
 local function forestSpots(ctx)
   local spots = {}
@@ -239,7 +254,9 @@ local function forestSpots(ctx)
     for col = 1 - FOREST, map.cols + FOREST do
       local n = hash(col, row)
       local nearFence = col >= 0 and col <= map.cols + 1 and row >= here.first - 1 and row <= here.last + 1
-      if not inFarm(col, row) and not nearFence and n % 5 < 2 then
+      -- (no trees on the road out, or right beside it)
+      local onRoad = map.clearOfTrees(col, row)
+      if not inFarm(col, row) and not nearFence and not onRoad and n % 5 < 2 then
         local wx, wy = (col - 0.5) * T + (n % 7) - 3, (row - 0.5) * T + (n % 5) - 2
         local sx, sy = iso.point(wx, wy)
         if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60) then
@@ -276,13 +293,15 @@ local function addForest(add, ctx, frame)
       local n = hash(col, row)
       -- not inside the farm, not hard against the fence, and only some tiles
       local nearFence = col >= 0 and col <= map.cols + 1 and row >= here.first - 1 and row <= here.last + 1
-      if not inFarm(col, row) and not nearFence and n % 5 < 2 then
+      -- (no trees on the road out, or right beside it)
+      local onRoad = map.clearOfTrees(col, row)
+      if not inFarm(col, row) and not nearFence and not onRoad and n % 5 < 2 then
         local wx, wy = (col - 0.5) * T + (n % 7) - 3, (row - 0.5) * T + (n % 5) - 2
         local sx, sy = iso.point(wx, wy)
         if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30) then
           -- a mixed wood: pines, maples, birches and oaks
           add(wx, wy, function()
-            love.graphics.setColor(1, 1, 1)
+            love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 44, 70))
             local image, quad = treePicture(nil, frame, n)
             love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
           end)
@@ -397,6 +416,7 @@ end
 -- A box standing on the ground: world rectangle x0..x1, y0..y1, h screen
 -- pixels tall, lifted off the ground by lift. Only the top and the two sides
 -- that face us (south and east) are drawn. Colours are palette names.
+local boxAlpha = 1   -- set below 1 to draw see-through boxes (a building Thea is behind)
 local function box(x0, y0, x1, y1, h, lift, top, south, east)
   local function pt(x, y, up)
     local sx, sy = iso.point(x, y)
@@ -406,13 +426,13 @@ local function box(x0, y0, x1, y1, h, lift, top, south, east)
   local bx, by = pt(x1, y0, 0); local bxu, byu = pt(x1, y0, h)
   local cx, cy = pt(x1, y1, 0); local cxu, cyu = pt(x1, y1, h)
   local dx, dy = pt(x0, y1, 0); local dxu, dyu = pt(x0, y1, h)
-  love.graphics.setColor(palette.get(south))
+  love.graphics.setColor(palette.get(south, boxAlpha))
   love.graphics.polygon("fill", dx, dy, cx, cy, cxu, cyu, dxu, dyu)
-  love.graphics.setColor(palette.get(east))
+  love.graphics.setColor(palette.get(east, boxAlpha))
   love.graphics.polygon("fill", cx, cy, bx, by, bxu, byu, cxu, cyu)
-  love.graphics.setColor(palette.get(top))
+  love.graphics.setColor(palette.get(top, boxAlpha))
   love.graphics.polygon("fill", ax, ay, bxu, byu, cxu, cyu, dxu, dyu)
-  love.graphics.setColor(palette.get("ink", 0.8))
+  love.graphics.setColor(palette.get("ink", 0.8 * boxAlpha))
   love.graphics.setLineWidth(1)
   love.graphics.polygon("line", ax, ay, bxu, byu, bx, by, cx, cy, dx, dy, dxu, dyu)
 end
@@ -781,7 +801,7 @@ local function standingThings(ctx)
         shaking[key] = shake - love.timer.getDelta()
         lean = lean + 0.05 * math.sin(shake * 60) * shake / 0.35
       end
-      love.graphics.setColor(1, 1, 1)
+      love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 44, 70))
       local image, quad = treePicture(tree.letter, season)
       love.graphics.draw(image, quad,
         math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72, lean, 0)
@@ -793,10 +813,19 @@ local function standingThings(ctx)
   -- It's sorted by the middle of its plot.
   local h = map.house
   add(h.x + h.w / 2, h.y + h.h / 2, function()
-    love.graphics.setColor(1, 1, 1)
+    local hx, hy = iso.point(h.x + h.w, h.y + h.h)
+    love.graphics.setColor(1, 1, 1, seeThrough(hx - 16, hy, h.x + h.w / 2 + h.y + h.h / 2, 150, 110))
     love.graphics.draw(sprites.houseIsoImage, -HOUSE_ISO_ORIGIN[1], -HOUSE_ISO_ORIGIN[2])
   end)
   if not ctx.inside then addForest(add, ctx, frame) end
+  -- a signpost just outside the farm's gap in the fence: the road to the village
+  if ctx.region ~= "village" and not ctx.inside then
+    local x, y = map.cols * T + 4, 9 * T + 14
+    add(x + 4, y + 4, function()
+      box(x + 3, y + 3, x + 5, y + 5, 22, 0, "fence_light", "fence", "fence_dark")         -- post
+      box(x + 4, y - 4, x + 20, y + 4, 6, 14, "cream", "sand_light", "fence_dark")          -- arm pointing east
+    end)
+  end
 
   -- the village buildings (data/village.lua): simple boxes for now, a wall
   -- block with a stepped roof, a door and two windows facing the street.
@@ -807,6 +836,8 @@ local function standingThings(ctx)
       local x1, y1 = (b.col1 - 1) * T + 2, (b.row1 - 1) * T + 2
       local x2, y2 = b.col2 * T - 2, b.row2 * T - 2
       add((x1 + x2) / 2, (y1 + y2) / 2, function()
+        local fx, fy = iso.point((x1 + x2) / 2, y2)
+        boxAlpha = seeThrough(fx, fy, (x1 + x2) / 2 + (y1 + y2) / 2, (x2 - x1) * 1.4, 70)
         box(x1, y1, x2, y2, 30, 0, def.wall, def.wall, "limestone")                          -- walls
         box(x1 - 3, y1 - 3, x2 + 3, y2 + 3, 4, 30, def.roof, def.roof, def.trim)             -- eaves
         box(x1 + 3, y1 + 3, x2 - 3, y2 - 3, 6, 34, def.roof, def.trim, def.trim)             -- roof
@@ -818,6 +849,7 @@ local function standingThings(ctx)
           local wx = door + side * math.min(30, (x2 - x1) / 3)
           box(wx - 4, y2, wx + 4, y2 + 1, 7, 12, "lake_light", "sky", "ink")
         end
+        boxAlpha = 1
       end)
     end
   end
@@ -883,6 +915,13 @@ local function standingThings(ctx)
           box(x + 3, y + 3, x + 4, y + 4, 22, 0, "fence_light", "fence", "fence_dark")
           box(x + 2, y + 1, x + 4, y + 9, 7, 18, "cream", "sand_light", "sand_light")
         end)
+      elseif ch == "G" then
+        -- a village gatepost: a squat limestone pillar with a cap
+        add(wx, wy, function()
+          local x, y = (col - 1) * T, (row - 1) * T
+          box(x + 8, y + 8, x + 16, y + 16, 18, 0, "limestone", "limestone", "driftwood")
+          box(x + 7, y + 7, x + 17, y + 17, 3, 18, "sand_light", "limestone", "driftwood")
+        end)
       elseif ch == "N" then
         -- the village notice board: two posts and a board with a little roof
         add(wx, wy, function()
@@ -923,6 +962,7 @@ end
 -- ctx: state, doorway, inside, camX, camY, view
 -- Shared with the area map (src/overworld.lua) and the village
 world.box = function(...) return box(...) end
+world.HOUSE_ISO_ORIGIN = HOUSE_ISO_ORIGIN
 world.treePicture = function(...) return treePicture(...) end
 
 function world.draw(ctx)
