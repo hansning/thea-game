@@ -10,6 +10,7 @@ function love.conf(t)
   t.window.width = 720         -- the R36 Max screen is 720x720
   t.window.height = 720
   t.window.vsync = 1           -- cap at the screen's refresh rate (about 60 fps)
+  t.window.resizable = true    -- on a PC the window can be resized; src/screen.lua fits the picture
 
   -- Modules we don't need yet. Turning them off makes start-up lighter.
   -- (Keep audio and sound on: the browser version crashes without them,

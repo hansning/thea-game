@@ -48,6 +48,8 @@ function sprites.load()
   sprites.critterImage = love.graphics.newImage("assets/sprites/critters.png")
   sprites.cropsImage = love.graphics.newImage("assets/sprites/crops.png")
   sprites.meadowImage = love.graphics.newImage("assets/sprites/meadow_plants.png")
+  -- scrabling's isometric ground tiles (a free pack; see CREDITS.md)
+  sprites.isoTilesImage = love.graphics.newImage("assets/thirdparty/scrabling/tiles/isometric_tiles.png")
 
   local tileQuads = cut(sprites.tilesImage, TILE, TILE)[1]
   sprites.tiles = {}

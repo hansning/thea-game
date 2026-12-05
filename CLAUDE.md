@@ -65,12 +65,27 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
 ## Tech
 - Engine: LÖVE 11.5 (Lua). Packaged for the handheld with PortMaster.
 - Read buttons with love.joystick / gamepad, not the keyboard. Keyboard is for PC testing only.
-- Window is 720x720. Draw the world at 400x400 and scale up (see Art scale above).
+- Window is 720x720 on the handheld. Draw the world at 400x400 and scale up (see Art scale above).
 - Test saving early: file writing has caused problems on ArkOS.
 - Saves must survive updates: bump save.VERSION and write a migration when the save
   shape changes; give new fields safe defaults. Never use list positions as saved IDs.
 - Speed toggle changes world time only, never Thea's walking or the menus.
 - Never claim something was tested on the handheld unless it was.
+
+## Portability rules (decided 2026-12-05)
+The R36 Max stays the baseline, but keep later ports possible (PC, Android, iOS; consoles
+would need a porting studio, since LÖVE doesn't support them officially). Review:
+https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
+- Pure Lua and LÖVE only: no native C libraries, no LuaJIT FFI.
+- No shader without a plain fallback.
+- Gameplay asks input for jobs (input.wasPressed("use")), never buttons or keys.
+  Which button does which job lives in data/controls.lua.
+- HUD and menus draw in logical 720x720 (screen.W, screen.H from src/screen.lua);
+  never type 720 into code. screen.lua letterboxes it into the real window.
+- Files only through src/save.lua (love.filesystem); no operating-system paths in game code.
+- Images load once, in src/sprites.lua.
+- World time stops while the game is in the background (love.focus / love.visible).
+- ENet two-player works on PC and phones; consoles would need their own network services.
 
 ## Code rules
 - Keep it simple and readable. Comment anything that isn't obvious. The owner is new to coding.

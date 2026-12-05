@@ -12,6 +12,7 @@
 -- up to date (nothing here needs saving except which seed is chosen, which
 -- lives in main.lua's state.seed).
 
+local screen = require("src.screen")
 local palette = require("data.palette")
 local items = require("data.items")
 local meals = require("data.meals")
@@ -23,7 +24,7 @@ local market = require("src.market")
 
 local ocular = {}
 
-local CX, CY = 360, 360        -- the middle of the ring, in screen pixels
+local CX, CY = screen.W / 2, screen.H / 2   -- the middle of the ring, in screen pixels
 local RING = 222               -- how far the slots sit from the middle
 local MATERIALS = { "base.wood", "base.stone", "base.fibre", "base.earth", "base.mulch" }
 
@@ -120,16 +121,16 @@ end
 -- ctx (from main.lua) has: carrots, seed, canPlaceHotel and the functions
 -- onEat(meal), onCraft(recipe), onChooseSeed(id), onPlaceHotel(), onPlace(id)
 function ocular.update(state, input, ctx)
-  if input.wasPressed("b") or input.wasPressed("x") then state.menu = nil; return end
-  if input.wasPressed("l") then state.tab = (state.tab - 2) % #TABS + 1; state.menuIndex = 1 end
-  if input.wasPressed("r") then state.tab = state.tab % #TABS + 1; state.menuIndex = 1 end
+  if input.wasPressed("back") or input.wasPressed("menu") then state.menu = nil; return end
+  if input.wasPressed("prevPage") then state.tab = (state.tab - 2) % #TABS + 1; state.menuIndex = 1 end
+  if input.wasPressed("nextPage") then state.tab = state.tab % #TABS + 1; state.menuIndex = 1 end
   local list = entriesNow(state, ctx)
   local n = #list
   if n == 0 then return end
   state.menuIndex = math.max(1, math.min(state.menuIndex, n))
   if input.wasPressed("right") or input.wasPressed("down") then state.menuIndex = state.menuIndex % n + 1 end
   if input.wasPressed("left") or input.wasPressed("up") then state.menuIndex = (state.menuIndex - 2) % n + 1 end
-  if input.wasPressed("a") then
+  if input.wasPressed("confirm") then
     local e = list[state.menuIndex]
     if not e.action then return end
     if e.kind == "eat" then ctx.onEat(e.meal)
@@ -157,7 +158,7 @@ function ocular.draw(state, ctx)
   local list, tab = entriesNow(state, ctx)
   -- dim the world, then the big round lens
   love.graphics.setColor(palette.get("ink", 0.4))
-  love.graphics.rectangle("fill", 0, 0, 720, 720)
+  love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
   love.graphics.setColor(palette.get("ink", 0.9))
   love.graphics.circle("fill", CX, CY, 300)
   love.graphics.setLineWidth(2)
