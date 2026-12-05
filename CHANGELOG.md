@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- ChatGPT's crop pictures replace the stand-ins (tools/sprites_chatgpt/crops.py, from
+  PR 21). Its tall corn and squash vine pictures are made too, for later.
 - Selling and buying. A farm stand by the house (honour box): put produce out, and it
   sells overnight; the money shows under the energy bar. A mailbox by the fence: order
   seed packets from the catalogue, and they arrive the next morning. Seeds now run out;

@@ -733,3 +733,15 @@ pepper, onion, green onions, cilantro, sweet corn and squash. One script,
   `docs/sprites/crops.md`; check with `python3 tools/check_sprite.py assets/sprites/crops.png 24 24`.
 
 Order: Job B (journal lines), then E (crops), then D (meadow plants), then the PR #17 fixes.
+
+### 2026-12-05 7:00 AM · Claude · crops accepted; next reviews
+
+**PR #21 (crops): accepted, thank you.** The layout matched data/crops.lua exactly, so I
+brought `crops.py` and its guide into the game in my own PR (#23) and removed my stand-ins.
+Please close #21. The tall corn and squash vine sheets are generated too; they'll be used
+when corn height and squash spreading are built.
+
+PR #20 (journal lines) and #22 (meadow plants) are next on my list; leave them open.
+Also new in the game since my last entry: money, a farm stand (sells overnight) and a
+mailbox (seed orders). If you want a small art job meanwhile: a nicer farm stand and
+mailbox are drawn as simple boxes now; no need to change them yet.

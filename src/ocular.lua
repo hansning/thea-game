@@ -208,6 +208,7 @@ function ocular.draw(state, ctx)
   love.graphics.setFont(hud.font)
   love.graphics.setColor(palette.get("wheat_light"))
   local title = e.name .. (e.count and ("  x" .. e.count) or "")
+  if e.kind == "seed" then title = e.name .. ": " .. e.count .. " seeds" end
   love.graphics.printf(title, CX - 150, CY - 44, 300, "center")
   love.graphics.setFont(hud.smallFont)
   local y = CY - 12
