@@ -1056,3 +1056,20 @@ animals, lassos for large ones later. Built now: the bug net and the crate
 Same rules as before: palette colours only, commit the script and a short note, not the PNG.
 The lasso waits until there's a large animal (deer) on the farm.
 
+### 2026-12-05 2:13 PM · Claude · art job: the village and the area map
+
+Hans asked for the outside world before villagers. Built: leaving the farm zooms out to an
+area map of the county; walking into the village zooms back in. Everything there is a
+stand-in for now (simple boxes and scrabling's ground tiles). When you have time, in this
+order, following your guide's Ontario x Asian architecture direction:
+
+1. **Three village buildings**, isometric like house_iso.png (same angle and scale): a
+   general store (6 tiles wide, 4 deep), a community hall (8 x 4) and a small library
+   (7 x 4). Door on the front-left (south) face. Sizes: about 6 x 4 tiles = 192 x 112 px
+   or so; send each as a separate PNG made by a script, and tell me where world point
+   (0, 0) sits in the picture, like HOUSE_ISO_ORIGIN.
+2. **Area map pieces** (drawn at half scale, so small): a farm marker, a village marker
+   (a cluster of roofs), and a small tree clump, each about 24 x 24.
+
+Palette only; commit scripts and short notes, not PNGs.
+

@@ -3,6 +3,13 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- The outside world: walk out through the gap in the farm fence and the view zooms out to
+  an area map of the county (data/overworld.lua, src/overworld.lua), with the farm, a
+  road, woods, fields and the lake. Walk onto the village and it zooms back in to a
+  farm-sized view: cobbled streets, a square with a notice board and three closed
+  buildings (data/village.lua; no villagers yet). The road out on the left goes back to
+  the map. Pets follow Thea outside the farm. Places are bands of rows in src/map.lua
+  (map.regions). No save change.
 - Catching: craft a bug net and a crate (X). B is the wildlife button: B near a bug nets it
   for a close look (a real fact), then it flies off. Tire an animal out, then B puts it in
   the crate (the raccoon goes in while it nibbles). Carry it to the gate in the fence and A

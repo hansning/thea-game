@@ -167,6 +167,11 @@ Catching (data/catching.lua, src/catching.lua; sizes in data/animals.lua and dat
 craft a bug net and a crate. B = wildlife button: net a bug (look, let go), crate a resting
 animal or the nibbling raccoon. A at the gate lets it go (away 3 nights); A on the farm makes
 it a resident (wild, stays). Lasso (large animals) and birds aren't built yet.
+Outside world (Hans, 2026-12-05): places are bands of rows in one grid (src/map.lua
+map.regions: farm 1-24, house 32-39, village 50-69, with "n" gaps). The fence gap (col 30,
+rows 11-12) and the village road (Z) zoom out to the area map (src/overworld.lua,
+data/overworld.lua, drawn at half size); stepping on F or V zooms in (main.lua "travel",
+state.scene). The village (data/village.lua) has stand-in box buildings and no villagers yet.
 The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
 tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox use
 ChatGPT's sheets too. Crops: Hans's market list is data in data/crops.lua (real data and

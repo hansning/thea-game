@@ -100,6 +100,12 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
   gate (it stays away a few nights) or let out on the farm to live there, still needing
   trust. Built: bug net and crate. Not yet: birds, lasso, large animals.
 
+## 6b. The outside world
+- **[Confirmed 2026-12-05]** (Hans) Leaving the farm shows a zoomed-out map of the area;
+  going into the village (or another place) zooms back in to a view like the farm's.
+  Built first: the area map, the farm, and the village with closed buildings, before
+  villagers. Later places (woods, lake shore, neighbours) plug in the same way.
+
 ## 7. Character progression [Proposed]
 - Pick a former job at the start (engineer, healthcare, artist, educator, public
   servant, tradesperson, business, scientist): a small head start, not a class.

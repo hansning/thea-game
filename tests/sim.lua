@@ -639,4 +639,24 @@ catching.loadData(nil)
 check(catching.crate == nil and raccoon.awayUntil == nil, "older saves: nothing caught")
 catching.reset(); critters.reset(); bag.built = {}
 
+-- 25. The outside world: places on one grid, and the area map
+check(map.regionAt(5, 5) == "farm" and map.isInside(3, 33) and map.regionAt(3, 55) == "village",
+  "the farm, the house and the village are separate places")
+check(not map.isInside(3, 55), "the village isn't indoors")
+check(#map.buildings == 3 and map.buildingAt(14, 54) ~= nil, "the village has three buildings")
+check(map.isSolid(13.5 * map.TILE, 53.5 * map.TILE), "buildings are solid")
+check(farm.plotAt(5, 60) == nil, "village lawns can't be farmed")
+local ow = require("src.overworld")
+ow.enter("base.farm")
+check(ow.arrived == nil, "coming out of the farm, Thea stands beside it")
+for _ = 1, 400 do ow.update(1 / 30, 1, 0) end      -- walk east along the road
+check(ow.arrived == "base.village", "walking east along the road reaches the village")
+ow.enter("base.village")
+for _ = 1, 400 do ow.update(1 / 30, -1, 0) end     -- and west again
+check(ow.arrived == "base.farm", "and west again reaches home")
+ow.enter("base.farm")
+local y0 = ow.y
+for _ = 1, 600 do ow.update(1 / 30, 0, -1) end     -- north, into the lake?
+check(ow.letter(math.floor(ow.x / 24) + 1, math.floor(ow.y / 24) + 1) ~= "~", "Thea can't walk into the lake")
+
 print("All checks passed")

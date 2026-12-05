@@ -14,6 +14,8 @@ local player = require("src.player")
 local raccoon = require("src.raccoon")
 local critters = require("src.critters")
 local catching = require("src.catching")
+local overworld = require("src.overworld")
+local village = require("data.village")
 local effects = require("src.effects")
 local camera = require("src.camera")
 local day = require("src.day")
@@ -72,6 +74,13 @@ local BEE_YARD = { x = 7 * 24, y = 8 * 24 }   -- where bees buzz about otherwise
 local doorway = nil       -- while walking through a door: { t = 0 to 1, ... }
 local snapshot            -- a copy of the last picture before going through a door
 local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
+-- Travelling between places: out to the area map, or in to a place.
+--   { t = 0 to 1, mode = "out" or "in", to = where she's going, ... }
+-- It works like the doorway: keep a snapshot, move, then the old picture
+-- shrinks away (out) or rushes past (in) while the new view settles.
+local travel = nil
+local TRAVEL_TIME = 0.9
+state.scene = "place"    -- "place" (the farm, house or village) or "overworld" (the area map)
 local sleepTimer = nil    -- counts up while the screen fades out and back in for sleep
 local SLEEP_FADE = 1.6
 local paused = false      -- true while the game is in the background (love.focus)
@@ -268,6 +277,14 @@ local function findTarget()
   local tool = currentTool()
   local fc, fr = player.facingTile()
   local letter = map.letter(fc, fr)
+
+  -- the village: a building's door, or the notice board
+  local building = map.buildingAt(fc, fr)
+  if building then
+    local def = village.buildings[building.number]
+    return { kind = "building", building = def, label = "Knock", note = def.name }
+  end
+  if letter == "N" then return { kind = "notice", col = fc, row = fr, label = "Read the notice board" } end
 
   -- a branch or stone on the ground: any tool can pick it up
   local pickup = pickups.at(fc, fr) or pickups.at(player.feetTile())
@@ -506,6 +523,7 @@ local function growRate()
 end
 
 local function wakeUp()
+  state.scene, travel = "place", nil    -- she always wakes up at home
   -- The night passes: crops in wet ground keep growing until it dries
   local hoursAsleep = 24 - day.hour + farming.dayStartHour
   farm.season = day.season().key
@@ -587,6 +605,13 @@ local function pressA()
       effects.hearts(x, y - 14)
       say("The " .. name .. " sniffs about and settles in. It lives on the farm now. Win its trust with food.")
     end
+    return
+  end
+  if target.kind == "building" then
+    say(target.building.closed)
+    return
+  elseif target.kind == "notice" then
+    say(village.notice)
     return
   end
   if target.kind == "raccoon" then
@@ -974,47 +999,9 @@ local function isInside()
   return map.isInside(player.feetTile())
 end
 
-function love.update(dt)
-  dt = math.min(dt, 1 / 20)   -- avoid big jumps if the game stutters
-
-  -- In the background (another window, or the browser tab lost focus): the
-  -- farm waits, so no time passes while nobody is playing.
-  if paused then
-    input.endFrame()
-    return
-  end
-
-  -- While falling asleep, nothing else happens
-  if sleepTimer then
-    local before = sleepTimer
-    sleepTimer = sleepTimer + dt
-    if before < SLEEP_FADE / 2 and sleepTimer >= SLEEP_FADE / 2 then wakeUp() end
-    if sleepTimer >= SLEEP_FADE then sleepTimer = nil end
-    state.messageTimer = state.messageTimer - dt
-    state.saveNoteTimer = (state.saveNoteTimer or 0) - dt
-    input.endFrame()
-    return
-  end
-
-  -- A menu is open (crafting or the calendar): the game waits
-  if state.menu then
-    if state.menu == "ocular" then ocular.update(state, input, menuContext())
-    else menus.update(state, input, menuContext()) end
-    state.messageTimer = state.messageTimer - dt
-    input.endFrame()
-    return
-  end
-  if input.wasPressed("menu") then state.menu, state.menuIndex = "ocular", 1 end
-  if input.wasPressed("calendar") then state.menu = "calendar" end
-  if input.wasPressed("speed") then
-    state.speedIndex = state.speedIndex % #farming.speeds + 1
-    say("Time speed: " .. farming.speeds[state.speedIndex] .. "x")
-  end
-  -- Game time runs faster or slower than real time (Y button)
-  local gameDt = dt * farming.speeds[state.speedIndex]
-
-  local dx, dy = input.getMove()
-  if player.isBusy() or doorway then dx, dy = 0, 0 end   -- stand still while busy
+-- One frame of walking and working in a place (the farm, the house or the
+-- village): doors, what's in front of Thea, the buttons, and the ways out.
+local function updatePlace(dt, dx, dy)
   player.update(dt, dx, dy)
   player.animate(dt, dx, dy)
 
@@ -1065,11 +1052,107 @@ function love.update(dt)
   if input.wasPressed("nextTool") then switchTool(1) end
   if input.wasPressed("fps") then state.showFps = not state.showFps end
 
+  -- Leaving: through the gap in the farm fence, or along the road out of
+  -- the village. The view zooms out to the area map.
+  if not travel and not doorway then
+    local col, row = player.feetTile()
+    local region = map.regionAt(col, row)
+    if region == "farm" and col >= map.cols and (row == 11 or row == 12) then
+      travel = { t = 0, mode = "out", from = "base.farm" }
+    elseif region == "village" and map.letter(col, row) == "Z" then
+      travel = { t = 0, mode = "out", from = "base.village" }
+    end
+  end
+end
+
+function love.update(dt)
+  dt = math.min(dt, 1 / 20)   -- avoid big jumps if the game stutters
+
+  -- In the background (another window, or the browser tab lost focus): the
+  -- farm waits, so no time passes while nobody is playing.
+  if paused then
+    input.endFrame()
+    return
+  end
+
+  -- While falling asleep, nothing else happens
+  if sleepTimer then
+    local before = sleepTimer
+    sleepTimer = sleepTimer + dt
+    if before < SLEEP_FADE / 2 and sleepTimer >= SLEEP_FADE / 2 then wakeUp() end
+    if sleepTimer >= SLEEP_FADE then sleepTimer = nil end
+    state.messageTimer = state.messageTimer - dt
+    state.saveNoteTimer = (state.saveNoteTimer or 0) - dt
+    input.endFrame()
+    return
+  end
+
+  -- A menu is open (crafting or the calendar): the game waits
+  if state.menu then
+    if state.menu == "ocular" then ocular.update(state, input, menuContext())
+    else menus.update(state, input, menuContext()) end
+    state.messageTimer = state.messageTimer - dt
+    input.endFrame()
+    return
+  end
+  if input.wasPressed("menu") then state.menu, state.menuIndex = "ocular", 1 end
+  if input.wasPressed("calendar") then state.menu = "calendar" end
+  if input.wasPressed("speed") then
+    state.speedIndex = state.speedIndex % #farming.speeds + 1
+    say("Time speed: " .. farming.speeds[state.speedIndex] .. "x")
+  end
+  -- Game time runs faster or slower than real time (Y button)
+  local gameDt = dt * farming.speeds[state.speedIndex]
+
+  local dx, dy = input.getMove()
+  if player.isBusy() or doorway or travel then dx, dy = 0, 0 end   -- stand still while busy
+  if state.scene == "overworld" then
+    -- On the area map: walk across the county; step onto a place to go there
+    overworld.update(dt, dx, dy)
+    player.animate(dt, dx, dy)
+    if not travel and overworld.arrived then travel = { t = 0, mode = "in", to = overworld.arrived } end
+    state.target = { note = overworld.placeName() or "Walk onto a place to go there" }
+    player.carry = nil
+  else
+    updatePlace(dt, dx, dy)   -- on the farm, in the house or in the village
+  end
+
+  -- Travelling: once love.draw has kept a snapshot, move Thea, then let the
+  -- zoom play out
+  if travel then
+    if travel.captured and not travel.moved then
+      travel.moved = true
+      if travel.mode == "out" then
+        state.scene = "overworld"
+        overworld.enter(travel.from)
+        player.facing = "down"
+        say(travel.from == "base.farm" and "The county opens out. The road east leads to the village."
+          or "Back on the road. Home is to the west.")
+      else
+        state.scene = "place"
+        if travel.to == "base.village" then
+          player.x, player.y, player.facing = map.villageEntryX, map.villageEntryY, "right"
+          say("The village. Nobody's about yet; the shops are closed.")
+        else
+          player.x, player.y, player.facing = map.farmEntryX, map.farmEntryY, "left"
+        end
+        critters.bringPets(player.x, player.y)   -- pets at her side come along
+      end
+    elseif travel.moved then
+      travel.t = travel.t + dt / TRAVEL_TIME
+      if travel.t >= 1 then travel = nil end
+    end
+  end
+  -- Pets stay home on the farm and follow Thea everywhere else
+  critters.place = (state.scene == "place" and map.regionAt(player.feetTile()) == "farm"
+    or map.isInside(player.feetTile())) and "home" or "outside"
+
   if day.update(gameDt) then goToSleep("It's late. Thea yawns and heads to bed.") end
   farm.season = day.season().key          -- warm and cool crops grow at their own pace
   farm.update(gameDt, dryRate(), growRate())
   raccoon.update(dt, day.hour)
-  critters.update(dt, day.hour, player, not isInside())
+  -- (on the area map, pets walk along with her: "outdoors")
+  critters.update(dt, day.hour, player, state.scene == "overworld" or not isInside())
   -- bees gather round the bee hotel if there is one, or else the flowery yard
   insects.update(dt, state.beeHotel and beeHotelSpot() or BEE_YARD, player)
   effects.update(dt)
@@ -1127,8 +1210,16 @@ end
 function love.draw()
   -- 1. Work out the zoom and where the camera looks
   local zoom, cx, cy
-  if doorway and doorway.moved then zoom, cx, cy = doorwayView()
+  local onMap = state.scene == "overworld"     -- the area map
+  if onMap then zoom, cx, cy = overworld.ZOOM, overworld.x, overworld.y
+  elseif doorway and doorway.moved then zoom, cx, cy = doorwayView()
   else zoom, cx, cy = steadyView(isInside()) end
+  if travel and travel.moved then
+    -- the new view starts at the old one's zoom and eases to its own
+    local e = ease(math.min(1, travel.t))
+    if travel.mode == "out" then zoom = zoom * (2 - e)      -- the map: from 1x out to 0.5x
+    else zoom = zoom * (0.5 + 0.5 * e) end                  -- a place: from 0.5x in to 1x
+  end
   local view = BASE / zoom
   local inside = isInside()
   -- the centre of the view in the isometric picture, aimed at Thea's middle
@@ -1141,9 +1232,30 @@ function love.draw()
   love.graphics.push()
   love.graphics.scale(zoom)
   love.graphics.translate(-camera.x, -camera.y)
-  worldDraw.draw({ state = state, tools = tools, doorway = doorway, inside = inside,
-                   camX = camera.x, camY = camera.y, view = view, zoom = zoom })
+  if onMap then
+    overworld.draw(camera.x, camera.y, view, worldDraw)
+  else
+    worldDraw.draw({ state = state, tools = tools, doorway = doorway, inside = inside,
+                     region = map.regionAt(player.feetTile()),
+                     camX = camera.x, camY = camera.y, view = view, zoom = zoom })
+  end
   love.graphics.pop()
+
+  -- Travelling: keep a snapshot of the old place, then shrink it away (out
+  -- to the map) or let it rush past (in to a place), fading as it goes
+  if travel and not travel.captured then
+    love.graphics.setCanvas(snapshot)
+    love.graphics.clear(0, 0, 0, 0)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(canvas)
+    travel.captured = true
+  elseif travel and travel.moved then
+    love.graphics.setCanvas(canvas)
+    local e = ease(math.min(1, travel.t))
+    local s = travel.mode == "out" and (1 - 0.6 * e) or (1 + 2.5 * e)
+    love.graphics.setColor(1, 1, 1, 1 - e)
+    love.graphics.draw(snapshot, BASE / 2, BASE / 2, 0, s, s, BASE / 2, BASE / 2)
+  end
 
   if doorway and not doorway.captured then
     -- Keep a copy of this picture, and remember where the door is on it

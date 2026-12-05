@@ -70,6 +70,7 @@ local ISO_TILE = {
   soil_hard = 11,                                 -- packed old field
   soil_loose = 17,                                -- loosened, dark soil
   plot = 25, plot_wet = 25,                       -- raked bed (darker when wet)
+  cobble = 61, slab = 63, lawn = 22,              -- the village
 }
 local WATER = 88          -- pond water
 local EARTH = 0           -- the sides of raised ground
@@ -99,6 +100,9 @@ local function groundName(col, row)
   if ch == "H" or ch == "B" or ch == "T" or ch == "K" then return "floor" end
   if ch == "W" then return "floor" end         -- walls are thin: floor runs under them
   if ch == "n" then return nil end
+  if ch == "c" or ch == "Z" then return "cobble" end     -- the village streets
+  if ch == "s" or ch == "N" then return "slab" end       -- the village square
+  if ch == "l" or ch:match("%d") then return "lawn" end  -- village lawns (and under buildings)
   return grassTile(col, row)      -- under fences, the well, trees and the house
 end
 
@@ -197,15 +201,21 @@ end
 -- What grows where comes from the tile's position, so it never changes.
 local FOREST = 8          -- how many tiles deep it reaches past the fence
 local function hash(col, row) return (col * 73856093 + row * 19349663) % 1000 end
-local function inFarm(col, row) return col >= 1 and col <= map.cols and row >= 1 and row <= map.farmRows end
+-- The outdoor place being drawn (the farm or the village), set by world.draw.
+-- Woods fill everything around it.
+local here = map.regions.farm
+local function inFarm(col, row) return col >= 1 and col <= map.cols and row >= here.first and row <= here.last end
 
 local function onScreen(sx, sy, camX, camY, view, reach)
   return sx + reach >= camX and sx - reach <= camX + view and sy + 32 >= camY and sy - 80 <= camY + view
 end
 
 local function drawGroundLayer(camX, camY, view, inside)
-  local r1, r2, c1, c2 = 1 - FOREST, map.farmRows + FOREST, 1 - FOREST, map.cols + FOREST
-  if inside then r1, r2, c1, c2 = map.farmRows + 1, map.rows, 1, map.cols end
+  local r1, r2, c1, c2 = here.first - FOREST, here.last + FOREST, 1 - FOREST, map.cols + FOREST
+  if inside then
+    local h = map.regions.house
+    r1, r2, c1, c2 = h.first, h.last, 1, map.cols
+  end
   for row = r1, r2 do
     for col = c1, c2 do
       local sx, sy = iso.point((col - 1) * T, (row - 1) * T)
@@ -225,10 +235,10 @@ end
 -- Where the forest trees on screen stand (for their shadows)
 local function forestSpots(ctx)
   local spots = {}
-  for row = 1 - FOREST, map.farmRows + FOREST do
+  for row = here.first - FOREST, here.last + FOREST do
     for col = 1 - FOREST, map.cols + FOREST do
       local n = hash(col, row)
-      local nearFence = col >= 0 and col <= map.cols + 1 and row >= 0 and row <= map.farmRows + 1
+      local nearFence = col >= 0 and col <= map.cols + 1 and row >= here.first - 1 and row <= here.last + 1
       if not inFarm(col, row) and not nearFence and n % 5 < 2 then
         local wx, wy = (col - 0.5) * T + (n % 7) - 3, (row - 0.5) * T + (n % 5) - 2
         local sx, sy = iso.point(wx, wy)
@@ -248,6 +258,7 @@ local deterrents = require("src.deterrents")
 local crops = require("data.crops")
 local FOREST_KINDS = { "P", "M", "P", "Y", "M", "O" }
 local treeArt = require("data.tree_art")
+local villageData = require("data.village")
 
 -- The picture for a tree: its sheet and frame. letter = its kind on the map;
 -- forestN = a number for a tree in the woods (picks a species from the mix).
@@ -260,11 +271,11 @@ local function treePicture(letter, season, forestN)
   return sprites.treesImage, sprites.trees[treeKinds[letter].frames[season]]
 end
 local function addForest(add, ctx, frame)
-  for row = 1 - FOREST, map.farmRows + FOREST do
+  for row = here.first - FOREST, here.last + FOREST do
     for col = 1 - FOREST, map.cols + FOREST do
       local n = hash(col, row)
       -- not inside the farm, not hard against the fence, and only some tiles
-      local nearFence = col >= 0 and col <= map.cols + 1 and row >= 0 and row <= map.farmRows + 1
+      local nearFence = col >= 0 and col <= map.cols + 1 and row >= here.first - 1 and row <= here.last + 1
       if not inFarm(col, row) and not nearFence and n % 5 < 2 then
         local wx, wy = (col - 0.5) * T + (n % 7) - 3, (row - 0.5) * T + (n % 5) - 2
         local sx, sy = iso.point(wx, wy)
@@ -358,7 +369,7 @@ local stoveTile = map.find("K")[1]
 local function onTile(list, col, row, image, quad, height, alpha)
   local footX, footY = (col - 0.5) * T, row * T
   local wx, wy = (col - 0.5) * T, (row - 0.5) * T
-  if list.inside ~= nil and (wy > map.farmHeight) ~= list.inside then return end
+  if list.here and not list.here(wy) then return end
   table.insert(list, { depth = iso.depth(wx, wy), draw = function()
     iso.standAt(footX, footY - 4, function()
       love.graphics.setColor(1, 1, 1, alpha or 1)
@@ -617,11 +628,17 @@ local function addWildPlants(add, ctx)
 end
 
 local function standingThings(ctx)
-  local list = { inside = ctx.inside }
-  -- only things on the same side as Thea (the farm, or inside the house)
-  local function here(wy) return (wy > map.farmHeight) == ctx.inside end
+  -- only things in the same place as Thea (the farm and its woods, the
+  -- house, or the village and its woods)
+  local function sameplace(wy)
+    local row = math.floor(wy / T) + 1
+    local region = map.regionOfRow(row)
+    if ctx.inside then return region == "house" end
+    return region ~= "house" and row >= here.first - FOREST and row <= here.last + FOREST
+  end
+  local list = { here = sameplace }
   local function add(wx, wy, fn)
-    if here(wy) then table.insert(list, { depth = iso.depth(wx, wy), draw = fn }) end
+    if sameplace(wy) then table.insert(list, { depth = iso.depth(wx, wy), draw = fn }) end
   end
 
   add(player.x, player.y, function()
@@ -781,6 +798,30 @@ local function standingThings(ctx)
   end)
   if not ctx.inside then addForest(add, ctx, frame) end
 
+  -- the village buildings (data/village.lua): simple boxes for now, a wall
+  -- block with a stepped roof, a door and two windows facing the street.
+  -- Stand-ins until ChatGPT draws them.
+  if ctx.region == "village" then
+    for _, b in ipairs(map.buildings) do
+      local def = villageData.buildings[b.number]
+      local x1, y1 = (b.col1 - 1) * T + 2, (b.row1 - 1) * T + 2
+      local x2, y2 = b.col2 * T - 2, b.row2 * T - 2
+      add((x1 + x2) / 2, (y1 + y2) / 2, function()
+        box(x1, y1, x2, y2, 30, 0, def.wall, def.wall, "limestone")                          -- walls
+        box(x1 - 3, y1 - 3, x2 + 3, y2 + 3, 4, 30, def.roof, def.roof, def.trim)             -- eaves
+        box(x1 + 3, y1 + 3, x2 - 3, y2 - 3, 6, 34, def.roof, def.trim, def.trim)             -- roof
+        local mid = (y1 + y2) / 2
+        box(x1 + 6, mid - 2, x2 - 6, mid + 2, 4, 40, def.trim, def.trim, "ink")              -- ridge
+        local door = (b.col1 - 1 + b.col2) / 2 * T
+        box(door - 5, y2, door + 5, y2 + 1, 17, 0, def.trim, def.trim, "ink")                -- door
+        for _, side in ipairs({ -1, 1 }) do                                                  -- windows
+          local wx = door + side * math.min(30, (x2 - x1) / 3)
+          box(wx - 4, y2, wx + 4, y2 + 1, 7, 12, "lake_light", "sky", "ink")
+        end
+      end)
+    end
+  end
+
   -- fences and the room's back walls stand up; front walls stay low so we
   -- can see into the room
   for row = 1, map.rows do
@@ -842,6 +883,15 @@ local function standingThings(ctx)
           box(x + 3, y + 3, x + 4, y + 4, 22, 0, "fence_light", "fence", "fence_dark")
           box(x + 2, y + 1, x + 4, y + 9, 7, 18, "cream", "sand_light", "sand_light")
         end)
+      elseif ch == "N" then
+        -- the village notice board: two posts and a board with a little roof
+        add(wx, wy, function()
+          local x, y = (col - 1) * T, (row - 1) * T
+          box(x + 6, y + 11, x + 8, y + 13, 20, 0, "fence", "fence", "fence_dark")
+          box(x + 16, y + 11, x + 18, y + 13, 20, 0, "fence", "fence", "fence_dark")
+          box(x + 5, y + 11, x + 19, y + 13, 10, 10, "sand_light", "cream", "fence_dark")
+          box(x + 4, y + 10, x + 20, y + 14, 2, 20, "fence_dark", "fence_dark", "bark")
+        end)
       elseif ch == "f" and row <= map.farmRows then
         add(wx, wy, function() drawFence(col, row) end)
       elseif ch == "W" then
@@ -871,8 +921,13 @@ end
 
 -- ------------------------------------------------------------ everything
 -- ctx: state, doorway, inside, camX, camY, view
+-- Shared with the area map (src/overworld.lua) and the village
+world.box = function(...) return box(...) end
+world.treePicture = function(...) return treePicture(...) end
+
 function world.draw(ctx)
   if not isoSheet then loadTiles() end
+  here = map.regions[ctx.region == "village" and "village" or "farm"]
   drawGroundLayer(ctx.camX, ctx.camY, ctx.view, ctx.inside)
   -- straw mulch lying on plots (wet ground is already shaded darker)
   for _, plot in ipairs(farm.plots) do
