@@ -494,6 +494,95 @@ def make_house():
     return s
 
 
+def make_iso_house():
+    """The farmhouse for the isometric view: limestone walls, red roof.
+    Its plot is world x 48-192, y 24-144 (the X tiles). Each world point
+    (x, y) lands on screen at ((x - y) * 2/3, (x + y) / 3), the same as
+    src/iso.lua. HOUSE_ISO_ORIGIN is where world point (0, 0) sits in the
+    picture, so the game knows where to draw it."""
+    ox, oy = HOUSE_ISO_ORIGIN
+    s = Spr(178, 162)
+    WH, RH = 40, 34                 # wall height, roof height (screen pixels)
+    x0, x1, y0, y1 = 48, 192, 24, 144
+    ry = (y0 + y1) / 2              # the ridge runs east-west along the middle
+
+    def scr(x, y, up=0):
+        return ((x - y) * 2 / 3 + ox, (x + y) / 3 + oy - up)
+
+    def face(pt, steps_u, steps_v, colour_at):
+        # paint a surface: pt(u, v) gives a screen point for u, v in 0..1
+        for i in range(steps_u * 2 + 1):
+            for j in range(steps_v * 2 + 1):
+                u, v = i / (steps_u * 2), j / (steps_v * 2)
+                x, y = pt(u, v)
+                c = colour_at(u, v)
+                if c:
+                    s.p(int(round(x)), int(round(y)), c)
+
+    # north roof slope first (mostly hidden behind the south one)
+    def roof(u, v, south):
+        x = x0 + (x1 - x0) * u
+        y = (y1 + (ry - y1) * v) if south else (y0 + (ry - y0) * v)
+        return scr(x, y, WH + RH * v)
+    def shingles(u, v, south):
+        row = int(v * 9)
+        if v > 0.97: return "maple"                       # ridge cap
+        if v < 0.08: return "barn_dark"                   # eave shadow
+        stagger = int(u * 24 + (row % 2) * 0.5) % 2
+        base = "barn_red" if south else "barn_dark"
+        if int(v * 9 * 4) % 4 == 0: return "barn_dark"
+        return base if stagger == 0 or not south else "apple"
+    face(lambda u, v: roof(u, v, False), 150, 60, lambda u, v: shingles(u, v, False))
+
+    # east wall (in shade): limestone blocks
+    def blocks(along, up, lit):
+        stone = "limestone" if lit else "driftwood"
+        line = "driftwood" if lit else "bark"
+        if int(up) % 8 == 0: return line
+        if int(along + (int(up) // 8 % 2) * 9) % 18 == 0: return line
+        return stone
+    face(lambda u, v: scr(x1, y0 + (y1 - y0) * u, WH * v), 120, 40,
+         lambda u, v: blocks((y1 - y0) * u, WH * v, False))
+    # the east gable: a triangle of wall under the roof
+    face(lambda u, v: scr(x1, (y0 + (ry - y0) * u) if u <= 1 else 0, WH + RH * v), 60, 34,
+         lambda u, v: blocks(u * 60, WH + RH * v, False) if v <= u else None)
+    face(lambda u, v: scr(x1, (y1 + (ry - y1) * u), WH + RH * v), 60, 34,
+         lambda u, v: blocks(u * 60, WH + RH * v, False) if v <= u else None)
+    # east window
+    face(lambda u, v: scr(x1, 70 + 20 * u, 12 + 16 * v), 20, 16,
+         lambda u, v: "cream" if u < 0.12 or u > 0.88 or v < 0.12 or v > 0.88 or abs(u - 0.5) < 0.06
+         else ("lake" if v < 0.55 else "lake_dark"))
+
+    # south wall (lit, facing the viewer): blocks, door and windows
+    face(lambda u, v: scr(x0 + (x1 - x0) * u, y1, WH * v), 150, 40,
+         lambda u, v: blocks((x1 - x0) * u, WH * v, True) if v < 0.97 else "bark")
+    def window(xa):
+        face(lambda u, v: scr(xa + 20 * u, y1, 12 + 16 * v), 20, 16,
+             lambda u, v: "cream" if u < 0.12 or u > 0.88 or v < 0.12 or v > 0.88 or abs(u - 0.5) < 0.06
+             else ("lake_light" if v > 0.55 and u < 0.5 else "lake"))
+        face(lambda u, v: scr(xa - 2 + 24 * u, y1, 9 + 3 * v), 24, 3,
+             lambda u, v: "lavender" if v > 0.6 and int(u * 8) % 2 else "fence")
+    window(66); window(158)
+    # the door: the 4th tile from the left (world x 120-144)
+    face(lambda u, v: scr(122 + 20 * u, y1, 28 * v), 20, 28,
+         lambda u, v: "barn_dark" if u < 0.1 or u > 0.9 or v > 0.93 else
+         ("wheat_light" if abs(u - 0.8) < 0.06 and abs(v - 0.45) < 0.05 else "barn_red"))
+    face(lambda u, v: scr(119 + 26 * u, y1, 29 + 3 * v), 26, 3, lambda u, v: "cream")
+
+    # south roof slope, over everything
+    face(lambda u, v: roof(u, v, True), 150, 60, lambda u, v: shingles(u, v, True))
+    # chimney on the ridge, toward the east end
+    cx, cy = scr(160, ry, WH + RH)
+    s.rect(int(cx) - 4, int(cy) - 16, int(cx) + 4, int(cy) + 2, "limestone")
+    s.rect(int(cx) + 2, int(cy) - 16, int(cx) + 4, int(cy) + 2, "driftwood")
+    s.rect(int(cx) - 5, int(cy) - 17, int(cx) + 5, int(cy) - 16, "driftwood")
+    s.outline()
+    return s
+
+
+HOUSE_ISO_ORIGIN = (65, 50)   # keep in step with HOUSE_ISO_ORIGIN in src/world_draw.lua
+
+
 def make_bed():
     """A bed with a quilt: 24 wide, 48 tall (two tiles)."""
     s = Spr(24, 48)
@@ -626,12 +715,45 @@ def icon_soup():
     return s
 
 
+def icon_shovel():
+    s = Spr(16, 16)
+    for i in range(9):                                   # wooden handle, on a slant
+        s.p(2 + i, 2 + i, "fence"); s.p(3 + i, 2 + i, "fence_light")
+    s.rect(1, 1, 4, 2, "fence_dark")                     # grip
+    for y in range(10, 15):                              # the blade
+        s.rect(9 + (y - 10) // 2, y - 1, 14, y, "limestone")
+    s.rect(12, 9, 14, 13, "driftwood")
+    s.outline()
+    return s
+
+
+def icon_earth():
+    s = Spr(16, 16)
+    s.ellipse(8, 10, 7, 4.5, "bark")
+    s.ellipse(7, 8, 4, 3, "soil_light" if "soil_light" in PAL else "fence")
+    s.p(5, 7, "wheat_dark"); s.p(10, 10, "fence_dark"); s.p(9, 7, "sprout")
+    s.outline()
+    return s
+
+
+def icon_axe():
+    s = Spr(16, 16)
+    for i in range(11):                                  # handle, on a slant
+        s.p(3 + i, 14 - i, "fence"); s.p(4 + i, 14 - i, "fence_light")
+    s.rect(8, 2, 13, 6, "limestone")                     # the head
+    s.rect(8, 2, 9, 7, "driftwood")
+    s.rect(13, 1, 14, 7, "cream")                        # sharp edge
+    s.outline()
+    return s
+
+
 def make_tool_icons():
     return [("broadfork", icon_broadfork()), ("rake", icon_rake()), ("seeds", icon_seeds()),
             ("can", icon_can()), ("broom", icon_broom()), ("scythe", icon_scythe()),
             ("mulch", icon_mulch()), ("wood", icon_wood()), ("stone", icon_stone()),
             ("fibre", icon_fibre()), ("bee hotel", icon_bee_hotel()), ("big can", icon_big_can()),
-            ("roast carrots", icon_roast()), ("carrot soup", icon_soup())]
+            ("roast carrots", icon_roast()), ("carrot soup", icon_soup()),
+            ("shovel", icon_shovel()), ("earth", icon_earth()), ("axe", icon_axe())]
 
 
 # ---------------------------------------------------------------- Thea (24x48)
@@ -1149,6 +1271,7 @@ def main():
     make_stove().image().save(os.path.join(out, "stove.png"))
     trees = [make_maple("spring"), make_maple("summer"), make_maple("autumn"), make_maple("winter"), make_pine()]
     sheet(trees, 5).save(os.path.join(out, "trees.png"))
+    sheet([make_iso_house()], 1).save(os.path.join(out, "house_iso.png"))
     hotel = make_bee_hotel()
     hotel.image().save(os.path.join(out, "bee_hotel.png"))
     insects = make_insects()

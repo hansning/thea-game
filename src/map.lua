@@ -100,6 +100,10 @@ function map.tileAt(x, y)
   return map.letter(map.tileOf(x, y))
 end
 
+-- How high the ground is at a tile: 0 = level, above = raised, below 0 =
+-- water. src/farm.lua fills this in once the farm exists.
+function map.heightAt(col, row) return 0 end
+
 -- Fences, the well, the house, trees, walls and furniture block walking.
 local SOLID = { M = true, P = true, f = true, w = true, X = true, W = true, B = true, T = true, K = true, n = true }
 function map.isSolid(x, y)

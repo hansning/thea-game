@@ -19,6 +19,7 @@ local crops = require("data.crops")
 local farming = require("data.farming")
 local sprites = require("src.sprites")
 local map = require("src.map")
+local terrain = require("data.terrain")
 
 local farm = {}
 
@@ -28,8 +29,26 @@ farm.carrots = 0     -- how many carrots have been picked
 
 -- Make a plot for every grass and field tile on the map
 local START_SOIL = { g = "grass", m = "fallow", h = "hard" }
+-- Trees that have been chopped, by "col,row": { chops = 2 } while being
+-- chopped, { stump = day it was felled } once it's down
+farm.trees = {}
+local function treeKey(col, row) return col .. "," .. row end
+function farm.treeState(col, row) return farm.trees[treeKey(col, row)] end
+function farm.isStump(col, row)
+  local t = farm.trees[treeKey(col, row)]
+  return t ~= nil and t.stump ~= nil
+end
+
+-- Each morning: stumps that have waited long enough sprout into trees again
+function farm.regrowTrees(dayNumber)
+  for key, t in pairs(farm.trees) do
+    if t.stump and dayNumber - t.stump >= farming.tree.regrowDays then farm.trees[key] = nil end
+  end
+end
+
 function farm.setup()
   farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
+  farm.trees = {}
   for letter, soil in pairs(START_SOIL) do
     for _, t in ipairs(map.find(letter)) do
       local plot = {
@@ -46,12 +65,30 @@ function farm.setup()
   -- Number the plots in a fixed order (top to bottom, left to right),
   -- so both players' handhelds agree on which plot is which.
   table.sort(farm.plots, function(a, b) return a.row < b.row or (a.row == b.row and a.col < b.col) end)
-  for i, plot in ipairs(farm.plots) do plot.id = i end
+  for i, plot in ipairs(farm.plots) do plot.id = i; plot.height = 0 end
+  -- the pond and the rise the farm starts with (data/terrain.lua)
+  for _, t in ipairs(terrain.start) do
+    local plot = farm.plotAt(t[1], t[2])
+    if plot then plot.height = t[3] end
+  end
 end
+
+-- Is this plot under water (a pond)?
+function farm.isWater(plot)
+  return plot ~= nil and plot.height < 0
+end
+
+-- How high the ground is at a tile (0 for anything that isn't a plot)
+function farm.heightAt(col, row)
+  local plot = farm.plotAt(col, row)
+  return plot and plot.height or 0
+end
+map.heightAt = farm.heightAt   -- so walking (src/player.lua) can ask the map
 
 -- For saving: everything about each plot that can change, by plot id.
 -- (Its place on the map never changes, so that isn't saved.)
-local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone" }
+local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
+                       "height" }
 
 function farm.saveData()
   local plots = {}
@@ -61,7 +98,7 @@ function farm.saveData()
     p.col, p.row = plot.col, plot.row      -- where it is: this is its saved ID
     plots[i] = p
   end
-  return { carrots = farm.carrots, plots = plots }
+  return { carrots = farm.carrots, plots = plots, trees = farm.trees }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -79,6 +116,7 @@ end
 
 function farm.loadData(data, treesWerePlots)
   farm.carrots = data.carrots or 0
+  farm.trees = data.trees or {}
   local old
   for i, saved in pairs(data.plots or {}) do
     local plot
@@ -90,9 +128,11 @@ function farm.loadData(data, treesWerePlots)
       plot = t and farm.plotAt(t.col, t.row)   -- nil for a tile that's now a tree
     end
     if plot then
+      local startHeight = plot.height
       for _, f in ipairs(SAVED_FIELDS) do plot[f] = saved[f] end
       plot.wet = plot.wet or 0
       plot.growth = plot.growth or 0
+      plot.height = plot.height or startHeight or 0   -- older saves: the starting pond and rise
     end
   end
 end
@@ -123,11 +163,18 @@ end
 -- Would this action work right now? (Used for the button hints too.)
 function farm.canApply(action)
   if action.type == "rain" then return true end   -- rain falls on the whole farm
+  if action.type == "chop" then                   -- a tree, not a plot
+    local letter = map.letter(action.col, action.row)
+    return (letter == "M" or letter == "P") and not farm.isStump(action.col, action.row)
+  end
   local plot = farm.plots[action.plot]
   if not plot then return false end
   local t = action.type
   -- The soil can't be worked while something is growing in it
   if plot.blocked then return false end                -- something is built here
+  if t == "dig" then return not plot.crop and plot.height > terrain.lowest end
+  if t == "pile" then return not plot.crop and plot.height < terrain.highest end
+  if plot.height < 0 then return false end              -- nothing else works in a pond
   if t == "mow" then return plot.soil == "fallow" and not plot.crop end
   if t == "mulch" then return plot.soil ~= "fallow" and not plot.mulched end
   if t == "loosen" then return (plot.soil == "hard" or plot.soil == "grass") and not plot.crop end
@@ -146,6 +193,15 @@ function farm.apply(action)
     for _, p in ipairs(farm.plots) do p.wet = farming.wetTime end
     return true
   end
+  if action.type == "chop" then
+    local key = treeKey(action.col, action.row)
+    local t = farm.trees[key] or { chops = 0 }
+    t.chops = t.chops + 1
+    farm.lastFelled = t.chops >= farming.tree.chops
+    if farm.lastFelled then t = { stump = action.day or 1 } end
+    farm.trees[key] = t
+    return true
+  end
   local plot = farm.plots[action.plot]
   local t = action.type
   if t == "mow" then
@@ -160,6 +216,13 @@ function farm.apply(action)
     plot.growth = 0
   elseif t == "water" then
     plot.wet = farming.wetTime
+  elseif t == "dig" then             -- the shovel: one level down
+    plot.height = plot.height - 1
+    plot.soil, plot.mowed, plot.mulched = "loose", true, false
+    if plot.height < 0 then plot.wet = 0 end
+  elseif t == "pile" then            -- earth: one level up (or fill a pond)
+    plot.height = plot.height + 1
+    plot.soil, plot.mowed, plot.mulched = "loose", true, false
   elseif t == "mulch" then
     plot.mulched = true   -- straw keeps the ground wet longer
   elseif t == "harvest" then
@@ -238,14 +301,10 @@ function farm.drawWet(palette)
   end
 end
 
--- Flat things on the ground: straw mulch
-function farm.drawFlat()
-  love.graphics.setColor(1, 1, 1)   -- white = draw sprites in their own colours
-  for _, plot in ipairs(farm.plots) do
-    if plot.mulched then
-      love.graphics.draw(sprites.itemsImage, sprites.items[3], plot.x - 12, plot.y - 12)
-    end
-  end
+-- Straw mulch lying on one plot (at its flat world position)
+function farm.drawMulch(plot)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(sprites.itemsImage, sprites.items[3], plot.x - 12, plot.y - 12)
 end
 
 -- One growing crop (each stage is a 24x24 frame, centred on the plot)

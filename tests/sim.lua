@@ -318,4 +318,26 @@ local v2 = save.load()
 check(v2.version == save.VERSION and v2.farm.plots[1].col ~= nil, "plots are saved with their place")
 save.clear()
 
+-- 15. Terrain: the shovel digs a pond, earth fills it and builds up; the
+-- axe fells a tree that grows back. All through farm.apply, and saved.
+farm.setup()
+local spot = farm.plotAt(20, 5)
+check(spot.height == 0, "ground starts level")
+check(farm.apply({ type = "dig", plot = spot.id }) and farm.isWater(spot), "digging level ground makes a pond")
+check(not farm.apply({ type = "plant", plot = spot.id, crop = "base.carrot" }), "can't plant in a pond")
+check(not farm.apply({ type = "dig", plot = spot.id }), "a pond can't go deeper")
+farm.apply({ type = "pile", plot = spot.id }); farm.apply({ type = "pile", plot = spot.id })
+check(spot.height == 1, "earth fills the pond and makes a mound")
+check(farm.heightAt(3, 18) == -1, "the farm starts with a pond")
+local tree = map.trees[1]
+for i = 1, 3 do farm.apply({ type = "chop", col = tree.col, row = tree.row, day = 4 }) end
+check(farm.isStump(tree.col, tree.row) and farm.lastFelled, "three chops fell a tree")
+check(not farm.apply({ type = "chop", col = tree.col, row = tree.row, day = 4 }), "a stump can't be chopped")
+local data = farm.saveData()
+farm.setup()
+farm.loadData(data)
+check(farm.plotAt(20, 5).height == 1 and farm.isStump(tree.col, tree.row), "heights and stumps are saved")
+farm.regrowTrees(4 + farming.tree.regrowDays)
+check(not farm.isStump(tree.col, tree.row), "the stump grows back into a tree")
+
 print("All checks passed")

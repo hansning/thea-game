@@ -21,9 +21,16 @@ local player = {
   energy = 100,       -- goes down as she works; sleep fills it again
 }
 
--- Can her feet stand at (x, y) without touching a fence?
+-- Can her feet stand at (x, y) without touching a fence? She can't walk
+-- into water, or step up or down more than one level of ground at a time.
 local function fits(x, y)
   local hw, hh = player.footW / 2, player.footH / 2
+  local here = map.heightAt(map.tileOf(player.x, player.y))
+  for _, corner in ipairs({ { -hw, -hh }, { hw - 1, -hh }, { -hw, hh - 1 }, { hw - 1, hh - 1 } }) do
+    local h = map.heightAt(map.tileOf(x + corner[1], y + corner[2]))
+    -- (if she's somehow standing in water already, let her walk out)
+    if here >= 0 and (h < 0 or math.abs(h - here) > 1) then return false end
+  end
   return not (map.isSolid(x - hw, y - hh) or map.isSolid(x + hw - 1, y - hh)
     or map.isSolid(x - hw, y + hh - 1) or map.isSolid(x + hw - 1, y + hh - 1))
 end
@@ -95,6 +102,7 @@ end
 -- plays she can't walk, so it reads clearly. Each has a length in seconds.
 local ACTION_TIME = {
   mow = 0.45, loosen = 0.7, rake = 0.6, plant = 0.4, water = 0.7, mulch = 0.5,
+  dig = 0.7, pile = 0.55, chop = 0.6,
   fill = 0.45, pick = 0.35, shoo = 0.35, sweep = 0.4,
 }
 
@@ -144,8 +152,45 @@ local TOOL_MOVES = {
   mulch = function(t) return t < 0.5 and REACH or CROUCH, 9, 4 - 8 * t, 0.6 * math.sin(t * math.pi * 3) end,
   -- tip the can forward and pour
   water = function(t) return REACH, 12, 3, 0.8 * math.min(1, t * 4) end,
+  -- push the shovel in, then lever the earth up and out
+  dig = function(t)
+    if t < 0.4 then return REACH, 10, 6 - 14 * (t / 0.4), 0.2 end
+    return CROUCH, 10, -8 + 12 * ease((t - 0.4) / 0.6), 0.2 - 0.9 * ease((t - 0.4) / 0.6)
+  end,
+  -- tip the earth out and pat it down
+  pile = function(t) return t < 0.5 and REACH or CROUCH, 9, 4 - 8 * t, -0.8 * math.sin(t * math.pi) end,
   -- dip the can into the well
   fill = function(t) return REACH, 10, -6 * math.sin(t * math.pi), 0.4 end,
+  -- the axe: wind up over the shoulder, swing down hard into the trunk
+  -- (the hit lands at t = 0.55), then pull it back out
+  chop = function(t)
+    if t < 0.4 then return REACH, 2, 14 * ease(t / 0.4), -1.6 * ease(t / 0.4) end
+    if t < 0.55 then local k = (t - 0.4) / 0.15; return CROUCH, 2 + 10 * k, 14 - 16 * k, -1.6 + 3.0 * k end
+    return CROUCH, 12, -2 + 4 * ease((t - 0.55) / 0.45), 1.4 - 0.6 * ease((t - 0.55) / 0.45)
+  end,
+}
+
+-- How she holds each tool while walking about (see grip in data/tools.lua):
+--   shoulder: long tools rest over her shoulder, the head behind her
+--   side:     held down at her side in one hand (the can, the seed pouch)
+--   front:    carried in front in both arms (straw, earth)
+-- Returns x offset, y offset (from her feet), turn, and whether it's in
+-- front of her body.
+local GRIPS = {
+  shoulder = function(side, facing)
+    if facing == "down" then return 8, -22, -0.6, true end     -- held across her front
+    if facing == "up" then return -8, -25, 0.9, true end
+    return -side * 3, -31, -side * 0.9, false
+  end,
+  side = function(side, facing)
+    if facing == "up" then return -7, -16, 0, false end
+    if facing == "down" then return 8, -16, 0, true end
+    return side * 6, -16, 0, true
+  end,
+  front = function(side, facing)
+    if facing == "up" then return 0, -22, 0, false end
+    return side * 4, -22, 0, true
+  end,
 }
 
 
@@ -171,7 +216,8 @@ end
 -- The broom swings in an arc in front of her during a sweep
 local function drawBroom(x, feetY)
   local t = player.actionTime / ACTION_TIME.sweep           -- 0 to 1
-  local fx, fy = player.facingVector()
+  local wx, wy = player.facingVector()
+  local fx, fy = (wx - wy) * 0.9, (wx + wy) * 0.45          -- on screen (isometric)
   local base = math.atan2(fy, fx) - math.pi / 2              -- broom head points this way
   local angle = base + (0.5 - t) * 2.4                       -- swing from one side to the other
   local hx = x + fx * 4
@@ -181,16 +227,37 @@ local function drawBroom(x, feetY)
   love.graphics.draw(sprites.broomImage, math.floor(hx), math.floor(hy), angle, 1, 1, 4, 0)
 end
 
+-- Which way "facing" points on screen. In the isometric view the grid is
+-- turned, so facing up (along the grid) looks up and to the right.
+local function screenFacing()
+  local fx, fy = player.facingVector()
+  local sx, sy = (fx - fy) * 0.9, (fx + fy) * 0.45
+  return sx, sy
+end
+
 -- Draw the tool she's using, moving as TOOL_MOVES says
 local function drawTool(x, feetY, move, t)
   local _, along, up, rot = move(t)
-  local fx, fy = player.facingVector()
+  local fx, fy = screenFacing()
   local flip = player.facing == "left" and -1 or 1
   local px = x + fx * along
   local py = feetY - 18 - up + fy * along * 0.6
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(sprites.toolsImage, sprites.tools[player.actionIcon],
     math.floor(px), math.floor(py), rot * flip, flip, 1, 8, 8)
+end
+
+-- The tool in her hands while she walks about (player.carry = { icon, grip })
+local function drawCarried(x, feetY, frame, inFront)
+  local c = player.carry
+  if not c or player.action then return end
+  local side = (player.facing == "left") and -1 or 1
+  local ox, oy, rot, front = GRIPS[c.grip or "side"](side, player.facing)
+  if front ~= inFront then return end
+  local bob = (frame == 2 or frame == 3) and 1 or 0       -- bobs with her steps
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(sprites.toolsImage, sprites.tools[c.icon],
+    math.floor(x + ox), math.floor(feetY + oy + bob), rot, side, 1, 8, 8)
 end
 
 function player.draw()
@@ -214,11 +281,13 @@ function player.draw()
   love.graphics.ellipse("fill", x, feetY - 2, 8, 3)
   if toolBehind and player.action == "sweep" then drawBroom(x, feetY) end
   if toolBehind and move and player.actionIcon then drawTool(x, feetY, move, t) end
+  drawCarried(x, feetY, frame, false)
   -- the sprite is 24x48; its feet are at the bottom, 2 pixels up from the edge
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(sprites.theaImage, sprites.thea[player.facing][frame], x - 12, feetY - 46)
   if not toolBehind and player.action == "sweep" then drawBroom(x, feetY) end
   if not toolBehind and move and player.actionIcon then drawTool(x, feetY, move, t) end
+  drawCarried(x, feetY, frame, true)
 end
 
 return player

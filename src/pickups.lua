@@ -17,7 +17,7 @@ pickups.KINDS = KINDS
 
 -- Is this plot a free spot for something to land on?
 local function free(p)
-  return p and not p.crop and not p.blocked and (p.soil == "fallow" or p.soil == "grass")
+  return p and not p.crop and not p.blocked and p.height >= 0 and (p.soil == "fallow" or p.soil == "grass")
      and not pickups.at(p.col, p.row)
 end
 
@@ -41,6 +41,7 @@ function pickups.newDay(dayNumber, frozen, windy)
     local around = { {-1,1}, {1,1}, {0,1}, {-1,0}, {1,0}, {-2,1}, {2,1}, {0,2}, {-1,2}, {1,2}, {-2,0}, {2,0} }
     for t, tree in ipairs(map.trees) do
       local dropped, wanted = 0, windy and 2 or 0
+      if farm.isStump(tree.col, tree.row) then wanted = 0 end    -- a stump drops nothing
       if not windy and t == dayNumber % #map.trees + 1 then wanted = 1 end
       for try = 0, #around - 1 do
         local spot = around[(dayNumber * 7 + t * 5 + try * 5) % #around + 1]

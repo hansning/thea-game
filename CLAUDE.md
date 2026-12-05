@@ -40,7 +40,11 @@ TECHNICAL_ARCHITECTURE.md. Stage 1 is done: the rules still work on a flat grid 
 24x24 world pixels; src/iso.lua turns world points into screen points (32x16 diamonds),
 and src/world_draw.lua draws the ground (scrabling's tiles), flat things (iso.flat) and
 standing things (iso.standAt, sorted by x + y). The D-pad moves along the grid
-(Up looks up-right on screen). Thea and objects still use top-down pictures until stage 2.
+(Up looks up-right on screen). The house is drawn for the angle (house_iso.png);
+fences, walls, the well and furniture are simple 3D boxes (box() in world_draw.lua).
+Thea and the raccoon still use top-down pictures. A forest ring beyond the fence is
+decoration only. Ground has heights (data/terrain.lua; -1 = pond, up to 2), lifted
+8 screen pixels per level; Thea steps one level at a time and can't enter water.
 Keep grid, world and screen positions separate; only drawing code converts to screen.
 
 ## Art scale and palette (decided 2026-12-04)
@@ -116,7 +120,10 @@ Crafting (X; data/recipes.lua): wood from branches,
 stone from the broadfork, fibre from mowing; mulch, a bigger can, a bee hotel that the
 player sets down anywhere (A) and can move later (face it, A). The door zooms and
 dissolves into the room (no black fade), and Thea eases into doorways. Insects
-(data/insects.lua) and the raccoon follow real daily and seasonal cycles.
+(data/insects.lua) and the raccoon follow real daily and seasonal cycles. Shovel (dig,
+gives earth) and earth (pile) reshape the ground; ponds fill the can. Axe fells trees
+(farm.trees: chops, stumps regrow). Next approved: the round "ocular" menu with tabs
+(inventory first), replacing the bag.
 Approved next, in order, one small PR each: saving, selling and buying (one or two new
 crops), organic raccoon deterrents that wear off as pests get used to them (a scarecrow
 can be a crafting recipe then).

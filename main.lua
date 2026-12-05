@@ -182,6 +182,20 @@ local function findTarget()
   if hotel and hotel.col == fc and hotel.row == fr then
     return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
   end
+  -- a tree: the axe chops it; a stump grows back by itself
+  if letter == "M" or letter == "P" then
+    local t = { kind = "tree", col = fc, row = fr }
+    local name = letter == "M" and "sugar maple" or "white pine"
+    if farm.isStump(fc, fr) then t.note = "A " .. name .. " stump. It will sprout again."
+    elseif tool.action ~= "chop" then t.note = "A " .. name .. ". Chop it with the axe (L / R)"
+    elseif player.energy < energyCost("chop") then t.note = "Too tired: rest in your bed"
+    else
+      local done = (farm.treeState(fc, fr) or { chops = 0 }).chops or 0
+      t.label = "Chop (" .. (farming.tree.chops - done) .. ")"
+    end
+    return t
+  end
+
   if letter == "B" then
     return { kind = "bed", col = fc, row = fr, label = "Sleep" }
   end
@@ -189,9 +203,14 @@ local function findTarget()
     return { kind = "stove", col = fc, row = fr, label = "Cook" }
   end
 
-  if letter == "w" then
+  -- a pond works like the well, as long as Thea isn't holding the shovel or earth
+  local facingPlot = farm.plotAt(fc, fr)
+  local pond = farm.isWater(facingPlot) and tool.action ~= "dig" and tool.action ~= "pile"
+  if letter == "w" or pond then
     local t = { kind = "well", col = fc, row = fr }
-    if tool.id ~= "base.watering_can" then t.note = "The well: switch to the can to fill it"
+    if tool.id ~= "base.watering_can" then
+      t.note = pond and "The pond: fill the can here, or reshape it with the shovel"
+        or "The well: switch to the can to fill it"
     elseif state.water >= state.canCapacity then t.note = "The can is full"
     else t.label = "Fill" end
     return t
@@ -200,13 +219,13 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
-    if spot and not spot.crop and not spot.blocked then t.label = "Set bee hotel here"
+    if spot and not spot.crop and not spot.blocked and not farm.isWater(spot) then t.label = "Set bee hotel here"
     else t.note = "Find an empty patch of ground" end
     return t
   end
 
   -- Generous: the plot she faces, or else the one she's standing on
-  local plot = farm.plotAt(fc, fr) or farm.plotAt(player.feetTile())
+  local plot = facingPlot or farm.plotAt(player.feetTile())
   if not plot then return { kind = "none", col = fc, row = fr } end
 
   local t = { kind = "plot", plot = plot, col = plot.col, row = plot.row }
@@ -215,7 +234,27 @@ local function findTarget()
     t.label, t.action = "Pick x" .. farm.yield(plot), "harvest"   -- any tool can pick
     return t
   end
-  if tool.action == "mow" then
+  local underFoot = plot ~= facingPlot
+  if (tool.action == "dig" or tool.action == "pile") and underFoot then
+    t.note = "Face the ground you want to reshape"
+  elseif tool.action == "dig" then
+    if plot.crop then t.note = "Something is growing here"
+    elseif plot.height <= -1 then t.note = "This pond is as deep as it goes"
+    else
+      t.action = "dig"
+      t.label = plot.height == 0 and "Dig a pond" or "Dig down"
+    end
+  elseif tool.action == "pile" then
+    if bag.count(tool.item) <= 0 then t.note = "No earth: dig some with the shovel"
+    elseif plot.crop then t.note = "Something is growing here"
+    elseif plot.height >= 2 then t.note = "That's as high as it goes"
+    else
+      t.action = "pile"
+      t.label = (plot.height < 0 and "Fill in" or "Pile up") .. " (" .. bag.count(tool.item) .. " earth)"
+    end
+  elseif farm.isWater(plot) then
+    t.note = "That's the pond"
+  elseif tool.action == "mow" then
     if soil == "fallow" and not plot.crop then t.action = "mow"
     elseif plot.crop then t.note = "Don't mow your crop!"
     else t.note = "Already short" end
@@ -247,7 +286,8 @@ local function findTarget()
   end
   if plot.blocked then t.action, t.label, t.note = nil, nil, "The bee hotel stands here" end
   -- winter: the ground is frozen solid
-  if day.season().frozen and (t.action == "loosen" or t.action == "rake" or t.action == "plant") then
+  if day.season().frozen and (t.action == "loosen" or t.action == "rake" or t.action == "plant"
+      or t.action == "dig" or t.action == "pile") then
     t.action, t.label, t.note = nil, nil, "The ground is frozen until spring"
   end
   if t.action then
@@ -281,6 +321,9 @@ local function playActionEffect(action, plot, tool)
     wait(0.2, function() effects.dust(x, y + 4); effects.sparkle(x, y - 4) end)
   elseif action == "water" then
     for i = 0, 5 do wait(0.15 + i * 0.08, function() effects.drip(x, y - 10) end) end
+  elseif action == "dig" or action == "pile" then
+    wait(0.35, function() effects.clods(x, y + 4) end)
+    wait(0.5, function() effects.dust(x, y + 6) end)
   elseif action == "harvest" then
     for i = 1, farm.lastPicked or 1 do
       wait((i - 1) * 0.12, function() effects.pickUp(x + (i - 2) * 6, y) end)
@@ -295,6 +338,8 @@ local MESSAGES = {
   loosen = "The broadfork opens the soil without turning it over.",
   rake = "Smooth and level: the best bed for seeds.",
   water = "Ahh. Crops grow while the soil is wet.",
+  dig = "Dug a level down. +1 earth.",
+  pile = "Piled the earth up a level.",
 }
 
 local function plantMessage(plot)
@@ -338,6 +383,7 @@ local function wakeUp()
   day.nextMorning()
   weather.setDay(day.number)
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
+  farm.regrowTrees(day.number)
   pickups.newDay(day.number, day.season().frozen, weather.today.wind)
   if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
   player.energy = farming.energyMax
@@ -372,6 +418,27 @@ local function pressA()
     goToSleep("Time for a rest. Zzz...")
   elseif target.kind == "stove" then
     state.menu, state.menuIndex = "cook", 1
+  elseif target.kind == "tree" and target.label then
+    local col, row = target.col, target.row
+    if farm.apply({ type = "chop", col = col, row = row, day = day.number, by = "p1" }) then
+      player.energy = player.energy - energyCost("chop")
+      player.startAction("chop", currentTool().icon)
+      local felled = farm.lastFelled
+      -- the hit lands partway through the swing (see chop in src/player.lua)
+      wait(0.33, function()
+        local x, y = (col - 0.5) * map.TILE, (row - 0.5) * map.TILE
+        effects.clods(x, y - 6)
+        worldDraw.shakeTree(col, row, felled)
+        if felled then
+          bag.add("base.wood", farming.tree.wood)
+          effects.sparkle(x, y - 20)
+          say("Timber! +" .. farming.tree.wood .. " wood. The stump will sprout again in "
+            .. farming.tree.regrowDays .. " days.")
+        else
+          say("Thunk! A few more chops.")
+        end
+      end)
+    end
   elseif target.kind == "place" and target.label then
     state.beeHotel, state.placing = { col = target.col, row = target.row }, false
     applyUpgrades()
@@ -402,7 +469,8 @@ local function pressA()
     if farm.apply(action) then
       player.energy = player.energy - energyCost(action.type)
       if action.type == "water" then state.water = state.water - 1 end
-      if action.type == "mulch" then bag.take(tool.item) end
+      if action.type == "mulch" or action.type == "pile" then bag.take(tool.item) end
+      if action.type == "dig" then bag.add("base.earth") end
       playActionEffect(action.type, plot, action.type ~= "harvest" and tool or nil)
       if action.type == "plant" then say(plantMessage({ soil = soilBefore }))
       elseif action.type == "harvest" then
@@ -581,6 +649,8 @@ function love.update(dt)
   end
 
   state.target = findTarget()
+  -- the tool in her hands while she walks (how she holds it: data/tools.lua)
+  player.carry = { icon = currentTool().icon, grip = currentTool().grip }
   if input.wasPressed("a") then pressA() end
   if input.wasPressed("b") then pressB() end
   if input.wasPressed("l") then switchTool(-1) end

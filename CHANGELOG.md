@@ -3,6 +3,12 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-05
+- Isometric house, fences, walls, well, furniture and bee hotel. A forest beyond the fence.
+- Ground heights: a pond and a small rise. Shovel digs down (ponds), earth piles up.
+  Ponds fill the watering can. Heights are saved (older saves get the starting pond).
+- Axe: three chops fell a tree for 3 wood; the stump grows back in 6 days.
+- Thea carries each tool in its own way (shoulder, side or front); new dig, pile and chop moves.
+- No carrot counter on screen any more (the bag shows it).
 - Isometric stage 1: the farm and the house room are drawn in an isometric view with
   scrabling's ground tiles. Rules, saves and controls work as before.
 - Merged the long design vision into docs/design.md; CLAUDE.md is now short rules and state.

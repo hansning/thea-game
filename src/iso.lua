@@ -53,11 +53,17 @@ function iso.flat(fn)
   love.graphics.pop()
 end
 
+-- How many screen pixels the ground is lifted at a world point (raised
+-- ground). src/world_draw.lua fills this in; it's 0 until then.
+function iso.liftAt(x, y) return 0 end
+
 -- Draw something that stands up (Thea, a tree, the well). drawFn draws it
 -- the old way, with its feet at (footX, footY). It's moved so those feet
 -- stand on world point (worldX, worldY), which defaults to the feet.
 function iso.standAt(footX, footY, drawFn, worldX, worldY)
-  local sx, sy = iso.point(worldX or footX, worldY or footY)
+  local wx, wy = worldX or footX, worldY or footY
+  local sx, sy = iso.point(wx, wy)
+  sy = sy - iso.liftAt(wx, wy)      -- standing on raised ground
   love.graphics.push()
   love.graphics.translate(math.floor(sx - footX + 0.5), math.floor(sy - footY + 0.5))
   drawFn()
