@@ -13,6 +13,9 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - The round menu became a backpack (X: Bag, Seeds and Craft pockets in a grid) and a
   journal (Start: Calendar, Wildlife, People and the farm in numbers, and Notes of what
   happened lately). The seed you've chosen no longer shows "Choose" (an old bug).
+- The farm is four times bigger (60 x 48 tiles), most of it tall grass, with more trees,
+  a second pond and a low ridge. The lane runs east to the gate. The old farm is the
+  top-left corner, so old saves keep their beds. Drawing only looks at what's on screen.
 - Tall grass you can walk through: swaying tufts that lean away from Thea and the animals,
   spring back with a wobble, cover her feet, and flick up a few seeds as she pushes in.
 - A much bigger area map (Hans, to test chunk loading and fog of war): 512 x 512 squares,

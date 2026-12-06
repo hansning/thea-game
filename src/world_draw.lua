@@ -238,18 +238,48 @@ local function hash(col, row) return (col * 73856093 + row * 19349663) % 1000 en
 -- The outdoor place being drawn (the farm or the village), set by world.draw.
 -- Woods fill everything around it.
 local here = map.regions.farm
-local function inFarm(col, row) return col >= 1 and col <= map.cols and row >= here.first and row <= here.last end
+local function inFarm(col, row) return col >= 1 and col <= here.cols and row >= here.first and row <= here.last end
+
+-- The tiles that can be on screen right now (with a margin for tall things
+-- standing below the bottom edge), worked out once a frame in world.draw.
+-- The farm is 60 x 48 tiles, so the drawing loops only look at these
+-- instead of every tile: that keeps the handheld at 60 fps.
+local vis = { c1 = -100, c2 = 1000, r1 = -100, r2 = 1000 }
+local function findVisible(ctx)
+  local x0, y0 = ctx.camX - 40, ctx.camY - 40
+  local x1, y1 = ctx.camX + ctx.view + 40, ctx.camY + ctx.view + 110
+  local cmin, cmax, rmin, rmax = math.huge, -math.huge, math.huge, -math.huge
+  for _, p in ipairs({ { x0, y0 }, { x1, y0 }, { x0, y1 }, { x1, y1 } }) do
+    local wx, wy = iso.toWorld(p[1], p[2])
+    cmin, cmax = math.min(cmin, wx), math.max(cmax, wx)
+    rmin, rmax = math.min(rmin, wy), math.max(rmax, wy)
+  end
+  vis.c1, vis.c2 = math.floor(cmin / T), math.floor(cmax / T) + 2
+  vis.r1, vis.r2 = math.floor(rmin / T), math.floor(rmax / T) + 2
+end
+
+-- Call fn(plot) for each farm plot that can be on screen
+local function eachVisiblePlot(fn)
+  for row = math.max(1, vis.r1), math.min(map.farmRows, vis.r2) do
+    for col = math.max(1, vis.c1), math.min(map.cols, vis.c2) do
+      local plot = farm.plotAt(col, row)
+      if plot then fn(plot) end
+    end
+  end
+end
 
 local function onScreen(sx, sy, camX, camY, view, reach)
   return sx + reach >= camX and sx - reach <= camX + view and sy + 32 >= camY and sy - 80 <= camY + view
 end
 
 local function drawGroundLayer(camX, camY, view, inside)
-  local r1, r2, c1, c2 = here.first - FOREST, here.last + FOREST, 1 - FOREST, map.cols + FOREST
+  local r1, r2, c1, c2 = here.first - FOREST, here.last + FOREST, 1 - FOREST, here.cols + FOREST
   if inside then
     local h = map.regions.house
-    r1, r2, c1, c2 = h.first, h.last, 1, map.cols
+    r1, r2, c1, c2 = h.first, h.last, 1, h.cols
   end
+  r1, r2 = math.max(r1, vis.r1), math.min(r2, vis.r2)
+  c1, c2 = math.max(c1, vis.c1), math.min(c2, vis.c2)
   for row = r1, r2 do
     for col = c1, c2 do
       local sx, sy = iso.point((col - 1) * T, (row - 1) * T)
@@ -287,10 +317,10 @@ end
 -- Where the forest trees on screen stand (for their shadows)
 local function forestSpots(ctx)
   local spots = {}
-  for row = here.first - FOREST, here.last + FOREST do
-    for col = 1 - FOREST, map.cols + FOREST do
+  for row = math.max(here.first - FOREST, vis.r1), math.min(here.last + FOREST, vis.r2) do
+    for col = math.max(1 - FOREST, vis.c1), math.min(here.cols + FOREST, vis.c2) do
       local n = hash(col, row)
-      local nearFence = col >= 0 and col <= map.cols + 1 and row >= here.first - 1 and row <= here.last + 1
+      local nearFence = col >= 0 and col <= here.cols + 1 and row >= here.first - 1 and row <= here.last + 1
       -- (no trees on the road out, or right beside it)
       local onRoad = map.clearOfTrees(col, row)
       local lake = here.shore and row > here.last - 1
@@ -304,8 +334,8 @@ local function forestSpots(ctx)
     end
   end
   -- the wild trees inside a neighbour's farm or a wild area
-  for row = here.first, here.last do
-    for col = 1, map.cols do
+  for row = math.max(here.first, vis.r1), math.min(here.last, vis.r2) do
+    for col = math.max(1, vis.c1), math.min(here.cols, vis.c2) do
       if map.letter(col, row) == "t" then
         local wx, wy = (col - 0.5) * T, (row - 0.5) * T
         local sx, sy = iso.point(wx, wy)
@@ -339,11 +369,11 @@ local function treePicture(letter, season, forestN)
   return sprites.treesImage, sprites.trees[treeKinds[letter].frames[season]]
 end
 local function addForest(add, ctx, frame)
-  for row = here.first - FOREST, here.last + FOREST do
-    for col = 1 - FOREST, map.cols + FOREST do
+  for row = math.max(here.first - FOREST, vis.r1), math.min(here.last + FOREST, vis.r2) do
+    for col = math.max(1 - FOREST, vis.c1), math.min(here.cols + FOREST, vis.c2) do
       local n = hash(col, row)
       -- not inside the farm, not hard against the fence, and only some tiles
-      local nearFence = col >= 0 and col <= map.cols + 1 and row >= here.first - 1 and row <= here.last + 1
+      local nearFence = col >= 0 and col <= here.cols + 1 and row >= here.first - 1 and row <= here.last + 1
       -- (no trees on the road out, or right beside it)
       local onRoad = map.clearOfTrees(col, row)
       local lake = here.shore and row > here.last - 1
@@ -689,7 +719,7 @@ local function addGrassTufts(add, ctx, tint)
   local windy = weather.today and weather.today.wind
   local movers = grassMovers()
   local W, H = sprites.TUFT_W, sprites.TUFT_H
-  for _, plot in ipairs(farm.plots) do
+  eachVisiblePlot(function(plot)
     if farm.isTall(plot) and not plot.crop and not plot.blocked and not plot.vineOf and plot.height >= 0 then
       local n = hash(plot.col, plot.row)
       local wx, wy = plot.x + (n % 7 - 3), plot.y + (math.floor(n / 7) % 5 - 2)
@@ -720,14 +750,14 @@ local function addGrassTufts(add, ctx, tint)
         end)
       end
     end
-  end
+  end)
 end
 
 local function addWildPlants(add, ctx)
   local season = day.season().key
   local tint = SEASON_TINT[season]
   addGrassTufts(add, ctx, tint)
-  for _, plot in ipairs(farm.plots) do
+  eachVisiblePlot(function(plot)
     local n = hash(plot.col, plot.row)
     local plant, clump
     if not plot.crop and not plot.blocked then
@@ -759,7 +789,7 @@ local function addWildPlants(add, ctx)
         end)
       end
     end
-  end
+  end)
 end
 
 -- Things standing in the neighbours' farms and the wild areas
@@ -863,7 +893,7 @@ local function standingThings(ctx)
   end
 
   -- crops and things lying on the ground
-  for _, plot in ipairs(farm.plots) do
+  eachVisiblePlot(function(plot)
     if plot.vineOf then
       add(plot.x, plot.y, function()
         iso.standAt(plot.x, plot.y + 8, function() farm.drawVine(plot) end)
@@ -874,7 +904,7 @@ local function standingThings(ctx)
         iso.standAt(plot.x, plot.y + 8, function() farm.drawCrop(plot) end)
       end)
     end
-  end
+  end)
   for _, p in ipairs(pickups.list) do
     add(p.x, p.y, function() iso.standAt(p.x, p.y + 6, function() pickups.drawOne(p) end) end)
   end
@@ -1074,8 +1104,8 @@ local function standingThings(ctx)
   -- (only the rows of the place Thea is in: the rest can't be seen)
   local rowFrom, rowTo = here.first, here.last
   if ctx.inside then rowFrom, rowTo = map.regions.house.first, map.regions.house.last end
-  for row = rowFrom, rowTo do
-    for col = 1, map.cols do
+  for row = math.max(rowFrom, vis.r1), math.min(rowTo, vis.r2) do
+    for col = math.max(1, vis.c1), math.min(here.cols, vis.c2) do
       local ch = map.letter(col, row)
       local wx, wy = (col - 0.5) * T, (row - 0.5) * T
       if WILD_THINGS[ch] then
@@ -1194,16 +1224,17 @@ function world.draw(ctx)
   -- the outdoor place Thea is in (the farm when she's in the house)
   local r = map.regions[ctx.region]
   here = (r and r.outdoors) and r or map.regions.farm
+  findVisible(ctx)
   drawGroundLayer(ctx.camX, ctx.camY, ctx.view, ctx.inside)
   -- straw mulch lying on plots (wet ground is already shaded darker)
-  for _, plot in ipairs(farm.plots) do
+  eachVisiblePlot(function(plot)
     if plot.mulched then
       love.graphics.push()
       love.graphics.translate(0, -liftOf(plot.col, plot.row))
       iso.flat(function() farm.drawMulch(plot) end)
       love.graphics.pop()
     end
-  end
+  end)
   -- shadows: Thea, the raccoon, trees (farm and forest) and a few objects
   if not ctx.inside then
     local objects = {

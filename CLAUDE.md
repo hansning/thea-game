@@ -134,7 +134,7 @@ data/testing.lua has on = true while Hans tests (fast growth, free energy, lots 
 The real values stay in data/; turn testing off before real play. tests/sim.lua switches it off.
 
 ## Current step
-Step 2, farm basics (in progress). Done so far: a 30x24 map with a camera, mostly fallow
+Step 2, farm basics (in progress). Done so far: a 60x48 farm (4x the first 30x24; the old farm is its top-left corner) with a camera, mostly fallow
 grass to mow; fallow -> mowed (scythe) -> loosened (broadfork) -> raked bed (rake). Plant
 into any ground; better soil grows faster and yields more (data/farming.lua). Watering can
 and well; crops grow only while wet. Energy, a day clock with a speed toggle (Y: 0.5x to
@@ -168,8 +168,9 @@ craft a bug net and a crate. B = wildlife button: net a bug (look, let go), crat
 animal or the nibbling raccoon. A at the gate lets it go (away 3 nights); A on the farm makes
 it a resident (wild, stays). Lasso (large animals) and birds aren't built yet.
 Outside world (Hans, 2026-12-05): places are bands of rows in one grid (src/map.lua
-map.regions: farm 1-24, house 32-39, village 50-69, with "n" gaps). The fence gap (col 30,
-rows 11-12) and the village road (Z) zoom out to the area map (src/overworld.lua,
+map.regions, built by addBand from the FARM, HOUSE and VILLAGE tables, with "n" gaps; never type
+row numbers, use map.regions[...].first; village spots in data/villagers.lua count from its top row).
+The fence gap (east edge, rows 11-12) and the village road (Z) zoom out to the area map (src/overworld.lua,
 data/overworld.lua, drawn at half size); stepping on F or V zooms in (main.lua "travel",
 state.scene). The village (data/village.lua) has stand-in box buildings and no villagers yet.
 The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
@@ -198,7 +199,8 @@ plough a new 4x4 field overnight (hired at the mailbox, farm.apply "plough"; sav
 "plough" in the save, older saves treat worked soil as farmland). The journal (Start,
 src/journal.lua: Calendar, Wildlife, People + farm numbers, Notes) replaced the calendar
 menu. Tall-grass tufts (sprites.makeGrassTufts, stand-ins) sway, bend away from walkers
-and cover Thea's feet (world_draw addGrassTufts). Next: the farm 4x bigger, after PR 41.
+and cover Thea's feet (world_draw addGrassTufts). The farm is 60x48 (Hans): drawing loops only
+look at tiles on screen (world_draw findVisible / eachVisiblePlot) to keep the handheld fast.
 Neighbouring farms and wild areas (data/places.lua): Willowbend Farm, Greystone Acres, Heron
 Marsh and Sandbar Point are more bands of rows below the village (map.regions, rows 86+;
 each has a road out "Z" on its left, map.entryOf). A = look at props (places.looks) or
