@@ -66,6 +66,25 @@ function sprites.makeGrassTufts()
   for t = 1, 3 do sprites.tufts[t] = love.graphics.newQuad((t - 1) * W, 0, W, H, W * 3, H) end
 end
 
+-- A soft puff of mist for the fog of war on the area map (src/overworld.lua):
+-- white, see-through at its edges, tinted with a palette colour when drawn.
+-- Made once here, so it costs nothing to load.
+sprites.MIST_W, sprites.MIST_H = 64, 32
+function sprites.makeMist()
+  local W, H = sprites.MIST_W, sprites.MIST_H
+  local data = love.image.newImageData(W, H)
+  for y = 0, H - 1 do
+    for x = 0, W - 1 do
+      local dx, dy = (x + 0.5) / W * 2 - 1, (y + 0.5) / H * 2 - 1
+      local d = math.sqrt(dx * dx + dy * dy)            -- 0 in the middle, 1 at the rim
+      local a = math.max(0, 1 - d)
+      data:setPixel(x, y, 1, 1, 1, a * a)               -- fades out softly
+    end
+  end
+  sprites.mistImage = love.graphics.newImage(data)
+  sprites.mistImage:setFilter("linear", "linear")
+end
+
 function sprites.load()
   sprites.tilesImage = love.graphics.newImage("assets/sprites/tiles.png")
   sprites.theaImage = love.graphics.newImage("assets/sprites/thea.png")
@@ -88,6 +107,7 @@ function sprites.load()
   sprites.vineImage = love.graphics.newImage("assets/sprites/crops_vine.png")   -- a squash vine tile
   sprites.meadowImage = love.graphics.newImage("assets/sprites/meadow_plants.png")
   sprites.makeGrassTufts()
+  sprites.makeMist()
   -- scrabling's isometric ground tiles (a free pack; see CREDITS.md)
   sprites.isoTilesImage = love.graphics.newImage("assets/thirdparty/scrabling/tiles/isometric_tiles.png")
 
