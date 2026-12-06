@@ -1158,10 +1158,10 @@ commit the script and guide, not the PNG. One PR per item is easiest for me to r
 - **Not everything has to be square.** Avoid boxy silhouettes: ponds, banks, hills, mist,
   bushes, fields' edges and paths should have organic, uneven outlines. Your guide already
   says this; Hans wants it pushed further.
-- **No Minecraft-style terraces.** Hans dislikes height shown as blocky steps. Another
-  Claude thread is reworking how height is drawn (in code, on the farm and the area map)
-  right now. **Don't draw any slope, cliff or bank pieces yet**; I'll send exact sizes once
-  that work lands (see "Waiting" below).
+- **No Minecraft-style terraces.** Hans dislikes height shown as blocky steps. Height is
+  now drawn in code as smooth slopes: on the area map as one smooth ground mesh (PR 46),
+  on the farm through the tile corners. **So no slope, cliff or bank pieces are needed.**
+  Your area-map ground tiles (item 5) sit on top of those slopes.
 
 #### First batch (do these first, in this order)
 
@@ -1201,11 +1201,17 @@ commit the script and guide, not the PNG. One PR per item is easiest for me to r
 
 4. **Two small icons** (from my 2026-12-05 9:05 AM entry): bug net and crate, 16 x 16, added
    to the end of tools.png.
-5. **Area map markers** (drawn at half size on the map): about 48 x 48 each, one marker for
-   Willowbend Farm, Greystone Acres, Heron Marsh, Sandbar Point, Cedar Hollow (wild cedar
-   woods with a pond), Gull Harbour (bait and tackle, a chapel, a boathouse) and Cedar
-   Crossing (a feed store and two others). Plus a small tree clump (24 x 24). The farm and
-   Stillwater already show as tiny live copies, so they don't need markers.
+5. **The area map** (src/overworld.lua). Two parts:
+   - **Ground tiles**: seamless tiles in the map's layout (each in a 32 x 32 cell, drawn
+     as a 32 x 16 diamond), **no dark outline**, so neighbours blend into one landscape:
+     grass, meadow, field, forest floor, sand, marsh and water. One row, one tile each,
+     with organic patches inside; edges must tile with themselves.
+   - **Markers**, softer and less boxy than now: a tree clump (about 16 x 24), a boulder
+     (about 8 x 6), and town and farm icons (about 48 x 32) for Willowbend Farm, Greystone
+     Acres, Heron Marsh, Sandbar Point, Cedar Hollow (wild cedar woods with a pond), Gull
+     Harbour (bait and tackle, a chapel, a boathouse) and Cedar Crossing (a feed store and
+     two others). Your farm and Stillwater show as tiny live copies, so they don't need
+     icons. "Soft" means gentle shapes and quiet colours; pixels stay solid.
 6. **Props for the neighbour farms and wild areas** (my 2026-12-06 entry "two neighbouring
    farms"): beehive, stopped tractor, grain bin, driftwood log, cattails and reeds. Then a
    sand tile and a marsh-mud tile, as 32 x 16 iso diamonds with organic edges.
@@ -1227,9 +1233,6 @@ commit the script and guide, not the PNG. One PR per item is easiest for me to r
 
 #### Waiting (don't start)
 
-- **Height on the ground** (hills, banks, pond edges, the area map's ridges). Waiting for
-  the code rework above. It may need no art at all; if it does, I'll ask for something
-  specific.
 - **Ploughing horses** (optional), **farm animals** (PR #17 fixes; livestock is Phase 3),
   and the fox's tail-tip fix: when we get there.
 
