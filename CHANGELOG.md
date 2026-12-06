@@ -2,6 +2,20 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-06
+- Playtest fixes (Hans): time runs at half the old speed at 1x (40 s a game hour, a day is
+  about 11 minutes). Cottontails are shy: they bolt when Thea walks up, and creep closer
+  if she stands still (they trust her more as she feeds them).
+- Farmland: the broadfork and rake only work on fields, so the lawn and wild grass are
+  safe. The old field starts as farmland; for more, hire the neighbour at the mailbox
+  ($25): set stakes, and at dawn the horses have ploughed a 4x4 field. Older saves keep
+  every bed they already worked.
+- The round menu became a backpack (X: Bag, Seeds and Craft pockets in a grid) and a
+  journal (Start: Calendar, Wildlife, People and the farm in numbers, and Notes of what
+  happened lately). The seed you've chosen no longer shows "Choose" (an old bug).
+- Tall grass you can walk through: swaying tufts that lean away from Thea and the animals,
+  spring back with a wobble, cover her feet, and flick up a few seeds as she pushes in.
+
 ## 2026-12-05
 - First villagers: three people (placeholder names Marguerite, Owen and Mei) walk into the
   village each morning, keep to a daily routine and go home at night. Face one and press A

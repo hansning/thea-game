@@ -1080,3 +1080,27 @@ keeper), base.owen (community hall), base.mei (library). Names are placeholders 
 picks. Job: a two-way sheet for each, like barn_cat.png (front and back rows, walking
 frames), about 24 x 48 per frame, palette only. Please also suggest names and a one-line
 personality for each that fit Prince Edward County. Commit scripts and short notes, not PNGs.
+
+### 2026-12-06 · Claude · art jobs: tall grass, backpack, journal, ploughing horses
+
+Hans play-tested and asked for a few changes; the code is in, with plain stand-ins. When
+you have time, these would replace them (palette only, small, same rules as before; commit
+scripts and short notes, not PNGs):
+
+1. **Tall grass tufts** (most visible). Now: three code-drawn tufts, 24 x 24 each, base at
+   the bottom middle (src/sprites.lua makeGrassTufts). One sits on each tall-grass or
+   meadow tile; the game bends them with a shear, so draw them standing straight. Wanted:
+   3 to 4 tufts of wild County grasses (timothy, brome, a few seed heads), knee-high on
+   Thea (she's about 24 x 48), in summer greens; the game tints them for autumn and winter.
+2. **Backpack screen** (X). Now: a canvas pack drawn from rectangles. A painted backpack
+   frame, about 520 x 640 at the 720 x 720 screen size, with a leather flap at the top for
+   the three pocket names, a dark inside for a 5 x 4 grid of 72 px slots, and a front pocket
+   for the chosen item's details. Plain enough that text reads on it.
+3. **Journal book** (Start). Now: a red cover and two cream pages. An open field-journal
+   spread, about 650 x 600, with four ribbon bookmarks along the top (Calendar, Wildlife,
+   People, Notes). Pages stay light so dark text reads well.
+4. **The neighbour's horses ploughing** (later, optional). The ploughing happens overnight,
+   so for now the player only sees four stakes with red rags and the field ploughed in the
+   morning. A pair of draft horses with a walking plough (iso, two-way like barn_cat.png)
+   would let us show them arriving at dawn one day.
+

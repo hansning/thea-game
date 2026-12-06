@@ -83,6 +83,15 @@ function effects.clippings(x, y, dirX)
   end
 end
 
+-- A few seeds and bits of leaf flicked up when Thea pushes into tall grass
+function effects.rustle(x, y)
+  for i = 1, 4 do
+    add(x + (math.random() - 0.5) * 12, y - 4 - math.random() * 6,
+        (math.random() - 0.5) * 30, -20 - math.random() * 25,
+        i % 2 == 0 and "wheat_light" or "grass_light", 0.45, 1, 120)
+  end
+end
+
 -- A few drips, poured from the can a little at a time
 function effects.drip(x, y)
   for i = 1, 3 do

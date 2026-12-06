@@ -175,8 +175,8 @@ state.scene). The village (data/village.lua) has stand-in box buildings and no v
 The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
 tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox use
 ChatGPT's sheets too. Crops: Hans's market list is data in data/crops.lua (real data and
-the conversion in docs/crops.md); the round menu (X, src/ocular.lua: Bag, Seeds, Craft pages; L / R change page) picks
-the seed, and the seed pouch plants any crop (stand-in pictures in crops.png). Crop habits
+the conversion in docs/crops.md); the backpack (X, src/backpack.lua: Bag, Seeds, Craft pockets in a grid;
+L / R change pocket) picks the seed, and the seed pouch plants any crop (stand-in pictures in crops.png). Crop habits
 (src/farm.lua): frost kills tender crops (farm.apply "frost" in wakeUp); seasonFit slows warm
 crops in spring/autumn and cool ones in summer; "repeat" crops regrow after picking (plot.picks);
 squash spreads vines into empty neighbours (plot.vineOf/vines, crops_vine.png). Not built yet:
@@ -191,3 +191,11 @@ Villagers (data/villagers.lua, src/villagers.lua): three people with daily routi
 by the road, work spot, square, home at night), A = talk; the first chat of the day adds
 friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1) sells
 seeds at once (market.buy) while its keeper is in. Names are placeholders; stand-in box figures.
+Playtest rework (Hans, 2026-12-06): 40 s a game hour at 1x. Shy animals (data/animals.lua
+"shy": the cottontail) bolt when Thea walks close and creep up when she stands still.
+Farmland (plot.field): broadfork and rake work only on fields; the neighbour's horses
+plough a new 4x4 field overnight (hired at the mailbox, farm.apply "plough"; saved as
+"plough" in the save, older saves treat worked soil as farmland). The journal (Start,
+src/journal.lua: Calendar, Wildlife, People + farm numbers, Notes) replaced the calendar
+menu. Tall-grass tufts (sprites.makeGrassTufts, stand-ins) sway, bend away from walkers
+and cover Thea's feet (world_draw addGrassTufts). Next: the farm 4x bigger, after PR 41.

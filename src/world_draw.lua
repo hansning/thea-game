@@ -336,7 +336,8 @@ end
 -- it lands somewhere new (cursor.x, cursor.y: its tile's corner, in world pixels)
 local cursor = { x = nil, y = nil, fade = 0, lift = 0 }
 local CURSOR_KINDS = { rack = true, tree = true, plot = true, well = true, bed = true, pickup = true, stove = true,
-                       place = true, hotel = true, deterrent = true, mailbox = true, stand = true }
+                       place = true, hotel = true, deterrent = true, mailbox = true, stand = true,
+                       stakes = true }
 local function drawCursor(target, inside)
   local dt = math.min(love.timer.getDelta(), 0.05)
   if target.kind == "raccoon" or target.kind == "critter" then
@@ -610,9 +611,71 @@ local SEASON_TINT = {                   -- autumn browns the leaves, winter drie
   spring = { 1, 1, 1 }, summer = { 1, 1, 1 },
   autumn = { 1, 0.82, 0.55 }, winter = { 0.8, 0.7, 0.6 },
 }
+-- Tall grass you can walk through: one swaying tuft on each tall-grass or
+-- meadow tile. It leans away from Thea (and the animals) as they push
+-- through, springs back with a little wobble after, and sways in the wind.
+-- Tufts in front of Thea are drawn over her legs, so she wades through.
+local rustling = {}          -- "col,row" -> how much that tile is still wobbling (1 -> 0)
+function world.rustle(col, row) rustling[col .. "," .. row] = 1 end
+
+-- Who's pushing through the grass right now (world points)
+local function grassMovers()
+  local list = { player }
+  for _, a in ipairs(critters.list) do
+    if a.state ~= "away" then table.insert(list, a) end
+  end
+  if raccoon.x then table.insert(list, raccoon) end
+  return list
+end
+
+local function addGrassTufts(add, ctx, tint)
+  local now = love.timer.getTime()
+  local dt = math.min(love.timer.getDelta(), 0.05)
+  for key, r in pairs(rustling) do
+    r = r - dt * 1.4
+    rustling[key] = r > 0 and r or nil
+  end
+  local windy = weather.today and weather.today.wind
+  local movers = grassMovers()
+  local W, H = sprites.TUFT_W, sprites.TUFT_H
+  for _, plot in ipairs(farm.plots) do
+    if farm.isTall(plot) and not plot.crop and not plot.blocked and not plot.vineOf and plot.height >= 0 then
+      local n = hash(plot.col, plot.row)
+      local wx, wy = plot.x + (n % 7 - 3), plot.y + (math.floor(n / 7) % 5 - 2)
+      local sx, sy = iso.point(wx, wy)
+      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 24) then
+        add(wx, wy, function()
+          -- the wind: a slow sway, stronger on windy days
+          local lean = math.sin(now * 1.7 + n) * (windy and 0.22 or 0.07)
+          local squash = 1
+          -- pushed aside by anyone close by (only feet count)
+          for _, m in ipairs(movers) do
+            local dx, dy = wx - m.x, wy - m.y
+            local d = math.sqrt(dx * dx + dy * dy)
+            if d < 16 then
+              local push = 1 - d / 16
+              local side = (dx - dy) >= 0 and 1 or -1     -- left or right of them on screen
+              lean = lean - side * push * 0.8
+              squash = math.min(squash, 1 - push * 0.35)
+            end
+          end
+          -- just walked through: it springs back with a wobble
+          local r = rustling[plot.col .. "," .. plot.row]
+          if r then lean = lean + math.sin(now * 16) * r * 0.35 end
+          local lift = liftOf(plot.col, plot.row)
+          love.graphics.setColor(tint[1], tint[2], tint[3])
+          love.graphics.draw(sprites.tuftImage, sprites.tufts[n % 3 + 1],
+            math.floor(sx + 0.5), math.floor(sy - lift + 0.5), 0, 1, squash, W / 2, H - 1, lean, 0)
+        end)
+      end
+    end
+  end
+end
+
 local function addWildPlants(add, ctx)
   local season = day.season().key
   local tint = SEASON_TINT[season]
+  addGrassTufts(add, ctx, tint)
   for _, plot in ipairs(farm.plots) do
     local n = hash(plot.col, plot.row)
     local plant, clump
@@ -745,6 +808,20 @@ local function standingThings(ctx)
       love.graphics.rectangle("fill", math.floor(fx - 7 + i * 3 + j), math.floor(fy - lift - 24 + j * 4 - i * 1.5), 1, 1)
     end end
     box(x + 3, y + 5, x + 21, y + 19, 2, lift + 28, "barn_red", "barn_dark", "barn_dark")
+  end
+  -- the stakes for a new field (the neighbour ploughs it at dawn)
+  if ctx.state.ploughOrder then
+    local o = ctx.state.ploughOrder
+    for _, c in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
+      local x, y = (o.col - 1 + c[1] * o.size) * T, (o.row - 1 + c[2] * o.size) * T
+      x, y = x + (c[1] == 0 and 2 or -2), y + (c[2] == 0 and 2 or -2)
+      local col, row = math.floor(x / T) + 1, math.floor(y / T) + 1
+      add(x, y, function()
+        local lift = liftOf(col, row)
+        box(x - 1, y - 1, x + 1, y + 1, 12, lift, "fence_light", "fence", "fence_dark")
+        box(x - 1, y - 1, x + 1, y + 1, 2, lift + 10, "maple", "barn_red", "barn_dark")   -- a red rag on top
+      end)
+    end
   end
   if ctx.state.beeHotel then
     local h = ctx.state.beeHotel
@@ -1049,6 +1126,25 @@ function world.draw(ctx)
     love.graphics.setScissor()
   end
 
+  if not ctx.doorway and not ctx.inside then
+    -- a new field: twine around where the stakes would go (while choosing),
+    -- or around the stakes already set (the horses come at dawn)
+    local field = ctx.state.target.kind == "stakes" and ctx.state.target.field or ctx.state.ploughOrder
+    if field then
+      local pulse = 0.55 + 0.25 * math.sin(love.timer.getTime() * 4)
+      love.graphics.push()
+      love.graphics.translate(0, -math.floor(liftOf(field.col, field.row) + 0.5))
+      iso.flat(function()
+        local x, y, w = (field.col - 1) * T, (field.row - 1) * T, field.size * T
+        love.graphics.setLineWidth(1.5)
+        love.graphics.setColor(palette.get("ink", 0.35))
+        love.graphics.rectangle("line", x + 1, y + 1, w, w)
+        love.graphics.setColor(palette.get("wheat_light", ctx.state.target.kind == "stakes" and pulse or 0.8))
+        love.graphics.rectangle("line", x, y, w, w)
+      end)
+      love.graphics.pop()
+    end
+  end
   if not ctx.doorway then drawCursor(ctx.state.target, ctx.inside) end
 end
 

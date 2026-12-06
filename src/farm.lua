@@ -6,6 +6,10 @@
 --   grass left alone grows back: grass -> fallow -> meadow (wildflowers);
 --   the scythe cuts a meadow back to grass too (farm.growWild, each morning)
 --   grass or hard (packed) -> broadfork -> loose -> rake -> bed
+-- The broadfork and rake only work on farmland (plot.field): the old field
+-- the farm starts with, and new fields the neighbour ploughs with horses
+-- ("plough", hired at the mailbox). The lawn and the wild grass stay safe
+-- from a stray fork.
 -- Seeds can go into ANY of these, but better soil grows faster and gives more
 -- (see soils in data/farming.lua). Watering makes a tile wet for a while, and
 -- crops only grow while wet. After picking, the soil stays as it was: a bed
@@ -59,6 +63,7 @@ function farm.setup()
         soil = soil, wet = 0, crop = nil, growth = 0,
         mowed = false,     -- true once tall grass has been cut (it looks different)
         wild = 0,          -- days since it was last mowed or worked (grass grows back)
+        field = letter == "h",   -- farmland: the broadfork and rake work here
       }
       table.insert(farm.plots, plot)
       farm.byTile[t.row] = farm.byTile[t.row] or {}
@@ -100,7 +105,7 @@ map.heightAt = farm.heightAt   -- so walking (src/player.lua) can ask the map
 -- For saving: everything about each plot that can change, by plot id.
 -- (Its place on the map never changes, so that isn't saved.)
 local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
-                       "height", "wild", "picks", "vineOf", "vines" }
+                       "height", "wild", "picks", "vineOf", "vines", "field" }
 
 function farm.saveData()
   local plots = {}
@@ -146,6 +151,12 @@ function farm.loadData(data, treesWerePlots)
       plot.growth = plot.growth or 0
       plot.wild = plot.wild or 0          -- older saves: the grass starts growing back now
       plot.height = plot.height or startHeight or 0   -- older saves: the starting pond and rise
+      -- older saves have no farmland yet: the old field, and any ground
+      -- already worked, counts (so nobody's beds stop working)
+      if plot.field == nil then
+        plot.field = map.letter(plot.col, plot.row) == "h" or plot.soil == "hard"
+          or plot.soil == "loose" or plot.soil == "bed"
+      end
     end
   end
 end
@@ -268,8 +279,10 @@ function farm.canApply(action)
   if plot.height < 0 then return false end              -- nothing else works in a pond
   if t == "mow" then return farm.isTall(plot) and not plot.crop end
   if t == "mulch" then return not farm.isTall(plot) and not plot.mulched end
-  if t == "loosen" then return (plot.soil == "hard" or plot.soil == "grass") and not plot.crop end
-  if t == "rake" then return plot.soil == "loose" and not plot.crop end
+  if t == "loosen" then return plot.field and (plot.soil == "hard" or plot.soil == "grass") and not plot.crop end
+  if t == "rake" then return plot.field and plot.soil == "loose" and not plot.crop end
+  -- the neighbour's horses turn any open ground into farmland
+  if t == "plough" then return not plot.field and not plot.crop end
   if t == "plant" then return not plot.crop and not plot.vineOf end
   if t == "water" then return plot.crop ~= nil or plot.soil == "bed" end
   if t == "harvest" then return farm.isReady(plot) end
@@ -316,6 +329,9 @@ function farm.apply(action)
     plot.soil = "loose"
   elseif t == "rake" then
     plot.soil = "bed"
+  elseif t == "plough" then            -- the neighbour's horses: new farmland, turned over
+    plot.field = true
+    plot.soil, plot.mowed, plot.mulched = "loose", true, false
   elseif t == "plant" then
     plot.crop = action.crop
     plot.growth = 0
