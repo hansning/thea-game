@@ -92,7 +92,8 @@ local function drawStatus(carrots, energy)
   local amount = energy / farming.energyMax
   local colour = amount > 0.5 and "sprout" or (amount > 0.2 and "wheat_light" or "apple")
   bar(20, 16, 108, 7, amount, colour)
-  local money = "$" .. require("src.market").money
+  local market = require("src.market")
+  local money = market.dollars(market.money)
   love.graphics.setFont(smallFont)
   pill(8, 36, smallFont:getWidth(money) + 20, 22, 0.45)
   love.graphics.setColor(palette.get("wheat_light"))

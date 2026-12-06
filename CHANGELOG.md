@@ -3,6 +3,10 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-06
+- Crop prices are now worked out by a formula (Hans): time on the tile, work (planting,
+  watering, picking, care) and seed cost, shared over everything one plant gives. Prices
+  can be quarters ($2.50); repeat crops like tomatoes sell cheaper per piece. See
+  docs/crops.md.
 - A real farmhouse inside (Hans): three bedrooms along the back (Thea's, her parents',
   and a spare room), a dated kitchen on checked lino (wood stove, counter and sink that
   fills the can, an old fridge, table and chair) and a living room with a sofa and books.

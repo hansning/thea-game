@@ -245,10 +245,10 @@ local function peoplePage()
   end
   local standN, standValue = market.standTotal()
   local lines = {
-    "Money: $" .. market.money,
+    "Money: " .. market.dollars(market.money),
     "Farmland: " .. fields .. " tiles (" .. beds .. " raked into beds)",
     "Crops growing: " .. growing,
-    "On the farm stand: " .. standN .. (standN > 0 and (", about $" .. standValue .. " tonight") or ""),
+    "On the farm stand: " .. standN .. (standN > 0 and (", about " .. market.dollars(standValue) .. " tonight") or ""),
   }
   for _, text in ipairs(lines) do y = para(text, RIGHT_X, y) end
   y = y + 10

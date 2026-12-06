@@ -442,8 +442,17 @@ check(not market.order("base.squash") or market.money == 16, "a packet costs mon
 check(market.orderedCount("base.squash") == 1 and market.seeds("base.squash") == 0, "ordered seeds don't come straight away")
 bag.add("base.tomato", 3); bag.take("base.tomato", 3); market.putOut("base.tomato", 3)
 local n, value = market.standTotal()
-check(n == 3 and value == 6, "three tomatoes on the stand are worth $6")
-check(market.overnight() == 6 and market.money == 22, "overnight they sell and the money goes in the box")
+local each = market.price("base.tomato").sell
+check(n == 3 and value == 3 * each, "three tomatoes on the stand are worth three times the price")
+check(market.overnight() == 3 * each and market.money == 16 + 3 * each, "overnight they sell and the money goes in the box")
+-- The price formula (data/market.lua): every crop gets a price in whole quarters,
+-- and slow, fussy crops sell for more per piece than quick, plentiful ones
+local prices = require("data.market")
+for id, p in pairs(prices.crops) do
+  check(p.sell >= 0.25 and p.sell * 4 == math.floor(p.sell * 4), id .. " has a price in quarters")
+end
+check(prices.crops["base.squash"].sell > prices.crops["base.green_bean"].sell, "a squash sells for more than a handful of beans")
+check(market.dollars(12) == "$12" and market.dollars(2.5) == "$2.50", "money shows as $12 or $2.50")
 check(market.hasMail() and market.collectMail() == 1 and market.seeds("base.squash") == 6,
   "next morning the squash seeds are in the mailbox")
 for _ = 1, 20 do market.order("base.carrot") end

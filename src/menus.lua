@@ -167,10 +167,10 @@ local function drawList(state, ctx, title)
   if state.menu == "stand" or state.menu == "mail" or state.menu == "shop" then
     shown = {}   -- money instead of materials
     love.graphics.setColor(palette.get("wheat_light"))
-    local line = "$" .. ctx.money
+    local line = market.dollars(ctx.money)
     if state.menu == "stand" then
       local n, value = market.standTotal()
-      line = line .. "     On the stand: " .. n .. (n > 0 and (" (sells tonight for $" .. value .. ")") or "")
+      line = line .. "     On the stand: " .. n .. (n > 0 and (" (sells tonight for " .. market.dollars(value) .. ")") or "")
     end
     love.graphics.print(line, x + 210, y + 16)
   end
@@ -240,7 +240,7 @@ local function drawList(state, ctx, title)
     if row.kind == "rack" then
       love.graphics.print(row.tool.about, nx, ry + 32)
     elseif row.kind == "stand" then
-      love.graphics.print("$" .. market.price(row.crop).sell .. " each", nx, ry + 32)
+      love.graphics.print(market.dollars(market.price(row.crop).sell) .. " each", nx, ry + 32)
     elseif row.kind == "order" or row.kind == "buy" then
       local p = market.price(row.crop)
       love.graphics.setColor(palette.get(ctx.money >= p.packet and "sprout" or "apple"))
