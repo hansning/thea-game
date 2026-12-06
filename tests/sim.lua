@@ -643,7 +643,7 @@ catching.reset(); critters.reset(); bag.built = {}
 check(map.regionAt(5, 5) == "farm" and map.isInside(3, 33) and map.regionAt(3, 55) == "village",
   "the farm, the house and the village are separate places")
 check(not map.isInside(3, 55), "the village isn't indoors")
-check(#map.buildings == 3 and map.buildingAt(14, 54) ~= nil, "the village has three buildings")
+check(map.buildingAt(14, 54) ~= nil and map.buildingAt(14, 54).number == 2, "the village has its buildings")
 check(map.isSolid(13.5 * map.TILE, 53.5 * map.TILE), "buildings are solid")
 check(farm.plotAt(5, 60) == nil, "village lawns can't be farmed")
 local ow = require("src.overworld")
@@ -658,6 +658,77 @@ ow.enter("base.farm")
 local y0 = ow.y
 for _ = 1, 600 do ow.update(1 / 30, 0, -1) end     -- north, into the lake?
 check(ow.letter(math.floor(ow.x / 24) + 1, math.floor(ow.y / 24) + 1) ~= "~", "Thea can't walk into the lake")
+
+-- 25b. The neighbours' farms and the wild areas (data/places.lua)
+local owData = require("data.overworld")
+local placesData = require("data.places")
+for id, def in pairs(placesData.places) do
+  local r = map.regions[def.region]
+  check(r and r.outdoors and r.place == id and r.last - r.first == 19, def.name .. " has its own 20 rows")
+  local ex, ey = map.entryOf(def.region)
+  local ec, er = map.tileOf(ex, ey)
+  check(ex and not map.isSolid(ex, ey) and map.regionAt(ec, er) == def.region,
+    def.name .. ": Thea arrives on open ground inside it")
+  -- walk west from where she arrives: she reaches the road out (Z)
+  local reached = false
+  for x = ex, 0, -4 do
+    if map.isSolid(x, ey) then break end
+    if map.tileAt(x, ey) == "Z" then reached = true; break end
+  end
+  check(reached, def.name .. ": the road out is straight west of the way in")
+  for row = r.first, r.last do
+    for col = 1, map.cols do
+      if farm.plotAt(col, row) then check(false, def.name .. " can't be farmed") end
+    end
+  end
+  -- on the area map: step off its square and back onto the place
+  ow.enter(id)
+  local sq = owData.places[id].square
+  local tx, ty
+  for row = 1, #owData.layout do
+    for col = 1, #owData.layout[1] do
+      if ow.letter(col, row) == owData.places[id].letter and not tx then tx, ty = (col - 0.5) * 24, (row - 0.5) * 24 end
+    end
+  end
+  check(ow.letter(sq.col, sq.row) ~= "~" and tx, def.name .. " is on the area map, with dry land beside it")
+  for _ = 1, 300 do
+    local dx, dy = tx - ow.x, ty - ow.y
+    local d = math.sqrt(dx * dx + dy * dy)
+    if ow.arrived or d < 1 then break end
+    ow.update(1 / 30, dx / d, dy / d)
+  end
+  check(ow.arrived == id, "walking onto " .. def.name .. " goes there")
+end
+check(map.isSolid(15.5 * map.TILE, (map.regions.marsh.first + 6.5) * map.TILE), "the marsh's water can't be walked on")
+check(#map.buildings == 7, "the two farms each have a house and a barn or shed")
+
+-- 25c. The big area map: chunks load around Thea, and the fog lifts as she explores
+local chunks = require("src.chunks")
+local W = owData.world
+chunks.loadData(nil)
+check(chunks.isSeen(9, 11) and not chunks.isSeen(80, 11), "she knows the county, not the mainland")
+ow.enter("base.village")
+local walked = 0
+for _ = 1, 30 * 120 do                                   -- two minutes east along the road
+  ow.update(1 / 30, 1, 0)
+  walked = walked + 1
+  if chunks.count > (2 * W.keep + 3) ^ 2 then break end
+end
+local col = math.floor(ow.x / 24) + 1
+check(col > chunks.neckEnd, "the road east crosses the neck to the mainland (reached column " .. col .. ")")
+check(chunks.count <= (2 * W.keep + 3) ^ 2, "only the chunks around her stay loaded (" .. chunks.count .. ")")
+check(chunks.made > chunks.count, "chunks behind her are let go")
+check(chunks.isSeen(col, 11) and chunks.isSeen(40, 11) and not chunks.isSeen(col, 11 + 30),
+  "the fog lifted along her way, and only near it")
+local before = chunks.letter(col + 40, 30)
+chunks.loaded, chunks.count = {}, 0
+check(chunks.letter(col + 40, 30) == before, "a chunk made again is exactly the same")
+local seenBefore = chunks.seenCount()
+local savedFog = chunks.saveData()
+chunks.loadData(savedFog)
+check(chunks.seenCount() == seenBefore and chunks.isSeen(col, 11), "the explored map is saved and loaded")
+check(chunks.letter(W.firstCol + 1, 0) == "~" and chunks.letter(W.lastCol + 5, 0) == "~", "the edge of the world is water")
+chunks.loadData(nil); chunks.loaded, chunks.count = {}, 0
 
 -- 26. Villagers: routines, talking, friendship, the store
 local villagers = require("src.villagers")

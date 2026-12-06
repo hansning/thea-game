@@ -107,6 +107,27 @@ local layout = {
   "llllllllllllllllllllllllllllll",
 }
 
+-- The places beyond the farm and the village (two neighbouring farms and two
+-- wild areas, data/places.lua) are added below the village the same way:
+-- 16 rows of nothing between each, so their woods never overlap, then the
+-- place's own 20 rows. The order is fixed so rows never move between updates.
+local placesData = require("data.places")
+local PLACE_ORDER = { "base.willowbend", "base.greystone", "base.heron_marsh", "base.sandbar_point" }
+local GAP = 16
+local extraRegions = {}
+for _, id in ipairs(PLACE_ORDER) do
+  local place = placesData.places[id]
+  for _ = 1, GAP do table.insert(layout, string.rep("n", #layout[1])) end
+  local first = #layout + 1
+  -- a place can be narrower than the farm: its rows are padded with
+  -- nothing ("n") out to the full width
+  for _, line in ipairs(place.ground) do
+    assert(#line <= #layout[1], id .. ": a map row can't be wider than " .. #layout[1] .. " letters")
+    table.insert(layout, line .. string.rep("n", #layout[1] - #line))
+  end
+  extraRegions[place.region] = { first = first, last = #layout, outdoors = true, place = id, shore = place.shore }
+end
+
 map.cols = #layout[1]
 map.rows = #layout
 map.width = map.cols * map.TILE
@@ -118,13 +139,17 @@ map.farmHeight = map.farmRows * map.TILE
 -- other: gaps of "n" sit between them, and walking between them is a zoom
 -- (the front door, or the area map for the farm and the village).
 -- outdoors = it has sky, weather, shadows and woods around it.
--- (Later places, like the forest or the lake shore, can be added the same way;
--- if the grid grows too big for the handheld, each can load on its own.)
+-- The neighbouring farms and wild areas (data/places.lua) are added the same
+-- way, further down. (If the grid grows too big for the handheld, each place
+-- can load on its own; for now it's about 213 x 30 letters, which is tiny.)
+-- place = the area-map place it belongs to (data/overworld.lua)
 map.regions = {
   farm    = { first = 1,  last = 24, outdoors = true },
   house   = { first = 32, last = 39, outdoors = false },
-  village = { first = 50, last = 69, outdoors = true },
+  village = { first = 50, last = 69, outdoors = true, place = "base.village" },
 }
+-- the farms and wild areas from data/places.lua (rows 86 onward)
+for name, r in pairs(extraRegions) do map.regions[name] = r end
 
 -- The roads out, through the woods around each place: tiles beyond the edge
 -- that are a road instead of trees (so the way out is easy to see)
@@ -133,6 +158,14 @@ for col = map.cols + 1, map.cols + 10 do                                        
   map.roadsOut[col .. ",11"] = "path"; map.roadsOut[col .. ",12"] = "path"
 end
 for col = -9, 0 do map.roadsOut[col .. ",56"] = "cobble"; map.roadsOut[col .. ",57"] = "cobble" end   -- west of the village
+-- ... and west of each farm and wild area: a dirt road from each Z
+for _, r in pairs(extraRegions) do
+  for row = r.first, r.last do
+    if layout[row]:sub(1, 1) == "Z" then
+      for col = -9, 0 do map.roadsOut[col .. "," .. row] = "path" end
+    end
+  end
+end
 function map.roadOut(col, row) return map.roadsOut[col .. "," .. row] end
 -- Woods kept clear so the road out can be seen: trees just south of a road
 -- stand in front of it in this view, so east of the farm gate there's a
@@ -195,6 +228,12 @@ local SHAPES = {
   Y = { { 9, 9, 15, 15 } },                 -- the birch is slimmer
   O = { { 7, 7, 17, 17 } },                 -- the oak is stout
   w = { { 3, 3, 21, 21 } },                 -- the well
+  ["~"] = FULL,                             -- open water in the wild places
+  t = { { 8, 8, 16, 16 } },                 -- a wild tree's trunk
+  k = { { 5, 7, 19, 17 } },                 -- a beehive
+  J = { { 1, 3, 23, 21 } },                 -- a stopped tractor
+  U = { { 3, 3, 21, 21 } },                 -- a grain bin
+  L = { { 2, 9, 22, 15 } },                 -- a driftwood log
   R = { { 3, 9, 21, 14 } },                 -- the tool rack
   Q = { { 9, 9, 15, 15 } },                 -- the mailbox post
   S = { { 2, 5, 22, 19 } },                 -- the farm stand
@@ -334,6 +373,20 @@ do
   local z = map.find("Z")[1]
   map.villageEntryX, map.villageEntryY = (z.col + 1.5) * map.TILE, (z.row - 0.5) * map.TILE
   map.farmEntryX, map.farmEntryY = (map.cols - 2.5) * map.TILE, 11 * map.TILE
+end
+-- Where Thea arrives in any place with a road out (Z): just in from it,
+-- facing in. (Two Z rows side by side: she arrives between them.)
+function map.entryOf(regionName)
+  local r = map.regions[regionName]
+  for row = r.first, r.last do
+    for col = 1, map.cols do
+      if map.letter(col, row) == "Z" then
+        local y = (row - 0.5) * map.TILE
+        if map.letter(col, row + 1) == "Z" then y = row * map.TILE end
+        return (col + 1.5) * map.TILE, y
+      end
+    end
+  end
 end
 
 -- Where she wakes up: beside the lower half of the bed

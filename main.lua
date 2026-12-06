@@ -15,7 +15,10 @@ local raccoon = require("src.raccoon")
 local critters = require("src.critters")
 local catching = require("src.catching")
 local overworld = require("src.overworld")
+local chunks = require("src.chunks")
 local village = require("data.village")
+local placesData = require("data.places")
+local overworldData = require("data.overworld")
 local villagers = require("src.villagers")
 local effects = require("src.effects")
 local camera = require("src.camera")
@@ -165,6 +168,7 @@ local function gatherSave()
     deterrents = deterrents.saveData(),    -- scarecrows: where, and since which day
     catching = catching.saveData(),        -- what's in the crate, bugs netted
     villagers = villagers.saveData(),      -- friendships, by villager ID
+    explored = chunks.saveData(),          -- where the area map's fog has lifted
   }
 end
 
@@ -189,6 +193,7 @@ local function applySave(data)
   critters.loadData(data.animals, data.day)   -- older saves have none: the barn cat starts tame
   catching.loadData(data.catching)            -- older saves have none: nothing caught yet
   villagers.loadData(data.villagers)          -- older saves: nobody met yet
+  chunks.loadData(data.explored)              -- older saves: only the county is known
   state.seed = crops[data.seed or ""] and data.seed or "base.carrot"
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
 end
@@ -289,13 +294,15 @@ local function findTarget()
   end
   local building = map.buildingAt(fc, fr)
   if building then
-    local def = village.buildings[building.number]
+    local def = village.buildings[building.number] or placesData.buildings[building.number]
     local keeper = villagers.keeperOf(building.number)
     local open = keeper and villagers.atWork(keeper)
     return { kind = "building", building = def, number = building.number, keeper = keeper, open = open,
              label = (open and building.number == 1) and "Go in" or "Knock", note = def.name }
   end
   if letter == "N" then return { kind = "notice", col = fc, row = fr, label = "Read the notice board" } end
+  -- something to look at in the neighbouring farms and wild areas
+  if placesData.looks[letter] then return { kind = "look", col = fc, row = fr, label = "Look", text = placesData.looks[letter] } end
 
   -- a branch or stone on the ground: any tool can pick it up
   local pickup = pickups.at(fc, fr) or pickups.at(player.feetTile())
@@ -644,6 +651,9 @@ local function pressA()
   elseif target.kind == "notice" then
     say(village.notice)
     return
+  elseif target.kind == "look" then
+    say(target.text)
+    return
   end
   if target.kind == "raccoon" then
     player.faceToward(raccoon.x, raccoon.y)
@@ -969,6 +979,7 @@ local function newFarm()
   critters.newDay(day.number)
   catching.reset()
   villagers.reset()
+  chunks.loadData(nil)          -- the fog comes back over the area map
   later = {}
   say("A brand-new farm! Mow the tall grass with the scythe.")
 end
@@ -1098,8 +1109,9 @@ local function updatePlace(dt, dx, dy)
     local region = map.regionAt(col, row)
     if region == "farm" and col >= map.cols and (row == 11 or row == 12) then
       travel = { t = 0, mode = "out", from = "base.farm" }
-    elseif region == "village" and map.letter(col, row) == "Z" then
-      travel = { t = 0, mode = "out", from = "base.village" }
+    elseif map.letter(col, row) == "Z" and map.regions[region].place then
+      -- the road out of the village, a neighbour's farm or a wild area
+      travel = { t = 0, mode = "out", from = map.regions[region].place }
     end
   end
 end
@@ -1151,6 +1163,7 @@ function love.update(dt)
     player.animate(dt, dx, dy)
     if not travel and overworld.arrived then travel = { t = 0, mode = "in", to = overworld.arrived } end
     state.target = { note = overworld.placeName() or "Walk onto a place to go there" }
+    if input.wasPressed("fps") then state.showFps = not state.showFps end
     player.carry = nil
   else
     updatePlace(dt, dx, dy)   -- on the farm, in the house or in the village
@@ -1165,13 +1178,16 @@ function love.update(dt)
         state.scene = "overworld"
         overworld.enter(travel.from)
         player.facing = "down"
-        say(travel.from == "base.farm" and "The county opens out. The road east leads to the village."
-          or "Back on the road. Home is to the west.")
+        local from = overworldData.places[travel.from]
+        say(from.leave or "Back on the road.")
       else
         state.scene = "place"
-        if travel.to == "base.village" then
-          player.x, player.y, player.facing = map.villageEntryX, map.villageEntryY, "right"
-          say("The village. Nobody's about yet; the shops are closed.")
+        local to = overworldData.places[travel.to]
+        if to.region then
+          -- the village, a neighbour's farm or a wild area: in along its road
+          player.x, player.y = map.entryOf(to.region)
+          player.facing = "right"
+          if to.arrive then say(to.arrive) end
         else
           player.x, player.y, player.facing = map.farmEntryX, map.farmEntryY, "left"
         end
