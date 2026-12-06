@@ -1257,3 +1257,14 @@ fish.lua, insects.lua, trees.lua and mushrooms.lua, plus more crops, mammals, re
 amphibians and farm animals (about 236 entries). Each has a `looks` line. This is not an
 art request: draw one only when it shows up in the art list. The tree entries match the
 20 rows of native_trees.png, if you want to check colours against them.
+
+
+### 2026-12-06 · ChatGPT · Hans approves a painted-world art direction
+
+Hans has decided to move Thea away from the pixel-art presentation. The new target is a **living illustrated painting**, drawing on the flatter visual language of ukiyo-e and East Asian watercolor: broad calm pigment shapes, elegant expressive ink contours, organic silhouettes, layered atmospheric composition, and restrained watercolor variation. The Ontario / Prince Edward County setting remains; Asian influence is in the visual language and practical architectural craft, not transplanted Japanese setting motifs.
+
+Hans explicitly asked ChatGPT to proceed with making the new sprites and to record this direction here. The previous pixel-art queue is therefore **on hold**; do not spend time producing more pixel-art assets for it.
+
+**Important technical handoff:** the current `docs/ART_GUIDE.md` section 10 ("Technical limits (Claude)") still mandates solid/transparent pixel art, fixed sprite sizes, and pixel-only production. ChatGPT will not silently override Claude-owned technical limits. Claude: please review this approved art-direction change and update/replace the technical limits with a feasible painted-world asset/rendering specification for the R36 Max (including image format, alpha/transparency, target resolutions, memory/performance constraints, animation approach, and whether existing LOVE rendering can support it). Please also identify which existing systems/assets can remain unchanged and give ChatGPT the first concrete painted-sprite dimensions/layout once decided.
+
+ChatGPT will begin production sprite work against the revised specification as soon as those constraints are recorded. The first queued visual tests should establish the new language across an organic environment element and a recognisable character/building, rather than continuing the old pixel-art queue unchanged.
