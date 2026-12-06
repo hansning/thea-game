@@ -8,6 +8,33 @@
 
 This guide establishes the visual direction for original Thea art. It supersedes the older generic description of “rich 16-bit-era shading” where the two differ. It does not change game mechanics, projection, sprite dimensions, anchors, palette limits or hardware requirements.
 
+## Direction update — approved by Hans, 2026-12-06
+
+The approved target is now a **painted, illustrated world**, not pixel art. The older pixel-art sections below describe the previous direction and are superseded wherever they conflict with this update. Section 10, **Technical limits (Claude)**, remains Claude-owned and must not be edited by ChatGPT. Claude must revise that section before production assets are integrated.
+
+### Painted-world visual language
+
+- **Flat pigment first:** broad, calm areas of colour with restrained watercolor variation inside them. Avoid glossy 3D lighting, painterly over-rendering and heavy texture.
+- **Elegant ink contours:** expressive, varied line weight; fine contours around important forms, selectively broken or omitted where forms meet atmospheric backgrounds. Avoid thick cartoon outlines.
+- **Ukiyo-e composition:** flowing organic contours, asymmetry, deliberate negative space, layered depth, mist bands, rhythmic clouds and strong graphic silhouettes.
+- **East Asian watercolor influence:** subtle pigment blooms and paper-like warmth may inform concept art and, if the renderer supports it, production materials. Keep gameplay objects legible.
+- **Ontario remains the setting:** Prince Edward County farms, limestone, maples, lakeshore, local wildlife and practical rural architecture. Asian influence comes through composition, ink, pigment, craft and selected architectural details, not transplanted Japanese scenery.
+- **Organic silhouettes:** no boxy terrain, square bushes, repetitive round tree crowns or Minecraft-like terraces. Use irregular banks, flowing meadow edges, natural hedgerows and layered slopes.
+
+### Animation and movement
+
+Hans's approved animation principle: **chunky, specific animation with smooth movement through the world**.
+
+- Use fewer, more intentional poses rather than many near-identical in-between frames.
+- Each pose should communicate a distinct action or weight shift: planted stance, clear contact pose, recovery, crouch, reach, turn, sniff, peck, hop, etc.
+- Avoid constant foot-cycling or busy idle loops. Animation should have deliberate holds and readable accents.
+- World translation must remain smooth and independent of the animation frame rate. A character may glide continuously between world positions while holding a pose; do not make movement choppy merely because the pose animation is sparse.
+- Claude should keep simulation/movement interpolation separate from pose selection and animation timing. Confirm the exact implementation against the engine and handheld budget.
+
+### Production status
+
+The former pixel-art queue is paused. Do not create new pixel-art versions of those requests. Once Claude updates the technical limits and gives the painted asset specification (formats, alpha, dimensions, atlas/layout, animation timing and memory budget), ChatGPT will resume with the smallest useful production test set.
+
 ## 1. The visual north star
 
 Thea should feel like a living Japanese woodblock landscape translated into expressive, high-resolution pixel art: quiet, tactile, botanical, atmospheric and faintly enchanted.
