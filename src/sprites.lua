@@ -28,6 +28,44 @@ local function cut(image, w, h)
   return quads
 end
 
+-- Tufts of tall grass that sway and bend as Thea walks through
+-- (src/world_draw.lua). They're painted here, blade by blade, in palette
+-- colours: a stand-in until ChatGPT paints proper ones (docs/AI_HANDOFF.md).
+-- Three tufts side by side, each 24x24, base at the bottom middle.
+sprites.TUFT_W, sprites.TUFT_H = 24, 24
+function sprites.makeGrassTufts()
+  local palette = require("data.palette")
+  local W, H = sprites.TUFT_W, sprites.TUFT_H
+  local data = love.image.newImageData(W * 3, H)
+  local colours = { "grass_dark", "leaf", "grass", "grass_light", "wheat" }
+  local rng = love.math.newRandomGenerator(7)      -- the same tufts every time
+  for t = 0, 2 do
+    for b = 1, 14 do
+      local c = { palette.get(colours[rng:random(1, b > 11 and 5 or 4)]) }
+      local x0 = t * W + 4 + rng:random(0, W - 9)   -- where the blade grows from
+      local tall = rng:random(11, H - 2)
+      local lean = (rng:random() - 0.5) * 0.7      -- how much it leans sideways
+      for h = 0, tall do
+        local x = math.floor(x0 + lean * h + 0.5)
+        local y = H - 1 - h
+        if x >= t * W and x < (t + 1) * W then data:setPixel(x, y, c[1], c[2], c[3], 1) end
+      end
+      -- a seed head on some blades
+      if b % 4 == 0 then
+        local x = math.floor(x0 + lean * tall + 0.5)
+        local w = { palette.get("wheat_light") }
+        for y = H - 1 - tall, H - tall + 1 do
+          if x >= t * W and x < (t + 1) * W and y >= 0 then data:setPixel(x, y, w[1], w[2], w[3], 1) end
+        end
+      end
+    end
+  end
+  sprites.tuftImage = love.graphics.newImage(data)
+  sprites.tuftImage:setFilter("nearest", "nearest")
+  sprites.tufts = {}
+  for t = 1, 3 do sprites.tufts[t] = love.graphics.newQuad((t - 1) * W, 0, W, H, W * 3, H) end
+end
+
 function sprites.load()
   sprites.tilesImage = love.graphics.newImage("assets/sprites/tiles.png")
   sprites.theaImage = love.graphics.newImage("assets/sprites/thea.png")
@@ -49,6 +87,7 @@ function sprites.load()
   sprites.cropsImage = love.graphics.newImage("assets/sprites/crops.png")
   sprites.vineImage = love.graphics.newImage("assets/sprites/crops_vine.png")   -- a squash vine tile
   sprites.meadowImage = love.graphics.newImage("assets/sprites/meadow_plants.png")
+  sprites.makeGrassTufts()
   -- scrabling's isometric ground tiles (a free pack; see CREDITS.md)
   sprites.isoTilesImage = love.graphics.newImage("assets/thirdparty/scrabling/tiles/isometric_tiles.png")
 

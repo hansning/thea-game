@@ -1,11 +1,10 @@
--- src/ocular.lua: the round menu (X). Thea's ocular implant: a quiet field
--- journal that shows what she carries and knows (docs/design.md, section 2).
--- It's a ring of pages ("tabs"): Bag, Seeds and Craft for now. More pages
--- (species, map, relationships) can be added to TABS later.
+-- src/backpack.lua: Thea's backpack (X). It has three pockets ("tabs"):
+-- Bag (food, produce, materials, things to set down), Seeds and Craft.
+-- (It replaced the round menu, Hans 2026-12-06. What Thea knows, rather
+-- than carries, is in her journal: src/journal.lua, on Start.)
 --
--- Controls: L / R change page. Left / right (or up / down) move around the
--- ring. A uses the thing in the middle. B or X closes. The game waits while
--- it's open.
+-- Controls: L / R change pocket. The D-pad moves around the grid of slots.
+-- A uses the chosen thing. B or X closes. The game waits while it's open.
 --
 -- Each page is a list of "entries". The page's entries are worked out fresh
 -- every frame from the bag, the crops and the recipes, so they're always
@@ -22,10 +21,14 @@ local bag = require("src.bag")
 local hud = require("src.hud")
 local market = require("src.market")
 
-local ocular = {}
+local backpack = {}
 
-local CX, CY = screen.W / 2, screen.H / 2   -- the middle of the ring, in screen pixels
-local RING = 222               -- how far the slots sit from the middle
+-- The grid of slots, in screen pixels (720x720 logical screen)
+local COLS, ROWS = 5, 4        -- slots across and down (more scroll)
+local SLOT, GAP = 72, 10
+local GRID_W = COLS * SLOT + (COLS - 1) * GAP
+local GRID_X = math.floor((screen.W - GRID_W) / 2)
+local GRID_Y = 168
 local MATERIALS = { "base.wood", "base.stone", "base.fibre", "base.earth", "base.mulch" }
 
 -- Crops in their fixed order (their row of pictures)
@@ -91,7 +94,7 @@ local function seedEntries(ctx)
   for _, c in ipairs(cropList) do
     table.insert(list, { name = c.def.name, crop = c.id, about = seedAbout(c.def), kind = "seed",
       count = market.seeds(c.id),
-      action = ctx.seed == c.id and nil or "Choose", chosen = ctx.seed == c.id })
+      action = ctx.seed ~= c.id and "Choose" or nil, chosen = ctx.seed == c.id })
   end
   return list
 end
@@ -120,18 +123,22 @@ end
 -- ------------------------------------------------------------ buttons
 -- ctx (from main.lua) has: carrots, seed, canPlaceHotel and the functions
 -- onEat(meal), onCraft(recipe), onChooseSeed(id), onPlaceHotel(), onPlace(id)
-function ocular.update(state, input, ctx)
+function backpack.update(state, input, ctx)
   if input.wasPressed("back") or input.wasPressed("menu") then state.menu = nil; return end
   if input.wasPressed("prevPage") then state.tab = (state.tab - 2) % #TABS + 1; state.menuIndex = 1 end
   if input.wasPressed("nextPage") then state.tab = state.tab % #TABS + 1; state.menuIndex = 1 end
   local list = entriesNow(state, ctx)
   local n = #list
   if n == 0 then return end
-  state.menuIndex = math.max(1, math.min(state.menuIndex, n))
-  if input.wasPressed("right") or input.wasPressed("down") then state.menuIndex = state.menuIndex % n + 1 end
-  if input.wasPressed("left") or input.wasPressed("up") then state.menuIndex = (state.menuIndex - 2) % n + 1 end
+  local i = math.max(1, math.min(state.menuIndex, n))
+  -- left / right step through the slots; up / down jump a row
+  if input.wasPressed("right") then i = i % n + 1 end
+  if input.wasPressed("left") then i = (i - 2) % n + 1 end
+  if input.wasPressed("down") and i + COLS <= n then i = i + COLS end
+  if input.wasPressed("up") and i - COLS >= 1 then i = i - COLS end
+  state.menuIndex = i
   if input.wasPressed("confirm") then
-    local e = list[state.menuIndex]
+    local e = list[i]
     if not e.action then return end
     if e.kind == "eat" then ctx.onEat(e.meal)
     elseif e.kind == "seed" then ctx.onChooseSeed(e.crop)
@@ -154,100 +161,140 @@ local function picture(e, x, y, scale)
   end
 end
 
-function ocular.draw(state, ctx)
-  local list, tab = entriesNow(state, ctx)
-  -- dim the world, then the big round lens
-  love.graphics.setColor(palette.get("ink", 0.4))
-  love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
-  love.graphics.setColor(palette.get("ink", 0.9))
-  love.graphics.circle("fill", CX, CY, 300)
-  love.graphics.setLineWidth(2)
-  love.graphics.setColor(palette.get("wheat_dark"))
-  love.graphics.circle("line", CX, CY, 300)
-  love.graphics.setColor(palette.get("wheat_dark", 0.35))
-  love.graphics.circle("line", CX, CY, RING)       -- the track the slots sit on
-  love.graphics.circle("line", CX, CY, 160)
+-- A row of small stitches along a line (the backpack's seams)
+local function stitches(x1, y, x2)
+  love.graphics.setColor(palette.get("wheat_light", 0.6))
+  for x = x1, x2, 12 do love.graphics.rectangle("fill", x, y, 6, 2) end
+end
 
-  -- the pages, across the top of the lens: L and R move between them
-  love.graphics.setFont(hud.smallFont)
-  local tabW = 90
-  local left = CX - tabW * #TABS / 2
+-- The backpack itself: a canvas pack with a leather flap and two buckles.
+-- Drawn from plain shapes for now; ChatGPT may paint a proper one later.
+local function drawPack()
+  local x, y, w, h = 100, 60, screen.W - 200, 620
+  -- straps peeking out at the top
+  love.graphics.setColor(palette.get("fence_dark"))
+  love.graphics.rectangle("fill", x + 90, y - 30, 26, 60, 6)
+  love.graphics.rectangle("fill", x + w - 116, y - 30, 26, 60, 6)
+  -- the canvas body
+  love.graphics.setColor(palette.get("driftwood"))
+  love.graphics.rectangle("fill", x, y, w, h, 36)
+  love.graphics.setColor(palette.get("bark"))
+  love.graphics.setLineWidth(4)
+  love.graphics.rectangle("line", x, y, w, h, 36)
+  -- the inside, where the slots sit
+  love.graphics.setColor(palette.get("ink", 0.55))
+  love.graphics.rectangle("fill", GRID_X - 18, GRID_Y - 18, GRID_W + 36, ROWS * (SLOT + GAP) + 26, 14)
+  -- the leather flap across the top, with the pocket names on it
+  love.graphics.setColor(palette.get("fence_dark"))
+  love.graphics.rectangle("fill", x + 14, y + 12, w - 28, 76, 26)
+  stitches(x + 40, y + 22, x + w - 46)
+  stitches(x + 40, y + 76, x + w - 46)
+  -- two buckles
+  for _, bx in ipairs({ x + 44, x + w - 44 }) do
+    love.graphics.setColor(palette.get("wheat_dark"))
+    love.graphics.rectangle("line", bx - 12, y + 64, 24, 20, 4)
+  end
+end
+
+function backpack.draw(state, ctx)
+  local list, tab = entriesNow(state, ctx)
+  love.graphics.setColor(palette.get("ink", 0.45))
+  love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
+  drawPack()
+
+  -- the pockets, across the flap: L and R move between them
+  love.graphics.setFont(hud.font)
+  local tabW = 130
+  local left = screen.W / 2 - tabW * #TABS / 2
   for i, t in ipairs(TABS) do
     local x = left + (i - 1) * tabW
     local on = i == state.tab
-    love.graphics.setColor(palette.get(on and "wheat_light" or "driftwood"))
-    love.graphics.printf(t.name, x, 76, tabW, "center")
-    if on then love.graphics.rectangle("fill", x + 25, 97, tabW - 50, 2) end
+    love.graphics.setColor(palette.get(on and "wheat_light" or "fence_light", on and 1 or 0.7))
+    love.graphics.printf(t.name, x, 98, tabW, "center")
+    if on then love.graphics.rectangle("fill", x + 35, 126, tabW - 70, 3) end
   end
-  love.graphics.setColor(palette.get("driftwood"))
-  love.graphics.print("L", left - 22, 76)
-  love.graphics.print("R", left + tabW * #TABS + 12, 76)
+  love.graphics.setFont(hud.smallFont)
+  love.graphics.setColor(palette.get("fence_light"))
+  love.graphics.print("L", left - 26, 104)
+  love.graphics.print("R", left + tabW * #TABS + 16, 104)
 
   local n = #list
   if n == 0 then
     love.graphics.setFont(hud.font)
     love.graphics.setColor(palette.get("sand_light"))
-    love.graphics.printf(tab.empty or "Nothing here yet.", CX - 130, CY - 20, 260, "center")
+    love.graphics.printf(tab.empty or "Nothing here yet.", GRID_X, GRID_Y + 120, GRID_W, "center")
     return
   end
   local sel = math.max(1, math.min(state.menuIndex, n))
 
-  -- the slots around the ring, starting at the top and going clockwise
-  local slot = n > 14 and 24 or 30          -- smaller slots when there are lots
+  -- the slots, in rows; long lists scroll so the chosen row shows
+  local selRow = math.floor((sel - 1) / COLS)
+  local firstRow = math.max(0, selRow - ROWS + 1)
   for i, e in ipairs(list) do
-    local angle = -math.pi / 2 + (i - 1) / n * math.pi * 2
-    local x, y = CX + math.cos(angle) * RING, CY + math.sin(angle) * RING
-    local on = i == sel
-    love.graphics.setColor(palette.get(on and "bark" or "fur_dark", 0.95))
-    love.graphics.circle("fill", x, y, on and slot + 6 or slot)
-    love.graphics.setColor(palette.get(on and "wheat_light" or (e.chosen and "sprout" or "driftwood")))
-    love.graphics.setLineWidth(on and 3 or 2)
-    love.graphics.circle("line", x, y, on and slot + 6 or slot)
-    picture(e, x, y, (on and 2.2 or 1.8) * slot / 30)
-    if e.count then
-      love.graphics.setFont(hud.smallFont)
-      love.graphics.setColor(palette.get("cream"))
-      love.graphics.print(tostring(e.count), math.floor(x + slot * 0.45), math.floor(y + slot * 0.3))
+    local r = math.floor((i - 1) / COLS) - firstRow
+    if r >= 0 and r < ROWS then
+      local c = (i - 1) % COLS
+      local x, y = GRID_X + c * (SLOT + GAP), GRID_Y + r * (SLOT + GAP)
+      local on = i == sel
+      love.graphics.setColor(palette.get(on and "bark" or "fur_dark", 0.95))
+      love.graphics.rectangle("fill", x, y, SLOT, SLOT, 10)
+      love.graphics.setColor(palette.get(on and "wheat_light" or (e.chosen and "sprout" or "driftwood")))
+      love.graphics.setLineWidth(on and 3 or 2)
+      love.graphics.rectangle("line", x, y, SLOT, SLOT, 10)
+      picture(e, x + SLOT / 2, y + SLOT / 2, on and 2.6 or 2.2)
+      if e.count then
+        love.graphics.setFont(hud.smallFont)
+        love.graphics.setColor(palette.get("ink"))
+        love.graphics.printf(tostring(e.count), x + 1, y + SLOT - 23, SLOT - 6, "right")
+        love.graphics.setColor(palette.get("cream"))
+        love.graphics.printf(tostring(e.count), x, y + SLOT - 24, SLOT - 6, "right")
+      end
     end
   end
+  love.graphics.setFont(hud.smallFont)
+  love.graphics.setColor(palette.get("sand_light"))
+  local lastRow = math.floor((n - 1) / COLS)
+  if firstRow > 0 then love.graphics.printf("more above", GRID_X, GRID_Y - 40, GRID_W, "right") end
+  if firstRow + ROWS - 1 < lastRow then
+    love.graphics.printf("more below", GRID_X, GRID_Y + ROWS * (SLOT + GAP) - 4, GRID_W, "right")
+  end
 
-  -- the middle: the chosen thing, bigger, with its name and what it's for
+  -- the front pocket: the chosen thing, its name and what it's for
   local e = list[sel]
-  picture(e, CX, CY - 92, 3)
+  local px, py = GRID_X, GRID_Y + ROWS * (SLOT + GAP) + 22
+  love.graphics.setColor(palette.get("fence_dark"))
+  love.graphics.rectangle("fill", px - 18, py - 8, GRID_W + 36, 160, 18)
+  stitches(px, py - 2, px + GRID_W)
+  picture(e, px + 34, py + 52, 3)
   love.graphics.setFont(hud.font)
   love.graphics.setColor(palette.get("wheat_light"))
   local title = e.name .. (e.count and ("  x" .. e.count) or "")
   if e.kind == "seed" then title = e.name .. ": " .. e.count .. " seeds" end
-  love.graphics.printf(title, CX - 150, CY - 44, 300, "center")
+  local tx, tw = px + 80, GRID_W - 80
+  love.graphics.print(title, tx, py + 6)
   love.graphics.setFont(hud.smallFont)
-  local y = CY - 12
+  local y = py + 38
   if e.needs then
     -- a recipe: what it needs, green when there's enough
-    local parts = {}
+    local x = tx
     for _, need in ipairs(e.needs) do
-      table.insert(parts, { need, bag.count(need[1]) >= need[2] })
-    end
-    local w = 0
-    for _, p in ipairs(parts) do w = w + hud.smallFont:getWidth(items[p[1][1]].name .. " " .. bag.count(p[1][1]) .. "/" .. p[1][2]) + 18 end
-    local x = CX - w / 2
-    for _, p in ipairs(parts) do
-      local text = items[p[1][1]].name .. " " .. bag.count(p[1][1]) .. "/" .. p[1][2]
-      love.graphics.setColor(palette.get(p[2] and "sprout" or "apple"))
+      local text = items[need[1]].name .. " " .. bag.count(need[1]) .. "/" .. need[2]
+      love.graphics.setColor(palette.get(bag.count(need[1]) >= need[2] and "sprout" or "apple"))
       love.graphics.print(text, math.floor(x), y)
       x = x + hud.smallFont:getWidth(text) + 18
     end
     y = y + 24
   end
   love.graphics.setColor(palette.get("sand_light"))
-  love.graphics.printf(e.about or "", CX - 140, y, 280, "center")
+  love.graphics.printf(e.about or "", tx, y, tw)
 
-  -- what A does (or why it doesn't)
+  -- what A does (or why it doesn't), and how to close
   local hint = e.action and ("A  " .. e.action) or (e.chosen and "In your seed pouch")
     or (e.built and "Built") or (e.kind == "craft" and "Not enough yet") or nil
-  love.graphics.setColor(palette.get(e.action and "wheat_light" or "driftwood"))
-  if hint then love.graphics.printf(hint, CX - 150, CY + 112, 300, "center") end
-  love.graphics.setColor(palette.get("driftwood"))
-  love.graphics.printf("B close", CX - 150, CY + 250, 300, "center")
+  love.graphics.setColor(palette.get(e.action and "wheat_light" or "fence_light"))
+  if hint then love.graphics.print(hint, tx, py + 122) end
+  love.graphics.setColor(palette.get("fence_light"))
+  love.graphics.printf("B close", px, py + 122, GRID_W, "right")
 end
 
-return ocular
+return backpack

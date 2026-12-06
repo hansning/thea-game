@@ -49,6 +49,12 @@ local farming = {
     cool = { spring = 1, summer = 0.6, autumn = 1, winter = 0 },
   },
 
+  -- New farmland: the broadfork and rake only work on fields. To make a new
+  -- field, hire the neighbour at the mailbox: Thea sets stakes, and next
+  -- morning the neighbour's horses have ploughed a size x size patch there
+  -- (loosened, ready for the rake). cost is in dollars.
+  plough = { cost = 25, size = 4 },
+
   -- Trees: chops to fell one, wood it gives, days until the stump grows back
   tree = { chops = 3, wood = 3, regrowDays = 6,
   },
@@ -56,11 +62,12 @@ local farming = {
   -- The day: from 6 AM (sunrise and sunset change with the season, see
   -- data/calendar.lua), and at 10 PM Thea gets
   -- sleepy and goes to bed. secondsPerHour is real seconds per game hour
-  -- at normal (1x) speed, so 20 makes a whole day (6 AM to 10 PM) last
-  -- about 5 minutes. The Y button changes the speed (see speeds).
+  -- at normal (1x) speed, so 40 makes a whole day (6 AM to 10 PM) last
+  -- about 11 minutes (Hans found 20, about 5 minutes, too quick).
+  -- The Y button changes the speed (see speeds).
   dayStartHour = 6,
   bedtimeHour = 22,
-  secondsPerHour = 20,
+  secondsPerHour = 40,
   speeds = { 0.5, 1, 1.5, 2, 3 },
   startSpeed = 2,      -- which of the speeds to start on (2 = 1x)
 }

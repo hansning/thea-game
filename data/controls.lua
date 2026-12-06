@@ -16,11 +16,11 @@ return {
   -- on the farm
   use      = { pad = { "a" },             keys = { "z", "space", "return" } },
   sweep    = { pad = { "b" },             keys = { "x" } },
-  menu     = { pad = { "x" },             keys = { "c" } },   -- the round menu
+  menu     = { pad = { "x" },             keys = { "c" } },   -- the backpack
   speed    = { pad = { "y" },             keys = { "v" } },   -- world time speed
   prevTool = { pad = { "leftshoulder" },  keys = { "q" } },
   nextTool = { pad = { "rightshoulder" }, keys = { "e" } },
-  calendar = { pad = { "start" },         keys = { "m" } },
+  journal  = { pad = { "start" },         keys = { "m", "j" } },   -- the journal (calendar inside)
   fps      = { pad = { "back" },          keys = { "f1", "tab" } },
 
   -- in menus
@@ -28,7 +28,7 @@ return {
   back     = { pad = { "b" },             keys = { "x" } },
   prevPage = { pad = { "leftshoulder" },  keys = { "q" } },
   nextPage = { pad = { "rightshoulder" }, keys = { "e" } },
-  newFarm  = { pad = { "y" },             keys = { "v" } },   -- in the calendar
+  newFarm  = { pad = { "y" },             keys = { "v" } },   -- on the journal's calendar page
 
   -- moving (walking, and moving through menus)
   up       = { pad = { "dpup" },          keys = { "up", "w" } },

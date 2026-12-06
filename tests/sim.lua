@@ -53,7 +53,11 @@ local f = firstWith("fallow")
 check(not act("loosen", f), "can't broadfork tall grass")
 check(act("mow", f) and f.soil == "grass", "the scythe mows it")
 check(not act("mow", f), "can't mow twice")
-check(act("loosen", f) and f.soil == "loose", "then the broadfork loosens it")
+check(not act("loosen", f), "mowed grass outside a field can't be broadforked (not farmland)")
+check(act("plough", f) and f.field and f.soil == "loose", "the neighbour's horses plough it into farmland")
+check(not act("plough", f), "can't plough a field twice")
+f.soil = "grass"   -- pretend it grew back short, to try the broadfork on farmland
+check(act("loosen", f) and f.soil == "loose", "on farmland the broadfork loosens it")
 check(act("rake", f) and f.soil == "bed", "and the rake makes a bed")
 
 local plot = firstWith("hard")
@@ -117,7 +121,9 @@ check(raccoon.state == "eating", "raccoon reaches the crop")
 player.x, player.y = raccoon.x, raccoon.y + 20
 check(raccoon.inReach(player), "raccoon is in reach from almost a tile away")
 raccoon.startle("shoo", player.x)
-run(5, true)
+-- (the farm is 60 tiles wide now: the run to the gate takes a while)
+t = 0
+while raccoon.state ~= "away" and t < 30 do run(0.5, true); t = t + 0.5 end
 check(plot.crop ~= nil, "carrot survives after shooing")
 check(raccoon.state == "away", "raccoon ran off the map")
 run(60, true)
@@ -133,7 +139,7 @@ check(raccoon.raidWhileAsleep() and plot.crop == nil, "an early night means one 
 raccoon.newDay(3)
 act("plant", plot, "base.carrot")
 hour = 22
-run(30, true)
+run(60, true)   -- (a longer walk in from the gate on the bigger farm)
 check(plot.crop == nil and plot.soil == "bed", "unguarded carrot eaten, bed is still a bed")
 
 -- 6. Grow to the end in the daytime, then pick
@@ -320,6 +326,8 @@ check(v1 and v1.version == 1, "a version 1 save still loads")
 check(files["thea-backup-v1.sav"] ~= nil, "an old save is backed up before it's changed")
 farm.loadData(v1.farm, v1.version == 1 and v1.beeHotel == nil)
 check(farm.plotAt(last.col, last.row).soil == "bed", "old plot data lands on the right tile")
+check(farm.plotAt(last.col, last.row).field, "an old save's worked beds count as farmland")
+check(not farm.plotAt(oldOrder[1].col, oldOrder[1].row).field, "an old save's grass isn't farmland")
 -- new saves remember each plot by column and row
 check(save.write({ day = 3, farm = farm.saveData() }), "save after loading an old one")
 local v2 = save.load()
@@ -640,12 +648,17 @@ check(catching.crate == nil and raccoon.awayUntil == nil, "older saves: nothing 
 catching.reset(); critters.reset(); bag.built = {}
 
 -- 25. The outside world: places on one grid, and the area map
-check(map.regionAt(5, 5) == "farm" and map.isInside(3, 33) and map.regionAt(3, 55) == "village",
-  "the farm, the house and the village are separate places")
-check(not map.isInside(3, 55), "the village isn't indoors")
-check(map.buildingAt(14, 54) ~= nil and map.buildingAt(14, 54).number == 2, "the village has its buildings")
-check(map.isSolid(13.5 * map.TILE, 53.5 * map.TILE), "buildings are solid")
-check(farm.plotAt(5, 60) == nil, "village lawns can't be farmed")
+-- (rows counted from each place's own top row: the places move down the map
+-- when one above them grows)
+local h0, v0 = map.regions.house.first - 1, map.regions.village.first - 1
+check(map.regionAt(5, 5) == "farm" and map.regionAt(59, 47) == "farm" and map.isInside(3, h0 + 2)
+  and map.regionAt(3, v0 + 6) == "village", "the farm, the house and the village are separate places")
+check(not map.isInside(3, v0 + 6), "the village isn't indoors")
+check(map.buildingAt(14, v0 + 5) ~= nil and map.buildingAt(14, v0 + 5).number == 2, "the village has its buildings")
+check(map.isSolid(13.5 * map.TILE, (v0 + 4.5) * map.TILE), "buildings are solid")
+check(farm.plotAt(5, v0 + 11) == nil, "village lawns can't be farmed")
+check(map.cols == 60 and map.farmRows == 48, "the farm is 60 x 48 tiles (four times the old one)")
+check(farm.plotAt(45, 30) and farm.isTall(farm.plotAt(45, 30)), "the new land is tall grass")
 local ow = require("src.overworld")
 ow.enter("base.farm")
 check(ow.arrived == nil, "coming out of the farm, Thea stands beside it")

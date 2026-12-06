@@ -29,7 +29,8 @@ local insects = require("src.insects")
 local pickups = require("src.pickups")
 local bag = require("src.bag")
 local menus = require("src.menus")
-local ocular = require("src.ocular")
+local backpack = require("src.backpack")
+local journal = require("src.journal")
 local crops = require("data.crops")
 local market = require("src.market")
 local deterrents = require("src.deterrents")
@@ -62,13 +63,16 @@ local state = {
   water = farming.canCapacity,      -- how much is in the watering can
   canCapacity = farming.canCapacity,
   speedIndex = farming.startSpeed,  -- how fast time passes (see farming.speeds)
-  menu = nil,                       -- "craft" or "calendar" while one is open
+  menu = nil,                       -- "backpack", "journal", "cook"... while one is open
   menuIndex = 1,
-  tab = 1,                          -- which page of the round menu (X) is showing
-  seed = "base.carrot",             -- what the seed pouch plants (pick it in the round menu)
+  tab = 1,                          -- which pocket of the backpack (X) is showing
+  journalPage = 1,                  -- which page of the journal (Start) is open
+  seed = "base.carrot",             -- what the seed pouch plants (pick it in the backpack)
   showFps = false,
   beeHotel = nil,                   -- where the bee hotel stands: { col, row }, once placed
-  placing = false,                  -- what Thea is carrying to a spot: "base.bee_hotel", "base.scarecrow" or false
+  placing = false,                  -- what Thea is carrying to a spot: "base.bee_hotel", "base.scarecrow",
+                                    -- "base.field_stakes" (marking a new field) or false
+  ploughOrder = nil,                -- a new field the neighbour will plough at dawn: { col, row, size }
 }
 
 -- Old saves (from before the bee hotel could be moved) had it here
@@ -119,6 +123,7 @@ end
 local function say(text)
   state.message = text
   state.messageTimer = 3
+  journal.note(text, "Day " .. day.dayOfSeason() .. ", " .. day.clockText())   -- the journal's Notes page
 end
 
 -- Run fn after a short delay: used so clods fly when the fork hits the ground,
@@ -144,6 +149,7 @@ end
 -- The plain name of something Thea can carry and set down
 local function placingName(id)
   if id == "base.bee_hotel" then return "bee hotel" end
+  if id == "base.field_stakes" then return "field stakes" end
   if animalDefs[id] then return animalDefs[id].name:lower() end   -- a tame fox on guard
   return deterrentDefs[id].name:lower()
 end
@@ -162,6 +168,7 @@ local function gatherSave()
     carried = state.carried,
     speedIndex = state.speedIndex,
     beeHotel = state.beeHotel or false,   -- false = built but not set down yet
+    plough = state.ploughOrder or false,  -- a field the neighbour will plough tomorrow
     animals = critters.saveData(),         -- trust and who's tame, by animal ID
     seed = state.seed,                     -- what the seed pouch plants
     market = market.saveData(),            -- money, the stand, seed orders
@@ -183,6 +190,7 @@ local function applySave(data)
   state.beeHotel = data.beeHotel or nil
   if data.beeHotel == nil and bag.built["base.bee_hotel"] then state.beeHotel = OLD_BEE_HOTEL end
   state.placing = false
+  state.ploughOrder = data.plough or nil      -- older saves: none booked
   deterrents.loadData(data.deterrents)   -- older saves have none
   applyUpgrades()
   pickups.list = data.pickups or {}
@@ -244,6 +252,19 @@ end
 -- on screen before the player presses anything.
 -- Order matters: a raccoon nearby comes first, then the bed and the well,
 -- then the field.
+-- Where a new field would go if Thea set the stakes at this tile: a square
+-- of farming.plough.size tiles ahead of her, starting at the tile she faces
+-- and centred on her. Returns its top-left column and row.
+local function fieldArea(col, row)
+  local size = farming.plough.size
+  local fx, fy = player.facingVector()
+  local back = math.floor((size - 1) / 2)
+  if fx ~= 0 then
+    return fx > 0 and col or col - size + 1, row - back
+  end
+  return col - back, fy > 0 and row or row - size + 1
+end
+
 local function findTarget()
   -- carrying a crate (both hands): A lets the animal go, nothing else
   if catching.crate then
@@ -374,6 +395,22 @@ local function findTarget()
     return t
   end
 
+  if state.placing == "base.field_stakes" and not map.isInside(fc, fr) then
+    -- marking a new field: it lies ahead of Thea, starting at the tile she faces
+    local c0, r0 = fieldArea(fc, fr)
+    local t = { kind = "stakes", col = fc, row = fr, field = { col = c0, row = r0, size = farming.plough.size },
+                bHint = "Cancel" }
+    local n = 0
+    for c = c0, c0 + farming.plough.size - 1 do
+      for r = r0, r0 + farming.plough.size - 1 do
+        local p = farm.plotAt(c, r)
+        if p and farm.canApply({ type = "plough", plot = p.id }) then n = n + 1 end
+      end
+    end
+    if n >= 4 then t.label = "Set the stakes here ($" .. farming.plough.cost .. ")"
+    else t.note = "Find open ground for the field" end
+    return t
+  end
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
@@ -417,13 +454,15 @@ local function findTarget()
     elseif plot.crop then t.note = "Don't mow your crop!"
     else t.note = "Already short" end
   elseif tool.action == "loosen" then
-    if (soil == "hard" or soil == "grass") and not plot.crop then t.action = "loosen"
+    if not plot.field and not plot.crop then t.note = "Not farmland: hire the neighbour's horses at the mailbox"
+    elseif (soil == "hard" or soil == "grass") and not plot.crop then t.action = "loosen"
     elseif farm.isTall(plot) then t.note = "Too tall: mow it first"
     elseif soil == "loose" then t.note = "Loosened! Now the rake"
     elseif plot.crop then t.note = "Something is growing here"
     else t.note = "Already a bed" end
   elseif tool.action == "rake" then
-    if soil == "loose" and not plot.crop then t.action = "rake"
+    if not plot.field and not plot.crop then t.note = "Not farmland: hire the neighbour's horses at the mailbox"
+    elseif soil == "loose" and not plot.crop then t.action = "rake"
     elseif soil == "bed" then t.note = "Already raked"
     elseif plot.crop then t.note = "Something is growing here"
     else t.note = "Loosen it with the broadfork first" end
@@ -575,6 +614,19 @@ local function wakeUp()
       frostNews = "Frost in the night! Lost: " .. table.concat(lost, ", ") .. ". Warm crops can't take frost."
     end
   end
+  -- the neighbour's horses plough the new field at dawn (one action per tile)
+  local ploughNews
+  if state.ploughOrder then
+    local o, n = state.ploughOrder, 0
+    for c = o.col, o.col + o.size - 1 do
+      for r = o.row, o.row + o.size - 1 do
+        local p = farm.plotAt(c, r)
+        if p and farm.apply({ type = "plough", plot = p.id, by = "neighbour" }) then n = n + 1 end
+      end
+    end
+    state.ploughOrder = nil
+    ploughNews = "The neighbour's horses ploughed your new field at dawn (" .. n .. " tiles). Rake it into beds."
+  end
   local earned = market.overnight()      -- the stand's takings; seed orders arrive
   player.energy = farming.energyMax
   player.x, player.y, player.facing = map.bedsideX, map.bedsideY, "down"
@@ -588,6 +640,7 @@ local function wakeUp()
   if earned > 0 then tip = "The honour box at the farm stand holds $" .. earned .. "! " .. tip end
   if market.hasMail() then tip = tip .. " Seeds came in the mail." end
   if frostNews then tip = frostNews .. " " .. tip end
+  if ploughNews then tip = ploughNews .. " " .. tip end
   if #jobNews > 0 then tip = tip .. " " .. table.concat(jobNews, " ") end
   if passedBy then
     say("Raccoon tracks, right past the " .. placingName(passedBy.id)
@@ -700,7 +753,7 @@ local function pressA()
       local n = market.collectMail()
       player.startAction("pick")
       effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
-      say(n .. " seed packet" .. (n > 1 and "s" or "") .. " from the mail! They're in your bag (X).")
+      say(n .. " seed packet" .. (n > 1 and "s" or "") .. " from the mail! They're in your backpack (X).")
     else
       state.menu, state.menuIndex = "mail", 1
     end
@@ -727,6 +780,12 @@ local function pressA()
         end
       end)
     end
+  elseif target.kind == "stakes" and target.label then
+    market.money = market.money - farming.plough.cost
+    state.ploughOrder, state.placing = target.field, false
+    player.startAction("pick")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    say("Stakes in, $" .. farming.plough.cost .. " paid. The neighbour will bring the horses at dawn to plough it.")
   elseif target.kind == "place" and target.label and state.placing == "base.bee_hotel" then
     state.beeHotel, state.placing = { col = target.col, row = target.row }, false
     applyUpgrades()
@@ -870,8 +929,13 @@ end
 -- and if the raccoon is close it gets a fright and stays away longer.
 local function pressB()
   if player.isBusy() then return end
+  if state.placing == "base.field_stakes" then
+    say("No new field for now. Ask the neighbour again at the mailbox any time.")
+    state.placing = false
+    return
+  end
   if state.placing then
-    say("The " .. placingName(state.placing) .. " is in your bag. Set it down any time from the bag (X).")
+    say("The " .. placingName(state.placing) .. " is in your bag. Set it down any time from the backpack (X).")
     state.placing = false
     return
   end
@@ -963,7 +1027,8 @@ local function newFarm()
   bag.items, bag.built = {}, {}
   market.reset()
   insects.list, insects.extraBees = {}, 0
-  state.beeHotel, state.placing = nil, false
+  state.beeHotel, state.placing, state.ploughOrder = nil, false, nil
+  journal.notes = {}
   deterrents.reset()
   toolById("base.watering_can").icon = 4   -- the small can again
   state.carried = { "base.scythe", "base.broadfork" }
@@ -999,7 +1064,7 @@ local function onCook(meal)
   state.water = state.water - (meal.water or 0)
   bag.add(meal.id)
   state.menu = nil
-  say("You cooked " .. meal.name:lower() .. "! Eat it from your bag (X) for +" .. meal.energy .. " energy.")
+  say("You cooked " .. meal.name:lower() .. "! Eat it from your backpack (X) for +" .. meal.energy .. " energy.")
 end
 
 -- What the menus need to know and do
@@ -1024,6 +1089,17 @@ local function menuContext()
                say(villagers.keeperOf(1).def.name .. " wraps a packet of " .. crops[cropId].name:lower() .. " seeds. They're in your bag.")
              else
                say("Not enough money yet. Sell some produce at the farm stand.")
+             end
+           end,
+           ploughCost = farming.plough.cost, ploughBooked = state.ploughOrder ~= nil,
+           onHirePlough = function()
+             if state.ploughOrder then
+               say("The neighbour is already booked for tomorrow morning.")
+             elseif market.money < farming.plough.cost then
+               say("Ploughing costs $" .. farming.plough.cost .. ". Sell some produce at the farm stand first.")
+             else
+               state.menu, state.placing = nil, "base.field_stakes"
+               say("Face where the new field should start and press A to set the stakes. B: not now.")
              end
            end,
            onChooseSeed = function(id)
@@ -1054,6 +1130,17 @@ end
 local function updatePlace(dt, dx, dy)
   player.update(dt, dx, dy)
   player.animate(dt, dx, dy)
+
+  -- Walking into tall grass: it rustles, and a few seeds fly up
+  local fc, fr = player.feetTile()
+  if fc ~= state.lastFeetCol or fr ~= state.lastFeetRow then
+    state.lastFeetCol, state.lastFeetRow = fc, fr
+    local plot = farm.plotAt(fc, fr)
+    if plot and farm.isTall(plot) and not plot.crop then
+      worldDraw.rustle(fc, fr)
+      effects.rustle(player.x, player.y)
+    end
+  end
 
   -- Walking through a door: zoom through it to the other side
   -- Walking through a door. The steps: (1) love.draw keeps a snapshot of
@@ -1140,14 +1227,15 @@ function love.update(dt)
 
   -- A menu is open (crafting or the calendar): the game waits
   if state.menu then
-    if state.menu == "ocular" then ocular.update(state, input, menuContext())
+    if state.menu == "backpack" then backpack.update(state, input, menuContext())
+    elseif state.menu == "journal" then journal.update(state, input, menuContext())
     else menus.update(state, input, menuContext()) end
     state.messageTimer = state.messageTimer - dt
     input.endFrame()
     return
   end
-  if input.wasPressed("menu") then state.menu, state.menuIndex = "ocular", 1 end
-  if input.wasPressed("calendar") then state.menu = "calendar" end
+  if input.wasPressed("menu") then state.menu, state.menuIndex = "backpack", 1 end
+  if input.wasPressed("journal") then state.menu = "journal" end
   if input.wasPressed("speed") then
     state.speedIndex = state.speedIndex % #farming.speeds + 1
     say("Time speed: " .. farming.speeds[state.speedIndex] .. "x")
@@ -1351,7 +1439,8 @@ function love.draw()
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
   hud.draw(state, farm.carrots, player.energy)
-  if state.menu == "ocular" then ocular.draw(state, menuContext())
+  if state.menu == "backpack" then backpack.draw(state, menuContext())
+  elseif state.menu == "journal" then journal.draw(state)
   elseif state.menu then menus.draw(state, menuContext()) end
 
   -- Falling asleep: fade to dark and back

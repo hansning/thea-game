@@ -1,6 +1,7 @@
--- src/menus.lua: the stove (cook), the tool rack and the calendar (Start).
--- While one is open the game waits. (The bag and crafting moved to the
--- round menu, src/ocular.lua; the old "craft" list here is no longer opened.)
+-- src/menus.lua: the stove (cook), the tool rack, the farm stand, the
+-- mailbox and the general store. While one is open the game waits. (The bag
+-- and crafting are in the backpack, src/backpack.lua; the calendar is in the
+-- journal, src/journal.lua. The old "craft" list here is no longer opened.)
 -- Up/down choose, A picks, B closes.
 
 local screen = require("src.screen")
@@ -24,7 +25,6 @@ for id in pairs(crops) do table.insert(cropIds, id) end
 table.sort(cropIds, function(a, b) return crops[a].row < crops[b].row end)
 
 local menus = {}
-local wipeAsked = false   -- true after the first Y press in the calendar
 
 -- The rows of the bag menu: food you can eat right now, then the recipes.
 -- ctx.carrots = carrots picked so far.
@@ -62,6 +62,8 @@ function menus.rows(state, ctx)
   if state.menu == "mail" or state.menu == "shop" then
     local rows = {}
     local kind = state.menu == "shop" and "buy" or "order"
+    -- by mail you can also hire the neighbour to plough a new field
+    if state.menu == "mail" then table.insert(rows, { kind = "plough", label = "Plough a new field" }) end
     for _, id in ipairs(cropIds) do table.insert(rows, { kind = kind, crop = id }) end
     return rows
   end
@@ -89,16 +91,8 @@ end
 -- ctx has carrots and water, and these functions from main.lua:
 --   onCraft(recipe), onEat(meal), onCook(meal), onNewFarm()
 function menus.update(state, input, ctx)
-  if input.wasPressed("back") or (state.menu == "craft" and input.wasPressed("menu"))
-     or (state.menu == "calendar" and input.wasPressed("calendar")) then
+  if input.wasPressed("back") or (state.menu == "craft" and input.wasPressed("menu")) then
     state.menu = nil
-    wipeAsked = false
-    return
-  end
-  if state.menu == "calendar" then
-    if input.wasPressed("newFarm") then
-      if wipeAsked then ctx.onNewFarm() else wipeAsked = true end
-    end
     return
   end
   local rows = menus.rows(state, ctx)
@@ -115,6 +109,8 @@ function menus.update(state, input, ctx)
       ctx.onPutOut(row.crop)
     elseif row.kind == "order" then
       ctx.onOrder(row.crop)
+    elseif row.kind == "plough" then
+      ctx.onHirePlough()
     elseif row.kind == "buy" then
       ctx.onBuy(row.crop)
     elseif row.kind == "place" then
@@ -153,7 +149,7 @@ local function rowIcon(row, x, y)
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(sprites.carrotImage, sprites.carrot[3], x - 4, y - 6, 0, 1.75, 1.75)
   else
-    icon(row.tool and row.tool.icon or row.meal and row.meal.icon or (row.recipe and row.recipe.icon or 11), x, y, 2.5)
+    icon(row.kind == "plough" and 1 or row.tool and row.tool.icon or row.meal and row.meal.icon or (row.recipe and row.recipe.icon or 11), x, y, 2.5)
   end
 end
 
@@ -209,6 +205,7 @@ local function drawList(state, ctx, title)
     local heading = ({ place = "Build", eat = "Eat", cook = "Cook",
                        rack = "Carry two big tools", stand = "Put out to sell (A puts them all out)",
                        order = "Seed packets by mail (they arrive tomorrow)",
+                       plough = "Farm help from the neighbour",
                        buy = "Seed packets to take home today" })[row.kind] or "Craft"
     if heading ~= section then
       section = heading
@@ -252,6 +249,12 @@ local function drawList(state, ctx, title)
       local extra = "  You have " .. market.seeds(row.crop)
       if market.orderedCount(row.crop) > 0 then extra = extra .. ", " .. market.orderedCount(row.crop) .. " packet(s) coming" end
       love.graphics.print("for " .. p.seeds .. " seeds." .. extra, nx + 40, ry + 32)
+    elseif row.kind == "plough" then
+      love.graphics.setColor(palette.get(ctx.money >= ctx.ploughCost and "sprout" or "apple"))
+      love.graphics.print("$" .. ctx.ploughCost, nx, ry + 32)
+      love.graphics.setColor(palette.get("sand_light"))
+      love.graphics.print(ctx.ploughBooked and "Booked: the horses come at dawn."
+        or "Set stakes; the horses plough it at dawn.", nx + 40, ry + 32)
     elseif row.kind == "place" then
       love.graphics.print("Carry it to an empty spot, then press A", nx, ry + 32)
     elseif row.kind == "eat" then
@@ -289,77 +292,6 @@ local function drawList(state, ctx, title)
     x, y + h - 30, w, "center")
 end
 
-local function drawCalendar()
-  local x, y, w, h = 70, 80, 580, 540
-  panel(x, y, w, h)
-  local season = day.season()
-  love.graphics.setFont(hud.font)
-  love.graphics.setColor(palette.get("wheat_light"))
-  love.graphics.print(season.name .. ", year " .. day.year(), x + 24, y + 16)
-  love.graphics.setFont(hud.smallFont)
-  love.graphics.setColor(palette.get("sand_light"))
-  local left = calendar.daysPerSeason - day.dayOfSeason()
-  local nextSeason = day.seasonOf(day.number + left + 1).name
-  love.graphics.printf(left == 0 and (nextSeason .. " starts tomorrow")
-    or (nextSeason .. " in " .. left .. " days"), x, y + 22, w - 24, "right")
-
-  -- the days of this season: past days show their weather, today is
-  -- outlined, and the next two days show the forecast
-  local first = day.number - day.dayOfSeason() + 1
-  local cell, gap = 96, 10
-  for i = 0, calendar.daysPerSeason - 1 do
-    local n = first + i
-    local cx = x + 30 + (i % 5) * (cell + gap)
-    local cy = y + 60 + math.floor(i / 5) * (cell + gap)
-    love.graphics.setColor(palette.get(n == day.number and "bark" or "fur_dark", 0.9))
-    love.graphics.rectangle("fill", cx, cy, cell, cell, 10)
-    if n == day.number then
-      love.graphics.setColor(palette.get("wheat_light"))
-      love.graphics.rectangle("line", cx, cy, cell, cell, 10)
-    end
-    love.graphics.setColor(palette.get("cream", n > day.number and 0.5 or 1))
-    love.graphics.print(tostring(i + 1), cx + 8, cy + 6)
-    if n <= day.number + 2 then
-      local wx = weather.forDay(n)
-      hud.weatherIcon(wx.icon, cx + cell / 2, cy + cell / 2 + 4, 18)
-      love.graphics.setColor(palette.get("sand_light", n > day.number and 0.6 or 1))
-      love.graphics.printf(n > day.number and "forecast" or wx.name, cx, cy + cell - 22, cell, "center")
-    end
-  end
-
-  -- who's about this season, and when
-  local ty = y + 290
-  love.graphics.setFont(hud.font)
-  love.graphics.setColor(palette.get("wheat_light"))
-  love.graphics.print("Out and about this " .. season.name:lower(), x + 24, ty)
-  love.graphics.setFont(hud.smallFont)
-  local lines = {}
-  for _, def in ipairs(insects.thisSeason()) do
-    table.insert(lines, def.name .. ": " .. def.about)
-  end
-  local r = animals["base.raccoon"]
-  table.insert(lines, r.name .. ": comes at night, at most once. Stays in its den on snowy or frosty nights.")
-  if #lines == 1 and season.frozen then
-    table.insert(lines, 1, "No insects: they're sleeping through the winter.")
-  end
-  for i, text in ipairs(lines) do
-    love.graphics.setColor(palette.get("cream"))
-    love.graphics.printf("- " .. text, x + 24, ty + 8 + i * 34, w - 48)
-  end
-  if season.frozen then
-    love.graphics.setColor(palette.get("lake_light"))
-    love.graphics.printf("The ground is frozen: crops rest until spring.", x + 24, y + h - 56, w - 48)
-  end
-  love.graphics.setColor(palette.get("sand_light"))
-  if wipeAsked then
-    love.graphics.setColor(palette.get("apple"))
-    love.graphics.printf("Start a brand-new farm? This farm will be gone. Y again: yes   B: no",
-      x + 20, y + h - 30, w - 40, "center")
-  else
-    love.graphics.printf("B close      Y start a new farm", x, y + h - 30, w, "center")
-  end
-end
-
 function menus.draw(state, ctx)
   love.graphics.setColor(palette.get("ink", 0.35))
   love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
@@ -368,8 +300,7 @@ function menus.draw(state, ctx)
   elseif state.menu == "rack" then drawList(state, ctx, "Tool rack")
   elseif state.menu == "stand" then drawList(state, ctx, "Farm stand")
   elseif state.menu == "mail" then drawList(state, ctx, "Seed catalogue")
-  elseif state.menu == "shop" then drawList(state, ctx, "General store")
-  else drawCalendar() end
+  elseif state.menu == "shop" then drawList(state, ctx, "General store") end
 end
 
 return menus
