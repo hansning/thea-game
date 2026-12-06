@@ -5,7 +5,8 @@
 --   away      - not on the farm right now (wild ones visit during their hours)
 --   wander    - strolling about the farm
 --   follow    - (a pet) trotting along after Thea, or come to her side
---   startled  - just swept with the broom: a little hop away
+--   startled  - just swept with the broom (a little hop away), or a shy
+--               animal bolting because Thea came too close
 --   resting   - tired out: it sits down for a while, and trusts food more
 --   leaving   - its hours are over: heading out through the gap in the fence
 --
@@ -145,9 +146,44 @@ function critters.newDay(dayNumber)
   end
 end
 
+-- How long Thea has been standing still (shy animals watch for this)
+critters.stillTime = 0
+local lastX, lastY
+
+-- A shy wild animal (data/animals.lua "shy") keeps its distance: if Thea
+-- walks close it bolts away; if she stands still a while it creeps up to
+-- see what she's got. The more it trusts her, the closer she can get.
+-- Returns true if it decided to do something.
+local function keepDistance(a, player)
+  local shy = a.def.shy
+  if not shy or a.tame or not player then return false end
+  local dx, dy = a.x - player.x, a.y - player.y
+  local dist = math.max(1, math.sqrt(dx * dx + dy * dy))
+  local range = shy.flee * (1 - 0.6 * a.trust / a.def.trustNeeded)
+  if dist < range and critters.stillTime < 0.3 then
+    -- off it goes, the other way, out of reach
+    a.tx = math.max(2 * T, math.min((map.cols - 1) * T, a.x + dx / dist * 90))
+    a.ty = math.max(2 * T, math.min((map.farmRows - 1) * T, a.y + dy / dist * 90))
+    a.state, a.timer = "startled", 0.9
+    return true
+  end
+  if critters.stillTime >= shy.calm and dist < 130 and dist > 26 then
+    -- curious: hop slowly up to her, stopping just out of arm's reach
+    moveToward(a, player.x + dx / dist * 22, player.y + dy / dist * 22, a.def.walkSpeed * 0.5, critters.dtNow)
+    return true
+  end
+  return false
+end
+
 -- player: Thea (for following). outdoors: is Thea on the farm (not in the house)?
 function critters.update(dt, hour, player, outdoors)
   critters.engaged = math.max(0, critters.engaged - dt)
+  critters.dtNow = dt
+  if player then
+    local moved = lastX and (math.abs(player.x - lastX) + math.abs(player.y - lastY)) > 0.01
+    critters.stillTime = moved and 0 or critters.stillTime + dt
+    lastX, lastY = player.x, player.y
+  end
   for _, a in ipairs(critters.list) do
     local def = a.def
     a.moving = false                 -- set again by moveToward if it takes a step
@@ -177,7 +213,9 @@ function critters.update(dt, hour, player, outdoors)
       -- a pet at home roams the whole farm; it doesn't trail after Thea
       if not a.tx then a.tx, a.ty = randomSpot() end
       a.timer = a.timer - dt
-      if a.timer <= 0 and moveToward(a, a.tx, a.ty, def.walkSpeed * 0.6, dt) then
+      if outdoors and keepDistance(a, player) then
+        -- (a shy animal bolting or creeping closer: nothing else this frame)
+      elseif a.timer <= 0 and moveToward(a, a.tx, a.ty, def.walkSpeed * 0.6, dt) then
         a.tx, a.ty = nil, nil
         a.timer = love.math.random(2, 6)       -- stop and sniff about for a bit
       end

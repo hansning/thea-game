@@ -3,8 +3,9 @@
 --
 -- Each villager:
 --   building = which village building is theirs (data/village.lua number)
---   spots    = where they stand, in tiles (col, row on the map; the village
---              is rows 50 to 69): "work" outside their door, "square" on the square
+--   spots    = where they stand, in tiles: column, and row counted from the
+--              village's own top row (1 = its first row), so the village can
+--              move down the map without these changing: "work" outside their door, "square" on the square
 --   day      = their routine: { from hour, to hour, spot }. Any other time
 --              they're at home, out along the road (not in the village).
 --   look     = colour names from data/palette.lua (a stand-in figure until
@@ -23,7 +24,7 @@ return {
     ["base.marguerite"] = {
       name = "Marguerite", building = 1,
       about = "Keeps the general store. Knows everyone's business, kindly.",
-      spots = { work = { 4.5, 55.3 }, square = { 14.5, 58.8 } },
+      spots = { work = { 4.5, 6.3 }, square = { 14.5, 9.8 } },
       day = { { 8, 9, "square" }, { 9, 17, "work" }, { 17, 19, "square" } },
       look = { shirt = "lavender", trousers = "driftwood", skin = "skin", hair = "limestone" },
       lines = {
@@ -41,7 +42,7 @@ return {
     ["base.owen"] = {
       name = "Owen", building = 2,
       about = "Runs the community hall, and the potlucks, when there are any.",
-      spots = { work = { 13.5, 55.3 }, square = { 17.5, 60.6 } },
+      spots = { work = { 13.5, 6.3 }, square = { 17.5, 11.6 } },
       day = { { 10, 12, "square" }, { 12, 18, "work" }, { 18, 20, "square" } },
       look = { shirt = "lake", trousers = "bark", skin = "soil_light", hair = "ink" },
       lines = {
@@ -59,7 +60,7 @@ return {
     ["base.mei"] = {
       name = "Mei", building = 3,
       about = "Looks after the little library. Reads everything, remembers more.",
-      spots = { work = { 22.5, 55.3 }, square = { 13.5, 61.6 } },
+      spots = { work = { 22.5, 6.3 }, square = { 13.5, 12.6 } },
       day = { { 9, 11, "square" }, { 11, 16, "work" }, { 16, 18, "square" } },
       look = { shirt = "leaf", trousers = "ink", skin = "skin_shade", hair = "ink" },
       lines = {

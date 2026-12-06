@@ -38,6 +38,11 @@ Most of this is far off. The near-term goal is a small, finished game that's fun
   Keep the knowledge data, what's been discovered and the screen separate.
   (The bag, crafting and calendar menus could later become pages of it.)
   Built 2026-12-05: the round menu (X) with Bag, Seeds and Craft pages (src/ocular.lua).
+  Changed 2026-12-06 (Hans: "the round menu seems stupid now"): a backpack (X,
+  src/backpack.lua) for what Thea carries, and a journal (Start, src/journal.lua) for what
+  she knows: calendar, wildlife, people, the farm, notes.
+- **[Confirmed 2026-12-06]** The journal is a plain paper notebook, not the ocular
+  implant (Hans). What happens to the implant idea is still open.
 
 ## 3. Look and camera
 - **[Confirmed 2026-12-05]** Isometric 2.5D: "a 3D feel without doing 3D".

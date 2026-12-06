@@ -37,7 +37,7 @@ do
   local b = data.places["base.farm"].block
   local c1, r1 = b.col, b.row
   local w, h = b.w * T, b.h * T
-  -- the whole farm (30 x 24 tiles) shrunk to fit, centred in the block
+  -- the whole farm (60 x 48 tiles) shrunk to fit, centred in the block
   local scale = math.min(w / map.cols, h / map.farmRows)
   farmBlock = { x = (c1 - 1) * T + (w - scale * map.cols) / 2, y = (r1 - 1) * T + (h - scale * map.farmRows) / 2,
                 s = scale, col = c1, row = r1 }
@@ -161,10 +161,12 @@ local function drawMiniFarm(standing, season, world, lift)
   end
   local b = farmBlock
   iso.flat(function()
-    for row = 1, map.farmRows do
-      for col = 1, map.cols do
+    -- one little square for every 2 x 2 tiles (the farm is 60 x 48 tiles:
+    -- one per tile would be too many to draw every frame on the handheld)
+    for row = 1, map.farmRows, 2 do
+      for col = 1, map.cols, 2 do
         love.graphics.setColor(palette.get(farmColour(col, row)))
-        love.graphics.rectangle("fill", b.x + (col - 1) * b.s, b.y + (row - 1) * b.s, b.s, b.s)
+        love.graphics.rectangle("fill", b.x + (col - 1) * b.s, b.y + (row - 1) * b.s, b.s * 2, b.s * 2)
       end
     end
   end)

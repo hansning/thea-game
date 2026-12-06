@@ -61,6 +61,10 @@ return {
     hours = { 6, 20 },
     walkSpeed = 35, runSpeed = 110,
     stamina = 2,           -- sweeps before it sits down to rest
+    -- Shy (src/critters.lua): it bolts when Thea walks within flee pixels
+    -- (less as it learns to trust her). If she stands still for calm
+    -- seconds, it creeps up to see if she has a carrot.
+    shy = { flee = 80, calm = 2.5 },
     trustNeeded = 3,       -- carrots to win it over (a tired one counts 3 at once)
     petEnergy = 2,
     -- Once tame, it helps on the farm (src/critters.lua morningJobs): each

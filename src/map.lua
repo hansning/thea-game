@@ -11,7 +11,7 @@
 --   O = a bur oak (data/trees.lua). The trunk is solid; the leaves are drawn
 --       over the tiles above. On windy days they drop
 --       branches nearby (see src/pickups.lua).
--- The farm is the top 24 rows: 30 tiles wide, 24 tall (720x576 game pixels),
+-- The farm is the top 48 rows: 60 tiles wide, 48 tall (1440x1152 game pixels),
 -- bigger than the screen, so a camera follows Thea around (see src/camera.lua).
 --
 -- Below the farm, out of sight, is the inside of the house. It's bigger
@@ -28,40 +28,69 @@ local map = {}
 
 map.TILE = 24
 
-local layout = {
-  "ffffffffffffffffffffffffffffff",
-  "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXgRgmmmmmmmmmmYmmmmPmmf",
-  "fgXXXXXXgggmmmmMmmmmmmmmmmmmmf",
-  "fgXXXXXXgggmmmmmmmmmmmmmmmmmmf",
-  "fgXXXDXXgggmmmmmmmmmmmmmmmmmmf",
-  "fggggdggwggmmmmmmmmmmmmmmmOmmf",
-  "fgQgSdgggggmmmmmmMmmmmmmmmmmmf",
-  "fggggdgggggmmmmmmmmmmmmmmmmmmf",
-  "fddddddddddddddddddddddddddddf",
-  "fmmmmmmmmmdddddddddddddddddddd",  -- gap in the fence on the right: the road
-  "fmmmmmmmmmdhhhhhhhhdmmmYmmmmdd",  -- out (and the raccoon's way in)
-  "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmf",
-  "fmmmmmMmmmdhhhhhhhhdmmmmmmmmmf",
-  "fmmmmmmmmmdhhhhhhhhdmmmmmmmPmf",
-  "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmf",
-  "fYmmmmYmmmddddddddddmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmMmmmmmf",
-  "fmPmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmOmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "ffffffffffffffffffffffffffffff",
-  -- a gap of nothing, so the farm is never seen from inside
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  -- inside the house
+-- The map is built from bands of rows, one per place, stacked top to
+-- bottom with rows of nothing ("n") between them so they never see each
+-- other. Each band's first and last row are worked out below as it's added,
+-- so a place can grow without the others' numbers changing by hand.
+
+-- The farm (Hans, 2026-12-06: four times the old 30 x 24, much of it tall
+-- grass). The old farm is the top-left corner, unchanged, so old saves (which
+-- remember plots by column and row) land on the same tiles. The lane on rows
+-- 11 and 12 runs east to the gap in the fence: the road out, and the
+-- raccoon's way in.
+local FARM = {
+  "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "fgXXXXXXgggmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fgXXXXXXgRgmmmmmmmmmmYmmmmPmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmf",
+  "fgXXXXXXgggmmmmMmmmmmmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmmYmmmf",
+  "fgXXXXXXgggmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fgXXXDXXgggmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmmmf",
+  "fggggdggwggmmmmmmmmmmmmmmmOmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fgQgSdgggggmmmmmmMmmmmmmmmmmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fggggdgggggmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fddddddddddddddddddddddddddddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmdddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "fmmmmmmmmmdhhhhhhhhdmmmYmmmmdddddddddddddddddddddddddddddddd",
+  "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmMmmmdhhhhhhhhdmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmdhhhhhhhhdmmmmmmmPmmmmmmmmmmmmmmmmmmmmmmmmmmYmmmmf",
+  "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmmmmmf",
+  "fYmmmmYmmmddddddddddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmMmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmPmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmOmmmmmmmmmmmmmmmmmmmmmmmmOmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmYmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmMmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmPmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmOmmmmmmmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmPmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmMmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+}
+
+-- Inside the house
+local HOUSE = {
   "WWWWWWWWWWWWnnnnnnnnnnnnnnnnnn",
   "WBHHHHHHKHHWnnnnnnnnnnnnnnnnnn",
   "WBHHHHHHHHHWnnnnnnnnnnnnnnnnnn",
@@ -70,21 +99,13 @@ local layout = {
   "WHHHHHHHHHHWnnnnnnnnnnnnnnnnnn",
   "WHHHHHHHHHHWnnnnnnnnnnnnnnnnnn",
   "WWWWWEWWWWWWnnnnnnnnnnnnnnnnnn",
-  -- another gap, so the village never shows the house (rows 40-49)
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
-  -- the village (rows 50-69). Thea comes in along the road on the left (Z).
-  --   l = lawn   c = cobbled street   s = the stone square   N = notice board
-  --   1 to 9 = buildings (which one: data/village.lua)   Z = the road out
-  --   G = stone gateposts either side of the road
+}
+
+-- The village. Thea comes in along the road on the left (Z).
+--   l = lawn   c = cobbled street   s = the stone square   N = notice board
+--   1 to 9 = buildings (which one: data/village.lua)   Z = the road out
+--   G = stone gateposts either side of the road
+local VILLAGE = {
   "llllllllllllllllllllllllllllll",
   "l111111ll22222222ll3333333llll",
   "l111111ll22222222ll3333333llll",
@@ -107,6 +128,25 @@ local layout = {
   "llllllllllllllllllllllllllllll",
 }
 
+local layout = {}
+local WIDTH = #FARM[1]          -- every row is this wide (narrower places are padded with "n")
+local GAP = 16                  -- rows of nothing between two places
+local bands = {}                -- name -> { first, last }, filled in by addBand
+-- Add a place's rows at the bottom of the map (after a gap), and remember
+-- which rows it has
+local function addBand(name, rows, gap)
+  for _ = 1, gap do table.insert(layout, string.rep("n", WIDTH)) end
+  local first = #layout + 1
+  for _, line in ipairs(rows) do
+    assert(#line <= WIDTH, name .. ": a map row can't be wider than " .. WIDTH .. " letters")
+    table.insert(layout, line .. string.rep("n", WIDTH - #line))
+  end
+  bands[name] = { first = first, last = #layout, cols = #rows[1] }
+end
+addBand("farm", FARM, 0)
+addBand("house", HOUSE, 7)
+addBand("village", VILLAGE, 10)
+
 -- The places beyond the farm and the village (two neighbouring farms and two
 -- wild areas, data/places.lua) are added below the village the same way:
 -- 16 rows of nothing between each, so their woods never overlap, then the
@@ -115,26 +155,19 @@ local placesData = require("data.places")
 -- (new places go at the end of this list, so older places keep their rows)
 local PLACE_ORDER = { "base.willowbend", "base.greystone", "base.heron_marsh", "base.sandbar_point",
                       "base.cedar_hollow", "base.gull_harbour", "base.cedar_crossing" }
-local GAP = 16
 local extraRegions = {}
 for _, id in ipairs(PLACE_ORDER) do
   local place = placesData.places[id]
-  for _ = 1, GAP do table.insert(layout, string.rep("n", #layout[1])) end
-  local first = #layout + 1
-  -- a place can be narrower than the farm: its rows are padded with
-  -- nothing ("n") out to the full width
-  for _, line in ipairs(place.ground) do
-    assert(#line <= #layout[1], id .. ": a map row can't be wider than " .. #layout[1] .. " letters")
-    table.insert(layout, line .. string.rep("n", #layout[1] - #line))
-  end
-  extraRegions[place.region] = { first = first, last = #layout, outdoors = true, place = id, shore = place.shore }
+  addBand(place.region, place.ground, GAP)
+  local b = bands[place.region]
+  extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore }
 end
 
 map.cols = #layout[1]
 map.rows = #layout
 map.width = map.cols * map.TILE
 map.height = map.rows * map.TILE
-map.farmRows = 24                         -- the farm part (the house inside is below)
+map.farmRows = #FARM                      -- the farm part (the house inside is below)
 map.farmHeight = map.farmRows * map.TILE
 
 -- The places in this one big grid, each a band of rows. They never see each
@@ -143,14 +176,16 @@ map.farmHeight = map.farmRows * map.TILE
 -- outdoors = it has sky, weather, shadows and woods around it.
 -- The neighbouring farms and wild areas (data/places.lua) are added the same
 -- way, further down. (If the grid grows too big for the handheld, each place
--- can load on its own; for now it's about 321 x 30 letters, which is tiny.)
+-- can load on its own; for now it's about 250 x 60 letters, which is small.)
+-- cols = how wide the place really is (the rest of its rows are "n").
 -- place = the area-map place it belongs to (data/overworld.lua)
 map.regions = {
-  farm    = { first = 1,  last = 24, outdoors = true },
-  house   = { first = 32, last = 39, outdoors = false },
-  village = { first = 50, last = 69, outdoors = true, place = "base.village" },
+  farm    = { first = bands.farm.first,    last = bands.farm.last,    cols = bands.farm.cols,    outdoors = true },
+  house   = { first = bands.house.first,   last = bands.house.last,   cols = bands.house.cols,   outdoors = false },
+  village = { first = bands.village.first, last = bands.village.last, cols = bands.village.cols, outdoors = true,
+              place = "base.village" },
 }
--- the farms and wild areas from data/places.lua (rows 86 onward)
+-- the farms and wild areas from data/places.lua (further down)
 for name, r in pairs(extraRegions) do map.regions[name] = r end
 
 -- The roads out, through the woods around each place: tiles beyond the edge
@@ -159,12 +194,11 @@ map.roadsOut = {}
 for col = map.cols + 1, map.cols + 10 do                                                       -- east of the farm
   map.roadsOut[col .. ",11"] = "path"; map.roadsOut[col .. ",12"] = "path"
 end
-for col = -9, 0 do map.roadsOut[col .. ",56"] = "cobble"; map.roadsOut[col .. ",57"] = "cobble" end   -- west of the village
--- ... and west of each farm and wild area: a dirt road from each Z
-for _, r in pairs(extraRegions) do
+-- west of the village (cobbles) and of each farm and wild area (dirt): a road from each Z
+for name, r in pairs(map.regions) do
   for row = r.first, r.last do
     if layout[row]:sub(1, 1) == "Z" then
-      for col = -9, 0 do map.roadsOut[col .. "," .. row] = "path" end
+      for col = -9, 0 do map.roadsOut[col .. "," .. row] = name == "village" and "cobble" or "path" end
     end
   end
 end

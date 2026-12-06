@@ -59,10 +59,16 @@ end
 local LEVEL_NAMES = { "just met", "friendly", "friends" }
 function villagers.levelName(v) return LEVEL_NAMES[villagers.level(v)] end
 
+-- A spot from data/villagers.lua in world pixels (its row counts from the
+-- village's top row)
+local function spotXY(s)
+  return s[1] * T, (s[2] + map.regions.village.first - 1) * T
+end
+
 -- Is this villager at work outside their building right now?
 function villagers.atWork(v)
-  local s = v.def.spots.work
-  return v.present and v.spot == "work" and math.abs(v.x - s[1] * T) < 4 and math.abs(v.y - s[2] * T) < 4
+  local x, y = spotXY(v.def.spots.work)
+  return v.present and v.spot == "work" and math.abs(v.x - x) < 4 and math.abs(v.y - y) < 4
 end
 
 -- The villager who looks after building number n, or nil
@@ -91,8 +97,8 @@ function villagers.update(dt, hour)
       if v.present and walk(v, ex, ey, dt) then v.present = false end
     else
       if not v.present then v.present, v.x, v.y = true, ex, ey end   -- in from the road
-      local s = v.def.spots[v.spot]
-      walk(v, s[1] * T, s[2] * T, dt)
+      local x, y = spotXY(v.def.spots[v.spot])
+      walk(v, x, y, dt)
     end
   end
 end
