@@ -11,6 +11,7 @@ local NEEDS = {
   crops = { "name", "latin", "sowing", "daysToHarvest", "season", "frost", "water", "harvest", "looks", "sources" },
   wildlife = { "name", "latin", "lengthCm", "weightKg", "active", "diet", "behaviour", "looks", "sources" },
   farm_animals = { "name", "heightCm", "weightKg", "feed", "housing", "temperament", "looks", "sources" },
+  birds = { "name", "latin", "lengthCm", "weightG", "seasons", "active", "diet", "habitat", "looks", "sources" },
 }
 local STATUS = { example = true, draft = true, checked = true, used = true }
 
