@@ -31,6 +31,8 @@ local bag = require("src.bag")
 local menus = require("src.menus")
 local backpack = require("src.backpack")
 local journal = require("src.journal")
+local house = require("src.house")
+local houseData = require("data.house")
 local crops = require("data.crops")
 local market = require("src.market")
 local deterrents = require("src.deterrents")
@@ -169,6 +171,7 @@ local function gatherSave()
     speedIndex = state.speedIndex,
     beeHotel = state.beeHotel or false,   -- false = built but not set down yet
     plough = state.ploughOrder or false,  -- a field the neighbour will plough tomorrow
+    boxes = house.saveData(),              -- boxes of junk already sorted in the house
     animals = critters.saveData(),         -- trust and who's tame, by animal ID
     seed = state.seed,                     -- what the seed pouch plants
     market = market.saveData(),            -- money, the stand, seed orders
@@ -191,6 +194,7 @@ local function applySave(data)
   if data.beeHotel == nil and bag.built["base.bee_hotel"] then state.beeHotel = OLD_BEE_HOTEL end
   state.placing = false
   state.ploughOrder = data.plough or nil      -- older saves: none booked
+  house.loadData(data.boxes)                  -- older saves: every box still full
   deterrents.loadData(data.deterrents)   -- older saves have none
   applyUpgrades()
   pickups.list = data.pickups or {}
@@ -381,14 +385,25 @@ local function findTarget()
   if letter == "K" then
     return { kind = "stove", col = fc, row = fr, label = "Cook" }
   end
+  -- a box of junk in the house: sort through it
+  if house.boxAt(fc, fr) then
+    local t = { kind = "box", col = fc, row = fr, label = "Sort the box" }
+    if player.energy < houseData.energy then t.label, t.note = nil, "Too tired: rest in your bed" end
+    return t
+  end
+  -- the rest of the furniture: have a look
+  if map.isInside(fc, fr) and houseData.looks[letter] then
+    return { kind = "look", col = fc, row = fr, label = "Look", text = houseData.looks[letter] }
+  end
 
   -- a pond works like the well, as long as Thea isn't holding the shovel or earth
   local facingPlot = farm.plotAt(fc, fr)
   local pond = farm.isWater(facingPlot) and tool.action ~= "dig" and tool.action ~= "pile"
-  if letter == "w" or pond then
+  if letter == "w" or letter == "u" or pond then
     local t = { kind = "well", col = fc, row = fr }
     if tool.id ~= "base.watering_can" then
       t.note = pond and "The pond: fill the can here, or reshape it with the shovel"
+        or (letter == "u" and "The kitchen sink: switch to the can to fill it")
         or "The well: switch to the can to fill it"
     elseif state.water >= state.canCapacity then t.note = "The can is full"
     else t.label = "Fill" end
@@ -706,6 +721,18 @@ local function pressA()
     return
   elseif target.kind == "look" then
     say(target.text)
+    return
+  elseif target.kind == "box" then
+    -- sort through a box of junk: it's gone for good, and Thea keeps what's useful
+    local found = house.sort(target.col, target.row)
+    if not found then return end
+    player.energy = player.energy - (testing.on and testing.freeEnergy and 0 or houseData.energy)
+    player.startAction("pick")
+    effects.dust((target.col - 0.5) * map.TILE, (target.row - 0.5) * map.TILE)
+    for _, g in ipairs(found.gives or {}) do bag.add(g[1], g[2]) end
+    if found.money then market.money = market.money + found.money end
+    local left = house.boxesLeft()
+    say(found.text .. (left > 0 and ("  (" .. left .. " boxes to go)") or "  That was the last box!"))
     return
   end
   if target.kind == "raccoon" then
@@ -1029,6 +1056,7 @@ local function newFarm()
   insects.list, insects.extraBees = {}, 0
   state.beeHotel, state.placing, state.ploughOrder = nil, false, nil
   journal.notes = {}
+  house.reset()
   deterrents.reset()
   toolById("base.watering_can").icon = 4   -- the small can again
   state.carried = { "base.scythe", "base.broadfork" }
@@ -1333,10 +1361,11 @@ local function ease(x) return x * x * (3 - 2 * x) end
 
 -- Where the camera looks when nothing is moving between inside and outside:
 -- returns the zoom and the centre of the view.
-local INSIDE_ZOOM = 1.35   -- inside, everything is drawn a little bigger
+local INSIDE_ZOOM = 1.25   -- inside, everything is drawn a little bigger
 local function steadyView(inside)
   if inside then
-    return INSIDE_ZOOM, map.room.x + map.room.w / 2, map.room.y + map.room.h / 2
+    -- the farmhouse has several rooms now, so the camera follows Thea
+    return INSIDE_ZOOM, player.x, player.y
   end
   return 1, player.x, player.y              -- outside, the camera follows Thea
 end

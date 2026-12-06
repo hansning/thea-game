@@ -16,9 +16,14 @@
 --
 -- Below the farm, out of sight, is the inside of the house. It's bigger
 -- than the house looks from outside (like in a storybook), so Thea has room
--- to move. Walking through the front door zooms into it.
---   W = inside wall    H = floor            E = the way out
---   B = the bed        T = the table        K = the stove (for cooking)
+-- to move. Walking through the front door zooms into it. It's an ordinary,
+-- lived-in farmhouse (Hans, 2026-12-06): three bedrooms along the back, a
+-- dated kitchen and a living room, and boxes of her parents' things everywhere.
+--   W = wall (outer, or a thin inner wall)   H = wooden floor   j = kitchen lino
+--   E = the way out    B = Thea's bed (sleep here)    y = another bed
+--   K = the wood stove (cook)   u = kitchen counter and sink   i = the old fridge
+--   T = a table    C = a chair    o = the sofa    z = a bookshelf    q = a dresser
+--   A = a box of junk (sort through it: src/house.lua, data/house.lua)
 --   n = nothing (never seen)
 -- Thea can plant into g, m and h tiles (see src/farm.lua).
 
@@ -89,16 +94,24 @@ local FARM = {
   "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
 }
 
--- Inside the house
+-- Inside the house. Along the back: Thea's room (left), her parents' room
+-- and the spare room, each with a doorway into the hall. In front: the
+-- kitchen (left, on old lino) and the living room. The way out is at the front.
 local HOUSE = {
-  "WWWWWWWWWWWWnnnnnnnnnnnnnnnnnn",
-  "WBHHHHHHKHHWnnnnnnnnnnnnnnnnnn",
-  "WBHHHHHHHHHWnnnnnnnnnnnnnnnnnn",
-  "WHHHHHHHHHHWnnnnnnnnnnnnnnnnnn",
-  "WHHHTHHHHHHWnnnnnnnnnnnnnnnnnn",
-  "WHHHHHHHHHHWnnnnnnnnnnnnnnnnnn",
-  "WHHHHHHHHHHWnnnnnnnnnnnnnnnnnn",
-  "WWWWWEWWWWWWnnnnnnnnnnnnnnnnnn",
+  "WWWWWWWWWWWWWWWWWW",
+  "WBHHqWyHHHqWyHHHqW",
+  "WBHAAWyHHAAWyAAAAW",
+  "WHHHAWHHHHAWHAAAHW",
+  "WHHHHWAHHHHWAAHHHW",
+  "WWHWWWWWHWWWWWHWWW",
+  "WjjjjjjHHHHHHHHHHW",
+  "WKjjjjjHHHHHHHzHHW",
+  "WujjjjjHHHoooHHHAW",
+  "WujjTjjHHHHHHHHAAW",
+  "WijjCjjHHHHHHHHHHW",
+  "WjjjjjjHHHAHHHAHHW",
+  "WjjjjjjHHHHHHHHHHW",
+  "WWWWWWWWWEWWWWWWWW",
 }
 
 -- The village. Thea comes in along the road on the left (Z).
@@ -274,7 +287,23 @@ local SHAPES = {
   Q = { { 9, 9, 15, 15 } },                 -- the mailbox post
   S = { { 2, 5, 22, 19 } },                 -- the farm stand
   T = { { 4, 4, 20, 20 } },                 -- the table
-  K = { { 3, -18, 21, 0 } },                -- the stove, pushed back against the wall
+  K = { { 0, 3, 18, 21 } },                 -- the stove, against the kitchen's left wall
+  u = { { 0, 2, 16, 22 } },                 -- the kitchen counter and sink
+  i = { { 0, 3, 16, 21 } },                 -- the old fridge
+  C = { { 8, 8, 16, 16 } },                 -- a chair
+  o = { { 0, 5, 24, 19 } },                 -- the sofa (three tiles long)
+  z = { { 3, 4, 21, 14 } },                 -- a bookshelf
+  q = { { 3, 0, 21, 11 } },                 -- a dresser, against the back wall
+  -- another bed, two tiles long (head at the top)
+  y = function(col, row)
+    if map.letter(col, row - 1) == "y" then return { { 3, 0, 21, 20 } } end
+    return { { 3, 3, 21, 24 } }
+  end,
+  -- a box of junk, until Thea has sorted it out (src/house.lua)
+  A = function(col, row)
+    if map.boxGone(col, row) then return {} end
+    return { { 3, 3, 21, 21 } }
+  end,
   -- the bed is two tiles long, tucked into the corner of the room
   B = function(col, row)
     if map.letter(col, row - 1) == "B" then return { { -18, -24, 2, -2 } } end
@@ -295,7 +324,12 @@ local SHAPES = {
   W = function(col, row) return map.wallStrips(col, row) end,
 }
 
--- The wall strips of a wall tile (a corner has two)
+-- Has this box of junk been sorted out? (src/house.lua fills this in)
+function map.boxGone(col, row) return false end
+
+-- The wall strips of a wall tile (a corner has two). Outer walls sit on
+-- the house's edge; inner walls run through the middle of their tile,
+-- joining up with the walls next to them.
 function map.wallStrips(col, row)
   local r, T = map.room, map.TILE
   local top, left = r.y / T + 1, r.x / T + 1
@@ -305,6 +339,15 @@ function map.wallStrips(col, row)
   if row == bottom then table.insert(strips, { 0, 18, 24, 24 }) end
   if col == left then table.insert(strips, { 0, 0, 6, 24 }) end
   if col == right then table.insert(strips, { 18, 0, 24, 24 }) end
+  if #strips == 0 then
+    -- an inner wall: a thin strip from the middle toward each wall beside it
+    local function wall(c, rr) return map.letter(c, rr) == "W" end
+    if wall(col - 1, row) then table.insert(strips, { 0, 9, 15, 15 }) end
+    if wall(col + 1, row) then table.insert(strips, { 9, 9, 24, 15 }) end
+    if wall(col, row - 1) then table.insert(strips, { 9, 0, 15, 15 }) end
+    if wall(col, row + 1) then table.insert(strips, { 9, 9, 15, 24 }) end
+    for _, s in ipairs(strips) do s.inner = true end
+  end
   return strips
 end
 

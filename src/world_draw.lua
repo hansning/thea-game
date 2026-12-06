@@ -99,7 +99,9 @@ local function groundName(col, row)
   if ch == "g" or ch == "m" or ch == "h" then return farm.tileName(col, row, grassTile(col, row)) end
   if ch == "d" then return "path" end
   if ch == "E" then return "path" end            -- the way out: a dirt doorstep
-  if ch == "H" or ch == "B" or ch == "T" or ch == "K" then return "floor" end
+  -- the farmhouse: wooden floors, and old checked lino in the kitchen
+  if ch == "j" or ch == "K" or ch == "u" or ch == "i" or ch == "T" or ch == "C" then return "lino" end
+  if ch == "H" or ch == "B" or ch == "y" or ch == "o" or ch == "z" or ch == "q" or ch == "A" then return "floor" end
   if ch == "W" then return "floor" end         -- walls are thin: floor runs under them
   if ch == "n" then return nil end
   if ch == "c" or ch == "Z" then return "cobble" end     -- the village streets
@@ -190,6 +192,12 @@ local function drawGround(col, row)
     end
     local sx, sy = iso.point(x, y)
     drawWater(sx, sy, dip(col, row), dip(col + 1, row), dip(col, row + 1), dip(col + 1, row + 1))
+    return
+  end
+  if name == "lino" then
+    -- the kitchen's dated lino: big cream and wheat checks
+    love.graphics.setColor(palette.get((col + row) % 2 == 0 and "sand_light" or "wheat_light"))
+    iso.flat(function() love.graphics.rectangle("fill", x, y, T, T) end)
     return
   end
   local n = ISO_TILE[name]
@@ -618,11 +626,11 @@ local function roomWindows()
   local r = map.room
   local inner = 6                              -- walls are 6 pixels thick
   local wins = {}
-  for _, c in ipairs({ 4, 7 }) do              -- back wall, counted from the left corner
+  for _, c in ipairs({ 3, 9, 15 }) do          -- back wall (one per bedroom), counted from the left corner
     local x = r.x + (c - 1) * T
     table.insert(wins, { side = "back", from = x + 5, to = x + 19, at = r.y + inner })
   end
-  for _, rr in ipairs({ 4, 6 }) do             -- left wall, counted from the top corner
+  for _, rr in ipairs({ 3, 10 }) do            -- left wall (Thea's room, the kitchen), from the top corner
     local y = r.y + (rr - 1) * T
     table.insert(wins, { side = "left", from = y + 5, to = y + 19, at = r.x + inner })
   end
@@ -860,6 +868,64 @@ local WILD_THINGS = {
   end,
 }
 
+-- The farmhouse furniture (src/map.lua HOUSE), as simple boxes for now:
+-- stand-ins until ChatGPT draws them. Each gets its tile and the tile's
+-- top-left corner in world pixels.
+local HOUSE_THINGS = {
+  -- another bed: a frame, a faded quilt and a pillow, two tiles long
+  y = function(col, row, x, y)
+    if map.letter(col, row - 1) == "y" then return end     -- drawn from its head end
+    box(x + 3, y + 3, x + 21, y + 44, 6, 0, "fence_light", "fence", "fence_dark")
+    box(x + 4, y + 14, x + 20, y + 43, 3, 6, "barn_red", "barn_dark", "barn_dark")
+    box(x + 6, y + 5, x + 18, y + 12, 3, 6, "cream", "sand_light", "sand_light")
+    box(x + 3, y + 2, x + 21, y + 4, 14, 0, "fence_light", "fence", "fence_dark")
+  end,
+  -- the kitchen counter, with a sink on the upper one
+  u = function(col, row, x, y)
+    box(x, y + 2, x + 16, y + 22, 14, 0, "cream", "limestone", "driftwood")
+    if map.letter(col, row - 1) ~= "u" then
+      box(x + 3, y + 6, x + 13, y + 16, 1, 14, "lake_dark", "lake_dark", "lake_dark")   -- the basin
+      box(x + 1, y + 10, x + 3, y + 12, 6, 14, "limestone", "limestone", "driftwood")   -- the tap
+    end
+  end,
+  -- the old fridge: tall, rounded-looking, a little yellowed
+  i = function(col, row, x, y)
+    box(x, y + 3, x + 16, y + 21, 34, 0, "wheat_light", "sand_light", "limestone")
+    box(x + 15, y + 7, x + 17, y + 9, 8, 18, "limestone", "limestone", "driftwood")   -- handle
+  end,
+  C = function(col, row, x, y)
+    box(x + 8, y + 8, x + 16, y + 16, 2, 7, "fence_light", "fence", "fence_dark")     -- seat
+    box(x + 8, y + 8, x + 16, y + 10, 9, 9, "fence", "fence", "fence_dark")           -- back
+    box(x + 9, y + 14, x + 10, y + 15, 7, 0, "fence", "fence_dark", "fence_dark")
+    box(x + 14, y + 14, x + 15, y + 15, 7, 0, "fence", "fence_dark", "fence_dark")
+  end,
+  -- the sofa: three tiles of plaid cushions, with arms at each end
+  o = function(col, row, x, y)
+    box(x, y + 5, x + 24, y + 19, 7, 0, "barn_dark", "barn_red", "barn_dark")         -- seat
+    box(x, y + 5, x + 24, y + 9, 9, 7, "barn_red", "barn_red", "barn_dark")           -- back
+    if map.letter(col - 1, row) ~= "o" then box(x, y + 5, x + 4, y + 19, 11, 0, "barn_red", "barn_red", "barn_dark") end
+    if map.letter(col + 1, row) ~= "o" then box(x + 20, y + 5, x + 24, y + 19, 11, 0, "barn_red", "barn_red", "barn_dark") end
+  end,
+  z = function(col, row, x, y)
+    box(x + 3, y + 4, x + 21, y + 14, 30, 0, "fence", "fence_light", "fence_dark")
+    for i, c in ipairs({ "lavender", "barn_red", "lake", "leaf", "wheat_dark" }) do   -- book spines
+      box(x + 2 + i * 3, y + 12, x + 4 + i * 3, y + 14, 8, 4 + (i % 2) * 12, c, c, "ink")
+    end
+  end,
+  q = function(col, row, x, y)
+    box(x + 3, y + 1, x + 21, y + 11, 16, 0, "fence_dark", "fence", "bark")
+    box(x + 6, y + 10, x + 18, y + 11, 1, 5, "wheat_dark", "wheat_dark", "wheat_dark")   -- drawer pulls
+  end,
+  -- a box of junk: a cardboard box with its flaps folded in, gone once sorted
+  A = function(col, row, x, y)
+    if map.boxGone(col, row) then return end
+    local n = (col * 3 + row) % 3
+    box(x + 4, y + 4, x + 20, y + 20, 12 + n * 2, 0, "wheat", "wheat_dark", "fence")
+    box(x + 6, y + 11, x + 18, y + 13, 1, 12 + n * 2, "wheat_dark", "wheat_dark", "wheat_dark")   -- tape
+    if n == 0 then box(x + 7, y + 7, x + 15, y + 15, 7, 14, "wheat_light", "wheat", "wheat_dark") end   -- one stacked on top
+  end,
+}
+
 local function standingThings(ctx)
   -- only things in the same place as Thea (the farm and its woods, the
   -- house, or the village and its woods)
@@ -925,7 +991,7 @@ local function standingThings(ctx)
   end
   do
     local x, y = at(stoveTile.col, stoveTile.row)
-    y = y - 21                         -- pushed back against the wall (see map.lua)
+    x = x - 3                          -- against the kitchen's left wall (see map.lua)
     add(x + 12, y + 12, function()
       box(x + 3, y + 3, x + 21, y + 21, 18, 0, "bark", "fence_dark", "ink")             -- iron body
       local fx, fy = iso.point(x + 12, y + 21)                                          -- the fire door
@@ -1187,14 +1253,19 @@ local function standingThings(ctx)
         end)
       elseif ch == "f" and row <= map.farmRows then
         add(wx, wy, function() drawFence(col, row) end)
+      elseif ctx.inside and HOUSE_THINGS[ch] then
+        -- the farmhouse furniture and the boxes of junk
+        add(wx, wy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
       elseif ch == "W" then
         -- thin walls along the room's edge (the same strips that block
         -- walking): back walls stand tall, front walls stay low so we can see in
         local x, y = (col - 1) * T, (row - 1) * T
         for _, b in ipairs(map.wallStrips(col, row)) do
-          local back = b[2] == 0 and b[4] == 6 or b[1] == 0 and b[3] == 6   -- top or left strip
+          local back = not b.inner and (b[2] == 0 and b[4] == 6 or b[1] == 0 and b[3] == 6)   -- top or left strip
+          -- inner walls between rooms are half height, so Thea can be seen over them
+          local height = b.inner and 16 or (back and 36 or 6)
           add(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2, function()
-            box(x + b[1], y + b[2], x + b[3], y + b[4], back and 36 or 6, 0, "sand_light", "limestone", "driftwood")
+            box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, "sand_light", "limestone", "driftwood")
             if back then
               for _, w in ipairs(roomWindows()) do
                 local along = w.side == "back" and x + 12 or y + 12
