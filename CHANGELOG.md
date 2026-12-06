@@ -3,6 +3,10 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-06
+- Stillwater is bigger and closer (Hans): the town is now 60 x 36 tiles with nine buildings
+  (store, hall, library, bakery, post office, inn, church, school, fire hall; stand-ins,
+  only the store opens), streets, a green and a back street. On the area map it sits a
+  short walk south-east of home and shows as a tiny copy of the real town.
 - The area map now has the shape of Prince Edward County turned around (Hans): the farm
   sits near the centre (neighbour farms well away from it) and the main town, Stillwater, south-east of centre. Two more
   towns (Gull Harbour, Cedar Crossing) and a wild cedar wood (Cedar Hollow) can be walked

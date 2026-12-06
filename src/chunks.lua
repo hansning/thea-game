@@ -76,12 +76,15 @@ local function landOf(ch) return ch == "." and 0 or 1 end
 -- The places (a block of squares each) and the roads, worked out once.
 -- Each is kept in a table by square number, so finding one is quick.
 local function id(col, row) return row * 4096 + col end
-local placeAt, roadAt, clearing = {}, {}, {}
+local placeAt, roadAt, clearing, placeCorner = {}, {}, {}, {}
 local CLEAR = 6      -- open ground this far around a town or farm, so it shows
 for _, p in pairs(data.places) do
   local b = p.block
   for row = b.row, b.row + b.h - 1 do
-    for col = b.col, b.col + b.w - 1 do placeAt[id(col, row)] = p.letter end
+    for col = b.col, b.col + b.w - 1 do
+      placeAt[id(col, row)] = p.letter
+      placeCorner[id(col, row)] = id(b.col, b.row)   -- the whole block sits level, at its corner's height
+    end
   end
   -- towns and farms get cleared land around them (not the wild woods)
   if p.letter ~= "O" and p.letter ~= "H" then
@@ -194,7 +197,14 @@ local function load(cx, cy)
       local col, row = col0 + q, row0 + r
       local letter, land = makeLetter(col, row)
       line[q + 1] = letter
-      hl[q + 1] = heightOf(col, row, land, letter)
+      local corner = placeCorner[id(col, row)]
+      if corner then        -- a town or farm is flat: use the height of its top corner
+        local cc, cr = corner % 4096, math.floor(corner / 4096)
+        local _, cland = makeLetter(cc, cr)
+        hl[q + 1] = heightOf(cc, cr, cland, letter)
+      else
+        hl[q + 1] = heightOf(col, row, land, letter)
+      end
     end
     letters[r + 1] = table.concat(line)
     heights[r + 1] = table.concat(hl)
