@@ -174,7 +174,8 @@ map.regions, built by addBand from the FARM, HOUSE and VILLAGE tables, with "n" 
 row numbers, use map.regions[...].first; village spots in data/villagers.lua count from its top row).
 The fence gap (east edge, rows 11-12) and the village road (Z) zoom out to the area map (src/overworld.lua,
 data/overworld.lua, drawn at half size); stepping on F or V zooms in (main.lua "travel",
-state.scene). The village, Stillwater (data/village.lua, 60x36 tiles), has nine stand-in box buildings.
+state.scene). The village, Bramblewick ("the Wick"; data/village.lua, 60x36 tiles), has ten stand-in box buildings
+(digit 0 = the tenth). Lore names: peninsula Harrowmere, city Port Aldery; no real place names.
 The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
 tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox use
 ChatGPT's sheets too. Crops: Hans's market list is data in data/crops.lua (real data and
@@ -193,7 +194,9 @@ unless it's moved. Saved as a list with the day each was set down (no version bu
 Villagers (data/villagers.lua, src/villagers.lua): three people with daily routines (walk in
 by the road, work spot, square, home at night), A = talk; the first chat of the day adds
 friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1) sells
-seeds at once (market.buy) while its keeper is in. Names are placeholders; stand-in box figures.
+seeds at once (market.buy) while its keeper is in. Villagers: Marguerite, Owen, Paloma (was Mei;
+"was" in data/villagers.lua keeps old saves). Stand-in box figures. The hardware store (building 0,
+data/hardware.lua, market.buyStock) sells materials and ready-made crafts dearly, set hours, no keeper yet.
 Playtest rework (Hans, 2026-12-06): 40 s a game hour at 1x. Shy animals (data/animals.lua
 "shy": the cottontail) bolt when Thea walks close and creep up when she stands still.
 Farmland (plot.field): broadfork and rake work only on fields; the neighbour's horses
@@ -209,7 +212,7 @@ each has a road out "Z" on its left, map.entryOf). A = look at props (places.loo
 knock on their buildings (4-7). Names are suggestions; stand-in boxes; nobody lives there yet.
 Big area map (Hans, 2026-12-06): 512x512 squares shaped like Prince Edward County turned
 180 degrees (data/overworld.lua "sketch", 8 squares per letter; whole lake shore around it).
-Farm near the centre (236,236), main town Stillwater (8x5 squares, drawn as a tiny copy of
+Farm near the centre (236,236), main town Bramblewick (8x5 squares, drawn as a tiny copy of
 the real town) just south-east of it, neighbour farms 100+ squares away, two more towns
 (Gull Harbour A, Cedar Crossing C) and the wild woods Cedar Hollow O, all enterable regions
 in data/places.lua; roads follow the County's main roads (data/overworld.lua roads). Made in

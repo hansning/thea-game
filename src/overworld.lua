@@ -43,7 +43,7 @@ do
                 s = scale, col = c1, row = r1 }
 end
 
--- The same for the main town: Stillwater's streets and buildings, shrunk
+-- The same for the main town: Bramblewick's streets and buildings, shrunk
 local townBlock
 do
   local b = data.places["base.village"].block
@@ -222,7 +222,7 @@ local function drawMiniFarm(standing, season, world, lift)
   end
 end
 
--- The main town on the map: a tiny copy of Stillwater, with its streets,
+-- The main town on the map: a tiny copy of Bramblewick, with its streets,
 -- square, lawns and every building in its own colours (src/map.lua, data/village.lua)
 local TOWN_GROUND = { c = "sand_light", Z = "sand_light", s = "limestone", N = "limestone" }
 local function drawMiniTown(standing, world, lift)

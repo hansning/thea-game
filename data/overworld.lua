@@ -1,4 +1,4 @@
--- data/overworld.lua: the area map, New Hochelaga seen from far above.
+-- data/overworld.lua: the area map, Harrowmere seen from far above.
 -- Thea walks across it to get from place to place. It's shaped like Prince
 -- Edward County turned upside down (rotated 180 degrees): the long point
 -- reaches out to the north-west, the sand dunes are on the north-east
@@ -17,7 +17,7 @@
 --   ~ = water (can't walk on it)   b = sandy shore   g = open country
 --   t = woods   f = fields   m = rocky hills   r = marsh   = = a road
 --   F = our farm (a block of squares with a little picture of the real farm)
---   V = Stillwater, the main town   A = Gull Harbour   C = Cedar Crossing
+--   V = Bramblewick, the main town   A = Gull Harbour   C = Cedar Crossing
 --   W = Willowbend Farm   G = Greystone Acres   (the neighbours' farms)
 --   H = Heron Marsh   P = Sandbar Point   O = Cedar Hollow   (wild areas)
 --   (step onto a place to go there)
@@ -105,10 +105,10 @@ local overworld = {
   -- (The farms, towns and wild areas get their name and words from data/places.lua.)
   places = {
     ["base.farm"]    = { letter = "F", name = "Home", block = { col = 236, row = 236, w = 5, h = 4 },
-                         leave = "New Hochelaga opens out. The road south-east leads to town." },
-    ["base.village"] = { letter = "V", name = "Stillwater", block = { col = 258, row = 256, w = 8, h = 5 },
+                         leave = "Harrowmere opens out. The road south-east leads to town." },
+    ["base.village"] = { letter = "V", name = "Bramblewick", block = { col = 258, row = 256, w = 8, h = 5 },
                          region = "village",
-                         arrive = "Stillwater, the main town.", leave = "Back on the road. Home is up to the north-west." },
+                         arrive = "Bramblewick, the main town.", leave = "Back on the road. Home is up to the north-west." },
     ["base.willowbend"]     = { letter = "W", block = { col = 100, row = 240, w = 2, h = 2 } },
     ["base.greystone"]      = { letter = "G", block = { col = 312, row = 118, w = 2, h = 2 } },
     ["base.heron_marsh"]    = { letter = "H", block = { col = 228, row = 372, w = 2, h = 2 } },
@@ -123,16 +123,16 @@ local overworld = {
   -- pattern of the County's main roads, turned around with the map:
   roads = {
     -- the long highway (like the Loyalist Parkway, Highway 33): in over the
-    -- neck from the mainland, through Cedar Crossing, Stillwater and past
+    -- neck from the mainland, through Cedar Crossing, Bramblewick and past
     -- home, then out along the long point to a ferry landing at its tip
     { { 424, 505 }, { 424, 430 }, { 422, 389 }, { 422, 387 }, { 420, 387 }, { 370, 355 },
-      { 266, 261 }, { 257, 261 },                                   -- around Stillwater's block
+      { 266, 261 }, { 257, 261 },                                   -- around Bramblewick's block
       { 257, 255 }, { 241, 240 }, { 235, 240 },                     -- and around home
       { 235, 235 }, { 200, 200 }, { 160, 155 },
       { 134, 141 }, { 134, 139 }, { 132, 139 }, { 88, 100 }, { 52, 64 }, { 40, 50 } },
-    -- the bridge road (like Highway 62): south from Stillwater across the bay
+    -- the bridge road (like Highway 62): south from Bramblewick across the bay
     { { 262, 261 }, { 330, 380 }, { 332, 470 } },
-    -- north from Stillwater through the woods to the dunes (like the roads
+    -- north from Bramblewick through the woods to the dunes (like the roads
     -- to the Sandbanks)
     { { 266, 261 }, { 266, 255 }, { 326, 230 }, { 326, 214 }, { 326, 211 }, { 380, 160 }, { 427, 117 } },
     -- side roads: west to the marsh, and lanes to the neighbours' farms

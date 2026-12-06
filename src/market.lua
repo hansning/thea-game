@@ -78,6 +78,23 @@ function market.buy(cropId)
   return true
 end
 
+-- Buy one row from the hardware store's shelf (data/hardware.lua stock):
+-- a material, or something ready-made instead of crafting it.
+-- Returns true, or false and why ("money", or "have" for a one-off she owns).
+function market.buyStock(row)
+  local r = row.recipe
+  if r and r.once and bag.built[r.id] then return false, "have" end
+  if market.money < row.price then return false, "money" end
+  market.money = market.money - row.price
+  if row.item then
+    bag.add(row.item, 1)
+  else
+    if r.makes then bag.add(r.makes[1], r.makes[2]) end
+    if r.once then bag.built[r.id] = true end
+  end
+  return true
+end
+
 function market.orderedCount(cropId) return market.ordered[cropId] or 0 end
 
 -- Each morning: the stand's takings go in the money box, and yesterday's

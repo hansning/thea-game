@@ -152,7 +152,7 @@ end
 function villagers.loadData(data)
   villagers.reset()
   for _, v in ipairs(villagers.list) do
-    local saved = data and data[v.id]
+    local saved = data and (data[v.id] or (v.def.was and data[v.def.was]))
     if saved then
       v.friendship = saved.friendship or 0
       v.talkedDay = saved.talkedDay or 0

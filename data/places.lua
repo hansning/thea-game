@@ -167,7 +167,7 @@ return {
         "tttttttttttttttttttttttttttttt",
       },
     },
-    -- two more towns, smaller than Stillwater (nobody lives here yet)
+    -- two more towns, smaller than Bramblewick (nobody lives here yet)
     ["base.gull_harbour"] = {
       region = "gull_harbour", name = "Gull Harbour",
       arrive = "Gull Harbour. Boats knock against the dock and the gulls argue over everything.",
@@ -206,7 +206,7 @@ return {
     ["base.cedar_crossing"] = {
       region = "cedar_crossing", name = "Cedar Crossing",
       arrive = "Cedar Crossing, where the highway meets the road to the mainland.",
-      leave = "Back on the highway. Stillwater is north-west.",
+      leave = "Back on the highway. Bramblewick is north-west.",
       ground = {
         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "aataaaaaaataaaaaaaataaaaataaaa",

@@ -835,4 +835,39 @@ house.loadData(savedBoxes)
 check(house.boxesLeft() == all - 2, "sorted boxes are saved")
 house.reset()
 
+-- 31. The hardware store: buy materials and ready-made things, dearly
+local hardware = require("data.hardware")
+local hw = nil
+for _, b in ipairs(map.buildings) do if b.region == "village" and b.def.shop == "hardware" then hw = b end end
+check(hw ~= nil and hw.number == 0, "the village has a hardware store (building 0)")
+local recipesById = {}
+for _, r in ipairs(require("data.recipes")) do recipesById[r.id] = r end
+local shelf = {}
+for _, row in ipairs(hardware.stock) do shelf[row.item or row.recipe.id] = row end
+check(shelf["base.wood"] and shelf["base.stone"] and shelf["base.fibre"], "it sells wood, stone and fibre")
+for id, row in pairs(shelf) do
+  if row.recipe then
+    local parts = 0
+    for _, need in ipairs(row.recipe.needs) do parts = parts + shelf[need[1]].price * need[2] end
+    check(row.price >= 2 * parts, id .. " ready-made ($" .. row.price .. ") costs at least twice its materials ($" .. parts .. ")")
+  end
+end
+market.money = 100
+bag.built["base.big_can"] = nil
+local canRow = shelf["base.big_can"]
+check(market.buyStock(canRow) and bag.built["base.big_can"] and market.money == 100 - canRow.price, "buying the bigger can pays for it and gives it")
+local ok, why = market.buyStock(canRow)
+check(not ok and why == "have", "a one-off can't be bought twice")
+local wood0 = bag.count("base.wood")
+check(market.buyStock(shelf["base.wood"]) and bag.count("base.wood") == wood0 + 1, "wood goes in the bag")
+market.money = 0
+ok, why = market.buyStock(shelf["base.scarecrow"])
+check(not ok and why == "money", "no money, no scarecrow")
+bag.built["base.big_can"] = nil
+
+-- 32. Renamed villager: an old save's friendship with "Mei" carries to Paloma
+villagers.loadData({ ["base.mei"] = { friendship = 5, talkedDay = 3, chats = 5 } })
+check(villagers.get("base.paloma").friendship == 5, "Paloma keeps Mei's friendship from older saves")
+villagers.reset()
+
 print("All checks passed")
