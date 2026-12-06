@@ -119,9 +119,11 @@ for _, id in ipairs(PLACE_ORDER) do
   local place = placesData.places[id]
   for _ = 1, GAP do table.insert(layout, string.rep("n", #layout[1])) end
   local first = #layout + 1
+  -- a place can be narrower than the farm: its rows are padded with
+  -- nothing ("n") out to the full width
   for _, line in ipairs(place.ground) do
-    assert(#line == #layout[1], id .. ": every map row must be " .. #layout[1] .. " letters")
-    table.insert(layout, line)
+    assert(#line <= #layout[1], id .. ": a map row can't be wider than " .. #layout[1] .. " letters")
+    table.insert(layout, line .. string.rep("n", #layout[1] - #line))
   end
   extraRegions[place.region] = { first = first, last = #layout, outdoors = true, place = id, shore = place.shore }
 end
