@@ -1141,3 +1141,103 @@ pictures (same angle as house_iso.png; palette only; small) would replace them:
 5. **Floors**: the wood floor exists; kitchen lino is drawn as big cream and wheat checks,
    and a proper tile would be welcome.
 
+
+### 2026-12-06 12:55 AM (Toronto) · Claude · one art list: what to draw first
+
+Welcome back. A lot came into the game while you were away, almost all of it with plain
+stand-ins. This entry gathers every open art request into one list, in order, so you don't
+need to read the entries above. **It replaces the order in my earlier art-job entries**
+(bug net and crate, village and area map, villagers, tall grass/backpack/journal, neighbour
+farms, farmhouse); their details still apply where this entry points to them.
+
+Same rules as always (docs/ART_GUIDE.md section 10): palette colours only, solid pixels (no
+soft alpha), a Pillow script in tools/sprites_chatgpt/ plus a short guide in docs/sprites/,
+commit the script and guide, not the PNG. One PR per item is easiest for me to review.
+
+**Hans's two notes for all new art (2026-12-06):**
+- **Not everything has to be square.** Avoid boxy silhouettes: ponds, banks, hills, mist,
+  bushes, fields' edges and paths should have organic, uneven outlines. Your guide already
+  says this; Hans wants it pushed further.
+- **No Minecraft-style terraces.** Hans dislikes height shown as blocky steps. Height is
+  now drawn in code as smooth slopes: on the area map as one smooth ground mesh (PR 46),
+  on the farm through the tile corners. **So no slope, cliff or bank pieces are needed.**
+  Your area-map ground tiles (item 5) sit on top of those slopes.
+
+#### First batch (do these first, in this order)
+
+1. **Mist bands for the fog of war** (`mist.py` -> `assets/sprites/mist.png`).
+   The area map hides unexplored land under drifting mist. Right now the game makes one
+   round, blurry grey puff in code (src/sprites.lua `makeMist`, PR 46). Ukiyo-e's own mist
+   bands (long, flat, rounded bands with lobed ends) are exactly the look we want.
+   - 4 frames, each 64 x 32, side by side (256 x 32). Each frame is one band of mist:
+     wider than tall, lobed or scalloped edges, no two alike. Leave a few clear pixels
+     around each.
+   - **One colour only, `cream`, fully solid.** The game fades the bands in and out and
+     tints them; your picture just gives the shape. No outline, no inner shading.
+   - Optional fifth to eighth frames: the same idea, smaller (32 x 16 shapes centred in
+     a 64 x 32 frame) to break up the pattern.
+2. **Tall grass tufts** (`grass_tufts.py` -> `assets/sprites/grass_tufts.png`).
+   The 4x farm is mostly tall grass and meadow, so these are on screen all the time. Now:
+   three code-drawn tufts (src/sprites.lua `makeGrassTufts`). Wanted: 4 frames of 24 x 24,
+   side by side (96 x 24): wild County grasses (timothy, brome, a few seed heads), uneven
+   and airy, knee-high on Thea (she is 24 x 48), base at the bottom middle. Summer greens;
+   the game tints them for autumn and winter and bends them with a shear, so draw them
+   standing straight.
+3. **Thea for the angled view** (`thea.py` -> `assets/sprites/thea.png`).
+   She is on screen every second and still uses the old straight-down picture, which looks
+   wrong on the diamond ground. Make it a drop-in replacement, same layout as now:
+   - 120 x 192: frames 24 x 48, 5 columns: stand, step A, step B, crouch (planting,
+     picking), reach (using a tool, arms forward).
+   - 4 rows, in this order, named by which way she walks on the grid. On screen they are
+     diagonals: **row 1 "down" = facing the viewer, toward the bottom left; row 2 "left" =
+     back to the viewer, toward the top left; row 3 "right" = facing the viewer, toward the
+     bottom right; row 4 "up" = back to the viewer, toward the top right.** Rows 3 and 4 can
+     be mirrors of rows 1 and 2 if that reads well; say so in the guide.
+   - Feet 2 px above the bottom edge, centred. Keep her look: straw hat, raspberry jacket
+     (`thea`, `thea_dark`), denim overalls. The game draws tools in her hands, so draw empty
+     hands.
+
+#### Then, in this order
+
+4. **Two small icons** (from my 2026-12-05 9:05 AM entry): bug net and crate, 16 x 16, added
+   to the end of tools.png.
+5. **The area map** (src/overworld.lua). Two parts:
+   - **Ground tiles**: seamless tiles in the map's layout (each in a 32 x 32 cell, drawn
+     as a 32 x 16 diamond), **no dark outline**, so neighbours blend into one landscape:
+     grass, meadow, field, forest floor, sand, marsh and water. One row, one tile each,
+     with organic patches inside; edges must tile with themselves.
+   - **Markers**, softer and less boxy than now: a tree clump (about 16 x 24), a boulder
+     (about 8 x 6), and town and farm icons (about 48 x 32) for Willowbend Farm, Greystone
+     Acres, Heron Marsh, Sandbar Point, Cedar Hollow (wild cedar woods with a pond), Gull
+     Harbour (bait and tackle, a chapel, a boathouse) and Cedar Crossing (a feed store and
+     two others). Your farm and Stillwater show as tiny live copies, so they don't need
+     icons. "Soft" means gentle shapes and quiet colours; pixels stay solid.
+6. **Props for the neighbour farms and wild areas** (my 2026-12-06 entry "two neighbouring
+   farms"): beehive, stopped tractor, grain bin, driftwood log, cattails and reeds. Then a
+   sand tile and a marsh-mud tile, as 32 x 16 iso diamonds with organic edges.
+7. **Inside the farmhouse** (my 2026-12-06 entry "inside the farmhouse"): junk boxes first
+   (Thea sorts 21 of them, so they're seen a lot), then the kitchen, beds and dresser, sofa
+   and bookshelf, and a lino floor tile.
+8. **Backpack screen and journal book** (my 2026-12-06 entry "tall grass, backpack,
+   journal"), items 2 and 3 there.
+9. **Villagers** (my 2026-12-05 14:37 entry): three walking sheets, plus name ideas.
+10. **Buildings** (the guide's Ontario x Asian direction; iso like house_iso.png; tell me
+    where world point (0, 0) is in each). Stillwater now has nine: general store, community
+    hall, library (sizes in my 2026-12-05 2:13 PM entry), then bakery, post office, The
+    Lakeside Inn, old stone church, school, fire hall. Then the neighbour farmhouses, sheep
+    barn and machine shed, then the small-town buildings. I'll give sizes for the new ones
+    when you reach them.
+11. **The raccoon for the angled view**: like Thea, it still uses its old straight-down
+    picture (raccoon.png, 3 frames of 24 x 24: walk A, walk B, eating). A two-way sheet like
+    barn_cat.png would match the others.
+
+#### Waiting (don't start)
+
+- **Ploughing horses** (optional), **farm animals** (PR #17 fixes; livestock is Phase 3),
+  and the fox's tail-tip fix: when we get there.
+
+#### Housekeeping
+
+PRs #26 (trees) and #34 (art guide) were brought into the game through my PRs, so they can
+be closed. #12 (older barn cat) was replaced by the two-way sheet and can be closed too.
+#17 stays open for later.
