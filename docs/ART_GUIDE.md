@@ -23,13 +23,14 @@ The approved target is now a **painted, illustrated world**, not pixel art. The 
 
 ### Animation and movement
 
-Hans's approved animation principle: **chunky, specific animation with smooth movement through the world**.
+Hans's clarified principle: **chunky, deliberate animation with high action specificity. Smoothness is not the goal; readable, distinctive motion is.**
 
-- Use fewer, more intentional poses rather than many near-identical in-between frames.
-- Each pose should communicate a distinct action or weight shift: planted stance, clear contact pose, recovery, crouch, reach, turn, sniff, peck, hop, etc.
-- Avoid constant foot-cycling or busy idle loops. Animation should have deliberate holds and readable accents.
-- World translation must remain smooth and independent of the animation frame rate. A character may glide continuously between world positions while holding a pose; do not make movement choppy merely because the pose animation is sparse.
-- Claude should keep simulation/movement interpolation separate from pose selection and animation timing. Confirm the exact implementation against the engine and handheld budget.
+- Prefer a small number of strong, intentional poses and clearly timed holds over fluid in-between animation. Stepped timing, held poses and abrupt pose changes are welcome when they make the action feel tactile and deliberate.
+- Tool use must be individually designed. Do not reuse one generic "reach" or "swing" animation for every tool. Thea's broadfork action should show the distinct two-handed planting, levering and weight shift of a broadfork; watering should show the can's lift, tilt and pour; shovel work should show a different grip, digging angle, push and lift. Hoeing, harvesting, chopping, fishing and other actions likewise need their own recognisable pose sequences.
+- Design animations around the physical mechanics of the action: hand placement, grip, tool orientation, body lean, foot stance, contact point, effort and recovery. The silhouette should identify the action even without seeing the tool sprite.
+- Characters and animals should have specific locomotion and behaviour poses too, but do not add frames merely to make motion fluid. A few well-observed poses with purposeful timing are better than many generic in-betweens.
+- Animation may be intentionally stepped or held. Do not add automatic tweening, interpolation or extra frames solely to smooth pose changes. World-position movement and animation timing are separate design decisions; neither needs to be made artificially smooth at the expense of the desired chunky feel.
+- Claude should implement pose selection and timing so each action can have its own sequence, duration and holds, within the handheld budget. The runtime must support tool/action-specific animation states rather than a single generic action animation.
 
 ### Production status
 
