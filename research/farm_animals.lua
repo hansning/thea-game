@@ -163,4 +163,117 @@ return {
     looks = "Small mostly-white dog with black and/or tan patches on the head and body.",
     sources = { "Royal Kennel Club, Jack Russell Terrier breed standard: https://www.royalkennelclub.com/breed-standards/terrier/jack-russell-terrier" },
   },
+
+  ----------------------------------------------------------------------------
+  -- Wave 2 candidates (docs/catalogue_plan.md), researched 2026-12-06.
+  ----------------------------------------------------------------------------
+
+  ["base.honeybee"] = {
+    -- Draft: colony size and heightCm/weightKg are typical (one worker bee).
+    status = "draft",
+    name = "Honeybee hive", breeds = { "Italian", "Carniolan", "Buckfast" },
+    heightCm = { 1.2, 1.5 }, weightKg = { 0.0001, 0.0001 },   -- one worker bee
+    produce = { item = "honey", perWeek = nil, notes = "Ontario average 2025: about 30 kg per hive a year, taken in summer and early autumn. Also beeswax. Pollinates squash, cucumbers, fruit." },
+    feed = "Flowers (nectar and pollen); sugar syrup in a poor year or before winter.",
+    housing = "Wooden box hive on a stand, sheltered from wind, facing the morning sun.",
+    temperament = "Calm if handled gently; a colony of tens of thousands. About 4 in 10 Ontario hives die over winter, mostly from varroa mites.",
+    priceCAD = nil,
+    predators = { "base.striped_skunk", "base.black_bear" },   -- skunks eat bees at the entrance; bears raid hives
+    looks = "Stacked white or pale wooden boxes; small golden-brown striped bees at the entrance.",
+    sources = {
+      "OMAFRA, 2025 Provincial Apiarist Report: https://www.ontario.ca/document/annual-provincial-apiarist-reports/2025-provincial-apiarist-report",
+      "Penn State Extension, Skunks (raise hives 90 cm): https://extension.psu.edu/skunks-solutions-to-common-problems",
+      "Hinterland Who's Who, Black bear: https://www.hww.ca/wildlife/mammals/black-bear/",
+    },
+  },
+
+  ["base.heritage_turkey"] = {
+    -- Draft: heights and temperament are typical figures.
+    status = "draft",
+    name = "Heritage turkey", breeds = { "Bourbon Red", "Narragansett" },
+    heightCm = { 60, 100 }, weightKg = { 8, 15 },   -- standard hens 8 kg (18 lb), toms 15 kg (33 lb)
+    produce = { item = "turkey egg", perWeek = { 2, 3 }, notes = "Mostly kept for meat; hens lay in spring." },
+    feed = "Turkey or game-bird feed; forages bugs and grass on range.",
+    housing = "Roost bars up high in a predator-proof shed; a fenced range.",
+    temperament = "Curious and friendly; toms puff up and gobble in spring.",
+    priceCAD = nil,
+    predators = { "base.coyote", "base.red_fox", "base.raccoon" },
+    looks = "Bourbon Red: deep mahogany-red body, white wing and tail feathers, red head and wattles.",
+    sources = { "The Livestock Conservancy, Pick a breed: turkeys (2026): https://livestockconservancy.org/wp-content/uploads/2026/03/PickaBreedTurkeys2026.pdf" },
+  },
+
+  ["base.goose"] = {
+    -- Draft: height and temperament are typical figures.
+    status = "draft",
+    name = "Goose", breeds = { "Toulouse" },
+    heightCm = { 60, 90 }, weightKg = { 7, 11 },    -- exhibition Toulouse up to 11 kg
+    produce = { item = "goose egg", perWeek = { 1, 2 }, notes = "About 50 eggs a year, in spring. A goose will sit on her eggs." },
+    feed = "Mostly grass: geese graze; some grain.",
+    housing = "Simple shed for nights; pasture and a pond or tub.",
+    temperament = "Loud and watchful: honks at strangers, a farm alarm.",
+    priceCAD = nil,
+    predators = { "base.coyote", "base.red_fox" },
+    looks = "Big grey goose: dark grey back, light grey breast, white belly, orange beak and feet.",
+    sources = { "Oklahoma State University, Breeds of livestock: Toulouse geese: https://breeds.okstate.edu/poultry/geese/toulouse-geese" },
+  },
+
+  ["base.rabbit"] = {
+    -- Draft: breeds, height and produce are typical figures.
+    status = "draft",
+    name = "Farm rabbit", breeds = { "New Zealand White", "Angora (wool)" },
+    heightCm = { 20, 30 }, weightKg = { 4, 5 },     -- breeding does about 4.5 kg
+    produce = { item = "rabbit manure", perWeek = nil, notes = "Angoras give soft wool. Rabbit droppings are a gentle garden fertilizer." },
+    feed = "Hay, rabbit pellets, garden greens.",
+    housing = "Hutch or colony pen out of sun and wind, wire floor guarded from diggers.",
+    temperament = "Quiet and gentle when handled young.",
+    priceCAD = nil,
+    predators = { "base.red_fox", "base.coyote", "base.raccoon" },
+    looks = "Plump white rabbit with pink eyes, or a fluffy cloud-like Angora.",
+    sources = { "OMAFRA, Nutrient unit livestock information (rabbit weight): https://www.ontario.ca/page/2023-table-1-nutrient-unit-livestock-information" },
+  },
+
+  ["base.pig"] = {
+    -- Draft: weights and breeds are typical figures.
+    status = "draft",
+    name = "Pig", breeds = { "Tamworth", "Berkshire" },
+    heightCm = { 60, 90 }, weightKg = { 110, 250 },
+    produce = nil,                   -- raised for meat; turns over soil by rooting
+    feed = "Pig feed and vegetable scraps (never meat or anything that touched meat: disease risk).",
+    housing = "Secure shelter and strong fence: pigs dig and climb, and escaped pigs quickly go wild.",
+    temperament = "Clever, curious escape artists; dig with their snouts.",
+    priceCAD = nil,
+    predators = {},
+    looks = "Tamworth: long ginger-red pig with upright ears. Berkshire: black with white feet and snout tip.",
+    sources = { "Ontario Pork, Small-scale pig farming in Ontario: https://www.ontariopork.on.ca/producers/small" },
+  },
+
+  ["base.cow"] = {
+    -- Draft: heights and milk are typical figures.
+    status = "draft",
+    name = "Cow", breeds = { "Jersey (dairy)", "Holstein (dairy)", "Hereford (beef)" },
+    heightCm = { 120, 150 }, weightKg = { 450, 700 },  -- Jersey about 454 kg, big dairy cows 700, beef cows 590
+    produce = { item = "milk", perWeek = nil, notes = "Dairy cows milk after calving; the County once had over 30 cheese factories." },
+    feed = "Pasture in summer, hay in winter; water and salt.",
+    housing = "Barn for winter and milking; fenced pasture.",
+    temperament = "Calm herd animals that like routine.",
+    priceCAD = nil,
+    predators = {},
+    looks = "Jersey: small fawn-brown cow with big dark eyes. Holstein: black-and-white patches.",
+    sources = { "OMAFRA, Nutrient unit livestock information (cow weights): https://www.ontario.ca/page/2023-table-1-nutrient-unit-livestock-information", "Visit The County, Agricultural heritage (cheese factories): https://visitthecounty.com/blog/exploring-prince-edward-countys-agricultural-heritage" },
+  },
+
+  ["base.donkey"] = {
+    -- Draft: heights and weights are typical figures.
+    status = "draft",
+    name = "Guard donkey", breeds = { "Standard donkey" },
+    heightCm = { 90, 120 }, weightKg = { 180, 230 },
+    produce = nil,                   -- guards sheep and goats from coyotes and dogs
+    feed = "Grass hay with little grain; avoid lush pasture and cattle feed with ionophores (can kill a donkey).",
+    housing = "Lives with the flock; a shed for shelter.",
+    temperament = "Gentle with people but hates canines: stays with the flock, brays, chases and kicks at coyotes and dogs. Jennies and geldings guard best; jacks are too rough.",
+    priceCAD = nil,
+    predators = {},
+    looks = "Grey-brown donkey with long ears, pale muzzle and belly, dark cross stripe over the shoulders.",
+    sources = { "OMAFRA, Guidelines for using donkeys as guard animals with sheep: https://www.ontario.ca/page/guidelines-using-donkeys-guard-animals-sheep" },
+  },
 }
