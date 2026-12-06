@@ -72,6 +72,7 @@ local ISO_TILE = {
   soil_loose = 17,                                -- loosened, dark soil
   plot = 25, plot_wet = 25,                       -- raked bed (darker when wet)
   cobble = 61, slab = 63, lawn = 22,              -- the village
+  field_bare = 18,                                -- a neighbour's dried-out, empty field
 }
 local WATER = 88          -- pond water
 local EARTH = 0           -- the sides of raised ground
@@ -104,6 +105,15 @@ local function groundName(col, row)
   if ch == "c" or ch == "Z" then return "cobble" end     -- the village streets
   if ch == "s" or ch == "N" then return "slab" end       -- the village square
   if ch == "l" or ch:match("%d") then return "lawn" end  -- village lawns (and under buildings)
+  -- the neighbours' farms and the wild areas (data/places.lua)
+  if ch == "a" or ch == "r" or ch == "t" then           -- wild grass, under reeds and trees
+    return (col * 5 + row * 3) % 4 == 0 and "meadow" or ((col + row) % 2 == 0 and "fallow" or "fallow_2")
+  end
+  if ch == "v" then return "plot" end                    -- someone else's vegetable rows
+  if ch == "x" or ch == "J" or ch == "U" then return "field_bare" end
+  if ch == "b" or ch == "L" then return "sand" end
+  if ch == "~" then return "water" end
+  if ch == "k" then return grassTile(col, row) end
   return grassTile(col, row)      -- under fences, the well, trees and the house
 end
 
@@ -159,6 +169,29 @@ local function drawGround(col, row)
   local name = groundName(col, row)
   if not name then return end
   local x, y = (col - 1) * T, (row - 1) * T          -- the tile's top corner, in world pixels
+  if name == "sand" then
+    -- the beach: scrabling's tiles have no sand, so a plain diamond in the
+    -- palette's sand colour, a touch lighter or darker tile by tile
+    local sx, sy = iso.point(x, y)
+    local r, g, b = palette.get("sand_light")
+    local r2, g2, b2 = palette.get("wheat_light")        -- warmed a little toward gold
+    local k = 0.96 + ((col * 7 + row * 13) % 3) * 0.02
+    love.graphics.setColor((r * 0.7 + r2 * 0.3) * k, (g * 0.7 + g2 * 0.3) * k, (b * 0.7 + b2 * 0.3) * k)
+    love.graphics.polygon("fill", sx, sy, sx + 16, sy + 8, sx, sy + 16, sx - 16, sy + 8)
+    return
+  end
+  if name == "water" then
+    -- open water in a wild place: it dips softly away from its banks
+    local function dip(c, r)
+      for _, d in ipairs({ { -1, -1 }, { 0, -1 }, { -1, 0 }, { 0, 0 } }) do
+        if map.letter(c + d[1], r + d[2]) ~= "~" then return 0 end
+      end
+      return -0.7
+    end
+    local sx, sy = iso.point(x, y)
+    drawWater(sx, sy, dip(col, row), dip(col + 1, row), dip(col, row + 1), dip(col + 1, row + 1))
+    return
+  end
   local n = ISO_TILE[name]
   if n then
     local sx, sy = iso.point(x, y)
@@ -224,6 +257,9 @@ local function drawGroundLayer(camX, camY, view, inside)
       if onScreen(sx, sy, camX, camY, view, 16) then
         if inside or inFarm(col, row) then
           drawGround(col, row)
+        elseif here.shore and row > here.last then
+          -- beyond the beach: the open lake
+          drawWater(sx, sy, -0.7, -0.7, -0.7, -0.7)
         elseif map.roadOut(col, row) then
           -- the road out through the woods
           love.graphics.setColor(1, 1, 1)
@@ -257,8 +293,21 @@ local function forestSpots(ctx)
       local nearFence = col >= 0 and col <= map.cols + 1 and row >= here.first - 1 and row <= here.last + 1
       -- (no trees on the road out, or right beside it)
       local onRoad = map.clearOfTrees(col, row)
-      if not inFarm(col, row) and not nearFence and not onRoad and n % 5 < 2 then
+      local lake = here.shore and row > here.last - 1
+      if not inFarm(col, row) and not nearFence and not onRoad and not lake and n % 5 < 2 then
         local wx, wy = (col - 0.5) * T + (n % 7) - 3, (row - 0.5) * T + (n % 5) - 2
+        local sx, sy = iso.point(wx, wy)
+        if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60) then
+          table.insert(spots, { x = wx, y = wy, height = 60, r = 12 })
+        end
+      end
+    end
+  end
+  -- the wild trees inside a neighbour's farm or a wild area
+  for row = here.first, here.last do
+    for col = 1, map.cols do
+      if map.letter(col, row) == "t" then
+        local wx, wy = (col - 0.5) * T, (row - 0.5) * T
         local sx, sy = iso.point(wx, wy)
         if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60) then
           table.insert(spots, { x = wx, y = wy, height = 60, r = 12 })
@@ -277,6 +326,7 @@ local crops = require("data.crops")
 local FOREST_KINDS = { "P", "M", "P", "Y", "M", "O" }
 local treeArt = require("data.tree_art")
 local villageData = require("data.village")
+local placesData = require("data.places")
 
 -- The picture for a tree: its sheet and frame. letter = its kind on the map;
 -- forestN = a number for a tree in the woods (picks a species from the mix).
@@ -296,7 +346,8 @@ local function addForest(add, ctx, frame)
       local nearFence = col >= 0 and col <= map.cols + 1 and row >= here.first - 1 and row <= here.last + 1
       -- (no trees on the road out, or right beside it)
       local onRoad = map.clearOfTrees(col, row)
-      if not inFarm(col, row) and not nearFence and not onRoad and n % 5 < 2 then
+      local lake = here.shore and row > here.last - 1
+      if not inFarm(col, row) and not nearFence and not onRoad and not lake and n % 5 < 2 then
         local wx, wy = (col - 0.5) * T + (n % 7) - 3, (row - 0.5) * T + (n % 5) - 2
         local sx, sy = iso.point(wx, wy)
         if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30) then
@@ -711,6 +762,74 @@ local function addWildPlants(add, ctx)
   end
 end
 
+-- Things standing in the neighbours' farms and the wild areas
+-- (data/places.lua), by their letter on the map. Simple boxes and the
+-- forest's tree pictures for now: stand-ins until ChatGPT draws them.
+-- Each gets its tile, its spot on screen and the season's picture number.
+local WILD_THINGS = {
+  -- a wild tree: one of the forest's native trees, picked by its spot
+  t = function(col, row, sx, sy, season)
+    local n = hash(col, row)
+    love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, (col + row - 1) * T, 44, 70))
+    local image, quad = treePicture(nil, season, n)
+    love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
+  end,
+  -- reeds and cattails: a few thin stalks with brown heads
+  r = function(col, row)
+    local x, y = (col - 1) * T, (row - 1) * T
+    local n = hash(col, row)
+    for i = 0, 3 do
+      local px, py = x + 4 + (n + i * 7) % 16, y + 4 + (n + i * 11) % 16
+      box(px, py, px + 1, py + 1, 12 + (n + i) % 6, 0, "leaf", "leaf_dark", "leaf_dark")
+      if i % 2 == 0 then box(px, py, px + 1, py + 1, 3, 12 + (n + i) % 6, "bark", "bark", "ink") end
+    end
+  end,
+  -- someone else's vegetables: low leafy rows (bare soil in winter)
+  v = function(col, row, sx, sy, season)
+    if season == 4 then return end
+    local x, y = (col - 1) * T, (row - 1) * T
+    local h = season == 1 and 2 or 5
+    box(x + 4, y + 9, x + 20, y + 15, h, 0, "leaf", "leaf_dark", "grass_dark")
+  end,
+  -- a beehive: two white boxes stacked on a stand, with a lid
+  k = function(col, row)
+    local x, y = (col - 1) * T, (row - 1) * T
+    box(x + 6, y + 8, x + 18, y + 16, 3, 0, "fence", "fence_dark", "bark")
+    box(x + 6, y + 8, x + 18, y + 16, 12, 3, "cream", "sand_light", "limestone")
+    box(x + 5, y + 7, x + 19, y + 17, 2, 15, "limestone", "limestone", "driftwood")
+  end,
+  -- a big tractor that EDEN stopped: big back wheels, a long hood and a
+  -- glass cab on top (it fills its whole tile)
+  J = function(col, row, sx, sy)
+    local x, y = (col - 1) * T, (row - 1) * T
+    boxAlpha = seeThrough(sx, sy, (col + row - 1) * T, 30, 40)
+    box(x + 13, y - 1, x + 22, y + 4, 16, 0, "fur_dark", "ink", "ink")                    -- back wheels
+    box(x + 13, y + 20, x + 22, y + 25, 16, 0, "fur_dark", "ink", "ink")
+    box(x + 1, y + 2, x + 7, y + 5, 9, 0, "fur_dark", "ink", "ink")                       -- front wheels
+    box(x + 1, y + 19, x + 7, y + 22, 9, 0, "fur_dark", "ink", "ink")
+    box(x + 1, y + 6, x + 23, y + 18, 9, 5, "leaf", "leaf_dark", "grass_dark")            -- body and hood
+    box(x + 13, y + 5, x + 23, y + 19, 13, 14, "lake_light", "sky", "lake")               -- glass cab
+    box(x + 12, y + 4, x + 24, y + 20, 2, 27, "leaf", "leaf_dark", "grass_dark")          -- roof
+    box(x + 4, y + 11, x + 6, y + 13, 7, 14, "fur_dark", "ink", "ink")                    -- exhaust pipe
+    boxAlpha = 1
+  end,
+  -- a tall corrugated grain bin with a pointed cap
+  U = function(col, row, sx, sy)
+    local x, y = (col - 1) * T, (row - 1) * T
+    boxAlpha = seeThrough(sx, sy, (col + row - 1) * T, 30, 60)
+    box(x + 3, y + 3, x + 21, y + 21, 40, 0, "limestone", "limestone", "fur_grey")
+    box(x + 6, y + 6, x + 18, y + 18, 5, 40, "fur_grey", "fur_grey", "fur_dark")
+    box(x + 10, y + 10, x + 14, y + 14, 4, 45, "fur_dark", "fur_dark", "ink")
+    boxAlpha = 1
+  end,
+  -- a bleached driftwood log lying on the sand
+  L = function(col, row)
+    local x, y = (col - 1) * T, (row - 1) * T
+    box(x + 2, y + 9, x + 22, y + 15, 5, 0, "driftwood", "limestone", "driftwood")
+    box(x + 17, y + 6, x + 19, y + 9, 3, 2, "driftwood", "limestone", "driftwood")        -- a stub of branch
+  end,
+}
+
 local function standingThings(ctx)
   -- only things in the same place as Thea (the farm and its woods, the
   -- house, or the village and its woods)
@@ -897,7 +1016,7 @@ local function standingThings(ctx)
   end)
   if not ctx.inside then addForest(add, ctx, frame) end
   -- a signpost just outside the farm's gap in the fence: the road to the village
-  if ctx.region ~= "village" and not ctx.inside then
+  if ctx.region == "farm" then
     local x, y = map.cols * T + 4, 9 * T + 14
     add(x + 4, y + 4, function()
       box(x + 3, y + 3, x + 5, y + 5, 22, 0, "fence_light", "fence", "fence_dark")         -- post
@@ -926,9 +1045,9 @@ local function standingThings(ctx)
   -- the village buildings (data/village.lua): simple boxes for now, a wall
   -- block with a stepped roof, a door and two windows facing the street.
   -- Stand-ins until ChatGPT draws them.
-  if ctx.region == "village" then
+  if not ctx.inside then
     for _, b in ipairs(map.buildings) do
-      local def = villageData.buildings[b.number]
+      local def = villageData.buildings[b.number] or placesData.buildings[b.number]
       local x1, y1 = (b.col1 - 1) * T + 2, (b.row1 - 1) * T + 2
       local x2, y2 = b.col2 * T - 2, b.row2 * T - 2
       add((x1 + x2) / 2, (y1 + y2) / 2, function()
@@ -952,11 +1071,20 @@ local function standingThings(ctx)
 
   -- fences and the room's back walls stand up; front walls stay low so we
   -- can see into the room
-  for row = 1, map.rows do
+  -- (only the rows of the place Thea is in: the rest can't be seen)
+  local rowFrom, rowTo = here.first, here.last
+  if ctx.inside then rowFrom, rowTo = map.regions.house.first, map.regions.house.last end
+  for row = rowFrom, rowTo do
     for col = 1, map.cols do
       local ch = map.letter(col, row)
       local wx, wy = (col - 0.5) * T, (row - 0.5) * T
-      if ch == "R" then
+      if WILD_THINGS[ch] then
+        -- trees, hives, machines and logs in the farms and wild areas
+        local sx, sy = iso.point(wx, wy)
+        if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 40) then
+          add(wx, wy, function() WILD_THINGS[ch](col, row, sx, sy, frame) end)
+        end
+      elseif ch == "R" then
         -- the tool rack: two posts and a rail, with the big tools she left here
         add(wx, wy, function()
           local x, y = (col - 1) * T, (row - 1) * T
@@ -1063,7 +1191,9 @@ world.treePicture = function(...) return treePicture(...) end
 
 function world.draw(ctx)
   if not isoSheet then loadTiles() end
-  here = map.regions[ctx.region == "village" and "village" or "farm"]
+  -- the outdoor place Thea is in (the farm when she's in the house)
+  local r = map.regions[ctx.region]
+  here = (r and r.outdoors) and r or map.regions.farm
   drawGroundLayer(ctx.camX, ctx.camY, ctx.view, ctx.inside)
   -- straw mulch lying on plots (wet ground is already shaded darker)
   for _, plot in ipairs(farm.plots) do

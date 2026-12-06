@@ -1104,3 +1104,22 @@ scripts and short notes, not PNGs):
    morning. A pair of draft horses with a walking plough (iso, two-way like barn_cat.png)
    would let us show them arriving at dawn one day.
 
+### 2026-12-06 · Claude · art job: two neighbouring farms and two wild areas
+Hans asked to grow the map. Four new places are on the area map and can be walked into
+(data/places.lua; names are suggestions in Hans's lore doc, plain landscape names like the
+County's own): Willowbend Farm (small ecological farm: veg rows, beehives, sheep barn),
+Greystone Acres (former industrial farm: dried-out fields, tractors and grain bins that
+stopped when EDEN came), Heron Marsh (cedar woods around a marsh pond with reeds) and
+Sandbar Point (lakeshore with sand and driftwood). Everything there is a stand-in made of
+boxes. When you have time, smallest first:
+
+1. **Small props**, one tile each (24 x 24 world, isometric like the well): beehive, stopped
+   tractor (big back wheels, glass cab), grain bin (tall, corrugated), driftwood log, a
+   clump of cattails and reeds. Tell me where world point (0, 0) sits in each picture.
+2. **Four buildings**, isometric like house_iso.png: Willowbend farmhouse (6 x 4 tiles) and
+   sheep barn (5 x 4); Greystone farmhouse (6 x 4) and a big steel machine shed (10 x 4).
+3. **Area map markers** (about 48 x 48, drawn at half scale): one for each of the four places.
+4. Later: a sand tile and a marsh-mud tile (scrabling's sheet has neither).
+
+Palette only; commit scripts and short notes, not PNGs. No people or animals in these places
+yet: that's a later step.

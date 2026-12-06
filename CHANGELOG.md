@@ -15,6 +15,18 @@ Newest first. One line per meaningful change; see the pull requests for details.
   happened lately). The seed you've chosen no longer shows "Choose" (an old bug).
 - Tall grass you can walk through: swaying tufts that lean away from Thea and the animals,
   spring back with a wobble, cover her feet, and flick up a few seeds as she pushes in.
+- A much bigger area map (Hans, to test chunk loading and fog of war): 512 x 512 squares,
+  with the hand-made county near the west side. The road east past the village crosses a
+  neck of land to a made-up mainland (placeholder lakes, woods, fields and rocky hills from
+  a fixed seed, src/chunks.lua). Only the 16 x 16-square chunks around Thea are kept in
+  memory (about 30). Fog hides everything she hasn't seen; it lifts five squares around her
+  as she walks and is saved with the game. Select shows FPS, loaded chunks and memory.
+- Grow the map: two neighbouring farms (Willowbend Farm, ecological; Greystone Acres, a
+  former industrial farm whose machines EDEN stopped) and two wild areas (Heron Marsh, cedar
+  woods around a marsh pond; Sandbar Point, a beach on the lake) on the area map. Walk onto
+  one to go in, and back out along its road on the left. Face a beehive, tractor, grain bin,
+  driftwood or reeds and press A to look; knock on the farmhouses and barns. Names are
+  suggestions (data/places.lua). Stand-in box art; no people or animals there yet.
 
 ## 2026-12-05
 - First villagers: three people (placeholder names Marguerite, Owen and Mei) walk into the

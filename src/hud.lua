@@ -214,6 +214,11 @@ function hud.draw(state, carrots, energy)
     love.graphics.setFont(font)
     love.graphics.setColor(palette.get("wheat_light"))
     love.graphics.print("FPS " .. love.timer.getFPS(), 300, 14)
+    -- on the area map: how many map chunks are loaded, and memory in use
+    if state.scene == "overworld" then
+      local chunks = require("src.chunks")
+      love.graphics.print(string.format("chunks %d  %.1f MB", chunks.count, collectgarbage("count") / 1024), 300, 40)
+    end
   end
 end
 

@@ -199,3 +199,11 @@ plough a new 4x4 field overnight (hired at the mailbox, farm.apply "plough"; sav
 src/journal.lua: Calendar, Wildlife, People + farm numbers, Notes) replaced the calendar
 menu. Tall-grass tufts (sprites.makeGrassTufts, stand-ins) sway, bend away from walkers
 and cover Thea's feet (world_draw addGrassTufts). Next: the farm 4x bigger, after PR 41.
+Neighbouring farms and wild areas (data/places.lua): Willowbend Farm, Greystone Acres, Heron
+Marsh and Sandbar Point are more bands of rows below the village (map.regions, rows 86+;
+each has a road out "Z" on its left, map.entryOf). A = look at props (places.looks) or
+knock on their buildings (4-7). Names are suggestions; stand-in boxes; nobody lives there yet.
+Big area map (Hans, 2026-12-06, a test): 512x512 squares (data/overworld.lua world), county
+at cols 1-26 / rows 1-20, the rest made from a seed in 16x16 chunks (src/chunks.lua: only
+5x5 around Thea kept, two new a frame). Fog of war: chunks.seen, saved as "explored" (hex per
+chunk); deep fog is the ink background, so it costs nothing to draw.
