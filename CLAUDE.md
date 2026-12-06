@@ -197,7 +197,7 @@ each has a road out "Z" on its left, map.entryOf). A = look at props (places.loo
 knock on their buildings (4-7). Names are suggestions; stand-in boxes; nobody lives there yet.
 Big area map (Hans, 2026-12-06): 512x512 squares shaped like Prince Edward County turned
 180 degrees (data/overworld.lua "sketch", 8 squares per letter; whole lake shore around it).
-Farm north-west of centre, main town Stillwater south-east of centre, two more towns
+Farm near the centre (236,236), main town Stillwater south-east of it, neighbour farms 100+ squares away, two more towns
 (Gull Harbour A, Cedar Crossing C) and the wild woods Cedar Hollow O, all enterable regions
 in data/places.lua; roads follow the County's main roads (data/overworld.lua roads). Made in
 16x16 chunks (src/chunks.lua: only 5x5 around Thea kept, two new a frame). Heights 0-6 per

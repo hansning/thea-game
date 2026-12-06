@@ -4,7 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-06
 - The area map now has the shape of Prince Edward County turned around (Hans): the farm
-  sits north-west of centre and the main town, Stillwater, south-east of centre. Two more
+  sits near the centre (neighbour farms well away from it) and the main town, Stillwater, south-east of centre. Two more
   towns (Gull Harbour, Cedar Crossing) and a wild cedar wood (Cedar Hollow) can be walked
   into. Roads follow the County's main roads, and the land rises and falls in terraces up
   to six levels high, with a high ridge in the south. Stand-in art for the new places.

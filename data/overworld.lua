@@ -104,13 +104,13 @@ local overworld = {
   -- region = its rows in src/map.lua; arrive / leave = what she notices.
   -- (The farms, towns and wild areas get their name and words from data/places.lua.)
   places = {
-    ["base.farm"]    = { letter = "F", name = "Home", block = { col = 194, row = 178, w = 5, h = 4 },
+    ["base.farm"]    = { letter = "F", name = "Home", block = { col = 236, row = 236, w = 5, h = 4 },
                          leave = "New Hochelaga opens out. The road south-east leads to town." },
     ["base.village"] = { letter = "V", name = "Stillwater", block = { col = 324, row = 324, w = 2, h = 2 },
                          region = "village",
                          arrive = "Stillwater, the main town.", leave = "Back on the road. Home is up to the north-west." },
-    ["base.willowbend"]     = { letter = "W", block = { col = 156, row = 212, w = 2, h = 2 } },
-    ["base.greystone"]      = { letter = "G", block = { col = 244, row = 228, w = 2, h = 2 } },
+    ["base.willowbend"]     = { letter = "W", block = { col = 100, row = 240, w = 2, h = 2 } },
+    ["base.greystone"]      = { letter = "G", block = { col = 312, row = 118, w = 2, h = 2 } },
     ["base.heron_marsh"]    = { letter = "H", block = { col = 228, row = 372, w = 2, h = 2 } },
     ["base.sandbar_point"]  = { letter = "P", block = { col = 428, row = 116, w = 2, h = 2 } },
     ["base.cedar_hollow"]   = { letter = "O", block = { col = 324, row = 212, w = 2, h = 2 } },
@@ -127,8 +127,8 @@ local overworld = {
     -- home, then out along the long point to a ferry landing at its tip
     { { 424, 505 }, { 424, 430 }, { 422, 389 }, { 422, 387 }, { 420, 387 }, { 370, 355 },
       { 326, 326 }, { 323, 326 },                                   -- around Stillwater's block
-      { 323, 323 }, { 280, 260 }, { 230, 200 }, { 199, 182 }, { 193, 182 }, -- and around home
-      { 193, 177 }, { 160, 155 },
+      { 323, 323 }, { 290, 290 }, { 241, 240 }, { 235, 240 },       -- and around home
+      { 235, 235 }, { 200, 200 }, { 160, 155 },
       { 134, 141 }, { 134, 139 }, { 132, 139 }, { 88, 100 }, { 52, 64 }, { 40, 50 } },
     -- the bridge road (like Highway 62): south from Stillwater across the bay
     { { 325, 326 }, { 330, 380 }, { 332, 470 } },
@@ -137,8 +137,8 @@ local overworld = {
     { { 324, 323 }, { 326, 260 }, { 326, 214 }, { 326, 211 }, { 380, 160 }, { 427, 117 } },
     -- side roads: west to the marsh, and lanes to the neighbours' farms
     { { 323, 326 }, { 280, 350 }, { 229, 371 } },
-    { { 240, 212 }, { 244, 227 } },
-    { { 193, 181 }, { 170, 200 }, { 157, 211 } },
+    { { 326, 211 }, { 316, 150 }, { 313, 120 } },
+    { { 200, 200 }, { 150, 225 }, { 102, 240 } },
   },
 
   -- The whole area map, in squares (counted from 1)
