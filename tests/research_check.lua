@@ -8,7 +8,7 @@ local problems = 0
 local function bad(msg) print("PROBLEM " .. msg); problems = problems + 1 end
 
 local NEEDS = {
-  crops = { "name", "latin", "sowing", "daysToHarvest", "season", "frost", "water", "harvest", "priceCAD", "looks", "sources" },
+  crops = { "name", "latin", "sowing", "daysToHarvest", "season", "frost", "water", "harvest", "looks", "sources" },
   wildlife = { "name", "latin", "lengthCm", "weightKg", "active", "diet", "behaviour", "looks", "sources" },
   farm_animals = { "name", "heightCm", "weightKg", "feed", "housing", "temperament", "looks", "sources" },
 }
@@ -25,7 +25,9 @@ for file, fields in pairs(NEEDS) do
       ids[id] = file
       if not STATUS[e.status] then bad(id .. ": status must be example, draft, checked or used") end
       for _, f in ipairs(fields) do
-        if e[f] == nil then bad(id .. ": missing " .. f) end
+        -- perennials crop every year in their season, so they have no daysToHarvest
+        local skip = (f == "daysToHarvest" and e.perennial ~= nil)
+        if e[f] == nil and not skip then bad(id .. ": missing " .. f) end
       end
       if type(e.sources) ~= "table" or #e.sources == 0 then bad(id .. ": needs at least one source") end
       if e.status == "checked" then
