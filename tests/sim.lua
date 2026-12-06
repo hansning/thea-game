@@ -746,7 +746,7 @@ check(chunks.isSeen(fcol + 5, frow + 5) and not chunks.isSeen(450, 120), "she kn
 ow.enter("base.village")
 -- walk the highway south-east from town toward Cedar Crossing
 local cc, cr = at("base.cedar_crossing")
-for _ = 1, 30 * 60 do
+for _ = 1, 30 * 150 do
   local dx, dy = (cc + 0.5) * 24 - ow.x, (cr - 1.5) * 24 - ow.y
   local d = math.sqrt(dx * dx + dy * dy)
   if d < 30 then break end
@@ -756,7 +756,7 @@ local col, row = math.floor(ow.x / 24) + 1, math.floor(ow.y / 24) + 1
 check(math.abs(col - cc) < 4 and math.abs(row - cr) < 6, "the highway leads on to Cedar Crossing (" .. col .. "," .. row .. ")")
 check(chunks.count <= (2 * W.keep + 3) ^ 2, "only the chunks around her stay loaded (" .. chunks.count .. ")")
 check(chunks.made > chunks.count, "chunks behind her are let go")
-check(chunks.isSeen(col, row) and chunks.isSeen(370, 355) and not chunks.isSeen(col, row - 40),
+check(chunks.isSeen(col, row) and chunks.isSeen(340, 324) and not chunks.isSeen(col, row - 40),
   "the fog lifted along her way, and only near it")
 local before, hBefore = chunks.letter(col + 40, row - 30), chunks.height(col + 40, row - 30)
 chunks.loaded, chunks.count = {}, 0

@@ -173,7 +173,7 @@ map.regions, built by addBand from the FARM, HOUSE and VILLAGE tables, with "n" 
 row numbers, use map.regions[...].first; village spots in data/villagers.lua count from its top row).
 The fence gap (east edge, rows 11-12) and the village road (Z) zoom out to the area map (src/overworld.lua,
 data/overworld.lua, drawn at half size); stepping on F or V zooms in (main.lua "travel",
-state.scene). The village (data/village.lua) has stand-in box buildings and no villagers yet.
+state.scene). The village, Stillwater (data/village.lua, 60x36 tiles), has nine stand-in box buildings.
 The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
 tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox use
 ChatGPT's sheets too. Crops: Hans's market list is data in data/crops.lua (real data and
@@ -208,7 +208,8 @@ each has a road out "Z" on its left, map.entryOf). A = look at props (places.loo
 knock on their buildings (4-7). Names are suggestions; stand-in boxes; nobody lives there yet.
 Big area map (Hans, 2026-12-06): 512x512 squares shaped like Prince Edward County turned
 180 degrees (data/overworld.lua "sketch", 8 squares per letter; whole lake shore around it).
-Farm near the centre (236,236), main town Stillwater south-east of it, neighbour farms 100+ squares away, two more towns
+Farm near the centre (236,236), main town Stillwater (8x5 squares, drawn as a tiny copy of
+the real town) just south-east of it, neighbour farms 100+ squares away, two more towns
 (Gull Harbour A, Cedar Crossing C) and the wild woods Cedar Hollow O, all enterable regions
 in data/places.lua; roads follow the County's main roads (data/overworld.lua roads). Made in
 16x16 chunks (src/chunks.lua: only 5x5 around Thea kept, two new a frame). Heights 0-6 per

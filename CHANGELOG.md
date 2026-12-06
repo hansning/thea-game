@@ -10,6 +10,10 @@ Newest first. One line per meaningful change; see the pull requests for details.
   junk her parents left: face one and press A to sort it out. Every second box holds a
   keepsake (Mum's planting notebook, Dad's gloves...), the rest useful odds and ends (wood,
   twine, stone, a tin of coins). Sorted boxes are saved. Furniture is stand-in boxes.
+- Stillwater is bigger and closer (Hans): the town is now 60 x 36 tiles with nine buildings
+  (store, hall, library, bakery, post office, inn, church, school, fire hall; stand-ins,
+  only the store opens), streets, a green and a back street. On the area map it sits a
+  short walk south-east of home and shows as a tiny copy of the real town.
 - The area map now has the shape of Prince Edward County turned around (Hans): the farm
   sits near the centre (neighbour farms well away from it) and the main town, Stillwater, south-east of centre. Two more
   towns (Gull Harbour, Cedar Crossing) and a wild cedar wood (Cedar Hollow) can be walked
