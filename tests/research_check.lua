@@ -14,6 +14,8 @@ local NEEDS = {
   fish = { "name", "latin", "lengthCm", "weightKg", "waters", "seasons", "diet", "origin", "looks", "sources" },
   birds = { "name", "latin", "lengthCm", "weightG", "seasons", "active", "diet", "habitat", "looks", "sources" },
   insects = { "name", "latin", "lengthMm", "sizeOf", "role", "seasons", "active", "eats", "looks", "sources" },
+  trees = { "name", "latin", "kind", "heightM", "soil", "shade", "wildlife", "looks", "sources" },
+  mushrooms = { "name", "latin", "edible", "seasons", "grows", "sizeCm", "looks", "sources" },
 }
 local STATUS = { example = true, draft = true, checked = true, used = true }
 

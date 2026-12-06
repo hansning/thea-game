@@ -25,6 +25,14 @@ the game, and game balance stays separate from real-world facts.
 | research/crops.lua | vegetables and herbs |
 | research/wildlife.lua | wild animals on and around the farm |
 | research/farm_animals.lua | farm animals and pets |
+| research/birds.lua | wild birds |
+| research/fish.lua | fish of the ponds, creeks, bay and lake |
+| research/insects.lua | insects and other small life (pollinators, helpers, pests, wonders) |
+| research/trees.lua | trees and big shrubs |
+| research/mushrooms.lua | mushrooms (with a safety rule at the top) |
+
+The newer files (birds, fish, insects, trees, mushrooms) list their own fields in the
+comment at the top of the file.
 
 Each file is a plain Lua table: one entry per crop or animal, keyed by its **game ID**
 (`"base.tomato"`, `"base.red_fox"`). The same ID names its data in data/, its sprite and its
@@ -32,8 +40,10 @@ journal lines, so everything matches. Each file starts with one **example** entr
 
 ## What to research now (and no more yet)
 
-All 28 below were researched on 2026-12-06. Later candidates (and the recommended final
-size) are in docs/catalogue_plan.md; research one only once Hans picks it.
+All 28 below were researched on 2026-12-06. Later the same day Hans asked for every
+candidate in docs/catalogue_plan.md to be researched too, so the research files now hold
+about 236 entries. Being researched doesn't put something in the game: Hans still picks
+what goes in, wave by wave.
 
 
 1. **Crops (13):** base.carrot, base.bok_choy, base.cauliflower, base.gai_lan, base.tomato,
@@ -45,7 +55,7 @@ size) are in docs/catalogue_plan.md; research one only once Hans picks it.
    base.duck, base.sheep, base.goat, base.dog_guardian (livestock guardian dog),
    base.dog_herder, base.dog_ratter (terrier).
 
-Ask Hans before adding anything else: new entries mean new art and code.
+Ask Hans before putting anything else into the game (data/): new entries mean new art and code.
 
 ## Fields
 

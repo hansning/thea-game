@@ -2,8 +2,9 @@
 
 A **candidate list** (proposed, 2026-12-06), not a to-do list. Hans picks what goes in.
 Everything here is a real species of Prince Edward County or the Lake Ontario shore, or a
-crop that grows here. Each one gets researched into research/*.lua (with sources) only
-when it's chosen, following docs/DATA_GUIDE.md.
+crop that grows here. Hans asked (2026-12-06) for all of them to be researched now, so each has an entry in
+research/*.lua with sources (following docs/DATA_GUIDE.md); a few extras turned up along
+the way. Researched is not the same as chosen: only the game's data/ files decide what's in.
 
 ## Recommended final size
 

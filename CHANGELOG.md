@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-06
+- Research for the whole catalogue (Hans): about 236 sourced entries in research/ (crops
+  and fruit, wild animals, farm animals, birds, fish, insects, trees, mushrooms). Not in the
+  game yet; Hans picks what goes in. Many are drafts where a number is a typical figure.
 - Crop prices are now worked out by a formula (Hans): time on the tile, work (planting,
   watering, picking, care) and seed cost, shared over everything one plant gives. Prices
   can be quarters ($2.50); repeat crops like tomatoes sell cheaper per piece. See
