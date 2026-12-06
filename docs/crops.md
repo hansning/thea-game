@@ -51,6 +51,43 @@ onions with carrots; cilantro and onions near tomatoes.
   - *feedsSoil*: beans and peas leave the ground better for the next crop.
   - *needsBees*: squash yields more with pollinators nearby (the bee hotel).
 
+## Prices: worked out from time, work and yield (Hans, 2026-12-06)
+
+Hans asked for prices based on effort, time and yield rather than copied from a market.
+`market.priceFor` in data/market.lua does it, so a new crop gets a fair price by itself:
+
+1. **Time:** $0.15 for every game hour the plant holds its tile (growing, then regrowing
+   between pickings). Squash pays for the extra tile its vines take.
+2. **Work:** $0.40 for every job: planting, each watering (high-water crops need the can
+   more often), each picking, and one-off care for its habits (a trellis +3 jobs; tall,
+   block, bolts or needs bees +1 each).
+3. **Seed:** the cost of one seed is paid back.
+4. That total is shared over **everything one plant gives** in a raked bed (3 a picking),
+   and rounded to the nearest 25 cents.
+
+So every crop earns about the same for the tile-hours and work it costs, and none is
+simply "the best". Quick, plentiful crops sell cheap per piece; slow, fussy ones sell dear.
+All three rates are in `market.formula` and can be tuned in one place.
+
+| Crop | Hours on the tile | Pieces | One plant earns | Price each | Real market unit (rough) |
+|---|---|---|---|---|---|
+| Carrot | 24 | 3 | $5.90 | $2 | $4 a bunch |
+| Bok choy | 15 | 3 | $4.89 | $1.75 | $3 per 450 g |
+| Cauliflower | 24 | 3 | $7.13 | $2.50 | $3 a head |
+| Gai lan | 33 | 9 | $9.10 | $1 | about $3 a bunch |
+| Tomato | 44 | 18 | $13.63 | $0.75 | $2 to $4 a basket |
+| Green beans | 31 | 15 | $9.00 | $0.50 | $3 to $4 a basket |
+| Snow peas | 33 | 15 | $10.60 | $0.75 | $4 a pint |
+| Pepper | 44 | 15 | $12.03 | $0.75 | $2 to $3 a basket |
+| Onion | 34 | 3 | $7.47 | $2.50 | $3 a basket |
+| Green onions | 41 | 9 | $10.10 | $1 | $3 a bunch |
+| Cilantro | 23 | 6 | $6.50 | $1 | $3 a bunch |
+| Sweet corn | 27 | 3 | $7.74 | $2.50 | about $1 an ear |
+| Squash | 34 | 3 | $13.77 | $4.50 | $3 to $4 each |
+
+The real prices (research/crops.lua) are only there to compare. Not counted yet: frost
+risk for tender crops, and the season a crop can grow in. Both could be added later.
+
 ## What's built, and the proposed order
 
 Built: the data above. Only the carrot can be planted; the others need the seed pouch

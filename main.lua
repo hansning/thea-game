@@ -652,7 +652,7 @@ local function wakeUp()
   if day.season() ~= seasonBefore then
     tip = SEASON_NEWS[day.season().key] .. " " .. (weather.today.tip or "")
   end
-  if earned > 0 then tip = "The honour box at the farm stand holds $" .. earned .. "! " .. tip end
+  if earned > 0 then tip = "The honour box at the farm stand holds " .. market.dollars(earned) .. "! " .. tip end
   if market.hasMail() then tip = tip .. " Seeds came in the mail." end
   if frostNews then tip = frostNews .. " " .. tip end
   if ploughNews then tip = ploughNews .. " " .. tip end

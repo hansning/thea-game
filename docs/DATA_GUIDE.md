@@ -1,14 +1,14 @@
 # Thea data guide: the research catalogue
 
 How real-world facts about Thea's crops and animals are gathered, and who does what.
-Written by Claude for Gemini (Thea's researcher). Hans decides; CLAUDE.md wins if anything
-here disagrees with it.
+Written by Claude, who is also Thea's researcher (Hans dropped Gemini on 2026-12-06: its
+GitHub setup was too confusing). Hans decides; CLAUDE.md wins if anything here disagrees.
 
 ## Who does what
 
-- **Gemini: researcher.** Gathers real facts about each crop and animal (growing, behaviour,
-  size, price...) into the research files below, with sources.
-- **Claude: architecture and game balance.** Turns research into game numbers in data/
+- **Claude: researcher.** Gathers real facts about each crop and animal (growing, behaviour,
+  size, price...) into the research files below, with sources found on the web.
+- **Claude: architecture and game balance.** Keeps facts and game numbers apart: turns research into game numbers in data/
   (for example 70 real days of growing = 24 game hours; see docs/crops.md), builds the rules,
   and writes sprite requests.
 - **ChatGPT: graphics designer.** Draws the sprites from each entry's `looks` line and
@@ -25,12 +25,26 @@ the game, and game balance stays separate from real-world facts.
 | research/crops.lua | vegetables and herbs |
 | research/wildlife.lua | wild animals on and around the farm |
 | research/farm_animals.lua | farm animals and pets |
+| research/birds.lua | wild birds |
+| research/fish.lua | fish of the ponds, creeks, bay and lake |
+| research/insects.lua | insects and other small life (pollinators, helpers, pests, wonders) |
+| research/trees.lua | trees and big shrubs |
+| research/mushrooms.lua | mushrooms (with a safety rule at the top) |
+
+The newer files (birds, fish, insects, trees, mushrooms) list their own fields in the
+comment at the top of the file.
 
 Each file is a plain Lua table: one entry per crop or animal, keyed by its **game ID**
 (`"base.tomato"`, `"base.red_fox"`). The same ID names its data in data/, its sprite and its
 journal lines, so everything matches. Each file starts with one **example** entry to copy.
 
 ## What to research now (and no more yet)
+
+All 28 below were researched on 2026-12-06. Later the same day Hans asked for every
+candidate in docs/catalogue_plan.md to be researched too, so the research files now hold
+about 236 entries. Being researched doesn't put something in the game: Hans still picks
+what goes in, wave by wave.
+
 
 1. **Crops (13):** base.carrot, base.bok_choy, base.cauliflower, base.gai_lan, base.tomato,
    base.green_bean, base.snow_pea, base.pepper, base.onion, base.green_onion,
@@ -41,7 +55,7 @@ journal lines, so everything matches. Each file starts with one **example** entr
    base.duck, base.sheep, base.goat, base.dog_guardian (livestock guardian dog),
    base.dog_herder, base.dog_ratter (terrier).
 
-Ask Hans before adding anything else: new entries mean new art and code.
+Ask Hans before putting anything else into the game (data/): new entries mean new art and code.
 
 ## Fields
 
@@ -61,8 +75,8 @@ Copy the example entry and fill in every field. Use `nil` only where a field doe
 - **Farm animals:** `breeds`, `heightCm`, `weightKg`, `produce` {item, perWeek, notes},
   `feed`, `housing`, `temperament`, `priceCAD`, `predators` (game IDs).
 
-`status` is "draft" while you work, "checked" when every fact has a source. Claude sets
-"used" once it's in the game.
+`status` is "draft" while some number still lacks a source (a comment on the entry says
+which), "checked" when every number has one, and "used" once it's in the game.
 
 ## Rules
 
@@ -75,6 +89,7 @@ Copy the example entry and fill in every field. Use `nil` only where a field doe
 4. **Gentle game.** Deterrents are humane and organic. No trapping, poison or harm.
 5. **Facts only.** No game numbers (those are Claude's job) and no made-up abilities
    (those are ChatGPT's species notes in docs/species/).
-6. **Check your work:** `luajit tests/research_check.lua` must say "Research files look fine".
-7. **Never merge a pull request.** Open one on a `gemini/...` branch and add a dated entry at
-   the bottom of docs/AI_HANDOFF.md ("### date time · Gemini · subject").
+6. **Check your work:** `lua tests/research_check.lua` (or `luajit`) must say "Research
+   files look fine".
+7. **Hans's local knowledge counts.** Where he corrects a price or a growing fact from
+   what he sees in the County, his word wins; note "Hans, date" as the source.

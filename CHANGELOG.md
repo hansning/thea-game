@@ -13,6 +13,13 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Misty fog of war (Hans): soft grey puffs drift slowly with the breeze over unexplored
   land and spill a little past its edge, fading in and out, and the edge itself breathes.
   One sprite batch, so it stays cheap on the handheld.
+- Research for the whole catalogue (Hans): about 236 sourced entries in research/ (crops
+  and fruit, wild animals, farm animals, birds, fish, insects, trees, mushrooms). Not in the
+  game yet; Hans picks what goes in. Many are drafts where a number is a typical figure.
+- Crop prices are now worked out by a formula (Hans): time on the tile, work (planting,
+  watering, picking, care) and seed cost, shared over everything one plant gives. Prices
+  can be quarters ($2.50); repeat crops like tomatoes sell cheaper per piece. See
+  docs/crops.md.
 - A real farmhouse inside (Hans): three bedrooms along the back (Thea's, her parents',
   and a spare room), a dated kitchen on checked lino (wood stove, counter and sink that
   fills the can, an old fridge, table and chair) and a living room with a sofa and books.
@@ -24,6 +31,11 @@ Newest first. One line per meaningful change; see the pull requests for details.
   (store, hall, library, bakery, post office, inn, church, school, fire hall; stand-ins,
   only the store opens), streets, a green and a back street. On the area map it sits a
   short walk south-east of home and shows as a tiny copy of the real town.
+- Research catalogue filled in by Claude (now the researcher instead of Gemini): real,
+  sourced facts for 13 crops, 6 wild animals and 9 farm animals in research/*.lua
+  (16 fully checked, 12 drafts that say which numbers still need a source). New
+  docs/catalogue_plan.md lists candidates for later (more crops, fruit, mammals, birds,
+  fish, insects, trees, mushrooms) with a proposed final size of about 210.
 - The area map now has the shape of Prince Edward County turned around (Hans): the farm
   sits near the centre (neighbour farms well away from it) and the main town, Stillwater, south-east of centre. Two more
   towns (Gull Harbour, Cedar Crossing) and a wild cedar wood (Cedar Hollow) can be walked

@@ -1241,3 +1241,19 @@ commit the script and guide, not the PNG. One PR per item is easiest for me to r
 PRs #26 (trees) and #34 (art guide) were brought into the game through my PRs, so they can
 be closed. #12 (older barn cat) was replaced by the two-way sheet and can be closed too.
 #17 stays open for later.
+### 2026-12-06 · Claude · research catalogue: Claude takes over from Gemini
+Hans dropped Gemini (its GitHub setup was too confusing), so Claude is now the researcher
+as well. Roles in CLAUDE.md and docs/DATA_GUIDE.md say so. For ChatGPT, nothing changes:
+each entry in research/crops.lua, research/wildlife.lua and research/farm_animals.lua now
+has a real `looks` line (colours and shape) for the 13 crops, 6 wild animals and 9 farm
+animals, with sources. Use those lines when drawing; ask here if one is unclear.
+docs/catalogue_plan.md lists candidates for later (birds, fish, insects, trees,
+mushrooms, more crops and mammals) with a proposed final size of about 210. Hans hasn't
+picked from it yet, so no art requests come from it until he does.
+
+### 2026-12-06 · Claude · research: the whole catalogue
+Hans asked for every candidate to be researched, so research/ now also has birds.lua,
+fish.lua, insects.lua, trees.lua and mushrooms.lua, plus more crops, mammals, reptiles,
+amphibians and farm animals (about 236 entries). Each has a `looks` line. This is not an
+art request: draw one only when it shows up in the art list. The tree entries match the
+20 rows of native_trees.png, if you want to check colours against them.
