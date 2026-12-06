@@ -38,6 +38,8 @@ local market = require("src.market")
 local deterrents = require("src.deterrents")
 local testing = require("data.testing")
 local deterrentDefs = require("data.deterrents")
+local hardware = require("data.hardware")
+local items = require("data.items")
 local animalDefs = require("data.animals")
 local save = require("src.save")
 local tools = require("data.tools")
@@ -322,8 +324,10 @@ local function findTarget()
     local def = building.def
     local keeper = building.region == "village" and villagers.keeperOf(building.number) or nil
     local open = keeper and villagers.atWork(keeper)
+    -- the hardware store keeps set hours instead (data/hardware.lua)
+    if def.shop == "hardware" then open = day.hour >= hardware.open and day.hour < hardware.close end
     return { kind = "building", building = def, number = building.number, keeper = keeper, open = open,
-             label = (open and building.number == 1) and "Go in" or "Knock", note = def.name }
+             label = (open and def.shop) and "Go in" or "Knock", note = def.name }
   end
   if letter == "N" then return { kind = "notice", col = fc, row = fr, label = "Read the notice board" } end
   -- something to look at in the neighbouring farms and wild areas
@@ -702,8 +706,10 @@ local function pressA()
     if closer then state.morningTip = "You and " .. v.def.name .. " are " .. villagers.levelName(v) .. " now." end
     return
   elseif target.kind == "building" then
-    if target.open and target.number == 1 then
+    if target.open and target.building.shop == "seeds" then
       state.menu, state.menuIndex = "shop", 1          -- the general store: seeds to take home now
+    elseif target.open and target.building.shop == "hardware" then
+      state.menu, state.menuIndex = "hardware", 1      -- the hardware store: buy instead of crafting
     elseif target.open then
       say(target.keeper.def.name .. " is right outside. Say hello!")
     else
@@ -1125,6 +1131,23 @@ local function menuContext()
                say(villagers.keeperOf(1).def.name .. " wraps a packet of " .. crops[cropId].name:lower() .. " seeds. They're in your bag.")
              else
                say("Not enough money yet. Sell some produce at the farm stand.")
+             end
+           end,
+           onBuyStock = function(row)
+             local ok, why = market.buyStock(row)
+             if not ok then
+               say(why == "have" and "You already have one of those."
+                 or "Not enough money. Everything here is handmade and dear: crafting is cheaper.")
+               return
+             end
+             local r = row.recipe
+             if r and (r.once or deterrentDefs[r.id]) then
+               onCraft(r)                                -- same as making it: fill the can, set it down...
+               if state.placing then state.menu = nil end
+             else
+               local id = row.item or r.makes[1]
+               say("Bought " .. (row.item and items[id].name:lower() or r.name:lower()) .. " for $" .. row.price
+                 .. ". You have " .. bag.count(id) .. ".")
              end
            end,
            ploughCost = farming.plough.cost, ploughBooked = state.ploughOrder ~= nil,

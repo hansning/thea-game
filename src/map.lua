@@ -114,7 +114,7 @@ local HOUSE = {
   "WWWWWWWWWEWWWWWWWW",
 }
 
--- The village, Stillwater (60 x 36 tiles). Thea comes in along the road on the left (Z).
+-- The village, Bramblewick (60 x 36 tiles). Thea comes in along the road on the left (Z).
 --   l = lawn   c = cobbled street   s = the stone square   N = notice board
 --   1 to 9 = buildings (which one: data/village.lua)   Z = the road out
 --   G = stone gateposts either side of the road
@@ -148,9 +148,9 @@ local VILLAGE = {
   "lccllsllllllllllllllllllllllllllllllllsllllllccll99999999lll",
   "lccllsllllllllllllllllllllllllllllllllsllllllccll99999999lll",
   "lccllsllllllllllllllllllllllllllllllllsllllllcclllllllllllll",
-  "lccllsllllllllllllllllllllllllllllllllsllllllcclllllllllllll",
-  "lccllsllllllllllllllllllllllllllllllllsllllllcclllllllllllll",
-  "lccllssssssssssssssssssssssssssssssssssllllllcclllllllllllll",
+  "lccllsllllllllllllllllllllllllllllllllsllllllccll00000000lll",
+  "lccllsllllllllllllllllllllllllllllllllsllllllccll00000000lll",
+  "lccllssssssssssssssssssssssssssssssssssllllllccll00000000lll",
   "lccllllllllllllllllllllllllllllllllllllllllllcclllllllllllll",
   "lccccccccccccccccccccccccccccccccccccccccccccccccccccccccccl",
   "lccccccccccccccccccccccccccccccccccccccccccccccccccccccccccl",
@@ -443,7 +443,7 @@ end
 function map.isTree(col, row) return treeKinds[map.letter(col, row)] ~= nil end
 function map.treeDef(col, row) return treeKinds[map.letter(col, row)] end
 
--- The buildings (digits 1 to 9 in the layout): each one's outline in
+-- The buildings (digits 1 to 9, and 0 for a tenth, in the layout): each one's outline in
 -- tiles, and what it is. The digit is counted within each place, so the
 -- village's 1 (the general store) and another town's 1 are different
 -- buildings. What each is: data/village.lua for the village, and

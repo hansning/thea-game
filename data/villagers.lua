@@ -57,9 +57,11 @@ return {
           "The hall feels alive again when you stop by." },
       },
     },
-    ["base.mei"] = {
-      name = "Mei", building = 3,
-      about = "Looks after the little library. Reads everything, remembers more.",
+    -- Paloma took over from the placeholder "Mei" (Hans's lore, 2026-12-06);
+    -- was = the old ID, so older saves keep her friendship
+    ["base.paloma"] = {
+      name = "Paloma", building = 3, was = "base.mei",
+      about = "Librarian and bookbinder. Rescued two suitcases of records from the city.",
       spots = { work = { 22.5, 6.3 }, square = { 13.5, 12.6 } },
       day = { { 9, 11, "square" }, { 11, 16, "work" }, { 16, 18, "square" } },
       look = { shirt = "leaf", trousers = "ink", skin = "skin_shade", hair = "ink" },
