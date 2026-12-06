@@ -13,6 +13,7 @@ local NEEDS = {
   farm_animals = { "name", "heightCm", "weightKg", "feed", "housing", "temperament", "looks", "sources" },
   fish = { "name", "latin", "lengthCm", "weightKg", "waters", "seasons", "diet", "origin", "looks", "sources" },
   birds = { "name", "latin", "lengthCm", "weightG", "seasons", "active", "diet", "habitat", "looks", "sources" },
+  insects = { "name", "latin", "lengthMm", "sizeOf", "role", "seasons", "active", "eats", "looks", "sources" },
 }
 local STATUS = { example = true, draft = true, checked = true, used = true }
 
