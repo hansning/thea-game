@@ -3,6 +3,12 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-06
+- A much bigger area map (Hans, to test chunk loading and fog of war): 512 x 512 squares,
+  with the hand-made county near the west side. The road east past the village crosses a
+  neck of land to a made-up mainland (placeholder lakes, woods, fields and rocky hills from
+  a fixed seed, src/chunks.lua). Only the 16 x 16-square chunks around Thea are kept in
+  memory (about 30). Fog hides everything she hasn't seen; it lifts five squares around her
+  as she walks and is saved with the game. Select shows FPS, loaded chunks and memory.
 - Grow the map: two neighbouring farms (Willowbend Farm, ecological; Greystone Acres, a
   former industrial farm whose machines EDEN stopped) and two wild areas (Heron Marsh, cedar
   woods around a marsh pond; Sandbar Point, a beach on the lake) on the area map. Walk onto

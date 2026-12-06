@@ -7,6 +7,7 @@
 -- but drawn at half size, so the whole county feels far below.
 
 local data = require("data.overworld")
+local chunks = require("src.chunks")
 local iso = require("src.iso")
 local sprites = require("src.sprites")
 local palette = require("data.palette")
@@ -24,11 +25,9 @@ local T = 24
 overworld.ZOOM = 0.75  -- drawn smaller: everything looks far away
 local rows, cols = #data.layout, #data.layout[1]
 
-function overworld.letter(col, row)
-  local line = data.layout[row]
-  if not line or col < 1 or col > #line then return "~" end
-  return line:sub(col, col)
-end
+-- The letter at a square anywhere on the big map (src/chunks.lua makes the
+-- land outside the hand-made county as it's needed)
+function overworld.letter(col, row) return chunks.letter(col, row) end
 local function letterAt(x, y) return overworld.letter(math.floor(x / T) + 1, math.floor(y / T) + 1) end
 local function walkable(x, y) return letterAt(x, y) ~= "~" end
 
@@ -51,12 +50,29 @@ do
                 s = scale }
 end
 
+-- The square Thea is on
+local function squareOf(x, y) return math.floor(x / T) + 1, math.floor(y / T) + 1 end
+local lastCol, lastRow
+
+-- Lift the fog around her and keep the chunks around her loaded, each
+-- time she steps onto a new square
+local function lookAround()
+  local col, row = squareOf(overworld.x, overworld.y)
+  chunks.update(col, row)
+  if col ~= lastCol or row ~= lastRow then
+    chunks.reveal(col, row)
+    lastCol, lastRow = col, row
+  end
+end
+
 -- Put Thea on the map, coming out of a place ("base.farm", "base.village")
 function overworld.enter(placeId)
   local a = data.places[placeId].square
   overworld.x, overworld.y = (a.col - 0.5) * T, (a.row - 0.5) * T
   overworld.arrived = nil
   overworld.from = placeId
+  lastCol = nil
+  lookAround()
 end
 
 -- dx, dy = the stick or D-pad, like on the farm
@@ -65,6 +81,7 @@ function overworld.update(dt, dx, dy)
   local nx, ny = overworld.x + dx * speed * dt, overworld.y + dy * speed * dt
   if walkable(nx, overworld.y) then overworld.x = nx end
   if walkable(overworld.x, ny) then overworld.y = ny end
+  lookAround()
   -- stepped onto a place? (not the one she just left, until she steps off it)
   local here = letterAt(overworld.x, overworld.y)
   local onPlace
@@ -83,7 +100,7 @@ end
 local sheet, quads
 local GROUND = { g = { 22, 23 }, t = { 33, 34 }, f = { 26, 25 }, ["="] = { 0 }, b = { 9 },
                  F = { 22 }, V = { 61 }, ["~"] = { 96, 99 },
-                 W = { 25, 26 }, G = { 11 }, H = { 33, 34 }, P = { 9 } }
+                 W = { 25, 26 }, G = { 11 }, H = { 33, 34 }, P = { 9 }, m = { 63, 22 } }
 local function hash(c, r) return (c * 73856093 + r * 19349663) % 1000 end
 
 local function loadQuads()
@@ -188,15 +205,28 @@ end
 function overworld.draw(camX, camY, view, world)
   if not sheet then loadQuads() end
   worldRef = world
-  love.graphics.clear(palette.get("lake_dark"))
+  love.graphics.clear(palette.get("ink"))           -- the fog over unexplored land
   local season = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
   local standing = {}
-  for row = 1, rows do
-    for col = 1, cols do
-      local ch = overworld.letter(col, row)
+  local fogs = {}          -- squares at the edge of the fog: drawn after the ground
+  -- Only the squares near Thea can be on screen (about 27 each way at this
+  -- zoom), so only those are looked at: the big map costs no more to draw
+  -- than the small one did.
+  local qc, qr = squareOf(overworld.x, overworld.y)
+  local REACH = 28
+  for row = qr - REACH, qr + REACH do
+    for col = qc - REACH, qc + REACH do
       local x, y = (col - 1) * T, (row - 1) * T
       local sx, sy = iso.point(x, y)
-      if sx + 16 >= camX and sx - 16 <= camX + view and sy + 32 >= camY and sy - 60 <= camY + view then
+      local onScreen = sx + 16 >= camX and sx - 16 <= camX + view and sy + 32 >= camY and sy - 60 <= camY + view
+      local seen = onScreen and chunks.isSeen(col, row)
+      local edge = onScreen and not seen and (chunks.isSeen(col - 1, row) or chunks.isSeen(col + 1, row)
+        or chunks.isSeen(col, row - 1) or chunks.isSeen(col, row + 1))
+      -- deep fog (a square she hasn't seen and isn't next to) is simply not
+      -- drawn: the dark background shows through, which costs nothing
+      if onScreen and (seen or edge) then
+        local ch = overworld.letter(col, row)
+        if edge then table.insert(fogs, { sx, sy }) end
         local pics = GROUND[ch] or GROUND.g
         local n = pics[hash(col, row) % #pics + 1]
         -- water shimmers gently
@@ -204,7 +234,9 @@ function overworld.draw(camX, camY, view, world)
         love.graphics.setColor(shade, shade, shade)
         love.graphics.draw(sheet, quads[n], sx - 16, sy - 8)
         local cx, cy = x + T / 2, y + T / 2
-        if ch == "t" then
+        if edge then
+          -- (nothing stands in the fog)
+        elseif ch == "t" then
           -- a clump of trees, small because they're far away
           for k = 0, 1 do
             local h = hash(col + k * 5, row)
@@ -221,6 +253,13 @@ function overworld.draw(camX, camY, view, world)
           -- a farm or wild area: one little stand-in picture on its first
           -- square (ChatGPT will draw the real ones)
           table.insert(standing, { depth = x + y + T, draw = function() drawPlaceIcon(ch, x, y) end })
+        elseif ch == "m" then
+          -- a rocky hill: a couple of grey boulders
+          local h = hash(col, row)
+          table.insert(standing, { depth = cx + cy, draw = function()
+            world.box(x + 4 + h % 6, y + 5, x + 13 + h % 6, y + 14, 6, 0, "limestone", "fur_grey", "fur_dark")
+            world.box(x + 13, y + 12 + h % 5, x + 19, y + 18 + h % 5, 4, 0, "limestone", "fur_grey", "fur_dark")
+          end })
         elseif ch == "V" then
           -- three little roofs huddled together
           table.insert(standing, { depth = cx + cy, draw = function()
@@ -231,6 +270,12 @@ function overworld.draw(camX, camY, view, world)
         end
       end
     end
+  end
+  -- the thin edge of the fog: see-through, so the land beyond shows faintly
+  love.graphics.setColor(palette.get("ink", 0.6))
+  for _, f in ipairs(fogs) do
+    local sx, sy = f[1], f[2]
+    love.graphics.polygon("fill", sx, sy, sx + 16, sy + 8, sx, sy + 16, sx - 16, sy + 8)
   end
   drawMiniFarm(standing, season, world)
 

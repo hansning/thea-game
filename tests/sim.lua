@@ -702,6 +702,34 @@ end
 check(map.isSolid(15.5 * map.TILE, (map.regions.marsh.first + 6.5) * map.TILE), "the marsh's water can't be walked on")
 check(#map.buildings == 7, "the two farms each have a house and a barn or shed")
 
+-- 25c. The big area map: chunks load around Thea, and the fog lifts as she explores
+local chunks = require("src.chunks")
+local W = owData.world
+chunks.loadData(nil)
+check(chunks.isSeen(9, 11) and not chunks.isSeen(80, 11), "she knows the county, not the mainland")
+ow.enter("base.village")
+local walked = 0
+for _ = 1, 30 * 120 do                                   -- two minutes east along the road
+  ow.update(1 / 30, 1, 0)
+  walked = walked + 1
+  if chunks.count > (2 * W.keep + 3) ^ 2 then break end
+end
+local col = math.floor(ow.x / 24) + 1
+check(col > chunks.neckEnd, "the road east crosses the neck to the mainland (reached column " .. col .. ")")
+check(chunks.count <= (2 * W.keep + 3) ^ 2, "only the chunks around her stay loaded (" .. chunks.count .. ")")
+check(chunks.made > chunks.count, "chunks behind her are let go")
+check(chunks.isSeen(col, 11) and chunks.isSeen(40, 11) and not chunks.isSeen(col, 11 + 30),
+  "the fog lifted along her way, and only near it")
+local before = chunks.letter(col + 40, 30)
+chunks.loaded, chunks.count = {}, 0
+check(chunks.letter(col + 40, 30) == before, "a chunk made again is exactly the same")
+local seenBefore = chunks.seenCount()
+local savedFog = chunks.saveData()
+chunks.loadData(savedFog)
+check(chunks.seenCount() == seenBefore and chunks.isSeen(col, 11), "the explored map is saved and loaded")
+check(chunks.letter(W.firstCol + 1, 0) == "~" and chunks.letter(W.lastCol + 5, 0) == "~", "the edge of the world is water")
+chunks.loadData(nil); chunks.loaded, chunks.count = {}, 0
+
 -- 26. Villagers: routines, talking, friendship, the store
 local villagers = require("src.villagers")
 local vdata = require("data.villagers")

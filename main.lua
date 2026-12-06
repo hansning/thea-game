@@ -15,6 +15,7 @@ local raccoon = require("src.raccoon")
 local critters = require("src.critters")
 local catching = require("src.catching")
 local overworld = require("src.overworld")
+local chunks = require("src.chunks")
 local village = require("data.village")
 local placesData = require("data.places")
 local overworldData = require("data.overworld")
@@ -167,6 +168,7 @@ local function gatherSave()
     deterrents = deterrents.saveData(),    -- scarecrows: where, and since which day
     catching = catching.saveData(),        -- what's in the crate, bugs netted
     villagers = villagers.saveData(),      -- friendships, by villager ID
+    explored = chunks.saveData(),          -- where the area map's fog has lifted
   }
 end
 
@@ -191,6 +193,7 @@ local function applySave(data)
   critters.loadData(data.animals, data.day)   -- older saves have none: the barn cat starts tame
   catching.loadData(data.catching)            -- older saves have none: nothing caught yet
   villagers.loadData(data.villagers)          -- older saves: nobody met yet
+  chunks.loadData(data.explored)              -- older saves: only the county is known
   state.seed = crops[data.seed or ""] and data.seed or "base.carrot"
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
 end
@@ -976,6 +979,7 @@ local function newFarm()
   critters.newDay(day.number)
   catching.reset()
   villagers.reset()
+  chunks.loadData(nil)          -- the fog comes back over the area map
   later = {}
   say("A brand-new farm! Mow the tall grass with the scythe.")
 end
@@ -1159,6 +1163,7 @@ function love.update(dt)
     player.animate(dt, dx, dy)
     if not travel and overworld.arrived then travel = { t = 0, mode = "in", to = overworld.arrived } end
     state.target = { note = overworld.placeName() or "Walk onto a place to go there" }
+    if input.wasPressed("fps") then state.showFps = not state.showFps end
     player.carry = nil
   else
     updatePlace(dt, dx, dy)   -- on the farm, in the house or in the village
