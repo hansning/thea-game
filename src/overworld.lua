@@ -53,7 +53,7 @@ end
 
 -- Put Thea on the map, coming out of a place ("base.farm", "base.village")
 function overworld.enter(placeId)
-  local a = data.places[placeId].arrive
+  local a = data.places[placeId].square
   overworld.x, overworld.y = (a.col - 0.5) * T, (a.row - 0.5) * T
   overworld.arrived = nil
   overworld.from = placeId
@@ -82,7 +82,8 @@ end
 -- ---------------------------------------------------------------- drawing
 local sheet, quads
 local GROUND = { g = { 22, 23 }, t = { 33, 34 }, f = { 26, 25 }, ["="] = { 0 }, b = { 9 },
-                 F = { 22 }, V = { 61 }, ["~"] = { 96, 99 } }
+                 F = { 22 }, V = { 61 }, ["~"] = { 96, 99 },
+                 W = { 25, 26 }, G = { 11 }, H = { 33, 34 }, P = { 9 } }
 local function hash(c, r) return (c * 73856093 + r * 19349663) % 1000 end
 
 local function loadQuads()
@@ -148,10 +149,45 @@ local function drawMiniFarm(standing, season, world)
   end
 end
 
+-- Stand-in pictures for the neighbours' farms and the wild areas, made of
+-- boxes like the village. x, y = the top corner of the place's first square
+-- (each place is a block of squares on the map; the picture spans it).
+local worldRef
+local function drawPlaceIcon(ch, x, y)
+  local box = worldRef.box
+  if ch == "W" then
+    -- Willowbend: a cream farmhouse and a red barn among green rows
+    box(x + 6, y + 6, x + 18, y + 16, 8, 0, "cream", "sand_light", "driftwood")
+    box(x + 5, y + 5, x + 19, y + 17, 3, 8, "leaf_dark", "leaf_dark", "grass_dark")
+    box(x + 26, y + 8, x + 38, y + 20, 9, 0, "barn_red", "barn_red", "barn_dark")
+    box(x + 25, y + 7, x + 39, y + 21, 3, 9, "fence_dark", "fence_dark", "bark")
+  elseif ch == "G" then
+    -- Greystone: a big grey machine shed and two grain bins
+    box(x + 4, y + 8, x + 30, y + 22, 9, 0, "fur_grey", "fur_grey", "fur_dark")
+    box(x + 3, y + 7, x + 31, y + 23, 2, 9, "fur_dark", "fur_dark", "ink")
+    box(x + 34, y + 4, x + 40, y + 10, 16, 0, "limestone", "limestone", "fur_grey")
+    box(x + 34, y + 13, x + 40, y + 19, 16, 0, "limestone", "limestone", "fur_grey")
+  elseif ch == "H" then
+    -- Heron Marsh: a still pool ringed with reeds
+    iso.flat(function()
+      love.graphics.setColor(palette.get("lake"))
+      love.graphics.ellipse("fill", x + 24, y + 24, 16, 14)
+    end)
+    for i, p in ipairs({ { 8, 14 }, { 12, 34 }, { 38, 12 }, { 36, 36 }, { 24, 6 } }) do
+      box(x + p[1], y + p[2], x + p[1] + 2, y + p[2] + 2, 7 + i % 3, 0, "wheat", "wheat_dark", "leaf_dark")
+    end
+  elseif ch == "P" then
+    -- Sandbar Point: two driftwood logs on the beach
+    box(x + 6, y + 6, x + 22, y + 10, 3, 0, "driftwood", "limestone", "driftwood")
+    box(x + 28, y + 12, x + 42, y + 15, 3, 0, "driftwood", "limestone", "driftwood")
+  end
+end
+
 -- camX, camY = the top-left of the view (in screen pixels before zooming);
 -- view = how wide the view is. world = src/world_draw.lua (for boxes and trees)
 function overworld.draw(camX, camY, view, world)
   if not sheet then loadQuads() end
+  worldRef = world
   love.graphics.clear(palette.get("lake_dark"))
   local season = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
   local standing = {}
@@ -180,6 +216,11 @@ function overworld.draw(camX, camY, view, world)
               love.graphics.draw(img, q, px, py, 0, 0.45, 0.45, 24, 70)
             end })
           end
+        elseif (ch == "W" or ch == "G" or ch == "H" or ch == "P")
+            and overworld.letter(col - 1, row) ~= ch and overworld.letter(col, row - 1) ~= ch then
+          -- a farm or wild area: one little stand-in picture on its first
+          -- square (ChatGPT will draw the real ones)
+          table.insert(standing, { depth = x + y + T, draw = function() drawPlaceIcon(ch, x, y) end })
         elseif ch == "V" then
           -- three little roofs huddled together
           table.insert(standing, { depth = cx + cy, draw = function()

@@ -2,6 +2,14 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-06
+- Grow the map: two neighbouring farms (Willowbend Farm, ecological; Greystone Acres, a
+  former industrial farm whose machines EDEN stopped) and two wild areas (Heron Marsh, cedar
+  woods around a marsh pond; Sandbar Point, a beach on the lake) on the area map. Walk onto
+  one to go in, and back out along its road on the left. Face a beehive, tractor, grain bin,
+  driftwood or reeds and press A to look; knock on the farmhouses and barns. Names are
+  suggestions (data/places.lua). Stand-in box art; no people or animals there yet.
+
 ## 2026-12-05
 - First villagers: three people (placeholder names Marguerite, Owen and Mei) walk into the
   village each morning, keep to a daily routine and go home at night. Face one and press A

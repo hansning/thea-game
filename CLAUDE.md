@@ -191,3 +191,7 @@ Villagers (data/villagers.lua, src/villagers.lua): three people with daily routi
 by the road, work spot, square, home at night), A = talk; the first chat of the day adds
 friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1) sells
 seeds at once (market.buy) while its keeper is in. Names are placeholders; stand-in box figures.
+Neighbouring farms and wild areas (data/places.lua): Willowbend Farm, Greystone Acres, Heron
+Marsh and Sandbar Point are more bands of rows below the village (map.regions, rows 86+;
+each has a road out "Z" on its left, map.entryOf). A = look at props (places.looks) or
+knock on their buildings (4-7). Names are suggestions; stand-in boxes; nobody lives there yet.
