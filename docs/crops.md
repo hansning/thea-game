@@ -62,28 +62,32 @@ Hans asked for prices based on effort, time and yield rather than copied from a 
    more often), each picking, and one-off care for its habits (a trellis +3 jobs; tall,
    block, bolts or needs bees +1 each).
 3. **Seed:** the cost of one seed is paid back.
-4. That total is shared over **everything one plant gives** in a raked bed (3 a picking),
-   and rounded to the nearest 25 cents.
+4. That total is shared over **everything one plant gives** in a raked bed (3 a picking):
+   what one picked crop is worth.
+5. **Everything sells bunched at $5** (Hans, 2026-12-06: nobody wants to play for 50
+   cents). A bunch, pint, quart or basket holds as many as add up to about $5, so the
+   formula now decides how many go in one, not the price. Odd ones wait on the stand.
 
 So every crop earns about the same for the tile-hours and work it costs, and none is
-simply "the best". Quick, plentiful crops sell cheap per piece; slow, fussy ones sell dear.
-All three rates are in `market.formula` and can be tuned in one place.
+simply "the best". Quick, plentiful crops go many to a quart; slow, fussy ones go few to a
+basket, and a squash sells on its own. The rates are in `market.formula`, and the $5 is
+`market.bunchPrice`.
 
-| Crop | Hours on the tile | Pieces | One plant earns | Price each | Real market unit (rough) |
-|---|---|---|---|---|---|
-| Carrot | 24 | 3 | $5.90 | $2 | $4 a bunch |
-| Bok choy | 15 | 3 | $4.89 | $1.75 | $3 per 450 g |
-| Cauliflower | 24 | 3 | $7.13 | $2.50 | $3 a head |
-| Gai lan | 33 | 9 | $9.10 | $1 | about $3 a bunch |
-| Tomato | 44 | 18 | $13.63 | $0.75 | $2 to $4 a basket |
-| Green beans | 31 | 15 | $9.00 | $0.50 | $3 to $4 a basket |
-| Snow peas | 33 | 15 | $10.60 | $0.75 | $4 a pint |
-| Pepper | 44 | 15 | $12.03 | $0.75 | $2 to $3 a basket |
-| Onion | 34 | 3 | $7.47 | $2.50 | $3 a basket |
-| Green onions | 41 | 9 | $10.10 | $1 | $3 a bunch |
-| Cilantro | 23 | 6 | $6.50 | $1 | $3 a bunch |
-| Sweet corn | 27 | 3 | $7.74 | $2.50 | about $1 an ear |
-| Squash | 34 | 3 | $13.77 | $4.50 | $3 to $4 each |
+| Crop | Hours on the tile | Pieces | One plant earns | Worth each | Sold as ($5) | Real market unit (rough) |
+|---|---|---|---|---|---|---|
+| Carrot | 24 | 3 | $5.90 | $1.97 | bunch of 3 | $4 a bunch |
+| Bok choy | 15 | 3 | $4.89 | $1.63 | bunch of 3 | $3 per 450 g |
+| Cauliflower | 24 | 3 | $7.13 | $2.38 | basket of 2 | $3 a head |
+| Gai lan | 33 | 9 | $9.10 | $1.01 | bunch of 5 | about $3 a bunch |
+| Tomato | 44 | 18 | $13.63 | $0.76 | quart of 7 | $2 to $4 a basket |
+| Green beans | 31 | 15 | $9.00 | $0.60 | quart of 8 | $3 to $4 a basket |
+| Snow peas | 33 | 15 | $10.60 | $0.71 | pint of 7 | $4 a pint |
+| Pepper | 44 | 15 | $12.03 | $0.80 | quart of 6 | $2 to $3 a basket |
+| Onion | 34 | 3 | $7.47 | $2.49 | basket of 2 | $3 a basket |
+| Green onions | 41 | 9 | $10.10 | $1.12 | bunch of 4 | $3 a bunch |
+| Cilantro | 23 | 6 | $6.50 | $1.08 | bunch of 5 | $3 a bunch |
+| Sweet corn | 27 | 3 | $7.74 | $2.58 | basket of 2 | about $1 an ear |
+| Squash | 34 | 3 | $13.77 | $4.59 | 1 each | $3 to $4 each |
 
 The real prices (research/crops.lua) are only there to compare. Not counted yet: frost
 risk for tender crops, and the season a crop can grow in. Both could be added later.

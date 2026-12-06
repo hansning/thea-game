@@ -18,7 +18,8 @@ TABLES = "build/tables/tables.json"
 
 # Friendlier column titles. Anything not listed shows its field name split up:
 # "daysToHarvest" -> "Days to harvest".
-LABELS = {"id": "ID", "sell": "Stand price $", "packet": "Seed packet $",
+LABELS = {"id": "ID", "sell": "Stand price $", "unit": "Sold by the", "per": "How many in one",
+          "worth": "Worth each (formula) $", "packet": "Seed packet $",
           "seeds": "Seeds per packet", "realDays": "Real days to harvest",
           "growHours": "Game hours to grow", "priceCAD": "Price (CAD)", "latin": "Latin name"}
 

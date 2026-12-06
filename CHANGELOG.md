@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-06
+- Everything at the farm stand sells bunched for $5 (Hans): a quart of 8 beans, a bunch of
+  3 carrots, a squash on its own. The price formula now decides how many go in each.
+  Odd ones stay on the stand until there are enough.
 - "Thea data" spreadsheet (Hans): every game and research table in one editable Claude
   Sheet. tools/tables.lua and tools/tables.py make it and list Hans's edits so they can be
   copied back into the files (see docs/DATA_GUIDE.md).

@@ -15,7 +15,7 @@ package.path = "./?.lua;" .. package.path
 -- sorted by name. "hide" lists fields that are only for the code or the art.
 local GROUPS = {
   { id = "game_crops", title = "Game crops", file = "data.crops",
-    first = { "name", "sell", "packet", "seeds", "realDays", "growHours", "harvest", "picks",
+    first = { "name", "unit", "per", "sell", "worth", "packet", "seeds", "realDays", "growHours", "harvest", "picks",
               "regrowHours", "yield", "likes", "frost", "water", "habit", "pests", "friends" },
     hide = { "row", "stages", "growTime" } },
   { id = "game_animals", title = "Game animals", file = "data.animals",
@@ -58,7 +58,7 @@ end
 local market = require("data.market")
 for id, c in pairs(loaded.game_crops) do
   local m = market.crops[id]
-  if m then c.sell, c.packet, c.seeds = m.sell, m.packet, m.seeds end
+  if m then c.unit, c.per, c.sell, c.worth, c.packet, c.seeds = m.unit, m.per, m.sell, m.worth, m.packet, m.seeds end
 end
 
 -- One value as text a person can read and type back.
