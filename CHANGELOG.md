@@ -3,6 +3,11 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-06
+- Softer land on the area map (Hans: no Minecraft-style steps, not everything square):
+  the ground is drawn through the corners of the squares, so hills roll as smooth slopes
+  and shores slope into the water, with slopes facing the light a little brighter. All
+  the ground is one mesh, one draw call. Woods thin out raggedly at their edges, lone
+  trees dot the grass, and rocky hills have scattered round boulders instead of boxes.
 - Misty fog of war (Hans): soft grey puffs drift slowly with the breeze over unexplored
   land and spill a little past its edge, fading in and out, and the edge itself breathes.
   One sprite batch, so it stays cheap on the handheld.
