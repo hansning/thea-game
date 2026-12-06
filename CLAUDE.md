@@ -215,4 +215,5 @@ in data/places.lua; roads follow the County's main roads (data/overworld.lua roa
 16x16 chunks (src/chunks.lua: only 5x5 around Thea kept, two new a frame). Heights 0-6 per
 square (chunks.height; a ridge line adds 3), drawn 8 px per level. Fog of war: chunks.seen,
 saved as "explored" (hex per chunk); deep fog is the ink background, so it costs nothing to draw.
+Drifting mist puffs (sprites.makeMist, overworld drawMist: one sprite batch) over the fog.
 Buildings are numbered within their own region (map.buildingAt; building.def).

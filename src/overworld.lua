@@ -278,6 +278,50 @@ local function drawPlaceIcon(ch, x, y)
   end
 end
 
+-- Drifting mist over the fog of war. Puffs sit on a fixed grid of the map
+-- (every MIST_STEP squares), each drifting slowly with the breeze across its
+-- own little patch, fading in, then out, then starting again. A puff only
+-- shows over land Thea hasn't seen (and, fainter, just inside its edge), so
+-- the mist rolls along the fog's edge and over the unknown. All puffs go in one sprite batch: one draw call,
+-- cheap enough for the handheld.
+local MIST_STEP = 3          -- squares between puffs
+local MIST_TIME = 14         -- seconds for one puff to drift across its patch
+local mistBatch
+local function drawMist(qc, qr, reach, camX, camY, view, now)
+  if not sprites.mistImage then return end
+  mistBatch = mistBatch or love.graphics.newSpriteBatch(sprites.mistImage, 800, "stream")
+  mistBatch:clear()
+  local tint = { palette.get("fur_grey") }
+  local mw, mh = sprites.MIST_W, sprites.MIST_H
+  local c0 = math.floor((qc - reach) / MIST_STEP) * MIST_STEP
+  local r0 = math.floor((qr - reach) / MIST_STEP) * MIST_STEP
+  for ar = r0, qr + reach, MIST_STEP do
+    for ac = c0, qc + reach, MIST_STEP do
+      local h = hash(ac, ar)
+      local phase = (now / MIST_TIME + h / 1000) % 1      -- 0..1 through its drift
+      -- where the puff is now, in squares: drifting east and a little south
+      local c = ac + phase * MIST_STEP * 1.5
+      local r = ar + phase * MIST_STEP * 0.5 + (h % 3) - 1
+      local fc, fr = math.floor(c), math.floor(r)
+      local strength = 0                                    -- 1 over the fog, 0.5 just inside its edge
+      if not chunks.isSeen(fc, fr) then strength = 1
+      elseif not (chunks.isSeen(fc + 2, fr) and chunks.isSeen(fc - 2, fr) and chunks.isSeen(fc, fr + 2)
+                  and chunks.isSeen(fc, fr - 2)) then strength = 0.5 end
+      if strength > 0 then
+        local sx, sy = iso.point((c - 1) * T, (r - 1) * T)
+        if sx + mw * 2 >= camX and sx - mw * 2 <= camX + view and sy + mh * 2 >= camY and sy - mh * 2 <= camY + view then
+          local a = math.sin(phase * math.pi) * 0.38 * strength   -- fades in and out
+          local size = 1.8 + (h % 7) / 8
+          mistBatch:setColor(tint[1], tint[2], tint[3], a)
+          mistBatch:add(sx, sy, 0, size, size, mw / 2, mh / 2)
+        end
+      end
+    end
+  end
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(mistBatch)
+end
+
 -- camX, camY = the top-left of the view (in screen pixels before zooming);
 -- view = how wide the view is. world = src/world_draw.lua (for boxes and trees)
 function overworld.draw(camX, camY, view, world)
@@ -313,7 +357,7 @@ function overworld.draw(camX, camY, view, world)
       -- drawn: the dark background shows through, which costs nothing
       if onScreen and (seen or edge) then
         local ch = overworld.letter(col, row)
-        if edge then table.insert(fogs, { sx, sy - chunks.height(col, row) * LEVEL }) end
+        if edge then table.insert(fogs, { sx, sy - chunks.height(col, row) * LEVEL, col, row }) end
         local pics = GROUND[ch] or GROUND.g
         local n = pics[hash(col, row) % #pics + 1]
         -- Height: raised land stands on a column of earth. Only the part
@@ -367,12 +411,16 @@ function overworld.draw(camX, camY, view, world)
       end
     end
   end
-  -- the thin edge of the fog: see-through, so the land beyond shows faintly
-  love.graphics.setColor(palette.get("ink", 0.6))
+  -- the thin edge of the fog: see-through, so the land beyond shows faintly.
+  -- It breathes: each square thickens and thins slowly, out of step with its
+  -- neighbours, so the edge looks like mist rather than a hard line.
+  local now = love.timer.getTime()
   for _, f in ipairs(fogs) do
     local sx, sy = f[1], f[2]
+    love.graphics.setColor(palette.get("ink", 0.55 + 0.15 * math.sin(now * 0.8 + f[3] * 0.9 + f[4] * 0.6)))
     love.graphics.polygon("fill", sx, sy, sx + 16, sy + 8, sx, sy + 16, sx - 16, sy + 8)
   end
+  drawMist(qc, qr, REACH, camX, camY, view, now)
   -- the little farm, when it's near enough to be seen
   if math.abs(farmBlock.col - qc) < REACH and math.abs(farmBlock.row - qr) < REACH then
     love.graphics.push()

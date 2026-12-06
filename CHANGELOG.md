@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-06
+- Misty fog of war (Hans): soft grey puffs drift slowly with the breeze over unexplored
+  land and spill a little past its edge, fading in and out, and the edge itself breathes.
+  One sprite batch, so it stays cheap on the handheld.
 - A real farmhouse inside (Hans): three bedrooms along the back (Thea's, her parents',
   and a spare room), a dated kitchen on checked lino (wood stove, counter and sink that
   fills the can, an old fridge, table and chair) and a living room with a sofa and books.
