@@ -3,6 +3,11 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-06
+- Research catalogue filled in by Claude (now the researcher instead of Gemini): real,
+  sourced facts for 13 crops, 6 wild animals and 9 farm animals in research/*.lua
+  (16 fully checked, 12 drafts that say which numbers still need a source). New
+  docs/catalogue_plan.md lists candidates for later (more crops, fruit, mammals, birds,
+  fish, insects, trees, mushrooms) with a proposed final size of about 210.
 - The area map now has the shape of Prince Edward County turned around (Hans): the farm
   sits near the centre (neighbour farms well away from it) and the main town, Stillwater, south-east of centre. Two more
   towns (Gull Harbour, Cedar Crossing) and a wild cedar wood (Cedar Hollow) can be walked

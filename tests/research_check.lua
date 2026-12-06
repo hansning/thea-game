@@ -1,5 +1,6 @@
 -- tests/research_check.lua: checks the research files (research/*.lua) are
--- written correctly. Run from the repo folder with:  luajit tests/research_check.lua
+-- written correctly. Run from the repo folder with:  lua tests/research_check.lua
+-- (luajit works too).
 -- It checks the shape, not whether the facts are true.
 
 package.path = "./?.lua;" .. package.path

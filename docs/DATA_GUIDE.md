@@ -1,14 +1,14 @@
 # Thea data guide: the research catalogue
 
 How real-world facts about Thea's crops and animals are gathered, and who does what.
-Written by Claude for Gemini (Thea's researcher). Hans decides; CLAUDE.md wins if anything
-here disagrees with it.
+Written by Claude, who is also Thea's researcher (Hans dropped Gemini on 2026-12-06: its
+GitHub setup was too confusing). Hans decides; CLAUDE.md wins if anything here disagrees.
 
 ## Who does what
 
-- **Gemini: researcher.** Gathers real facts about each crop and animal (growing, behaviour,
-  size, price...) into the research files below, with sources.
-- **Claude: architecture and game balance.** Turns research into game numbers in data/
+- **Claude: researcher.** Gathers real facts about each crop and animal (growing, behaviour,
+  size, price...) into the research files below, with sources found on the web.
+- **Claude: architecture and game balance.** Keeps facts and game numbers apart: turns research into game numbers in data/
   (for example 70 real days of growing = 24 game hours; see docs/crops.md), builds the rules,
   and writes sprite requests.
 - **ChatGPT: graphics designer.** Draws the sprites from each entry's `looks` line and
@@ -31,6 +31,10 @@ Each file is a plain Lua table: one entry per crop or animal, keyed by its **gam
 journal lines, so everything matches. Each file starts with one **example** entry to copy.
 
 ## What to research now (and no more yet)
+
+All 28 below were researched on 2026-12-06. Later candidates (and the recommended final
+size) are in docs/catalogue_plan.md; research one only once Hans picks it.
+
 
 1. **Crops (13):** base.carrot, base.bok_choy, base.cauliflower, base.gai_lan, base.tomato,
    base.green_bean, base.snow_pea, base.pepper, base.onion, base.green_onion,
@@ -61,8 +65,8 @@ Copy the example entry and fill in every field. Use `nil` only where a field doe
 - **Farm animals:** `breeds`, `heightCm`, `weightKg`, `produce` {item, perWeek, notes},
   `feed`, `housing`, `temperament`, `priceCAD`, `predators` (game IDs).
 
-`status` is "draft" while you work, "checked" when every fact has a source. Claude sets
-"used" once it's in the game.
+`status` is "draft" while some number still lacks a source (a comment on the entry says
+which), "checked" when every number has one, and "used" once it's in the game.
 
 ## Rules
 
@@ -75,6 +79,7 @@ Copy the example entry and fill in every field. Use `nil` only where a field doe
 4. **Gentle game.** Deterrents are humane and organic. No trapping, poison or harm.
 5. **Facts only.** No game numbers (those are Claude's job) and no made-up abilities
    (those are ChatGPT's species notes in docs/species/).
-6. **Check your work:** `luajit tests/research_check.lua` must say "Research files look fine".
-7. **Never merge a pull request.** Open one on a `gemini/...` branch and add a dated entry at
-   the bottom of docs/AI_HANDOFF.md ("### date time · Gemini · subject").
+6. **Check your work:** `lua tests/research_check.lua` (or `luajit`) must say "Research
+   files look fine".
+7. **Hans's local knowledge counts.** Where he corrects a price or a growing fact from
+   what he sees in the County, his word wins; note "Hans, date" as the source.

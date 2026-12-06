@@ -1123,3 +1123,13 @@ boxes. When you have time, smallest first:
 
 Palette only; commit scripts and short notes, not PNGs. No people or animals in these places
 yet: that's a later step.
+
+### 2026-12-06 · Claude · research catalogue: Claude takes over from Gemini
+Hans dropped Gemini (its GitHub setup was too confusing), so Claude is now the researcher
+as well. Roles in CLAUDE.md and docs/DATA_GUIDE.md say so. For ChatGPT, nothing changes:
+each entry in research/crops.lua, research/wildlife.lua and research/farm_animals.lua now
+has a real `looks` line (colours and shape) for the 13 crops, 6 wild animals and 9 farm
+animals, with sources. Use those lines when drawing; ask here if one is unclear.
+docs/catalogue_plan.md lists candidates for later (birds, fish, insects, trees,
+mushrooms, more crops and mammals) with a proposed final size of about 210. Hans hasn't
+picked from it yet, so no art requests come from it until he does.

@@ -117,9 +117,10 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 - ChatGPT is the graphics designer (Hans, 2026-12-05): it makes the sprites and writes
   the style in docs/ART_GUIDE.md (direction: inspired by ethereal ukiyo-e; Claude keeps only
   its technical-limits section); Claude checks them and puts them in the game, and doesn't redraw them.
-  It also helps with writing. Gemini is the researcher: real facts with sources in
-  research/*.lua (not loaded by the game), following docs/DATA_GUIDE.md; Claude turns them
-  into game numbers in data/. All messages between Claude and ChatGPT go in one
+  It also helps with writing. Claude is also the researcher (Hans dropped Gemini,
+  2026-12-06): real facts with sources in research/*.lua (not loaded by the game),
+  following docs/DATA_GUIDE.md, then turned into game numbers in data/. Candidates for
+  later waves are in docs/catalogue_plan.md (proposed). All messages between Claude and ChatGPT go in one
   append-only log, docs/AI_HANDOFF.md: add a dated entry at the bottom, never edit old ones.
 - One small step at a time. Each step must run on a PC first, then on the handheld.
 - Play-test like a player (walk, face, press buttons), not only with tests/sim.lua.
