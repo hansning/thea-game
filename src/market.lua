@@ -42,12 +42,20 @@ function market.putOut(cropId, n)
   market.stand[cropId] = (market.stand[cropId] or 0) + n
 end
 
--- How many things are on the stand, and what they'll fetch
+-- Produce sells bunched (data/market.lua): n picked crops make this many
+-- bunches, pints or quarts, with some left over
+function market.bunches(cropId, n)
+  local per = market.price(cropId).per
+  return math.floor(n / per), n % per
+end
+
+-- How many bunches are on the stand, and what they'll fetch tonight
 function market.standTotal()
   local count, value = 0, 0
   for id, n in pairs(market.stand) do
-    count = count + n
-    value = value + n * market.price(id).sell
+    local b = market.bunches(id, n)
+    count = count + b
+    value = value + b * market.price(id).sell
   end
   return count, value
 end
@@ -73,11 +81,17 @@ end
 function market.orderedCount(cropId) return market.ordered[cropId] or 0 end
 
 -- Each morning: the stand's takings go in the money box, and yesterday's
--- orders arrive in the mailbox. Returns the money earned overnight.
+-- orders arrive in the mailbox. Odd ones that don't make a full bunch stay
+-- on the stand for next time. Returns the money earned overnight.
 function market.overnight()
   local _, earned = market.standTotal()
   market.money = market.money + earned
-  market.stand = {}
+  local left = {}
+  for id, n in pairs(market.stand) do
+    local _, rest = market.bunches(id, n)
+    if rest > 0 then left[id] = rest end
+  end
+  market.stand = left
   for id, n in pairs(market.ordered) do market.mail[id] = (market.mail[id] or 0) + n end
   market.ordered = {}
   topUp()

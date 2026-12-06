@@ -93,3 +93,21 @@ which), "checked" when every number has one, and "used" once it's in the game.
    files look fine".
 7. **Hans's local knowledge counts.** Where he corrects a price or a growing fact from
    what he sees in the County, his word wins; note "Hans, date" as the source.
+
+## The spreadsheet ("Thea data")
+
+Hans can see and edit every table in a Claude Sheet called "Thea data"
+(https://claude.ai/artifact/VDBaWV3aMWTqBZhERo9Z8R): one tab per table, game data first,
+then research. The Lua files stay the source the game builds from; the sheet is a view
+Hans can edit.
+
+- To refresh the sheet from the files: `lua tools/tables.lua`, then
+  `python3 tools/tables.py xlsx`, and bring build/tables/thea_data.xlsx into a fresh Sheet
+  (or rewrite the tabs). Only do this when Hans has no unsaved edits in it.
+- To pull Hans's edits back: Claude reads every tab, saves them as
+  build/tables/sheet.json (`{"Tab name": [[header...], [row...]]}`), runs
+  `lua tools/tables.lua` and `python3 tools/tables.py diff build/tables/sheet.json`, and
+  makes each listed change in the matching data/ or research/ file by hand, in a PR.
+- Rows are matched by the ID column, so it must not be edited. Lists are written
+  "a, b", ranges "15 to 20", and yes/no for true/false. Sources aren't in the sheet yet
+  except as text; a new source typed there is fine.

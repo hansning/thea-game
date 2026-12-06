@@ -1103,7 +1103,15 @@ local function menuContext()
              if cropId == "base.carrot" then n = farm.carrots; farm.carrots = 0
              else n = bag.count(cropId); bag.take(cropId, n) end
              market.putOut(cropId, n)
-             say(n .. " " .. crops[cropId].name:lower() .. " on the stand. They'll sell overnight.")
+             local p = market.price(cropId)
+             local b, rest = market.bunches(cropId, market.stand[cropId])
+             local name = crops[cropId].name:lower()
+             if b == 0 then
+               say(n .. " " .. name .. " on the stand. It takes " .. p.per .. " to make " .. market.dollars(p.sell) .. ", so add more.")
+             else
+               say(name:sub(1, 1):upper() .. name:sub(2) .. " on the stand: " .. b .. " at " .. market.dollars(p.sell) .. " "
+                 .. market.unitText(p) .. ". They'll sell overnight." .. (rest > 0 and (" (" .. rest .. " wait for more.)") or ""))
+             end
            end,
            onOrder = function(cropId)
              if market.order(cropId) then
