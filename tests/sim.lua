@@ -647,21 +647,43 @@ check(map.buildingAt(14, 54) ~= nil and map.buildingAt(14, 54).number == 2, "the
 check(map.isSolid(13.5 * map.TILE, 53.5 * map.TILE), "buildings are solid")
 check(farm.plotAt(5, 60) == nil, "village lawns can't be farmed")
 local ow = require("src.overworld")
-ow.enter("base.farm")
-check(ow.arrived == nil, "coming out of the farm, Thea stands beside it")
-for _ = 1, 400 do ow.update(1 / 30, 1, 0) end      -- walk east along the road
-check(ow.arrived == "base.village", "walking east along the road reaches the village")
-ow.enter("base.village")
-for _ = 1, 400 do ow.update(1 / 30, -1, 0) end     -- and west again
-check(ow.arrived == "base.farm", "and west again reaches home")
-ow.enter("base.farm")
-local y0 = ow.y
-for _ = 1, 600 do ow.update(1 / 30, 0, -1) end     -- north, into the lake?
-check(ow.letter(math.floor(ow.x / 24) + 1, math.floor(ow.y / 24) + 1) ~= "~", "Thea can't walk into the lake")
-
--- 25b. The neighbours' farms and the wild areas (data/places.lua)
 local owData = require("data.overworld")
 local placesData = require("data.places")
+local chunks = require("src.chunks")
+local W = owData.world
+
+-- Follow the roads on the area map from one place to another: a simple
+-- search over road squares (like a player following the road with the D-pad)
+local function roadPath(fromId, toId)
+  local fc, fr = ow.doorstep(fromId)
+  local tc, tr = ow.doorstep(toId)
+  local seen, queue, head = { [fr * 4096 + fc] = true }, { { fc, fr } }, 1
+  while queue[head] do
+    local c, r = queue[head][1], queue[head][2]; head = head + 1
+    if c == tc and r == tr then return true end
+    for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+      local nc, nr = c + d[1], r + d[2]
+      local k = nr * 4096 + nc
+      if not seen[k] and ow.letter(nc, nr) == "=" then seen[k] = true; queue[#queue + 1] = { nc, nr } end
+    end
+  end
+  return false
+end
+
+-- Walk Thea on the map from her doorstep straight onto a place's block
+local function walkOnto(id)
+  local b = owData.places[id].block
+  local tx, ty = (b.col + b.w / 2 - 0.5) * 24, (b.row + b.h / 2 - 0.5) * 24
+  for _ = 1, 400 do
+    local dx, dy = tx - ow.x, ty - ow.y
+    local d = math.sqrt(dx * dx + dy * dy)
+    if ow.arrived or d < 1 then break end
+    ow.update(1 / 30, dx / d, dy / d)
+  end
+  return ow.arrived
+end
+
+-- 25b. Every place: its own rows, a safe way in and out, and on the area map
 for id, def in pairs(placesData.places) do
   local r = map.regions[def.region]
   check(r and r.outdoors and r.place == id and r.last - r.first == 19, def.name .. " has its own 20 rows")
@@ -669,7 +691,6 @@ for id, def in pairs(placesData.places) do
   local ec, er = map.tileOf(ex, ey)
   check(ex and not map.isSolid(ex, ey) and map.regionAt(ec, er) == def.region,
     def.name .. ": Thea arrives on open ground inside it")
-  -- walk west from where she arrives: she reaches the road out (Z)
   local reached = false
   for x = ex, 0, -4 do
     if map.isSolid(x, ey) then break end
@@ -681,53 +702,57 @@ for id, def in pairs(placesData.places) do
       if farm.plotAt(col, row) then check(false, def.name .. " can't be farmed") end
     end
   end
-  -- on the area map: step off its square and back onto the place
+end
+for id, p in pairs(owData.places) do
   ow.enter(id)
-  local sq = owData.places[id].square
-  local tx, ty
-  for row = 1, #owData.layout do
-    for col = 1, #owData.layout[1] do
-      if ow.letter(col, row) == owData.places[id].letter and not tx then tx, ty = (col - 0.5) * 24, (row - 0.5) * 24 end
-    end
-  end
-  check(ow.letter(sq.col, sq.row) ~= "~" and tx, def.name .. " is on the area map, with dry land beside it")
-  for _ = 1, 300 do
-    local dx, dy = tx - ow.x, ty - ow.y
-    local d = math.sqrt(dx * dx + dy * dy)
-    if ow.arrived or d < 1 then break end
-    ow.update(1 / 30, dx / d, dy / d)
-  end
-  check(ow.arrived == id, "walking onto " .. def.name .. " goes there")
+  local c, r = ow.doorstep(id)
+  check(ow.letter(c, r) == "=", p.name .. ": a road reaches its door on the area map")
+  ow.enter(id)
+  for _ = 1, 20 do ow.update(1 / 30, 0, 0) end
+  check(ow.arrived == nil, p.name .. ": coming out, Thea stands beside it, not in it")
+  check(walkOnto(id) == id, "walking onto " .. p.name .. " goes there")
+  if id ~= "base.farm" then check(roadPath("base.farm", id), "a road leads from home to " .. p.name) end
 end
 check(map.isSolid(15.5 * map.TILE, (map.regions.marsh.first + 6.5) * map.TILE), "the marsh's water can't be walked on")
-check(#map.buildings == 7, "the two farms each have a house and a barn or shed")
+check(map.buildingAt(14, 54).def.id == "base.community_hall", "the village's buildings are its own")
+local gh = map.regions.gull_harbour
+check(map.buildingAt(15, gh.first + 6).def.id == "base.harbour_store", "and another town's building 1 is its own")
 
--- 25c. The big area map: chunks load around Thea, and the fog lifts as she explores
-local chunks = require("src.chunks")
-local W = owData.world
+-- 25c. The big area map: shaped like the County, loaded in chunks, with fog
+local function at(name) local b = owData.places[name].block; return b.col, b.row end
+local fcol, frow = at("base.farm")
+local vcol, vrow = at("base.village")
+check(fcol < W.cols / 2 + 20 and frow < W.rows / 2 and vcol > fcol and vrow > frow,
+  "home is a little north-west of the middle, the main town south-east of it")
+check(ow.letter(20, 300) == "~" and ow.letter(260, 200) ~= "~", "lake to the west, land in the middle")
+local hs = {}
+for row = 150, 350, 10 do for col = 150, 350, 10 do local h = chunks.height(col, row); hs[h] = true end end
+check(hs[1] and hs[2] and hs[3], "the land has different heights")
 chunks.loadData(nil)
-check(chunks.isSeen(9, 11) and not chunks.isSeen(80, 11), "she knows the county, not the mainland")
+check(chunks.isSeen(fcol + 5, frow + 5) and not chunks.isSeen(450, 120), "she knows home, not the far dunes")
 ow.enter("base.village")
-local walked = 0
-for _ = 1, 30 * 120 do                                   -- two minutes east along the road
-  ow.update(1 / 30, 1, 0)
-  walked = walked + 1
-  if chunks.count > (2 * W.keep + 3) ^ 2 then break end
+-- walk the highway south-east from town toward Cedar Crossing
+local cc, cr = at("base.cedar_crossing")
+for _ = 1, 30 * 60 do
+  local dx, dy = (cc + 0.5) * 24 - ow.x, (cr - 1.5) * 24 - ow.y
+  local d = math.sqrt(dx * dx + dy * dy)
+  if d < 30 then break end
+  ow.update(1 / 30, dx / d, dy / d)
 end
-local col = math.floor(ow.x / 24) + 1
-check(col > chunks.neckEnd, "the road east crosses the neck to the mainland (reached column " .. col .. ")")
+local col, row = math.floor(ow.x / 24) + 1, math.floor(ow.y / 24) + 1
+check(math.abs(col - cc) < 4 and math.abs(row - cr) < 6, "the highway leads on to Cedar Crossing (" .. col .. "," .. row .. ")")
 check(chunks.count <= (2 * W.keep + 3) ^ 2, "only the chunks around her stay loaded (" .. chunks.count .. ")")
 check(chunks.made > chunks.count, "chunks behind her are let go")
-check(chunks.isSeen(col, 11) and chunks.isSeen(40, 11) and not chunks.isSeen(col, 11 + 30),
+check(chunks.isSeen(col, row) and chunks.isSeen(370, 355) and not chunks.isSeen(col, row - 40),
   "the fog lifted along her way, and only near it")
-local before = chunks.letter(col + 40, 30)
+local before, hBefore = chunks.letter(col + 40, row - 30), chunks.height(col + 40, row - 30)
 chunks.loaded, chunks.count = {}, 0
-check(chunks.letter(col + 40, 30) == before, "a chunk made again is exactly the same")
+check(chunks.letter(col + 40, row - 30) == before and chunks.height(col + 40, row - 30) == hBefore,
+  "a chunk made again is exactly the same")
 local seenBefore = chunks.seenCount()
-local savedFog = chunks.saveData()
-chunks.loadData(savedFog)
-check(chunks.seenCount() == seenBefore and chunks.isSeen(col, 11), "the explored map is saved and loaded")
-check(chunks.letter(W.firstCol + 1, 0) == "~" and chunks.letter(W.lastCol + 5, 0) == "~", "the edge of the world is water")
+chunks.loadData(chunks.saveData())
+check(chunks.seenCount() == seenBefore and chunks.isSeen(col, row), "the explored map is saved and loaded")
+check(chunks.letter(2, 2) == "~" and chunks.letter(W.cols + 5, 10) == "~", "the edge of the world is water")
 chunks.loadData(nil); chunks.loaded, chunks.count = {}, 0
 
 -- 26. Villagers: routines, talking, friendship, the store

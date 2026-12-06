@@ -195,7 +195,12 @@ Neighbouring farms and wild areas (data/places.lua): Willowbend Farm, Greystone 
 Marsh and Sandbar Point are more bands of rows below the village (map.regions, rows 86+;
 each has a road out "Z" on its left, map.entryOf). A = look at props (places.looks) or
 knock on their buildings (4-7). Names are suggestions; stand-in boxes; nobody lives there yet.
-Big area map (Hans, 2026-12-06, a test): 512x512 squares (data/overworld.lua world), county
-at cols 1-26 / rows 1-20, the rest made from a seed in 16x16 chunks (src/chunks.lua: only
-5x5 around Thea kept, two new a frame). Fog of war: chunks.seen, saved as "explored" (hex per
-chunk); deep fog is the ink background, so it costs nothing to draw.
+Big area map (Hans, 2026-12-06): 512x512 squares shaped like Prince Edward County turned
+180 degrees (data/overworld.lua "sketch", 8 squares per letter; whole lake shore around it).
+Farm north-west of centre, main town Stillwater south-east of centre, two more towns
+(Gull Harbour A, Cedar Crossing C) and the wild woods Cedar Hollow O, all enterable regions
+in data/places.lua; roads follow the County's main roads (data/overworld.lua roads). Made in
+16x16 chunks (src/chunks.lua: only 5x5 around Thea kept, two new a frame). Heights 0-6 per
+square (chunks.height; a ridge line adds 3), drawn 8 px per level. Fog of war: chunks.seen,
+saved as "explored" (hex per chunk); deep fog is the ink background, so it costs nothing to draw.
+Buildings are numbered within their own region (map.buildingAt; building.def).

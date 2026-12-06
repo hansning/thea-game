@@ -294,8 +294,8 @@ local function findTarget()
   end
   local building = map.buildingAt(fc, fr)
   if building then
-    local def = village.buildings[building.number] or placesData.buildings[building.number]
-    local keeper = villagers.keeperOf(building.number)
+    local def = building.def
+    local keeper = building.region == "village" and villagers.keeperOf(building.number) or nil
     local open = keeper and villagers.atWork(keeper)
     return { kind = "building", building = def, number = building.number, keeper = keeper, open = open,
              label = (open and building.number == 1) and "Go in" or "Knock", note = def.name }

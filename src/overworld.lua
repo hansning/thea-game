@@ -23,31 +23,24 @@ local overworld = {
 
 local T = 24
 overworld.ZOOM = 0.75  -- drawn smaller: everything looks far away
-local rows, cols = #data.layout, #data.layout[1]
+local LEVEL = 8        -- screen pixels per level of height
 
 -- The letter at a square anywhere on the big map (src/chunks.lua makes the
--- land outside the hand-made county as it's needed)
+-- land as it's needed)
 function overworld.letter(col, row) return chunks.letter(col, row) end
 local function letterAt(x, y) return overworld.letter(math.floor(x / T) + 1, math.floor(y / T) + 1) end
 local function walkable(x, y) return letterAt(x, y) ~= "~" end
 
--- The farm's block of squares on the map (the F letters), in map pixels
+-- The farm's block of squares on the map, in map pixels
 local farmBlock
 do
-  local c1, r1, c2, r2 = 99, 99, 0, 0
-  for row = 1, rows do
-    for col = 1, cols do
-      if overworld.letter(col, row) == "F" then
-        c1, r1 = math.min(c1, col), math.min(r1, row)
-        c2, r2 = math.max(c2, col), math.max(r2, row)
-      end
-    end
-  end
-  local w, h = (c2 - c1 + 1) * T, (r2 - r1 + 1) * T
+  local b = data.places["base.farm"].block
+  local c1, r1 = b.col, b.row
+  local w, h = b.w * T, b.h * T
   -- the whole farm (30 x 24 tiles) shrunk to fit, centred in the block
   local scale = math.min(w / map.cols, h / map.farmRows)
   farmBlock = { x = (c1 - 1) * T + (w - scale * map.cols) / 2, y = (r1 - 1) * T + (h - scale * map.farmRows) / 2,
-                s = scale }
+                s = scale, col = c1, row = r1 }
 end
 
 -- The square Thea is on
@@ -65,10 +58,29 @@ local function lookAround()
   end
 end
 
+-- The square just outside a place where Thea comes out: on its road if
+-- one touches it, otherwise any dry square beside it
+function overworld.doorstep(placeId)
+  local b = data.places[placeId].block
+  local spare
+  for row = b.row - 1, b.row + b.h do
+    for col = b.col - 1, b.col + b.w do
+      local inside = col >= b.col and col < b.col + b.w and row >= b.row and row < b.row + b.h
+      if not inside then
+        local ch = overworld.letter(col, row)
+        if ch == "=" then return col, row end
+        if ch ~= "~" and not spare then spare = { col, row } end
+      end
+    end
+  end
+  return spare[1], spare[2]
+end
+
 -- Put Thea on the map, coming out of a place ("base.farm", "base.village")
 function overworld.enter(placeId)
-  local a = data.places[placeId].square
-  overworld.x, overworld.y = (a.col - 0.5) * T, (a.row - 0.5) * T
+  local col, row = overworld.doorstep(placeId)
+  overworld.x, overworld.y = (col - 0.5) * T, (row - 0.5) * T
+  overworld.lift = chunks.height(col, row) * LEVEL
   overworld.arrived = nil
   overworld.from = placeId
   lastCol = nil
@@ -82,6 +94,9 @@ function overworld.update(dt, dx, dy)
   if walkable(nx, overworld.y) then overworld.x = nx end
   if walkable(overworld.x, ny) then overworld.y = ny end
   lookAround()
+  -- she rises and dips smoothly with the ground
+  local target = chunks.height(squareOf(overworld.x, overworld.y)) * LEVEL
+  overworld.lift = (overworld.lift or target) + (target - (overworld.lift or target)) * math.min(1, dt * 10)
   -- stepped onto a place? (not the one she just left, until she steps off it)
   local here = letterAt(overworld.x, overworld.y)
   local onPlace
@@ -98,9 +113,11 @@ end
 
 -- ---------------------------------------------------------------- drawing
 local sheet, quads
+local EARTH = 0          -- the earth under raised land
 local GROUND = { g = { 22, 23 }, t = { 33, 34 }, f = { 26, 25 }, ["="] = { 0 }, b = { 9 },
                  F = { 22 }, V = { 61 }, ["~"] = { 96, 99 },
-                 W = { 25, 26 }, G = { 11 }, H = { 33, 34 }, P = { 9 }, m = { 63, 22 } }
+                 W = { 25, 26 }, G = { 11 }, H = { 33, 34 }, P = { 9 }, m = { 63, 22 },
+                 r = { 35, 36 }, O = { 33 }, A = { 61 }, C = { 61 } }
 local function hash(c, r) return (c * 73856093 + r * 19349663) % 1000 end
 
 local function loadQuads()
@@ -133,7 +150,15 @@ end
 
 -- The farm on the map: a tiny copy of the real one, with its fields, crops,
 -- pond, house and trees as they are today
-local function drawMiniFarm(standing, season, world)
+local function drawMiniFarm(standing, season, world, lift)
+  local function add(depth, fn)
+    table.insert(standing, { depth = depth, draw = function()
+      love.graphics.push()
+      love.graphics.translate(0, -lift)
+      fn()
+      love.graphics.pop()
+    end })
+  end
   local b = farmBlock
   iso.flat(function()
     for row = 1, map.farmRows do
@@ -146,22 +171,22 @@ local function drawMiniFarm(standing, season, world)
   local k = b.s / map.TILE                          -- how much smaller than the real farm
   -- the house
   local h = map.house
-  table.insert(standing, { depth = b.x + (h.x + h.w / 2) * k + b.y + (h.y + h.h / 2) * k, draw = function()
+  add(b.x + (h.x + h.w / 2) * k + b.y + (h.y + h.h / 2) * k, function()
     local px, py = iso.point(b.x, b.y)
     local o = world.HOUSE_ISO_ORIGIN
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(sprites.houseIsoImage, px - o[1] * k, py - o[2] * k, 0, k, k)
-  end })
+  end)
   -- the trees (felled ones are left out)
   for _, t in ipairs(map.trees) do
     if not farm.isStump(t.col, t.row) then
       local tx, ty = b.x + (t.col - 0.5) * b.s, b.y + (t.row - 0.5) * b.s
-      table.insert(standing, { depth = tx + ty, draw = function()
+      add(tx + ty, function()
         local img, q = world.treePicture(t.letter, season)
         local px, py = iso.point(tx, ty)
         love.graphics.setColor(1, 1, 1)
         love.graphics.draw(img, q, px, py, 0, k * 1.6, k * 1.6, 24, 70)
-      end })
+      end)
     end
   end
 end
@@ -193,6 +218,12 @@ local function drawPlaceIcon(ch, x, y)
     for i, p in ipairs({ { 8, 14 }, { 12, 34 }, { 38, 12 }, { 36, 36 }, { 24, 6 } }) do
       box(x + p[1], y + p[2], x + p[1] + 2, y + p[2] + 2, 7 + i % 3, 0, "wheat", "wheat_dark", "leaf_dark")
     end
+  elseif ch == "O" then
+    -- Cedar Hollow: a dark, tight stand of tall cedars
+    for i, p in ipairs({ { 10, 10 }, { 26, 8 }, { 18, 22 }, { 36, 20 }, { 8, 34 }, { 28, 34 }, { 40, 38 } }) do
+      box(x + p[1], y + p[2], x + p[1] + 4, y + p[2] + 4, 4, 0, "bark", "bark", "ink")
+      box(x + p[1] - 2, y + p[2] - 2, x + p[1] + 6, y + p[2] + 6, 14 + i % 3 * 3, 4, "leaf_dark", "grass_dark", "ink")
+    end
   elseif ch == "P" then
     -- Sandbar Point: two driftwood logs on the beach
     box(x + 6, y + 6, x + 22, y + 10, 3, 0, "driftwood", "limestone", "driftwood")
@@ -208,6 +239,15 @@ function overworld.draw(camX, camY, view, world)
   love.graphics.clear(palette.get("ink"))           -- the fog over unexplored land
   local season = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
   local standing = {}
+  -- something standing on the map, lifted up with the ground under it
+  local function add(depth, lift, fn)
+    table.insert(standing, { depth = depth, draw = function()
+      love.graphics.push()
+      love.graphics.translate(0, -lift)
+      fn()
+      love.graphics.pop()
+    end })
+  end
   local fogs = {}          -- squares at the edge of the fog: drawn after the ground
   -- Only the squares near Thea can be on screen (about 27 each way at this
   -- zoom), so only those are looked at: the big map costs no more to draw
@@ -226,13 +266,22 @@ function overworld.draw(camX, camY, view, world)
       -- drawn: the dark background shows through, which costs nothing
       if onScreen and (seen or edge) then
         local ch = overworld.letter(col, row)
-        if edge then table.insert(fogs, { sx, sy }) end
+        if edge then table.insert(fogs, { sx, sy - chunks.height(col, row) * LEVEL }) end
         local pics = GROUND[ch] or GROUND.g
         local n = pics[hash(col, row) % #pics + 1]
-        -- water shimmers gently
-        local shade = ch == "~" and (0.92 + 0.06 * math.sin(love.timer.getTime() + col * 0.7 + row)) or 1
+        -- Height: raised land stands on a column of earth. Only the part
+        -- that sticks up above the squares in front of it can be seen, so
+        -- only that much earth is drawn.
+        local h = chunks.height(col, row)
+        local lift = h * LEVEL
+        local front = math.min(chunks.height(col + 1, row), chunks.height(col, row + 1))
+        love.graphics.setColor(0.8, 0.8, 0.8)          -- earth sides a little shaded
+        for k = front, h - 1 do love.graphics.draw(sheet, quads[EARTH], sx - 16, sy - 8 - k * LEVEL) end
+        -- water shimmers gently; higher land catches a little more light
+        local shade = ch == "~" and (0.92 + 0.06 * math.sin(love.timer.getTime() + col * 0.7 + row))
+          or (0.84 + h * 0.03)
         love.graphics.setColor(shade, shade, shade)
-        love.graphics.draw(sheet, quads[n], sx - 16, sy - 8)
+        love.graphics.draw(sheet, quads[n], sx - 16, sy - 8 - lift)
         local cx, cy = x + T / 2, y + T / 2
         if edge then
           -- (nothing stands in the fog)
@@ -241,32 +290,32 @@ function overworld.draw(camX, camY, view, world)
           for k = 0, 1 do
             local h = hash(col + k * 5, row)
             local tx, ty = x + 6 + (h % 12), y + 6 + ((h / 12) % 12)
-            table.insert(standing, { depth = tx + ty, draw = function()
+            add(tx + ty, lift, function()
               local img, q = world.treePicture(nil, season, h + k)
               local px, py = iso.point(tx, ty)
               love.graphics.setColor(1, 1, 1)
               love.graphics.draw(img, q, px, py, 0, 0.45, 0.45, 24, 70)
-            end })
+            end)
           end
-        elseif (ch == "W" or ch == "G" or ch == "H" or ch == "P")
+        elseif (ch == "W" or ch == "G" or ch == "H" or ch == "P" or ch == "O")
             and overworld.letter(col - 1, row) ~= ch and overworld.letter(col, row - 1) ~= ch then
           -- a farm or wild area: one little stand-in picture on its first
           -- square (ChatGPT will draw the real ones)
-          table.insert(standing, { depth = x + y + T, draw = function() drawPlaceIcon(ch, x, y) end })
+          add(x + y + T, lift, function() drawPlaceIcon(ch, x, y) end)
         elseif ch == "m" then
           -- a rocky hill: a couple of grey boulders
           local h = hash(col, row)
-          table.insert(standing, { depth = cx + cy, draw = function()
+          add(cx + cy, lift, function()
             world.box(x + 4 + h % 6, y + 5, x + 13 + h % 6, y + 14, 6, 0, "limestone", "fur_grey", "fur_dark")
             world.box(x + 13, y + 12 + h % 5, x + 19, y + 18 + h % 5, 4, 0, "limestone", "fur_grey", "fur_dark")
-          end })
-        elseif ch == "V" then
+          end)
+        elseif ch == "V" or ch == "A" or ch == "C" then
           -- three little roofs huddled together
-          table.insert(standing, { depth = cx + cy, draw = function()
+          add(cx + cy, lift, function()
             world.box(x + 2, y + 3, x + 10, y + 11, 6, 0, "barn_red", "limestone", "driftwood")
             world.box(x + 13, y + 2, x + 22, y + 9, 7, 0, "lake_dark", "cream", "limestone")
             world.box(x + 6, y + 14, x + 14, y + 22, 5, 0, "fence_dark", "sand_light", "limestone")
-          end })
+          end)
         end
       end
     end
@@ -277,11 +326,18 @@ function overworld.draw(camX, camY, view, world)
     local sx, sy = f[1], f[2]
     love.graphics.polygon("fill", sx, sy, sx + 16, sy + 8, sx, sy + 16, sx - 16, sy + 8)
   end
-  drawMiniFarm(standing, season, world)
+  -- the little farm, when it's near enough to be seen
+  if math.abs(farmBlock.col - qc) < REACH and math.abs(farmBlock.row - qr) < REACH then
+    love.graphics.push()
+    love.graphics.translate(0, -chunks.height(farmBlock.col, farmBlock.row) * LEVEL)
+    drawMiniFarm(standing, season, world, chunks.height(farmBlock.col, farmBlock.row) * LEVEL)
+    love.graphics.pop()
+  end
 
   -- Thea, small, walking across the county
   table.insert(standing, { depth = overworld.x + overworld.y, draw = function()
     local sx, sy = iso.point(overworld.x, overworld.y)
+    sy = sy - (overworld.lift or 0)                 -- standing on the ground's height
     love.graphics.push()
     love.graphics.translate(math.floor(sx + 0.5), math.floor(sy + 0.5))
     love.graphics.scale(0.6)

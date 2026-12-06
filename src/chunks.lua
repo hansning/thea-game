@@ -7,9 +7,11 @@
 -- and old ones behind her are let go. A chunk that's let go can always be
 -- made again, exactly the same, because the land comes from a fixed seed.
 --
--- The hand-made county (data/overworld.lua layout) sits inside this world.
--- Everything else is placeholder land: lake, shore, grass, woods, fields and
--- rocky hills, shaped by smooth "noise" (random-looking but repeatable).
+-- The shape comes from a rough sketch (data/overworld.lua): Prince Edward
+-- County turned around. The detail is placeholder land: shores, grass,
+-- woods, fields, marsh and rocky hills, shaped by smooth "noise"
+-- (random-looking but repeatable). Each square also has a height, 0 to 6:
+-- low by the water, rising inland, with a steep limestone ridge.
 --
 -- Fog of war: squares Thea hasn't seen yet are hidden. Each chunk remembers
 -- which of its squares she has seen. That memory is small and is kept (and
@@ -27,15 +29,24 @@ local chunks = {
 }
 
 -- ------------------------------------------------------------ the land
--- A repeatable "random" number from 0 to 1 for a whole-number point. Plain
--- arithmetic only (no bit tricks), so it works the same everywhere,
--- including the browser version.
-local M = 2147483647
+-- A repeatable "random" number from 0 to 1 for a whole-number point. It
+-- uses a shuffled list of the numbers 0 to 255 (shuffled the same way every
+-- time, from the seed), looked up twice: plain arithmetic only, so it comes
+-- out the same on the handheld, a PC and in the browser.
+local perm = {}
+do
+  for i = 0, 255 do perm[i] = i end
+  local r = W.seed % 2147483647
+  for i = 255, 1, -1 do
+    r = (r * 48271) % 2147483647                 -- a simple, repeatable dice roll
+    local j = r % (i + 1)
+    perm[i], perm[j] = perm[j], perm[i]
+  end
+end
 local function hash(ix, iy, salt)
-  local h = (ix * 73856093 + iy * 19349663 + (W.seed + salt) * 83492791) % M
-  h = (h * 48271) % M
-  h = (h * 48271 + 12345) % M
-  return h / M
+  local a = perm[(ix + salt * 59) % 256]
+  local b = perm[(a + iy) % 256]
+  return perm[(b + salt * 17 + math.floor(ix / 256) + math.floor(iy / 256) * 7) % 256] / 255
 end
 
 -- Smooth noise: random values on a coarse grid (every "size" squares),
@@ -52,56 +63,112 @@ local function noise(col, row, size, salt)
   return top + (bottom - top) * ty
 end
 
--- The county's hand-made squares
-local layout = data.layout
-local LROWS, LCOLS = #layout, #layout[1]
+-- The sketch of the land's shape (one letter per 8 x 8 squares)
+local sketch, SCALE = data.sketch, data.sketchScale
+local function sketchAt(cx, cy)
+  local line = sketch[cy + 1]
+  if not line or cx < 0 or cx >= #line then return "." end
+  return line:sub(cx + 1, cx + 1)
+end
+-- How much a sketch letter counts as land (0 = lake, 1 = land)
+local function landOf(ch) return ch == "." and 0 or 1 end
 
--- Make up the letter for one square outside the county.
---   ~ water   b shore   g grass   t woods   f fields   m rocky hills
-local function makeLetter(col, row)
-  -- the edge of the world is open water, so Thea can't walk off it
-  if col < W.firstCol + 3 or col > W.lastCol - 3 or row < W.firstRow + 3 or row > W.lastRow - 3 then
-    return "~"
+-- The places (a block of squares each) and the roads, worked out once.
+-- Each is kept in a table by square number, so finding one is quick.
+local function id(col, row) return row * 4096 + col end
+local placeAt, roadAt, clearing = {}, {}, {}
+local CLEAR = 6      -- open ground this far around a town or farm, so it shows
+for _, p in pairs(data.places) do
+  local b = p.block
+  for row = b.row, b.row + b.h - 1 do
+    for col = b.col, b.col + b.w - 1 do placeAt[id(col, row)] = p.letter end
   end
-  -- the neck of land: the road east from the village to the mainland
-  if col > LCOLS and col <= chunks.neckEnd and row >= 10 and row <= 12 then
-    return row == 11 and "=" or "g"
+  -- towns and farms get cleared land around them (not the wild woods)
+  if p.letter ~= "O" and p.letter ~= "H" then
+    for row = b.row - CLEAR, b.row + b.h - 1 + CLEAR do
+      for col = b.col - CLEAR, b.col + b.w - 1 + CLEAR do clearing[id(col, row)] = true end
+    end
   end
-  -- how far from the county (in squares, roughly)
-  local dx = math.max(0, 1 - col, col - LCOLS)
-  local dy = math.max(0, 1 - row, row - LROWS)
-  local far = math.sqrt(dx * dx + dy * dy)
-  -- height: big soft hills plus smaller bumps. Close to the county it's
-  -- held down (the lake around it); toward the far east, the mainland
-  -- rises out of the water.
-  local h = noise(col, row, 40, 1) * 0.65 + noise(col, row, 11, 2) * 0.35
-  if far < W.lake then h = h - 0.45 * (1 - far / W.lake) end
-  h = h + math.max(-0.12, math.min(0.12, (col - 90) / 400))
-  if h < 0.45 then return "~" end
-  if h < 0.48 then return "b" end
-  if h > 0.78 then return "m" end
-  local wet = noise(col, row, 17, 3)         -- leafy and damp, or open and dry
-  if wet > 0.58 then return "t" end
-  if wet < 0.3 and noise(col, row, 6, 4) > 0.55 then return "f" end
-  return "g"
+end
+-- a straight road between two points, one square at a time. When it steps
+-- sideways and down at once, it fills the corner too, so Thea can always
+-- follow it with the D-pad.
+local function line(c1, r1, c2, r2)
+  local steps = math.max(math.abs(c2 - c1), math.abs(r2 - r1), 1)
+  local lastC, lastR = c1, r1
+  for k = 0, steps do
+    local c = math.floor(c1 + (c2 - c1) * k / steps + 0.5)
+    local r = math.floor(r1 + (r2 - r1) * k / steps + 0.5)
+    if c ~= lastC and r ~= lastR then roadAt[id(c, lastR)] = true end
+    roadAt[id(c, r)] = true
+    lastC, lastR = c, r
+  end
+end
+for _, road in ipairs(data.roads) do
+  for k = 1, #road - 1 do line(road[k][1], road[k][2], road[k + 1][1], road[k + 1][2]) end
 end
 
--- The neck runs east until it reaches the mainland: 8 dry squares in a row
--- (so it doesn't stop at a little islet)
-chunks.neckEnd = 0
-do
-  local col, dry = W.neck, 0
-  while col < W.lastCol - 4 and dry < 8 do
-    dry = makeLetter(col, 11) == "~" and 0 or dry + 1
-    col = col + 1
+-- How high a square is, 0 (lake level) to 4. Land rises gently away from
+-- the shore, rolls a little, and there's one steep ridge (like the cliff at
+-- Lake on the Mountain) along a line in the sketch (data/overworld.lua ridge).
+local RIDGE = data.ridge
+local function heightOf(col, row, land, letter)
+  if letter == "~" or letter == "b" or letter == "r" then return 0 end
+  if letter == "=" and land <= 0.6 then return 1 end         -- a bridge, just above the water
+  -- gentle swells (big noise) plus the odd steep knoll (small noise)
+  local h = (land - 0.56) * 8 + (noise(col, row, 24, 8) - 0.5) * 4 + (noise(col, row, 9, 9) - 0.5) * 1.5
+  if RIDGE then
+    -- distance from the ridge line; on its high side the land steps up
+    local ax, ay, bx, by = RIDGE[1], RIDGE[2], RIDGE[3], RIDGE[4]
+    local dx, dy = bx - ax, by - ay
+    local t = math.max(0, math.min(1, ((col - ax) * dx + (row - ay) * dy) / (dx * dx + dy * dy)))
+    local px, py = ax + dx * t, ay + dy * t
+    local d = math.sqrt((col - px) ^ 2 + (row - py) ^ 2)
+    local side = (col - ax) * dy - (row - ay) * dx        -- which side of the line
+    if side > 0 and d < 40 and t > 0 and t < 1 then h = h + 3 end
   end
-  chunks.neckEnd = col - 8
+  return math.max(1, math.min(6, math.floor(h + 1)))
+end
+
+-- Make up the letter for one square.
+--   ~ water   b shore   g grass   t woods   f fields   m rocky hills   r marsh
+local function makeLetter(col, row)  -- returns the letter, and how much it's land
+  -- the edge of the world is open water, so Thea can't walk off it
+  if col < 4 or col > W.cols - 3 or row < 4 or row > W.rows - 3 then return "~", 0 end
+  -- Land or water: blend the four nearest sketch letters smoothly, then
+  -- add a little noise so shores wiggle instead of following the grid
+  local fx, fy = (col - 0.5) / SCALE - 0.5, (row - 0.5) / SCALE - 0.5
+  local ix, iy = math.floor(fx), math.floor(fy)
+  local tx, ty = fx - ix, fy - iy
+  local top = landOf(sketchAt(ix, iy)) * (1 - tx) + landOf(sketchAt(ix + 1, iy)) * tx
+  local bottom = landOf(sketchAt(ix, iy + 1)) * (1 - tx) + landOf(sketchAt(ix + 1, iy + 1)) * tx
+  local land = top * (1 - ty) + bottom * ty
+  land = land + (noise(col, row, 7, 1) - 0.5) * 0.5 + (noise(col, row, 3, 5) - 0.5) * 0.15
+  -- places and roads sit on top of whatever the land is there
+  local place = placeAt[id(col, row)]
+  if place then return place, math.max(land, 0.6) end
+  if roadAt[id(col, row)] then return "=", math.max(land, 0.6) end
+  if land < 0.5 then return "~", land end
+  if land < 0.56 then return "b", land end                 -- the shore
+  local kind = sketchAt(math.floor((col - 1) / SCALE), math.floor((row - 1) / SCALE))
+  if kind == "S" then return noise(col, row, 5, 6) > 0.75 and "g" or "b", land end       -- dunes
+  if kind == "M" then
+    local n = noise(col, row, 4, 7)
+    return n > 0.68 and "~" or (n > 0.35 and "r" or "g"), land                     -- pools and reeds
+  end
+  local wet = noise(col, row, 17, 3)         -- leafy and damp, or open and dry
+  if clearing[id(col, row)] then return (wet < 0.45 and "f" or "g"), land end           -- cleared land near people
+  if kind == "T" then return wet > 0.25 and "t" or "g", land end                         -- the big woods
+  if noise(col, row, 30, 2) > 0.8 then return "m", land end                              -- a few rocky hills
+  if wet > 0.7 then return "t", land end
+  if wet < 0.45 and noise(col, row, 6, 4) > 0.55 then return "f", land end
+  return "g", land
 end
 
 -- ------------------------------------------------------------ chunks
 -- Which chunk a square is in, and its key ("cx,cy")
 local function chunkOf(col, row)
-  return math.floor((col - W.firstCol) / N), math.floor((row - W.firstRow) / N)
+  return math.floor((col - 1) / N), math.floor((row - 1) / N)
 end
 local function key(cx, cy) return cx .. "," .. cy end     -- for saving
 -- (chunks are kept in two-level tables, [cy][cx], so looking one up
@@ -111,29 +178,28 @@ local function put(t, cx, cy, v)
   t[cy] = t[cy] or {}
   t[cy][cx] = v
 end
-local CHUNKS_X = math.floor((W.lastCol - W.firstCol + 1) / N)
-local CHUNKS_Y = math.floor((W.lastRow - W.firstRow + 1) / N)
+local CHUNKS_X = math.floor(W.cols / N)
+local CHUNKS_Y = math.floor(W.rows / N)
 
 -- Make one chunk's land: N strings of N letters
 local function load(cx, cy)
   local c = get(chunks.loaded, cx, cy)
   if c then return c end
-  local letters = {}
-  local col0, row0 = W.firstCol + cx * N, W.firstRow + cy * N
+  local letters, heights = {}, {}    -- one string of letters, and one of heights, per row
+  local col0, row0 = 1 + cx * N, 1 + cy * N
   for r = 0, N - 1 do
     local line = {}
+    local hl = {}
     for q = 0, N - 1 do
       local col, row = col0 + q, row0 + r
-      local hand = layout[row]
-      if hand and col >= 1 and col <= LCOLS then
-        line[q + 1] = hand:sub(col, col)       -- the county, as drawn by hand
-      else
-        line[q + 1] = makeLetter(col, row)
-      end
+      local letter, land = makeLetter(col, row)
+      line[q + 1] = letter
+      hl[q + 1] = heightOf(col, row, land, letter)
     end
     letters[r + 1] = table.concat(line)
+    heights[r + 1] = table.concat(hl)
   end
-  c = { letters = letters, cx = cx, cy = cy }
+  c = { letters = letters, heights = heights, cx = cx, cy = cy }
   put(chunks.loaded, cx, cy, c)
   chunks.count = chunks.count + 1
   chunks.made = chunks.made + 1
@@ -142,11 +208,20 @@ end
 
 -- The letter at a square (loads its chunk if it isn't loaded yet)
 function chunks.letter(col, row)
-  if col < W.firstCol or col > W.lastCol or row < W.firstRow or row > W.lastRow then return "~" end
+  if col < 1 or col > W.cols or row < 1 or row > W.rows then return "~" end
   local cx, cy = chunkOf(col, row)
   local c = get(chunks.loaded, cx, cy) or load(cx, cy)
-  local q, r = col - W.firstCol - cx * N + 1, row - W.firstRow - cy * N + 1
+  local q, r = col - cx * N, row - cy * N
   return c.letters[r]:sub(q, q)
+end
+
+-- How high the ground is at a square, 0 to 6
+function chunks.height(col, row)
+  if col < 1 or col > W.cols or row < 1 or row > W.rows then return 0 end
+  local cx, cy = chunkOf(col, row)
+  local c = get(chunks.loaded, cx, cy) or load(cx, cy)
+  local q, r = col - cx * N, row - cy * N
+  return c.heights[r]:byte(q) - 48                 -- "0" to "4" as a number
 end
 
 -- Keep the chunks around (col, row) loaded and let go of the far ones.
@@ -179,17 +254,26 @@ function chunks.update(col, row)
 end
 
 -- ------------------------------------------------------------ fog of war
--- Has Thea seen this square? The county is home: she knows it already.
+-- Where she already knows her way: around home and the main town
+local KNOWN = {}
+for _, name in ipairs({ "base.farm", "base.village" }) do
+  local b = data.places[name].block
+  table.insert(KNOWN, { b.col + b.w / 2, b.row + b.h / 2 })
+end
+
+-- Has Thea seen this square?
 function chunks.isSeen(col, row)
-  if col >= 1 and col <= LCOLS and row >= 1 and row <= LROWS then return true end
+  for _, k in ipairs(KNOWN) do
+    if (col - k[1]) ^ 2 + (row - k[2]) ^ 2 < W.known * W.known then return true end
+  end
   local cx, cy = chunkOf(col, row)
   local s = get(chunks.seen, cx, cy)
   if not s then return false end
-  return s[(row - W.firstRow - cy * N) * N + (col - W.firstCol - cx * N) + 1] == 1
+  return s[(row - 1 - cy * N) * N + (col - 1 - cx * N) + 1] == 1
 end
 
 local function markSeen(col, row)
-  if col < W.firstCol or col > W.lastCol or row < W.firstRow or row > W.lastRow then return end
+  if col < 1 or col > W.cols or row < 1 or row > W.rows then return end
   local cx, cy = chunkOf(col, row)
   local s = get(chunks.seen, cx, cy)
   if not s then
@@ -197,7 +281,7 @@ local function markSeen(col, row)
     for i = 1, N * N do s[i] = 0 end
     put(chunks.seen, cx, cy, s)
   end
-  s[(row - W.firstRow - cy * N) * N + (col - W.firstCol - cx * N) + 1] = 1
+  s[(row - 1 - cy * N) * N + (col - 1 - cx * N) + 1] = 1
 end
 
 -- Lift the fog in a circle around Thea's square
@@ -248,7 +332,7 @@ function chunks.loadData(saved)
   end
 end
 
--- How many squares she's seen outside the county (for testing)
+-- How many squares she's explored (for testing; not the ones she knew already)
 function chunks.seenCount()
   local n = 0
   for _, line in pairs(chunks.seen) do
