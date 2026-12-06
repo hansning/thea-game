@@ -440,7 +440,7 @@ market.reset()
 check(market.money == 20 and market.seeds("base.carrot") == 10, "a new farm starts with $20 and 10 carrot seeds")
 check(not market.order("base.squash") or market.money == 16, "a packet costs money")
 check(market.orderedCount("base.squash") == 1 and market.seeds("base.squash") == 0, "ordered seeds don't come straight away")
--- Everything sells bunched at $5 (Hans): a quart holds several tomatoes
+-- Cheap crops sell bunched at $5 (Hans): a quart holds several tomatoes
 local per = market.price("base.tomato").per
 market.putOut("base.tomato", 2 * per + 1)
 local n, value = market.standTotal()
@@ -448,13 +448,15 @@ check(per > 1 and n == 2 and value == 10, "two quarts of tomatoes on the stand f
 check(market.overnight() == 10 and market.money == 26, "overnight they sell and the money goes in the box")
 check(market.stand["base.tomato"] == 1, "the odd tomato stays on the stand for next time")
 market.stand = {}
--- The price formula (data/market.lua) sets how many go in a bunch: slow, fussy
--- crops go fewer to a bunch than quick, plentiful ones
+-- The price formula (data/market.lua): anything under $5 is bunched to $5,
+-- the rest sells one at a time in whole dollars; a squash is $10 to $20
 local prices = require("data.market")
 for id, p in pairs(prices.crops) do
-  check(p.sell == 5 and p.per >= 1, id .. " sells at $5 a " .. p.unit)
+  check(p.sell >= 5 and p.sell == math.floor(p.sell) and (p.per == 1 or p.sell == 5),
+    id .. " sells for whole dollars, $5 or more")
 end
-check(prices.crops["base.squash"].per < prices.crops["base.green_bean"].per, "a squash goes on its own, beans by the quart")
+local sq = prices.crops["base.squash"].sell
+check(sq >= 10 and sq <= 20 and prices.crops["base.green_bean"].per > 1, "a squash is $10 to $20; beans go by the quart")
 check(market.dollars(12) == "$12" and market.dollars(2.5) == "$2.50", "money shows as $12 or $2.50")
 check(market.hasMail() and market.collectMail() == 1 and market.seeds("base.squash") == 6,
   "next morning the squash seeds are in the mailbox")

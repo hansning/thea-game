@@ -1107,10 +1107,10 @@ local function menuContext()
              local b, rest = market.bunches(cropId, market.stand[cropId])
              local name = crops[cropId].name:lower()
              if b == 0 then
-               say(n .. " " .. name .. " on the stand: " .. market.unitText(p) .. " sells, so add more.")
+               say(n .. " " .. name .. " on the stand. It takes " .. p.per .. " to make " .. market.dollars(p.sell) .. ", so add more.")
              else
-               say(b .. " x " .. market.unitText(p) .. " " .. name .. " on the stand, " .. market.dollars(p.sell)
-                 .. " each. They'll sell overnight." .. (rest > 0 and (" (" .. rest .. " wait for more.)") or ""))
+               say(name:sub(1, 1):upper() .. name:sub(2) .. " on the stand: " .. b .. " at " .. market.dollars(p.sell) .. " "
+                 .. market.unitText(p) .. ". They'll sell overnight." .. (rest > 0 and (" (" .. rest .. " wait for more.)") or ""))
              end
            end,
            onOrder = function(cropId)

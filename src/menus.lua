@@ -241,7 +241,7 @@ local function drawList(state, ctx, title)
       love.graphics.print(row.tool.about, nx, ry + 32)
     elseif row.kind == "stand" then
       local p = market.price(row.crop)
-      love.graphics.print(market.dollars(p.sell) .. " for " .. market.unitText(p), nx, ry + 32)
+      love.graphics.print(market.dollars(p.sell) .. " " .. market.unitText(p), nx, ry + 32)
     elseif row.kind == "order" or row.kind == "buy" then
       local p = market.price(row.crop)
       love.graphics.setColor(palette.get(ctx.money >= p.packet and "sprout" or "apple"))

@@ -6,14 +6,15 @@
 --
 -- Seeds come by mail order: order from the mailbox, and the packets arrive
 -- the next morning. Prices are in dollars.
--- Everything sells bunched, at one price: $5 a bunch, pint, quart or basket
--- (Hans, 2026-12-06: nobody wants to play for 50 cents). The price formula
--- below decides how many picked crops go into one: a slow, fussy crop like
--- squash sells one at a time, quick plentiful beans go ten to a quart.
---   unit   = what Thea sells it in ("bunch", "pint", "quart", "basket", "each")
---   per    = how many picked crops make one unit. WORKED OUT from the formula;
---            write per = 4 on a crop to override it.
---   sell   = what one unit earns at the stand (bunchPrice unless written here)
+-- Prices come from the price formula below, then (Hans, 2026-12-06):
+--   * worth $5 or more: sold one at a time at that price, to the nearest dollar
+--     (a squash about $18, a bunch of carrots $8)
+--   * worth less: bunched, so several make one $5 bunch, pint or quart
+--     (two quarts' worth of beans sell together). Nobody plays for 50 cents.
+--   unit   = what one is sold as ("bunch", "head", "quart", "basket", "each")
+--   per    = how many picked crops make one (1 unless it's bunched). WORKED OUT;
+--            write per = 3 on a crop to override it.
+--   sell   = what one earns at the stand. WORKED OUT; write sell = 6 to override.
 --   packet = what a seed packet costs, and seeds = how many seeds are in it
 
 local crops = require("data.crops")
@@ -21,13 +22,13 @@ local farming = require("data.farming")
 
 local market = {
   startMoney = 20,
-  bunchPrice = 5,      -- every bunch, pint, quart or basket sells for this
+  bunchPrice = 5,      -- anything worth less than this is bunched to this price
   startSeeds = { ["base.carrot"] = 10 },   -- a new farm starts with these
 
   crops = {
     ["base.carrot"]      = { unit = "bunch", packet = 3, seeds = 10 },
-    ["base.bok_choy"]    = { unit = "bunch", packet = 4, seeds = 8 },
-    ["base.cauliflower"] = { unit = "basket", packet = 5, seeds = 6 },
+    ["base.bok_choy"]    = { unit = "head", packet = 4, seeds = 8 },
+    ["base.cauliflower"] = { unit = "head", packet = 5, seeds = 6 },
     ["base.gai_lan"]     = { unit = "bunch", packet = 4, seeds = 8 },
     ["base.tomato"]      = { unit = "quart", packet = 5, seeds = 6 },
     ["base.green_bean"]  = { unit = "quart", packet = 4, seeds = 10 },
@@ -50,6 +51,7 @@ local market = {
 market.formula = {
   perHour = 0.15,     -- dollars per game hour a plant holds its tile (wet-soil hours)
   perWork = 0.40,     -- dollars per job: planting, each watering, each picking, care
+  scale = 4,          -- everything x4, so a day's work feels worth it (Hans, 2026-12-06)
   -- how often it needs the can, compared with a medium crop (data/crops.lua water)
   watering = { low = 0.75, medium = 1, high = 1.25 },
   -- one-off extra work or attention for a crop's habits (data/crops.lua habit)
@@ -70,22 +72,30 @@ function market.priceFor(id)
   local waterings = hours / farming.wetHours * f.watering[c.water or "medium"]
   local work = 1 + waterings + picks + care     -- plant + water + pick + care
   local seed = p.packet / p.seeds
-  local value = f.perHour * hours * tiles + f.perWork * work + seed
+  local value = (f.perHour * hours * tiles + f.perWork * work + seed) * f.scale
   local pieces = farming.soils.bed.yield * picks  -- everything one plant gives
   return value / pieces, { hours = hours, tiles = tiles, work = work, value = value, pieces = pieces }
 end
 
--- How many go in one bunch: enough to be worth about bunchPrice, at least one
+-- Bunch the cheap ones: enough to be worth about bunchPrice. The rest sell
+-- one at a time, rounded to the nearest dollar.
 for id, p in pairs(market.crops) do
   p.worth = market.priceFor(id)
-  p.per = p.per or math.max(1, math.floor(market.bunchPrice / p.worth + 0.5))
-  p.sell = p.sell or market.bunchPrice
+  if p.worth >= market.bunchPrice then
+    p.per = p.per or 1
+    p.sell = p.sell or math.floor(p.worth + 0.5)
+  else
+    p.per = p.per or math.max(1, math.floor(market.bunchPrice / p.worth + 0.5))
+    p.sell = p.sell or market.bunchPrice
+  end
 end
 
--- "a quart of 10", "a bunch of 3", "one at a time"
+-- How it's sold, as text after the price: "$18 each", "$8 a bunch",
+-- "$5 a quart (2 picked)"
 function market.unitText(p)
-  if p.per == 1 then return "one at a time" end
-  return "a " .. p.unit .. " of " .. p.per
+  if p.unit == "each" then return "each" end
+  if p.per == 1 then return "a " .. p.unit end
+  return "a " .. p.unit .. " (" .. p.per .. " picked)"
 end
 
 -- Money as text: "$12" or "$12.75"
