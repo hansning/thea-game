@@ -9,7 +9,7 @@
 --       material price = about twice what gathering it yourself costs you
 --       made thing     = its materials at shop price x handMarkup
 --   * That means crafting always wins: buying the wood and stone and making a
---     can yourself costs well under half of buying the can. The shop is for
+--     can yourself costs a fifth of buying the can. The shop is for
 --     when you're short of time, not money.
 -- Prices aren't balanced yet (Hans, 2026-12-06: economics come later), so
 -- change any number here freely. Write price = 30 on a line to override.
@@ -18,7 +18,7 @@ local recipes = require("data.recipes")
 
 local hardware = {
   open = 8, close = 18,         -- opening hours (game hours)
-  handMarkup = 2.5,             -- what the work of making something adds
+  handMarkup = 5,               -- labour is dear: made things cost 5x their materials (Hans)
   roundTo = 5,                  -- made things are priced to the nearest $5
 
   -- Loose materials, sold one at a time

@@ -5,7 +5,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 ## 2026-12-06
 - Hardware store in town (Hans): a tenth building (0 in the map) open 8 to 6 sells wood ($4),
   stone ($3), fibre ($2) and ready-made mulch, scarecrows, the bigger can, bee hotel, bug net
-  and crate at 2.5x their materials (data/hardware.lua), so crafting stays cheaper. Lore
+  and crate at 5x their materials (data/hardware.lua), so crafting stays cheaper. Lore
   renames: the town is Bramblewick, the peninsula Harrowmere, and Mei is now Paloma (old
   saves keep her friendship).
 - Stand prices x4 (Hans): anything worth $5 or more sells one at a time in whole dollars
