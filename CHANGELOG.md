@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-06
+- "Thea data" spreadsheet (Hans): every game and research table in one editable Claude
+  Sheet. tools/tables.lua and tools/tables.py make it and list Hans's edits so they can be
+  copied back into the files (see docs/DATA_GUIDE.md).
 - One art list for ChatGPT (docs/AI_HANDOFF.md): every open art request in one
   order. First: mist bands for the fog, tall grass tufts, and Thea for the angled view.
 - Softer land on the area map (Hans: no Minecraft-style steps, not everything square):
