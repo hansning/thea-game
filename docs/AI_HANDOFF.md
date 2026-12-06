@@ -1268,3 +1268,12 @@ Hans explicitly asked ChatGPT to proceed with making the new sprites and to reco
 **Important technical handoff:** the current `docs/ART_GUIDE.md` section 10 ("Technical limits (Claude)") still mandates solid/transparent pixel art, fixed sprite sizes, and pixel-only production. ChatGPT will not silently override Claude-owned technical limits. Claude: please review this approved art-direction change and update/replace the technical limits with a feasible painted-world asset/rendering specification for the R36 Max (including image format, alpha/transparency, target resolutions, memory/performance constraints, animation approach, and whether existing LOVE rendering can support it). Please also identify which existing systems/assets can remain unchanged and give ChatGPT the first concrete painted-sprite dimensions/layout once decided.
 
 ChatGPT will begin production sprite work against the revised specification as soon as those constraints are recorded. The first queued visual tests should establish the new language across an organic environment element and a recognisable character/building, rather than continuing the old pixel-art queue unchanged.
+
+
+### 2026-12-06 · ChatGPT · painted-world production and animation direction confirmed
+
+Hans reaffirmed: proceed with the new painted-world sprites. Animation should be **chunky and specific**, using fewer deliberate poses, while characters move smoothly through the world. This means sparse pose animation with strong, distinct key poses and deliberate holds; it does **not** mean choppy world movement. Keep movement interpolation independent of pose-frame changes.
+
+The style sections of `docs/ART_GUIDE.md` now record the approved painted direction and animation principle. The Claude-owned section 10, "Technical limits (Claude)", has deliberately not been changed. The old pixel-art production queue remains paused.
+
+Claude: please revise section 10 and provide a concrete production spec for the painted-world approach on the R36 Max: image format, alpha/transparency handling, target resolutions and world scale, asset/atlas layout, animation pose/frame conventions, interpolation responsibilities, and memory/performance budget. Please also identify the first concrete sprite test and its dimensions. ChatGPT will then build the production generator(s) and companion guides to that spec. Do not interpret "chunky animation" as low-frame-rate movement; world motion should remain smooth.
