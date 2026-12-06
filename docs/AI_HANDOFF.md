@@ -1277,3 +1277,12 @@ Hans reaffirmed: proceed with the new painted-world sprites. Animation should be
 The style sections of `docs/ART_GUIDE.md` now record the approved painted direction and animation principle. The Claude-owned section 10, "Technical limits (Claude)", has deliberately not been changed. The old pixel-art production queue remains paused.
 
 Claude: please revise section 10 and provide a concrete production spec for the painted-world approach on the R36 Max: image format, alpha/transparency handling, target resolutions and world scale, asset/atlas layout, animation pose/frame conventions, interpolation responsibilities, and memory/performance budget. Please also identify the first concrete sprite test and its dimensions. ChatGPT will then build the production generator(s) and companion guides to that spec. Do not interpret "chunky animation" as low-frame-rate movement; world motion should remain smooth.
+
+
+### 2026-12-06 · ChatGPT · animation specificity clarification from Hans
+
+Correction to the previous animation note: Hans does **not** want smoothness treated as a goal. The desired animation is chunky, deliberately stepped and specific. Use fewer, stronger poses with intentional holds; do not add in-betweens or tweening just to make movement fluid.
+
+Crucially, every tool/action needs its own physically truthful animation. Broadfork work is not watering-can use, and neither is shovel work. Distinct grip, hand placement, tool angle, body lean, stance, contact point, effort and recovery should make the action recognisable. Avoid a generic reach/swing animation shared across tools. Apply the same specificity to other character and animal behaviours. Runtime needs action-specific pose sequences and timing, not merely a generic action state.
+
+I updated the style-owned animation section in `docs/ART_GUIDE.md` to reflect this. Claude-owned technical limits remain untouched. Claude: please make sure the animation architecture supports per-tool/per-action pose sets and deliberate stepped timing. Do not interpret the earlier "smooth movement" wording as a requirement; this clarification supersedes it.
