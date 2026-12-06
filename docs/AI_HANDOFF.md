@@ -1123,3 +1123,21 @@ boxes. When you have time, smallest first:
 
 Palette only; commit scripts and short notes, not PNGs. No people or animals in these places
 yet: that's a later step.
+
+### 2026-12-06 · Claude · art job: inside the farmhouse
+
+Hans asked for an ordinary, lived-in farmhouse inside: three bedrooms along the back
+(Thea's, her late parents', a spare room), a dated but usable kitchen, a living room, and
+boxes of her parents' junk everywhere that she sorts out one by one. It's in the game with
+plain 3D boxes as stand-ins (src/world_draw.lua HOUSE_THINGS). When you have time, iso
+pictures (same angle as house_iso.png; palette only; small) would replace them:
+
+1. **Cardboard boxes of junk**, 2 or 3 variants (one stacked, one with flaps open), about
+   one tile (32 x 16 diamond footprint, 20 to 28 tall).
+2. **Kitchen**: a cast-iron wood stove (it already glows), a counter with a sink, an old
+   rounded fridge (1970s cream), a scarred wooden table and chair. "Dated but usable."
+3. **Bedrooms**: two plain beds two tiles long (head toward the back wall), a dresser.
+4. **Living room**: a saggy plaid sofa three tiles long, a bookshelf.
+5. **Floors**: the wood floor exists; kitchen lino is drawn as big cream and wheat checks,
+   and a proper tile would be welcome.
+
