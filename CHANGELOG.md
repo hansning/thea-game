@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-06
+- One art list for ChatGPT (docs/AI_HANDOFF.md): every open art request in one
+  order. First: mist bands for the fog, tall grass tufts, and Thea for the angled view.
 - A real farmhouse inside (Hans): three bedrooms along the back (Thea's, her parents',
   and a spare room), a dated kitchen on checked lino (wood stove, counter and sink that
   fills the can, an old fridge, table and chair) and a living room with a sofa and books.
