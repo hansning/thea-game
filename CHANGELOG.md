@@ -3,6 +3,17 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-06
+- A real farmhouse inside (Hans): three bedrooms along the back (Thea's, her parents',
+  and a spare room), a dated kitchen on checked lino (wood stove, counter and sink that
+  fills the can, an old fridge, table and chair) and a living room with a sofa and books.
+  Half-height walls between rooms; the camera follows Thea indoors. Twenty-one boxes of
+  junk her parents left: face one and press A to sort it out. Every second box holds a
+  keepsake (Mum's planting notebook, Dad's gloves...), the rest useful odds and ends (wood,
+  twine, stone, a tin of coins). Sorted boxes are saved. Furniture is stand-in boxes.
+- Stillwater is bigger and closer (Hans): the town is now 60 x 36 tiles with nine buildings
+  (store, hall, library, bakery, post office, inn, church, school, fire hall; stand-ins,
+  only the store opens), streets, a green and a back street. On the area map it sits a
+  short walk south-east of home and shows as a tiny copy of the real town.
 - Research catalogue filled in by Claude (now the researcher instead of Gemini): real,
   sourced facts for 13 crops, 6 wild animals and 9 farm animals in research/*.lua
   (16 fully checked, 12 drafts that say which numbers still need a source). New

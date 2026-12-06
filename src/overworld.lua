@@ -43,6 +43,18 @@ do
                 s = scale, col = c1, row = r1 }
 end
 
+-- The same for the main town: Stillwater's streets and buildings, shrunk
+local townBlock
+do
+  local b = data.places["base.village"].block
+  local reg = map.regions.village
+  local tw, th = reg.cols, reg.last - reg.first + 1        -- the town in tiles
+  local w, h = b.w * T, b.h * T
+  local scale = math.min(w / tw, h / th)
+  townBlock = { x = (b.col - 1) * T + (w - scale * tw) / 2, y = (b.row - 1) * T + (h - scale * th) / 2,
+                s = scale, col = b.col, row = b.row, w = tw, h = th, first = reg.first }
+end
+
 -- The square Thea is on
 local function squareOf(x, y) return math.floor(x / T) + 1, math.floor(y / T) + 1 end
 local lastCol, lastRow
@@ -115,7 +127,7 @@ end
 local sheet, quads
 local EARTH = 0          -- the earth under raised land
 local GROUND = { g = { 22, 23 }, t = { 33, 34 }, f = { 26, 25 }, ["="] = { 0 }, b = { 9 },
-                 F = { 22 }, V = { 61 }, ["~"] = { 96, 99 },
+                 F = { 22 }, V = { 22 }, ["~"] = { 96, 99 },
                  W = { 25, 26 }, G = { 11 }, H = { 33, 34 }, P = { 9 }, m = { 63, 22 },
                  r = { 35, 36 }, O = { 33 }, A = { 61 }, C = { 61 } }
 local function hash(c, r) return (c * 73856093 + r * 19349663) % 1000 end
@@ -189,6 +201,39 @@ local function drawMiniFarm(standing, season, world, lift)
         love.graphics.setColor(1, 1, 1)
         love.graphics.draw(img, q, px, py, 0, k * 1.6, k * 1.6, 24, 70)
       end)
+    end
+  end
+end
+
+-- The main town on the map: a tiny copy of Stillwater, with its streets,
+-- square, lawns and every building in its own colours (src/map.lua, data/village.lua)
+local TOWN_GROUND = { c = "sand_light", Z = "sand_light", s = "limestone", N = "limestone" }
+local function drawMiniTown(standing, world, lift)
+  local b = townBlock
+  iso.flat(function()
+    -- one little square for every 2 x 2 tiles, to keep it cheap to draw
+    for row = 1, b.h, 2 do
+      for col = 1, b.w, 2 do
+        local ch = map.letter(col, b.first + row - 1)
+        love.graphics.setColor(palette.get(TOWN_GROUND[ch] or "grass"))
+        love.graphics.rectangle("fill", b.x + (col - 1) * b.s, b.y + (row - 1) * b.s, b.s * 2, b.s * 2)
+      end
+    end
+  end)
+  for _, bd in ipairs(map.buildings) do
+    if bd.region == "village" then
+      local def = bd.def
+      local x1 = b.x + (bd.col1 - 1) * b.s + 1
+      local y1 = b.y + (bd.row1 - b.first) * b.s + 1
+      local x2 = b.x + bd.col2 * b.s - 1
+      local y2 = b.y + (bd.row2 - b.first + 1) * b.s - 1
+      table.insert(standing, { depth = (x1 + x2) / 2 + (y1 + y2) / 2, draw = function()
+        love.graphics.push()
+        love.graphics.translate(0, -lift)
+        world.box(x1, y1, x2, y2, 7, 0, def.wall, def.wall, "limestone")            -- walls
+        world.box(x1 - 1, y1 - 1, x2 + 1, y2 + 1, 3, 7, def.roof, def.roof, def.trim) -- roof
+        love.graphics.pop()
+      end })
     end
   end
 end
@@ -311,7 +356,7 @@ function overworld.draw(camX, camY, view, world)
             world.box(x + 4 + h % 6, y + 5, x + 13 + h % 6, y + 14, 6, 0, "limestone", "fur_grey", "fur_dark")
             world.box(x + 13, y + 12 + h % 5, x + 19, y + 18 + h % 5, 4, 0, "limestone", "fur_grey", "fur_dark")
           end)
-        elseif ch == "V" or ch == "A" or ch == "C" then
+        elseif ch == "A" or ch == "C" then
           -- three little roofs huddled together
           add(cx + cy, lift, function()
             world.box(x + 2, y + 3, x + 10, y + 11, 6, 0, "barn_red", "limestone", "driftwood")
@@ -333,6 +378,15 @@ function overworld.draw(camX, camY, view, world)
     love.graphics.push()
     love.graphics.translate(0, -chunks.height(farmBlock.col, farmBlock.row) * LEVEL)
     drawMiniFarm(standing, season, world, chunks.height(farmBlock.col, farmBlock.row) * LEVEL)
+    love.graphics.pop()
+  end
+
+  -- the little town, too
+  if math.abs(townBlock.col - qc) < REACH and math.abs(townBlock.row - qr) < REACH then
+    local lift = chunks.height(townBlock.col, townBlock.row) * LEVEL
+    love.graphics.push()
+    love.graphics.translate(0, -lift)
+    drawMiniTown(standing, world, lift)
     love.graphics.pop()
   end
 

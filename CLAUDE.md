@@ -139,8 +139,9 @@ Step 2, farm basics (in progress). Done so far: a 60x48 farm (4x the first 30x24
 grass to mow; fallow -> mowed (scythe) -> loosened (broadfork) -> raked bed (rake). Plant
 into any ground; better soil grows faster and yields more (data/farming.lua). Watering can
 and well; crops grow only while wet. Energy, a day clock with a speed toggle (Y: 0.5x to
-3x), sleep in the bed, a walk-in house: the front door zooms into a bigger room below the farm
-rows in the map (src/map.lua), with a stove for cooking (data/meals.lua) and eating from
+3x), sleep in the bed, a walk-in house: the front door zooms into a farmhouse below the farm
+rows in the map (src/map.lua HOUSE: three bedrooms, kitchen, living room, inner walls with doorways,
+camera follows Thea; boxes of junk "A" sorted with A, src/house.lua + data/house.lua, saved as "boxes"), with a stove for cooking (data/meals.lua) and eating from
 the bag (X) for energy. Art: small upgrades along the way (lighting, shadows, frames). Seasons and a calendar (Start;
 data/calendar.lua): weather, daylight and growth follow the season; winter is frozen.
 Weather per day (data/weather.lua), including windy days. Trees (data/trees.lua: M sugar maple, P white pine, Y paper birch, O bur oak; seasonal
@@ -173,7 +174,7 @@ map.regions, built by addBand from the FARM, HOUSE and VILLAGE tables, with "n" 
 row numbers, use map.regions[...].first; village spots in data/villagers.lua count from its top row).
 The fence gap (east edge, rows 11-12) and the village road (Z) zoom out to the area map (src/overworld.lua,
 data/overworld.lua, drawn at half size); stepping on F or V zooms in (main.lua "travel",
-state.scene). The village (data/village.lua) has stand-in box buildings and no villagers yet.
+state.scene). The village, Stillwater (data/village.lua, 60x36 tiles), has nine stand-in box buildings.
 The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
 tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox use
 ChatGPT's sheets too. Crops: Hans's market list is data in data/crops.lua (real data and
@@ -203,12 +204,13 @@ menu. Tall-grass tufts (sprites.makeGrassTufts, stand-ins) sway, bend away from 
 and cover Thea's feet (world_draw addGrassTufts). The farm is 60x48 (Hans): drawing loops only
 look at tiles on screen (world_draw findVisible / eachVisiblePlot) to keep the handheld fast.
 Neighbouring farms and wild areas (data/places.lua): Willowbend Farm, Greystone Acres, Heron
-Marsh and Sandbar Point are more bands of rows below the village (map.regions, rows 86+;
+Marsh and Sandbar Point are more bands of rows below the village (map.regions via addBand;
 each has a road out "Z" on its left, map.entryOf). A = look at props (places.looks) or
 knock on their buildings (4-7). Names are suggestions; stand-in boxes; nobody lives there yet.
 Big area map (Hans, 2026-12-06): 512x512 squares shaped like Prince Edward County turned
 180 degrees (data/overworld.lua "sketch", 8 squares per letter; whole lake shore around it).
-Farm near the centre (236,236), main town Stillwater south-east of it, neighbour farms 100+ squares away, two more towns
+Farm near the centre (236,236), main town Stillwater (8x5 squares, drawn as a tiny copy of
+the real town) just south-east of it, neighbour farms 100+ squares away, two more towns
 (Gull Harbour A, Cedar Crossing C) and the wild woods Cedar Hollow O, all enterable regions
 in data/places.lua; roads follow the County's main roads (data/overworld.lua roads). Made in
 16x16 chunks (src/chunks.lua: only 5x5 around Thea kept, two new a frame). Heights 0-6 per

@@ -746,7 +746,7 @@ check(chunks.isSeen(fcol + 5, frow + 5) and not chunks.isSeen(450, 120), "she kn
 ow.enter("base.village")
 -- walk the highway south-east from town toward Cedar Crossing
 local cc, cr = at("base.cedar_crossing")
-for _ = 1, 30 * 60 do
+for _ = 1, 30 * 150 do
   local dx, dy = (cc + 0.5) * 24 - ow.x, (cr - 1.5) * 24 - ow.y
   local d = math.sqrt(dx * dx + dy * dy)
   if d < 30 then break end
@@ -756,7 +756,7 @@ local col, row = math.floor(ow.x / 24) + 1, math.floor(ow.y / 24) + 1
 check(math.abs(col - cc) < 4 and math.abs(row - cr) < 6, "the highway leads on to Cedar Crossing (" .. col .. "," .. row .. ")")
 check(chunks.count <= (2 * W.keep + 3) ^ 2, "only the chunks around her stay loaded (" .. chunks.count .. ")")
 check(chunks.made > chunks.count, "chunks behind her are let go")
-check(chunks.isSeen(col, row) and chunks.isSeen(370, 355) and not chunks.isSeen(col, row - 40),
+check(chunks.isSeen(col, row) and chunks.isSeen(340, 324) and not chunks.isSeen(col, row - 40),
   "the fog lifted along her way, and only near it")
 local before, hBefore = chunks.letter(col + 40, row - 30), chunks.height(col + 40, row - 30)
 chunks.loaded, chunks.count = {}, 0
@@ -793,5 +793,32 @@ market.money = 10
 local seedsBefore = market.seeds("base.carrot")
 check(market.buy("base.carrot") and market.seeds("base.carrot") == seedsBefore + 10 and market.money == 7,
   "the general store sells a packet straight into the bag")
+
+-- 30. The farmhouse: rooms, walls between them, and boxes of junk to sort
+local house = require("src.house")
+local houseData = require("data.house")
+local hf = map.regions.house.first - 1
+check(#map.find("B") == 2 and #map.find("y") == 4, "three bedrooms: Thea's bed and two more")
+check(map.isSolid(5.5 * map.TILE, (hf + 3.5) * map.TILE), "an inner wall between two bedrooms blocks the way")
+check(not map.isSolid(2.5 * map.TILE, (hf + 5.5) * map.TILE), "but its doorway doesn't")
+house.reset()
+local left0, all = house.boxesLeft()
+check(all > 10 and left0 == all, "the house starts full of boxes (" .. all .. ")")
+local boxTile = map.find("A")[1]
+check(map.isSolid((boxTile.col - 0.5) * map.TILE, (boxTile.row - 0.5) * map.TILE), "a box blocks the way")
+local woodBefore = bag.count("base.wood")
+local found = house.sort(boxTile.col, boxTile.row)
+check(found and found.text, "sorting a box finds something")
+check(not map.isSolid((boxTile.col - 0.5) * map.TILE, (boxTile.row - 0.5) * map.TILE) and not house.boxAt(boxTile.col, boxTile.row),
+  "a sorted box is gone for good")
+check(house.sort(boxTile.col, boxTile.row) == nil, "it can't be sorted twice")
+local second = map.find("A")[2]
+check(house.sort(second.col, second.row) == houseData.keepsakes[1], "every second box holds a keepsake")
+local savedBoxes = house.saveData()
+house.loadData(nil)
+check(house.boxesLeft() == all, "older saves: every box is still full")
+house.loadData(savedBoxes)
+check(house.boxesLeft() == all - 2, "sorted boxes are saved")
+house.reset()
 
 print("All checks passed")
