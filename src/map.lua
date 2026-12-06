@@ -152,7 +152,9 @@ addBand("village", VILLAGE, 10)
 -- 16 rows of nothing between each, so their woods never overlap, then the
 -- place's own 20 rows. The order is fixed so rows never move between updates.
 local placesData = require("data.places")
-local PLACE_ORDER = { "base.willowbend", "base.greystone", "base.heron_marsh", "base.sandbar_point" }
+-- (new places go at the end of this list, so older places keep their rows)
+local PLACE_ORDER = { "base.willowbend", "base.greystone", "base.heron_marsh", "base.sandbar_point",
+                      "base.cedar_hollow", "base.gull_harbour", "base.cedar_crossing" }
 local extraRegions = {}
 for _, id in ipairs(PLACE_ORDER) do
   local place = placesData.places[id]
@@ -382,23 +384,41 @@ end
 function map.isTree(col, row) return treeKinds[map.letter(col, row)] ~= nil end
 function map.treeDef(col, row) return treeKinds[map.letter(col, row)] end
 
--- The village buildings (letters 1 to 9): each one's outline in tiles
+-- The buildings (digits 1 to 9 in the layout): each one's outline in
+-- tiles, and what it is. The digit is counted within each place, so the
+-- village's 1 (the general store) and another town's 1 are different
+-- buildings. What each is: data/village.lua for the village, and
+-- data/places.lua for the farms and towns.
+local villageData = require("data.village")
 map.buildings = {}
-for n = 1, 9 do
-  local tiles = map.find(tostring(n))
-  if #tiles > 0 then
-    local c1, r1, c2, r2 = 99, 999, 0, 0
-    for _, t in ipairs(tiles) do
-      c1, r1 = math.min(c1, t.col), math.min(r1, t.row)
-      c2, r2 = math.max(c2, t.col), math.max(r2, t.row)
+do
+  local byKey = {}
+  for row, line in ipairs(layout) do
+    for col = 1, #line do
+      local n = tonumber(line:sub(col, col))
+      if n then
+        local region = map.regionOfRow(row)
+        local k = region .. n
+        local b = byKey[k]
+        if not b then
+          local place = map.regions[region].place
+          local own = placesData.places[place] and placesData.places[place].buildings
+          b = { number = n, region = region, col1 = col, row1 = row, col2 = col, row2 = row,
+                def = region == "village" and villageData.buildings[n] or (own and own[n]) or placesData.buildings[n] }
+          byKey[k] = b
+          table.insert(map.buildings, b)
+        end
+        b.col1, b.row1 = math.min(b.col1, col), math.min(b.row1, row)
+        b.col2, b.row2 = math.max(b.col2, col), math.max(b.row2, row)
+      end
     end
-    table.insert(map.buildings, { number = n, col1 = c1, row1 = r1, col2 = c2, row2 = r2 })
   end
 end
 function map.buildingAt(col, row)
   local n = tonumber(map.letter(col, row))
   if not n then return nil end
-  for _, b in ipairs(map.buildings) do if b.number == n then return b end end
+  local region = map.regionOfRow(row)
+  for _, b in ipairs(map.buildings) do if b.number == n and b.region == region then return b end end
 end
 
 -- Where Thea arrives in the village from the area map: on the road, just

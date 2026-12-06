@@ -1,78 +1,160 @@
--- data/overworld.lua: the area map, the county around the farm, seen from
--- far above. Thea walks across it to get from place to place. One letter is
--- one big square of land (not a farm tile):
---   ~ = the lake and the bay (can't walk on it)   b = sandy shore
---   g = open country   t = woods   f = neighbours' fields   = = the road
---   F = our farm (a block of squares: it shows a little picture of the real
---       farm, crops and all)   V = the village
---   W = Willowbend Farm   G = Greystone Acres   (the neighbours' farms)
---   H = Heron Marsh       P = Sandbar Point     (wild areas)
---   (step on a place to go there)
--- Like Prince Edward County, it's almost an island: the road east past the
--- village crosses a narrow neck of land to the mainland.
+-- data/overworld.lua: the area map, New Hochelaga seen from far above.
+-- Thea walks across it to get from place to place. It's shaped like Prince
+-- Edward County turned upside down (rotated 180 degrees): the long point
+-- reaches out to the north-west, the sand dunes are on the north-east
+-- shore, the narrow neck to the mainland is in the south-east, and the bay
+-- runs along the south. Thea's farm is a little north-west of the middle;
+-- the main town is a little south-east of it.
 --
--- The hand-made county above is only the middle of the map. All around it,
--- the rest of the world is made up as Thea gets near (src/chunks.lua), from
--- a fixed seed so it's the same every time. It's placeholder land for now,
--- to test loading the map in pieces and the fog of war.
+-- The map is 512 x 512 squares. That's too many to write out by hand, so
+-- the shape is drawn below as a rough sketch, one letter for every 8 x 8
+-- squares, and src/chunks.lua fills in the detail (wiggly shores, woods,
+-- fields) from a fixed seed, a chunk at a time as Thea gets near.
+--
+-- The sketch:  . = lake   # = land   T = mostly woods   S = sand dunes
+--              M = marsh
+-- On the finished map, one letter is one square:
+--   ~ = water (can't walk on it)   b = sandy shore   g = open country
+--   t = woods   f = fields   m = rocky hills   r = marsh   = = a road
+--   F = our farm (a block of squares with a little picture of the real farm)
+--   V = Stillwater, the main town   A = Gull Harbour   C = Cedar Crossing
+--   W = Willowbend Farm   G = Greystone Acres   (the neighbours' farms)
+--   H = Heron Marsh   P = Sandbar Point   O = Cedar Hollow   (wild areas)
+--   (step onto a place to go there)
+-- Names are suggestions (Hans's lore doc); change them in data/places.lua.
 
 local places = require("data.places")
 
 local overworld = {
-  layout = {
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~~bbbb~~~~~~~~~~~~bbb~~~~",
-    "~~bggttttgggg~~~~~bgggb~~~",
-    "~bggtttttgggggbbbbggttgb~~",
-    "~bgWWfttgggggggggggggtttb~",
-    "~bgWWf=============ggtttb~",
-    "~bttggggg=ggtttgg=gggggbb~",
-    "~btFFFFFg=ggtttgg=ffffgb~~",
-    "~bgFFFFFg=gtttggg=ffffgb~~",
-    "~btFFFFF=====gggg==VV=====",
-    "~btFFFFFggggg=ggggVVgtttb~",
-    "~~gttgfGGggg=gggfffgtttb~~",
-    "~~ggggfGGggg=gggffffgggb~~",
-    "~bgHHtggggg==ggggggggtt~~~",
-    "~bgHHtgggg=gggtttgggttb~~~",
-    "~~bbggggg==gggttttggbb~~~~",
-    "~~~~bbbPP~~~bbbbbbbbb~~~~~",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~",
+  sketch = {
+    "................................................................",
+    "................................................................",
+    "................................................................",
+    "................................................................",
+    ".....#..........................................................",
+    "....###.........................................................",
+    "...#####........................................................",
+    "....#####......................................S................",
+    "....######................................##SSSSSS..............",
+    ".....######..............................###SSSSSSSSS...........",
+    ".....###TTT#................#...........#####SSSSSSSSS..........",
+    "......#TTTTT#.............#######.......#####SSSSSSSSS..........",
+    ".......TTTTT##..........##########.....######SSS...SSSS.........",
+    ".......TTTTT###.......#############...########S.....SSSS........",
+    "........TTT#####....###########################.....SSSS........",
+    ".........#########.#############################...SSSSSS.......",
+    "..........#######################################SSSSSSSS.......",
+    "...........#######################################SSS..SS.......",
+    "............#######################################S....S.......",
+    "............#######################################S....SS......",
+    ".............#########################TTTTT#########S..SSS......",
+    ".............########################TTTTTTT#########SSSSS......",
+    "............########################TTTTTTTTT#############......",
+    "............#######################TTTTTTTTTTT#############.....",
+    ".......##..#######################TTTTTTTTTTTTT############.....",
+    "......####.#######################TTTTTTTTTTTTT############.....",
+    "......####.#######################TTTTTTTTTTTTT###########......",
+    ".......##.##########TTT###########TTTTTTTTTTTTT##########.......",
+    "..........########TTTTTTT#########TTTTTTTTTTTTT#########........",
+    "...........#######TTTTTTT##########TTTTTTTTTTT#########.........",
+    "............#####TTTTTTTTT##########TTTTTTTTT##########.........",
+    ".............####TTTTTTTTT###########TTTTTTT###########.........",
+    "..............###TTTTTTTTT############TTTTT############.........",
+    "..............####TTTTTTT###############################........",
+    ".............#####TTTTTTT################################.......",
+    ".............#######TTT###################################......",
+    ".............###########.######################TTT########......",
+    "............###########...###TTT#############TTTTTTT######......",
+    "............#########......#TTTTT############TTTTTTT######......",
+    ".............#######.....##TTTTTTT##########TTTTTTTTT######.....",
+    ".............#####......###TTTTTTT##########TTTTTTTTT######.....",
+    "..............###.....#####TTTTTTT##########TTTTTTTTT######.....",
+    ".....................#######TTTTT############TTTTTTT######......",
+    "...................########MMMMT#############TTTTTTT######......",
+    "..................#######MMMMMMMM##############TTT########......",
+    "..................######MMMMMMMMMM########################......",
+    "...................#####MMMMMMMMMM#######################.......",
+    ".....................###MMMMMMMMMM#######################.......",
+    "......................###MMMMMMMM#######################........",
+    ".........................##MMMM#####.....###############........",
+    "............................######..........############........",
+    "................................................########........",
+    "..................................................######........",
+    ".....................................####.........######........",
+    "....................................######.......########.......",
+    "....................................######.......########.......",
+    ".....................................####........########.......",
+    ".................................................########.......",
+    "################################################################",
+    "################################################################",
+    "################################################################",
+    "################################################################",
+    "################################################################",
+    "################################################################",
   },
-  -- The places on the map. letter = its square; arrive = the square Thea
-  -- stands on when she comes out of that place.
-  -- square = where Thea stands on the map when she comes out of that place.
+  sketchScale = 8,     -- squares per sketch letter
+  -- a steep limestone ridge (like the cliff at Lake on the Mountain): the
+  -- land on one side of this line, from { col, row } to { col, row }, sits
+  -- two levels higher
+  ridge = { 60, 300, 180, 260 },
+
+  -- The places. letter = its letter on the map; block = the squares it
+  -- covers (col, row of its top-left square, and its width and height).
+  -- Thea comes out of a place onto the road beside it.
   -- region = its rows in src/map.lua; arrive / leave = what she notices.
-  -- (The farms and wild areas get their name and words from data/places.lua.)
+  -- (The farms, towns and wild areas get their name and words from data/places.lua.)
   places = {
-    ["base.farm"]    = { letter = "F", name = "Home", square = { col = 9, row = 11 },
-                         leave = "The county opens out. The road east leads to the village." },
-    ["base.village"] = { letter = "V", name = "The village", square = { col = 18, row = 11 }, region = "village",
-                         arrive = "The village.", leave = "Back on the road. Home is to the west." },
-    ["base.willowbend"]    = { letter = "W", square = { col = 7,  row = 7 } },
-    ["base.greystone"]     = { letter = "G", square = { col = 10, row = 13 } },
-    ["base.heron_marsh"]   = { letter = "H", square = { col = 7,  row = 16 } },
-    ["base.sandbar_point"] = { letter = "P", square = { col = 10, row = 17 } },
+    ["base.farm"]    = { letter = "F", name = "Home", block = { col = 236, row = 236, w = 5, h = 4 },
+                         leave = "New Hochelaga opens out. The road south-east leads to town." },
+    ["base.village"] = { letter = "V", name = "Stillwater", block = { col = 324, row = 324, w = 2, h = 2 },
+                         region = "village",
+                         arrive = "Stillwater, the main town.", leave = "Back on the road. Home is up to the north-west." },
+    ["base.willowbend"]     = { letter = "W", block = { col = 100, row = 240, w = 2, h = 2 } },
+    ["base.greystone"]      = { letter = "G", block = { col = 312, row = 118, w = 2, h = 2 } },
+    ["base.heron_marsh"]    = { letter = "H", block = { col = 228, row = 372, w = 2, h = 2 } },
+    ["base.sandbar_point"]  = { letter = "P", block = { col = 428, row = 116, w = 2, h = 2 } },
+    ["base.cedar_hollow"]   = { letter = "O", block = { col = 324, row = 212, w = 2, h = 2 } },
+    ["base.gull_harbour"]   = { letter = "A", block = { col = 132, row = 140, w = 2, h = 2 } },
+    ["base.cedar_crossing"] = { letter = "C", block = { col = 420, row = 388, w = 2, h = 2 } },
   },
-  -- The whole area map, in squares, counted the same way as the county
-  -- (the county is columns 1-26, rows 1-20; the rest can be negative).
-  -- 512 x 512 squares: about three and a half minutes to walk across.
+
+  -- The roads, each a list of turning points { col, row }. Straight lines
+  -- join the points. A road over water is a bridge. They follow the
+  -- pattern of the County's main roads, turned around with the map:
+  roads = {
+    -- the long highway (like the Loyalist Parkway, Highway 33): in over the
+    -- neck from the mainland, through Cedar Crossing, Stillwater and past
+    -- home, then out along the long point to a ferry landing at its tip
+    { { 424, 505 }, { 424, 430 }, { 422, 389 }, { 422, 387 }, { 420, 387 }, { 370, 355 },
+      { 326, 326 }, { 323, 326 },                                   -- around Stillwater's block
+      { 323, 323 }, { 290, 290 }, { 241, 240 }, { 235, 240 },       -- and around home
+      { 235, 235 }, { 200, 200 }, { 160, 155 },
+      { 134, 141 }, { 134, 139 }, { 132, 139 }, { 88, 100 }, { 52, 64 }, { 40, 50 } },
+    -- the bridge road (like Highway 62): south from Stillwater across the bay
+    { { 325, 326 }, { 330, 380 }, { 332, 470 } },
+    -- north from Stillwater through the woods to the dunes (like the roads
+    -- to the Sandbanks)
+    { { 324, 323 }, { 326, 260 }, { 326, 214 }, { 326, 211 }, { 380, 160 }, { 427, 117 } },
+    -- side roads: west to the marsh, and lanes to the neighbours' farms
+    { { 323, 326 }, { 280, 350 }, { 229, 371 } },
+    { { 326, 211 }, { 316, 150 }, { 313, 120 } },
+    { { 200, 200 }, { 150, 225 }, { 102, 240 } },
+  },
+
+  -- The whole area map, in squares (counted from 1)
   world = {
-    firstCol = -40, lastCol = 471, firstRow = -245, lastRow = 266,
-    seed = 2026,          -- change it for a different made-up world
+    cols = 512, rows = 512,
+    seed = 2026,          -- change it for different detail (the shape stays)
     chunk = 16,           -- squares along each side of a chunk
     keep = 2,             -- chunks kept loaded around Thea, each way (5 x 5)
     reveal = 5,           -- how far Thea sees, in squares: the fog lifts
-    lake = 34,            -- open water this far around the county...
-    neck = 60,            -- ...except the neck of land east of the village (to this column)
+    known = 26,           -- she already knows this far around home and the main town
   },
   speed = 60,          -- how fast Thea crosses the map (map pixels a second)
   roadSpeed = 1.4,     -- a little quicker on the road
 }
 
--- The farms and wild areas: name, rows and words from data/places.lua
+-- The farms, towns and wild areas: name, rows and words from data/places.lua
 for id, p in pairs(overworld.places) do
   local more = places.places[id]
   if more then

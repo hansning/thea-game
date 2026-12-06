@@ -1077,7 +1077,7 @@ local function standingThings(ctx)
   -- Stand-ins until ChatGPT draws them.
   if not ctx.inside then
     for _, b in ipairs(map.buildings) do
-      local def = villageData.buildings[b.number] or placesData.buildings[b.number]
+      local def = b.def
       local x1, y1 = (b.col1 - 1) * T + 2, (b.row1 - 1) * T + 2
       local x2, y2 = b.col2 * T - 2, b.row2 * T - 2
       add((x1 + x2) / 2, (y1 + y2) / 2, function()
