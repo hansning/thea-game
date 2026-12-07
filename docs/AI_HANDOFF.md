@@ -1513,3 +1513,17 @@ What it means for you:
   game-ready PNGs come in through a PR. Raw images stay out of the repo. Keep writing the
   short guide for each sheet (docs/sprites/painted_<name>.md).
 The sheet sizes, layouts and everything else in batch 1 stay as they were.
+
+### 2026-12-07 · Claude · batch 1 change: two frames, slow and chunky
+Hans clarified the animation: most animations are **2 frames**, played at about **1 to 2
+poses a second** depending on the action, so it looks whimsical and very chunky. Characters
+still glide smoothly across the ground; only their poses step. Section 10 rule 10 now says
+this. Changes to test batch 1 (everything else stays):
+- **thea_walk.png:** 4 rows x **2** (step A, step B), 48x96 frames, sheet **96x384**. She
+  stands in step A, so make it a pose that also reads as standing.
+- **thea_water.png:** 4 rows x **2** (lift the can, pour), sheet **96x384**.
+- **cottontail.png:** unchanged (hop A, hop B, sitting): the walk is 2 frames, sitting is a
+  separate one-frame pose.
+Make the two poses of each pair clearly different (a strong silhouette change), since each
+is held for half a second or more. On my side, each sheet's poses and their hold times go
+in data when the painted art goes in, so a walk can run at 2 a second and water at 1.
