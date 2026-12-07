@@ -257,10 +257,12 @@ One art pixel ends up about 0.9 screen pixels, so details thinner than 2 art pix
 9. **Memory.** Every 1024x1024 sheet takes 4 MB of video memory, however plain it looks.
    All the game's art together stays under 64 MB (16 full sheets); the browser version
    needs the files themselves under about 20 MB.
-10. **Animation.** Most animated things have 2 frames, 3 at most; many are still. Each
-   action (broadfork, can, shovel, ...) gets its own frames and its own timing, set per
-   asset in data (frame order and how long each pose holds), not one speed for everything.
-   The game doesn't tween between poses. Walking position moves the way it does now.
+10. **Animation.** Chunky and whimsical (Hans, 2026-12-07): most animations are 2 frames,
+   played slowly, about 1 to 2 poses a second depending on the action (a quiet stream 1,
+   a walk or a busy river about 2). 3 frames only by exception; many things are still.
+   Each action (broadfork, can, shovel, ...) gets its own poses and timing, set per asset
+   in data, not one speed for everything. The game never tweens between poses, but
+   characters still glide smoothly across the ground while their poses step.
 11. **Colours.** Painted sprites may use any colours, with their main hues taken from
    data/palette.lua so the world stays one place. Things the game draws itself (menus,
    text, light, simple boxes) stay on the palette.

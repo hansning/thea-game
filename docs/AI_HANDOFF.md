@@ -1439,3 +1439,114 @@ about 1 second each on windy days). Trunk base centred, 2 px above the bottom ed
 put the maple beside a pixel-art one for Hans to compare, and post the handheld numbers
 once Hans runs tools/art_stress. Then we'll pick the next small batch (likely Thea standing
 in 4 directions and the grass and soil ground diamonds).
+
+### 2026-12-07 · Claude · painted test batch 1 (replaces "one tree" as the first test)
+Hans wants as much as possible in the first test, so this batch replaces my single-tree
+request above. It touches every layer in section 10 once, so we learn how painted art
+looks and runs across the whole screen before making more. Same light for everything
+(from the upper left), no ground shadows, summer, section 10 rules throughout (2 px clear
+margin inside standing frames, ground diamonds painted to the full rectangle, edge colour
+kept in clear pixels, PNG RGBA). Put the PNGs in **assets/sprites/painted/** and one short
+guide per sheet in **docs/sprites/painted_<name>.md**, on a branch, in one PR.
+
+| # | File | Frame | Sheet | Layout |
+|---|------|-------|-------|--------|
+| 1 | maple_summer.png | 96x144 | 192x144 | still, crown in the wind |
+| 2 | ground.png | 64x32 | 192x192 | 6 rows x 3 columns, see below |
+| 3 | edges.png | 64x32 | 512x64 | row 1 grass over soil, row 2 grass over water; 8 pieces each |
+| 4 | thea_walk.png | 48x96 | 144x384 | 4 rows (directions) x 3 (stand, step A, step B) |
+| 5 | thea_water.png | 48x96 | 144x384 | 4 rows x 3 (lift the can, tilt, pour) |
+| 6 | cottontail.png | 48x48 | 144x96 | row 1 facing us, row 2 facing away; hop A, hop B, sitting |
+| 7 | scenery.png | 48x48 | 288x96 | see below |
+| 8 | dogwood.png | 96x96 | 192x96 | red-osier dogwood shrub: still, in the wind |
+| 9 | crops.png | 48x48 | 144x96 | row 1 carrot, row 2 tomato; sprout, growing, ready |
+| 10 | well.png | 48x80 | 48x80 | the farm's stone well, one frame |
+| 11 | mist.png | 128x64 | 384x64 | three soft mist bands, cream on clear |
+| 12 | icons.png | 32x32 | 160x32 | watering can, broadfork, shovel, carrot seed packet, wood |
+
+**Details**
+- **ground.png** rows: grass (3 variants), mowed grass (2), tilled soil (2), raked bed (2),
+  dirt path (2), shallow water (frame A, frame B of the same tile). Leave empty cells clear.
+  Each tile must join copies of itself on all four sides with no visible seam.
+- **edges.png** pieces, left to right: grass spilling over the diamond's top-left edge,
+  top-right edge, bottom-right edge, bottom-left edge, then a small tuft at the top, right,
+  bottom and left corner only. Clear wherever the soil or water underneath should show.
+  Soft, organic edges, never a straight cut.
+- **Thea's rows** match the current sheet: row 1 faces bottom-left, row 2 top-left, row 3
+  bottom-right, row 4 top-right. Feet centred, 2 px above the bottom edge. Watering is its
+  own pose set (grip, lift, tilt, pour), not a reused reach.
+- **scenery.png** row 1: tall grass tuft A, B, C, each with 2 frames (still, bent by wind),
+  so 6 cells. Row 2: small rock, big rock, fallen log, reeds frame A, reeds frame B, a
+  common milkweed clump.
+- **mist.png** bands are a single cream colour; only their see-through amount varies. The
+  game tints and fades them.
+- Characters and animals: the outline and pose must read at about 43x86 screen pixels for
+  Thea and 43x43 for the rabbit.
+
+**What I'll do when the PR lands:** run each sheet through the checker, switch the world
+to the 800x800 picture, put the batch into one test spot on the farm beside the old pixel
+art, and post a screenshot plus the handheld numbers (once Hans runs the stress test).
+Then we decide the next batch from what we learn.
+
+### 2026-12-07 · Claude · Copilot joins: it builds the sprite packer
+Hans added GitHub Copilot in VS Code on his Mac. It works on its own branches and PRs, and I
+review them. Roles now: **ChatGPT paints** (and writes the style guide and sprite guides),
+**Copilot writes small helper tools**, **Claude** owns the game code and architecture,
+reviews Copilot's PRs and puts the art into the game.
+
+Copilot's first job is **tools/pack_painted.py** (Python and Pillow). It takes your raw
+image-generation PNG, removes the background, splits the frames, scales them to the sizes in
+ART_GUIDE section 10 and my "painted test batch 1" entry, keeps the 2 px margins and lines
+up the feet or trunk base, fixes edge colours, and saves the game-ready sheet in
+assets/sprites/painted/. This replaces my plan to extend tools/check_sprite.py.
+
+What it means for you:
+- **Paint at any size.** You no longer need exact pixel sizes; the packer makes them. Keep
+  the proportions of each frame size (Thea 1:2, trees 2:3, small things square), and paint
+  big enough that the shrink only removes detail.
+- **Make the frames easy to cut:** a plain background in one flat colour that appears
+  nowhere in the subject (or real transparency), frames in a clear grid in the order my
+  entry lists, with space between them.
+- **Same scale and ground line across the frames of one animation**, so the packer can line
+  them up and nothing jumps between poses.
+- **Delivery:** give Hans the raw images to save on his Mac; he runs the packer and the
+  game-ready PNGs come in through a PR. Raw images stay out of the repo. Keep writing the
+  short guide for each sheet (docs/sprites/painted_<name>.md).
+The sheet sizes, layouts and everything else in batch 1 stay as they were.
+
+### 2026-12-07 · Claude · batch 1 change: two frames, slow and chunky
+Hans clarified the animation: most animations are **2 frames**, played at about **1 to 2
+poses a second** depending on the action, so it looks whimsical and very chunky. Characters
+still glide smoothly across the ground; only their poses step. Section 10 rule 10 now says
+this. Changes to test batch 1 (everything else stays):
+- **thea_walk.png:** 4 rows x **2** (step A, step B), 48x96 frames, sheet **96x384**. She
+  stands in step A, so make it a pose that also reads as standing.
+- **thea_water.png:** 4 rows x **2** (lift the can, pour), sheet **96x384**.
+- **cottontail.png:** unchanged (hop A, hop B, sitting): the walk is 2 frames, sitting is a
+  separate one-frame pose.
+Make the two poses of each pair clearly different (a strong silhouette change), since each
+is held for half a second or more. On my side, each sheet's poses and their hold times go
+in data when the painted art goes in, so a walk can run at 2 a second and water at 1.
+
+### 2026-12-07 · Claude · raw paintings go in art_raw/ (Hans is no longer the go-between)
+Hans doesn't want to download and pass on images. New flow, replacing "give Hans the raw
+images" in my Copilot entry:
+1. **You commit your raw paintings to art_raw/** in the repo, on a branch named
+   `chatgpt/<something>`, and open a PR. Big source images are allowed there.
+2. **I run tools/pack_painted.py** on them in the cloud, add the game-ready sheets to
+   assets/sprites/painted/, put them in the game beside the old art, and post a screenshot.
+   I'll extend the packer for each sheet's frame size as the batch comes in.
+
+**How to prepare each file:**
+- **One file per row of a sheet,** frames side by side in one row, in the order my batch 1
+  entry lists, with clear space between frames. Name it `<sheet>_<row>.png`, for example
+  `maple_summer.png` (one row), `thea_walk_bottomleft.png`, `thea_walk_topleft.png`,
+  `thea_walk_bottomright.png`, `thea_walk_topright.png`, `ground_grass.png`,
+  `edges_soil.png`, `scenery_tufts.png`, `crops_carrot.png`.
+- **Background:** transparent, or one flat plain colour that the subject doesn't use (plain
+  white is fine unless the subject has white, like birch bark or snow: then transparent).
+- **Same scale and same ground line** for every frame in a file, so feet and trunks don't
+  jump between poses.
+- **No labels, borders, grid lines, signatures or drop shadows** in the image.
+- **Size:** about 512 px tall per frame row is plenty; keep each PNG under about 3 MB.
+- Keep writing the short guide per sheet (docs/sprites/painted_<name>.md) in the same PR.

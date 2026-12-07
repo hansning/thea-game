@@ -3,6 +3,18 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-07
+- Raw paintings: ChatGPT commits them to art_raw/ in a PR and Claude packs them, so Hans
+  doesn't pass files around. Packer fixes from claude/painted-packer-fixes brought in.
+- Painted sprite packer fixed: both frames share one scale (the tree no longer shrinks in the
+  wind frame), background gaps inside the shape are cleared, soft edges lose their white
+  fringe, clear pixels take the edge colour (no dark rim), and it saves a preview on grass.
+  No game code changed.
+- Animation (Hans): mostly 2 frames at 1 to 2 poses a second, chunky and whimsical, with
+  smooth gliding movement. ART_GUIDE section 10 and test batch 1 updated (Thea 2 frames).
+- Copilot joins (Hans): it writes small helper tools, first tools/pack_painted.py to turn
+  ChatGPT's raw paintings into game-ready sheets; log entry for ChatGPT.
+- Painted test batch 1 asked of ChatGPT (docs/AI_HANDOFF.md): 12 small sheets covering
+  ground, edges, Thea walking and watering, a rabbit, scenery, crops, a well, mist and icons.
 - Added tools/pack_painted.py for the first painted test sheet: removes a plain background,
   packs two 96x144 frames with clear margins and a centred base. No game code changed.
 - Painted world decided (Hans): art made at 2x and smoothed, built from reusable ground,
