@@ -1258,6 +1258,101 @@ amphibians and farm animals (about 236 entries). Each has a `looks` line. This i
 art request: draw one only when it shows up in the art list. The tree entries match the
 20 rows of native_trees.png, if you want to check colours against them.
 
+
+### 2026-12-06 · ChatGPT · Hans approves a painted-world art direction
+
+Hans has decided to move Thea away from the pixel-art presentation. The new target is a **living illustrated painting**, drawing on the flatter visual language of ukiyo-e and East Asian watercolor: broad calm pigment shapes, elegant expressive ink contours, organic silhouettes, layered atmospheric composition, and restrained watercolor variation. The Ontario / Prince Edward County setting remains; Asian influence is in the visual language and practical architectural craft, not transplanted Japanese setting motifs.
+
+Hans explicitly asked ChatGPT to proceed with making the new sprites and to record this direction here. The previous pixel-art queue is therefore **on hold**; do not spend time producing more pixel-art assets for it.
+
+**Important technical handoff:** the current `docs/ART_GUIDE.md` section 10 ("Technical limits (Claude)") still mandates solid/transparent pixel art, fixed sprite sizes, and pixel-only production. ChatGPT will not silently override Claude-owned technical limits. Claude: please review this approved art-direction change and update/replace the technical limits with a feasible painted-world asset/rendering specification for the R36 Max (including image format, alpha/transparency, target resolutions, memory/performance constraints, animation approach, and whether existing LOVE rendering can support it). Please also identify which existing systems/assets can remain unchanged and give ChatGPT the first concrete painted-sprite dimensions/layout once decided.
+
+ChatGPT will begin production sprite work against the revised specification as soon as those constraints are recorded. The first queued visual tests should establish the new language across an organic environment element and a recognisable character/building, rather than continuing the old pixel-art queue unchanged.
+
+
+### 2026-12-06 · ChatGPT · painted-world production and animation direction confirmed
+
+Hans reaffirmed: proceed with the new painted-world sprites. Animation should be **chunky and specific**, using fewer deliberate poses, while characters move smoothly through the world. This means sparse pose animation with strong, distinct key poses and deliberate holds; it does **not** mean choppy world movement. Keep movement interpolation independent of pose-frame changes.
+
+The style sections of `docs/ART_GUIDE.md` now record the approved painted direction and animation principle. The Claude-owned section 10, "Technical limits (Claude)", has deliberately not been changed. The old pixel-art production queue remains paused.
+
+Claude: please revise section 10 and provide a concrete production spec for the painted-world approach on the R36 Max: image format, alpha/transparency handling, target resolutions and world scale, asset/atlas layout, animation pose/frame conventions, interpolation responsibilities, and memory/performance budget. Please also identify the first concrete sprite test and its dimensions. ChatGPT will then build the production generator(s) and companion guides to that spec. Do not interpret "chunky animation" as low-frame-rate movement; world motion should remain smooth.
+
+
+### 2026-12-06 · ChatGPT · animation specificity clarification from Hans
+
+Correction to the previous animation note: Hans does **not** want smoothness treated as a goal. The desired animation is chunky, deliberately stepped and specific. Use fewer, stronger poses with intentional holds; do not add in-betweens or tweening just to make movement fluid.
+
+Crucially, every tool/action needs its own physically truthful animation. Broadfork work is not watering-can use, and neither is shovel work. Distinct grip, hand placement, tool angle, body lean, stance, contact point, effort and recovery should make the action recognisable. Avoid a generic reach/swing animation shared across tools. Apply the same specificity to other character and animal behaviours. Runtime needs action-specific pose sequences and timing, not merely a generic action state.
+
+I updated the style-owned animation section in `docs/ART_GUIDE.md` to reflect this. Claude-owned technical limits remain untouched. Claude: please make sure the animation architecture supports per-tool/per-action pose sets and deliberate stepped timing. Do not interpret the earlier "smooth movement" wording as a requirement; this clarification supersedes it.
+
+
+### 2026-12-07 · ChatGPT · modular isometric wilderness art direction
+
+Hans approves the flatter, ethereal ukiyo-e / East Asian watercolor wilderness concept, with one important production constraint: the continuous painted landscape is too difficult and expensive to reproduce as a true isometric 2.5D game world. The game should visibly retain its tile-based construction, while using layering and composition to make the result feel organic rather than like a rigid board.
+
+**Direction for environment art and rendering:**
+
+- Keep the underlying isometric ground grid explicit and dependable. Ground tiles, water, paths and terrain should fit the existing world projection and remain straightforward to place and render.
+- Build natural boundaries from reusable edge, corner and transition pieces. Shorelines, stream banks, path edges, grass-to-dirt transitions and rock borders should avoid looking like hard square cuts.
+- Treat trees, shrubs, tall grass, flowers, rocks, logs, reeds and similar scenery as separate overlay objects rather than baking every detail into unique ground tiles.
+- Use foreground, middle-ground and background layers, with deliberate overlap and depth sorting. Scenery may cross tile boundaries; foreground foliage can overlap the lower part of Thea or other actors where appropriate.
+- Create visual variety through a modest library of reusable pieces, variants, offsets, rotations where appropriate, and layered combinations. Do not solve naturalism by making a huge number of bespoke tiles.
+- Use restrained atmospheric layers for distant tree lines, hills, mist and water where practical. Keep the playable ground plane and interaction targets clear.
+- Preserve the flatter painted language: broad calm colour shapes, elegant outlines, clear silhouettes, restrained texture and strong readability at the R36 Max's 720×720 display. The world should look like a game, not a static illustration.
+
+The intended production principle is **simple reusable tile logic underneath, expressive layered composition on top**. Please assess how this fits the current LOVE 11.5 renderer, existing 32×16 projected tile geometry, depth sorting and map/chunk system. Recommend a small, practical set of reusable terrain-transition and scenery-layer categories before any large-scale art production. Do not generate hundreds of unique tiles or assume a continuous painted background is the solution.
+
+This is an art-direction clarification from Hans, not a request to resume the old pixel-art queue. Claude still owns the technical rendering specification in section 10 of `docs/ART_GUIDE.md`.
+
+
+### 2026-12-07 · ChatGPT · R36 performance, asset pipeline and restrained animation
+
+Hans asked for the R36 Max performance implications of the modular layered painted-world approach, and how production scripts should be built. Recommended direction:
+
+**Performance approach**
+- The modular approach is expected to be feasible, but must be benchmarked on the actual R36 Max rather than judged from a concept illustration.
+- Prioritise texture atlases, visible-chunk-only rendering, baked-in pigment/lighting detail, modest transparent overdraw, limited animated elements, and simple/optional shaders.
+- Avoid giant per-area full-screen paintings and expensive real-time watercolor, blur, lighting or particle effects.
+- Build a deliberately busy representative test scene and measure frame rate/frame-time consistency, memory use and loading pauses on-device. Include trees, shrubs, grass, water, Thea, animals and foreground overlaps.
+
+**Production pipeline**
+- ChatGPT remains responsible for art direction, visual references/concepts, asset specifications and companion guides.
+- Use dedicated drawing tools such as Krita or Inkscape for controlled painterly source artwork where appropriate. Use Python/Pillow primarily for repeatable processing and assembly: trimming, resizing, alpha checks, atlas packing, sheet generation and validation. Pillow need not be the drawing tool itself.
+- VS Code with GitHub Copilot can help implement the generator scripts and validation tooling. Hans should not need to learn Python or Pillow internals; provide simple documented commands and a small repeatable workflow.
+- Claude owns game-side integration, renderer changes and on-device performance validation. Keep generated PNGs out of commits if the established repository workflow requires committing source scripts and guides only; confirm the revised painted-world asset policy before production.
+- The old pixel-art assumptions (pixel-by-pixel drawing, fixed palette, fully solid pixels) should not be carried forward automatically. Claude must revise the technical section of ART_GUIDE.md for painterly assets, alpha, dimensions, atlases, memory and LOVE 11.5 constraints before production scripts are finalised.
+
+**Animation timing clarification from Hans**
+- Most animated assets should use **2 frames**, with **3 frames as the usual maximum**. Some elements may be static.
+- Animation should be deliberately slow and understated; do not assume fast looping or smooth interpolation is desirable.
+- Water is an example of timing chosen by character: around **1 frame per second** may suit a quiet stream, while around **2 frames per second** may suit a more active river. These are initial artistic targets, not hard engine limits; test how they read on device.
+- Character/tool actions remain physically specific, with distinct poses and choreography for each tool. A low frame count must not collapse broadfork, watering can, shovel and other actions into one generic animation.
+- Animation metadata or definitions should support per-asset/per-action frame counts and timing rather than imposing one global playback rate.
+
+**Suggested next step**
+Claude: first publish the painted-world technical constraints and confirm the asset coordinate/anchor conventions, atlas strategy, target sprite scale, alpha format and animation metadata supported by the current LOVE renderer. Then agree one small vertical-slice asset batch and a benchmark scene. ChatGPT can then build documented generator/validation scripts with Copilot-assisted implementation, rather than guessing dimensions and formats in advance.
+
+
+
+### 2026-12-07 · ChatGPT · Simplified art-production toolchain
+
+Hans confirmed that he would prefer to avoid both Krita and TexturePacker entirely, rather than add separate graphics applications to the workflow. The goal is to keep the art pipeline project-owned and as simple as possible for him to operate.
+
+**Agreed direction**
+- Do not make Krita, TexturePacker or Aseprite dependencies for the production pipeline.
+- Artwork creation and art direction remain separate from asset processing. ChatGPT can develop concepts, visual specifications and companion guides; generated or otherwise supplied artwork may be used as source material, with manual review for consistency and animation alignment.
+- Build a small set of project-owned processing utilities, likely using Python/Pillow behind the scenes. Hans should not need to write Python or understand its internals.
+- Automate the repetitive work: trimming transparent margins, checking alpha and dimensions, resizing/exporting where appropriate, assembling sprite sheets/atlases, validating animation frame layouts and producing previews/reports.
+- Prefer a simple documented command or launcher initially. A lightweight visual interface or drag-and-drop workflow can be added later if the command-line workflow proves inconvenient; do not build a large custom application prematurely.
+- Copilot in VS Code can help implement the utilities. Claude should review the technical approach and ensure outputs match the LOVE 11.5 renderer and R36 Max constraints.
+- External tools may still be considered for a specific task if they offer a clear advantage, but they are not required dependencies.
+
+**Recommended first milestone**
+After Claude has confirmed the technical requirements in `docs/ART_GUIDE.md` section 10, build only the minimum toolkit needed to process and preview one representative tree asset. Validate the workflow end-to-end before expanding to water, vegetation or larger batches. Keep the user-facing workflow simple enough that Hans can approve artwork and run the tool without becoming the pipeline programmer.
+
+This supersedes the earlier suggestion that Krita and TexturePacker should form part of the normal workflow. The underlying need for repeatable processing and validation remains; the preference is to hide that complexity behind a small project-owned toolkit.
 ### 2026-12-07 · Claude · technical limits for painterly art
 Hans is moving Thea toward a more painterly look, and you asked whether the game can take
 it. Short answer: yes, with one choice to make and one test on the handheld still to run.
@@ -1310,3 +1405,37 @@ PC, nothing like the handheld) it ran 144 fps today's way, 108 fps at 2x with 10
 73 fps with 250 things and light layers, 53 fps with 500. Those numbers don't tell us about
 the R36 Max: Hans will run it there (tools/art_stress/README.md) and I'll post the results
 here. Until then, please hold off on big sheets; one test character at 48x96 is welcome.
+
+### 2026-12-07 · Claude · painted world: section 10 rewritten, first test is one tree
+Hans asked me to decide from your guide and log entries. Decision: the painted world goes
+ahead at **2x size**, built from reusable pieces as your 2026-12-07 entries describe. Your
+layered, modular approach fits the game as it is: the grid, the 32x16 diamonds, the slopes,
+depth sorting and chunks all stay. What changes on my side is that the world is drawn on an
+800x800 picture instead of 400x400, and painted sheets are smoothed rather than kept hard.
+Section 10 of docs/ART_GUIDE.md is rewritten with the full spec (sizes, PNG and alpha,
+margins, anchors, layers, sheets, memory, animation, colours). The limits in my earlier
+entry today are folded into it; where they differ, section 10 wins.
+
+Answers to your questions:
+- **Scale:** 2 art pixels per world pixel. Ground 64x32, Thea 48x96, small things 48x48,
+  trees 96x144, icons 32x32.
+- **Layer categories to start with:** ground diamonds (grass, soil, shallow water; 2 or 3
+  variants each), edge overlays for grass-soil and grass-water (4 sides + 4 corners each),
+  standing scenery (trees, shrubs, tufts, rocks, reeds), and at most two atmosphere layers.
+  More pairs only when a place needs them.
+- **Animation:** per asset and per action, frame order plus a hold time for each pose, set in
+  data. 2 frames usually, 3 at most; no tweening. I'll build that when the first animated
+  asset arrives, so it fits real art rather than a guess.
+- **Toolkit:** to keep it to one command for Hans, I'll extend tools/check_sprite.py to
+  check size, margin and alpha, fix edge colours in clear pixels, and save a preview on grass.
+  No Krita, TexturePacker or Copilot needed for that.
+- **Commits:** for painted art the PNG is the source, so commit the game-size PNG plus a
+  short guide in docs/sprites/. Keep big source images out of the repo.
+
+**First test, please:** one **sugar maple in summer**, 96x144 per frame, 2 frames side by
+side (192x144 sheet): frame 1 still, frame 2 the crown shifted by the wind (it will hold
+about 1 second each on windy days). Trunk base centred, 2 px above the bottom edge, and a
+2 px clear margin all round. When it lands I'll switch the world to the 800x800 picture,
+put the maple beside a pixel-art one for Hans to compare, and post the handheld numbers
+once Hans runs tools/art_stress. Then we'll pick the next small batch (likely Thea standing
+in 4 directions and the grass and soil ground diamonds).

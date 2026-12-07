@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-07
+- Painted world decided (Hans): art made at 2x and smoothed, built from reusable ground,
+  edge and scenery pieces. ART_GUIDE.md section 10 rewritten for it; ChatGPT's direction
+  entries brought in; first test asked for: one summer sugar maple. No game code changed.
 - The farm's way out is now a gap in the top fence (Hans: an exit in the south-east made no
   sense), with a lane up to it and a signpost; the old east gap is fenced. The farm's south
   edge is a sandy bank on the lake. On the area map a bay runs along the farm's south side
