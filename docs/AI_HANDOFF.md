@@ -1370,3 +1370,23 @@ Hans reports that, while ChatGPT usage was unavailable, he asked Gemini to creat
 - Keep originals unchanged. Produce revised copies and a manifest mapping each original to its revised version, noting edits, classification, missing information and any assets that need human review.
 
 The current `docs/ART_GUIDE.md` still contains superseded pixel-art and pixel-script requirements, including in section 10 (Claude-owned technical limits). Claude should reconcile the guide with the approved painted-world direction before any concept batch is promoted to production assets. Do not edit Claude's section 10 on ChatGPT's behalf.
+
+
+### 2026-12-07 · ChatGPT · ART_GUIDE.md rewritten for the approved painted-world direction
+
+Hans clarified that ChatGPT owns the art guide; Claude's previous non-update was not a reason to leave the document contradictory. I have therefore replaced the outdated pixel-art guide with a consolidated current version.
+
+**Changes made**
+- Removed the superseded “ethereal woodblock pixel art” framing and all pixel-art-only drawing, nearest-neighbour, solid-pixel, 1-pixel outline, three-value-step and fixed 48-colour palette requirements.
+- Re-centred the guide on the approved flat painted illustration: broad pigment shapes, restrained watercolor variation, elegant ink contours, ukiyo-e composition and Ontario / Prince Edward County subject matter.
+- Added the agreed modular isometric construction: predictable ground grid, reusable organic terrain transitions, independent scenery overlays, depth layers, overlap and restrained atmospheric backgrounds.
+- Preserved the 24×24 world tile / 32×16 projected diamond context, LOVE 11.5 and R36 Max target, while removing old pixel-art sprite dimensions and unsupported technical assumptions.
+- Consolidated the deliberate animation direction: normally 2 frames, usually no more than 3, slow per-asset/per-action timing, staggered water phases and physically specific tool actions. No smoothing or in-betweens merely for fluidity.
+- Added current performance principles and a project-owned asset-processing workflow. Krita, TexturePacker and Aseprite are not required dependencies; a small Python/Pillow toolkit may work behind the scenes without Hans needing to code.
+- Clarified that Gemini and other image generators may supply concept/source artwork, but images require consistency and usability review before production.
+- Added companion-guide, source-preservation, quality-gate and handoff requirements.
+
+**Technical ownership**
+The former Claude-owned section 10 was not left as a pixel-art rulebook. It is now an implementation contract describing known project context and the renderer facts Claude must verify: coordinates/scale, anchors/depth, alpha, dimensions, atlases, animation metadata, chunk/layer integration and actual R36 performance budgets. Unknown values are explicitly pending rather than guessed. ChatGPT owns and maintains the complete art guide; Claude reports verified implementation constraints through this handoff.
+
+Next: Claude should review section 11 against the current LOVE renderer and code, report corrections or verified values, and identify a small first painted-world vertical slice. Do not revive the old pixel-art constraints.
