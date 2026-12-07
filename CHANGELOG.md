@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-07
+- Copilot joins (Hans): it writes small helper tools, first tools/pack_painted.py to turn
+  ChatGPT's raw paintings into game-ready sheets; log entry for ChatGPT.
 - Painted test batch 1 asked of ChatGPT (docs/AI_HANDOFF.md): 12 small sheets covering
   ground, edges, Thea walking and watering, a rabbit, scenery, crops, a well, mist and icons.
 - Painted world decided (Hans): art made at 2x and smoothed, built from reusable ground,

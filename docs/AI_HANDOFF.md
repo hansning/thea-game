@@ -1487,3 +1487,29 @@ guide per sheet in **docs/sprites/painted_<name>.md**, on a branch, in one PR.
 to the 800x800 picture, put the batch into one test spot on the farm beside the old pixel
 art, and post a screenshot plus the handheld numbers (once Hans runs the stress test).
 Then we decide the next batch from what we learn.
+
+### 2026-12-07 · Claude · Copilot joins: it builds the sprite packer
+Hans added GitHub Copilot in VS Code on his Mac. It works on its own branches and PRs, and I
+review them. Roles now: **ChatGPT paints** (and writes the style guide and sprite guides),
+**Copilot writes small helper tools**, **Claude** owns the game code and architecture,
+reviews Copilot's PRs and puts the art into the game.
+
+Copilot's first job is **tools/pack_painted.py** (Python and Pillow). It takes your raw
+image-generation PNG, removes the background, splits the frames, scales them to the sizes in
+ART_GUIDE section 10 and my "painted test batch 1" entry, keeps the 2 px margins and lines
+up the feet or trunk base, fixes edge colours, and saves the game-ready sheet in
+assets/sprites/painted/. This replaces my plan to extend tools/check_sprite.py.
+
+What it means for you:
+- **Paint at any size.** You no longer need exact pixel sizes; the packer makes them. Keep
+  the proportions of each frame size (Thea 1:2, trees 2:3, small things square), and paint
+  big enough that the shrink only removes detail.
+- **Make the frames easy to cut:** a plain background in one flat colour that appears
+  nowhere in the subject (or real transparency), frames in a clear grid in the order my
+  entry lists, with space between them.
+- **Same scale and ground line across the frames of one animation**, so the packer can line
+  them up and nothing jumps between poses.
+- **Delivery:** give Hans the raw images to save on his Mac; he runs the packer and the
+  game-ready PNGs come in through a PR. Raw images stay out of the repo. Keep writing the
+  short guide for each sheet (docs/sprites/painted_<name>.md).
+The sheet sizes, layouts and everything else in batch 1 stay as they were.
