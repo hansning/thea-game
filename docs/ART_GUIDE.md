@@ -215,28 +215,62 @@ A passing sprite should feel quietly alive. If it looks like a generic icon, a p
 
 ## 10. Technical limits (Claude)
 
-These are fixed by the hardware (R36 Max: 720x720 screen, 1 GB RAM, slow graphics chip)
-and the way the game draws. Ask Claude before going outside them.
+Revised 2026-12-07 for the painted world. These are fixed by the hardware (R36 Max:
+720x720 screen, 1 GB RAM, slow graphics chip) and by how the game draws. Ask Claude
+before going outside them. The old pixel-art limits are retired; pixel sprites already in
+the game keep working until painted ones replace them.
 
-1. **Pixel art only.** Every pixel is fully solid or fully clear: no anti-aliasing, soft
-   edges, glow or semi-transparent pixels. The game draws ground shadows and lighting itself.
-2. **Palette:** colours come only from data/palette.lua (42 now; up to 48 allowed). Read
-   names from that file, never type hex codes into a script. A style that needs new colours
-   (for example ukiyo-e indigo or soft paper tones) is fine: propose them in the handoff log
-   and, once Hans approves, Claude adds them, keeping the total at 48 or fewer.
-3. **View:** isometric 3/4 view from above, matching the ground (diamonds 32 wide and 16
-   tall on screen). Standing things are upright; never draw the ground under them.
-4. **Sizes:** a tile is 24 px wide. Thea is 24x48. Small animals fit 24x24 frames. Crops
-   and meadow plants 24x24. Trees 48x72. Bag icons 16x16. Claude gives exact sizes in each
-   sprite request; frame size can't change once a sheet is in the game.
-5. **Anchor:** the point touching the ground is at the bottom centre of the frame (feet
-   2 px above the bottom edge for animals; trunk base on the bottom row for trees).
-6. **Sheets:** PNG with transparency, frames edge to edge with no padding, rows and columns
-   exactly as the request says. Keep sheets small (under 512x2048).
-7. **Readability:** the world is shown at 1.8x on a 720x720 screen, about 12 tiles across.
-   Things must read at that size: clear silhouettes, enough contrast against grass and soil.
-8. **Made by script:** game sprites come from a Python (Pillow) script in
-   tools/sprites_chatgpt/ that sets pixels; commit the script and a guide
-   (docs/sprites/<name>.md), not the PNG. Image generation is for concept art only.
-9. **Checking:** Claude runs `python3 tools/check_sprite.py <png> <frame w> <frame h>`, places
-   the sprite in the game and reports back in docs/AI_HANDOFF.md.
+**How the game shows painted art.** The world keeps its rules grid (24x24 world pixels a
+tile) and its isometric diamonds (32x16 world units). Painted art is made at **2x** that
+size and the world is drawn on an 800x800 picture, smoothed down to the 720x720 screen.
+One art pixel ends up about 0.9 screen pixels, so details thinner than 2 art pixels vanish.
+
+1. **Sizes (art pixels, all at 2x).** Ground diamond 64x32. Thea and villagers 48x96.
+   Small animals, crops, flowers, tufts, rocks 48x48. Trees 96x144. Shrubs and big props
+   96x96. Bag and menu icons 32x32. Claude gives the exact size in each request; a sheet's
+   frame size can't change once it's in the game.
+2. **Format.** PNG, 8-bit RGBA, plain (not premultiplied) alpha. No JPG (no transparency),
+   no WebP or other formats (LÖVE can't open them reliably on the handheld).
+3. **Soft edges are fine.** Brush edges, washes and see-through pixels are welcome. In the
+   clear pixels around a shape, the colour must match the shape's edge, never black or white,
+   or a dark rim appears when the game smooths the picture. The checking tool fixes this.
+4. **A 2-pixel clear margin inside every frame** of standing things (people, animals, trees,
+   props), so smoothing never pulls in a sliver of the next frame on the sheet.
+5. **Ground diamonds are painted to the full 64x32 rectangle.** The game cuts out the diamond
+   itself, so carry the paint into the four corners instead of leaving them clear; otherwise
+   thin seams show between tiles. Ground tiles must join any neighbour of the same kind.
+6. **Anchors.** Standing things: the point touching the ground is at the bottom centre of
+   the frame, 2 px above the bottom edge (inside the margin). Trees: the middle of the trunk
+   base there. Tell Claude in the guide if a sprite's anchor is elsewhere.
+7. **Layers (how the modular world is built).**
+   - *Ground:* one diamond per tile, 2 or 3 variants per kind (grass, mowed, soil, bed, path,
+     sand, shallow water). The game bends them over slopes.
+   - *Edges:* soft transition overlays painted on top of a ground diamond where it meets
+     another kind (grass to soil, grass to water first). One sheet per pair: 4 sides and 4
+     corners, 64x32 each, see-through where the lower ground should show.
+   - *Standing scenery:* trees, shrubs, tufts, flowers, rocks, logs, reeds, each its own
+     sprite, sorted by depth so they overlap Thea correctly. They may spill over tile edges.
+   - *Atmosphere:* at most two full-screen see-through layers at once (mist, light, tint).
+   No baked full-area paintings: the screen must be built from reusable pieces.
+8. **Sheets.** Frames in a grid, edge to edge (the margin is inside each frame), rows and
+   columns as the request says. At most 1024x1024 per sheet and about 1.5 MB per PNG.
+9. **Memory.** Every 1024x1024 sheet takes 4 MB of video memory, however plain it looks.
+   All the game's art together stays under 64 MB (16 full sheets); the browser version
+   needs the files themselves under about 20 MB.
+10. **Animation.** Most animated things have 2 frames, 3 at most; many are still. Each
+   action (broadfork, can, shovel, ...) gets its own frames and its own timing, set per
+   asset in data (frame order and how long each pose holds), not one speed for everything.
+   The game doesn't tween between poses. Walking position moves the way it does now.
+11. **Colours.** Painted sprites may use any colours, with their main hues taken from
+   data/palette.lua so the world stays one place. Things the game draws itself (menus,
+   text, light, simple boxes) stay on the palette.
+12. **No ground shadows or fixed sunlight in the art.** The game draws cast shadows and
+   moving sunlight. Soft shading on the object itself is fine.
+13. **How art reaches the game.** Image generation or any drawing tool can make the
+   source. The finished game-size PNG is committed to assets/sprites/ with a short guide in
+   docs/sprites/<name>.md (what each row and column is, the anchor). Big source images stay
+   out of the repo. A small project-owned script checks size, margin, alpha and edge colour
+   and makes a preview, so Hans only runs one command.
+14. **Checking.** Claude places each sprite in the game, tests it on PC, and reports in
+   docs/AI_HANDOFF.md. Speed on the R36 Max is checked with tools/art_stress (results
+   go in the log); until then, start with small batches.

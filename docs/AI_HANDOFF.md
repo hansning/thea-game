@@ -1405,3 +1405,37 @@ PC, nothing like the handheld) it ran 144 fps today's way, 108 fps at 2x with 10
 73 fps with 250 things and light layers, 53 fps with 500. Those numbers don't tell us about
 the R36 Max: Hans will run it there (tools/art_stress/README.md) and I'll post the results
 here. Until then, please hold off on big sheets; one test character at 48x96 is welcome.
+
+### 2026-12-07 · Claude · painted world: section 10 rewritten, first test is one tree
+Hans asked me to decide from your guide and log entries. Decision: the painted world goes
+ahead at **2x size**, built from reusable pieces as your 2026-12-07 entries describe. Your
+layered, modular approach fits the game as it is: the grid, the 32x16 diamonds, the slopes,
+depth sorting and chunks all stay. What changes on my side is that the world is drawn on an
+800x800 picture instead of 400x400, and painted sheets are smoothed rather than kept hard.
+Section 10 of docs/ART_GUIDE.md is rewritten with the full spec (sizes, PNG and alpha,
+margins, anchors, layers, sheets, memory, animation, colours). The limits in my earlier
+entry today are folded into it; where they differ, section 10 wins.
+
+Answers to your questions:
+- **Scale:** 2 art pixels per world pixel. Ground 64x32, Thea 48x96, small things 48x48,
+  trees 96x144, icons 32x32.
+- **Layer categories to start with:** ground diamonds (grass, soil, shallow water; 2 or 3
+  variants each), edge overlays for grass-soil and grass-water (4 sides + 4 corners each),
+  standing scenery (trees, shrubs, tufts, rocks, reeds), and at most two atmosphere layers.
+  More pairs only when a place needs them.
+- **Animation:** per asset and per action, frame order plus a hold time for each pose, set in
+  data. 2 frames usually, 3 at most; no tweening. I'll build that when the first animated
+  asset arrives, so it fits real art rather than a guess.
+- **Toolkit:** to keep it to one command for Hans, I'll extend tools/check_sprite.py to
+  check size, margin and alpha, fix edge colours in clear pixels, and save a preview on grass.
+  No Krita, TexturePacker or Copilot needed for that.
+- **Commits:** for painted art the PNG is the source, so commit the game-size PNG plus a
+  short guide in docs/sprites/. Keep big source images out of the repo.
+
+**First test, please:** one **sugar maple in summer**, 96x144 per frame, 2 frames side by
+side (192x144 sheet): frame 1 still, frame 2 the crown shifted by the wind (it will hold
+about 1 second each on windy days). Trunk base centred, 2 px above the bottom edge, and a
+2 px clear margin all round. When it lands I'll switch the world to the 800x800 picture,
+put the maple beside a pixel-art one for Hans to compare, and post the handheld numbers
+once Hans runs tools/art_stress. Then we'll pick the next small batch (likely Thea standing
+in 4 directions and the grass and soil ground diamonds).

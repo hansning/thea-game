@@ -32,7 +32,8 @@ and point out any clash with an earlier decision.
 ## Hardware (every change must run on this)
 - R36 Max handheld, RK3326 chip, 1 GB RAM, 720x720 square screen, ArkOS firmware.
 - Controls: D-pad, two sticks, A/B/X/Y, L1/L2/R1/R2, Start, Select.
-- Small 2D pixel art only. Small textures, no heavy shaders. Aim for 60 fps.
+- Small 2D art: sheets up to 1024x1024, all art under 64 MB of video memory, no heavy
+  shaders. Aim for 60 fps.
 
 ## View (decided 2026-12-05)
 Isometric 2.5D view ("a 3D feel without 3D"), plan approved 2026-12-05 in
@@ -56,10 +57,15 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   (1.8x), about 12 diamonds across. To keep pixels even it's scaled 2x with nearest-neighbour onto an 800x800 canvas,
   then down to 720 with linear filtering (Hans asked to zoom out a little, 2026-12-04).
   Round positions to whole pixels when drawing.
+- Painted world (Hans, 2026-12-07): new art is painted, not pixel art, made at 2x
+  (Thea 48x96, ground diamond 64x32) and smoothed. The plan is to draw the world on the
+  800x800 canvas directly; not switched yet (comes with the first painted sprite). Spec:
+  docs/ART_GUIDE.md section 10. Handheld speed check: tools/art_stress.
 - One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
   Always use palette.get("name"). Never type raw colour numbers into game code.
-  Our own new art must use only palette colours. Add a colour only if truly needed, and
-  stay under 48. Third-party packs (assets/thirdparty/) keep their own colours.
+  Things the game draws itself use only palette colours (add one only if truly needed,
+  stay under 48). Painted sprites may use any colours, with main hues from the palette.
+  Third-party packs (assets/thirdparty/) keep their own colours.
 - On-screen text is drawn at full 720x720 size after scaling, so it stays sharp.
 
 ## Tech
@@ -93,8 +99,9 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 - Give everything a stable ID, like base.raccoon, so add-on packs can come later.
 - Every farm change (till, plant, water, harvest) goes through one function as a small
   action message. This is what makes two-player networking possible later.
-- Sprites live in assets/sprites/ and are drawn by tools/make_sprites.py
-  (run: python3 tools/make_sprites.py); ChatGPT's in tools/sprites_chatgpt/. The style is
+- Sprites live in assets/sprites/. Old pixel ones are drawn by tools/make_sprites.py
+  and tools/sprites_chatgpt/; painted ones are committed as game-size PNGs with a guide
+  in docs/sprites/ (ART_GUIDE.md section 10). The style is
   ChatGPT's (docs/ART_GUIDE.md). Original designs only.
   New sprites can stay simple until the game is fun.
 
