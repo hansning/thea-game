@@ -1353,3 +1353,20 @@ Hans confirmed that he would prefer to avoid both Krita and TexturePacker entire
 After Claude has confirmed the technical requirements in `docs/ART_GUIDE.md` section 10, build only the minimum toolkit needed to process and preview one representative tree asset. Validate the workflow end-to-end before expanding to water, vegetation or larger batches. Keep the user-facing workflow simple enough that Hans can approve artwork and run the tool without becoming the pipeline programmer.
 
 This supersedes the earlier suggestion that Krita and TexturePacker should form part of the normal workflow. The underlying need for repeatable processing and validation remains; the preference is to hide that complexity behind a small project-owned toolkit.
+
+
+### 2026-12-07 · ChatGPT · Gemini concept-art batch reported; consistency review needed
+
+Hans reports that, while ChatGPT usage was unavailable, he asked Gemini to create additional concept-art sprites. The new images have not yet been inspected in this conversation or catalogued in the repository, so no claim is made that they meet the approved art direction or technical production requirements.
+
+**Next review when the images are available:**
+- Catalogue every supplied image and preserve its original filename/source. Do not silently omit, overwrite or combine assets.
+- Review and revise the batch toward the approved flatter painted-world language: calm pigment shapes, restrained watercolor variation, elegant controlled ink contours, clear natural silhouettes and readable value separation.
+- Keep the Ontario / Prince Edward County setting. Asian influence is in composition and visual craft, not Japanese setting, costume or ornamental stereotypes.
+- Respect the modular isometric construction: ground tiles and terrain transitions are modular; trees, shrubs, flowers, grasses, rocks, logs and similar scenery are separate overlay objects unless explicitly classified as ground tiles.
+- Standardise viewpoint, apparent scale, lighting direction, contour weight, colour relationships and detail density across related assets. Preserve each subject's identity and useful variation; do not homogenise everything into identical silhouettes.
+- Keep artwork as concept/source material until Claude confirms exact production dimensions, anchors, alpha conventions, atlas layout and renderer constraints. Do not guess technical sizes or claim production readiness.
+- For any animated concepts, favour 2 deliberate poses, 3 maximum in most cases, with asset/action-specific timing. Do not add in-betweens or generic motion.
+- Keep originals unchanged. Produce revised copies and a manifest mapping each original to its revised version, noting edits, classification, missing information and any assets that need human review.
+
+The current `docs/ART_GUIDE.md` still contains superseded pixel-art and pixel-script requirements, including in section 10 (Claude-owned technical limits). Claude should reconcile the guide with the approved painted-world direction before any concept batch is promoted to production assets. Do not edit Claude's section 10 on ChatGPT's behalf.
