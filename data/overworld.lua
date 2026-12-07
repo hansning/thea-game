@@ -105,10 +105,11 @@ local overworld = {
   -- (The farms, towns and wild areas get their name and words from data/places.lua.)
   places = {
     ["base.farm"]    = { letter = "F", name = "Home", block = { col = 236, row = 236, w = 5, h = 4 },
-                         leave = "Harrowmere opens out. The road south-east leads to town." },
-    ["base.village"] = { letter = "V", name = "Bramblewick", block = { col = 258, row = 256, w = 8, h = 5 },
+                         leave = "Harrowmere opens out. The road east leads to Bramblewick, at the head of the bay." },
+    ["base.village"] = { letter = "V", name = "Bramblewick", block = { col = 259, row = 244, w = 8, h = 5 },
                          region = "village",
-                         arrive = "Bramblewick, the main town.", leave = "Back on the road. Home is up to the north-west." },
+                         arrive = "Bramblewick, the main town, at the head of the bay.",
+                         leave = "Back on the road. Home is a short walk west along the bay." },
     ["base.willowbend"]     = { letter = "W", block = { col = 100, row = 240, w = 2, h = 2 } },
     ["base.greystone"]      = { letter = "G", block = { col = 312, row = 118, w = 2, h = 2 } },
     ["base.heron_marsh"]    = { letter = "H", block = { col = 228, row = 372, w = 2, h = 2 } },
@@ -126,19 +127,29 @@ local overworld = {
     -- neck from the mainland, through Cedar Crossing, Bramblewick and past
     -- home, then out along the long point to a ferry landing at its tip
     { { 424, 505 }, { 424, 430 }, { 422, 389 }, { 422, 387 }, { 420, 387 }, { 370, 355 },
-      { 266, 261 }, { 257, 261 },                                   -- around Bramblewick's block
-      { 257, 255 }, { 241, 240 }, { 235, 240 },                     -- and around home
-      { 235, 235 }, { 200, 200 }, { 160, 155 },
+      { 267, 249 }, { 258, 249 }, { 258, 243 },                    -- around Bramblewick
+      { 248, 243 }, { 242, 235 }, { 235, 235 },                    -- west along the bay to home's north side
+      { 200, 200 }, { 160, 155 },
       { 134, 141 }, { 134, 139 }, { 132, 139 }, { 88, 100 }, { 52, 64 }, { 40, 50 } },
     -- the bridge road (like Highway 62): south from Bramblewick across the bay
-    { { 262, 261 }, { 330, 380 }, { 332, 470 } },
+    { { 263, 249 }, { 330, 380 }, { 332, 470 } },
     -- north from Bramblewick through the woods to the dunes (like the roads
     -- to the Sandbanks)
-    { { 266, 261 }, { 266, 255 }, { 326, 230 }, { 326, 214 }, { 326, 211 }, { 380, 160 }, { 427, 117 } },
+    { { 258, 243 }, { 267, 243 }, { 267, 249 } },                  -- the rest of the ring round town
+    { { 267, 243 }, { 326, 230 }, { 326, 214 }, { 326, 211 }, { 380, 160 }, { 427, 117 } },
     -- side roads: west to the marsh, and lanes to the neighbours' farms
-    { { 257, 261 }, { 235, 330 }, { 229, 371 } },
+    { { 258, 249 }, { 235, 330 }, { 229, 371 } },
     { { 326, 211 }, { 316, 150 }, { 313, 120 } },
     { { 200, 200 }, { 150, 225 }, { 102, 240 } },
+  },
+
+  -- Bays and rivers, on top of the sketch: lines of { col, row, width }.
+  -- (Hans, 2026-12-07: the farm's south edge is on the water, and the town
+  -- sits at the head of a bay, like a much smaller Picton.)
+  waters = {
+    -- the bay: in from the big lake to the south-west, along the bottom of
+    -- the farm, narrowing to its head just below Bramblewick
+    { { 205, 305, 5 }, { 225, 262, 4 }, { 238, 243, 3 }, { 255, 251, 2.5 }, { 266, 254, 2 } },
   },
 
   -- The whole area map, in squares (counted from 1)

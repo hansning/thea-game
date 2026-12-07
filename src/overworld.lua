@@ -93,6 +93,10 @@ end
 -- one touches it, otherwise any dry square beside it
 function overworld.doorstep(placeId)
   local b = data.places[placeId].block
+  -- best: the road by the middle of its north side (the way out of the farm
+  -- is in its top fence, so she comes out there)
+  local mc, mr = b.col + math.floor(b.w / 2), b.row - 1
+  if overworld.letter(mc, mr) == "=" then return mc, mr end
   local spare
   for row = b.row - 1, b.row + b.h do
     for col = b.col - 1, b.col + b.w do
@@ -339,21 +343,24 @@ local function drawMist(qc, qr, reach, camX, camY, view, now)
   love.graphics.draw(mistBatch)
 end
 
--- All the ground on screen goes into one mesh (a list of triangles with
--- the tile pictures on them), drawn with a single call. Each square is two
+-- All the ground on screen goes into two meshes (lists of triangles: land
+-- with the tile pictures on it, and water), drawn with one call each. Each square is two
 -- triangles bent over its four corner heights. The vertex tables are kept
 -- and reused, so drawing doesn't make garbage for the handheld to clear up.
 local cornerCache = {}
-local groundMesh, groundVerts, groundCount = nil, {}, 0
-local function startGround() groundCount = 0 end
-local function vertex(x, y, u, v, shade)
-  groundCount = groundCount + 1
-  local t = groundVerts[groundCount]
-  if not t then t = {}; groundVerts[groundCount] = t end
-  t[1], t[2], t[3], t[4], t[5], t[6], t[7], t[8] = x, y, u, v, shade, shade, shade, 1
+-- two lists of triangles: the land (with tile pictures) and the water
+-- (plain colour, so it can be any shade of the palette's lake blues)
+local land = { verts = {}, count = 0 }
+local water = { verts = {}, count = 0 }
+local function startGround() land.count, water.count = 0, 0 end
+local function vertex(list, x, y, u, v, r, g, b)
+  list.count = list.count + 1
+  local t = list.verts[list.count]
+  if not t then t = {}; list.verts[list.count] = t end
+  t[1], t[2], t[3], t[4], t[5], t[6], t[7], t[8] = x, y, u, v, r, g, b, 1
 end
--- one square: n = which tile picture; a, b, c, d = the lift of its top,
--- right, left and bottom corners (screen pixels)
+-- one square of land: n = which tile picture; a, b, c, d = the lift of its
+-- top, right, left and bottom corners (screen pixels); shade = how bright
 local function addTile(n, sx, sy, a, b, c, d, shade)
   local W, H = sheet:getDimensions()
   local u0, v0 = (n % 11) * 32, math.floor(n / 11) * 32
@@ -365,19 +372,43 @@ local function addTile(n, sx, sy, a, b, c, d, shade)
   local rx, ry = sx + 16, sy + 8 - b
   local bx, by = sx, sy + 16 - d
   local lx, ly = sx - 16, sy + 8 - c
-  vertex(tx, ty, tu, tv, shade); vertex(rx, ry, ru, rv, shade); vertex(bx, by, bu, bv, shade)
-  vertex(tx, ty, tu, tv, shade); vertex(bx, by, bu, bv, shade); vertex(lx, ly, lu, lv, shade)
+  local s = shade
+  vertex(land, tx, ty, tu, tv, s, s, s); vertex(land, rx, ry, ru, rv, s, s, s); vertex(land, bx, by, bu, bv, s, s, s)
+  vertex(land, tx, ty, tu, tv, s, s, s); vertex(land, bx, by, bu, bv, s, s, s); vertex(land, lx, ly, lu, lv, s, s, s)
+end
+-- one square of water: each corner gets its own shade of blue, rippling
+-- slowly with time, so the lake shimmers instead of looking tiled
+local LAKE, LAKE_LIGHT = { palette.get("lake") }, { palette.get("lake_light") }
+local function addWater(col, row, sx, sy, a, b, c, d, now)
+  local function colour(cc, rr)
+    local k = 0.35 + 0.25 * math.sin(now * 0.9 + cc * 0.8 + rr * 0.55) + 0.15 * math.sin(now * 1.7 - cc * 0.3 + rr)
+    k = math.max(0, math.min(1, k * 0.6))
+    return LAKE[1] + (LAKE_LIGHT[1] - LAKE[1]) * k, LAKE[2] + (LAKE_LIGHT[2] - LAKE[2]) * k,
+           LAKE[3] + (LAKE_LIGHT[3] - LAKE[3]) * k
+  end
+  local r1, g1, b1 = colour(col, row)
+  local r2, g2, b2 = colour(col + 1, row)
+  local r3, g3, b3 = colour(col + 1, row + 1)
+  local r4, g4, b4 = colour(col, row + 1)
+  local tx, ty, rx, ry = sx, sy - a, sx + 16, sy + 8 - b
+  local bx, by, lx, ly = sx, sy + 16 - d, sx - 16, sy + 8 - c
+  vertex(water, tx, ty, 0, 0, r1, g1, b1); vertex(water, rx, ry, 0, 0, r2, g2, b2); vertex(water, bx, by, 0, 0, r3, g3, b3)
+  vertex(water, tx, ty, 0, 0, r1, g1, b1); vertex(water, bx, by, 0, 0, r3, g3, b3); vertex(water, lx, ly, 0, 0, r4, g4, b4)
+end
+local function drawList(list, texture)
+  if list.count == 0 then return end
+  if not list.mesh or list.mesh:getVertexCount() < list.count then
+    list.mesh = love.graphics.newMesh(math.max(list.count, 6 * 57 * 57), "triangles", "stream")
+    if texture then list.mesh:setTexture(texture) end
+  end
+  list.mesh:setVertices(list.verts, 1, list.count)
+  list.mesh:setDrawRange(1, list.count)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(list.mesh)
 end
 local function drawGround()
-  if groundCount == 0 then return end
-  if not groundMesh or groundMesh:getVertexCount() < groundCount then
-    groundMesh = love.graphics.newMesh(math.max(groundCount, 6 * 57 * 57), "triangles", "stream")
-    groundMesh:setTexture(sheet)
-  end
-  groundMesh:setVertices(groundVerts, 1, groundCount)
-  groundMesh:setDrawRange(1, groundCount)
-  love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(groundMesh)
+  drawList(water, nil)
+  drawList(land, sheet)
 end
 
 -- camX, camY = the top-left of the view (in screen pixels before zooming);
@@ -440,13 +471,12 @@ function overworld.draw(camX, camY, view, world)
         local lift = (a + b + c + d) / 4           -- things standing here sit at the middle
         -- water shimmers gently; land facing the light (top left) is a touch
         -- brighter, land facing away a touch darker, and high land a little brighter
-        local shade
         if ch == "~" then
-          shade = 0.92 + 0.06 * math.sin(now + col * 0.7 + row)
+          addWater(col, row, sx, sy, a, b, c, d, now)
         else
-          shade = 0.86 + lift / LEVEL * 0.03 + (((b + d) - (a + c)) * 0.16 + ((c + d) - (a + b)) * 0.10) / LEVEL
+          local shade = 0.86 + lift / LEVEL * 0.03 + (((b + d) - (a + c)) * 0.16 + ((c + d) - (a + b)) * 0.10) / LEVEL
+          addTile(n, sx, sy, a, b, c, d, shade)
         end
-        addTile(n, sx, sy, a, b, c, d, shade)
         if edge then table.insert(fogs, { sx, sy, col, row, a, b, c, d }) end
         local cx, cy = x + T / 2, y + T / 2
         if edge then

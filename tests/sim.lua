@@ -770,7 +770,7 @@ local col, row = math.floor(ow.x / 24) + 1, math.floor(ow.y / 24) + 1
 check(math.abs(col - cc) < 4 and math.abs(row - cr) < 6, "the highway leads on to Cedar Crossing (" .. col .. "," .. row .. ")")
 check(chunks.count <= (2 * W.keep + 3) ^ 2, "only the chunks around her stay loaded (" .. chunks.count .. ")")
 check(chunks.made > chunks.count, "chunks behind her are let go")
-check(chunks.isSeen(col, row) and chunks.isSeen(340, 324) and not chunks.isSeen(col, row - 40),
+check(chunks.isSeen(col, row) and chunks.isSeen(340, 314) and not chunks.isSeen(col, row - 40),
   "the fog lifted along her way, and only near it")
 local before, hBefore = chunks.letter(col + 40, row - 30), chunks.height(col + 40, row - 30)
 chunks.loaded, chunks.count = {}, 0
@@ -779,6 +779,26 @@ check(chunks.letter(col + 40, row - 30) == before and chunks.height(col + 40, ro
 local seenBefore = chunks.seenCount()
 chunks.loadData(chunks.saveData())
 check(chunks.seenCount() == seenBefore and chunks.isSeen(col, row), "the explored map is saved and loaded")
+-- (Hans, 2026-12-07) the farm's way out is in its top fence, its south edge
+-- is on the lake, and the town sits by the water
+check(map.farmExit.c1 and map.letter(map.farmExit.c1, 1) == "d" and map.doorY < 0,
+  "the farm's way out is the gap in its top fence")
+check(map.letter(30, map.regions.farm.last) == "~" and map.regions.farm.shore, "the farm's south edge is the lake")
+do
+  local fb = owData.places["base.farm"].block
+  local tb = owData.places["base.village"].block
+  local farmWet, townWet = false, false
+  for col = fb.col, fb.col + fb.w - 1 do
+    for r = 1, 2 do if chunks.letter(col, fb.row + fb.h - 1 + r) == "~" then farmWet = true end end
+  end
+  for col = tb.col, tb.col + tb.w - 1 do
+    for r = 1, 3 do if chunks.letter(col, tb.row + tb.h - 1 + r) == "~" then townWet = true end end
+  end
+  check(farmWet, "on the area map, water lies along the farm's south side")
+  check(townWet, "and Bramblewick is on the water")
+  local dc, dr = ow.doorstep("base.farm")
+  check(dr < fb.row, "coming out of the farm, Thea stands on its north side")
+end
 check(chunks.letter(2, 2) == "~" and chunks.letter(W.cols + 5, 10) == "~", "the edge of the world is water")
 chunks.loadData(nil); chunks.loaded, chunks.count = {}, 0
 

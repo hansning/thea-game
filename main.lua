@@ -1253,7 +1253,7 @@ local function updatePlace(dt, dx, dy)
   if not travel and not doorway then
     local col, row = player.feetTile()
     local region = map.regionAt(col, row)
-    if region == "farm" and col >= map.cols and (row == 11 or row == 12) then
+    if region == "farm" and row <= 1 and map.letter(col, row) == "d" then   -- the gap in the top fence
       travel = { t = 0, mode = "out", from = "base.farm" }
     elseif map.letter(col, row) == "Z" and map.regions[region].place then
       -- the road out of the village, a neighbour's farm or a wild area
@@ -1336,7 +1336,7 @@ function love.update(dt)
           player.facing = "right"
           if to.arrive then say(to.arrive) end
         else
-          player.x, player.y, player.facing = map.farmEntryX, map.farmEntryY, "left"
+          player.x, player.y, player.facing = map.farmEntryX, map.farmEntryY, "down"
         end
         critters.bringPets(player.x, player.y)   -- pets at her side come along
       end

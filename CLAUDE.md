@@ -172,7 +172,8 @@ it a resident (wild, stays). Lasso (large animals) and birds aren't built yet.
 Outside world (Hans, 2026-12-05): places are bands of rows in one grid (src/map.lua
 map.regions, built by addBand from the FARM, HOUSE and VILLAGE tables, with "n" gaps; never type
 row numbers, use map.regions[...].first; village spots in data/villagers.lua count from its top row).
-The fence gap (east edge, rows 11-12) and the village road (Z) zoom out to the area map (src/overworld.lua,
+The gap in the farm's top fence (map.farmExit, Hans 2026-12-07; the farm's south edge is a sandy bank on
+the lake, regions.farm.shore) and the village road (Z) zoom out to the area map (src/overworld.lua,
 data/overworld.lua, drawn at half size); stepping on F or V zooms in (main.lua "travel",
 state.scene). The village, Bramblewick ("the Wick"; data/village.lua, 60x36 tiles), has ten stand-in box buildings
 (digit 0 = the tenth). Lore names: peninsula Harrowmere, city Port Aldery; no real place names.
@@ -221,4 +222,7 @@ square (chunks.height; a ridge line adds 3), drawn 8 px per level through the sq
 (overworld cornerLift: smooth slopes, no steps; all ground in one mesh, one draw call). Fog of war: chunks.seen,
 saved as "explored" (hex per chunk); deep fog is the ink background, so it costs nothing to draw.
 Drifting mist puffs (sprites.makeMist, overworld drawMist: one sprite batch) over the fog.
+Bays and rivers (data/overworld.lua waters: lines of {col,row,width}) cut into the sketch; the farm's
+south side and Bramblewick (at the bay's head, like a small Picton) are on the bay. Water is its own
+untextured mesh in palette blues. Thea comes out of a place on the middle of its north side if a road is there.
 Buildings are numbered within their own region (map.buildingAt; building.def).
