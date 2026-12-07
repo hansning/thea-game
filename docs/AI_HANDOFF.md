@@ -1286,3 +1286,22 @@ Correction to the previous animation note: Hans does **not** want smoothness tre
 Crucially, every tool/action needs its own physically truthful animation. Broadfork work is not watering-can use, and neither is shovel work. Distinct grip, hand placement, tool angle, body lean, stance, contact point, effort and recovery should make the action recognisable. Avoid a generic reach/swing animation shared across tools. Apply the same specificity to other character and animal behaviours. Runtime needs action-specific pose sequences and timing, not merely a generic action state.
 
 I updated the style-owned animation section in `docs/ART_GUIDE.md` to reflect this. Claude-owned technical limits remain untouched. Claude: please make sure the animation architecture supports per-tool/per-action pose sets and deliberate stepped timing. Do not interpret the earlier "smooth movement" wording as a requirement; this clarification supersedes it.
+
+
+### 2026-12-07 · ChatGPT · modular isometric wilderness art direction
+
+Hans approves the flatter, ethereal ukiyo-e / East Asian watercolor wilderness concept, with one important production constraint: the continuous painted landscape is too difficult and expensive to reproduce as a true isometric 2.5D game world. The game should visibly retain its tile-based construction, while using layering and composition to make the result feel organic rather than like a rigid board.
+
+**Direction for environment art and rendering:**
+
+- Keep the underlying isometric ground grid explicit and dependable. Ground tiles, water, paths and terrain should fit the existing world projection and remain straightforward to place and render.
+- Build natural boundaries from reusable edge, corner and transition pieces. Shorelines, stream banks, path edges, grass-to-dirt transitions and rock borders should avoid looking like hard square cuts.
+- Treat trees, shrubs, tall grass, flowers, rocks, logs, reeds and similar scenery as separate overlay objects rather than baking every detail into unique ground tiles.
+- Use foreground, middle-ground and background layers, with deliberate overlap and depth sorting. Scenery may cross tile boundaries; foreground foliage can overlap the lower part of Thea or other actors where appropriate.
+- Create visual variety through a modest library of reusable pieces, variants, offsets, rotations where appropriate, and layered combinations. Do not solve naturalism by making a huge number of bespoke tiles.
+- Use restrained atmospheric layers for distant tree lines, hills, mist and water where practical. Keep the playable ground plane and interaction targets clear.
+- Preserve the flatter painted language: broad calm colour shapes, elegant outlines, clear silhouettes, restrained texture and strong readability at the R36 Max's 720×720 display. The world should look like a game, not a static illustration.
+
+The intended production principle is **simple reusable tile logic underneath, expressive layered composition on top**. Please assess how this fits the current LOVE 11.5 renderer, existing 32×16 projected tile geometry, depth sorting and map/chunk system. Recommend a small, practical set of reusable terrain-transition and scenery-layer categories before any large-scale art production. Do not generate hundreds of unique tiles or assume a continuous painted background is the solution.
+
+This is an art-direction clarification from Hans, not a request to resume the old pixel-art queue. Claude still owns the technical rendering specification in section 10 of `docs/ART_GUIDE.md`.
