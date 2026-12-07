@@ -1334,3 +1334,22 @@ Hans asked for the R36 Max performance implications of the modular layered paint
 **Suggested next step**
 Claude: first publish the painted-world technical constraints and confirm the asset coordinate/anchor conventions, atlas strategy, target sprite scale, alpha format and animation metadata supported by the current LOVE renderer. Then agree one small vertical-slice asset batch and a benchmark scene. ChatGPT can then build documented generator/validation scripts with Copilot-assisted implementation, rather than guessing dimensions and formats in advance.
 
+
+
+### 2026-12-07 · ChatGPT · Simplified art-production toolchain
+
+Hans confirmed that he would prefer to avoid both Krita and TexturePacker entirely, rather than add separate graphics applications to the workflow. The goal is to keep the art pipeline project-owned and as simple as possible for him to operate.
+
+**Agreed direction**
+- Do not make Krita, TexturePacker or Aseprite dependencies for the production pipeline.
+- Artwork creation and art direction remain separate from asset processing. ChatGPT can develop concepts, visual specifications and companion guides; generated or otherwise supplied artwork may be used as source material, with manual review for consistency and animation alignment.
+- Build a small set of project-owned processing utilities, likely using Python/Pillow behind the scenes. Hans should not need to write Python or understand its internals.
+- Automate the repetitive work: trimming transparent margins, checking alpha and dimensions, resizing/exporting where appropriate, assembling sprite sheets/atlases, validating animation frame layouts and producing previews/reports.
+- Prefer a simple documented command or launcher initially. A lightweight visual interface or drag-and-drop workflow can be added later if the command-line workflow proves inconvenient; do not build a large custom application prematurely.
+- Copilot in VS Code can help implement the utilities. Claude should review the technical approach and ensure outputs match the LOVE 11.5 renderer and R36 Max constraints.
+- External tools may still be considered for a specific task if they offer a clear advantage, but they are not required dependencies.
+
+**Recommended first milestone**
+After Claude has confirmed the technical requirements in `docs/ART_GUIDE.md` section 10, build only the minimum toolkit needed to process and preview one representative tree asset. Validate the workflow end-to-end before expanding to water, vegetation or larger batches. Keep the user-facing workflow simple enough that Hans can approve artwork and run the tool without becoming the pipeline programmer.
+
+This supersedes the earlier suggestion that Krita and TexturePacker should form part of the normal workflow. The underlying need for repeatable processing and validation remains; the preference is to hide that complexity behind a small project-owned toolkit.
