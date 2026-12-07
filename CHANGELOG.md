@@ -2,6 +2,14 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-07
+- The farm's way out is now a gap in the top fence (Hans: an exit in the south-east made no
+  sense), with a lane up to it and a signpost; the old east gap is fenced. The farm's south
+  edge is a sandy bank on the lake. On the area map a bay runs along the farm's south side
+  to its head at Bramblewick, which sits on the water like a much smaller Picton; roads
+  re-routed, and the land eases down to the bay. Map water is drawn in palette blues that
+  ripple slowly.
+
 ## 2026-12-06
 - Hardware store in town (Hans): a tenth building (0 in the map) open 8 to 6 sells wood ($4),
   stone ($3), fibre ($2) and ready-made mulch, scarecrows, the bigger can, bee hotel, bug net

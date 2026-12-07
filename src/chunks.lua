@@ -110,6 +110,30 @@ end
 for _, road in ipairs(data.roads) do
   for k = 1, #road - 1 do line(road[k][1], road[k][2], road[k + 1][1], road[k + 1][2]) end
 end
+-- Bays and rivers drawn on top of the sketch (data/overworld.lua waters):
+-- each is a line of points { col, row, width }, and every square within that
+-- width of the line is water (2), with a strip of shore around it (1).
+local waterAt = {}
+local nearWater = {}     -- how far from a bay or river a square is (up to 8 squares), so the land eases down to it
+for _, w in ipairs(data.waters or {}) do
+  for k = 1, #w - 1 do
+    local a, b = w[k], w[k + 1]
+    local reach = math.max(a[3], b[3]) + 9
+    for row = math.floor(math.min(a[2], b[2]) - reach), math.ceil(math.max(a[2], b[2]) + reach) do
+      for col = math.floor(math.min(a[1], b[1]) - reach), math.ceil(math.max(a[1], b[1]) + reach) do
+        -- how far along the line this square is (t), and how far from it (d)
+        local dx, dy = b[1] - a[1], b[2] - a[2]
+        local t = math.max(0, math.min(1, ((col - a[1]) * dx + (row - a[2]) * dy) / (dx * dx + dy * dy)))
+        local d = math.sqrt((col - a[1] - dx * t) ^ 2 + (row - a[2] - dy * t) ^ 2)
+        local width = a[3] + (b[3] - a[3]) * t
+        local k2 = id(col, row)
+        if d <= width then waterAt[k2] = 2
+        elseif d <= width + 1.3 and not waterAt[k2] then waterAt[k2] = 1 end
+        if d - width < (nearWater[k2] or 8) then nearWater[k2] = math.max(0, d - width) end
+      end
+    end
+  end
+end
 
 -- How high a square is, 0 (lake level) to 4. Land rises gently away from
 -- the shore, rolls a little, and there's one steep ridge (like the cliff at
@@ -130,6 +154,9 @@ local function heightOf(col, row, land, letter)
     local side = (col - ax) * dy - (row - ay) * dx        -- which side of the line
     if side > 0 and d < 40 and t > 0 and t < 1 then h = h + 3 end
   end
+  -- near a bay or river the land eases gently down to the water
+  local near = nearWater[id(col, row)]
+  if near then h = math.min(h, near * 0.45) end
   return math.max(1, math.min(6, math.floor(h + 1)))
 end
 
@@ -147,6 +174,8 @@ local function makeLetter(col, row)  -- returns the letter, and how much it's la
   local bottom = landOf(sketchAt(ix, iy + 1)) * (1 - tx) + landOf(sketchAt(ix + 1, iy + 1)) * tx
   local land = top * (1 - ty) + bottom * ty
   land = land + (noise(col, row, 7, 1) - 0.5) * 0.5 + (noise(col, row, 3, 5) - 0.5) * 0.15
+  local water = waterAt[id(col, row)]
+  if water == 2 then land = math.min(land, 0.3) elseif water == 1 then land = math.min(land, 0.53) end
   -- places and roads sit on top of whatever the land is there
   local place = placeAt[id(col, row)]
   if place then return place, math.max(land, 0.6) end

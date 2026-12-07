@@ -73,9 +73,9 @@ function catching.crateIt(what)
   end
 end
 
--- Is Thea by the gap in the right-hand fence (where animals come and go)?
+-- Is Thea by the gap in the top fence (where animals come and go)?
 function catching.atGate(player)
-  return player.x > map.width - 3 * map.TILE and math.abs(player.y - map.doorY) < 2 * map.TILE
+  return math.abs(player.x - map.doorX) < 2 * map.TILE and player.y < 4 * map.TILE
 end
 
 -- Let it go at the gate: it stays away a few nights. today = the day number.
