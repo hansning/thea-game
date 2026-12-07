@@ -8,6 +8,34 @@
 
 This guide establishes the visual direction for original Thea art. It supersedes the older generic description of “rich 16-bit-era shading” where the two differ. It does not change game mechanics, projection, sprite dimensions, anchors, palette limits or hardware requirements.
 
+## Direction update — approved by Hans, 2026-12-06
+
+The approved target is now a **painted, illustrated world**, not pixel art. The older pixel-art sections below describe the previous direction and are superseded wherever they conflict with this update. Section 10, **Technical limits (Claude)**, remains Claude-owned and must not be edited by ChatGPT. Claude must revise that section before production assets are integrated.
+
+### Painted-world visual language
+
+- **Flat pigment first:** broad, calm areas of colour with restrained watercolor variation inside them. Avoid glossy 3D lighting, painterly over-rendering and heavy texture.
+- **Elegant ink contours:** expressive, varied line weight; fine contours around important forms, selectively broken or omitted where forms meet atmospheric backgrounds. Avoid thick cartoon outlines.
+- **Ukiyo-e composition:** flowing organic contours, asymmetry, deliberate negative space, layered depth, mist bands, rhythmic clouds and strong graphic silhouettes.
+- **East Asian watercolor influence:** subtle pigment blooms and paper-like warmth may inform concept art and, if the renderer supports it, production materials. Keep gameplay objects legible.
+- **Ontario remains the setting:** Prince Edward County farms, limestone, maples, lakeshore, local wildlife and practical rural architecture. Asian influence comes through composition, ink, pigment, craft and selected architectural details, not transplanted Japanese scenery.
+- **Organic silhouettes:** no boxy terrain, square bushes, repetitive round tree crowns or Minecraft-like terraces. Use irregular banks, flowing meadow edges, natural hedgerows and layered slopes.
+
+### Animation and movement
+
+Hans's clarified principle: **chunky, deliberate animation with high action specificity. Smoothness is not the goal; readable, distinctive motion is.**
+
+- Prefer a small number of strong, intentional poses and clearly timed holds over fluid in-between animation. Stepped timing, held poses and abrupt pose changes are welcome when they make the action feel tactile and deliberate.
+- Tool use must be individually designed. Do not reuse one generic "reach" or "swing" animation for every tool. Thea's broadfork action should show the distinct two-handed planting, levering and weight shift of a broadfork; watering should show the can's lift, tilt and pour; shovel work should show a different grip, digging angle, push and lift. Hoeing, harvesting, chopping, fishing and other actions likewise need their own recognisable pose sequences.
+- Design animations around the physical mechanics of the action: hand placement, grip, tool orientation, body lean, foot stance, contact point, effort and recovery. The silhouette should identify the action even without seeing the tool sprite.
+- Characters and animals should have specific locomotion and behaviour poses too, but do not add frames merely to make motion fluid. A few well-observed poses with purposeful timing are better than many generic in-betweens.
+- Animation may be intentionally stepped or held. Do not add automatic tweening, interpolation or extra frames solely to smooth pose changes. World-position movement and animation timing are separate design decisions; neither needs to be made artificially smooth at the expense of the desired chunky feel.
+- Claude should implement pose selection and timing so each action can have its own sequence, duration and holds, within the handheld budget. The runtime must support tool/action-specific animation states rather than a single generic action animation.
+
+### Production status
+
+The former pixel-art queue is paused. Do not create new pixel-art versions of those requests. Once Claude updates the technical limits and gives the painted asset specification (formats, alpha, dimensions, atlas/layout, animation timing and memory budget), ChatGPT will resume with the smallest useful production test set.
+
 ## 1. The visual north star
 
 Thea should feel like a living Japanese woodblock landscape translated into expressive, high-resolution pixel art: quiet, tactile, botanical, atmospheric and faintly enchanted.
