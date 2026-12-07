@@ -1,242 +1,300 @@
 # Thea Art Guide
-## Ethereal woodblock pixel art
 
-**Status:** Approved art direction, 2026-12-05  
+**Status:** Current approved art direction, 2026-12-07  
 **Owner:** Hans  
-**Art production:** ChatGPT  
-**Implementation and in-game review:** Claude Code
+**Art direction, asset design and companion guides:** ChatGPT  
+**Game architecture, renderer integration and performance validation:** Claude Code  
+**Final creative approval:** Hans
 
-This guide establishes the visual direction for original Thea art. It supersedes the older generic description of “rich 16-bit-era shading” where the two differ. It does not change game mechanics, projection, sprite dimensions, anchors, palette limits or hardware requirements.
+This guide defines the visual identity and art-production principles for Thea Game. It supersedes the former pixel-art direction and all conflicting pixel-specific production rules. The game remains an isometric 2.5D farming and wilderness game set in Prince Edward County, Ontario, running on LOVE 11.5 and targeting the R36 Max handheld.
 
-## Direction update — approved by Hans, 2026-12-06
+This document separates art direction (owned here) from engine implementation (owned by Claude). Technical details that depend on the current renderer must be verified against the code rather than guessed.
 
-The approved target is now a **painted, illustrated world**, not pixel art. The older pixel-art sections below describe the previous direction and are superseded wherever they conflict with this update. Section 10, **Technical limits (Claude)**, remains Claude-owned and must not be edited by ChatGPT. Claude must revise that section before production assets are integrated.
-
-### Painted-world visual language
-
-- **Flat pigment first:** broad, calm areas of colour with restrained watercolor variation inside them. Avoid glossy 3D lighting, painterly over-rendering and heavy texture.
-- **Elegant ink contours:** expressive, varied line weight; fine contours around important forms, selectively broken or omitted where forms meet atmospheric backgrounds. Avoid thick cartoon outlines.
-- **Ukiyo-e composition:** flowing organic contours, asymmetry, deliberate negative space, layered depth, mist bands, rhythmic clouds and strong graphic silhouettes.
-- **East Asian watercolor influence:** subtle pigment blooms and paper-like warmth may inform concept art and, if the renderer supports it, production materials. Keep gameplay objects legible.
-- **Ontario remains the setting:** Prince Edward County farms, limestone, maples, lakeshore, local wildlife and practical rural architecture. Asian influence comes through composition, ink, pigment, craft and selected architectural details, not transplanted Japanese scenery.
-- **Organic silhouettes:** no boxy terrain, square bushes, repetitive round tree crowns or Minecraft-like terraces. Use irregular banks, flowing meadow edges, natural hedgerows and layered slopes.
-
-### Animation and movement
-
-Hans's clarified principle: **chunky, deliberate animation with high action specificity. Smoothness is not the goal; readable, distinctive motion is.**
-
-- Prefer a small number of strong, intentional poses and clearly timed holds over fluid in-between animation. Stepped timing, held poses and abrupt pose changes are welcome when they make the action feel tactile and deliberate.
-- Tool use must be individually designed. Do not reuse one generic "reach" or "swing" animation for every tool. Thea's broadfork action should show the distinct two-handed planting, levering and weight shift of a broadfork; watering should show the can's lift, tilt and pour; shovel work should show a different grip, digging angle, push and lift. Hoeing, harvesting, chopping, fishing and other actions likewise need their own recognisable pose sequences.
-- Design animations around the physical mechanics of the action: hand placement, grip, tool orientation, body lean, foot stance, contact point, effort and recovery. The silhouette should identify the action even without seeing the tool sprite.
-- Characters and animals should have specific locomotion and behaviour poses too, but do not add frames merely to make motion fluid. A few well-observed poses with purposeful timing are better than many generic in-betweens.
-- Animation may be intentionally stepped or held. Do not add automatic tweening, interpolation or extra frames solely to smooth pose changes. World-position movement and animation timing are separate design decisions; neither needs to be made artificially smooth at the expense of the desired chunky feel.
-- Claude should implement pose selection and timing so each action can have its own sequence, duration and holds, within the handheld budget. The runtime must support tool/action-specific animation states rather than a single generic action animation.
-
-### Production status
-
-The former pixel-art queue is paused. Do not create new pixel-art versions of those requests. Once Claude updates the technical limits and gives the painted asset specification (formats, alpha, dimensions, atlas/layout, animation timing and memory budget), ChatGPT will resume with the smallest useful production test set.
+---
 
 ## 1. The visual north star
 
-Thea should feel like a living Japanese woodblock landscape translated into expressive, high-resolution pixel art: quiet, tactile, botanical, atmospheric and faintly enchanted.
+Thea should feel like a living illustrated landscape: quiet, tactile, botanical, atmospheric and faintly enchanted. The visual language draws on the compositional clarity of ukiyo-e and the restrained pigment character of East Asian watercolor, interpreted as an original game world rather than a reproduction of a historical style.
 
-The reference is the *visual language* of Japanese woodblock printing, especially the compositional clarity, carved contours, layered colour planes, asymmetry, negative space and weather. Do not copy a specific print, artist, character, composition or recognisable copyrighted work. Thea's world, characters, plants and animals remain original and rooted in Prince Edward County, Ontario.
+The target is **flat, graphic painted illustration**, not pixel art, not photorealism and not a fully rendered watercolor painting.
 
 Think:
-- A maple tree whose crown is shaped by wind, not a generic round lollipop.
-- A distant treeline fading into a few calm bands of mist.
-- Reeds and grasses that bend in a shared breeze.
-- A fox or rabbit with a clear, elegant silhouette and a few deliberate fur marks.
-- Clouds, rain, snow, leaves and petals treated as graphic forms with rhythm and direction.
-- A farm that feels peaceful and lived-in, with small moments of wonder rather than constant visual effects.
+- A maple whose crown responds to wind and species-specific growth, not a generic round lollipop.
+- A distant treeline simplified into calm layers of colour and mist.
+- Reeds and grasses leaning with a shared breeze.
+- A fox or rabbit with a distinctive silhouette and a few purposeful marks.
+- A farm that feels practical, lived-in and rooted in Prince Edward County, with small moments of wonder.
 
-The mood is **wispy and ethereal, but never vague**. Important objects must remain immediately readable during play.
+The mood is **ethereal but never vague**. Important objects, characters, terrain boundaries and interaction targets must remain readable during play.
 
-## 2. Pixel-art translation
+## 2. Painted visual language
 
-This is not a texture filter. Build every object from intentional pixel shapes.
+### Colour and pigment
+- Use broad, calm areas of colour as the foundation.
+- Keep colour relationships harmonious and restrained, with enough value and temperature contrast to separate overlapping forms.
+- Allow subtle pigment variation, dry-brush character, paper warmth or occasional soft blooms where they support the image.
+- Avoid glossy 3D lighting, excessive gradients, noisy texture, heavy grain and over-rendered surfaces.
+- Do not force every scene into blue-and-beige or a stereotyped “Japanese” palette. Colour should suit the subject, season, material and local setting.
+- The old fixed-palette and 48-colour ceiling are retired. A project palette may still be useful for consistency, but it must support the painted direction and should not be treated as a pixel-art restriction. Propose substantial palette changes for Hans's approval.
 
-- **Silhouette first.** At native size, the object must read before its internal detail is visible. Species and object identity come from shape, proportion and posture, not colour alone.
-- **Carved contours.** Use a warm, dark 1-pixel outline, normally `ink`. Contours should feel deliberate and slightly organic, not mechanically uniform. Keep the outline closed enough for readability; selectively soften or omit it on distant atmospheric forms.
-- **Three value steps.** Use a shadow, middle tone and light tone from the existing palette. Light comes from the top-left. Highlights should describe form and material, not become scattered decoration.
-- **Broad colour planes.** Prefer a few confident, interlocking areas over gradients, noisy dithering or dozens of tiny highlights.
-- **Woodcut marks.** Use sparse, directional notches, short hatch marks and small carved gaps to describe bark, fur, feathers, leaves, stone and woven materials. Marks follow the form. Never lay generic stripes over everything.
-- **Organic irregularity.** Natural edges can be gently uneven. Avoid perfect circles, repeated identical blobs, evenly spaced dots and obvious procedural patterns.
-- **Negative space.** Leave breathing room between branches, leaves, stems, limbs and distant landscape layers. Do not fill every transparent pixel.
-- **Pixel discipline.** Use crisp integer-aligned pixels and nearest-neighbour scaling. No blur, anti-aliasing, soft alpha, subpixel strokes or post-generation smoothing.
+### Ink and contours
+- Use elegant, controlled contours with varied weight.
+- Important forms may have clear ink edges; less important edges can be thinner, broken or omitted where shapes separate through colour and value.
+- Avoid uniformly thick cartoon outlines and hard black vector borders.
+- Contours should describe structure, growth and movement rather than trace every detail.
 
-## 3. Atmosphere and the ethereal quality
+### Shape and detail
+- Prefer flowing organic contours, asymmetry, deliberate negative space and clear graphic silhouettes.
+- Natural forms should be irregular without becoming lumpy or noisy.
+- Use a small number of meaningful marks to describe bark, fur, feathers, stone, timber, leaves and other materials.
+- Detail should support identity and material, not fill every empty area.
+- Avoid boxy terrain, square bushes, repetitive round tree crowns, procedural-looking repetition and Minecraft-like stepped slopes.
 
-Use atmosphere through composition and restrained shape language, not fog effects that obscure the game.
+### Atmosphere
+- Create depth primarily through composition, overlap, scale, colour and detail reduction.
+- Distant hills and trees should become simpler, paler and lower in contrast.
+- Mist can be represented by a few calm bands or overlapping silhouettes.
+- Wind should be visible in the direction of grasses, branches, leaves, clouds and loose fabric.
+- Weather effects should use restrained, legible graphic forms.
+- Avoid relying on expensive real-time blur, bloom, glow, particles or watercolor shaders to create the identity. The artwork should carry most of the atmosphere.
 
-- **Mist:** distant layers become simpler, paler and lower contrast. Use a small number of flat palette-colour bands or overlapping silhouettes; no translucent gradients are required.
-- **Bokashi-inspired transitions:** where a print-like fade is useful, build it from two to four deliberate horizontal or shaped colour bands, optionally with sparse, ordered pixel breaks. Do not use a continuous RGB gradient.
-- **Wind:** let grasses, leaves, branches, cloud edges and loose fabric share a subtle directional flow. Wind should be visible in silhouettes, not just particle effects.
-- **Weather:** rain can use fine diagonal strokes; snow can use sparse flakes and soft banks; falling leaves and petals should have distinct silhouettes and restrained counts.
-- **Distance:** reduce detail and contrast with depth. Foreground objects can carry more texture and darker contours; distant trees and hills should resolve into calm graphic shapes.
-- **Light:** retain the game's east-to-west, left-to-right sun movement. Art can suggest changing warmth with palette choices, but dynamic lighting and shadows remain renderer responsibilities unless an asset specifically requires baked shading.
+## 3. Setting and cultural identity
 
-Do not add bloom, glow halos, heavy paper noise, film grain or shader-dependent effects. The handheld must carry the atmosphere through art alone.
+The setting is rural Prince Edward County and the wider Ontario landscape: farms, limestone, maples, mixed woodland, meadows, wetlands, lakeshore, local wildlife, rural roads and practical agricultural buildings.
 
-## 4. Palette
+The Asian influence is in the artistic language: composition, contour, pigment, restraint and craftsmanship. It is not a change of geographic setting.
 
-Use only named colours from `data/palette.lua` for original art. Read the palette in the generator; do not duplicate raw RGB/hex values in sprite scripts. Do not add colours without Hans's approval, and keep the total palette below 48.
+Do not introduce Japanese scenery, architecture, clothing, symbols or ornamental motifs merely to signal the influence. Avoid literal pastiche of a named artist, print or historical work. All characters, places and assets should be original and belong to this Ontario world.
 
-The existing warm Prince Edward County palette is the game's interpretation of printmaking ink and pigment:
-- `ink`, `bark`, `driftwood`, `limestone`, `sand_light`, `cream` for outlines, paper, stone and neutrals.
-- `grass_dark`, `grass`, `grass_light`, `leaf_dark`, `leaf`, `sprout` for vegetation.
-- `lake_dark`, `lake`, `lake_light`, `sky` for water and atmosphere.
-- `wheat_dark`, `wheat`, `wheat_light`, `lavender`, `lavender_light`, `grape_dark`, `grape` for seasonal and floral accents.
-- Existing soil, wood, barn, crop and creature colours remain available for their materials and identities.
+## 4. Isometric world construction
 
-Do not force every scene into blue-and-beige or a stereotyped “Japanese” palette. Thea's palette is local to its setting. Use colour contrast and warm/cool relationships with restraint.
+The game is an isometric 2.5D world. The existing world grid uses 24×24 world tiles projected as 32×16 screen-space diamonds. This guide does not change that projection.
 
-## 5. Shape language by asset type
+The key principle is:
+
+**The grid should organise the game, not dictate the appearance of nature.**
+
+Do not attempt to turn continuous full-scene paintings into the main world representation. Build the world from a manageable vocabulary of reusable game assets, then use placement, overlap, variants and depth layers to make it feel organic.
+
+### Ground and terrain
+- Ground tiles, water, paths and basic terrain must obey the existing grid and projection.
+- Keep tile geometry and gameplay boundaries dependable.
+- Use reusable edges, corners and transition pieces for shorelines, stream banks, path edges, grass-to-dirt transitions and rock borders.
+- Avoid mechanically square or hard-cut natural boundaries. Let edge pieces create irregular contours while retaining predictable tile placement.
+- Keep ground texture relatively calm. Do not make every tile a unique illustration.
+
+### Independent scenery
+Trees, shrubs, tall grass, flowers, rocks, logs, reeds and similar scenery should normally be independent objects placed over the ground rather than baked into unique ground tiles.
+
+- Scenery may extend across tile boundaries.
+- Use deliberate placement offsets, scale variants and combinations to create natural groupings.
+- A modest family of reusable assets is preferable to hundreds of bespoke tiles.
+- Do not rotate assets where doing so would make their lighting, growth habit, anatomy or perspective implausible.
+- Preserve clear walkable ground and interaction spaces.
+
+### Depth layers and overlap
+Use meaningful foreground, middle-ground and background relationships.
+
+- Objects behind Thea should be drawn behind her.
+- Foreground foliage may overlap her lower body or feet where appropriate.
+- Trees and tall scenery should use sensible ground-contact positions and depth sorting.
+- Distant scenery and atmospheric layers should not interfere with navigation or interaction.
+- Layering should create depth without requiring elaborate 3D geometry.
+
+### Water
+Water should be assembled from reusable pieces and transitions: straights, bends, edges, junctions and endings as needed by the map system. Flow should read through restrained shape changes and limited animation, not a large animated texture or expensive shader.
+
+## 5. Asset design by subject
 
 ### Trees and vegetation
-- Design each species from its real growth habit: crown spread, branch structure, trunk proportion, leaf mass, bark and seasonal state.
-- Tree silhouettes must differ at a glance. Avoid repeated round crowns on identical trunks.
-- Broadleaf crowns should be assembled from connected, irregular masses that read as one canopy, with occasional negative-space notches. Do not make them look like separate circles glued together.
-- Keep trunks slim and species-appropriate. Branches belong behind foliage in leafy seasons; do not draw branch ribs across the canopy.
-- Winter branches are fine, unoutlined 1-pixel structures with a few natural forks, not thick bundled brooms.
-- Conifers need their own structure: shelf-like pine boughs, drooping hemlock tips, narrow cedar columns, and seasonally correct tamarack.
-- Meadow plants should have recognisable stems, leaf arrangements and flower heads. Let grasses lean with the wind.
+- Base each species on its real growth habit: crown spread, branching structure, trunk proportion, leaf mass, bark and seasonal state.
+- Species should be recognisable by silhouette, not merely by colour.
+- Broadleaf crowns should read as coherent canopies with irregular masses and purposeful gaps, not circles glued together.
+- Keep trunks and branches species-appropriate. Leafy-season branches generally sit behind foliage rather than appearing as ribs drawn across the canopy.
+- Winter forms should have believable branching and enough negative space to remain legible.
+- Conifers need distinct structures: shelf-like pine boughs, drooping hemlock tips, narrow cedar forms and seasonally correct tamarack.
+- Meadow plants should have recognisable stems, leaf arrangements and flower heads. Grasses may lean with the wind.
+- Use a restrained number of crown, scale and seasonal variants to create diversity without asset explosion.
 
 ### Animals
-- Preserve believable anatomy, species-specific proportions and readable posture, with a gentle degree of stylisation.
-- Use large, clear masses for body, head, legs, tail, ears, wings and muzzle. Details such as eyes, whiskers, feather marks and fur texture are accents.
-- Do not make every animal equally round or equally cute. A fox, rabbit, cat, duck, sheep and guardian dog need distinct silhouettes and centres of gravity.
-- Keep expressions warm and understated. No oversized anime eyes or generic mascot faces.
-- Use the same light direction and warm contour language as the environment.
+- Preserve believable anatomy, species-specific proportions and readable posture, with gentle stylisation.
+- Give each species a distinct silhouette, centre of gravity and behaviour. A fox, rabbit, cat, duck, sheep, goat and guardian dog should not share one generic cute body shape.
+- Use expressive posture and a few purposeful details rather than oversized eyes or generic mascot faces.
+- Keep anatomy and proportions consistent across views and animation poses.
+- Animal actions should reflect actual behaviour and physical mechanics.
+
+### Characters and tools
+- Thea must remain readable against both open ground and dense scenery.
+- Maintain consistent proportions, clothing construction and identifying features between poses and actions.
+- Tool use must be physically specific. Broadfork work, watering, shovelling, hoeing, harvesting, chopping and fishing each need their own recognisable choreography.
+- Show correct hand placement, grip, tool angle, stance, body lean, contact point, effort and recovery.
+- Do not reuse a generic reach, swing or bend animation for unrelated actions.
 
 ### Crops, flowers and small objects
 - Botanical accuracy should guide leaf shape, growth habit, flower and fruit placement.
-- Keep harvestable parts obvious at native size.
-- Use a small number of woodcut-like marks to describe leaf veins, bark, woven fibres or ceramic surfaces.
-- Avoid decorative hatch marks that compete with interaction cues.
+- Harvestable parts and interaction points must be obvious at gameplay scale.
+- Use a small number of material-specific marks for leaf veins, bark, woven fibres, ceramic, metal or wood.
+- Avoid decorative detail that competes with interaction cues.
 
 ### Buildings and props
 
 #### Architectural identity: Asian craft × Ontario farm vernacular
 
-Thea's buildings should feel native to rural Prince Edward County while carrying a quiet, coherent influence from Asian domestic and agricultural architecture. The blend is structural and material, not a decorative costume. A building should still read first as a barn, farmhouse, shed, greenhouse, workshop or market building; the Asian influence gives it a distinctive roofline, spatial rhythm, joinery and relationship to outdoor space.
+Buildings should feel native to rural Prince Edward County while carrying a quiet influence from Asian domestic and agricultural craft. The blend is structural and material, not a decorative costume. A building should read first as a barn, farmhouse, shed, greenhouse, workshop or market building.
 
-Use the following design vocabulary selectively:
+Use this vocabulary selectively:
+- **Rooflines:** recognisable Ontario gable and gambrel barns, sheds, pitched farmhouse roofs, lean-tos and covered work areas. Restrained lifted eave tips, deeper overhangs, layered roof edges and refined timber fascia may add character. Keep structures plausible; no pagodas or temple halls.
+- **Timber and joinery:** exposed posts and beams, braces, carefully proportioned rafters, pegged-looking joints, verandas and covered walkways.
+- **Walls and materials:** board-and-batten, weathered siding, fieldstone foundations, painted timber and corrugated metal alongside timber screens, lattice, sliding doors and practical shutters.
+- **Thresholds and outdoor rooms:** deep porches, covered entries, open-sided work shelters, courtyards, sheltered wash areas and verandas that support farm life.
+- **Windows and openings:** familiar sash windows and barn openings, with selected lattice, slatted shutters, durable screens and broad sliding doors.
+- **Age and use:** show weather, repairs and wear through a few purposeful marks rather than noisy surface texture.
 
-- **Rooflines:** Start with recognisable Ontario farm forms: gable and gambrel barns, simple sheds, pitched farmhouse roofs, lean-tos and practical covered work areas. Introduce restrained Asian influence through gently lifted eave tips, deeper overhangs, layered roof edges, secondary awnings and elegant timber fascia. Keep the roof structurally plausible; avoid turning ordinary farm buildings into pagodas or temple halls.
-- **Timber and joinery:** Exposed posts and beams, visible braces, pegged-looking joints, layered lintels and carefully proportioned rafters. Let the construction do the decorating. Use the same timber logic for porches, verandas, covered walkways and outdoor work bays.
-- **Walls and materials:** Ontario board-and-batten, weathered siding, fieldstone foundations, painted timber and corrugated metal can sit alongside timber screens, lattice panels, sliding doors and occasional clay or wood roof tiles. Materials should look locally repairable and farm-practical, not pristine or luxurious.
-- **Thresholds and outdoor rooms:** Give buildings useful transitions between inside and outside: deep porches, covered entries, open-sided work shelters, small courtyards, sheltered wash areas and verandas. These spaces should support farm life and create appealing silhouettes in the isometric view.
-- **Windows and openings:** Use a mix of familiar sash windows and practical barn openings with selected lattice, slatted shutters, paper-screen-inspired divisions rendered as durable timber/glass screens, or broad sliding doors. Keep openings legible at gameplay scale.
-- **Colour and age:** Weathered red, muted ochre, warm timber, limestone, charcoal ink and restrained greens should anchor the palette. Let sun, rain, repairs and age show through a few purposeful marks, not noisy surface texture.
+By building type:
+- **Barns:** Ontario agricultural identity leads. Use familiar gable or gambrel massing, large sliding doors, loft openings, practical additions and perhaps a covered side bay.
+- **Farmhouses and homes:** verandas, layered eaves, timber screens and garden-facing rooms can carry stronger Asian craft influence, balanced with Ontario proportions, chimneys and stonework.
+- **Sheds and workshops:** modest, utilitarian and repairable.
+- **Greenhouses:** practical glass or translucent panels, frames, ventilation and attached potting/work areas.
+- **Market, kitchen and community buildings:** welcoming porches, service windows, timber screens and sheltered gathering edges.
 
-#### Influence by building type
-
-- **Barns:** Ontario agricultural identity leads. Use familiar gable or gambrel massing, large sliding doors, loft openings, stone or timber bases and practical additions. Asian influence can appear in extended eaves, exposed timber framing, a covered side bay or a refined ridge/eave profile. It must remain unmistakably a working barn.
-- **Farmhouses and homes:** Allow the strongest Asian influence here: generous verandas, layered eaves, timber screens, sliding doors, interior courtyards or sheltered garden-facing rooms, balanced with Ontario proportions, chimneys, stonework and weather-ready construction.
-- **Sheds and workshops:** Keep them modest and utilitarian. Use simple local shed forms with well-crafted doors, overhangs, timber brackets and occasional lattice or slatted ventilation.
-- **Greenhouses and propagation spaces:** Prioritise practical glass or translucent panels, timber or metal frames, ventilation and attached potting/work areas. Asian influence should be subtle: roof proportions, screened shade structures and covered transition spaces, not ornamental roof shapes that compromise function.
-- **Market, kitchen and community buildings:** These can be the most expressive hybrid buildings: a recognisable farm or rural Ontario structure with a broad welcoming porch, layered roof, open service windows, timber screens and a sheltered gathering edge.
-
-#### Pixel-art treatment
-
-- Build each building from a clear isometric mass first: roof, walls, foundation and openings must separate cleanly at native size.
-- Use roof silhouette and timber framing to carry most of the architectural character; avoid tiny decorative motifs that disappear on the R36 Max.
-- Roof tiles, siding, stone joints and wood grain should follow the construction direction and be indicated with sparse carved marks.
-- Use confident planes and a few material-specific details. Preserve strong value separation for doors, windows, handles and interactive parts.
-- Do not texture every surface. Calm areas are part of the composition.
-- Avoid literal pagoda silhouettes, torii gates, temple ornament, stereotyped “Asian” flourishes or arbitrary East-meets-West decoration. Draw from practical architectural traditions and craft details instead.
+Avoid literal pagoda silhouettes, torii gates, temple ornament, stereotyped “Asian” flourishes or arbitrary East-meets-West decoration.
 
 ### Landscape and backgrounds
 - Compose with overlapping foreground, middle-ground and distant layers.
 - Use asymmetry, framed views, diagonal slopes, winding paths, cloud bands and open sky to guide the eye.
-- Hills, shorelines, hedgerows and tree lines should have flowing contours and distinct depth layers.
-- Keep gameplay ground and interaction spaces uncluttered. Atmosphere belongs around the play space, not on top of critical tile information.
+- Hills, shorelines, hedgerows and treelines should have flowing contours and distinct depth layers.
+- Keep playable ground and interaction spaces uncluttered.
 
 ### UI and icons
-- Icons should look like tiny carved emblems: one clear silhouette, a restrained interior mark and strong contrast.
-- Maintain fast recognition at 16x16 and 24x24. Do not sacrifice legibility for ornament.
-- UI panels may borrow paper, ink and print-border motifs, but must remain clean and readable.
+- Icons should have one clear silhouette and a restrained interior mark.
+- Maintain fast recognition at their actual display size.
+- UI may borrow paper, ink and print-border motifs, but clarity and usability come first.
 
 ## 6. Composition and readability
 
-The game is an isometric 2.5D world with 24x24 world tiles projected as 32x16 diamonds. This guide does not change that projection.
-
-- The ground plane must remain legible; never let decorative contour marks disguise tile boundaries or terrain changes.
-- Standing sprites retain their established ground-contact anchors and depth sorting.
-- Separate silhouettes from nearby backgrounds with value contrast, not a thick black outline.
+- Preserve the existing isometric projection and established ground-contact/depth conventions.
+- Keep the ground plane legible. Decorative contours must not disguise tile boundaries or terrain changes.
+- Separate silhouettes from nearby backgrounds through value and colour contrast, not simply thicker outlines.
 - Keep important interaction targets visually distinct from scenery.
-- Detail density should be highest on the player, nearby animals and interactable objects, and lower in distant scenery.
-- At the R36 Max's 720x720 display and target scale, avoid details that collapse into flicker or noise.
+- Detail density should be highest on Thea, nearby animals and interactable objects, and lower in distant scenery.
+- Design and review assets at their intended in-game size and at the R36 Max's 720×720 display resolution. Fine detail that collapses into flicker or noise should be simplified.
+- Preserve negative space. Dense scenery should feel composed, not cluttered.
 
-## 7. Production rules
+## 7. Animation direction
 
-These are mandatory for all new original sprite work unless Hans approves an exception.
+Hans's direction is **chunky, deliberate animation with high action specificity. Smoothness is not the goal; readable, distinctive motion is.**
 
-1. Before each art job, read this guide and the newest entries at the bottom of `docs/AI_HANDOFF.md`.
-2. Inspect relevant existing assets at native size. The barn cat, cottontail, red fox and crop sprites are key quality references for character and crop detail. For trees, compare against the existing maple, oak and pine generators, but do not repeat rejected tree constructions.
-3. Generate sprites with a Python script using Pillow in `tools/sprites_chatgpt/`.
-4. Use only colours defined in `data/palette.lua`.
-5. Every sprite/sheet must have a companion guide in `docs/sprites/`, including dimensions, frame layout, anchors, palette, generation command, intended use and limitations.
-6. Commit the generator and guide. **Do not commit generated PNGs.** Claude runs the generator, checks the output and integrates approved art.
-7. Do not merge pull requests. Claude reviews and integrates; Hans owns approval.
-8. Append a dated entry to the bottom of `docs/AI_HANDOFF.md` for every completed art job. Never edit earlier log entries.
-9. Use Canadian spelling in documentation and comments.
-10. Image generation is for concept art only. Any such image must be clearly labelled **“concept only”** and must not be presented as a game-ready sprite.
+- Most animated assets should use **2 frames**; **3 frames is the usual maximum**. Static assets are entirely appropriate.
+- Use strong, intentional poses and purposeful holds. Do not add in-betweens or tweening just to make movement fluid.
+- Timing should be slow and understated where appropriate. As initial artistic targets, a gentle stream may change at around 1 frame per second, while a more active river may use around 2 frames per second. These are visual starting points, not universal engine constants.
+- Choose timing per asset and per action. Do not impose one global playback rate.
+- Water pieces should not all change in phase together; stagger neighbouring pieces where useful so a whole river does not flash simultaneously.
+- Character and animal animation must remain physically specific. Each tool/action needs its own pose sequence and choreography.
+- Do not invent movement for static scenery simply to make the world appear busy.
+- Runtime implementation should preserve deliberate stepped timing and action-specific poses. Do not add automatic smoothing that undermines the art direction.
 
-## 8. Quality gate
+## 8. Hardware and performance principles
 
-Before handing over a sprite, ask:
+The target handheld is the R36 Max with a 720×720 display, 1 GB RAM and modest graphics hardware. The game uses LOVE 11.5.
 
-- Does its silhouette read instantly at native size?
-- Does it feel carved and organic rather than assembled from generic geometric primitives?
-- Are its proportions and identifying features specific to the real subject?
-- Are the three value steps clear, with light from the top-left?
-- Is the 1-pixel warm outline controlled and consistent?
-- Are texture marks sparse, directional and material-specific?
-- Does it belong in the same world as the barn cat, cottontail, red fox and crop sprites?
-- Does it remain crisp and legible at the game's actual display scale?
-- Does the generator use only the project's palette and reproduce the asset?
-- Is the companion guide complete?
+The art direction should be ambitious in composition but economical in runtime rendering.
 
-A passing sprite should feel quietly alive. If it looks like a generic icon, a pile of ellipses, a noisy texture study or a flat placeholder, it is not ready.
+Prefer:
+- Reusable tiles and scenery assets.
+- Texture atlases where they fit the renderer's actual loading and batching approach.
+- Drawing only visible map chunks and scenery.
+- Pigment, contours and lighting detail baked into artwork rather than recalculated every frame.
+- Modest transparent overlap and sensible sprite bounds.
+- Few animated elements, with short pose sets.
+- Simple optional effects rather than effects required for the art to read.
 
-## 9. What this style is not
+Avoid:
+- Large full-screen painted backgrounds for every area as a substitute for modular world construction.
+- Excessive transparent overdraw from oversized sprites.
+- Expensive real-time watercolor, blur, lighting, bloom or particle systems.
+- Animating every leaf, grass blade or decorative detail.
 
-- Not a literal ukiyo-e reproduction or a pastiche of any named artist.
-- Not a generic anime style.
-- Not watercolor, soft-focus painting or blurry gradients.
-- Not a flat vector game with black outlines.
-- Not endless paper grain, noise, scratches or random stippling.
-- Not a reason to make the game low contrast or hard to navigate.
-- Not a requirement to put Japanese motifs, architecture, clothing or symbols into this Ontario farm setting.
+These are design priorities, not claims that performance has already been proven. Claude must benchmark a representative dense scene on the actual R36 Max, measuring frame-time consistency, memory use and loading behaviour. Do not reduce visual quality pre-emptively; measure first and simplify only where evidence requires it.
 
-**The result:** an original Ontario farming world with the quiet composition, carved shapes, pigment restraint and airy atmosphere of Japanese woodblock prints, expressed through crisp, readable pixel art.
+## 9. Production workflow and asset documentation
 
-## 10. Technical limits (Claude)
+The production workflow should be simple for Hans to operate and should not require him to become a graphics programmer.
 
-These are fixed by the hardware (R36 Max: 720x720 screen, 1 GB RAM, slow graphics chip)
-and the way the game draws. Ask Claude before going outside them.
+### Roles
+- **Hans:** creative approval, priorities and final decisions.
+- **ChatGPT:** art direction, visual specifications, concept development, asset consistency review and companion guides.
+- **Gemini or other image tools:** optional concept/source-art assistance. Generated images require review and may need substantial correction; they are not automatically production-ready.
+- **Copilot:** may help build and maintain the project's asset-processing utilities.
+- **Claude:** renderer and game integration, technical validation, asset pipeline review and on-device performance testing.
 
-1. **Pixel art only.** Every pixel is fully solid or fully clear: no anti-aliasing, soft
-   edges, glow or semi-transparent pixels. The game draws ground shadows and lighting itself.
-2. **Palette:** colours come only from data/palette.lua (42 now; up to 48 allowed). Read
-   names from that file, never type hex codes into a script. A style that needs new colours
-   (for example ukiyo-e indigo or soft paper tones) is fine: propose them in the handoff log
-   and, once Hans approves, Claude adds them, keeping the total at 48 or fewer.
-3. **View:** isometric 3/4 view from above, matching the ground (diamonds 32 wide and 16
-   tall on screen). Standing things are upright; never draw the ground under them.
-4. **Sizes:** a tile is 24 px wide. Thea is 24x48. Small animals fit 24x24 frames. Crops
-   and meadow plants 24x24. Trees 48x72. Bag icons 16x16. Claude gives exact sizes in each
-   sprite request; frame size can't change once a sheet is in the game.
-5. **Anchor:** the point touching the ground is at the bottom centre of the frame (feet
-   2 px above the bottom edge for animals; trunk base on the bottom row for trees).
-6. **Sheets:** PNG with transparency, frames edge to edge with no padding, rows and columns
-   exactly as the request says. Keep sheets small (under 512x2048).
-7. **Readability:** the world is shown at 1.8x on a 720x720 screen, about 12 tiles across.
-   Things must read at that size: clear silhouettes, enough contrast against grass and soil.
-8. **Made by script:** game sprites come from a Python (Pillow) script in
-   tools/sprites_chatgpt/ that sets pixels; commit the script and a guide
-   (docs/sprites/<name>.md), not the PNG. Image generation is for concept art only.
-9. **Checking:** Claude runs `python3 tools/check_sprite.py <png> <frame w> <frame h>`, places
-   the sprite in the game and reports back in docs/AI_HANDOFF.md.
+### Asset preparation
+- Do not require Krita, TexturePacker or Aseprite as dependencies.
+- Prefer a small project-owned asset toolkit for repeatable tasks such as trimming, alpha checks, resizing/export, sheet and atlas assembly, previews and validation.
+- Python/Pillow may be used behind the scenes for these utilities. Hans should be able to run a documented command or launcher without writing or understanding Python.
+- Do not build an elaborate custom editor before a simple processing workflow has proved insufficient.
+- Keep original concept/source images unchanged. Store revised versions separately and maintain a clear mapping between originals and approved revisions.
+- AI-generated images may be useful source artwork, but inspect silhouette, anatomy, perspective, transparency, consistency and animation alignment. Do not assume an image is game-ready because it looks attractive at presentation size.
+- Do not assume exact output dimensions, anchors, alpha format, atlas layout or frame packing. Confirm them against the current renderer before preparing production assets.
+
+### Companion guides
+Every approved sprite, sprite sheet or coherent asset family must have a companion guide in docs/sprites/. Include, as applicable:
+- Asset purpose and intended use.
+- Subject/species/variation and visual references.
+- Source files and revision history.
+- Final dimensions and frame layout, once confirmed.
+- Ground/contact anchor and depth-sorting notes, once confirmed.
+- Animation poses and per-action timing, if animated.
+- Transparency and export details, once confirmed.
+- Known limitations and integration notes.
+
+Do not document unknown technical values as facts. Mark them pending renderer confirmation.
+
+### Repository and handoff
+- Before each art job, read this guide and the newest entries at the bottom of docs/AI_HANDOFF.md.
+- Inspect relevant existing assets before creating replacements.
+- Preserve original source material and follow the repository's current asset-storage policy. Do not assume generated PNGs must be excluded or included without checking the project's actual workflow.
+- Claude reviews and integrates assets; ChatGPT does not merge pull requests.
+- Append a dated entry to the bottom of docs/AI_HANDOFF.md for each meaningful art batch or art-direction change. Never rewrite earlier entries.
+- Use Canadian spelling in documentation and comments.
+
+## 10. Quality gate
+
+Before an asset is approved, ask:
+
+1. Does its silhouette and subject identity read immediately at intended in-game size?
+2. Does it belong to the same painted world as the other approved assets?
+3. Are its proportions, anatomy, growth habit or construction believable and specific?
+4. Are colour, pigment and contours restrained and coherent?
+5. Does it remain legible against the intended terrain and neighbouring scenery?
+6. Does it respect the modular isometric construction and remain independently placeable where appropriate?
+7. Are ground contact, overlap and depth relationships clear?
+8. If animated, are the poses distinct, physically truthful and timed deliberately?
+9. Has it been checked at the actual R36 Max display scale?
+10. Is its companion guide complete, with unknown technical details clearly marked pending?
+
+A passing asset should feel quietly alive and unmistakably part of Thea. If it looks like a generic icon, an over-rendered illustration, a noisy texture study or an attractive but unusable isolated image, it is not ready.
+
+---
+
+## 11. Technical implementation contract (Claude)
+
+Claude owns the renderer and engine-side technical contract. This section records the known project context and the questions that must be answered from the current code. It replaces the former pixel-art-only technical restrictions.
+
+### Known project context
+- Engine: LOVE 11.5.
+- Target device: R36 Max, 720×720 display, 1 GB RAM.
+- World: isometric 2.5D.
+- Existing world tile: 24×24 world units, projected as a 32×16 screen-space diamond.
+- The art direction supports painted colour variation, controlled contour work and transparency where the renderer and asset pipeline support them. Fully opaque pixel-only artwork is no longer a requirement.
+
+### Claude must verify and document
+1. **Coordinate and scale conventions:** world units, screen projection, camera zoom, sprite scale and native asset scale.
+2. **Anchors and depth:** ground-contact anchor conventions for terrain, standing objects, trees, actors and foreground overlays; depth-sort key and overlap rules.
+3. **Image and alpha handling:** supported image formats, colour mode, alpha blending, edge-fringe precautions and any memory implications.
+4. **Asset dimensions:** recommended source and in-game dimensions by asset category. Do not inherit the old pixel-art sizes without checking.
+5. **Sheets and atlases:** supported layout, packing constraints, texture limits, loading/batching strategy and whether atlases are generated or loaded directly.
+6. **Animation metadata:** per-asset and per-action frame count, frame order, duration/holds, stagger or phase offsets for repeating water pieces, and runtime behaviour for static assets.
+7. **World composition:** how terrain transitions, independent scenery, foreground/middle-ground/background layers and map chunks fit the current renderer.
+8. **Performance budget:** practical limits for visible sprites, texture memory, transparent overdraw and animation on the actual R36 Max, supported by a representative on-device benchmark.
+
+Until those details are verified, treat them as **pending**, not as fixed art rules. ChatGPT owns and maintains the complete art guide and will update its art-direction and documentation sections as the project evolves. Claude should report verified implementation constraints and proposed changes through the handoff log; ChatGPT will incorporate them here.
