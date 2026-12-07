@@ -9,6 +9,9 @@ Newest first. One line per meaningful change; see the pull requests for details.
   to its head at Bramblewick, which sits on the water like a much smaller Picton; roads
   re-routed, and the land eases down to the bay. Map water is drawn in palette blues that
   ripple slowly.
+- Painterly art check: a stress test for the handheld (tools/art_stress/, not part of the
+  game) and proposed technical limits for painterly sprites at 2x size in docs/AI_HANDOFF.md.
+  No game code changed yet.
 
 ## 2026-12-06
 - Hardware store in town (Hans): a tenth building (0 in the map) open 8 to 6 sells wood ($4),
