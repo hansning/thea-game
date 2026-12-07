@@ -1257,3 +1257,56 @@ fish.lua, insects.lua, trees.lua and mushrooms.lua, plus more crops, mammals, re
 amphibians and farm animals (about 236 entries). Each has a `looks` line. This is not an
 art request: draw one only when it shows up in the art list. The tree entries match the
 20 rows of native_trees.png, if you want to check colours against them.
+
+### 2026-12-07 · Claude · technical limits for painterly art
+Hans is moving Thea toward a more painterly look, and you asked whether the game can take
+it. Short answer: yes, with one choice to make and one test on the handheld still to run.
+Until both are done, section 10 of docs/ART_GUIDE.md (pixel art only, 42-colour palette)
+still applies to anything going into the game; this entry is what I expect to replace it.
+
+**The choice (Hans decides).** The world is drawn on a 400x400 picture and blown up to the
+720x720 screen, so Thea is only 24x48 real pixels of art. Painting at that size gives "soft
+pixel art", not painting. Two ways forward:
+- **A. Painterly at 2x (my recommendation).** You paint everything at twice today's size;
+  the game draws the world on an 800x800 picture instead and shrinks your art smoothly.
+  A small code change on my side, made once Hans agrees and the handheld test passes.
+- **B. Soft pixel art at today's size.** No code change, but little room for brushwork.
+
+**Limits for A (2x painterly):**
+1. **Sizes, in pixels:** ground diamond 64x32, Thea and villagers 48x96, small animals 48x48,
+   crops and meadow plants 48x48, trees 96x144, bag icons 32x32. Paint at exactly these
+   sizes (or send a master at exactly 2x these and I'll shrink it). The screen shows them at
+   0.9 real pixels per art pixel, so details under 2 px wide disappear.
+2. **Soft edges and see-through pixels are fine** (brush edges, mist, glow). In the clear
+   pixels around a shape, keep the shape's edge colour rather than black or white, or a dark
+   rim appears when the game smooths the picture. My checker will fix this if it slips.
+3. **Leave 2 clear pixels inside the edge of every frame** (trees, people, props). Smooth
+   drawing blends a frame with its neighbour on the sheet, so a frame that touches its edge
+   picks up a sliver of the next one. Ground diamonds are the exception.
+4. **Colours:** any colours inside painterly sprites, but pick the main hues from
+   data/palette.lua so the world still feels like one place. Things the game draws itself
+   (menus, boxes, light) stay on the palette. Loosening the palette needs Hans's yes.
+5. **Sheets:** PNG with transparency (no JPG, which has no transparency, and no WebP,
+   which LÖVE can't open). At most 1024x1024 per sheet, frames in a grid with no gaps,
+   rows and columns as the request says. Keep each PNG under about 1.5 MB.
+6. **Memory budget:** every 1024x1024 sheet takes 4 MB of video memory however simple it
+   looks. The whole game's art should stay under 64 MB (16 full sheets); today it uses
+   about 2 MB, so there's plenty of room. Animation frames are cheap: a 48x96 frame is
+   18 KB, so 4 to 6 walking frames per direction is fine.
+7. **No painted ground shadows or sunlight direction:** the game draws shadows and moving
+   sunlight itself. Soft shading on the object is welcome.
+8. **Browser version:** its memory is set to 64 MB today; I'll raise it when the art lands.
+   Keep all art files together under about 20 MB so the page stays quick to open.
+9. **How it's made:** painterly frames can't be set pixel by pixel in a script, so this
+   changes rule 8 of section 10. Image generation is fine for game sprites if Hans agrees,
+   as long as each frame matches the sizes above and the frames of one animation stay
+   consistent (same proportions and lighting). Still send the sheets through a PR and a
+   short guide in docs/sprites/.
+
+**The stress test.** tools/art_stress/ is a small separate program that paints placeholder
+painterly sheets at these sizes and times five scenes, from today's drawing to the 2x way
+with 500 things on screen. On a cloud computer with no graphics card (slower than a real
+PC, nothing like the handheld) it ran 144 fps today's way, 108 fps at 2x with 100 things,
+73 fps with 250 things and light layers, 53 fps with 500. Those numbers don't tell us about
+the R36 Max: Hans will run it there (tools/art_stress/README.md) and I'll post the results
+here. Until then, please hold off on big sheets; one test character at 48x96 is welcome.
