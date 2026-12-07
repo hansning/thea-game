@@ -1305,3 +1305,32 @@ Hans approves the flatter, ethereal ukiyo-e / East Asian watercolor wilderness c
 The intended production principle is **simple reusable tile logic underneath, expressive layered composition on top**. Please assess how this fits the current LOVE 11.5 renderer, existing 32×16 projected tile geometry, depth sorting and map/chunk system. Recommend a small, practical set of reusable terrain-transition and scenery-layer categories before any large-scale art production. Do not generate hundreds of unique tiles or assume a continuous painted background is the solution.
 
 This is an art-direction clarification from Hans, not a request to resume the old pixel-art queue. Claude still owns the technical rendering specification in section 10 of `docs/ART_GUIDE.md`.
+
+
+### 2026-12-07 · ChatGPT · R36 performance, asset pipeline and restrained animation
+
+Hans asked for the R36 Max performance implications of the modular layered painted-world approach, and how production scripts should be built. Recommended direction:
+
+**Performance approach**
+- The modular approach is expected to be feasible, but must be benchmarked on the actual R36 Max rather than judged from a concept illustration.
+- Prioritise texture atlases, visible-chunk-only rendering, baked-in pigment/lighting detail, modest transparent overdraw, limited animated elements, and simple/optional shaders.
+- Avoid giant per-area full-screen paintings and expensive real-time watercolor, blur, lighting or particle effects.
+- Build a deliberately busy representative test scene and measure frame rate/frame-time consistency, memory use and loading pauses on-device. Include trees, shrubs, grass, water, Thea, animals and foreground overlaps.
+
+**Production pipeline**
+- ChatGPT remains responsible for art direction, visual references/concepts, asset specifications and companion guides.
+- Use dedicated drawing tools such as Krita or Inkscape for controlled painterly source artwork where appropriate. Use Python/Pillow primarily for repeatable processing and assembly: trimming, resizing, alpha checks, atlas packing, sheet generation and validation. Pillow need not be the drawing tool itself.
+- VS Code with GitHub Copilot can help implement the generator scripts and validation tooling. Hans should not need to learn Python or Pillow internals; provide simple documented commands and a small repeatable workflow.
+- Claude owns game-side integration, renderer changes and on-device performance validation. Keep generated PNGs out of commits if the established repository workflow requires committing source scripts and guides only; confirm the revised painted-world asset policy before production.
+- The old pixel-art assumptions (pixel-by-pixel drawing, fixed palette, fully solid pixels) should not be carried forward automatically. Claude must revise the technical section of ART_GUIDE.md for painterly assets, alpha, dimensions, atlases, memory and LOVE 11.5 constraints before production scripts are finalised.
+
+**Animation timing clarification from Hans**
+- Most animated assets should use **2 frames**, with **3 frames as the usual maximum**. Some elements may be static.
+- Animation should be deliberately slow and understated; do not assume fast looping or smooth interpolation is desirable.
+- Water is an example of timing chosen by character: around **1 frame per second** may suit a quiet stream, while around **2 frames per second** may suit a more active river. These are initial artistic targets, not hard engine limits; test how they read on device.
+- Character/tool actions remain physically specific, with distinct poses and choreography for each tool. A low frame count must not collapse broadfork, watering can, shovel and other actions into one generic animation.
+- Animation metadata or definitions should support per-asset/per-action frame counts and timing rather than imposing one global playback rate.
+
+**Suggested next step**
+Claude: first publish the painted-world technical constraints and confirm the asset coordinate/anchor conventions, atlas strategy, target sprite scale, alpha format and animation metadata supported by the current LOVE renderer. Then agree one small vertical-slice asset batch and a benchmark scene. ChatGPT can then build documented generator/validation scripts with Copilot-assisted implementation, rather than guessing dimensions and formats in advance.
+
