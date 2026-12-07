@@ -1075,15 +1075,34 @@ local function standingThings(ctx)
     box(x + 6, y + 7, x + 18, y + 17, 1, lift + 28, "wheat", "wheat_dark", "wheat_dark")               -- hat brim
     box(x + 9, y + 10, x + 15, y + 14, 3, lift + 29, "wheat_light", "wheat", "wheat_dark")             -- hat crown
   end
-  for _, d in ipairs(deterrents.list) do
-    add((d.col - 0.5) * T, (d.row - 0.5) * T, function() scarecrow(d.col, d.row) end)
+  -- a wind chime: a post with a little roof bar and four hollow wood tubes
+  -- hanging from it. The tubes swing a little; on windy days, a lot.
+  local function windChime(col, row)
+    local x, y = at(col, row)
+    local lift = liftOf(col, row)
+    local swing = weather.today.wind and 2 or 0.6
+    local t = love.timer.getTime()
+    box(x + 11, y + 11, x + 13, y + 13, 24, lift, "fence", "fence", "fence_dark")                      -- post
+    box(x + 5, y + 11, x + 19, y + 13, 2, lift + 24, "fence_light", "fence", "fence_dark")             -- top bar
+    for i = 0, 3 do
+      local tx = x + 5 + i * 4
+      local dx = math.floor(math.sin(t * 2.5 + i * 1.7 + col) * swing + 0.5)
+      box(tx + dx, y + 11, tx + dx + 2, y + 13, 10 - (i % 2) * 3, lift + 12 + (i % 2) * 3,
+        "sand_light", "sand_light", "limestone")                                                       -- tubes
+    end
   end
-  -- while carrying the bee hotel or a scarecrow: a preview where it would go
+  local drawDeterrent = { ["base.wind_chime"] = windChime }
+  for _, d in ipairs(deterrents.list) do
+    local draw = drawDeterrent[d.id] or scarecrow
+    add((d.col - 0.5) * T, (d.row - 0.5) * T, function() draw(d.col, d.row) end)
+  end
+  -- while carrying the bee hotel or a deterrent: a preview where it would go
   local t = ctx.state.target
   if t.kind == "place" and not ctx.doorway then
     add((t.col - 0.5) * T, (t.row - 0.5) * T, function()
       if not t.label then return end
-      if ctx.state.placing == "base.bee_hotel" then hotel(t.col, t.row) else scarecrow(t.col, t.row) end
+      if ctx.state.placing == "base.bee_hotel" then hotel(t.col, t.row)
+      else (drawDeterrent[ctx.state.placing] or scarecrow)(t.col, t.row) end
     end)
   end
 

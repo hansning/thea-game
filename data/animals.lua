@@ -23,6 +23,14 @@ return {
     eatTime = 5,           -- seconds it must stay at the crop to eat it
     reach = 48,            -- how close Thea's feet must be to shoo (A) or sweep (B) it, about 2 tiles
     spookDistance = 36,    -- how close to a crop guarded by a scarecrow it gets before the fright (1.5 tiles)
+    -- It raids crops, so deterrents work on it (data/deterrents.lua, src/deterrents.lua).
+    -- learn = nights of meeting a kind of deterrent before it stops caring
+    --         about that kind (it starts caring less halfway). A kind not
+    --         listed here doesn't bother it at all.
+    -- forget = how much it forgets each night it doesn't meet a kind.
+    -- Raccoons are bold and quick learners, so noise wears off sooner than a
+    -- figure that looks like a person.
+    pest = { learn = { sight = 12, sound = 8 }, forget = 1 },
   },
 
   -- ------------------------------------------------------------------

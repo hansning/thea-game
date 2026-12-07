@@ -158,6 +158,16 @@ local function placingName(id)
   return deterrentDefs[id].name:lower()
 end
 
+-- Why the raccoon walked past a deterrent, and what to do about it: it's
+-- used to that one in its spot (move it), or to that whole kind of thing
+-- (try another kind for a while). See src/deterrents.lua.
+local function usedToAdvice(d)
+  if deterrents.wariness(raccoon.id, deterrentDefs[d.id].kind) < 1 then
+    return "It's getting used to that kind of thing. Try a different deterrent for a while."
+  end
+  return "It's used to it in that spot. Try moving it."
+end
+
 -- Everything that makes up a saved game, as one plain table.
 -- (Weather, seasons and where branches lie come from the day number,
 -- so they don't need saving.)
@@ -178,6 +188,7 @@ local function gatherSave()
     seed = state.seed,                     -- what the seed pouch plants
     market = market.saveData(),            -- money, the stand, seed orders
     deterrents = deterrents.saveData(),    -- scarecrows: where, and since which day
+    usedTo = deterrents.saveUsed(),        -- kinds of deterrent each animal is used to
     catching = catching.saveData(),        -- what's in the crate, bugs netted
     villagers = villagers.saveData(),      -- friendships, by villager ID
     explored = chunks.saveData(),          -- where the area map's fog has lifted
@@ -198,6 +209,7 @@ local function applySave(data)
   state.ploughOrder = data.plough or nil      -- older saves: none booked
   house.loadData(data.boxes)                  -- older saves: every box still full
   deterrents.loadData(data.deterrents)   -- older saves have none
+  deterrents.loadUsed(data.usedTo)       -- older saves: the raccoon isn't used to anything yet
   applyUpgrades()
   pickups.list = data.pickups or {}
   state.water = math.min(data.water or state.canCapacity, state.canCapacity)
@@ -345,14 +357,16 @@ local function findTarget()
   if hotel and hotel.col == fc and hotel.row == fr then
     return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
   end
-  -- a scarecrow: pick it up to move it. Its label says when the raccoon is
-  -- getting used to it (see data/deterrents.lua)
+  -- a scarecrow or wind chime: pick it up to move it. Its label says when
+  -- the raccoon is getting used to it (see data/deterrents.lua)
   local scarecrow = deterrents.at(fc, fr)
   if scarecrow then
     local name = deterrentDefs[scarecrow.id].name:lower()
-    local strength = deterrents.strength(scarecrow, day.number)
+    local strength = deterrents.strength(scarecrow, day.number, raccoon.id)
     local label = "Move " .. name
-    if strength <= 0 then label = label .. " (worn off)"
+    if deterrents.wariness(raccoon.id, deterrentDefs[scarecrow.id].kind) <= 0 then
+      label = label .. " (raccoon's used to these)"
+    elseif strength <= 0 then label = label .. " (worn off)"
     elseif strength < 1 then label = label .. " (wearing off)" end
     return { kind = "deterrent", deterrent = scarecrow, col = fc, row = fr, label = label }
   end
@@ -614,7 +628,7 @@ local function wakeUp()
   local seasonBefore = day.season()
   day.nextMorning()
   weather.setDay(day.number)
-  raccoon.newDay(day.number, day.sunset(), weather.today.id)
+  raccoon.newDay(day.number, day.sunset(), weather.today.id, true)
   farm.regrowTrees(day.number)
   farm.growWild(day.season().frozen)
   critters.newDay(day.number)
@@ -662,8 +676,7 @@ local function wakeUp()
   if ploughNews then tip = ploughNews .. " " .. tip end
   if #jobNews > 0 then tip = tip .. " " .. table.concat(jobNews, " ") end
   if passedBy then
-    say("Raccoon tracks, right past the " .. placingName(passedBy.id)
-      .. "! It's used to it now. Try moving it.")
+    say("Raccoon tracks, right past the " .. placingName(passedBy.id) .. "! " .. usedToAdvice(passedBy))
     state.morningTip = tip
   elseif raided then
     say("Raccoon tracks! It ate a crop in the night.")
@@ -826,7 +839,7 @@ local function pressA()
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     say("The bee hotel is up! Wild bees will move in. Face it and press A to move it.")
   elseif target.kind == "place" and target.label then
-    -- a scarecrow: it comes out of the bag and starts fresh in its new spot
+    -- a scarecrow or wind chime: it comes out of the bag and starts fresh in its new spot
     local id = state.placing
     if bag.take(id) then
       deterrents.place(id, target.col, target.row, day.number)
@@ -834,7 +847,7 @@ local function pressA()
       player.startAction("pick")
       effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
       say("The " .. placingName(id) .. " is up! It guards crops " .. deterrentDefs[id].radius
-        .. " steps around it. Raccoons get used to it, so move it every few days.")
+        .. " steps around it. Move it every few days, and swap kinds now and then.")
     end
     state.placing = false
   elseif target.kind == "hotel" then
@@ -1371,7 +1384,7 @@ function love.update(dt)
   if raccoon.justAte then
     raccoon.justAte = false
     say(raccoon.passedBy and ("The raccoon walked right past the " .. placingName(raccoon.passedBy.id)
-      .. " and ate a crop. It's used to it: move it somewhere new.")
+      .. " and ate a crop. " .. usedToAdvice(raccoon.passedBy))
       or "Oh no, the raccoon ate a crop. Plant another!")
   end
   if raccoon.justScared then

@@ -3,6 +3,12 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-07
+- Deterrents, second kind: a craftable wind chime (sound) joins the scarecrow (sight). Each
+  deterrent still wears off in its spot, and now the raccoon also gets used to a whole kind
+  after many nights of meeting it, and forgets it again while you use another kind. So
+  moving helps for a while, and swapping kinds helps for longer. Works for any animal with a
+  "pest" entry in data/animals.lua (only the raccoon raids crops for now). Saved as "usedTo"
+  (older saves: not used to anything). Wind chime is a stand-in box drawing and icon.
 - Raw paintings: ChatGPT commits them to art_raw/ in a PR and Claude packs them, so Hans
   doesn't pass files around. Packer fixes from claude/painted-packer-fixes brought in.
 - Painted sprite packer fixed: both frames share one scale (the tree no longer shrinks in the

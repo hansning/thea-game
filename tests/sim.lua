@@ -510,6 +510,44 @@ check(#deterrents.list == 1 and deterrents.list[1].placedDay == 20, "scarecrows 
 deterrents.loadData(nil)
 check(#deterrents.list == 0, "an older save has no scarecrows")
 
+-- 20b. The raccoon gets used to a whole kind of deterrent; swapping kinds helps
+local weatherMod = require("src.weather")
+local realToday = weatherMod.today
+weatherMod.today = { id = "base.sunny" }
+deterrents.reset()
+local fresh = deterrents.place("base.scarecrow", cp.col + 1, cp.row, 30)
+local chime = deterrents.place("base.wind_chime", cp.col - 1, cp.row, 30)
+check(deterrents.wariness("base.raccoon", "sight") == 1, "at first the raccoon is wary of scarecrows")
+check(deterrents.wariness("base.cottontail", "sight") == 0, "an animal with no pest entry ignores deterrents")
+check(deterrents.strength(chime, 35) == 0 and deterrents.strength(fresh, 35) > 0, "a wind chime wears off in its spot sooner than a scarecrow")
+weatherMod.today = { id = "base.windy", wind = true }
+check(deterrents.strength(chime, 35) == 1, "but on a windy day it clatters like new")
+weatherMod.today = { id = "base.sunny" }
+for _ = 1, 6 do deterrents.endNight("base.raccoon", "sight") end
+check(deterrents.wariness("base.raccoon", "sight") == 1, "six nights of scarecrows: still wary")
+for _ = 1, 6 do deterrents.endNight("base.raccoon", "sight") end
+check(deterrents.wariness("base.raccoon", "sight") == 0 and deterrents.strength(fresh, 30) == 0,
+  "twelve nights of scarecrows: even a freshly moved one doesn't bother it")
+check(deterrents.strength(chime, 30) == 1, "a wind chime is a different kind, so it still works")
+local savedU = deterrents.saveUsed(); deterrents.loadUsed(nil)
+check(deterrents.wariness("base.raccoon", "sight") == 1, "an older save: the raccoon isn't used to anything")
+deterrents.loadUsed(savedU)
+check(deterrents.wariness("base.raccoon", "sight") == 0, "what it's used to is saved")
+for _ = 1, 6 do deterrents.endNight("base.raccoon", "sound") end
+check(deterrents.wariness("base.raccoon", "sight") == 1, "a week of wind chimes and it's forgotten about scarecrows")
+check(deterrents.wariness("base.raccoon", "sound") == 1 - (6 - 4) / 4, "and it's half used to chimes")
+-- a real night: scared off by the scarecrow, it gets a little more used to scarecrows
+deterrents.reset(); deterrents.place("base.scarecrow", cp.col + 1, cp.row, 40)
+plantHere()
+raccoon.newDay(40)
+check(not raccoon.raidWhileAsleep() and raccoon.lastNight == "scared", "a scarecrow scares it off on night 40")
+raccoon.newDay(41, nil, nil, true)
+check(deterrents.used["base.raccoon"].sight == 1, "next morning, it's one night more used to scarecrows")
+raccoon.newDay(41)
+check(deterrents.used["base.raccoon"].sight == 1, "loading a game doesn't count as a night")
+weatherMod.today = realToday
+deterrents.reset()
+
 -- 22. Crop habits: frost, picking again, squash vines, seasons
 farm.setup()
 local crops22 = require("data.crops")

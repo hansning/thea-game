@@ -15,6 +15,7 @@ local map = require("src.map")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
 local deterrents = require("src.deterrents")
+local deterrentDefs = require("data.deterrents")
 local critters = require("src.critters")
 
 local def = animals["base.raccoon"]
@@ -27,7 +28,7 @@ local raccoon = {
   visitedTonight = false,       -- it only comes once a night
   visitHour = 20.5,             -- when it sets out tonight (set by newDay)
   targetPlot = nil,            -- which plot it's after (chosen when it sets out)
-  scare = "shoo",               -- how it was startled: "shoo", "broom" or "scarecrow"
+  scare = "shoo",               -- how it was startled: "shoo", "broom" or "scarecrow" (any deterrent)
   night = 1,                    -- which day's night it is (for the deterrents)
   scaredBy = nil,               -- the deterrent guarding tonight's target, if one works
   passedBy = nil,               -- a deterrent it walked past because it's used to it
@@ -70,7 +71,7 @@ local function chooseTarget()
     if fox then
       guard = { id = fox.id, col = plot.col, row = plot.row, animal = true }
     else
-      guard, stale = deterrents.guard(plot.col, plot.row, raccoon.night)
+      guard, stale = deterrents.guard(plot.col, plot.row, raccoon.night, raccoon.id)
     end
     if guard then
       if not guarded or d < guardedDist then guarded, guardedDist, guardedBy = plot, d, guard end
@@ -90,7 +91,13 @@ end
 -- A new day: pick tonight's visiting time. It comes from the day number,
 -- not a random roll, so both handhelds in a two-player game agree.
 -- sunset = tonight's sunset hour; weatherId = today's weather
-function raccoon.newDay(dayNumber, sunset, weatherId)
+-- nightPassed = true when a real night went by (Thea slept), not when a game loads
+function raccoon.newDay(dayNumber, sunset, weatherId, nightPassed)
+  -- last night: it gets more used to the kind of deterrent it met (a
+  -- scarecrow that scared it, or one it walked past), and forgets the others
+  local met = raccoon.scaredBy or raccoon.passedBy
+  if met and not met.animal then met = deterrentDefs[met.id] and deterrentDefs[met.id].kind else met = nil end
+  if nightPassed then deterrents.endNight(raccoon.id, met) end
   raccoon.state = "away"
   raccoon.night = dayNumber
   raccoon.scaredBy, raccoon.passedBy = nil, nil
