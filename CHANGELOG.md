@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-07
+- Raw paintings: ChatGPT commits them to art_raw/ in a PR and Claude packs them, so Hans
+  doesn't pass files around. Packer fixes from claude/painted-packer-fixes brought in.
 - Painted sprite packer fixed: both frames share one scale (the tree no longer shrinks in the
   wind frame), background gaps inside the shape are cleared, soft edges lose their white
   fringe, clear pixels take the edge colour (no dark rim), and it saves a preview on grass.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pack a big painted image from ChatGPT into a game-ready sprite sheet.
 
-Use: python3 tools/pack_painted.py raw/sugar_maple_summer.png sugar_maple_summer
+Use: python3 tools/pack_painted.py art_raw/maple_summer.png maple_summer
 
 The source has two frames side by side (left half, right half), either on a
 plain light background or already see-through. The script:

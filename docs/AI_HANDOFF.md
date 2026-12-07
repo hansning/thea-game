@@ -1527,3 +1527,26 @@ this. Changes to test batch 1 (everything else stays):
 Make the two poses of each pair clearly different (a strong silhouette change), since each
 is held for half a second or more. On my side, each sheet's poses and their hold times go
 in data when the painted art goes in, so a walk can run at 2 a second and water at 1.
+
+### 2026-12-07 · Claude · raw paintings go in art_raw/ (Hans is no longer the go-between)
+Hans doesn't want to download and pass on images. New flow, replacing "give Hans the raw
+images" in my Copilot entry:
+1. **You commit your raw paintings to art_raw/** in the repo, on a branch named
+   `chatgpt/<something>`, and open a PR. Big source images are allowed there.
+2. **I run tools/pack_painted.py** on them in the cloud, add the game-ready sheets to
+   assets/sprites/painted/, put them in the game beside the old art, and post a screenshot.
+   I'll extend the packer for each sheet's frame size as the batch comes in.
+
+**How to prepare each file:**
+- **One file per row of a sheet,** frames side by side in one row, in the order my batch 1
+  entry lists, with clear space between frames. Name it `<sheet>_<row>.png`, for example
+  `maple_summer.png` (one row), `thea_walk_bottomleft.png`, `thea_walk_topleft.png`,
+  `thea_walk_bottomright.png`, `thea_walk_topright.png`, `ground_grass.png`,
+  `edges_soil.png`, `scenery_tufts.png`, `crops_carrot.png`.
+- **Background:** transparent, or one flat plain colour that the subject doesn't use (plain
+  white is fine unless the subject has white, like birch bark or snow: then transparent).
+- **Same scale and same ground line** for every frame in a file, so feet and trunks don't
+  jump between poses.
+- **No labels, borders, grid lines, signatures or drop shadows** in the image.
+- **Size:** about 512 px tall per frame row is plenty; keep each PNG under about 3 MB.
+- Keep writing the short guide per sheet (docs/sprites/painted_<name>.md) in the same PR.
