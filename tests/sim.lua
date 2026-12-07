@@ -928,4 +928,17 @@ villagers.loadData({ ["base.mei"] = { friendship = 5, talkedDay = 3, chats = 5 }
 check(villagers.get("base.paloma").friendship == 5, "Paloma keeps Mei's friendship from older saves")
 villagers.reset()
 
+-- Painted sprites: each pose steps through its frames at its own speed
+local spritesMod = require("src.sprites")
+local walk = { row = 1, frames = { 1, 2 }, fps = 2 }
+check(spritesMod.poseFrame(walk, 0) == 1 and spritesMod.poseFrame(walk, 0.6) == 2
+  and spritesMod.poseFrame(walk, 1.1) == 1, "a 2-pose walk at 2 a second: step A, step B, step A")
+check(spritesMod.poseFrame({ row = 1, frames = { 3 } }, 5) == 3, "a one-frame pose stays still")
+for id, def in pairs(require("data.painted").sheets) do
+  for name, pose in pairs(def.poses) do
+    check(pose.row >= 1 and #pose.frames >= 1 and (pose.fps == nil or pose.fps > 0)
+      and (#pose.frames == 1 or pose.fps), id .. " " .. name .. " is a sensible pose")
+  end
+end
+
 print("All checks passed")

@@ -3,6 +3,11 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-07
+- Painted sprite loader, switched off for now (data/painted.lua on = false): sheets in
+  assets/sprites/painted/ are cut into frames, and each pose has its own row, frames and
+  speed (fps) in data. sprites.drawPainted draws one by its ground point and returns false
+  if the sheet isn't there, so the old picture can stand in. Batch 1's maple, Thea walk and
+  cottontail are listed; nothing in the game uses them yet.
 - Deterrents, second kind: a craftable wind chime (sound) joins the scarecrow (sight). Each
   deterrent still wears off in its spot, and now the raccoon also gets used to a whole kind
   after many nights of meeting it, and forgets it again while you use another kind. So
