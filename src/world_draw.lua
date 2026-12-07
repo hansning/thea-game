@@ -27,6 +27,7 @@ local palette = require("data.palette")
 local world = {}
 local T = map.TILE
 local LEVEL = 6          -- screen pixels per level of raised ground
+local lakeAt             -- is this tile open lake beyond a shore place? (set further down)
 
 -- Smooth ground: the rules give each tile one height, but we draw the
 -- ground through its corners. Each corner sits at the average height of
@@ -186,7 +187,8 @@ local function drawGround(col, row)
     -- open water in a wild place: it dips softly away from its banks
     local function dip(c, r)
       for _, d in ipairs({ { -1, -1 }, { 0, -1 }, { -1, 0 }, { 0, 0 } }) do
-        if map.letter(c + d[1], r + d[2]) ~= "~" then return 0 end
+        local cc, rr = c + d[1], r + d[2]
+        if map.letter(cc, rr) ~= "~" and not lakeAt(cc, rr) then return 0 end
       end
       return -0.7
     end
@@ -247,6 +249,17 @@ local function hash(col, row) return (col * 73856093 + row * 19349663) % 1000 en
 -- Woods fill everything around it.
 local here = map.regions.farm
 local function inFarm(col, row) return col >= 1 and col <= here.cols and row >= here.first and row <= here.last end
+-- Open lake beyond a place on the shore (the farm, Sandbar Point): below its
+-- last row, and to either side of its own water rows, so the lake runs on
+-- past the edges instead of stopping at the woods
+lakeAt = function(col, row)
+  if not here.shore then return false end
+  if row > here.last then return true end
+  if col < 1 or col > here.cols then
+    return map.letter(math.max(1, math.min(here.cols, col)), row) == "~"
+  end
+  return false
+end
 
 -- The tiles that can be on screen right now (with a margin for tall things
 -- standing below the bottom edge), worked out once a frame in world.draw.
@@ -282,6 +295,9 @@ end
 
 local function drawGroundLayer(camX, camY, view, inside)
   local r1, r2, c1, c2 = here.first - FOREST, here.last + FOREST, 1 - FOREST, here.cols + FOREST
+  if here.shore then   -- the lake reaches further than the woods would
+    r2, c1, c2 = here.last + FOREST + 12, c1 - 12, c2 + 12
+  end
   if inside then
     local h = map.regions.house
     r1, r2, c1, c2 = h.first, h.last, 1, h.cols
@@ -295,7 +311,7 @@ local function drawGroundLayer(camX, camY, view, inside)
       if onScreen(sx, sy, camX, camY, view, 16) then
         if inside or inFarm(col, row) then
           drawGround(col, row)
-        elseif here.shore and row > here.last then
+        elseif lakeAt(col, row) then
           -- beyond the beach: the open lake
           drawWater(sx, sy, -0.7, -0.7, -0.7, -0.7)
         elseif map.roadOut(col, row) then
@@ -331,7 +347,7 @@ local function forestSpots(ctx)
       local nearFence = col >= 0 and col <= here.cols + 1 and row >= here.first - 1 and row <= here.last + 1
       -- (no trees on the road out, or right beside it)
       local onRoad = map.clearOfTrees(col, row)
-      local lake = here.shore and row > here.last - 1
+      local lake = (here.shore and row > here.last - 1) or lakeAt(col, row) or lakeAt(col, row + 1)
       if not inFarm(col, row) and not nearFence and not onRoad and not lake and n % 5 < 2 then
         local wx, wy = (col - 0.5) * T + (n % 7) - 3, (row - 0.5) * T + (n % 5) - 2
         local sx, sy = iso.point(wx, wy)
@@ -384,7 +400,7 @@ local function addForest(add, ctx, frame)
       local nearFence = col >= 0 and col <= here.cols + 1 and row >= here.first - 1 and row <= here.last + 1
       -- (no trees on the road out, or right beside it)
       local onRoad = map.clearOfTrees(col, row)
-      local lake = here.shore and row > here.last - 1
+      local lake = (here.shore and row > here.last - 1) or lakeAt(col, row) or lakeAt(col, row + 1)
       if not inFarm(col, row) and not nearFence and not onRoad and not lake and n % 5 < 2 then
         local wx, wy = (col - 0.5) * T + (n % 7) - 3, (row - 0.5) * T + (n % 5) - 2
         local sx, sy = iso.point(wx, wy)
@@ -1111,12 +1127,12 @@ local function standingThings(ctx)
     love.graphics.draw(sprites.houseIsoImage, -HOUSE_ISO_ORIGIN[1], -HOUSE_ISO_ORIGIN[2])
   end)
   if not ctx.inside then addForest(add, ctx, frame) end
-  -- a signpost just outside the farm's gap in the fence: the road to the village
+  -- a signpost just outside the farm's gap in the top fence: the road to town
   if ctx.region == "farm" then
-    local x, y = map.cols * T + 4, 9 * T + 14
+    local x, y = (map.farmExit.c2 + 0.5) * T, -T + 6
     add(x + 4, y + 4, function()
       box(x + 3, y + 3, x + 5, y + 5, 22, 0, "fence_light", "fence", "fence_dark")         -- post
-      box(x + 4, y - 4, x + 20, y + 4, 6, 14, "cream", "sand_light", "fence_dark")          -- arm pointing east
+      box(x - 4, y - 16, x + 4, y + 4, 6, 14, "cream", "sand_light", "fence_dark")          -- arm pointing north
     end)
   end
 

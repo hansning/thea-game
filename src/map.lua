@@ -40,22 +40,22 @@ map.TILE = 24
 
 -- The farm (Hans, 2026-12-06: four times the old 30 x 24, much of it tall
 -- grass). The old farm is the top-left corner, unchanged, so old saves (which
--- remember plots by column and row) land on the same tiles. The lane on rows
--- 11 and 12 runs east to the gap in the fence: the road out, and the
--- raccoon's way in.
+-- remember plots by column and row) land on the same tiles. A lane runs north
+-- to the gap in the top fence (Hans, 2026-12-07): the road out, and the
+-- raccoon's way in. The south edge is a sandy bank on the lake (b, ~).
 local FARM = {
-  "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-  "fgXXXXXXgggmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXgRgmmmmmmmmmmYmmmmPmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXgggmmmmMmmmmmmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmmYmmmf",
-  "fgXXXXXXgggmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgXXXDXXgggmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmmmf",
-  "fggggdggwggmmmmmmmmmmmmmmmOmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgQgSdgggggmmmmmmMmmmmmmmmmmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fggggdgggggmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fddddddddddddddddddddddddddddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmdddddddddddddddddddddddddddddddddddddddddddddddddd",
-  "fmmmmmmmmmdhhhhhhhhdmmmYmmmmdddddddddddddddddddddddddddddddd",
+  "ffffffffffffffffffffffffffffffffddffffffffffffffffffffffffff",
+  "fgXXXXXXgggmmmmmmmmmmmmmmmmmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fgXXXXXXgRgmmmmmmmmmmYmmmmPmmmmmddmmmmmmmPmmmmmmmmmmmmmmmmmf",
+  "fgXXXXXXgggmmmmMmmmmmmmmmmmmmmmmddMmmmmmmmmmmmmmmmmmmmmYmmmf",
+  "fgXXXXXXgggmmmmmmmmmmmmmmmmmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fgXXXDXXgggmmmmmmmmmmmmmmmmmmmmmddmmmmmmmmmmmmmmmOmmmmmmmmmf",
+  "fggggdggwggmmmmmmmmmmmmmmmOmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fgQgSdgggggmmmmmmMmmmmmmmmmmmmYmddmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fggggdgggggmmmmmmmmmmmmmmmmmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fdddddddddddddddddddddddddddddddddmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmdddddddddddddddddddddddddddddddddddddddddddddddddf",
+  "fmmmmmmmmmdhhhhhhhhdmmmYmmmmdddddddddddddddddddddddddddddddf",
   "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmMmmmdhhhhhhhhdmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmmmmmdhhhhhhhhdmmmmmmmPmmmmmmmmmmmmmmmmmmmmmmmmmmYmmmmf",
@@ -89,9 +89,9 @@ local FARM = {
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmMmmmf",
   "fmmmmmmmmmmmmmmmmmmmmmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "fbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbf",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
 }
 
 -- Inside the house. Along the back: Thea's room (left), her parents' room
@@ -209,7 +209,8 @@ map.farmHeight = map.farmRows * map.TILE
 -- cols = how wide the place really is (the rest of its rows are "n").
 -- place = the area-map place it belongs to (data/overworld.lua)
 map.regions = {
-  farm    = { first = bands.farm.first,    last = bands.farm.last,    cols = bands.farm.cols,    outdoors = true },
+  farm    = { first = bands.farm.first,    last = bands.farm.last,    cols = bands.farm.cols,    outdoors = true,
+              shore = true },                     -- the lake lies along its south edge
   house   = { first = bands.house.first,   last = bands.house.last,   cols = bands.house.cols,   outdoors = false },
   village = { first = bands.village.first, last = bands.village.last, cols = bands.village.cols, outdoors = true,
               place = "base.village" },
@@ -220,8 +221,16 @@ for name, r in pairs(extraRegions) do map.regions[name] = r end
 -- The roads out, through the woods around each place: tiles beyond the edge
 -- that are a road instead of trees (so the way out is easy to see)
 map.roadsOut = {}
-for col = map.cols + 1, map.cols + 10 do                                                       -- east of the farm
-  map.roadsOut[col .. ",11"] = "path"; map.roadsOut[col .. ",12"] = "path"
+-- The farm's way out: the gap in its top fence (the "d" letters on row 1)
+do
+  local c1, c2
+  for col = 1, map.cols do
+    if layout[1]:sub(col, col) == "d" then c1 = c1 or col; c2 = col end
+  end
+  map.farmExit = { c1 = c1, c2 = c2 }
+  for row = -9, 0 do                                                                -- north of the farm
+    for col = c1, c2 do map.roadsOut[col .. "," .. row] = "path" end
+  end
 end
 -- west of the village (cobbles) and of each farm and wild area (dirt): a road from each Z
 for name, r in pairs(map.regions) do
@@ -232,12 +241,11 @@ for name, r in pairs(map.regions) do
   end
 end
 function map.roadOut(col, row) return map.roadsOut[col .. "," .. row] end
--- Woods kept clear so the road out can be seen: trees just south of a road
--- stand in front of it in this view, so east of the farm gate there's a
--- clearing (the village's road runs west, with nothing in front of it)
+-- Woods kept clear so the road out can be seen: a clearing either side of
+-- the farm's road north (the village's road runs west, with nothing in front of it)
 function map.clearOfTrees(col, row)
   if map.roadOut(col, row) or map.roadOut(col, row - 1) or map.roadOut(col, row + 1) then return true end
-  return col > map.cols and row >= 9 and row <= 20
+  return row <= 0 and col >= map.farmExit.c1 - 3 and col <= map.farmExit.c2 + 3
 end
 
 -- Which place a row belongs to (nil for the gaps between them)
@@ -253,8 +261,8 @@ function map.regionAt(col, row) return map.regionOfRow(row) end
 map.startX, map.startY = 5.5 * map.TILE, 6.6 * map.TILE
 -- (Where she wakes up and where she comes in are worked out further down,
 -- from where the bed and the way out are in the layout.)
--- Where the raccoon comes in: the gap in the right-hand fence
-map.doorX, map.doorY = map.width + 15, 11 * map.TILE
+-- Where the raccoon comes in: just outside the gap in the top fence
+-- (worked out further down, from where the gap is in the layout)
 
 -- The letter at a column and row (counting from 1). Outside the map = fence.
 function map.letter(col, row)
@@ -485,7 +493,10 @@ end
 do
   local z = map.find("Z")[1]
   map.villageEntryX, map.villageEntryY = (z.col + 1.5) * map.TILE, (z.row - 0.5) * map.TILE
-  map.farmEntryX, map.farmEntryY = (map.cols - 2.5) * map.TILE, 11 * map.TILE
+  -- on the farm: on the lane, just inside the gap in the top fence
+  map.farmEntryX, map.farmEntryY = map.farmExit.c1 * map.TILE, 2.5 * map.TILE
+  -- and the raccoon comes and goes just outside it
+  map.doorX, map.doorY = map.farmExit.c1 * map.TILE, -15
 end
 -- Where Thea arrives in any place with a road out (Z): just in from it,
 -- facing in. (Two Z rows side by side: she arrives between them.)

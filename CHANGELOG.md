@@ -3,6 +3,12 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-07
+- The farm's way out is now a gap in the top fence (Hans: an exit in the south-east made no
+  sense), with a lane up to it and a signpost; the old east gap is fenced. The farm's south
+  edge is a sandy bank on the lake. On the area map a bay runs along the farm's south side
+  to its head at Bramblewick, which sits on the water like a much smaller Picton; roads
+  re-routed, and the land eases down to the bay. Map water is drawn in palette blues that
+  ripple slowly.
 - Painterly art check: a stress test for the handheld (tools/art_stress/, not part of the
   game) and proposed technical limits for painterly sprites at 2x size in docs/AI_HANDOFF.md.
   No game code changed yet.
