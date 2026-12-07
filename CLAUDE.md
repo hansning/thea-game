@@ -61,6 +61,8 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   (Thea 48x96, ground diamond 64x32) and smoothed. The plan is to draw the world on the
   800x800 canvas directly; not switched yet (comes with the first painted sprite). Spec:
   docs/ART_GUIDE.md section 10. Handheld speed check: tools/art_stress.
+  Loader: data/painted.lua (on = false until the first sheet is checked; per sheet: file,
+  frame size, anchor, poses with row, frames, fps) and sprites.drawPainted / hasPainted.
 - One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
   Always use palette.get("name"). Never type raw colour numbers into game code.
   Things the game draws itself use only palette colours (add one only if truly needed,
@@ -196,9 +198,12 @@ bolting, trellises, tall corn, blocks, bees, companion planting.
 Selling and buying (src/market.lua, data/market.lua): S = farm stand (honour box, sells
 overnight), Q = mailbox (seed catalogue, packets arrive next morning). Seeds are bag items
 ("base.tomato_seeds") and run out. Saves v4 add money, stand, orders and mail.
-Raccoon deterrents (data/deterrents.lua, src/deterrents.lua): a craftable scarecrow guards
-crops within 3 tiles; the raccoon gets used to it (full for 3 nights, gone after about a week)
-unless it's moved. Saved as a list with the day each was set down (no version bump needed).
+Raccoon deterrents (data/deterrents.lua, src/deterrents.lua): a craftable scarecrow (kind
+"sight") guards crops within 3 tiles, a wind chime ("sound", as good as new on windy days) 2.
+Each wears off in its spot (full for a few nights, gone after about a week) unless it's moved,
+and each pest (data/animals.lua "pest": learn nights per kind, forget per night) gets used to
+a whole kind after many nights, so the player swaps kinds. Saved as a list with the day each
+was set down, plus "usedTo" by animal ID and kind (no version bump needed).
 Villagers (data/villagers.lua, src/villagers.lua): three people with daily routines (walk in
 by the road, work spot, square, home at night), A = talk; the first chat of the day adds
 friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1) sells

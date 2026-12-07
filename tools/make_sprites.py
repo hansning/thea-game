@@ -763,6 +763,23 @@ def icon_scarecrow():
     return s
 
 
+def icon_wind_chime():
+    """A wind chime: a wooden ring on a hook, four hollow wood tubes of different
+    lengths hanging on strings, and a round clapper in the middle."""
+    s = Spr(16, 16)
+    s.rect(7, 0, 8, 1, "ink")                            # hook
+    s.rect(2, 2, 13, 3, "fence")                         # top piece
+    s.rect(2, 2, 13, 2, "fence_light")
+    for x, top, h in ((2, 6, 7), (5, 5, 9), (9, 5, 8), (12, 6, 6)):
+        s.rect(x + 1, 4, x + 1, top - 1, "ink")          # string
+        s.rect(x, top, x + 1, top + h, "sand_light")     # tube, lit side
+        s.rect(x + 1, top, x + 1, top + h, "limestone")  # tube, shaded side
+        s.p(x, top + h, "driftwood"); s.p(x + 1, top + h, "driftwood")
+    s.rect(7, 4, 8, 9, "ink")                            # clapper string
+    s.rect(7, 10, 8, 11, "fence_dark")                   # clapper
+    return s
+
+
 def make_tool_icons():
     return [("broadfork", icon_broadfork()), ("rake", icon_rake()), ("seeds", icon_seeds()),
             ("can", icon_can()), ("broom", icon_broom()), ("scythe", icon_scythe()),
@@ -770,7 +787,7 @@ def make_tool_icons():
             ("fibre", icon_fibre()), ("bee hotel", icon_bee_hotel()), ("big can", icon_big_can()),
             ("roast carrots", icon_roast()), ("carrot soup", icon_soup()),
             ("shovel", icon_shovel()), ("earth", icon_earth()), ("axe", icon_axe()),
-            ("scarecrow", icon_scarecrow())]
+            ("scarecrow", icon_scarecrow()), ("wind chime", icon_wind_chime())]
 
 
 # ---------------------------------------------------------------- Thea (24x48)

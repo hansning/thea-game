@@ -147,6 +147,69 @@ function sprites.load()
   for _, row in ipairs(cut(sprites.critterImage, 24, 24)) do
     for _, q in ipairs(row) do table.insert(sprites.critters, q) end
   end     -- bee A/B, monarch A/B, firefly on/off
+  sprites.loadPainted()
+end
+
+-- ------------------------------------------------------------------
+-- Painted sprites (data/painted.lua, docs/ART_GUIDE.md section 10).
+-- Only loaded when data/painted.lua says on = true; a sheet whose file
+-- isn't there yet is skipped, and the game keeps the old picture.
+
+local painted = require("data.painted")
+local PAINTED_DIR = "assets/sprites/painted/"
+sprites.painted = {}   -- by sheet ID: { image, quads = [row][col], def }
+
+function sprites.loadPainted()
+  sprites.painted = {}
+  if not painted.on then return end
+  for id, def in pairs(painted.sheets) do
+    local path = PAINTED_DIR .. def.file
+    if love.filesystem.getInfo(path) then
+      local image = love.graphics.newImage(path)
+      image:setFilter("linear", "linear")   -- painted art is smoothed, not crisp pixels
+      local iw, ih = image:getDimensions()
+      local fw, fh = def.frame[1], def.frame[2]
+      if iw % fw ~= 0 or ih % fh ~= 0 then
+        -- a sheet that doesn't divide into whole frames would cut badly: skip it
+        print("painted sheet " .. def.file .. " is " .. iw .. "x" .. ih
+          .. ", not a grid of " .. fw .. "x" .. fh .. " frames: skipped")
+      else
+        sprites.painted[id] = { image = image, quads = cut(image, fw, fh), def = def }
+      end
+    end
+  end
+end
+
+-- Is this painted sheet ready to use? (Flag on and the file loaded.)
+function sprites.hasPainted(id)
+  return sprites.painted[id] ~= nil
+end
+
+-- Which frame of a pose shows at this time (in seconds), counting from 1.
+-- Plain maths, no pictures, so tests/sim.lua can check it. Frames step at
+-- the pose's fps; a pose with one frame (or no fps) stays still.
+function sprites.poseFrame(pose, time)
+  local n = #pose.frames
+  if n == 1 or not pose.fps then return pose.frames[1] end
+  return pose.frames[math.floor(time * pose.fps) % n + 1]
+end
+
+-- Draw a painted sprite with its anchor (the point on the ground) at the
+-- world-canvas point (x, y). flip = true mirrors it left to right.
+-- time = seconds since the pose started (so a walk starts on its first step).
+-- Returns false if the sheet or pose isn't there, so the caller can draw
+-- the old picture instead.
+function sprites.drawPainted(id, poseName, time, x, y, flip)
+  local sheet = sprites.painted[id]
+  local pose = sheet and sheet.def.poses[poseName]
+  if not pose then return false end
+  local quad = sheet.quads[pose.row] and sheet.quads[pose.row][sprites.poseFrame(pose, time)]
+  if not quad then return false end
+  local s = painted.scale
+  -- positions are rounded to whole pixels; the smoothing hides the rest
+  love.graphics.draw(sheet.image, quad, math.floor(x + 0.5), math.floor(y + 0.5), 0,
+    flip and -s or s, s, sheet.def.anchor[1], sheet.def.anchor[2])
+  return true
 end
 
 -- Draw a tile with its top-left corner at (x, y)

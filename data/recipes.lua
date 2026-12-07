@@ -18,6 +18,9 @@ return {
   { id = "base.scarecrow", name = "Scarecrow", icon = 18,
     needs = { { "base.wood", 2 }, { "base.fibre", 4 } }, makes = { "base.scarecrow", 1 },
     about = "Keeps the raccoon off nearby crops, until it gets used to it." },
+  { id = "base.wind_chime", name = "Wind chime", icon = 19,
+    needs = { { "base.wood", 2 }, { "base.fibre", 1 }, { "base.stone", 1 } }, makes = { "base.wind_chime", 1 },
+    about = "Startles the raccoon with a clatter. Swap it with the scarecrow so it doesn't get used to either." },
   -- catching gear (data/catching.lua). Stand-in icons until ChatGPT draws them.
   { id = "base.bug_net", name = "Bug net", icon = 10, once = true,
     needs = { { "base.wood", 1 }, { "base.fibre", 3 } },
