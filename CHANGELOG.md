@@ -3,6 +3,10 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-07
+- Painted sprite packer fixed: both frames share one scale (the tree no longer shrinks in the
+  wind frame), background gaps inside the shape are cleared, soft edges lose their white
+  fringe, clear pixels take the edge colour (no dark rim), and it saves a preview on grass.
+  No game code changed.
 - Animation (Hans): mostly 2 frames at 1 to 2 poses a second, chunky and whimsical, with
   smooth gliding movement. ART_GUIDE section 10 and test batch 1 updated (Thea 2 frames).
 - Copilot joins (Hans): it writes small helper tools, first tools/pack_painted.py to turn
