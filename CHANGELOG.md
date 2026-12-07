@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-07
+- Added tools/pack_painted.py for the first painted test sheet: removes a plain background,
+  packs two 96x144 frames with clear margins and a centred base. No game code changed.
 - Painted world decided (Hans): art made at 2x and smoothed, built from reusable ground,
   edge and scenery pieces. ART_GUIDE.md section 10 rewritten for it; ChatGPT's direction
   entries brought in; first test asked for: one summer sugar maple. No game code changed.
