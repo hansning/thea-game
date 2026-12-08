@@ -47,6 +47,10 @@ return {
   -- shows tall grass on its own. true = tufts back.
   grassTufts = false,
 
+  -- old tools.png icon number (data/tools.lua icon) -> painted icon pose.
+  -- Icons not listed keep the old picture until Gemini paints them.
+  toolIcons = { [1] = "broadfork", [3] = "seeds", [4] = "can", [15] = "shovel" },
+
   sheets = {
     -- Gemini's 13 crop rows (packed from art_raw/crops_*.png, 2026-12-08)
     ["base.crops"] = {
@@ -100,6 +104,14 @@ return {
       file = "well.png", frame = { 64, 96 }, anchor = { 32, 90 },
       poses = { still = { row = 1, frames = { 1 } } },
     },
+    -- Gemini's tool icons (art_raw/icons/): can, broadfork, shovel, seed bag,
+    -- firewood. toolIcons below says which old tools.png icon each replaces.
+    ["base.tool_icons"] = {
+      file = "tool_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
+      poses = { can = { row = 1, frames = { 1 } }, broadfork = { row = 1, frames = { 2 } },
+                shovel = { row = 1, frames = { 3 } }, seeds = { row = 1, frames = { 4 } },
+                firewood = { row = 1, frames = { 5 } } },
+    },
     -- From painted test batch 1 (docs/AI_HANDOFF.md, 2026-12-07)
     ["base.maple_summer"] = {
       file = "maple_summer.png", frame = { 96, 144 }, anchor = { 48, 142 },
@@ -120,6 +132,17 @@ return {
         walk_bottomright  = { row = 3, frames = { 1, 2 }, fps = 2 },
         stand_topright    = { row = 4, frames = { 1 } },
         walk_topright     = { row = 4, frames = { 1, 2 }, fps = 2 },
+      },
+    },
+    -- Gemini's simpler chibi Thea at work (art_raw/thea_chibi/): she faces
+    -- right; the game mirrors her for left. 1 = wind-up, 2 = the stroke.
+    -- time is the action's progress (0 to 1), so fps 2 shows both pictures.
+    ["base.thea_tools"] = {
+      file = "thea_tools.png", frame = { 112, 96 }, anchor = { 56, 94 },
+      poses = {
+        hoe    = { row = 1, frames = { 1, 2 }, fps = 2 },
+        sickle = { row = 2, frames = { 1, 2 }, fps = 2 },
+        net    = { row = 3, frames = { 1, 2 }, fps = 2 },
       },
     },
     ["base.thea_water"] = {

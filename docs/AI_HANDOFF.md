@@ -1584,3 +1584,19 @@ in the project's shared files, not the repo). Decisions and lessons from those c
   attached to keep the style steady.
 - Gemini's tracker lists far more than the game needs now (39 birds, many with 6 poses).
   What goes in the game still follows the step plan and the two-frame rule.
+
+### 2026-12-08 · Claude · Gemini next batch: seamless tall grass, chibi Thea, tools, edges
+Hans's playtest of the painted farm (PR 56): it runs better, but tall grass looks like
+identical stamps that don't join, Thea should be the simpler chibi Thea, and tools and
+ground edges are missing. In the game now: the tall-grass ground is two copies of one
+seamless texture (one turned, half the tiles mirrored), every tile fades softly into its
+neighbours, and each tall tile owns one or two loose clumps set off its middle so they
+spill over its edges (mowing takes them away). Chibi Thea's hoe, sickle and net poses show
+while she works; she still walks and waters as the batch 1 Thea until the chibi ones come.
+Next batch for Gemini (also at the end of "0 GEMINI-INSTRUCTIONS" in the Drive folder), in order:
+1. 3 or 4 seamless tall-grass ground tiles that join with each other and with short grass.
+2. Chibi Thea walking, 4 diagonals x 2 frames.
+3. Chibi Thea watering, 4 diagonals x 2 frames.
+4. Chibi Thea with axe, rake, broadfork, shovel and scythe (facing bottom-right, 2 frames).
+5. Tool icons: scythe, rake, axe, bug net, crate, bee hotel, mulch, earth.
+6. Soft path and soil edge overlays (grass meeting a dirt path or a tilled bed).

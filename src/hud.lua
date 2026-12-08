@@ -172,7 +172,7 @@ local function drawToolbar(state, y)
       love.graphics.rectangle("line", x, ty, size, size, 6)
     end
     love.graphics.setColor(1, 1, 1, selected and 1 or 0.6)
-    love.graphics.draw(sprites.toolsImage, sprites.tools[tool.icon], x + 1, ty + 1, 0, 2, 2)
+    sprites.drawToolIcon(tool.icon, x + 1, ty + 1, 0, 2, 2)
     if tool.action == "water" then
       bar(x + 4, ty + size - 5, size - 8, 3, state.water / state.canCapacity, "lake_light")
     elseif tool.item then

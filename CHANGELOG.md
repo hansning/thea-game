@@ -3,6 +3,10 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Zoomed in a little (360 world units across, a 720 canvas, one to one with the screen).
+  Ground tiles fade softly into each other (ground_soft.png); tall grass is seamless ground
+  plus loose clumps owned by each tile. Chibi Thea works with hoe, sickle and net; Gemini's
+  tool icons for the can, broadfork, shovel and seeds.
 - Gemini's painted art across the farm: ground, trees (each season, wind flips the crown
   about once a second), Thea walking and watering (two pictures a step), the cottontail and
   raccoon, meadow flowers, grass clumps, reeds, a log and the well. The world is now drawn on

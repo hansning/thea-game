@@ -81,7 +81,23 @@ local EARTH = 0           -- the sides of raised ground
 local FOREST_FLOOR = { 33, 34, 35, 22, 23, 29 }   -- outside the fence
 
 local CELL, K = 32, 1     -- a cell's size in the sheet, and the scale that draws it 32 wide
+-- Soft-edged painted ground (sprites.groundSoftImage): 92x64 cells, the
+-- diamond's middle at (46, 32), painted on past the edges to GROW times the
+-- tile and fading out, so neighbours blend. Must match tools/make_painted_ground.py.
+local softSheet, softQuads
+local SOFT_W, SOFT_H, GROW = 92, 64, 1.3
+local function loadSoft()
+  softSheet = sprites.groundSoftImage
+  if not softSheet then return end
+  softQuads = {}
+  for n in pairs(sprites.groundSoftCells) do
+    softQuads[n] = love.graphics.newQuad((n % 11) * SOFT_W, math.floor(n / 11) * SOFT_H,
+      SOFT_W, SOFT_H, softSheet:getDimensions())
+  end
+end
+
 local function loadTiles()
+  loadSoft()
   -- loaded once, in src/sprites.lua: the painted ground (64x64 cells) if it's
   -- there, otherwise scrabling's (32x32)
   isoSheet = sprites.groundImage or sprites.isoTilesImage
@@ -129,7 +145,32 @@ end
 -- A tile's top, bent over four corner heights. The diamond on scrabling's
 -- tiles: top point (16, 8), right (32, 16), bottom (16, 24), left (0, 16).
 local slopeMesh
+local softMesh
 local function drawSlope(n, sx, sy, a, b, c, d, light, wet)
+  if softQuads and softQuads[n] then
+    -- soft-edged: the same four corners pushed out GROW times from the middle,
+    -- with the picture's corners pushed out the same way
+    if not softMesh then
+      softMesh = love.graphics.newMesh(4, "fan", "stream")
+      softMesh:setTexture(softSheet)
+    end
+    local W, H = softSheet:getDimensions()
+    local u0, v0 = (n % 11) * SOFT_W, math.floor(n / 11) * SOFT_H
+    local mx, my = sx, sy + 8 - (a + b + c + d) / 4 * LEVEL     -- the middle, on screen
+    local function corner(px, py, du, dv)
+      return { mx + (px - mx) * GROW, my + (py - my) * GROW,
+        (u0 + 46 + du * GROW) / W, (v0 + 32 + dv * GROW) / H, light, light, light * (wet and 1.05 or 1), 1 }
+    end
+    softMesh:setVertices({
+      corner(sx,      sy - a * LEVEL,      0, -16),
+      corner(sx + 16, sy + 8 - b * LEVEL,  32, 0),
+      corner(sx,      sy + 16 - d * LEVEL, 0, 16),
+      corner(sx - 16, sy + 8 - c * LEVEL,  -32, 0),
+    })
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(softMesh)
+    return
+  end
   if not slopeMesh then
     slopeMesh = love.graphics.newMesh(4, "fan", "stream")
     slopeMesh:setTexture(isoSheet)
@@ -232,7 +273,14 @@ local function drawGround(col, row)
     if a == 0 and b == 0 and c == 0 and d == 0 then
       -- flat ground: the plain picture (quick to draw)
       love.graphics.setColor(shade, shade, wet and 0.8 or 1)
-      love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8, 0, K, K)
+      if softQuads and softQuads[n] then
+        -- the soft-edged picture: its middle on the tile's middle (sx, sy + 8),
+        -- mirrored on about half the tiles so neighbours don't repeat
+        local f = (col * 31 + row * 17) % 2 == 0 and 0.5 or -0.5
+        love.graphics.draw(softSheet, softQuads[n], sx, sy + 8, 0, f, 0.5, SOFT_W / 2, SOFT_H / 2)
+      else
+        love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8, 0, K, K)
+      end
       return
     end
     -- sloped or raised ground: stretch the tile's top over its four corners.
@@ -808,6 +856,29 @@ local function addGrassTufts(add, ctx, tint)
   end)
 end
 
+-- Loose painted grass clumps for one tall-grass tile (see addWildPlants).
+-- Everything comes from the tile's hash n, so they never jump about.
+local function addClumps(add, ctx, plot, n)
+  local count = 1 + n % 2
+  local windy = weather.today.wind and "_wind" or ""
+  for i = 1, count do
+    local h = (n * 7 + i * 131) % 997
+    -- up to 10 world pixels off the middle (a tile is 24), so they spill over
+    local ox, oy = h % 21 - 10, math.floor(h / 21) % 21 - 10
+    local wx, wy = plot.x + ox, plot.y + oy
+    local sx, sy = iso.point(wx, wy)
+    if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20) then
+      local pose = "tuft" .. (h % 3 + 1) .. windy
+      local flip = h % 2 == 0
+      add(wx, wy, function()
+        love.graphics.setColor(1, 1, 1)
+        sprites.drawPainted("base.tufts", pose, love.timer.getTime() + h % 7 * 0.3,
+          sx, sy - liftOf(plot.col, plot.row) + 3, flip)
+      end)
+    end
+  end
+end
+
 -- painted meadow flowers: ox-eye daisy, black-eyed Susan, New England aster
 local PAINTED_FLOWERS = { "daisy", "susan", "aster" }
 
@@ -826,6 +897,15 @@ local function addWildPlants(add, ctx)
       elseif plot.soil == "fallow" and n % 3 == 0 then
         clump = GRASS_CLUMPS[n % #GRASS_CLUMPS + 1]
       end
+    end
+    -- Painted tall grass (Hans, 2026-12-08): the tall-grass ground does most
+    -- of the work, and each tall tile owns one or two loose clumps set off
+    -- its middle so they spill over the tile's edges. Mowing the tile
+    -- changes its ground and takes its clumps with it.
+    if plot.soil == "fallow" and not plot.crop and not plot.blocked and season ~= "winter"
+        and sprites.hasPainted("base.tufts") then
+      addClumps(add, ctx, plot, n)
+      if not plant then clump = nil end
     end
     if plant or clump then
       local sx, sy = iso.point(plot.x, plot.y)
@@ -1299,7 +1379,7 @@ local function standingThings(ctx)
             if t.size == "big" and not carried then
               local px, py = iso.point(x + 6 + i * 4, y + 13)
               love.graphics.setColor(1, 1, 1)
-              love.graphics.draw(sprites.toolsImage, sprites.tools[t.icon], math.floor(px) - 6, math.floor(py) - 22)
+              sprites.drawToolIcon(t.icon, math.floor(px) - 6, math.floor(py) - 22)
               i = i + 1
             end
           end

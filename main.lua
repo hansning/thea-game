@@ -49,11 +49,12 @@ local sprites = require("src.sprites")
 local iso = require("src.iso")
 local worldDraw = require("src.world_draw")
 
--- The game world is laid out in 400x400 world units, drawn on an 800x800
--- canvas (each unit = 2x2 pixels), then shrunk smoothly to 720x720.
+-- The screen shows 360x360 world units (Hans, 2026-12-08: zoomed in a
+-- little from 400), drawn on a 720x720 canvas (each unit = 2x2 pixels), so
+-- the canvas matches the screen one to one.
 -- Old pixel art is blown up 2x with hard edges, so it looks as before; the
 -- painted art (made at 2x, docs/ART_GUIDE.md section 10) shows at full detail.
-local BASE = 400
+local BASE = 360
 local RES = 2             -- canvas pixels per world unit
 local CANVAS = BASE * RES
 local canvas              -- the 800x800 picture we draw the world on

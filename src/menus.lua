@@ -147,7 +147,7 @@ end
 
 local function icon(n, x, y, scale)
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sprites.toolsImage, sprites.tools[n], x, y, 0, scale or 2, scale or 2)
+  sprites.drawToolIcon(n, x, y, 0, scale or 2, scale or 2)
 end
 
 -- One row's picture: a tool icon, or a carrot for the raw carrot
