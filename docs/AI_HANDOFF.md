@@ -1635,3 +1635,30 @@ animals). New brief docs/copilot/04_mobile_port.md: phones keep the square game 
 spare bars for touch buttons; tap to walk, tap to use (Hans's decision, design.md 9b); safe
 areas; touch only when on a phone or after the first touch, so the R36 is unchanged; phone
 testing through the browser build and the LÖVE app for Android. iOS app build is later.
+
+### 2026-12-08 · Claude · Copilot brief 05: stats, skills and the run-down farm
+Hans approved a stat-based progression (replacing design.md's six skill trees): six stats
+0-10 (Strength, Endurance, Charisma, Wits = problem solving, Intelligence = knowledge,
+Empathy), experience from all farm life, 1 point per level, skills unlock at stat 3 and 6,
+and some need two stats (Scarecrow Whisperer, Beekeeper, Market Day, Barn Raising, Barn
+Animals). New Game asks for Thea's old city job (7 choices, 5 starting points each) plus 3
+free points. The farm starts run-down: clutter, and Dad's fix-it list of repairs gated by
+skills. Brief: docs/copilot/05_stats_and_repairs.md (first build: 7 skills, clutter, fence
+gaps, pump, cold frames, steps). Barn and greenhouse repairs wait for brief 06. Art for
+clutter and broken/mended repairs will be needed later (stand-in boxes for now).
+
+### 2026-12-08 · Claude · stats everyday effects confirmed; brief 06 running
+Hans: Endurance gives a longer energy bar (+5 per point), Strength makes every job cost less
+energy (4% per point). Added to brief 05. New brief docs/copilot/06_running.md: hold Y to run
+(1.6x walk, no energy cost); the world time speed moves from Y to R2. Art request for the
+painters: Thea run frames, 2 per direction, same sheet layout as the walk. Until then the
+game plays the walk at double speed.
+
+### 2026-12-08 · Claude · brief 06 update
+Hans: running uses energy (1 a second to start, less with Strength), and world time speed is
+on the secondary shoulder buttons: L2 slower, R2 faster.
+
+### 2026-12-08 · Claude · the barn burnt down
+Hans: because of the lore, the parents' barn burnt down; only its strong fieldstone
+foundation stands. Its repairs (a later brief) rebuild it on that foundation. Art needed
+later: the foundation with charred beams, then the rebuilt barn on the same stones.
