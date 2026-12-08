@@ -190,7 +190,7 @@ function hud.draw(state, carrots, energy)
 
   local y = screen.H - 10 - 30           -- the bottom row
   drawToolbar(state, y)
-  drawHints(state.target, y + 2)
+  if not state.options or state.options.showHints then drawHints(state.target, y + 2) end
 
   if state.messageTimer > 0 then
     love.graphics.setFont(font)

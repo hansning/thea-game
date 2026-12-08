@@ -25,8 +25,10 @@ end
 function input.isDown(action)
   local c = job(action)
   if love.keyboard.isDown(unpack(c.keys)) then return true end
-  for _, pad in ipairs(love.joystick.getJoysticks()) do
-    if pad:isGamepad() and pad:isGamepadDown(unpack(c.pad)) then return true end
+  if #c.pad > 0 then
+    for _, pad in ipairs(love.joystick.getJoysticks()) do
+      if pad:isGamepad() and pad:isGamepadDown(unpack(c.pad)) then return true end
+    end
   end
   return false
 end
