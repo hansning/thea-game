@@ -3,6 +3,13 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Gemini's painted art across the farm: ground, trees (each season, wind flips the crown
+  about once a second), Thea walking and watering (two pictures a step), the cottontail and
+  raccoon, meadow flowers, grass clumps, reeds, a log and the well. The world is now drawn on
+  an 800x800 canvas so painted pixels show. The swaying tall-grass tufts are off (they slowed
+  the game; data/painted.lua grassTufts). Testing mode: only the raccoon and cottontail come
+  to the farm, and no insects (data/testing.lua). New tools: tools/clear_checker.py,
+  tools/make_painted_ground.py; pack_painted.py --same-scale.
 - First painted sprites in the game: Gemini's 13 crops (sprout, growing, ready) replace the
   pixel crops on the farm (data/painted.lua on = true, "base.crops"; docs/sprites/painted_crops.md).
   tools/pack_painted.py now takes several rows, --frames, --size and --solid, and cuts

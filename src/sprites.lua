@@ -110,6 +110,14 @@ function sprites.load()
   sprites.makeMist()
   -- scrabling's isometric ground tiles (a free pack; see CREDITS.md)
   sprites.isoTilesImage = love.graphics.newImage("assets/thirdparty/scrabling/tiles/isometric_tiles.png")
+  -- Gemini's painted ground, laid out like scrabling's sheet at 2x (64x64 cells;
+  -- tools/make_painted_ground.py). The farm and village use it when painted
+  -- art is on; the area map keeps scrabling's.
+  local PAINTED_GROUND = "assets/sprites/painted/ground.png"
+  if require("data.painted").on and love.filesystem.getInfo(PAINTED_GROUND) then
+    sprites.groundImage = love.graphics.newImage(PAINTED_GROUND)
+    sprites.groundImage:setFilter("linear", "linear")
+  end
 
   local tileQuads = cut(sprites.tilesImage, TILE, TILE)[1]
   sprites.tiles = {}

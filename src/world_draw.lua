@@ -20,6 +20,7 @@ local pickups = require("src.pickups")
 local effects = require("src.effects")
 local insects = require("src.insects")
 local weather = require("src.weather")
+local paintedData = require("data.painted")   -- painted-art switches
 local day = require("src.day")
 local sprites = require("src.sprites")
 local palette = require("data.palette")
@@ -79,11 +80,16 @@ local WATER = 88          -- pond water
 local EARTH = 0           -- the sides of raised ground
 local FOREST_FLOOR = { 33, 34, 35, 22, 23, 29 }   -- outside the fence
 
+local CELL, K = 32, 1     -- a cell's size in the sheet, and the scale that draws it 32 wide
 local function loadTiles()
-  isoSheet = sprites.isoTilesImage     -- loaded once, in src/sprites.lua
+  -- loaded once, in src/sprites.lua: the painted ground (64x64 cells) if it's
+  -- there, otherwise scrabling's (32x32)
+  isoSheet = sprites.groundImage or sprites.isoTilesImage
+  CELL = isoSheet:getWidth() / 11
+  K = 32 / CELL
   isoQuads = {}
   for i = 0, 120 do
-    isoQuads[i] = love.graphics.newQuad((i % 11) * 32, math.floor(i / 11) * 32, 32, 32,
+    isoQuads[i] = love.graphics.newQuad((i % 11) * CELL, math.floor(i / 11) * CELL, CELL, CELL,
       isoSheet:getDimensions())
   end
 end
@@ -129,8 +135,8 @@ local function drawSlope(n, sx, sy, a, b, c, d, light, wet)
     slopeMesh:setTexture(isoSheet)
   end
   local W, H = isoSheet:getDimensions()
-  local u0, v0 = (n % 11) * 32, math.floor(n / 11) * 32
-  local function uv(px, py) return (u0 + px) / W, (v0 + py) / H end
+  local u0, v0 = (n % 11) * CELL, math.floor(n / 11) * CELL
+  local function uv(px, py) return (u0 + px / K) / W, (v0 + py / K) / H end   -- px, py in 32-cell units
   local r, g, bl = light, light, light * (wet and 1.05 or 1)
   -- corners: top = this tile's (x, y); right = (x+T, y); bottom = (x+T, y+T); left = (x, y+T)
   local tu, tv = uv(16, 8.5); local ru, rv = uv(31.5, 16)
@@ -226,7 +232,7 @@ local function drawGround(col, row)
     if a == 0 and b == 0 and c == 0 and d == 0 then
       -- flat ground: the plain picture (quick to draw)
       love.graphics.setColor(shade, shade, wet and 0.8 or 1)
-      love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8)
+      love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8, 0, K, K)
       return
     end
     -- sloped or raised ground: stretch the tile's top over its four corners.
@@ -317,10 +323,10 @@ local function drawGroundLayer(camX, camY, view, inside)
         elseif map.roadOut(col, row) then
           -- the road out through the woods
           love.graphics.setColor(1, 1, 1)
-          love.graphics.draw(isoSheet, isoQuads[ISO_TILE[map.roadOut(col, row)]], sx - 16, sy - 8)
+          love.graphics.draw(isoSheet, isoQuads[ISO_TILE[map.roadOut(col, row)]], sx - 16, sy - 8, 0, K, K)
         else
           love.graphics.setColor(0.85, 0.9, 0.85)    -- a little shadier under the trees
-          love.graphics.draw(isoSheet, isoQuads[FOREST_FLOOR[hash(col, row) % #FOREST_FLOOR + 1]], sx - 16, sy - 8)
+          love.graphics.draw(isoSheet, isoQuads[FOREST_FLOOR[hash(col, row) % #FOREST_FLOOR + 1]], sx - 16, sy - 8, 0, K, K)
         end
       end
     end
@@ -392,6 +398,25 @@ local function treePicture(letter, season, forestN)
   if forestN then letter = FOREST_KINDS[forestN % #FOREST_KINDS + 1] end
   return sprites.treesImage, sprites.trees[treeKinds[letter].frames[season]]
 end
+-- Gemini's painted trees (data/painted.lua). Draws one with its foot at
+-- (sx, sy) and returns true, or returns false if painted trees aren't loaded
+-- so the caller draws the old picture. On windy days the crown flips between
+-- its two pictures about once a second (chunky, on purpose); n staggers them.
+local SEASON_KEYS = { "spring", "summer", "autumn", "winter" }
+local function drawPaintedTree(letter, season, forestN, sx, sy, n)
+  local kind = forestN and treeArt.paintedForest[forestN % #treeArt.paintedForest + 1]
+    or treeArt.painted[letter]
+  if not kind then return false end
+  local key = SEASON_KEYS[season]
+  local sheet, pose = "base.trees_summer", kind
+  if key == "autumn" and not treeArt.evergreen[kind] then sheet = "base.trees_autumn"
+  elseif key == "winter" then sheet, pose = "base.trees_winter", treeArt.evergreen[kind] and "snowy" or "bare" end
+  local windy = weather.today and weather.today.wind
+  -- time 0 = the still picture; on windy days a clock that steps the pose
+  local time = windy and (love.timer.getTime() + (n or 0) * 0.37) or 0
+  return sprites.drawPainted(sheet, pose, time, sx, sy)
+end
+
 local function addForest(add, ctx, frame)
   for row = math.max(here.first - FOREST, vis.r1), math.min(here.last + FOREST, vis.r2) do
     for col = math.max(1 - FOREST, vis.c1), math.min(here.cols + FOREST, vis.c2) do
@@ -408,8 +433,10 @@ local function addForest(add, ctx, frame)
           -- a mixed wood: pines, maples, birches and oaks
           add(wx, wy, function()
             love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 44, 70))
-            local image, quad = treePicture(nil, frame, n)
-            love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
+            if not drawPaintedTree(nil, frame, n, sx, sy + 3, n) then
+              local image, quad = treePicture(nil, frame, n)
+              love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
+            end
           end)
         end
       end
@@ -564,6 +591,10 @@ end
 -- The well: a round-ish stone ring with water, two posts and a little roof
 local function drawWellBox(col, row)
   local cx, cy = (col - 0.5) * T, (row - 0.5) * T
+  -- Gemini's painted well, when it's loaded
+  local sx, sy = iso.point(cx, cy)
+  love.graphics.setColor(1, 1, 1)
+  if sprites.drawPainted("base.well", "still", 0, sx, sy + 6 - liftOf(col, row)) then return end
   box(cx - 9, cy - 9, cx + 9, cy + 9, 10, 0, "lake_dark", "limestone", "driftwood")
   box(cx - 9, cy - 1, cx - 7, cy + 1, 26, 10, "fence_light", "fence", "fence_dark")
   box(cx + 7, cy - 1, cx + 9, cy + 1, 26, 10, "fence_light", "fence", "fence_dark")
@@ -777,10 +808,13 @@ local function addGrassTufts(add, ctx, tint)
   end)
 end
 
+-- painted meadow flowers: ox-eye daisy, black-eyed Susan, New England aster
+local PAINTED_FLOWERS = { "daisy", "susan", "aster" }
+
 local function addWildPlants(add, ctx)
   local season = day.season().key
   local tint = SEASON_TINT[season]
-  addGrassTufts(add, ctx, tint)
+  if paintedData.grassTufts ~= false then addGrassTufts(add, ctx, tint) end
   eachVisiblePlot(function(plot)
     local n = hash(plot.col, plot.row)
     local plant, clump
@@ -795,7 +829,29 @@ local function addWildPlants(add, ctx)
     end
     if plant or clump then
       local sx, sy = iso.point(plot.x, plot.y)
-      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20) then
+      -- Gemini's painted flowers and tufts, when they're loaded: one picture
+      -- each, no swaying maths (the tufts flip to their bent picture on windy days)
+      local painted
+      if season ~= "winter" and sprites.hasPainted("base.tufts") then
+        if plant then
+          painted = { "base.wildflowers", PAINTED_FLOWERS[n % #PAINTED_FLOWERS + 1] }
+        else
+          painted = { "base.tufts", "tuft" .. (n % 3 + 1) .. (weather.today.wind and "_wind" or "") }
+        end
+      end
+      if painted and onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20) then
+        local ox, oy = n % 5 - 2, math.floor(n / 5) % 3 - 1
+        local sheet, pose = painted[1], painted[2]
+        add(plot.x + ox, plot.y + oy, function()
+          love.graphics.setColor(1, 1, 1)
+          sprites.drawPainted(sheet, pose, love.timer.getTime() + n % 7 * 0.3,
+            sx + ox, sy - liftOf(plot.col, plot.row) + oy + 4)
+        end)
+        painted = "done"
+      end
+      if painted == "done" then
+        -- drawn above
+      elseif onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20) then
         -- nudged a little off the middle so the rows don't look planted
         local ox, oy = n % 5 - 2, math.floor(n / 5) % 3 - 1
         add(plot.x + ox, plot.y + oy, function()
@@ -808,7 +864,7 @@ local function addWildPlants(add, ctx)
           else
             local t = plot.soil == "meadow" and SEASON_TINT.spring or tint   -- flowers keep their colour
             love.graphics.setColor(t[1], t[2], t[3])
-            love.graphics.draw(isoSheet, isoQuads[clump], math.floor(sx + ox) - 16, math.floor(sy - lift + oy) - 22)
+            love.graphics.draw(isoSheet, isoQuads[clump], math.floor(sx + ox) - 16, math.floor(sy - lift + oy) - 22, 0, K, K)
           end
         end)
       end
@@ -825,11 +881,16 @@ local WILD_THINGS = {
   t = function(col, row, sx, sy, season)
     local n = hash(col, row)
     love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, (col + row - 1) * T, 44, 70))
-    local image, quad = treePicture(nil, season, n)
-    love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
+    if not drawPaintedTree(nil, season, n, sx, sy + 3, n) then
+      local image, quad = treePicture(nil, season, n)
+      love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
+    end
   end,
   -- reeds and cattails: a few thin stalks with brown heads
-  r = function(col, row)
+  r = function(col, row, sx, sy)
+    local n = hash(col, row)
+    love.graphics.setColor(1, 1, 1)
+    if sprites.drawPainted("base.scenery", n % 2 == 0 and "cattails" or "reeds", 0, sx, sy + 4) then return end
     local x, y = (col - 1) * T, (row - 1) * T
     local n = hash(col, row)
     for i = 0, 3 do
@@ -877,7 +938,9 @@ local WILD_THINGS = {
     boxAlpha = 1
   end,
   -- a bleached driftwood log lying on the sand
-  L = function(col, row)
+  L = function(col, row, sx, sy)
+    love.graphics.setColor(1, 1, 1)
+    if sprites.drawPainted("base.scenery", "log", 0, sx, sy + 4) then return end
     local x, y = (col - 1) * T, (row - 1) * T
     box(x + 2, y + 9, x + 22, y + 15, 5, 0, "driftwood", "limestone", "driftwood")
     box(x + 17, y + 6, x + 19, y + 9, 3, 2, "driftwood", "limestone", "driftwood")        -- a stub of branch
@@ -1119,7 +1182,7 @@ local function standingThings(ctx)
       if farm.isStump(tree.col, tree.row) then
         -- just a stump until it sprouts again
         love.graphics.setColor(1, 1, 1)
-        love.graphics.draw(isoSheet, isoQuads[52], math.floor(sx) - 16, math.floor(sy) - 24)
+        love.graphics.draw(isoSheet, isoQuads[52], math.floor(sx) - 16, math.floor(sy) - 24, 0, K, K)
         return
       end
       local lean = 0
@@ -1130,9 +1193,16 @@ local function standingThings(ctx)
         lean = lean + 0.05 * math.sin(shake * 60) * shake / 0.35
       end
       love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 44, 70))
-      local image, quad = treePicture(tree.letter, season)
-      love.graphics.draw(image, quad,
-        math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72, lean, 0)
+      -- painted: only a chop shakes it smoothly; the wind steps its pictures
+      local shook = shake and shake > 0
+      if shook then love.graphics.push(); love.graphics.translate(math.sin((shake or 0) * 60) * shake * 4, 0) end
+      local painted = drawPaintedTree(tree.letter, season, nil, sx, sy + 3, i)
+      if shook then love.graphics.pop() end
+      if not painted then
+        local image, quad = treePicture(tree.letter, season)
+        love.graphics.draw(image, quad,
+          math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72, lean, 0)
+      end
     end)
   end
 
@@ -1386,7 +1456,7 @@ function world.draw(ctx)
     local right = iso.point(r.x + r.w, r.y)
     local _, top = iso.point(r.x, r.y)
     local _, bottom = iso.point(r.x + r.w, r.y + r.h)
-    local z = ctx.zoom
+    local z = ctx.zoom * (ctx.res or 1)   -- canvas pixels per world unit
     love.graphics.setScissor(math.max(0, (left - ctx.camX) * z), math.max(0, (top - 24 - ctx.camY) * z),
       (right - left) * z, (bottom - top + 24) * z)
     drawFirelight(0.15 + dark * 1.2)

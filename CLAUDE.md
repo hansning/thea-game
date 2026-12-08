@@ -58,12 +58,16 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   then down to 720 with linear filtering (Hans asked to zoom out a little, 2026-12-04).
   Round positions to whole pixels when drawing.
 - Painted world (Hans, 2026-12-07): new art is painted, not pixel art, made at 2x
-  (Thea 48x96, ground diamond 64x32) and smoothed. The plan is to draw the world on the
-  800x800 canvas directly; not switched yet (comes with the first painted sprite). Spec:
+  (Thea 48x96, ground diamond 64x32) and smoothed. The world is drawn on an 800x800
+  canvas (main.lua RES = 2, since 2026-12-08), straight down to 720 with smoothing. Spec:
   docs/ART_GUIDE.md section 10. Handheld speed check: tools/art_stress.
   Loader: data/painted.lua (on = true since 2026-12-08; per sheet: file, frame size, anchor,
   poses with row, frames, fps; missing files are skipped) and sprites.drawPainted / hasPainted.
-  First sheet in: Gemini's crops (farm.drawCrop). Gemini paints too now (Hans, 2026-12-07):
+  In (2026-12-08): crops, ground (tools/make_painted_ground.py), trees by season, Thea walk
+  + water, cottontail (data/animals.lua "painted"), raccoon, meadow flowers, grass clumps,
+  reeds, log, well. Animation is chunky: 2 frames at 1-2 fps (wind flips trees and tufts).
+  The swaying tall-grass tufts are off for speed (painted.grassTufts = false, Hans).
+  tools/clear_checker.py clears Gemini's painted-in checkerboards. Gemini paints too now (Hans, 2026-12-07):
   its finished images are in /mnt/project-files/thea/gemini-art/ (not the repo).
 - One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
   Always use palette.get("name"). Never type raw colour numbers into game code.

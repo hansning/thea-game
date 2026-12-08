@@ -77,9 +77,19 @@ local function newAnimal(id)
   }
 end
 
+-- In testing mode, data/testing.lua "creatures" can limit who comes to the farm
+local function allowed(id)
+  local testing = require("data.testing")
+  if not (testing.on and testing.creatures) then return true end
+  for _, c in ipairs(testing.creatures) do if c == id then return true end end
+  return false
+end
+
 function critters.reset()
   critters.list = {}
-  for _, id in ipairs(ORDER) do table.insert(critters.list, newAnimal(id)) end
+  for _, id in ipairs(ORDER) do
+    if allowed(id) then table.insert(critters.list, newAnimal(id)) end
+  end
 end
 critters.reset()
 
@@ -441,27 +451,45 @@ local function drawFromSheet(a, x, y)
   love.graphics.draw(sheet.image, sheet.rows[row][col], x, y, 0, mirror, 1, 12, 22)
 end
 
+-- A painted animal (data/animals.lua "painted", data/painted.lua): rows
+-- toward the viewer (pictures face left) and away (pictures face right).
+-- Hops step between two pictures about twice a second, chunky on purpose;
+-- otherwise it sits. Returns false if the painted sheet isn't loaded.
+local function drawPainted(a, x, y)
+  local dx, dy = a.dirX or 1, a.dirY or 1
+  local screenX, screenY = dx - dy, dx + dy
+  local toward = screenY >= 0
+  local flip
+  if toward then flip = screenX > 0 else flip = screenX < 0 end
+  local moving = a.moving or a.state == "startled"
+  local pose = (moving and "hop_" or "sit_") .. (toward and "front" or "back")
+  return sprites.drawPainted(a.def.painted, pose, love.timer.getTime(), x, y + 2, flip)
+end
+
 -- Drawn standing at its feet (world_draw puts it in the right place)
 function critters.drawOne(a)
   local x, y = math.floor(a.x + 0.5), math.floor(a.y + 0.5)
-  if a.def.sheet and sprites.sheets and sprites.sheets[a.def.sheet] then
+  if a.def.painted and drawPainted(a, x, y) then
+    -- painted: the trust hearts and sleepy "z" below still show
+  elseif a.def.sheet and sprites.sheets and sprites.sheets[a.def.sheet] then
     drawFromSheet(a, x, y)
     return
-  end
-  local frame
-  if a.state == "resting" then
-    frame = 3
-  elseif a.state == "wander" and a.timer > 0 then
-    frame = 1                                   -- standing still
   else
-    local speed = a.state == "startled" and 0.08 or 0.18
-    frame = (love.timer.getTime() % (speed * 2) < speed) and 1 or 2
+    local frame
+    if a.state == "resting" then
+      frame = 3
+    elseif a.state == "wander" and a.timer > 0 then
+      frame = 1                                   -- standing still
+    else
+      local speed = a.state == "startled" and 0.08 or 0.18
+      frame = (love.timer.getTime() % (speed * 2) < speed) and 1 or 2
+    end
+    local hop = a.state == "startled" and math.floor(math.sin((0.4 - a.timer) / 0.4 * math.pi) * 6) or 0
+    local sx = a.facingRight and -1 or 1          -- the pictures face left
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(sprites.critterImage, sprites.critters[(a.def.frame - 1) * 3 + frame],
+      x, y - 10 - hop, 0, sx, 1, 12, 12)
   end
-  local hop = a.state == "startled" and math.floor(math.sin((0.4 - a.timer) / 0.4 * math.pi) * 6) or 0
-  local sx = a.facingRight and -1 or 1          -- the pictures face left
-  love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sprites.critterImage, sprites.critters[(a.def.frame - 1) * 3 + frame],
-    x, y - 10 - hop, 0, sx, 1, 12, 12)
 
   if a.state == "resting" then
     -- a sleepy "z" drifting up

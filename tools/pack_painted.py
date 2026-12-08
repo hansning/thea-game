@@ -172,14 +172,21 @@ def split_frames(image, count):
     return arts
 
 
-def pack_row(arts, fw, fh, solid=1.0):
-    """Scale a row of frames by one amount and stand each on the ground line."""
+def row_scale(arts, fw, fh):
+    """The biggest scale that fits every frame of a row into its frame."""
     half = fw / 2 - MARGIN
     scale = 1.0
     for art in arts:
         bx = base_x(art)
         scale = min(scale, (fh - 2 * MARGIN) / art.height,
                     half / max(bx, 1), half / max(art.width - bx, 1))
+    return scale
+
+
+def pack_row(arts, fw, fh, solid=1.0, scale=None):
+    """Scale a row of frames by one amount and stand each on the ground line."""
+    if scale is None:
+        scale = row_scale(arts, fw, fh)
     row = Image.new("RGBA", (fw * len(arts), fh), (0, 0, 0, 0))
     for i, art in enumerate(arts):
         bx = base_x(art)
@@ -211,6 +218,9 @@ def main():
     parser.add_argument("--solid", type=float, default=1.0,
                         help="make thin, see-through bits more solid after shrinking "
                              "(e.g. 1.8; fine stems turn ghostly at game size)")
+    parser.add_argument("--same-scale", action="store_true",
+                        help="scale every row by the same amount (a character "
+                             "stays the same size whichever way she faces)")
     parser.add_argument("--corners-only", action="store_true",
                         help="only clear background that touches the picture's edge")
     args = parser.parse_args()
@@ -222,7 +232,7 @@ def main():
         parser.error("--size is like 48x48, and --frames at least 1")
     fw, fh = int(size.group(1)), int(size.group(2))
 
-    rows = []
+    rows, cut = [], []
     try:
         for source in args.source:
             with Image.open(source) as opened:
@@ -233,9 +243,11 @@ def main():
             # Image generators leave nearly invisible specks in "see-through"
             # areas; clear them so they don't count as part of a frame.
             image.putalpha(image.getchannel("A").point(lambda a: 0 if a <= FAINT else a))
-            rows.append(pack_row(split_frames(image, args.frames), fw, fh, args.solid))
+            cut.append(split_frames(image, args.frames))
     except (OSError, ValueError) as error:
         parser.error(str(error))
+    shared = min(row_scale(arts, fw, fh) for arts in cut) if args.same_scale else None
+    rows = [pack_row(arts, fw, fh, args.solid, shared) for arts in cut]
 
     sheet = Image.new("RGBA", (fw * args.frames, fh * len(rows)), (0, 0, 0, 0))
     for r, row in enumerate(rows):

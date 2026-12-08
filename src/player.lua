@@ -264,6 +264,26 @@ local function drawCarried(x, feetY, frame, inFront)
     math.floor(x + ox), math.floor(feetY + oy + bob), rot, side, 1, 8, 8)
 end
 
+-- Gemini's painted Thea (data/painted.lua "base.thea_walk" / "base.thea_water").
+-- Facing on the grid -> which diagonal she looks along on screen.
+local PAINTED_FACING = { down = "bottomleft", left = "topleft", right = "bottomright", up = "topright" }
+
+-- Draws her painted picture and returns true, or false if it isn't loaded.
+-- Two pictures a step, about two a second (chunky on purpose); she still
+-- glides smoothly across the ground. Watering has its own two pictures; other
+-- tool work shows her standing for now, with the tool moving in front.
+local function drawPaintedThea(x, feetY, move)
+  local dir = PAINTED_FACING[player.facing]
+  if player.action == "water" or player.action == "fill" then
+    if sprites.drawPainted("base.thea_water", "water_" .. dir, player.actionTime, x, feetY) then
+      return true
+    end
+  end
+  local walking = not player.action and player.animTime > 0
+  return sprites.drawPainted("base.thea_walk", (walking and "walk_" or "stand_") .. dir,
+    player.animTime, x, feetY)
+end
+
 function player.draw()
   local frame = STAND
   local t = player.actionProgress()
@@ -286,9 +306,11 @@ function player.draw()
   if toolBehind and player.action == "sweep" then drawBroom(x, feetY) end
   if toolBehind and move and player.actionIcon then drawTool(x, feetY, move, t) end
   drawCarried(x, feetY, frame, false)
-  -- the sprite is 24x48; its feet are at the bottom, 2 pixels up from the edge
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sprites.theaImage, sprites.thea[player.facing][frame], x - 12, feetY - 46)
+  if not drawPaintedThea(x, feetY, move) then
+    -- the old sprite is 24x48; its feet are at the bottom, 2 pixels up from the edge
+    love.graphics.draw(sprites.theaImage, sprites.thea[player.facing][frame], x - 12, feetY - 46)
+  end
   if not toolBehind and player.action == "sweep" then drawBroom(x, feetY) end
   if not toolBehind and move and player.actionIcon then drawTool(x, feetY, move, t) end
   drawCarried(x, feetY, frame, true)

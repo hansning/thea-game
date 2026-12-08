@@ -49,13 +49,14 @@ local sprites = require("src.sprites")
 local iso = require("src.iso")
 local worldDraw = require("src.world_draw")
 
--- The game world is drawn on a 400x400 canvas, then shown at 720x720 (1.8x).
--- 1.8 isn't a whole number, so to keep pixels sharp and even we first blow
--- the canvas up 2x with hard edges (800x800), then shrink that to 720 with
--- smoothing. The smoothing only touches the edges between big pixels.
+-- The game world is laid out in 400x400 world units, drawn on an 800x800
+-- canvas (each unit = 2x2 pixels), then shrunk smoothly to 720x720.
+-- Old pixel art is blown up 2x with hard edges, so it looks as before; the
+-- painted art (made at 2x, docs/ART_GUIDE.md section 10) shows at full detail.
 local BASE = 400
-local canvas              -- the 400x400 picture we draw the world on
-local bigCanvas           -- the same, 800x800
+local RES = 2             -- canvas pixels per world unit
+local CANVAS = BASE * RES
+local canvas              -- the 800x800 picture we draw the world on
 
 -- Everything the HUD (src/hud.lua) needs to know, in one table
 local state = {
@@ -239,10 +240,9 @@ function love.load()
   screen.fit()                                           -- fit 720x720 into the window
   sprites.load()
   hud.load()
-  canvas = love.graphics.newCanvas(BASE, BASE)
-  bigCanvas = love.graphics.newCanvas(BASE * 2, BASE * 2)
-  bigCanvas:setFilter("linear", "linear")
-  snapshot = love.graphics.newCanvas(BASE, BASE)
+  canvas = love.graphics.newCanvas(CANVAS, CANVAS)
+  canvas:setFilter("linear", "linear")      -- smooth when shrunk to 720
+  snapshot = love.graphics.newCanvas(CANVAS, CANVAS)
   player.energy = farming.energyMax
   farm.setup()
   local saved = save.load()
@@ -1370,7 +1370,9 @@ function love.update(dt)
   -- (on the area map, pets walk along with her: "outdoors")
   critters.update(dt, day.hour, player, state.scene == "overworld" or not isInside())
   -- bees gather round the bee hotel if there is one, or else the flowery yard
-  insects.update(dt, state.beeHotel and beeHotelSpot() or BEE_YARD, player)
+  if not (testing.on and testing.insects == false) then          -- data/testing.lua
+    insects.update(dt, state.beeHotel and beeHotelSpot() or BEE_YARD, player)
+  end
   effects.update(dt)
   for i = #later, 1, -1 do
     later[i].time = later[i].time - dt
@@ -1448,14 +1450,14 @@ function love.draw()
   love.graphics.setCanvas(canvas)
   love.graphics.clear(palette.get("ink"))
   love.graphics.push()
-  love.graphics.scale(zoom)
+  love.graphics.scale(zoom * RES)
   love.graphics.translate(-camera.x, -camera.y)
   if onMap then
     overworld.draw(camera.x, camera.y, view, worldDraw)
   else
     worldDraw.draw({ state = state, tools = tools, doorway = doorway, inside = inside,
                      region = map.regionAt(player.feetTile()),
-                     camX = camera.x, camY = camera.y, view = view, zoom = zoom })
+                     camX = camera.x, camY = camera.y, view = view, zoom = zoom, res = RES })
   end
   love.graphics.pop()
 
@@ -1472,7 +1474,7 @@ function love.draw()
     local e = ease(math.min(1, travel.t))
     local s = travel.mode == "out" and (1 - 0.6 * e) or (1 + 2.5 * e)
     love.graphics.setColor(1, 1, 1, 1 - e)
-    love.graphics.draw(snapshot, BASE / 2, BASE / 2, 0, s, s, BASE / 2, BASE / 2)
+    love.graphics.draw(snapshot, CANVAS / 2, CANVAS / 2, 0, s, s, CANVAS / 2, CANVAS / 2)
   end
 
   if doorway and not doorway.captured then
@@ -1483,8 +1485,8 @@ function love.draw()
     love.graphics.draw(canvas)
     local door = isInside() and map.find("E")[1] or map.find("D")[1]
     local dx, dy = iso.point((door.col - 0.5) * map.TILE, (door.row - 0.5) * map.TILE)
-    doorway.sx = (dx - camera.x) * zoom
-    doorway.sy = (dy - camera.y) * zoom
+    doorway.sx = (dx - camera.x) * zoom * RES
+    doorway.sy = (dy - camera.y) * zoom * RES
     doorway.captured = true
   elseif doorway and doorway.moved then
     -- The old picture rushes toward the door and fades out
@@ -1493,21 +1495,18 @@ function love.draw()
     local grow = 1 + 2.5 * e
     love.graphics.setColor(1, 1, 1, 1 - e)
     -- it grows around the door, and the door drifts to the middle of the view
-    local px = doorway.sx + (BASE / 2 - doorway.sx) * e
-    local py = doorway.sy + (BASE / 2 - doorway.sy) * e
+    local px = doorway.sx + (CANVAS / 2 - doorway.sx) * e
+    local py = doorway.sy + (CANVAS / 2 - doorway.sy) * e
     love.graphics.draw(snapshot, px, py, 0, grow, grow, doorway.sx, doorway.sy)
   end
   love.graphics.setCanvas()
 
-  -- 3. Blow the canvas up 2x with hard edges, then shrink it smoothly to 720
+  -- 3. Shrink the 800x800 canvas smoothly to 720
   love.graphics.setColor(1, 1, 1)   -- white = draw the canvas with its own colours
-  love.graphics.setCanvas(bigCanvas)
-  love.graphics.draw(canvas, 0, 0, 0, 2, 2)
-  love.graphics.setCanvas()
 
   -- From here on we draw the 720x720 picture, fitted into the real window
   screen.begin()
-  love.graphics.draw(bigCanvas, 0, 0, 0, screen.W / (BASE * 2), screen.H / (BASE * 2))
+  love.graphics.draw(canvas, 0, 0, 0, screen.W / CANVAS, screen.H / CANVAS)
 
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp

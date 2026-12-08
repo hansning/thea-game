@@ -37,16 +37,68 @@ return {
   -- here yet are skipped, so everything else keeps its old picture.
   on = true,
 
-  -- Painted art is twice the game's size. The world is still drawn on the
-  -- 400x400 canvas, so for now it's shrunk by half. When the world moves to
-  -- the 800x800 canvas this becomes 1.
+  -- Painted art is twice the game's size, drawn at half size in world units.
+  -- The world canvas is 800x800 (2 pixels per world unit), so every painted
+  -- pixel still shows.
   scale = 0.5,
+
+  -- The swaying tall-grass tufts (world_draw addGrassTufts) slowed the game
+  -- down. Hans (2026-12-08): switch them off for now; the painted ground
+  -- shows tall grass on its own. true = tufts back.
+  grassTufts = false,
 
   sheets = {
     -- Gemini's 13 crop rows (packed from art_raw/crops_*.png, 2026-12-08)
     ["base.crops"] = {
       file = "crops.png", frame = { 48, 48 }, anchor = { 24, 46 },
       poses = cropPoses,
+    },
+    -- Gemini's trees (packed from art_raw/, 2026-12-08). Rows: 1 sugar maple,
+    -- 2 red oak, 3 white birch, 4 white cedar (autumn has no cedar row: an
+    -- evergreen keeps its summer picture). Winter: 1 bare tree, 2 snowy conifer.
+    -- Frame 2 is the crown in the wind. data/tree_art.lua says which tree is which.
+    ["base.trees_summer"] = {
+      file = "trees_summer.png", frame = { 96, 144 }, anchor = { 48, 142 },
+      poses = { maple = { row = 1, frames = { 1, 2 }, fps = 1 }, oak = { row = 2, frames = { 1, 2 }, fps = 1 },
+                birch = { row = 3, frames = { 1, 2 }, fps = 1 }, cedar = { row = 4, frames = { 1, 2 }, fps = 1 } },
+    },
+    ["base.trees_autumn"] = {
+      file = "trees_autumn.png", frame = { 96, 144 }, anchor = { 48, 142 },
+      poses = { maple = { row = 1, frames = { 1, 2 }, fps = 1 }, oak = { row = 2, frames = { 1, 2 }, fps = 1 },
+                birch = { row = 3, frames = { 1, 2 }, fps = 1 } },
+    },
+    ["base.trees_winter"] = {
+      file = "trees_winter.png", frame = { 96, 144 }, anchor = { 48, 142 },
+      poses = { bare = { row = 1, frames = { 1 } }, snowy = { row = 1, frames = { 2 } } },
+    },
+    -- Gemini's meadow and scenery (art_raw/scenery/, 2026-12-08)
+    ["base.wildflowers"] = {
+      file = "wildflowers.png", frame = { 48, 48 }, anchor = { 24, 46 },
+      poses = { daisy = { row = 1, frames = { 1 } }, susan = { row = 1, frames = { 2 } },
+                aster = { row = 1, frames = { 3 } } },
+    },
+    -- three grass tufts, each upright then bent; in the wind they flip
+    -- between the two about once a second (chunky, cheap: no swaying maths)
+    ["base.tufts"] = {
+      file = "tufts.png", frame = { 48, 48 }, anchor = { 24, 46 },
+      poses = {
+        tuft1 = { row = 1, frames = { 1 } }, tuft1_wind = { row = 1, frames = { 1, 2 }, fps = 1 },
+        tuft2 = { row = 1, frames = { 3 } }, tuft2_wind = { row = 1, frames = { 3, 4 }, fps = 1 },
+        tuft3 = { row = 1, frames = { 5 } }, tuft3_wind = { row = 1, frames = { 5, 6 }, fps = 1 },
+      },
+    },
+    -- small rock, mossy boulder, hollow log, cattails, reeds, milkweed
+    ["base.scenery"] = {
+      file = "scenery.png", frame = { 48, 48 }, anchor = { 24, 46 },
+      poses = {
+        rock = { row = 1, frames = { 1 } }, boulder = { row = 1, frames = { 2 } },
+        log = { row = 1, frames = { 3 } }, cattails = { row = 1, frames = { 4 } },
+        reeds = { row = 1, frames = { 5 } }, milkweed = { row = 1, frames = { 6 } },
+      },
+    },
+    ["base.well"] = {
+      file = "well.png", frame = { 64, 96 }, anchor = { 32, 90 },
+      poses = { still = { row = 1, frames = { 1 } } },
     },
     -- From painted test batch 1 (docs/AI_HANDOFF.md, 2026-12-07)
     ["base.maple_summer"] = {
@@ -57,7 +109,7 @@ return {
       },
     },
     ["base.thea_walk"] = {
-      file = "thea_walk.png", frame = { 48, 96 }, anchor = { 24, 94 },
+      file = "thea_walk.png", frame = { 64, 96 }, anchor = { 32, 94 },
       -- rows face bottom-left, top-left, bottom-right, top-right
       poses = {
         stand_bottomleft  = { row = 1, frames = { 1 } },
@@ -68,6 +120,25 @@ return {
         walk_bottomright  = { row = 3, frames = { 1, 2 }, fps = 2 },
         stand_topright    = { row = 4, frames = { 1 } },
         walk_topright     = { row = 4, frames = { 1, 2 }, fps = 2 },
+      },
+    },
+    ["base.thea_water"] = {
+      file = "thea_water.png", frame = { 80, 96 }, anchor = { 40, 94 },
+      -- same rows as thea_walk; 1 = can held up, 2 = pouring
+      poses = {
+        water_bottomleft  = { row = 1, frames = { 1, 2 }, fps = 2 },
+        water_topleft     = { row = 2, frames = { 1, 2 }, fps = 2 },
+        water_bottomright = { row = 3, frames = { 1, 2 }, fps = 2 },
+        water_topright    = { row = 4, frames = { 1, 2 }, fps = 2 },
+      },
+    },
+    -- Gemini's raccoon: 1 sitting up, 2 on all fours (walks)
+    ["base.raccoon_painted"] = {
+      file = "raccoon.png", frame = { 64, 48 }, anchor = { 32, 46 },
+      poses = {
+        sit  = { row = 1, frames = { 1 } },
+        prowl = { row = 1, frames = { 2 } },
+        eat  = { row = 1, frames = { 2, 1 }, fps = 1 },   -- nibble, look up
       },
     },
     ["base.cottontail_painted"] = {
