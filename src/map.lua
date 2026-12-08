@@ -114,51 +114,92 @@ local HOUSE = {
   "WWWWWWWWWEWWWWWWWW",
 }
 
--- The village, Bramblewick (60 x 36 tiles). Thea comes in along the road on the left (Z).
---   l = lawn   c = cobbled street   s = the stone square   N = notice board
---   1 to 9 = buildings (which one: data/village.lua)   Z = the road out
---   G = stone gateposts either side of the road
+-- The village, Bramblewick ("the Wick"; 96 x 64 tiles, Hans 2026-12-08): a
+-- small harbour town at the head of the bay. Thea comes in along the road on
+-- the left (Z). Main Street runs east past the shops; Church Lane climbs Church
+-- Hill to the old stone church; the village green (lawn, shade trees, a pond,
+-- the stone square with the notice board, market tables) sits in the middle;
+-- Harbour Street runs along the beach, with a dock, the boathouse and the
+-- lighthouse on its point. The hills are data (data/village.lua "hills").
+--   l = lawn   c = cobbled street   s = the stone square and paths   N = notice board
+--   1 to 9, 0 = named buildings (data/village.lua)   & = other buildings: homes,
+--       the greenhouse, the boathouse, the lighthouse (data/village.lua "more")
+--   * = a shade tree   ! = a market table   - = a bench with a signpost
+--   ~ = water (the bay and the pond)   b = sand   = = the wooden dock
+--   r = reeds   L = driftwood   e = a boulder   v = the community garden   k = a beehive
+--   Z = the road out   G = stone gateposts either side of the road
 local VILLAGE = {
-  "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
-  "l111111ll22222222ll3333333lllll444444ll555555ll666666666llll",
-  "l111111ll22222222ll3333333lllll444444ll555555ll666666666llll",
-  "l111111ll22222222ll3333333lllll444444ll555555ll666666666llll",
-  "l111111ll22222222ll3333333lllll444444ll555555ll666666666llll",
-  "Gllcclllllllccllllllllclllllllllllllllllllllllllllllllllllll",
-  "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccl",
-  "Zccccccccccccccccccccccccccccccccccccccccccccccccccccccccccl",
-  "Gcclllllllllssscsssllllllllllllllllllllllllllcclllllllllllll",
-  "lcclllllllllsssssssllllllllllllllllllllllllllcclllllllllllll",
-  "lcclllllllllsssNsssllllllllllllll77777777llllccll88888888lll",
-  "lcclllllllllsssssssllllllllllllll77777777llllccll88888888lll",
-  "lcclllllllllsssssssllllllllllllll77777777llllccll88888888lll",
-  "lcclllllllllllcclllllllllllllllll77777777llllccll88888888lll",
-  "lcclllllllllllcclllllllllllllllll77777777llllccll88888888lll",
-  "lcclllllllllllcclllllllllllllllllllllllllllllcclllllllllllll",
-  "lcclllllllllllcclllllllllllllllllllllllllllllcclllllllllllll",
-  "lcclllllllllllcclllllllllllllllllllllllllllllcclllllllllllll",
-  "lcclllllllllccccccccccccccccccccccccccccccccccclllllllllllll",
-  "lcclllllllllccccccccccccccccccccccccccccccccccclllllllllllll",
-  "lccllllllllllllllllllllllllllllllllllllllllllcclllllllllllll",
-  "lccllssssssssssssssssssssssssssssssssssslllllcclllllllllllll",
-  "lccllssssssssssssssssssssssssssssssssssllllllccll99999999lll",
-  "lccllsllllllllllllllllllllllllllllllllsllllllccll99999999lll",
-  "lccllsllllllllllllllllllllllllllllllllsllllllccll99999999lll",
-  "lccllsllllllllllllllllllllllllllllllllsllllllccll99999999lll",
-  "lccllsllllllllllllllllllllllllllllllllsllllllccll99999999lll",
-  "lccllsllllllllllllllllllllllllllllllllsllllllccll99999999lll",
-  "lccllsllllllllllllllllllllllllllllllllsllllllcclllllllllllll",
-  "lccllsllllllllllllllllllllllllllllllllsllllllccll00000000lll",
-  "lccllsllllllllllllllllllllllllllllllllsllllllccll00000000lll",
-  "lccllssssssssssssssssssssssssssssssssssllllllccll00000000lll",
-  "lccllllllllllllllllllllllllllllllllllllllllllcclllllllllllll",
-  "lccccccccccccccccccccccccccccccccccccccccccccccccccccccccccl",
-  "lccccccccccccccccccccccccccccccccccccccccccccccccccccccccccl",
-  "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+  "l*lllllllllllllllllllll*lllllllllllllllllll*lllllllllllllllllll*llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll7777777lllllllllllllll",
+  "llcccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllll*llll7777777lllllllllllllll",
+  "llccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllllll7777777llllll*llllllll",
+  "llllllllll&&&&&&lll&&&&&&llll&&&&&&lll&&&&&&llccll&&&&&&llllllllllllllllll7777777lllllllllllllll",
+  "llllllllll&&&&&&lll&&&&&&llll&&&&&&lll&&&&&&llccll&&&&&&llllllllllllllllll7777777lllllllllllllll",
+  "llllllllll&&&&&&lll&&&&&&llll&&&&&&lll&&&&&&llccll&&&&&&llllllllllllllllll7777777lllllllllllllll",
+  "llllllllll&&&&&&lll&&&&&&llll&&&&&&lll&&&&&&llccll&&&&&&lllllllllllllcccccllllllllllllllllllllll",
+  "lllllllllllllllllll&&&&&&lllllllllllll&&&&&&llcclllllllllllllllll*lllcccccllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllllllllllllllllllcclllllllllllllllllllllcclllllllllllllllllllllllll",
+  "lllllllllll555555lll44444lllllllllllll000000llcclllllllll8888888lllllcclllllllllllll*lllllllllll",
+  "ll1111111ll555555lll44444lllllllllllll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
+  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
+  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
+  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
+  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
+  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&lllllllllllllcclllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllllllllllllllllllcclllllllllllllllllllllcclllllllllllllllllllllllll",
+  "lllllllll*llllllllllllllll*lllllllll*lllllllllcclllllll*llllll*llllllccllllllllllllll*llllllllll",
+  "Glllllllllllllllllllllllllllllllllllllllllllllcclllllllllllllllllllllcclllllllllllllllllllllllll",
+  "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclll",
+  "Zcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclll",
+  "Glllllllllllllllllcclllllllllllllllllllllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
+  "llllllllllllllllllcclllllllllllllllllllllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
+  "ll9999999lllllllllcclllllllll*lllllllllllllllsllllllll*llllllll2222222lllllllllllllllllllcclllll",
+  "ll9999999lllllllllcclll*lllllllllllllllllllllsllll*llllllllllll2222222lllll&&&&&lllllllllcclllll",
+  "ll9999999lllllllllccllllllllllllllll*llllllllslllllllllllllllll2222222lllll&&&&&lllllllllcclllll",
+  "ll9999999lllllllllcclllllllllllllllllllllllllsllllllllllllll*ll2222222lllll&&&&&lllllllllcclllll",
+  "ll9999999lllllllllcclllllllllllllllllllllllllslllllllllllllllll2222222lllll&&&&&lllllllllccl*lll",
+  "ll9999999lllll*lllccllllllllllll*lllllllll!llsll!llllllllllllll2222222lllll&&&&&lllllllllcclllll",
+  "llllllllllllllllllcclllllllllllllllllllllssssssssslllllllllllll2222222lllll&&&&&lllllllllcclllll",
+  "lllllll*llllllllllcclllllllllllllllllllllssssssssslllllllllllllllllllllllll&&&&&lllllllllcclllll",
+  "lllllllll&&&&&&lllccsssssssssssssssssssssssssNsssssssssssssssssllllllllllll&&&&&lllll*lllcclllll",
+  "lllllllll&&&&&&lllccsssssssssssssssssssssssssssssssssssssssssssllllllllllllllllllllllllllcclllll",
+  "lllllllll&&&&&&lllcclllllllllllllllllllllssssssssslllllll*lllllllllllllllllllllllllllllllcclllll",
+  "lllllllll&&&&&&lllccllllll*llllllllllllllssssssssslllllllllllllllllllll*lllvvvvvvlkllllllcclllll",
+  "lll&&&&ll&&&&&&lllcclllllllllllllllllllll-lllslll-lllllllll*lllllllllllllllvvvvvvllllllllcclllll",
+  "lll&&&&ll&&&&&&lllcclllllllllllll~~~lllllllllslllllllllllllllllllllllllllllvvvvvvlkllllllcclllll",
+  "lll&&&&lllllllllllccllllllllllrl~~~~~llllllllslllllllllllllllllllllllllllllvvvvvvllllllllccl*lll",
+  "lll&&&&lllllllllllccl6666666lll~~~~~~~lllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
+  "lll&&&&lll*lllllllccl6666666llll~~~~~lrllllllslllllllllllllll*llllllllllllllllllll&&&&&&lcclllll",
+  "lll&&&&lllllllllllccl6666666lllrl~~~lllllllllsllllllllllllllllllllllllll&&&&&&llll&&&&&&lcclllll",
+  "llllllllellllll*llccl6666666lllllllrlllllllllsllllllllllllllllllllllllll&&&&&&llll&&&&&&lcclllll",
+  "llllllllllllllllllccl6666666lllllllllllllll*lsllllllllllllllllllllllllll&&&&&&llll&&&&&&lcclllll",
+  "lllll*llllll*lllllccl6666666lllllllll*lllllllslllllllll*lllllllll*llllll&&&&&&llll&&&&&&lcclllll",
+  "llllllllllllllllllcclllllllll*lllllllllllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
+  "llllllllllllllllllcclllllllllllllllllllllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
+  "llllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllll",
+  "llllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllll",
+  "llllllll*llllllllllllllllllbbbbllllll*llllllllllllllll&&&&&&&lllllllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllbbbbbbbbbbllllllllllllllllllll&&&&&&&bbbbblllllllbbbbbllllllllbbbbblllll",
+  "llllllllllllllllllllllbbbbbbbbbbbbbbbbblllllllllllllll&&&&&&&bbbbbbbbbbbbbbbbbbbbblllbbbbbbbllll",
+  "bbbrbbbbbbbbllllllllbbbb~~r~~~~bbbLbbbbbbbb==bllllllll&&&&&&&bbbbbbbbbbbb~~~~rbbbbbblbb&&bbbbllb",
+  "bbbbrbbbbbbLbbbllbbbbb~~~r~~~~~~~~bbbbbbbbb==bbbllllllbbbbb~~~~~~~~~~L~~~~~~~~~~~bbbbbb&&bbbbbbb",
+  "bbbbbbbbbbbbbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~==~bbbbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~bbbbb&&bbbbbb~",
+  "~~~~~~~~~~~~~~~bb~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~bbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbb&&bbbb~~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbb~~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbb~~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbb~~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbb~~~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
 }
 
 local layout = {}
-local WIDTH = #FARM[1]          -- every row is this wide (narrower places are padded with "n")
+-- every row is as wide as the widest place (narrower ones are padded with "n")
+local placesData = require("data.places")
+local WIDTH = math.max(#FARM[1], #VILLAGE[1])
+for _, place in pairs(placesData.places) do WIDTH = math.max(WIDTH, #place.ground[1]) end
 local GAP = 16                  -- rows of nothing between two places
 local bands = {}                -- name -> { first, last }, filled in by addBand
 -- Add a place's rows at the bottom of the map (after a gap), and remember
@@ -180,16 +221,17 @@ addBand("village", VILLAGE, 10)
 -- wild areas, data/places.lua) are added below the village the same way:
 -- 16 rows of nothing between each, so their woods never overlap, then the
 -- place's own 20 rows. The order is fixed so rows never move between updates.
-local placesData = require("data.places")
 -- (new places go at the end of this list, so older places keep their rows)
 local PLACE_ORDER = { "base.willowbend", "base.greystone", "base.heron_marsh", "base.sandbar_point",
-                      "base.cedar_hollow", "base.gull_harbour", "base.cedar_crossing" }
+                      "base.cedar_hollow", "base.gull_harbour", "base.cedar_crossing",
+                      "base.north_woods" }
 local extraRegions = {}
 for _, id in ipairs(PLACE_ORDER) do
   local place = placesData.places[id]
   addBand(place.region, place.ground, GAP)
   local b = bands[place.region]
-  extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore }
+  extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore,
+                                  ring = place.ring, lift = place.lift }
 end
 
 map.cols = #layout[1]
@@ -197,6 +239,8 @@ map.rows = #layout
 map.width = map.cols * map.TILE
 map.height = map.rows * map.TILE
 map.farmRows = #FARM                      -- the farm part (the house inside is below)
+map.farmCols = #FARM[1]                   -- the farm's width (the grid itself is wider: the village)
+map.farmWidth = map.farmCols * map.TILE
 map.farmHeight = map.farmRows * map.TILE
 
 -- The places in this one big grid, each a band of rows. They never see each
@@ -213,7 +257,9 @@ map.regions = {
               shore = true },                     -- the lake lies along its south edge
   house   = { first = bands.house.first,   last = bands.house.last,   cols = bands.house.cols,   outdoors = false },
   village = { first = bands.village.first, last = bands.village.last, cols = bands.village.cols, outdoors = true,
-              place = "base.village" },
+              place = "base.village",
+              shore = true,                       -- the bay lies along its south edge
+              lift = require("data.village").lift },
 }
 -- the farms and wild areas from data/places.lua (further down)
 for name, r in pairs(extraRegions) do map.regions[name] = r end
@@ -252,7 +298,10 @@ end
 -- Woods kept clear so the road out can be seen: a clearing either side of
 -- the farm's road north (the village's road runs west, with nothing in front of it)
 function map.clearOfTrees(col, row)
-  if map.roadOut(col, row) or map.roadOut(col, row - 1) or map.roadOut(col, row + 1) then return true end
+  -- (the trees' tall crowns reach up the screen, so trees just south of a
+  -- road would hide it: keep three rows clear on that side, one on the other)
+  if map.roadOut(col, row) or map.roadOut(col, row + 1) then return true end
+  for d = 1, 3 do if map.roadOut(col, row - d) then return true end end
   return row <= 0 and col >= map.farmExit.c1 - 3 and col <= map.farmExit.c2 + 3
 end
 
@@ -296,9 +345,78 @@ function map.tileAt(x, y)
   return map.letter(map.tileOf(x, y))
 end
 
+-- The hills of the wild places (data/places.lua "hills") and of the village
+-- (data/village.lua "hills"), worked out once.
+-- Each hill is a round mound that rises smoothly from its edge to its top
+-- (no steps or square terraces: Hans, 2026-12-06). Hills that overlap add
+-- up into ridges. Near water the ground flattens out, so creeks, ponds and
+-- the beach stay down at the water's level. Heights are kept to one decimal.
+local hillHeight = {}          -- (row * 4096 + col) -> height, only where it isn't 0
+local function smooth(s) return s * s * (3 - 2 * s) end
+local WATERY = { ["~"] = true, ["+"] = true, F = true, ["="] = true }
+local function addHills(r, hills)
+  -- how far each tile is from the nearest water, in tiles: two sweeps over
+  -- the place (quick, even for the big village with its bay)
+  local cols, rows = r.cols, r.last - r.first + 1
+  local far = {}
+  local function at(c, rr) return far[(rr - 1) * cols + c] end
+  for rr = 1, rows do
+    for c = 1, cols do
+      far[(rr - 1) * cols + c] = WATERY[layout[r.first + rr - 1]:sub(c, c)] and 0 or 999
+    end
+  end
+  local D = 1.414
+  for rr = 1, rows do                       -- top-left to bottom-right
+    for c = 1, cols do
+      local i, v = (rr - 1) * cols + c, far[(rr - 1) * cols + c]
+      if c > 1 then v = math.min(v, at(c - 1, rr) + 1) end
+      if rr > 1 then
+        v = math.min(v, at(c, rr - 1) + 1)
+        if c > 1 then v = math.min(v, at(c - 1, rr - 1) + D) end
+        if c < cols then v = math.min(v, at(c + 1, rr - 1) + D) end
+      end
+      far[i] = v
+    end
+  end
+  for rr = rows, 1, -1 do                   -- and back again
+    for c = cols, 1, -1 do
+      local i, v = (rr - 1) * cols + c, far[(rr - 1) * cols + c]
+      if c < cols then v = math.min(v, at(c + 1, rr) + 1) end
+      if rr < rows then
+        v = math.min(v, at(c, rr + 1) + 1)
+        if c < cols then v = math.min(v, at(c + 1, rr + 1) + D) end
+        if c > 1 then v = math.min(v, at(c - 1, rr + 1) + D) end
+      end
+      far[i] = v
+    end
+  end
+  for row = r.first, r.last do
+    for col = 1, r.cols do
+      local h = 0
+      for _, hill in ipairs(hills) do
+        -- hill rows count from the place's own top row
+        local d = math.sqrt((col - hill[1]) ^ 2 + (row - (r.first - 1 + hill[2])) ^ 2)
+        if d < hill[3] then h = h + hill[4] * smooth(1 - d / hill[3]) end
+      end
+      if h > 0 then
+        local near = at(col, row - r.first + 1)
+        h = h * smooth(math.max(0, math.min(1, (near - 1) / 3)))
+        h = math.floor(math.min(h, 7) * 10 + 0.5) / 10
+        if h > 0 then hillHeight[row * 4096 + col] = h end
+      end
+    end
+  end
+end
+for _, r in pairs(extraRegions) do
+  local hills = placesData.places[r.place].hills
+  if hills then addHills(r, hills) end
+end
+addHills(map.regions.village, require("data.village").hills or {})
+function map.groundHeight(col, row) return hillHeight[row * 4096 + col] or 0 end
+
 -- How high the ground is at a tile: 0 = level, above = raised, below 0 =
 -- water. src/farm.lua fills this in once the farm exists.
-function map.heightAt(col, row) return 0 end
+function map.heightAt(col, row) return map.groundHeight(col, row) end
 
 -- Fences, the well, the house, trees, walls and furniture block walking,
 -- but only the part of their tile they really fill: a tree blocks at its
@@ -318,10 +436,18 @@ local SHAPES = {
   w = { { 3, 3, 21, 21 } },                 -- the well
   ["~"] = FULL,                             -- open water in the wild places
   t = { { 8, 8, 16, 16 } },                 -- a wild tree's trunk
+  ["*"] = { { 8, 8, 16, 16 } },             -- a shade tree in the village
+  ["!"] = { { 1, 5, 23, 19 } },             -- a market table
+  ["-"] = { { 3, 8, 21, 16 } },             -- a bench and signpost
   k = { { 5, 7, 19, 17 } },                 -- a beehive
   J = { { 1, 3, 23, 21 } },                 -- a stopped tractor
   U = { { 3, 3, 21, 21 } },                 -- a grain bin
   L = { { 2, 9, 22, 15 } },                 -- a driftwood log
+  e = { { 6, 7, 18, 17 } },                 -- a boulder (the North Woods)
+  p = { { 2, 9, 22, 15 } },                 -- a mossy log
+  V = { { 8, 8, 16, 16 } },                 -- an old dead snag
+  I = { { 4, 4, 20, 18 } },                 -- the fox den's mound
+  F = FULL,                                 -- the beaver lodge, out in the pond
   R = { { 3, 9, 21, 14 } },                 -- the tool rack
   Q = { { 9, 9, 15, 15 } },                 -- the mailbox post
   S = { { 2, 5, 22, 19 } },                 -- the farm stand
@@ -394,7 +520,7 @@ end
 function map.shapeOf(col, row)
   if col < 1 or col > map.cols or row < 1 or row > map.rows then return FULL end   -- off the map
   local ch = map.letter(col, row)
-  if ch:match("%d") then return FULL end    -- a village building
+  if ch:match("%d") or ch == "&" then return FULL end    -- a building
   local shape = SHAPES[ch]
   if type(shape) == "function" then return shape(col, row) end
   return shape or {}
@@ -473,36 +599,77 @@ function map.treeDef(col, row) return treeKinds[map.letter(col, row)] end
 -- data/places.lua for the farms and towns.
 local villageData = require("data.village")
 map.buildings = {}
+local buildingOfTile = {}            -- (row * 4096 + col) -> its building
 do
-  local byKey = {}
+  -- Each building is one patch of the same letter: a digit, or "&" (the
+  -- village's homes and other buildings). Two patches of the same digit are
+  -- two buildings. They're found by spreading out from each new tile.
+  local function isBuilding(ch) return ch:match("%d") or ch == "&" end
   for row, line in ipairs(layout) do
     for col = 1, #line do
-      local n = tonumber(line:sub(col, col))
-      if n then
+      local ch = line:sub(col, col)
+      if isBuilding(ch) and not buildingOfTile[row * 4096 + col] then
         local region = map.regionOfRow(row)
-        local k = region .. n
-        local b = byKey[k]
-        if not b then
-          local place = map.regions[region].place
-          local own = placesData.places[place] and placesData.places[place].buildings
-          b = { number = n, region = region, col1 = col, row1 = row, col2 = col, row2 = row,
-                def = region == "village" and villageData.buildings[n]
-                  or region == "farm" and placesData.farmBuildings[n]
-                  or (own and own[n]) or placesData.buildings[n] }
-          byKey[k] = b
-          table.insert(map.buildings, b)
+        local b = { number = tonumber(ch) or ch, region = region, col1 = col, row1 = row, col2 = col, row2 = row }
+        local todo = { { col, row } }
+        buildingOfTile[row * 4096 + col] = b
+        while #todo > 0 do
+          local c, r = todo[#todo][1], todo[#todo][2]
+          todo[#todo] = nil
+          b.col1, b.row1 = math.min(b.col1, c), math.min(b.row1, r)
+          b.col2, b.row2 = math.max(b.col2, c), math.max(b.row2, r)
+          for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+            local nc, nr = c + d[1], r + d[2]
+            if map.letter(nc, nr) == ch and not buildingOfTile[nr * 4096 + nc] then
+              buildingOfTile[nr * 4096 + nc] = b
+              todo[#todo + 1] = { nc, nr }
+            end
+          end
         end
-        b.col1, b.row1 = math.min(b.col1, col), math.min(b.row1, row)
-        b.col2, b.row2 = math.max(b.col2, col), math.max(b.row2, row)
+        -- what it is: data/village.lua for the village (the "&" ones are
+        -- listed by their top-left tile), data/places.lua for the farms and towns
+        local place = map.regions[region].place
+        local own = placesData.places[place] and placesData.places[place].buildings
+        if region == "village" and ch == "&" then
+          local top = map.regions.village.first
+          for _, m in ipairs(villageData.more) do
+            if m.at[1] == b.col1 and m.at[2] == b.row1 - top + 1 then b.def = m end
+          end
+          b.def = b.def or villageData.home
+        elseif region == "village" then
+          b.def = villageData.buildings[b.number]
+        elseif region == "farm" then
+          b.def = placesData.farmBuildings[b.number]      -- the barn and the like
+        else
+          b.def = (own and own[b.number]) or placesData.buildings[b.number]
+        end
+        table.insert(map.buildings, b)
       end
     end
   end
 end
-function map.buildingAt(col, row)
-  local n = tonumber(map.letter(col, row))
-  if not n then return nil end
-  local region = map.regionOfRow(row)
-  for _, b in ipairs(map.buildings) do if b.number == n and b.region == region then return b end end
+function map.buildingAt(col, row) return buildingOfTile[row * 4096 + col] end
+
+-- Buildings stand on level ground: on a hillside the ground under each one
+-- is levelled to the height at its middle, easing back into the slope
+-- around it (like a house dug into a bank). b.height = that level.
+for _, b in ipairs(map.buildings) do
+  local mid = hillHeight[math.floor((b.row1 + b.row2) / 2) * 4096 + math.floor((b.col1 + b.col2) / 2)] or 0
+  b.height = mid
+  do
+    for row = b.row1 - 2, b.row2 + 2 do
+      for col = b.col1 - 2, b.col2 + 2 do
+        local key = row * 4096 + col
+        -- how far outside the building (0 = under it, 1, 2 = around it)
+        local out = math.max(b.col1 - col, col - b.col2, b.row1 - row, row - b.row2, 0)
+        local h = hillHeight[key] or 0
+        local k = out == 0 and 1 or (out == 1 and 0.6 or 0.25)
+        h = h + (mid - h) * k
+        h = math.floor(h * 10 + 0.5) / 10
+        hillHeight[key] = h ~= 0 and h or nil
+      end
+    end
+  end
 end
 
 -- Where Thea arrives in the village from the area map: on the road, just

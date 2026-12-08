@@ -285,6 +285,19 @@ local function fieldArea(col, row)
   return col - back, fy > 0 and row or row - size + 1
 end
 
+-- What Thea sees when she looks at something in a wild place. A look can be
+-- one line, or a table with a line for "any" time and others that replace
+-- it in the morning, the evening, at night or in winter (data/places.lua).
+local function lookText(look)
+  if type(look) == "string" then return look end
+  local h, season = day.hour, day.season().key
+  if season == "winter" and look.winter then return look.winter end
+  if day.darkness() > 0.3 and look.night then return look.night end
+  if h >= 18 and look.evening then return look.evening end
+  if h < 10 and look.morning then return look.morning end
+  return look.any
+end
+
 local function findTarget()
   -- carrying a crate (both hands): A lets the animal go, nothing else
   if catching.crate then
@@ -331,7 +344,7 @@ local function findTarget()
   local person = villagers.inReach(player)
   if person then
     return { kind = "villager", villager = person, label = "Talk to " .. person.def.name,
-             note = villagers.levelName(person) }
+             note = not person.def.townsfolk and villagers.levelName(person) or nil }
   end
   local building = map.buildingAt(fc, fr)
   if building then
@@ -345,7 +358,7 @@ local function findTarget()
   end
   if letter == "N" then return { kind = "notice", col = fc, row = fr, label = "Read the notice board" } end
   -- something to look at in the neighbouring farms and wild areas
-  if placesData.looks[letter] then return { kind = "look", col = fc, row = fr, label = "Look", text = placesData.looks[letter] } end
+  if placesData.looks[letter] then return { kind = "look", col = fc, row = fr, label = "Look", text = lookText(placesData.looks[letter]) } end
 
   -- a branch or stone on the ground: any tool can pick it up
   local pickup = pickups.at(fc, fr) or pickups.at(player.feetTile())
@@ -1484,6 +1497,7 @@ function realDraw()
   local inside = isInside()
   -- the centre of the view in the isometric picture, aimed at Thea's middle
   local icx, icy = iso.point(cx, cy)
+  if not onMap then icy = icy - iso.liftAt(cx, cy) end   -- up and down the hills with her
   camera.x, camera.y = math.floor(icx - view / 2 + 0.5), math.floor(icy - 20 - view / 2 + 0.5)
 
   -- 2. Draw the world onto the small canvas, shifted so the camera's view shows

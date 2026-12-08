@@ -14,4 +14,6 @@ return {
   farmhouse_winter = { file = "buildings/farmhouse_winter.png", front = { 220, 314 }, left = 59, right = 389 },
   general_store = { file = "buildings/general_store.png", front = { 240, 311 }, left = 60, right = 391 },
   general_store_winter = { file = "buildings/general_store_winter.png", front = { 187, 312 }, left = 54, right = 393 },
+  greenhouse = { file = "buildings/greenhouse.png", front = { 185, 314 }, left = 49, right = 398 },
+  lighthouse = { file = "buildings/lighthouse.png", front = { 148, 647 }, left = 71, right = 322 },
 }

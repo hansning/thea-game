@@ -95,10 +95,12 @@ function farm.isWater(plot)
   return plot ~= nil and plot.height < 0
 end
 
--- How high the ground is at a tile (0 for anything that isn't a plot)
+-- How high the ground is at a tile (a plot's own height; elsewhere the
+-- wild places' hills, src/map.lua groundHeight)
 function farm.heightAt(col, row)
   local plot = farm.plotAt(col, row)
-  return plot and plot.height or 0
+  if plot then return plot.height end
+  return map.groundHeight(col, row)
 end
 map.heightAt = farm.heightAt   -- so walking (src/player.lua) can ask the map
 

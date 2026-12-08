@@ -38,8 +38,8 @@ do
   local c1, r1 = b.col, b.row
   local w, h = b.w * T, b.h * T
   -- the whole farm (60 x 48 tiles) shrunk to fit, centred in the block
-  local scale = math.min(w / map.cols, h / map.farmRows)
-  farmBlock = { x = (c1 - 1) * T + (w - scale * map.cols) / 2, y = (r1 - 1) * T + (h - scale * map.farmRows) / 2,
+  local scale = math.min(w / map.farmCols, h / map.farmRows)
+  farmBlock = { x = (c1 - 1) * T + (w - scale * map.farmCols) / 2, y = (r1 - 1) * T + (h - scale * map.farmRows) / 2,
                 s = scale, col = c1, row = r1 }
 end
 
@@ -227,7 +227,7 @@ local function drawMiniFarm(standing, season, world, lift)
   -- the farm changes, and every few seconds for crops ripening.
   local now = love.timer.getTime()
   if not farmPatch or farmPatchVersion ~= farm.version or now - farmPatchAt > 5 then
-    farmPatch = patchMesh(b.x, b.y, b.s, map.cols, map.farmRows, farmColour)
+    farmPatch = patchMesh(b.x, b.y, b.s, map.farmCols, map.farmRows, farmColour)
     farmPatchVersion, farmPatchAt = farm.version, now
     farmTrees = {}                                  -- the trees still standing
     for _, t in ipairs(map.trees) do
@@ -269,7 +269,8 @@ end
 
 -- The main town on the map: a tiny copy of Bramblewick, with its streets,
 -- square, lawns and every building in its own colours (src/map.lua, data/village.lua)
-local TOWN_GROUND = { c = "sand_light", Z = "sand_light", s = "limestone", N = "limestone" }
+local TOWN_GROUND = { c = "sand_light", Z = "sand_light", s = "limestone", N = "limestone", ["!"] = "limestone",
+                      ["~"] = "lake", ["="] = "fence", b = "sand_light", L = "sand_light", ["*"] = "grass_dark", v = "leaf" }
 local function drawMiniTown(standing, world, lift)
   local b = townBlock
   -- one little square for every 2 x 2 tiles, worked out once (the town's
@@ -335,6 +336,17 @@ local function drawPlaceIcon(ch, x, y)
     for i, p in ipairs({ { 10, 10 }, { 26, 8 }, { 18, 22 }, { 36, 20 }, { 8, 34 }, { 28, 34 }, { 40, 38 } }) do
       box(x + p[1], y + p[2], x + p[1] + 4, y + p[2] + 4, 4, 0, "bark", "bark", "ink")
       box(x + p[1] - 2, y + p[2] - 2, x + p[1] + 6, y + p[2] + 6, 14 + i % 3 * 3, 4, "leaf_dark", "grass_dark", "ink")
+    end
+  elseif ch == "N" then
+    -- the North Woods: a tight stand of Gemini's painted trees, a little
+    -- bigger than the woods around them, so the way in stands out
+    local season = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
+    for i, p in ipairs({ { 14, 10 }, { 40, 8 }, { 26, 24 }, { 52, 22 }, { 10, 40 }, { 38, 42 }, { 60, 50 }, { 24, 60 }, { 50, 64 } }) do
+      local px, py = iso.point(x + p[1], y + p[2])
+      love.graphics.setColor(1, 1, 1)
+      if not (worldRef and worldRef.drawPaintedTree(nil, season, i * 3, px, py, i, 0.38)) then
+        box(x + p[1], y + p[2], x + p[1] + 4, y + p[2] + 4, 18, 0, "leaf", "leaf_dark", "ink")
+      end
     end
   elseif ch == "P" then
     -- Sandbar Point: two driftwood logs on the beach
@@ -590,7 +602,7 @@ function overworld.draw(camX, camY, view, world)
                 end
               end)
             end
-          elseif (ch == "W" or ch == "G" or ch == "H" or ch == "P" or ch == "O")
+          elseif (ch == "W" or ch == "G" or ch == "H" or ch == "P" or ch == "O" or ch == "N")
               and overworld.letter(col - 1, row) ~= ch and overworld.letter(col, row - 1) ~= ch then
             -- a farm or wild area: one little stand-in picture on its first
             -- square (ChatGPT will draw the real ones)

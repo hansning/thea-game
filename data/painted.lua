@@ -104,6 +104,27 @@ return {
         reeds = { row = 1, frames = { 5 } }, milkweed = { row = 1, frames = { 6 } },
       },
     },
+    -- Gemini's townspeople (tools/pack_town.py): one row each, frame 1 =
+    -- standing (also used while walking, with a little bob), frame 2 = talking.
+    -- Who uses which row: "painted" in data/villagers.lua.
+    ["base.villagers"] = {
+      file = "villagers.png", frame = { 80, 112 }, anchor = { 40, 110 },
+      poses = {
+        marguerite = { row = 1, frames = { 1 } }, marguerite_talk = { row = 1, frames = { 2 } },
+        owen = { row = 2, frames = { 1 } },       owen_talk = { row = 2, frames = { 2 } },
+        paloma = { row = 3, frames = { 1 } },     paloma_talk = { row = 3, frames = { 2 } },
+        fisher = { row = 4, frames = { 1 } },     fisher_talk = { row = 4, frames = { 2 } },
+        botanist = { row = 5, frames = { 1 } },   botanist_talk = { row = 5, frames = { 2 } },
+        farmer = { row = 6, frames = { 1 } },     farmer_talk = { row = 6, frames = { 2 } },
+        girl = { row = 7, frames = { 1 } },       girl_talk = { row = 7, frames = { 2 } },
+        grandma = { row = 8, frames = { 1 } },    grandma_talk = { row = 8, frames = { 2 } },
+      },
+    },
+    -- town props on the village green (tools/pack_town.py)
+    ["base.town_props"] = {
+      file = "town_props.png", frame = { 128, 112 }, anchor = { 64, 104 },
+      poses = { table = { row = 1, frames = { 1 } }, bench = { row = 1, frames = { 2 } } },
+    },
     ["base.well"] = {
       file = "well.png", frame = { 64, 96 }, anchor = { 32, 90 },
       poses = { still = { row = 1, frames = { 1 } } },
