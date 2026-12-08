@@ -2,8 +2,10 @@
 """Ask a local Mac image generator to make raw painted-art PNGs."""
 
 import argparse
+import base64
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -21,6 +23,33 @@ STYLE_PATH = os.path.join(ROOT, "tools", "local_art", "style.json")
 COMFY_WORKFLOW_PATH = os.path.join(ROOT, "tools", "local_art", "comfy_workflow.json")
 RAW_DIR = os.path.join(ROOT, "art_raw")
 MAX_BYTES = 3 * 1024 * 1024
+MODEL_FILE = "sd_xl_base_1.0_q6p_q8p.ckpt"
+GHIBLI_LORA = "ghibli_mk2_style_illustv1_lora_f16.ckpt"
+UKIYO_E_LORA = "ukiyo_e_art_lora_f16.ckpt"
+
+
+def style_preset(ghibli_weight, ukiyo_e_weight):
+    return {
+        "model": MODEL_FILE,
+        "loras": [
+            {"file": GHIBLI_LORA, "weight": ghibli_weight},
+            {"file": UKIYO_E_LORA, "weight": ukiyo_e_weight},
+        ],
+    }
+
+
+STYLE_PRESETS = {
+    "character": style_preset(0.6, 0.3),
+    "animal": style_preset(0.6, 0.29),
+    "building": style_preset(0.6, 0.3),
+    "plant": style_preset(0.6, 0.3),
+    "ground": style_preset(0.2, 0.7),
+    "tile": style_preset(0.2, 0.7),
+    "background": style_preset(0.2, 0.7),
+    "crop": style_preset(0.6, 0.3),
+    "tree": style_preset(0.6, 0.3),
+    "prop": style_preset(0.6, 0.3),
+}
 
 
 def loopback_url(port, path):
@@ -81,23 +110,52 @@ def shrink_png(raw, max_bytes=MAX_BYTES):
 
 def save_png(directory, name, number, raw):
     path = os.path.join(directory, f"{name}_{number}.png")
-    shrunk = shrink_png(raw)
-    with open(path, "wb") as output:
-        output.write(shrunk)
+    save_png_path(path, raw)
     return path
 
 
-def drawthings_generate(port, prompt, negative, width, height, seed, steps, count):
-    url = loopback_url(port, "/sdapi/v1/txt2img")
+def save_png_path(path, raw):
+    shrunk = shrink_png(raw)
+    with open(path, "wb") as output:
+        output.write(shrunk)
+
+
+def build_drawthings_payload(
+    prompt, negative, width, height, seed, steps, count, kind,
+    init_images=None, strength=None, lora_override=None,
+):
+    preset = STYLE_PRESETS[kind]
     payload = {
         "prompt": prompt,
         "negative_prompt": negative,
+        "zero_negative_prompt": False,
         "width": width,
         "height": height,
         "seed": seed,
         "steps": steps,
         "batch_size": count,
+        "model": preset["model"],
+        "loras": [
+            {"mode": lora.get("mode", "all"), **lora} for lora in
+            (lora_override if lora_override is not None else preset["loras"])
+        ],
     }
+    if init_images is not None:
+        payload["init_images"] = init_images
+        payload["strength"] = strength
+    return payload
+
+
+def drawthings_generate(
+    port, prompt, negative, width, height, seed, steps, count, kind,
+    init_images=None, strength=None, lora_override=None,
+):
+    path = "/sdapi/v1/img2img" if init_images is not None else "/sdapi/v1/txt2img"
+    url = loopback_url(port, path)
+    payload = build_drawthings_payload(
+        prompt, negative, width, height, seed, steps, count, kind,
+        init_images, strength, lora_override,
+    )
     result = post_json(url, payload, timeout=600)
     images = result.get("images")
     if not images:
@@ -111,14 +169,63 @@ def drawthings_generate(port, prompt, negative, width, height, seed, steps, coun
             info = None
     if isinstance(info, dict):
         model = info.get("sd_model_checkpoint") or info.get("model")
-    return [base64_decode(image) for image in images], model
+    return [base64_decode(image) for image in images], model or payload["model"]
 
 
 def base64_decode(data):
-    import base64
     if "," in data:
         data = data.split(",", 1)[1]
     return base64.b64decode(data)
+
+
+def encode_init_image(path, target_size=None):
+    with Image.open(path) as image:
+        image.load()
+        if target_size is not None:
+            image = image.resize(target_size, Image.Resampling.LANCZOS)
+        width, height = image.size
+        converted = io.BytesIO()
+        image.save(converted, format="PNG")
+    return base64.b64encode(converted.getvalue()).decode("ascii"), width, height
+
+
+def batch_images(folder):
+    paths = []
+    for current, _, filenames in os.walk(folder):
+        for filename in filenames:
+            if os.path.splitext(filename)[1].lower() in (".png", ".webp"):
+                paths.append(os.path.join(current, filename))
+    return sorted(paths)
+
+
+def parse_lora_override(value):
+    if "=" not in value:
+        raise argparse.ArgumentTypeError("use FILE=WEIGHT for --lora-override")
+    filename, raw_weight = value.rsplit("=", 1)
+    try:
+        weight = float(raw_weight)
+    except ValueError:
+        raise argparse.ArgumentTypeError("LoRA weight must be a number")
+    if not filename or not math.isfinite(weight) or not -2 <= weight <= 2:
+        raise argparse.ArgumentTypeError(
+            "LoRA override needs a file name and a finite weight from -2 to 2"
+        )
+    return {"file": filename, "weight": weight}
+
+
+def save_metadata(path, metadata):
+    with open(path, "w", encoding="utf-8") as output:
+        json.dump(metadata, output, indent=2, ensure_ascii=False)
+        output.write("\n")
+
+
+def make_prompt(subject, preset, style):
+    return ", ".join(part for part in (
+        subject,
+        preset["prompt"],
+        style["style"],
+        style["background"],
+    ) if part)
 
 
 def find_comfy_node(workflow, title, class_type):
@@ -192,72 +299,176 @@ def parse_size(value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("subject", help="what to paint")
+    parser.add_argument("subject", nargs="?", help="what to paint or preserve in the source image")
     parser.add_argument("--name", help="output name, such as red_fox_sit")
     parser.add_argument("--backend", choices=("drawthings", "comfy"), default="drawthings")
-    parser.add_argument("--kind", choices=("animal", "crop", "tree", "prop", "ground"),
+    parser.add_argument("--kind", choices=tuple(STYLE_PRESETS),
                         default="prop")
     parser.add_argument("--count", type=int, default=1)
     parser.add_argument("--size", type=parse_size)
     parser.add_argument("--seed", type=int, default=-1)
     parser.add_argument("--steps", type=int, default=20)
     parser.add_argument("--port", type=int)
+    repaint_source = parser.add_mutually_exclusive_group()
+    repaint_source.add_argument("--init", metavar="PATH", help="starting image for img2img")
+    repaint_source.add_argument("--batch", metavar="FOLDER", help="repaint PNG/WEBP images in a folder")
+    parser.add_argument("--strength", type=float, help="img2img strength (defaults to 0.35 for repaints)")
+    parser.add_argument("--negative", help="negative prompt")
+    parser.add_argument(
+        "--lora-override", action="append", type=parse_lora_override, metavar="FILE=WEIGHT",
+        help="replace this kind's preset LoRAs; may be repeated",
+    )
     args = parser.parse_args()
 
     if args.count < 1 or args.count > 8:
         parser.error("--count must be between 1 and 8")
     if args.port is not None and not (1 <= args.port <= 65535):
         parser.error("--port must be between 1 and 65535")
+    repaint = args.init is not None or args.batch is not None
+    if repaint and args.backend != "drawthings":
+        parser.error("--init and --batch require --backend drawthings")
+    if repaint and args.count != 1:
+        parser.error("--count must be 1 when using --init or --batch")
+    if repaint and args.name:
+        parser.error("--name cannot be used with repaints; output names follow their source files")
+    if args.strength is not None and not 0 <= args.strength <= 1:
+        parser.error("--strength must be between 0 and 1")
+    if not repaint and args.strength is not None:
+        parser.error("--strength is only used with --init or --batch")
+    if args.lora_override and args.backend != "drawthings":
+        parser.error("--lora-override is only supported by Draw Things")
+    if not repaint and not args.subject:
+        parser.error("provide a subject unless using --init or --batch")
+
+    with open(STYLE_PATH, "r", encoding="utf-8") as source:
+        style = json.load(source)
+    if args.negative is None:
+        negative = style["negative"]
+    else:
+        negative = args.negative
+    prompt_preset = style["presets"][args.kind]
+
+    port = args.port or (7860 if args.backend == "drawthings" else 8188)
+    if repaint:
+        if args.init:
+            input_paths = [args.init]
+        else:
+            if not os.path.isdir(args.batch):
+                parser.error("--batch must be a folder")
+            input_paths = batch_images(args.batch)
+            if not input_paths:
+                parser.error("--batch found no PNG or WEBP images")
+        for path in input_paths:
+            if not os.path.isfile(path):
+                parser.error(f"image does not exist: {path}")
+        names = [os.path.splitext(os.path.basename(path))[0] for path in input_paths]
+        if len(set(names)) != len(names):
+            parser.error("batch source images must have unique file names")
+
+        strength = args.strength if args.strength is not None else 0.35
+        output_dir = os.path.join(RAW_DIR, args.kind)
+        os.makedirs(output_dir, exist_ok=True)
+        loras = args.lora_override
+        for source_path, name in zip(input_paths, names):
+            try:
+                init_image, source_width, source_height = encode_init_image(
+                    source_path, args.size
+                )
+                width, height = source_width, source_height
+                if not args.size and (
+                    width < 64 or height < 64 or width > 2048 or height > 2048
+                ):
+                    parser.error(
+                        f"{source_path} dimensions must be 64–2048; use --size to resize"
+                    )
+                subject = args.subject or name.replace("_", " ")
+                prompt = make_prompt(subject, prompt_preset, style)
+                images, model = drawthings_generate(
+                    port, prompt, negative, width, height, args.seed,
+                    args.steps, 1, args.kind, [init_image], strength, loras,
+                )
+                output_path = os.path.join(output_dir, f"{name}.png")
+                metadata_path = os.path.join(output_dir, f"{name}.json")
+                save_png_path(output_path, images[0])
+                save_metadata(metadata_path, {
+                    "subject": subject,
+                    "source": os.path.basename(source_path),
+                    "prompt": prompt,
+                    "negative_prompt": negative,
+                    "seed": args.seed,
+                    "strength": strength,
+                    "model": model,
+                    "loras": loras if loras is not None else STYLE_PRESETS[args.kind]["loras"],
+                    "backend": args.backend,
+                    "kind": args.kind,
+                    "width": width,
+                    "height": height,
+                    "steps": args.steps,
+                    "date": datetime.now(timezone.utc).isoformat(),
+                    "file": os.path.basename(output_path),
+                })
+            except urllib.error.HTTPError as error:
+                details = error.read().decode("utf-8", errors="replace")
+                print(f"{args.backend} rejected the request (HTTP {error.code}): {details}",
+                      file=sys.stderr)
+                raise SystemExit(2)
+            except urllib.error.URLError as error:
+                print(f"Draw Things could not be reached at 127.0.0.1:{port}: {error.reason}",
+                      file=sys.stderr)
+                not_running("drawthings", port)
+            except (RuntimeError, OSError, ValueError, json.JSONDecodeError, KeyError) as error:
+                print(str(error), file=sys.stderr)
+                raise SystemExit(2)
+            print(os.path.relpath(output_path, ROOT))
+            print(os.path.relpath(metadata_path, ROOT))
+        return
 
     name = args.name or re.sub(r"[^a-z0-9]+", "_", args.subject.lower()).strip("_")
     if not re.fullmatch(r"[a-z0-9][a-z0-9_]*", name):
         parser.error("--name must use lower-case letters, numbers and underscores")
-
-    with open(STYLE_PATH, "r", encoding="utf-8") as source:
-        style = json.load(source)
-    preset = style["presets"][args.kind]
-    default_width, default_height = parse_size(preset["size"])
+    default_width, default_height = parse_size(prompt_preset["size"])
     width, height = args.size if args.size else (default_width, default_height)
-    prompt = ", ".join(part for part in (
-        args.subject,
-        preset["prompt"],
-        style["style"],
-        style["background"],
-    ) if part)
-
-    port = args.port or (7860 if args.backend == "drawthings" else 8188)
-    model = None
+    prompt = make_prompt(args.subject, prompt_preset, style)
     try:
         if args.backend == "drawthings":
             images, model = drawthings_generate(
-                port, prompt, style["negative"], width, height, args.seed,
-                args.steps, args.count,
+                port, prompt, negative, width, height, args.seed,
+                args.steps, args.count, args.kind, lora_override=args.lora_override,
             )
         else:
             images, model = comfy_generate(
-                port, prompt, style["negative"], width, height, args.seed,
+                port, prompt, negative, width, height, args.seed,
                 args.steps, args.count,
             )
+    except urllib.error.HTTPError as error:
+        details = error.read().decode("utf-8", errors="replace")
+        print(f"{args.backend} rejected the request (HTTP {error.code}): {details}",
+              file=sys.stderr)
+        raise SystemExit(2)
     except urllib.error.URLError as error:
         print(f"{args.backend} could not be reached at 127.0.0.1:{port}: {error.reason}",
               file=sys.stderr)
         not_running(args.backend, port)
-    except (RuntimeError, OSError, json.JSONDecodeError, KeyError) as error:
+    except (RuntimeError, OSError, ValueError, json.JSONDecodeError, KeyError) as error:
         print(str(error), file=sys.stderr)
         raise SystemExit(2)
 
     os.makedirs(RAW_DIR, exist_ok=True)
-    paths = []
-    for number, raw in enumerate(images, 1):
-        paths.append(save_png(RAW_DIR, name, number, raw))
-
+    paths = [
+        save_png(RAW_DIR, name, number, raw)
+        for number, raw in enumerate(images, 1)
+    ]
     metadata = {
         "subject": args.subject,
         "name": name,
         "prompt": prompt,
-        "negative_prompt": style["negative"],
+        "negative_prompt": negative,
         "seed": args.seed,
         "model": model,
+        "loras": (
+            args.lora_override or STYLE_PRESETS[args.kind]["loras"]
+            if args.backend == "drawthings" else None
+        ),
         "backend": args.backend,
         "kind": args.kind,
         "width": width,
@@ -268,9 +479,7 @@ def main():
         "files": [os.path.basename(path) for path in paths],
     }
     metadata_path = os.path.join(RAW_DIR, f"{name}.json")
-    with open(metadata_path, "w", encoding="utf-8") as output:
-        json.dump(metadata, output, indent=2, ensure_ascii=False)
-        output.write("\n")
+    save_metadata(metadata_path, metadata)
 
     for path in paths:
         print(os.path.relpath(path, ROOT))
