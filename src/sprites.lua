@@ -218,6 +218,20 @@ function sprites.loadPainted()
   end
 end
 
+-- Recolour a painted sheet (src/wardrobe.lua: a new shirt colour). fn is a
+-- love ImageData:mapPixel function; nil puts back the picture as painted.
+-- Made once when the outfit changes, never per frame. The frames stay where
+-- they were, so the sheet's quads still fit.
+function sprites.recolourPainted(id, fn)
+  local sheet = sprites.painted[id]
+  if not sheet then return end
+  local data = love.image.newImageData(PAINTED_DIR .. sheet.def.file)
+  if fn then data:mapPixel(fn) end
+  sheet.image:release()
+  sheet.image = love.graphics.newImage(data)
+  sheet.image:setFilter("linear", "linear")
+end
+
 -- Is this painted sheet ready to use? (Flag on and the file loaded.)
 function sprites.hasPainted(id)
   return sprites.painted[id] ~= nil

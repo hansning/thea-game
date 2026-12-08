@@ -6,8 +6,10 @@
 local map = require("src.map")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
+local heroes = require("data.heroes")
 
 local player = {
+  hero = "thea",        -- who's playing (data/heroes.lua); main.lua sets it from the save
   x = map.startX, y = map.startY,   -- position of her FEET, in game pixels
   width = 20,         -- drawn body width
   height = 44,        -- drawn body height
@@ -284,9 +286,10 @@ local WORK_POSE_NEW = { mow = "scythe", loosen = "broadfork", rake = "rake", dig
 -- Is she showing a painted work picture right now (with the tool in it)?
 -- Returns the sheet and the pose.
 local function paintedWork()
-  if sprites.hasPainted("base.thea_work") then
+  local work = (heroes[player.hero] or heroes.thea).work
+  if sprites.hasPainted(work) then
     local pose = WORK_POSE_NEW[player.action]
-    return pose and "base.thea_work", pose
+    return pose and work, pose
   end
   local pose = WORK_POSE[player.action]
   return pose and sprites.hasPainted("base.thea_tools") and "base.thea_tools", pose
@@ -300,11 +303,12 @@ local function drawPaintedThea(x, feetY, move)
     local flip = player.facing == "down" or player.facing == "left"
     return sprites.drawPainted(sheet, work, player.actionProgress(), x, feetY, flip)
   end
-  if (player.action == "water" or player.action == "fill") and sprites.hasPainted("base.thea_chibi_water") then
+  local hero = heroes[player.hero] or heroes.thea
+  if (player.action == "water" or player.action == "fill") and sprites.hasPainted(hero.water) then
     -- the Canva chibi Thea: front or back, mirrored for the left-hand directions (like her walk)
     local side = (player.facing == "down" or player.facing == "right") and "front" or "back"
     local flip = player.facing == "down" or player.facing == "left"
-    return sprites.drawPainted("base.thea_chibi_water", "water_" .. side, player.actionTime, x, feetY, flip)
+    return sprites.drawPainted(hero.water, "water_" .. side, player.actionTime, x, feetY, flip)
   end
   if player.action == "water" or player.action == "fill" then
     if sprites.drawPainted("base.thea_water", "water_" .. dir, player.actionTime, x, feetY,
@@ -315,10 +319,10 @@ local function drawPaintedThea(x, feetY, move)
   local walking = not player.action and player.animTime > 0
   -- chibi Thea walking (Canva frames, 2026-12-08): front or back picture,
   -- mirrored for the left-hand directions
-  if sprites.hasPainted("base.thea_chibi_walk") then
+  if sprites.hasPainted(hero.walk) then
     local side = (player.facing == "down" or player.facing == "right") and "front" or "back"
     local flip = player.facing == "down" or player.facing == "left"
-    return sprites.drawPainted("base.thea_chibi_walk", (walking and "walk_" or "stand_") .. side,
+    return sprites.drawPainted(hero.walk, (walking and "walk_" or "stand_") .. side,
       player.animTime, x, feetY, flip)
   end
   -- batch 1 has one stride picture per direction: she holds it while walking

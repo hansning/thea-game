@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Choose who comes home at New Game: Thea or Theo (data/heroes.lua; same story, text uses {name}/{they}).
+  Theo has his own Canva walk, work and watering sheets. Shirts in five colours at the general store
+  (data/outfits.lua, src/wardrobe.lua recolours the painted sheets once per change); saved.
 - Canva chibi Thea at work: scythe, broadfork, rake, shovel, axe, net, planting (thea_work.png) and
   watering front + back (thea_chibi_water.png); player.lua picks them over Gemini's older poses.
   tools/pack_painted.py --scale keeps her the same size as her walk.

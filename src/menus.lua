@@ -19,6 +19,7 @@ local hud = require("src.hud")
 local crops = require("data.crops")
 local market = require("src.market")
 local hardware = require("data.hardware")
+local wardrobe = require("src.wardrobe")
 
 -- crops in their fixed order (data/crops.lua row)
 local cropIds = {}
@@ -66,6 +67,10 @@ function menus.rows(state, ctx)
     -- by mail you can also hire the neighbour to plough a new field
     if state.menu == "mail" then table.insert(rows, { kind = "plough", label = "Plough a new field" }) end
     for _, id in ipairs(cropIds) do table.insert(rows, { kind = kind, crop = id }) end
+    -- the general store also sells clothes (data/outfits.lua, src/wardrobe.lua)
+    if state.menu == "shop" then
+      for _, o in ipairs(wardrobe.outfits) do table.insert(rows, { kind = "outfit", outfit = o }) end
+    end
     return rows
   end
   if state.menu == "hardware" then
@@ -121,6 +126,8 @@ function menus.update(state, input, ctx)
       ctx.onHirePlough()
     elseif row.kind == "buy" then
       ctx.onBuy(row.crop)
+    elseif row.kind == "outfit" then
+      ctx.onOutfit(row.outfit)
     elseif row.kind == "material" or row.kind == "readymade" then
       ctx.onBuyStock(row.stock)
     elseif row.kind == "place" then
@@ -152,7 +159,13 @@ end
 
 -- One row's picture: a tool icon, or a carrot for the raw carrot
 local function rowIcon(row, x, y)
-  if row.crop then
+  if row.outfit then
+    -- a little folded shirt: a square of its colour
+    love.graphics.setColor(palette.get(row.outfit.swatch or "lake_light"))
+    love.graphics.rectangle("fill", x + 2, y + 4, 34, 30, 6)
+    love.graphics.setColor(palette.get("ink", 0.6))
+    love.graphics.rectangle("line", x + 2, y + 4, 34, 30, 6)
+  elseif row.crop then
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(sprites.cropsImage, sprites.crops[crops[row.crop].row][4], x - 6, y - 10, 0, 1.75, 1.75)
   elseif row.meal and row.meal.raw then
@@ -221,6 +234,7 @@ local function drawList(state, ctx, title)
                        order = "Seed packets by mail (they arrive tomorrow)",
                        plough = "Farm help from the neighbour",
                        buy = "Seed packets to take home today",
+                       outfit = "Clothes (A buys, or puts on one you own)",
                        material = "Materials",
                        readymade = "Ready-made (crafting it yourself is cheaper)" })[row.kind] or "Craft"
     if heading ~= section then
@@ -242,7 +256,7 @@ local function drawList(state, ctx, title)
     local done = made and made.once and bag.built[made.id]
     love.graphics.setFont(hud.font)
     love.graphics.setColor(palette.get(done and "driftwood" or "cream"))
-    local name = row.label or (row.tool and row.tool.name) or (row.crop and crops[row.crop].name)
+    local name = row.label or (row.outfit and row.outfit.name) or (row.tool and row.tool.name) or (row.crop and crops[row.crop].name)
       or (row.stock and (row.stock.item and items[row.stock.item].name or row.stock.recipe.name))
       or (row.meal and row.meal.name or row.recipe.name)
     if row.stock and row.stock.recipe and row.stock.recipe.makes then
@@ -265,6 +279,16 @@ local function drawList(state, ctx, title)
     elseif row.kind == "stand" then
       local p = market.price(row.crop)
       love.graphics.print(market.dollars(p.sell) .. " " .. market.unitText(p), nx, ry + 32)
+    elseif row.kind == "outfit" then
+      local o = row.outfit
+      if wardrobe.worn == o.id then
+        love.graphics.print("Wearing it", nx, ry + 32)
+      elseif wardrobe.owned[o.id] then
+        love.graphics.print("Yours: A to put it on", nx, ry + 32)
+      else
+        love.graphics.setColor(palette.get(ctx.money >= o.price and "sprout" or "apple"))
+        love.graphics.print("$" .. o.price, nx, ry + 32)
+      end
     elseif row.kind == "order" or row.kind == "buy" then
       local p = market.price(row.crop)
       love.graphics.setColor(palette.get(ctx.money >= p.packet and "sprout" or "apple"))

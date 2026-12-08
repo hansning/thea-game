@@ -211,6 +211,36 @@ return {
         water_back  = { row = 2, frames = { 1, 2 }, fps = 2 },
       },
     },
+    -- Theo, the boy hero (data/heroes.lua), made in Canva to match Thea:
+    -- same rows, poses and sizes as her three sheets above.
+    ["base.theo_walk"] = {
+      file = "theo_walk.png", frame = { 64, 96 }, anchor = { 32, 94 },
+      poses = {
+        stand_front = { row = 1, frames = { 1 } },
+        walk_front  = { row = 1, frames = { 2, 3 }, fps = 3 },
+        stand_back  = { row = 2, frames = { 1 } },
+        walk_back   = { row = 2, frames = { 2, 3 }, fps = 3 },
+      },
+    },
+    ["base.theo_work"] = {
+      file = "theo_work.png", frame = { 128, 100 }, anchor = { 64, 98 },
+      poses = {
+        scythe    = { row = 1, frames = { 1, 2 }, fps = 2 },
+        broadfork = { row = 2, frames = { 1, 2 }, fps = 2 },
+        rake      = { row = 3, frames = { 1, 2 }, fps = 2 },
+        shovel    = { row = 4, frames = { 1, 2 }, fps = 2 },
+        axe       = { row = 5, frames = { 1, 2 }, fps = 2 },
+        net       = { row = 6, frames = { 1, 2 }, fps = 2 },
+        plant     = { row = 7, frames = { 1, 2 }, fps = 2 },
+      },
+    },
+    ["base.theo_water"] = {
+      file = "theo_water.png", frame = { 128, 100 }, anchor = { 64, 98 },
+      poses = {
+        water_front = { row = 1, frames = { 1, 2 }, fps = 2 },
+        water_back  = { row = 2, frames = { 1, 2 }, fps = 2 },
+      },
+    },
     ["base.thea_water"] = {
       file = "thea_water.png", frame = { 80, 96 }, anchor = { 40, 94 },
       -- same rows as thea_walk; 1 = can held up, 2 = pouring

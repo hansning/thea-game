@@ -3,6 +3,11 @@
 local screen = require("src.screen")
 local palette = require("data.palette")
 local hud = require("src.hud")
+local sprites = require("src.sprites")
+local heroes = require("data.heroes")
+
+-- the heroes to pick from at New Game, in order (data/heroes.lua)
+local HERO_ORDER = { "thea", "theo" }
 
 local title = {}
 local titleFont
@@ -75,6 +80,20 @@ function title.update(state, input, ctx)
     return
   end
 
+  -- New Game: who comes home to the farm? Left / Right picks, A starts.
+  if state.titlePage == "hero" then
+    state.heroIndex = state.heroIndex or 1
+    if input.wasPressed("back") then state.titlePage = "menu"; return end
+    if input.wasPressed("left") or input.wasPressed("right") or input.wasPressed("up") or input.wasPressed("down") then
+      state.heroIndex = state.heroIndex % #HERO_ORDER + 1
+    end
+    if input.wasPressed("confirm") then
+      state.titlePage = "menu"
+      ctx.onNewGame({ hero = HERO_ORDER[state.heroIndex] })
+    end
+    return
+  end
+
   if state.titlePage == "confirm" then
     state.confirmIndex = state.confirmIndex or 2
     if input.wasPressed("back") then state.titlePage = "menu"; return end
@@ -83,8 +102,7 @@ function title.update(state, input, ctx)
     end
     if input.wasPressed("confirm") then
       if state.confirmIndex == 1 then
-        state.titlePage = "menu"
-        ctx.onNewGame({ hero = "thea" })
+        state.titlePage, state.heroIndex = "hero", 1
       else
         state.titlePage = "menu"
       end
@@ -106,7 +124,7 @@ function title.update(state, input, ctx)
     if ctx.hasSave then
       state.titlePage, state.confirmIndex = "confirm", 2
     else
-      ctx.onNewGame({ hero = "thea" })
+      state.titlePage, state.heroIndex = "hero", 1
     end
   elseif selected == "Options" then
     state.titlePage, state.optionsIndex = "options", 1
@@ -164,7 +182,24 @@ function title.draw(state, ctx)
   love.graphics.setColor(palette.get("bark"))
   love.graphics.printf("Thea", x, y + 26, w, "center")
 
-  if state.titlePage == "confirm" then
+  if state.titlePage == "hero" then
+    love.graphics.setFont(hud.font)
+    love.graphics.setColor(palette.get("ink"))
+    love.graphics.printf("Who is coming home to the farm?", x + 20, y + 96, w - 40, "center")
+    for i, id in ipairs(HERO_ORDER) do
+      local hero = heroes[id]
+      local cx = x + w * (i == 1 and 0.3 or 0.7)
+      if i == state.heroIndex then
+        love.graphics.setColor(palette.get("wheat", 0.55))
+        love.graphics.rectangle("fill", cx - 70, y + 132, 140, 190, 12)
+      end
+      -- their standing picture, big (the anchor is at their feet)
+      love.graphics.setColor(1, 1, 1)
+      sprites.drawPainted(hero.walk, "stand_front", 0, cx, y + 290, false, 3)
+      love.graphics.setColor(palette.get("bark"))
+      love.graphics.printf(hero.name, cx - 70, y + 294, 140, "center")
+    end
+  elseif state.titlePage == "confirm" then
     love.graphics.setFont(hud.font)
     love.graphics.setColor(palette.get("ink"))
     love.graphics.printf("Start a new farm? Your saved farm will be replaced.",
@@ -199,7 +234,8 @@ function title.draw(state, ctx)
   end
   love.graphics.setFont(hud.smallFont)
   love.graphics.setColor(palette.get("driftwood"))
-  love.graphics.printf("Up / Down choose    A confirm", x, y + h - 30, w, "center")
+  love.graphics.printf(state.titlePage == "hero" and "Left / Right choose    A start    B back"
+    or "Up / Down choose    A confirm", x, y + h - 30, w, "center")
 end
 
 return title
