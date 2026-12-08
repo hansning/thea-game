@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- The old barn on the farm (Gemini's painting; building 1 in the farm's rows, cols 14-19 by
+  rows 2-6, data/places.lua farmBuildings; A = knock). tools/r36/estimate.sh guesses the R36's
+  frame rate from a PC or cloud run, fitted to Hans's six real readings (rough: up to a third off).
 - Gemini's rail fence on the farm (tools/pack_fence.py cuts one span from its farmyard
   painting; data/painted.lua fenceSpan); still drawn from the 16 ready-made fence pictures.
 - Gemini's painted buildings (tools/pack_buildings.py -> assets/sprites/painted/buildings/,
