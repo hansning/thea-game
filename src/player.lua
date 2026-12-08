@@ -276,20 +276,35 @@ local MIRRORED = { down = true, left = true }
 -- Which chibi work picture each job uses (data/painted.lua "base.thea_tools")
 local WORK_POSE = { mow = "sickle", loosen = "hoe", rake = "hoe", dig = "hoe", pile = "hoe",
   chop = "hoe", plant = "hoe", mulch = "hoe", sweep = "net" }
+-- The Canva chibi Thea (2026-12-08) has a picture for each tool
+-- (data/painted.lua "base.thea_work"); used when that sheet is in.
+local WORK_POSE_NEW = { mow = "scythe", loosen = "broadfork", rake = "rake", dig = "shovel",
+  pile = "shovel", chop = "axe", plant = "plant", mulch = "plant", sweep = "net" }
 
 -- Is she showing a painted work picture right now (with the tool in it)?
+-- Returns the sheet and the pose.
 local function paintedWork()
+  if sprites.hasPainted("base.thea_work") then
+    local pose = WORK_POSE_NEW[player.action]
+    return pose and "base.thea_work", pose
+  end
   local pose = WORK_POSE[player.action]
-  return pose and sprites.hasPainted("base.thea_tools") and pose
+  return pose and sprites.hasPainted("base.thea_tools") and "base.thea_tools", pose
 end
 
 local function drawPaintedThea(x, feetY, move)
   local dir = PAINTED_FACING[player.facing]
-  local work = paintedWork()
-  if work then
+  local sheet, work = paintedWork()
+  if sheet then
     -- the pictures face right; mirror them when she looks to the left
     local flip = player.facing == "down" or player.facing == "left"
-    return sprites.drawPainted("base.thea_tools", work, player.actionProgress(), x, feetY, flip)
+    return sprites.drawPainted(sheet, work, player.actionProgress(), x, feetY, flip)
+  end
+  if (player.action == "water" or player.action == "fill") and sprites.hasPainted("base.thea_chibi_water") then
+    -- the Canva chibi Thea: front or back, mirrored for the left-hand directions (like her walk)
+    local side = (player.facing == "down" or player.facing == "right") and "front" or "back"
+    local flip = player.facing == "down" or player.facing == "left"
+    return sprites.drawPainted("base.thea_chibi_water", "water_" .. side, player.actionTime, x, feetY, flip)
   end
   if player.action == "water" or player.action == "fill" then
     if sprites.drawPainted("base.thea_water", "water_" .. dir, player.actionTime, x, feetY,
