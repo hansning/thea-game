@@ -397,10 +397,19 @@ end
 -- the farm changes (farm.version), or every REFRESH frames (drying soil,
 -- the water's shimmer). Only at normal zoom outdoors; door and travel zooms
 -- draw the ground directly.
+-- The grass clumps and meadow flowers are painted into the same picture
+-- (Hans, 2026-12-08: farm 14 fps): there are about 250 of them on screen,
+-- and drawing them one by one every frame was the farm's biggest cost.
+-- Thea now walks over them rather than through them. plantsBaked says
+-- whether this frame's ground picture has them, so standingThings skips them.
 local groundCanvas, built = nil, nil
-local MARGIN, REFRESH = 48, 30
+local MARGIN, REFRESH = 48, 45
+local plantsBaked = false
+local addWildPlants      -- (written further down)
+local function byDepth(a, b) return a.depth < b.depth end
 local function drawGroundCached(ctx)
   local res = ctx.res or 1
+  plantsBaked = false
   if ctx.inside or ctx.zoom ~= 1 or ctx.doorway then
     drawGroundLayer(ctx.camX, ctx.camY, ctx.view, ctx.inside)
     return
@@ -423,6 +432,12 @@ local function drawGroundCached(ctx)
     love.graphics.translate(-bx, -by)
     findVisible({ camX = bx, camY = by, view = size })
     drawGroundLayer(bx, by, size, false)
+    -- the clumps and flowers, back to front, on top of the ground
+    local plants = {}
+    addWildPlants(function(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end,
+      { camX = bx, camY = by, view = size })
+    table.sort(plants, byDepth)
+    for _, p in ipairs(plants) do p.draw() end
     findVisible(ctx)
     love.graphics.pop()
     built = { here = here, version = farm.version, age = 0, soft = perf.off.softGround,
@@ -430,6 +445,7 @@ local function drawGroundCached(ctx)
     b = built
   end
   b.age = b.age + 1
+  plantsBaked = true
   love.graphics.setColor(1, 1, 1)
   love.graphics.setBlendMode("alpha", "premultiplied")
   love.graphics.draw(groundCanvas, b.x, b.y, 0, 1 / res, 1 / res)
@@ -947,7 +963,7 @@ end
 -- painted meadow flowers: ox-eye daisy, black-eyed Susan, New England aster
 local PAINTED_FLOWERS = { "daisy", "susan", "aster" }
 
-local function addWildPlants(add, ctx)
+function addWildPlants(add, ctx)
   if perf.off.plants then return end
   local season = day.season().key
   local tint = SEASON_TINT[season]
@@ -1199,7 +1215,7 @@ local function standingThings(ctx)
   for _, p in ipairs(pickups.list) do
     add(p.x, p.y, function() iso.standAt(p.x, p.y + 6, function() pickups.drawOne(p) end) end)
   end
-  if not ctx.inside then addWildPlants(add, ctx) end
+  if not ctx.inside and not plantsBaked then addWildPlants(add, ctx) end
 
   -- the well, the furniture and the bee hotel
   -- the well and the furniture, as simple boxes in the isometric view
@@ -1321,6 +1337,8 @@ local function standingThings(ctx)
   local season = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
   local frame = season    -- the maple's picture, used in the forest too
   for i, tree in ipairs(map.trees) do
+    -- (only trees that can be on screen, with room for their tall crowns)
+    if tree.row >= vis.r1 - 3 and tree.row <= vis.r2 + 3 and tree.col >= vis.c1 - 3 and tree.col <= vis.c2 + 3 then
     local wx, wy = (tree.col - 0.5) * T, (tree.row - 0.5) * T
     local key = tree.col .. "," .. tree.row
     add(wx, wy, function()
@@ -1350,6 +1368,7 @@ local function standingThings(ctx)
           math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72, lean, 0)
       end
     end)
+    end
   end
 
   -- the house from outside (drawn for the isometric view by the sprite

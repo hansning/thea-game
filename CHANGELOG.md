@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- More farm speed (Hans: 13-15 fps on the R36 with build 08b): grass clumps and meadow
+  flowers are painted into the cached ground picture instead of drawn one by one (about 250
+  fewer pictures a frame; Thea walks over them now), and only trees near the view are looked at.
 - Speed work for the R36 (Hans saw 7 fps on the farm, 9 on the map). The farm's ground is
   drawn once into a picture and reused (redrawn when the farm changes, the view slides or
   every 30 frames); repeated height and region lookups are remembered; the area map works
