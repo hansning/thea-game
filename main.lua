@@ -1131,6 +1131,11 @@ local function continueGame()
   end
   farm.setup()
   applySave(data)
+  day.hour = farming.dayStartHour
+  player.energy = farming.energyMax
+  player.action = nil
+  sleepTimer = nil
+  travel = nil
   player.x, player.y = map.bedsideX, map.bedsideY
   state.scene, state.menu = "place", nil
   state.titleNote = nil
@@ -1170,6 +1175,8 @@ local function titleContext()
     titleNote = state.titleNote,
     onContinue = continueGame,
     onNewGame = startNewGame,
+    showQuit = love.system.getOS() ~= "Web",
+    onQuit = love.event.quit,
     onOptionsChanged = saveOptions,
   }
 end

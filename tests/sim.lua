@@ -325,6 +325,19 @@ title.update({}, pressed("confirm"), {
   onNewGame = function(choices) startedFresh = choices.hero == "thea" end,
 })
 check(startedFresh, "New Game starts directly when no save exists")
+local quitCalled = false
+title.update({ titleIndex = 3 }, pressed("confirm"), {
+  hasSave = false, showQuit = true, options = defaultOptions,
+  onQuit = function() quitCalled = true end,
+})
+check(quitCalled, "the desktop title menu can quit")
+quitCalled = false
+local webMenu = { titleIndex = 3 }
+title.update(webMenu, pressed("confirm"), {
+  hasSave = false, showQuit = false, options = defaultOptions,
+  onOptionsChanged = function() end,
+})
+check(not quitCalled and webMenu.titlePage == "options", "the web title menu hides Quit")
 local savedMenu, startedAfterConfirm = {}, false
 local savedContext = {
   hasSave = true, options = defaultOptions,

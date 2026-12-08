@@ -35,6 +35,7 @@ local function menuItems(ctx)
   if ctx.hasSave then table.insert(items, "Continue") end
   table.insert(items, "New Game")
   table.insert(items, "Options")
+  if ctx.showQuit then table.insert(items, "Quit") end
   return items
 end
 
@@ -107,8 +108,10 @@ function title.update(state, input, ctx)
     else
       ctx.onNewGame({ hero = "thea" })
     end
-  else
+  elseif selected == "Options" then
     state.titlePage, state.optionsIndex = "options", 1
+  elseif selected == "Quit" then
+    ctx.onQuit()
   end
 end
 
