@@ -1646,3 +1646,10 @@ free points. The farm starts run-down: clutter, and Dad's fix-it list of repairs
 skills. Brief: docs/copilot/05_stats_and_repairs.md (first build: 7 skills, clutter, fence
 gaps, pump, cold frames, steps). Barn and greenhouse repairs wait for brief 06. Art for
 clutter and broken/mended repairs will be needed later (stand-in boxes for now).
+
+### 2026-12-08 · Claude · stats everyday effects confirmed; brief 06 running
+Hans: Endurance gives a longer energy bar (+5 per point), Strength makes every job cost less
+energy (4% per point). Added to brief 05. New brief docs/copilot/06_running.md: hold Y to run
+(1.6x walk, no energy cost); the world time speed moves from Y to R2. Art request for the
+painters: Thea run frames, 2 per direction, same sheet layout as the walk. Until then the
+game plays the walk at double speed.

@@ -81,8 +81,10 @@ return {
   -- Keeps the pace fair for kids who play a lot in one day: experience after the
   -- first dailyFull in a game day counts at dailyAfter (half).
   dailyFull = 150, dailyAfter = 0.5,
-  -- small everyday effects (Hans may drop these; keep them easy to switch off)
-  everyday = { endurancePerPoint = 5, strengthEnergySaveEvery = 3 },
+  -- everyday effects (Hans, 2026-12-08: yes): Endurance = a longer energy bar,
+  -- Strength = every job costs less energy
+  everyday = { endurancePerPoint = 5,          -- energy bar 100 -> 150 at Endurance 10
+               strengthSavePerPoint = 0.04 },  -- each job's cost x (1 - 0.04 x Strength): 40% less at 10
   skills = {
     { id = "base.clear_rubble", name = "Clear Rubble", needs = { strength = 3 },
       text = "Shift rubble piles and reset fallen fence posts." },
@@ -196,8 +198,11 @@ greyed and name the stat she needs. Until the list is found, the page doesn't sh
   has no carrot to offer; each pet adds the same trust as a carrot, once per animal per day.
 - **Scarecrow Whisperer:** in `deterrents.endNight`, the "used" count goes up by 0.5 instead
   of 1 per night.
-- **Everyday effects:** energy max + `endurancePerPoint` per Endurance point; broadfork, axe
-  and shovel cost 1 less energy per `strengthEnergySaveEvery` Strength points (never below 1).
+- **Everyday effects:** the energy bar's maximum is `farming.energyMax` + `endurancePerPoint`
+  per Endurance point (the HUD bar grows longer to show it; make one helper
+  `stats.energyMax()` and use it everywhere `farming.energyMax` is read). Every job that costs
+  energy costs `cost * (1 - strengthSavePerPoint * Strength)` (one helper `stats.energyCost(n)`;
+  fractions are fine).
 
 ## Files to touch
 New: `data/stats.lua`, `src/stats.lua`, `data/repairs.lua`, `src/repairs.lua`.
@@ -210,7 +215,7 @@ Changed: `main.lua` (A prompts, wake hour, save/load), `src/farm.lua` (apply "re
 No new image files, no new buttons, no level-up animation, no taking points back. Nothing can
 be lost: points stay until spent, and every skill can be reached. Keep `farm.apply` as the
 only way the farm changes. Don't touch the barn or greenhouse (another branch is making them
-enterable; their repairs are brief 06).
+enterable; their repairs are a later brief).
 
 ## tests/sim.lua: add a scenario
 New game as an engineer: Wits 2, Intelligence 2, Strength 1, 3 free points, 25 boards on grass. Clear a board (wood +1, xp +2). Spend 1
