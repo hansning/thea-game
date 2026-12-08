@@ -1615,3 +1615,12 @@ Hans: the walk alternates left and right steps only; the standing frame shows on
 stops. data/painted.lua "base.thea_chibi_walk" now plays frames 2, 3. Full paste-ready request
 for Gemini (tall and short grass tiles first) is in the project files,
 thea/gemini/next-batch-for-gemini.md, and in the Drive doc.
+
+### 2026-12-08 · Claude · Copilot task briefs: menus, training, local art script
+Hans is handing three jobs to GitHub Copilot (VS Code on his Mac) while Claude's usage is
+low. Briefs are in docs/copilot/: 01_menus.md (title screen, Continue, New Game, Options,
+pause menu, with a hook for the planned girl-or-boy choice), 02_training.md (daily lessons
+raise a tame animal's skill, which improves its farm job), 03_local_art.md (a script that
+asks Draw Things or ComfyUI on the Mac for paintings in the art guide's style and saves them
+to art_raw/). Common rules in docs/copilot/README.md: one branch and PR each
+(copilot/<name>), never push to main, LÖVE 11.4 and R36 limits. Claude reviews the PRs.
