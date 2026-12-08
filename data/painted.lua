@@ -21,8 +21,21 @@
 -- The game never blends between frames; things still glide smoothly across
 -- the ground while their frames step.
 
+-- Crops: one row per crop, in the order of data/crops.lua (crop.row), and
+-- three growth pictures each: sprout, growing, ready. The poses are named
+-- "<crop ID>/<picture>", e.g. "base.carrot/3". src/farm.lua drawCrop picks
+-- the picture from the crop's stage.
+local cropPoses = {}
+for id, crop in pairs(require("data.crops")) do
+  for picture = 1, 3 do
+    cropPoses[id .. "/" .. picture] = { row = crop.row, frames = { picture } }
+  end
+end
+
 return {
-  on = false,     -- turn on when the first painted sheet is in and checked
+  -- On since 2026-12-08 (Gemini's crop pictures). Sheets whose files aren't
+  -- here yet are skipped, so everything else keeps its old picture.
+  on = true,
 
   -- Painted art is twice the game's size. The world is still drawn on the
   -- 400x400 canvas, so for now it's shrunk by half. When the world moves to
@@ -30,6 +43,11 @@ return {
   scale = 0.5,
 
   sheets = {
+    -- Gemini's 13 crop rows (packed from art_raw/crops_*.png, 2026-12-08)
+    ["base.crops"] = {
+      file = "crops.png", frame = { 48, 48 }, anchor = { 24, 46 },
+      poses = cropPoses,
+    },
     -- From painted test batch 1 (docs/AI_HANDOFF.md, 2026-12-07)
     ["base.maple_summer"] = {
       file = "maple_summer.png", frame = { 96, 144 }, anchor = { 48, 142 },

@@ -449,6 +449,14 @@ function farm.drawCrop(plot)
   local stage = farm.stage(plot)
   if not stage then return end
   love.graphics.setColor(1, 1, 1)
+  -- The painted crops (data/painted.lua) have three pictures: sprout, growing
+  -- and ready. A crop with four stages shows "growing" for its middle two.
+  local stages = crops[plot.crop].stages
+  local picture = (stage >= stages) and 3 or math.min(stage, 2)
+  -- its base stands on the plot's ground point (the same spot iso.standAt uses)
+  if sprites.drawPainted("base.crops", plot.crop .. "/" .. picture, 0, plot.x, plot.y + 8) then
+    return
+  end
   love.graphics.draw(sprites.cropsImage, sprites.crops[crops[plot.crop].row][stage],
     math.floor(plot.x - 12), math.floor(plot.y - 12))
 end

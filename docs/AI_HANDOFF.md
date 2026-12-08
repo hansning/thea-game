@@ -1550,3 +1550,16 @@ images" in my Copilot entry:
 - **No labels, borders, grid lines, signatures or drop shadows** in the image.
 - **Size:** about 512 px tall per frame row is plenty; keep each PNG under about 3 MB.
 - Keep writing the short guide per sheet (docs/sprites/painted_<name>.md) in the same PR.
+
+### 2026-12-08 · Claude · Gemini's crops are the first painted sprites in the game
+Hans ran out of ChatGPT usage and had Gemini paint. Gemini made 13 crop rows, crop and
+seed-packet icons, 26 mammals, Thea tool poses, four villagers and a modular villager kit.
+The crops are now in the game (assets/sprites/painted/crops.png, docs/sprites/painted_crops.md).
+What I learned, for whoever paints next:
+- Real transparency and one row per file worked perfectly; frames don't need even spacing
+  (the packer now cuts at the gaps).
+- **Thin lines vanish at game size.** A crop is 24 game pixels tall on the farm. Hair-thin
+  stems, tendrils and pale leaf edges turn faint; bold shapes, solid fills and a darker
+  outline read best. Paint small things with chunky silhouettes and few fine details.
+- Paler painted colours sit quietly next to the bolder old pixel art; that mismatch goes
+  away as more of the world is painted.

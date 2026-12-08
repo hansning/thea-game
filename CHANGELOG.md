@@ -2,6 +2,12 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-08
+- First painted sprites in the game: Gemini's 13 crops (sprout, growing, ready) replace the
+  pixel crops on the farm (data/painted.lua on = true, "base.crops"; docs/sprites/painted_crops.md).
+  tools/pack_painted.py now takes several rows, --frames, --size and --solid, and cuts
+  frames at the gaps between them. Backpack and menu icons still use the old pictures.
+
 ## 2026-12-07
 - Painted sprite loader, switched off for now (data/painted.lua on = false): sheets in
   assets/sprites/painted/ are cut into frames, and each pose has its own row, frames and

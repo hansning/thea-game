@@ -61,8 +61,10 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   (Thea 48x96, ground diamond 64x32) and smoothed. The plan is to draw the world on the
   800x800 canvas directly; not switched yet (comes with the first painted sprite). Spec:
   docs/ART_GUIDE.md section 10. Handheld speed check: tools/art_stress.
-  Loader: data/painted.lua (on = false until the first sheet is checked; per sheet: file,
-  frame size, anchor, poses with row, frames, fps) and sprites.drawPainted / hasPainted.
+  Loader: data/painted.lua (on = true since 2026-12-08; per sheet: file, frame size, anchor,
+  poses with row, frames, fps; missing files are skipped) and sprites.drawPainted / hasPainted.
+  First sheet in: Gemini's crops (farm.drawCrop). Gemini paints too now (Hans, 2026-12-07):
+  its finished images are in /mnt/project-files/thea/gemini-art/ (not the repo).
 - One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
   Always use palette.get("name"). Never type raw colour numbers into game code.
   Things the game draws itself use only palette colours (add one only if truly needed,

@@ -2,13 +2,18 @@
 """Pack a big painted image from ChatGPT into a game-ready sprite sheet.
 
 Use: python3 tools/pack_painted.py art_raw/maple_summer.png maple_summer
+     python3 tools/pack_painted.py art_raw/crops_carrot.png art_raw/crops_tomato.png \
+             crops --frames 3 --size 48x48     (one row per file)
 
-The source has two frames side by side (left half, right half), either on a
-plain light background or already see-through. The script:
+Each source is one row of frames side by side with empty space between them
+(2 frames unless --frames says otherwise), either on a plain light background
+or already see-through. The frames are cut at the empty columns, so they
+don't need to be evenly spaced. The script:
   - removes the plain background, including gaps inside the shape (between
     branches), and takes the background tint out of soft edges;
-  - scales both frames by the same amount, so the trunk doesn't jump between
-    frames, to fit 96x144 with a clear 2 px margin;
+  - scales every frame of a row by the same amount, so the trunk doesn't jump
+    between frames, to fit the frame size (96x144 unless --size says
+    otherwise) with a clear 2 px margin;
   - centres the base (the middle of the bottom row) 2 px above the bottom edge;
   - gives the clear pixels the colour of the nearest painted edge, so no dark
     rim appears when the game smooths the picture (docs/ART_GUIDE.md 10.3).
@@ -34,6 +39,7 @@ FRAME_COUNT = 2
 MARGIN = 2
 CLEAR_UPTO = 16   # colour distance from the background at or below which a pixel is clear
 SOLID_FROM = 120  # near a cleared area, the distance at which an edge pixel is fully solid
+FAINT = 8         # alpha at or below which a pixel counts as clear (generator specks)
 EDGE_BAND = 3     # how many pixels in from a cleared area count as soft edge
 GRASS = (111, 154, 72, 255)  # palette "grass", for the preview
 
@@ -128,54 +134,112 @@ def base_x(art):
     return sum((x + 0.5) * v for x, v in enumerate(row)) / sum(row)
 
 
+def split_frames(image, count):
+    """Cut a row into `count` frames at the empty columns between them.
+
+    The frames don't have to be evenly spaced. If the gaps can't be found
+    (fewer shapes than frames), the row is cut into equal parts instead."""
+    alpha = image.getchannel("A")
+    w, h = image.size
+    filled = [alpha.crop((x, 0, x + 1, h)).getbbox() is not None for x in range(w)]
+    runs = []  # [start, end) of each run of painted columns
+    x = 0
+    while x < w:
+        if filled[x]:
+            start = x
+            while x < w and filled[x]:
+                x += 1
+            runs.append([start, x])
+        else:
+            x += 1
+    # Drop stray specks (narrower than 2% of the row).
+    runs = [r for r in runs if r[1] - r[0] >= max(2, w // 50)] or runs
+    # A shape split in two: join across the narrowest gap until it fits.
+    while len(runs) > count:
+        gaps = [runs[i + 1][0] - runs[i][1] for i in range(len(runs) - 1)]
+        i = gaps.index(min(gaps))
+        runs[i:i + 2] = [[runs[i][0], runs[i + 1][1]]]
+    if len(runs) < count:
+        fw = w // count
+        runs = [[i * fw, (i + 1) * fw] for i in range(count)]
+    arts = []
+    for i, (a, b) in enumerate(runs):
+        frame = image.crop((a, 0, b, h))
+        box = frame.getchannel("A").getbbox()
+        if box is None:
+            raise ValueError(f"frame {i + 1} is empty after removing the background")
+        arts.append(frame.crop(box))
+    return arts
+
+
+def pack_row(arts, fw, fh, solid=1.0):
+    """Scale a row of frames by one amount and stand each on the ground line."""
+    half = fw / 2 - MARGIN
+    scale = 1.0
+    for art in arts:
+        bx = base_x(art)
+        scale = min(scale, (fh - 2 * MARGIN) / art.height,
+                    half / max(bx, 1), half / max(art.width - bx, 1))
+    row = Image.new("RGBA", (fw * len(arts), fh), (0, 0, 0, 0))
+    for i, art in enumerate(arts):
+        bx = base_x(art)
+        small = art.resize((max(1, round(art.width * scale)), max(1, round(art.height * scale))),
+                           Image.Resampling.LANCZOS)
+        frame = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
+        x = max(MARGIN, min(fw - MARGIN - small.width, round(fw / 2 - bx * scale)))
+        frame.alpha_composite(small, (x, fh - MARGIN - small.height))
+        if solid != 1.0:
+            # Shrinking turns hair-thin lines into faint, half-clear pixels.
+            # Multiply the see-through amount back up (the colours stay).
+            frame.putalpha(frame.getchannel("A").point(lambda a: min(255, round(a * solid))))
+        row.alpha_composite(bleed_edges(frame), (i * fw, 0))
+    return row
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("source", help="big PNG with two side-by-side frames")
-    parser.add_argument("name", help="sprite name, e.g. sugar_maple_summer")
+    parser.add_argument("source", nargs="+",
+                        help="big PNG(s), one row of side-by-side frames each; "
+                             "several make a sheet with one row per file, in order")
+    parser.add_argument("name", help="sprite name, e.g. maple_summer")
+    parser.add_argument("--frames", type=int, default=FRAME_COUNT,
+                        help=f"frames in each row (default {FRAME_COUNT})")
+    parser.add_argument("--size", default=f"{FRAME_WIDTH}x{FRAME_HEIGHT}",
+                        help=f"one frame in the game, WIDTHxHEIGHT (default "
+                             f"{FRAME_WIDTH}x{FRAME_HEIGHT}; crops and small things 48x48)")
+    parser.add_argument("--solid", type=float, default=1.0,
+                        help="make thin, see-through bits more solid after shrinking "
+                             "(e.g. 1.8; fine stems turn ghostly at game size)")
     parser.add_argument("--corners-only", action="store_true",
                         help="only clear background that touches the picture's edge")
     args = parser.parse_args()
 
     if not re.fullmatch(r"[a-z0-9][a-z0-9_]*", args.name):
-        parser.error("name must be lower case letters, numbers and _ (e.g. sugar_maple_summer)")
+        parser.error("name must be lower case letters, numbers and _ (e.g. maple_summer)")
+    size = re.fullmatch(r"(\d+)x(\d+)", args.size)
+    if not size or args.frames < 1:
+        parser.error("--size is like 48x48, and --frames at least 1")
+    fw, fh = int(size.group(1)), int(size.group(2))
 
+    rows = []
     try:
-        with Image.open(args.source) as opened:
-            image = opened.convert("RGBA")
-        if image.width % FRAME_COUNT:
-            image = image.crop((0, 0, image.width - image.width % FRAME_COUNT, image.height))
-        fw = image.width // FRAME_COUNT
-        arts = []
-        for i in range(FRAME_COUNT):
-            frame = image.crop((i * fw, 0, (i + 1) * fw, image.height))
-            bg = background_colour(frame)
+        for source in args.source:
+            with Image.open(source) as opened:
+                image = opened.convert("RGBA")
+            bg = background_colour(image)
             if bg is not None:
-                remove_background(frame, bg, args.corners_only)
-            box = frame.getchannel("A").getbbox()
-            if box is None:
-                raise ValueError(f"frame {i + 1} is empty after removing the background")
-            arts.append(frame.crop(box))
+                remove_background(image, bg, args.corners_only)
+            # Image generators leave nearly invisible specks in "see-through"
+            # areas; clear them so they don't count as part of a frame.
+            image.putalpha(image.getchannel("A").point(lambda a: 0 if a <= FAINT else a))
+            rows.append(pack_row(split_frames(image, args.frames), fw, fh, args.solid))
     except (OSError, ValueError) as error:
         parser.error(str(error))
 
-    # One scale for every frame, so the frames line up.
-    half = FRAME_WIDTH / 2 - MARGIN
-    scale = 1.0
-    for art in arts:
-        bx = base_x(art)
-        scale = min(scale, (FRAME_HEIGHT - 2 * MARGIN) / art.height,
-                    half / bx, half / (art.width - bx))
-
-    sheet = Image.new("RGBA", (FRAME_WIDTH * FRAME_COUNT, FRAME_HEIGHT), (0, 0, 0, 0))
-    for i, art in enumerate(arts):
-        bx = base_x(art)
-        small = art.resize((max(1, round(art.width * scale)), max(1, round(art.height * scale))),
-                           Image.Resampling.LANCZOS)
-        frame = Image.new("RGBA", (FRAME_WIDTH, FRAME_HEIGHT), (0, 0, 0, 0))
-        x = max(MARGIN, min(FRAME_WIDTH - MARGIN - small.width, round(FRAME_WIDTH / 2 - bx * scale)))
-        frame.alpha_composite(small, (x, FRAME_HEIGHT - MARGIN - small.height))
-        sheet.alpha_composite(bleed_edges(frame), (i * FRAME_WIDTH, 0))
+    sheet = Image.new("RGBA", (fw * args.frames, fh * len(rows)), (0, 0, 0, 0))
+    for r, row in enumerate(rows):
+        sheet.alpha_composite(row, (0, r * fh))
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     output = os.path.join(OUTPUT_DIR, args.name + ".png")
@@ -188,8 +252,8 @@ def main():
     preview_path = os.path.join(PREVIEW_DIR, args.name + ".png")
     preview.save(preview_path)
 
-    print(f"Saved {os.path.relpath(output, ROOT)} ({sheet.width}x{sheet.height}, "
-          f"{FRAME_COUNT} frames of {FRAME_WIDTH}x{FRAME_HEIGHT})")
+    print(f"Saved {os.path.relpath(output, ROOT)} ({sheet.width}x{sheet.height}: "
+          f"{len(rows)} row(s) of {args.frames} frames, {fw}x{fh} each)")
     print(f"Preview on grass: {os.path.relpath(preview_path, ROOT)}")
 
 
