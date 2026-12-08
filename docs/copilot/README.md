@@ -33,3 +33,7 @@ Do them one at a time, in this order. Each one is a separate branch and a separa
 10. Before opening the PR: run `luajit tests/sim.lua` (it must still pass), run the game
     with `love .` and try the feature by playing, add one line to `CHANGELOG.md`, and say
     in the PR what you tested and what you didn't. Never claim a handheld test you didn't do.
+
+Added 2026-12-08: [04_mobile_port.md](04_mobile_port.md), the first phone step (screen fit,
+safe areas, tap to walk, touch buttons in the spare bars, phone testing). Start it after
+01 and 02 are merged.
