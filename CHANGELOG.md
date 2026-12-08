@@ -6,6 +6,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Local art script asks Draw Things or ComfyUI for raw painted PNGs and saves generation metadata.
 - Task briefs for Copilot in docs/copilot/: title and pause menus, animal training, a local image generator script.
 - Copilot brief 04 (docs/copilot/04_mobile_port.md): first phone step, screen fit, safe areas, tap to walk, touch buttons; R36 unchanged.
+- Tame animals with jobs can practise once a day for better grazing or guarding skills.
 - Added a title screen, save-aware new-game confirmation, pause menu, persistent options and a keyboard-only speed-test shortcut.
 - Added a desktop-only Quit option and restored a fresh morning state when continuing a saved farm.
 - Bramblewick grows into a lively harbour town (Hans): 96x64 tiles (about 3x the old 60x36).
