@@ -71,7 +71,8 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   neighbours (ground_soft.png, GROW 1.3). Screen shows 320 world units (main.lua BASE).
   Thea: chibi work poses (thea_tools) but batch 1 walk/water until Gemini paints chibi ones.
   Buildings: Gemini's paintings (tools/pack_buildings.py, data/building_art.lua, world_draw
-  drawBuildingArt fits one onto a footprint; buildings pick one with "art"/"art_flip").
+  drawBuildingArt stretches one onto a footprint by its measured wall corners in
+  data/building_base.lua; measure each new painting, and give it a footprint of the same shape; buildings pick one with "art"/"art_flip").
   R36 speed guess without the handheld: bash tools/r36/estimate.sh [commit] (tools/r36/calibration.txt;
   refit with each new real reading). Speed (R36, 2026-12-08): the farm ground is cached in a canvas (world_draw drawGroundCached),
   the area map rebuilds only on a new square (overworld built); Select cycles data/perf.lua tests.
@@ -199,7 +200,7 @@ The gap in the farm's top fence (map.farmExit, Hans 2026-12-07; moved beside the
 the lake, regions.farm.shore) and the village road (Z) zoom out to the area map (src/overworld.lua,
 data/overworld.lua, drawn at half size); stepping on F or V zooms in (main.lua "travel",
 state.scene). The village, Bramblewick ("the Wick"; data/village.lua, 96x64 tiles since 2026-12-08) is a harbour
-town: named buildings are digits (0 = the tenth), other buildings "&" (data/village.lua "more", found by top-left
+town, dense downtown thinning to the edges: named buildings are digits (0 = the tenth), other buildings "&" (data/village.lua "more", found by top-left
 tile); each building is one connected patch (map.buildingAt). Village hills are data ("hills", "lift"); buildings
 stand on levelled ground (b.height). Villagers walk by flow fields (src/villagers.lua fieldTo, one new field a frame);
 "townsfolk" just say hello. Gemini's townspeople and town props: tools/pack_town.py. Lore names: peninsula Harrowmere, city Port Aldery; no real place names.

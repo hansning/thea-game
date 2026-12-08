@@ -3,6 +3,11 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Bramblewick re-laid out (Hans): a dense downtown of shops shoulder to shoulder along Main
+  and Water Streets around the square, homes with bigger yards further out, and farm,
+  meadows, park and church at the edges. Buildings now sit at true isometric angles: each
+  painting's wall corners are measured (data/building_base.lua) and the drawing stretches
+  it onto its footprint, and footprints match each painting's shape.
 - Bramblewick grows into a lively harbour town (Hans): 96x64 tiles (about 3x the old 60x36).
   Main Street with the shops, Church Hill (the church on top, a bell tower on its stand-in),
   Lookout Hill over the bay, a village green with shade trees, a pond, the stone square,
