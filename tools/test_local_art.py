@@ -25,14 +25,21 @@ class DrawThingsPayloadTests(unittest.TestCase):
                 self.assertEqual(payload["model"], local_art.MODEL_FILE)
                 self.assertEqual((payload["width"], payload["height"]), (1024, 1024))
                 self.assertEqual(payload["steps"], 25)
+                self.assertEqual(payload["guidance_scale"], 5.8)
+                self.assertEqual(payload["clip_skip"], 2)
+                self.assertEqual(payload["sampler"], "DPM++ 2M AYS")
                 self.assertEqual(
                     payload["loras"],
                     [
-                        {"mode": "all", "file": local_art.GHIBLI_LORA, "weight": 0.6},
+                        {
+                            "mode": "all",
+                            "file": local_art.GHIBLI_LORA,
+                            "weight": 0.8 if kind == "character" else 0.6,
+                        },
                         {
                             "mode": "all",
                             "file": local_art.UKIYO_E_LORA,
-                            "weight": 0.29 if kind == "animal" else 0.3,
+                            "weight": {"animal": 0.29, "character": 0.25}.get(kind, 0.3),
                         },
                     ],
                 )
