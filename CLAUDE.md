@@ -251,3 +251,10 @@ Bays and rivers (data/overworld.lua waters: lines of {col,row,width}) cut into t
 south side and Bramblewick (at the bay's head, like a small Picton) are on the bay. Water is its own
 untextured mesh in palette blues. Thea comes out of a place on the middle of its north side if a road is there.
 Buildings are numbered within their own region (map.buildingAt; building.def).
+North Woods (Hans, 2026-12-08; data/places.lua base.north_woods): the first wild area with real
+height, reached on foot through the trail gap "^" in the farm's north fence (main.lua travel mode
+"walk", a short dissolve; trail home "_", map.trailEntryOf / woodsReturnX). Hills are data
+({col,row,reach,height}, map.groundHeight; smooth mounds, flatten near water); "lift" draws them
+taller, "ring" deepens the woods drawn around it. Wild hills shade per corner (no facets). Creeks
+and ponds get rounded banks (water pools under each tile, drawGroundLayer). Wildlife spots are
+looks (places.looks; a table can vary by morning/evening/night/winter). No animals walk there yet.

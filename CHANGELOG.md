@@ -3,6 +3,13 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- The North Woods (data/places.lua base.north_woods): a 40x32 wild forest reached on foot
+  through a trail gap in the farm's north fence (^; the trail home is _). Smooth round hills
+  from data (they add into ridges, flatten near water, drawn 1.6x taller), a lookout with a
+  steep bluff and a gentle side, a creek and beaver pond with rounded banks, stepping stones,
+  and five wildlife spots to look at (fox den, beaver lodge, woodpecker snag, mossy log,
+  boulders) whose lines change with the time of day and winter. Tree shadows in the woods and
+  the farm's forest ring are now baked into the cached ground picture.
 - Gemini's rail fence on the farm (tools/pack_fence.py cuts one span from its farmyard
   painting; data/painted.lua fenceSpan); still drawn from the 16 ready-made fence pictures.
 - Gemini's painted buildings (tools/pack_buildings.py -> assets/sprites/painted/buildings/,
