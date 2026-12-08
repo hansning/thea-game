@@ -492,9 +492,11 @@ function overworld.draw(camX, camY, view, world)
   local REACH = 32
   local now = love.timer.getTime()
   local key = (qc * 1024 + qr) * 8 + season
+  -- (rebuilt too when the view grows or shrinks a lot: zooming in or out)
   local rebuild = built.key ~= key or math.abs(camX - built.camX) > MARGIN - 8 or math.abs(camY - built.camY) > MARGIN - 8
+    or math.abs(view - (built.view or view)) > MARGIN - 8
   if rebuild then
-    built.key, built.camX, built.camY = key, camX, camY
+    built.key, built.camX, built.camY, built.view = key, camX, camY, view
     built.statics, built.fogs, built.waters = {}, {}, {}
     seenMemo = {}
     local fogs, waters = built.fogs, built.waters

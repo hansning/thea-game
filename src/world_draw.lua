@@ -410,19 +410,25 @@ local function byDepth(a, b) return a.depth < b.depth end
 local function drawGroundCached(ctx)
   local res = ctx.res or 1
   plantsBaked = false
-  if ctx.inside or ctx.zoom ~= 1 or ctx.doorway then
+  if ctx.inside then
     drawGroundLayer(ctx.camX, ctx.camY, ctx.view, ctx.inside)
     return
   end
-  local size = ctx.view + 2 * MARGIN
-  if not groundCanvas or groundCanvas:getWidth() ~= size * res then
-    groundCanvas = love.graphics.newCanvas(size * res, size * res)
-    groundCanvas:setFilter("linear", "linear")
-    built = nil
-  end
+  -- (While zooming in from the area map or through a door the view is
+  -- bigger or smaller than usual; the picture is made big enough for the
+  -- view at the start, and smaller views fit inside it, so it isn't made
+  -- again every frame of the zoom. Hans, 2026-12-08: 16 fps while zooming.)
   local b = built
-  if not b or b.here ~= here or b.version ~= farm.version or b.age >= REFRESH or b.soft ~= perf.off.softGround
-      or math.abs(ctx.camX - b.camX) > MARGIN - 8 or math.abs(ctx.camY - b.camY) > MARGIN - 8 then
+  local fits = b and ctx.camX >= b.x + 8 and ctx.camY >= b.y + 8
+    and ctx.camX + ctx.view <= b.x + b.size - 8 and ctx.camY + ctx.view <= b.y + b.size - 8
+  if not fits or b.here ~= here or b.version ~= farm.version or b.age >= REFRESH or b.soft ~= perf.off.softGround
+      or b.res ~= res then
+    local size = math.ceil(ctx.view) + 2 * MARGIN
+    -- the canvas only ever grows (a new one now and then, not every frame)
+    if not groundCanvas or groundCanvas:getWidth() < size * res then
+      groundCanvas = love.graphics.newCanvas(size * res, size * res)
+      groundCanvas:setFilter("linear", "linear")
+    end
     local bx, by = math.floor(ctx.camX - MARGIN), math.floor(ctx.camY - MARGIN)
     love.graphics.push("all")
     love.graphics.setCanvas(groundCanvas)
@@ -441,14 +447,15 @@ local function drawGroundCached(ctx)
     findVisible(ctx)
     love.graphics.pop()
     built = { here = here, version = farm.version, age = 0, soft = perf.off.softGround,
-              camX = ctx.camX, camY = ctx.camY, x = bx, y = by, size = size }
+              camX = ctx.camX, camY = ctx.camY, x = bx, y = by, size = size, res = res,
+              quad = love.graphics.newQuad(0, 0, size * res, size * res, groundCanvas:getDimensions()) }
     b = built
   end
   b.age = b.age + 1
   plantsBaked = true
   love.graphics.setColor(1, 1, 1)
   love.graphics.setBlendMode("alpha", "premultiplied")
-  love.graphics.draw(groundCanvas, b.x, b.y, 0, 1 / res, 1 / res)
+  love.graphics.draw(groundCanvas, b.quad, b.x, b.y, 0, 1 / res, 1 / res)
   love.graphics.setBlendMode("alpha")
 end
 

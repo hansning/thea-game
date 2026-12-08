@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Smoother zooms between places (Hans: 42 fps in play, 16 while moving between places): the
+  farm's cached ground picture is used during zooms too (made once, big enough for the
+  widest view), and the area map rebuilds only when the view has grown or shrunk a lot.
 - Farm speed, round 3 (Hans: "no grass" mode gave 20 fps, half sharpness didn't help, so the
   code is the limit): the village's way-in was searched across the whole map every frame
   (now once); fences are drawn from 16 ready-made pictures instead of ~900 shapes a frame;
