@@ -1,10 +1,22 @@
 {
   "style": "ethereal ukiyo-e woodblock style, flat watercolour pigment, fine varied ink contour, calm colours, Prince Edward County Ontario, single subject, centred, full body",
   "background": "plain flat light cream background, nothing else",
-  "negative": "photo, 3D render, glossy, text, watermark, frame, border, checkerboard, multiple subjects, cropped",
+  "negative": "realistic fur, detailed, photo, 3d, scenery, background, text, watermark, glossy, frame, border, checkerboard, multiple subjects, cropped",
   "presets": {
+    "character": {
+      "prompt": "full body, clear silhouette, feet on the ground",
+      "size": "1024x1024"
+    },
     "animal": {
       "prompt": "believable anatomy, clear silhouette, feet on the ground",
+      "size": "1024x1024"
+    },
+    "building": {
+      "prompt": "single building, clear silhouette, front-facing",
+      "size": "1024x1024"
+    },
+    "plant": {
+      "prompt": "botanically accurate, harvestable plant clearly readable",
       "size": "1024x1024"
     },
     "crop": {
@@ -21,6 +33,14 @@
     },
     "ground": {
       "prompt": "seamless top-down texture, no objects",
+      "size": "1024x1024"
+    },
+    "tile": {
+      "prompt": "seamless top-down texture, no objects",
+      "size": "1024x1024"
+    },
+    "background": {
+      "prompt": "simple painted background, no focal subject",
       "size": "1024x1024"
     }
   }

@@ -27,6 +27,36 @@ Draw Things can use a different port:
 python3 tools/local_art.py "red maple tree" --backend drawthings --port 7861
 ```
 
+Draw Things requests use the SDXL Base 1.0 (8-bit) model and the LoRAs set for
+`--kind`. Character, building and plant use Ghibli `0.6` plus Ukiyo-e `0.3`; animal
+uses the copied Draw Things configuration, Ghibli `0.6` plus Ukiyo-e `0.29`. Ground,
+tile and background use Ghibli `0.2` plus Ukiyo-e `0.7`. `--lora-override FILE=WEIGHT`
+(repeat it for more than one) replaces that request's preset. `--negative` replaces
+the default negative prompt (realistic fur, detailed, photo, 3d, scenery, background,
+text and watermark).
+
+To repaint an image, pass a PNG, WEBP, or another Pillow-readable image with `--init`.
+Repaints default to strength `0.35`; use `--strength` to change it. For a folder, use
+`--batch`; PNG and WEBP files are found recursively and written to
+`art_raw/<kind>/<source-name>.png` with per-image JSON metadata:
+
+```sh
+python3 tools/local_art.py --init assets/sprites/painted/raccoon.png --kind animal
+python3 tools/local_art.py --batch path/to/images --kind animal --strength 0.4
+python3 tools/local_art.py --init assets/sprites/painted/raccoon.png --kind animal \
+  --lora-override ghibli_mk2_style_illustv1_lora_f16.ckpt=0.5
+```
+
+Draw Things always renders at 1024x1024 with at least 25 steps. Use `--wide` for
+1152x896 landscape images. The starting image is resized to that render size for
+img2img; the full-size result is kept for `tools/pack_painted.py` to crop and shrink.
+`--size` applies to ComfyUI only and never changes Draw Things' render size.
+
+An optional subject before `--init` or `--batch` supplies the prompt subject; otherwise,
+the source filename is used. Animal prompts containing "raccoon" automatically add
+"black eye mask, ringed striped tail, grey fur". Each batch image retains its own
+source filename in the output. Repainting is Draw Things only.
+
 ## ComfyUI
 
 1. Install ComfyUI on your Mac using the official ComfyUI desktop app or repository.
@@ -45,6 +75,8 @@ python3 tools/local_art.py "red fox sitting, facing bottom-right" \
 
 ## Raw files
 
-Output names are `art_raw/<name>_<number>.png` and metadata is
-`art_raw/<name>.json`. Keep raw files under about 3 MB each. Test images should not be
-committed.
+Draw Things text-to-image output is `art_raw/<kind>/<name>_<number>.png`; repaint
+output is `art_raw/<kind>/<source-name>.png`. Metadata is alongside each set. Both
+stay full-size for the packer. ComfyUI continues to write shrunk images to
+`art_raw/<name>_<number>.png` and metadata to `art_raw/<name>.json`. Check committed
+raw images against the repository's 3 MB limit. Test images should not be committed.
