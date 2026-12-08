@@ -363,6 +363,10 @@ local function findTarget()
              note = not person.def.townsfolk and villagers.levelName(person) or nil }
   end
   local building = map.buildingAt(fc, fr)
+  if building and building.def and map.isRuined(building.def) then
+    -- a burnt-out farm building: only its foundation is left (data/places.lua "ruin")
+    return { kind = "ruin", building = building.def, col = fc, row = fr, label = "Look", note = building.def.name }
+  end
   if building then
     local def = building.def
     local keeper = building.region == "village" and villagers.keeperOf(building.number) or nil
@@ -764,6 +768,16 @@ local function pressA()
         end
       end
       say(target.building.closed .. hours)
+    end
+    return
+  elseif target.kind == "ruin" then
+    if testing.on then
+      -- testing mode only: rebuild it at once, to see the rebuilt one (the
+      -- real way to rebuild comes with the skills)
+      farm.apply({ type = "rebuild", id = target.building.id })
+      say("Testing mode: " .. target.building.name:lower() .. " is rebuilt.")
+    else
+      say(target.building.ruinText)
     end
     return
   elseif target.kind == "notice" then
@@ -1350,19 +1364,20 @@ local function updatePlace(dt, dx, dy)
   if doorway then
     if doorway.captured and not doorway.moved then
       doorway.moved = true
+      local d = doorway.door             -- which door (src/map.lua doors)
       if doorway.goingIn then
-        player.x, player.y, player.facing = map.entryX, map.entryY, "up"
+        player.x, player.y, player.facing = d.inX, d.inY, "up"
       else
-        player.x, player.y, player.facing = map.startX, map.startY, "down"
+        player.x, player.y, player.facing = d.outX, d.outY, "down"
       end
     elseif doorway.moved then
       doorway.t = doorway.t + dt / DOORWAY_TIME
       if doorway.t >= 1 then doorway = nil end
     end
   else
-    local letter = map.letter(player.feetTile())
-    if letter == "D" then doorway = { t = 0, goingIn = true }
-    elseif letter == "E" then doorway = { t = 0, goingIn = false } end
+    -- the house's, the barn's or the greenhouse's door
+    local door, goingIn = map.doorAt(player.feetTile())
+    if door then doorway = { t = 0, goingIn = goingIn, door = door } end
   end
 
   autoPickTool()
@@ -1592,7 +1607,7 @@ end
 local function doorwayView()
   local e = ease(math.min(1, doorway.t))          -- 0 -> 1
   local zoom, cx, cy = steadyView(isInside())
-  local door = isInside() and map.find("E")[1] or map.find("D")[1]
+  local door = isInside() and doorway.door.exit or doorway.door
   local dx, dy = (door.col - 0.5) * map.TILE, (door.row - 0.5) * map.TILE
   return zoom * (1 + 0.7 * (1 - e)), dx + (cx - dx) * e, dy + (cy - dy) * e
 end
@@ -1675,7 +1690,7 @@ function realDraw()
     love.graphics.clear(0, 0, 0, 0)
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(canvas)
-    local door = isInside() and map.find("E")[1] or map.find("D")[1]
+    local door = isInside() and doorway.door.exit or doorway.door
     local dx, dy = iso.point((door.col - 0.5) * map.TILE, (door.row - 0.5) * map.TILE)
     doorway.sx = (dx - camera.x) * zoom * RES
     doorway.sy = (dy - camera.y) * zoom * RES

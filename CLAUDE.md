@@ -263,3 +263,11 @@ out (Z) is on the west side between gateposts, with a signpost (places "sign"). 
 taller, "ring" deepens the woods drawn around it. Wild hills shade per corner (no facets). Creeks
 and ponds get rounded banks (water pools under each tile, drawGroundLayer). Wildlife spots are
 looks (places.looks; a table can vary by morning/evening/night/winter). No animals walk there yet.
+Farm reshape (Hans, 2026-12-08): wavy lake shore; farm hills are data (data/terrain.lua "hills",
+"lift", "shade"; map.addHills like the woods); a plot's height is digging/piling on top of
+them (farm.heightAt; ponds only where the ground is low). Forest ring trees have sizes
+(forestTrees "scale"; smaller on the right and bottom, which stand in front). Indoor places are
+regions with indoors = true (house, barn, greenhouse); each farm "D" pairs with its room's "E"
+(map.doors, map.doorAt; buildings say inside = "barn"); map.rooms per room. Farm buildings can
+start as ruins (places.lua "ruin"; farm.isRuined, farm.apply "rebuild", saved "rebuilt"): the barn
+starts burnt, a stand-in foundation drawn by drawRuin until there's a painting.

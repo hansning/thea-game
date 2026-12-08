@@ -41,6 +41,10 @@ PROP_W, PROP_H = 128, 112          # props: each frame (2x size)
 PROPS = [
     ("table", "town_table", 100),
     ("bench", "town_sign_bench", 84),
+    # the barn's insides (Gemini's barn_interior_props, cut out by Claude)
+    ("hay", "barn_hay", 76),
+    ("trough", "barn_trough", 88),
+    ("nests", "barn_nests", 72),
 ]
 
 

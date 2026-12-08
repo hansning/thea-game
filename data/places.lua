@@ -304,8 +304,18 @@ return {
 
   -- buildings on Thea's own farm (digits in src/map.lua FARM)
   farmBuildings = {
+    -- inside = the room its door ("D" on the farm map) leads into (src/map.lua BARN, GREENHOUSE)
     [1] = { id = "base.farm_barn", name = "The old barn", art = "barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
+            inside = "barn",
+            -- it starts as a ruin (Hans, 2026-12-08, from the lore): the barn burned
+            -- down, but its stone foundation stands strong. Rebuilding it comes later
+            -- (a skill: farm.apply "rebuild"); only the rebuilt barn can be walked into.
+            ruin = "burnt",
+            ruinText = "The barn burned down years ago. Only the stone foundation still stands, strong as ever. It could be rebuilt one day.",
             closed = "Your parents' old barn. Swallows nest in the rafters; it's empty, waiting for animals." },
+    [2] = { id = "base.farm_greenhouse", name = "The greenhouse", art = "greenhouse", wall = "cream", roof = "sky", trim = "fence_dark",
+            inside = "greenhouse",
+            closed = "Your parents' greenhouse. A few panes are cracked, but the beds inside are still good." },
   },
 
   buildings = {

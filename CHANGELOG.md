@@ -3,6 +3,13 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Farm reshaped (Hans): a wavy lake shore with bays, points, reeds and driftwood; ten round
+  hills across the meadow (data/terrain.lua "hills", drawn 2.4x tall, smooth shading); the
+  woods outside are bigger trees of mixed sizes (old giants behind, smaller ones in front).
+  The barn starts burnt down (a stone foundation, walkable inside); a greenhouse stands
+  beside it. The greenhouse and the rebuilt barn can be walked into (src/map.lua BARN,
+  GREENHOUSE, map.doors). Rebuilding is farm.apply "rebuild" (saved as "rebuilt"); in
+  testing mode, A at the ruin rebuilds it. Barn props are Gemini's (town_props sheet).
 - Local art script asks Draw Things or ComfyUI for raw painted PNGs and saves generation metadata.
 - Task briefs for Copilot in docs/copilot/: title and pause menus, animal training, a local image generator script.
 - Copilot brief 04 (docs/copilot/04_mobile_port.md): first phone step, screen fit, safe areas, tap to walk, touch buttons; R36 unchanged.
