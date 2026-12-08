@@ -2,6 +2,7 @@
 
 Branch: `copilot/running`. Read `docs/copilot/README.md` (rules) and `CLAUDE.md` first.
 Asked by Hans, 2026-12-08: "Holding Y should make you run, and use the appropriate sprites."
+Running uses energy, and the world time speed moves to the secondary shoulder buttons (Hans).
 Small and separate from brief 05; either can go first.
 
 ## Paste this into Copilot (agent mode)
@@ -22,14 +23,19 @@ Small and separate from brief 05; either can go first.
 
 ## Build this
 1. **Controls.** In `data/controls.lua`: `run = { pad = { "y" }, keys = { "lshift", "rshift" } }`.
-   Move `speed` to R2: `speed = { pad = { "triggerright" }, keys = { "t" } }`. In
+   Replace the one `speed` job with two: `slower = { pad = { "triggerleft" }, keys = { "r" } }`
+   and `faster = { pad = { "triggerright" }, keys = { "t" } }`. L2 steps the world time speed
+   down and R2 steps it up through the same list of speeds as today (0.5x to 3x), stopping at
+   each end instead of wrapping round. In
    `src/input.lua`, treat `"triggerleft"` / `"triggerright"` as buttons: down when the axis is
    above 0.5, and "pressed" on the frame it crosses 0.5. Also accept them if a controller
    reports them as plain buttons (some ArkOS mappings do), so both ways work.
    Update the button hints and the title screen's Options/help text that mention Y for speed.
 2. **Running.** While `input.isDown("run")` and Thea is moving, she moves at
-   `player.runSpeed` (data: 1.6 x walk, so 144). No energy cost and no stamina limit (no harsh
-   fail states). Not indoors in the house (walls are close; walk speed there), and not while
+   `player.runSpeed` (data: 1.6 x walk, so 144). Running uses energy: `runEnergyPerSecond`
+   (data/farming.lua, 1 a second to start; tune by play). If brief 05's `stats.energyCost` exists,
+   pass it through that so Strength helps. When energy is too low to run, Thea just walks and
+   the hint says "Too tired to run" (no fainting, no other penalty). Not indoors in the house (walls are close; walk speed there), and not while
    carrying out a tool action. Running is Thea's speed only: the world-time speed toggle never
    changes it, and running never changes world time.
 3. **Shy animals notice.** A running Thea scares shy animals from further away: in
@@ -48,13 +54,13 @@ Small and separate from brief 05; either can go first.
 `CHANGELOG.md`, `docs/AI_HANDOFF.md`.
 
 ## tests/sim.lua: add a scenario
-Hold run for 1 second: Thea moves about 144 px (walk about 90). Change the time speed to 3x
+Hold run for 1 second: Thea moves about 144 px (walk about 90) and loses about 1 energy. With 0 energy: she walks. Change the time speed to 3x
 and run again: still about 144 px. Inside the house: still 90.
 
 ## How to test (by playing)
-1. Keyboard: hold Shift while walking; Thea runs and her legs move faster. T changes the time
-   speed.
-2. Gamepad or R36: hold Y to run; R2 changes the time speed. If R2 does nothing on the R36,
+1. Keyboard: hold Shift while walking; Thea runs and her legs move faster. R slows and T speeds up
+   world time.
+2. Gamepad or R36: hold Y to run; L2 slows world time, R2 speeds it up. If R2 does nothing on the R36,
    say so in the PR (its trigger mapping may differ) rather than guessing.
 3. Walk slowly up to the cottontail, then run at it: it should bolt from further away.
 4. `luajit tests/sim.lua` passes. Say what you tested and what you didn't.

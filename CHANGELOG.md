@@ -3,7 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
-- Copilot brief 06 (docs/copilot/06_running.md): hold Y to run; world time speed moves to R2.
+- Copilot brief 06 (docs/copilot/06_running.md): hold Y to run (uses energy); world time speed moves to L2 / R2.
 - Copilot brief 05 (docs/copilot/05_stats_and_repairs.md): six stats, old-job choice at New Game, skills unlocked by stats, run-down farm with Dad's fix-it list.
 - Local art script asks Draw Things or ComfyUI for raw painted PNGs and saves generation metadata.
 - Task briefs for Copilot in docs/copilot/: title and pause menus, animal training, a local image generator script.

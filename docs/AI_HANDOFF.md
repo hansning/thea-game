@@ -1653,3 +1653,7 @@ energy (4% per point). Added to brief 05. New brief docs/copilot/06_running.md: 
 (1.6x walk, no energy cost); the world time speed moves from Y to R2. Art request for the
 painters: Thea run frames, 2 per direction, same sheet layout as the walk. Until then the
 game plays the walk at double speed.
+
+### 2026-12-08 · Claude · brief 06 update
+Hans: running uses energy (1 a second to start, less with Strength), and world time speed is
+on the secondary shoulder buttons: L2 slower, R2 faster.
