@@ -60,7 +60,7 @@ and run again: still about 144 px. Inside the house: still 90.
 ## How to test (by playing)
 1. Keyboard: hold Shift while walking; Thea runs and her legs move faster. R slows and T speeds up
    world time.
-2. Gamepad or R36: hold Y to run; L2 slows world time, R2 speeds it up. If R2 does nothing on the R36,
+2. Gamepad or R36: hold Y to run; L2 slows world time, R2 speeds it up. If L2 or R2 does nothing on the R36,
    say so in the PR (its trigger mapping may differ) rather than guessing.
 3. Walk slowly up to the cottontail, then run at it: it should bolt from further away.
 4. `luajit tests/sim.lua` passes. Say what you tested and what you didn't.
