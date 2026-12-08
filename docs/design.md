@@ -120,7 +120,8 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
   Empathy. All farm life earns experience; each level-up gives 1 stat point. Skills unlock
   by themselves when a stat reaches 3 or 6, and some need two stats at once (e.g. Barn
   Raising = Strength 4 + Wits 4). Abilities, not percentage boosts. Nothing is locked out
-  for good. Replaces the earlier proposal of six skill trees.
+  for good. An average player can max all six stats by the end of year 5 (Hans).
+  Replaces the earlier proposal of six skill trees.
 - **[Confirmed 2026-12-08]** At New Game, pick Thea's old city job (nurse, carpenter,
   teacher, cook, engineer, vet tech, artist): it sets her starting stats (5 points), plus
   3 free points. A head start, not a class.

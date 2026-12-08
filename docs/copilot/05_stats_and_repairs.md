@@ -71,8 +71,16 @@ return {
   },
   -- experience per job (anything not listed = 1)
   xp = { repair = 5, tame = 10, firstSight = 3, clear = 2 },
-  -- level n needs 25 * n * (n + 1) / 2 experience in total: 25, 75, 150, 250, 375 ...
-  levelStep = 25,
+  -- Pace (Hans, 2026-12-08): an average player maxes ALL six stats by the end of year 5.
+  -- 60 pips - 5 from the job - 3 free = 52 points from levels. A year is 4 seasons of
+  -- 10 days, so 5 years = 200 days. Planning figure: ~100 experience a day.
+  -- Going from level n-1 to level n costs levelBase + levelStep * n:
+  -- 110, 120, 130 ... (level 7 at ~1,000 xp = end of the first spring;
+  -- level 52 at ~19,000 xp = about day 190, late in year 5).
+  levelBase = 100, levelStep = 10, maxLevel = 52,
+  -- Keeps the pace fair for kids who play a lot in one day: experience after the
+  -- first dailyFull in a game day counts at dailyAfter (half).
+  dailyFull = 150, dailyAfter = 0.5,
   -- small everyday effects (Hans may drop these; keep them easy to switch off)
   everyday = { endurancePerPoint = 5, strengthEnergySaveEvery = 3 },
   skills = {
@@ -97,7 +105,8 @@ return {
 Skills are never saved: they follow from the stats (`stats.has("base.tinkerer")`).
 
 ### 2. src/stats.lua
-- `stats.event(kind, n)`: adds experience (`xp[kind] or 1`, times n), checks for level-ups,
+- `stats.event(kind, n)`: adds experience (`xp[kind] or 1`, times n; past `dailyFull` in a
+  day it counts at `dailyAfter`; reset the day's count at wake-up), checks for level-ups,
   gives 1 point each, shows "Level 4! You have a stat point to spend (Start, Stats)."
 - `stats.level()`, `stats.points`, `stats.value(id)`, `stats.add(id)` (spend a point;
   refuses above `max`), `stats.has(skillId)`.
@@ -206,7 +215,8 @@ enterable; their repairs are brief 06).
 ## tests/sim.lua: add a scenario
 New game as an engineer: Wits 2, Intelligence 2, Strength 1, 3 free points, 25 boards on grass. Clear a board (wood +1, xp +2). Spend 1
 point on Wits: Tinkerer unlocked; mend the pump with 3 stone and 2 wood; fill the can at it.
-Fake 150 experience: level 3, points given. Save and load: stats, repairs and clutter kept.
+Fake 360 experience: level 3 (110 + 120 + 130), 3 points given. Add a pacing check: feed
+100 experience a day for 200 days and print the level; it must be 50 to 52. Save and load: stats, repairs and clutter kept.
 Load an old save (no "stats"): it works, fence gaps mended, pump broken.
 
 ## How to test (by playing)
