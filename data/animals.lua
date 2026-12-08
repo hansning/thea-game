@@ -64,6 +64,7 @@ return {
     size = "small",
     name = "Cottontail", frame = 2,
     sheet = "assets/sprites/cottontail.png",   -- ChatGPT's two-way sheet (tools/sprites_chatgpt)
+    painted = "base.cottontail_painted",       -- Gemini's painted one, used first (data/painted.lua)
     -- Eastern cottontails feed at dawn and dusk; here, from early morning
     -- to evening. They're quick but tire fast.
     hours = { 6, 20 },

@@ -20,6 +20,8 @@ local pickups = require("src.pickups")
 local effects = require("src.effects")
 local insects = require("src.insects")
 local weather = require("src.weather")
+local paintedData = require("data.painted")   -- painted-art switches
+local perf = require("data.perf")             -- handheld speed tests (Select)
 local day = require("src.day")
 local sprites = require("src.sprites")
 local palette = require("data.palette")
@@ -34,12 +36,24 @@ local lakeAt             -- is this tile open lake beyond a shore place? (set fu
 -- the four tiles that meet there, so a raised tile becomes a gentle slope,
 -- wedge or ridge instead of a block. (Ponds count as level ground here;
 -- the water is drawn a little lower on its own.)
+-- Worked out once a frame per corner and kept in cornerCache (cleared at the
+-- start of each world.draw): the handheld's CPU is slow, and the same corner
+-- is asked for many times (by each tile around it and by everything standing).
+local cornerCache = {}
+local here       -- the outdoor place being drawn (set further down, and by world.draw)
+local max, heightAt = math.max, nil
 local function cornerHeight(col, row)      -- the top-left corner of this tile
-  local sum = 0
-  for _, d in ipairs({ { -1, -1 }, { 0, -1 }, { -1, 0 }, { 0, 0 } }) do
-    sum = sum + math.max(0, map.heightAt(col + d[1], row + d[2]))
-  end
-  return sum / 4
+  local key = row * 4096 + col
+  local h = cornerCache[key]
+  if h then return h end
+  heightAt = heightAt or map.heightAt
+  h = (max(0, heightAt(col - 1, row - 1)) + max(0, heightAt(col, row - 1))
+     + max(0, heightAt(col - 1, row)) + max(0, heightAt(col, row))) / 4
+  -- a wild place can draw its hills taller (data/places.lua "lift"); the
+  -- walking rules still count plain levels
+  h = h * (here.lift or 1)
+  cornerCache[key] = h
+  return h
 end
 
 -- How high the ground is at any world point, blended between the corners
@@ -66,7 +80,8 @@ local isoSheet, isoQuads
 local ISO_TILE = {
   grass_1 = 22, grass_2 = 23, grass_flower = 24,  -- short yard grass
   mowed = 27,                                     -- cut grass, with stripes
-  fallow = 33, fallow_2 = 34,                     -- tall, wild grass
+  fallow = 33, fallow_2 = 34, fallow_3 = 38, fallow_4 = 39,  -- tall, wild grass (4 parts of one
+                                                  -- picture: farm.fallowName)
   meadow = 30, meadow_2 = 31,                     -- left even longer: a weedy meadow
   path = 0,                                       -- dry dirt
   soil_hard = 11,                                 -- packed old field
@@ -74,16 +89,40 @@ local ISO_TILE = {
   plot = 25, plot_wet = 25,                       -- raked bed (darker when wet)
   cobble = 61, slab = 63, lawn = 22,              -- the village
   field_bare = 18,                                -- a neighbour's dried-out, empty field
+  forest = 35, forest_2 = 29,                     -- the North Woods' shady floor
 }
+-- Tiles drawn a little darker than their picture (the shade under trees)
+local TILE_SHADE = { forest = 0.85, forest_2 = 0.85 }
 local WATER = 88          -- pond water
 local EARTH = 0           -- the sides of raised ground
 local FOREST_FLOOR = { 33, 34, 35, 22, 23, 29 }   -- outside the fence
 
+local CELL, K = 32, 1     -- a cell's size in the sheet, and the scale that draws it 32 wide
+-- Soft-edged painted ground (sprites.groundSoftImage): 92x64 cells, the
+-- diamond's middle at (46, 32), painted on past the edges to GROW times the
+-- tile and fading out, so neighbours blend. Must match tools/make_painted_ground.py.
+local softSheet, softQuads
+local SOFT_W, SOFT_H, GROW = 92, 64, 1.3
+local function loadSoft()
+  softSheet = sprites.groundSoftImage
+  if not softSheet then return end
+  softQuads = {}
+  for n in pairs(sprites.groundSoftCells) do
+    softQuads[n] = love.graphics.newQuad((n % 11) * SOFT_W, math.floor(n / 11) * SOFT_H,
+      SOFT_W, SOFT_H, softSheet:getDimensions())
+  end
+end
+
 local function loadTiles()
-  isoSheet = sprites.isoTilesImage     -- loaded once, in src/sprites.lua
+  loadSoft()
+  -- loaded once, in src/sprites.lua: the painted ground (64x64 cells) if it's
+  -- there, otherwise scrabling's (32x32)
+  isoSheet = sprites.groundImage or sprites.isoTilesImage
+  CELL = isoSheet:getWidth() / 11
+  K = 32 / CELL
   isoQuads = {}
   for i = 0, 120 do
-    isoQuads[i] = love.graphics.newQuad((i % 11) * 32, math.floor(i / 11) * 32, 32, 32,
+    isoQuads[i] = love.graphics.newQuad((i % 11) * CELL, math.floor(i / 11) * CELL, CELL, CELL,
       isoSheet:getDimensions())
   end
 end
@@ -107,15 +146,25 @@ local function groundName(col, row)
   if ch == "n" then return nil end
   if ch == "c" or ch == "Z" then return "cobble" end     -- the village streets
   if ch == "s" or ch == "N" then return "slab" end       -- the village square
-  if ch == "l" or ch:match("%d") then return "lawn" end  -- village lawns (and under buildings)
+  -- village lawns (and under buildings and trees): the same short grass as the farm yard
+  if ch == "l" or ch:match("%d") or ch == "&" or ch == "*" or ch == "-" then return grassTile(col, row) end
+  if ch == "!" then return "slab" end                    -- market tables stand on the square
+  if ch == "=" then return "dock" end                    -- the wooden dock over the bay
+  if ch == "e" and map.regionOfRow(row) == "village" then return grassTile(col, row) end   -- the boulder on Lookout Hill
   -- the neighbours' farms and the wild areas (data/places.lua)
   if ch == "a" or ch == "r" or ch == "t" then           -- wild grass, under reeds and trees
-    return (col * 5 + row * 3) % 4 == 0 and "meadow" or ((col + row) % 2 == 0 and "fallow" or "fallow_2")
+    return (col * 5 + row * 3) % 4 == 0 and "meadow" or farm.fallowName(col, row)
   end
   if ch == "v" then return "plot" end                    -- someone else's vegetable rows
   if ch == "x" or ch == "J" or ch == "U" then return "field_bare" end
   if ch == "b" or ch == "L" then return "sand" end
-  if ch == "~" then return "water" end
+  if ch == "~" or ch == "F" then return "water" end     -- (F: the beaver lodge stands in the pond)
+  -- the North Woods: shady forest floor (also under boulders, logs, the snag
+  -- and the fox den), the trail in and out, and stepping stones on the creek
+  if ch == "," or ch == "e" or ch == "p" or ch == "V" or ch == "I" then
+    return (col * 7 + row * 5) % 3 == 0 and "forest_2" or "forest"
+  end
+  if ch == "+" then return "stones" end
   if ch == "k" then return grassTile(col, row) end
   return grassTile(col, row)      -- under fences, the well, trees and the house
 end
@@ -123,14 +172,43 @@ end
 -- A tile's top, bent over four corner heights. The diamond on scrabling's
 -- tiles: top point (16, 8), right (32, 16), bottom (16, 24), left (0, 16).
 local slopeMesh
-local function drawSlope(n, sx, sy, a, b, c, d, light, wet)
+local softMesh
+local function drawSlope(n, sx, sy, a, b, c, d, light, wet, lights)
+  if softQuads and softQuads[n] and not perf.off.softGround then
+    -- soft-edged: the same four corners pushed out GROW times from the middle,
+    -- with the picture's corners pushed out the same way
+    if not softMesh then
+      softMesh = love.graphics.newMesh(4, "fan", "stream")
+      softMesh:setTexture(softSheet)
+    end
+    local W, H = softSheet:getDimensions()
+    local u0, v0 = (n % 11) * SOFT_W, math.floor(n / 11) * SOFT_H
+    local mx, my = sx, sy + 8 - (a + b + c + d) / 4 * LEVEL     -- the middle, on screen
+    -- lights: one brightness per corner (top, right, bottom, left), so the
+    -- shading flows smoothly from tile to tile instead of in flat facets
+    local la, lb, ld, lc = light, light, light, light
+    if lights then la, lb, ld, lc = light * lights[1], light * lights[2], light * lights[3], light * lights[4] end
+    local function corner(px, py, du, dv, l)
+      return { mx + (px - mx) * GROW, my + (py - my) * GROW,
+        (u0 + 46 + du * GROW) / W, (v0 + 32 + dv * GROW) / H, l, l, l * (wet and 1.05 or 1), 1 }
+    end
+    softMesh:setVertices({
+      corner(sx,      sy - a * LEVEL,      0, -16, la),
+      corner(sx + 16, sy + 8 - b * LEVEL,  32, 0, lb),
+      corner(sx,      sy + 16 - d * LEVEL, 0, 16, ld),
+      corner(sx - 16, sy + 8 - c * LEVEL,  -32, 0, lc),
+    })
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(softMesh)
+    return
+  end
   if not slopeMesh then
     slopeMesh = love.graphics.newMesh(4, "fan", "stream")
     slopeMesh:setTexture(isoSheet)
   end
   local W, H = isoSheet:getDimensions()
-  local u0, v0 = (n % 11) * 32, math.floor(n / 11) * 32
-  local function uv(px, py) return (u0 + px) / W, (v0 + py) / H end
+  local u0, v0 = (n % 11) * CELL, math.floor(n / 11) * CELL
+  local function uv(px, py) return (u0 + px / K) / W, (v0 + py / K) / H end   -- px, py in 32-cell units
   local r, g, bl = light, light, light * (wet and 1.05 or 1)
   -- corners: top = this tile's (x, y); right = (x+T, y); bottom = (x+T, y+T); left = (x, y+T)
   local tu, tv = uv(16, 8.5); local ru, rv = uv(31.5, 16)
@@ -183,17 +261,52 @@ local function drawGround(col, row)
     love.graphics.polygon("fill", sx, sy, sx + 16, sy + 8, sx, sy + 16, sx - 16, sy + 8)
     return
   end
-  if name == "water" then
+  if name == "water" or name == "stones" or name == "dock" then
     -- open water in a wild place: it dips softly away from its banks
+    local function wet(ch) return ch == "~" or ch == "+" or ch == "F" or ch == "=" end
     local function dip(c, r)
       for _, d in ipairs({ { -1, -1 }, { 0, -1 }, { -1, 0 }, { 0, 0 } }) do
         local cc, rr = c + d[1], r + d[2]
-        if map.letter(cc, rr) ~= "~" and not lakeAt(cc, rr) then return 0 end
+        if not wet(map.letter(cc, rr)) and not lakeAt(cc, rr) then return 0 end
       end
       return -0.7
     end
     local sx, sy = iso.point(x, y)
     drawWater(sx, sy, dip(col, row), dip(col + 1, row), dip(col, row + 1), dip(col + 1, row + 1))
+    if name == "dock" then
+      -- the dock: weathered planks across the tile, standing a little above
+      -- the water on posts (the posts show at its edges)
+      local x0, y0 = x, y
+      local lift = 4
+      for i = 0, 5 do
+        local px0, px1 = x0 + 1 + i * 4, x0 + 4 + i * 4
+        local a1, b1 = iso.point(px0, y0)
+        local a2, b2 = iso.point(px1, y0)
+        local a3, b3 = iso.point(px1, y0 + 24)
+        local a4, b4 = iso.point(px0, y0 + 24)
+        love.graphics.setColor(palette.get(i % 2 == 0 and "driftwood" or "fence_light"))
+        love.graphics.polygon("fill", a1, b1 - lift, a2, b2 - lift, a3, b3 - lift, a4, b4 - lift)
+      end
+      love.graphics.setColor(palette.get("fence_dark"))
+      for _, p in ipairs({ { 1, 23 }, { 23, 23 } }) do                  -- two posts at the front
+        local px, py = iso.point(x0 + p[1], y0 + p[2])
+        love.graphics.rectangle("fill", px - 1, py - lift, 2, lift + 3)
+      end
+    end
+    if name == "stones" then
+      -- stepping stones: three flat grey stones, each with a darker wet rim,
+      -- placed a little differently on each tile
+      local n = (col * 73856093 + row * 19349663) % 1000
+      for i = 0, 2 do
+        local ox = 5 + (n + i * 37) % 14
+        local oy = 5 + (n * 3 + i * 53) % 14
+        local px, py = iso.point(x + ox, y + oy)
+        love.graphics.setColor(palette.get("fur_dark"))
+        love.graphics.ellipse("fill", px, py + 1, 6, 3.2)
+        love.graphics.setColor(palette.get("limestone"))
+        love.graphics.ellipse("fill", px, py - 0.5, 5.2, 2.6)
+      end
+    end
     return
   end
   if name == "lino" then
@@ -220,19 +333,46 @@ local function drawGround(col, row)
       return
     end
     local wet = plot and plot.wet > 0
-    local shade = wet and 0.75 or 1
+    local shade = (wet and 0.75 or 1) * (TILE_SHADE[name] or 1)
     local a, b = cornerHeight(col, row), cornerHeight(col + 1, row)
     local c, d = cornerHeight(col, row + 1), cornerHeight(col + 1, row + 1)
     if a == 0 and b == 0 and c == 0 and d == 0 then
       -- flat ground: the plain picture (quick to draw)
-      love.graphics.setColor(shade, shade, wet and 0.8 or 1)
-      love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8)
+      love.graphics.setColor(shade, shade, wet and 0.8 or shade)
+      if softQuads and softQuads[n] and not perf.off.softGround then
+        -- the soft-edged picture: its middle on the tile's middle (sx, sy + 8),
+        -- mirrored on about half the tiles so neighbours don't repeat
+        local f = (col * 31 + row * 17) % 2 == 0 and 0.5 or -0.5
+        -- a wild place's trail spreads a little wider, so its bends look
+        -- worn-in and rounded rather than stepped
+        local k = (name == "path" and not plot) and 1.3 or 1
+        love.graphics.draw(softSheet, softQuads[n], sx, sy + 8, 0, f * k, 0.5 * k, SOFT_W / 2, SOFT_H / 2)
+      else
+        love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8, 0, K, K)
+      end
       return
     end
     -- sloped or raised ground: stretch the tile's top over its four corners.
     -- Slopes that face the light (top left) are a touch brighter.
     local tilt = ((b + d) - (a + c)) * 0.16 + ((c + d) - (a + b)) * 0.10
-    drawSlope(n, sx, sy, a, b, c, d, shade * (1 + tilt), wet)
+    if plot then
+      drawSlope(n, sx, sy, a, b, c, d, shade * (1 + tilt), wet)
+    else
+      -- the wild places' hills: light worked out at each corner from the
+      -- slope around it (smooth shading, no facets), a little stronger than
+      -- on the farm so the hills read; higher ground is a touch lighter and
+      -- valleys a touch darker
+      local function cornerLight(cc, rr, h)
+        local gx = cornerHeight(cc + 1, rr) - cornerHeight(cc - 1, rr)
+        local gy = cornerHeight(cc, rr + 1) - cornerHeight(cc, rr - 1)
+        local l = 1 + (gx * 0.16 + gy * 0.10) * 1.3
+        l = l * (0.94 + 0.025 * math.min(7, h))
+        return math.max(0.55, math.min(1.35, l))
+      end
+      drawSlope(n, sx, sy, a, b, c, d, shade, wet, {
+        cornerLight(col, row, a), cornerLight(col + 1, row, b),
+        cornerLight(col + 1, row + 1, d), cornerLight(col, row + 1, c) })
+    end
   else
     -- no isometric picture yet (the house floor): squash the old tile flat
     love.graphics.setColor(1, 1, 1)
@@ -244,10 +384,13 @@ end
 -- The forest beyond the fence: just for looks (Thea can't go there yet).
 -- What grows where comes from the tile's position, so it never changes.
 local FOREST = 8          -- how many tiles deep it reaches past the fence
+-- (a place can ask for a deeper ring, data/places.lua "ring", so the view
+-- never runs out of woods at its edges)
+local function ringOf(r) return r.ring or FOREST end
 local function hash(col, row) return (col * 73856093 + row * 19349663) % 1000 end
 -- The outdoor place being drawn (the farm or the village), set by world.draw.
 -- Woods fill everything around it.
-local here = map.regions.farm
+here = map.regions.farm
 local function inFarm(col, row) return col >= 1 and col <= here.cols and row >= here.first and row <= here.last end
 -- Open lake beyond a place on the shore (the farm, Sandbar Point): below its
 -- last row, and to either side of its own water rows, so the lake runs on
@@ -294,9 +437,10 @@ local function onScreen(sx, sy, camX, camY, view, reach)
 end
 
 local function drawGroundLayer(camX, camY, view, inside)
-  local r1, r2, c1, c2 = here.first - FOREST, here.last + FOREST, 1 - FOREST, here.cols + FOREST
+  local F = ringOf(here)
+  local r1, r2, c1, c2 = here.first - F, here.last + F, 1 - F, here.cols + F
   if here.shore then   -- the lake reaches further than the woods would
-    r2, c1, c2 = here.last + FOREST + 12, c1 - 12, c2 + 12
+    r2, c1, c2 = here.last + F + 12, c1 - 12, c2 + 12
   end
   if inside then
     local h = map.regions.house
@@ -304,27 +448,122 @@ local function drawGroundLayer(camX, camY, view, inside)
   end
   r1, r2 = math.max(r1, vis.r1), math.min(r2, vis.r2)
   c1, c2 = math.max(c1, vis.c1), math.min(c2, vis.c2)
+  local waters = {}     -- creeks and ponds in a wild place, drawn last (below)
   for row = r1, r2 do
     for col = c1, c2 do
       local sx, sy = iso.point((col - 1) * T, (row - 1) * T)
       -- skip tiles off screen (a tile reaches 16 left and right, and 32 down)
       if onScreen(sx, sy, camX, camY, view, 16) then
-        if inside or inFarm(col, row) then
+        local ch = not inside and inFarm(col, row) and map.letter(col, row)
+        if ch == "~" or ch == "+" or ch == "F" or ch == "=" then
+          waters[#waters + 1] = { col, row, sx, sy }
+        elseif inside or inFarm(col, row) then
           drawGround(col, row)
         elseif lakeAt(col, row) then
           -- beyond the beach: the open lake
           drawWater(sx, sy, -0.7, -0.7, -0.7, -0.7)
         elseif map.roadOut(col, row) then
-          -- the road out through the woods
+          -- the road out through the woods (soft-edged, like the ground inside)
           love.graphics.setColor(1, 1, 1)
-          love.graphics.draw(isoSheet, isoQuads[ISO_TILE[map.roadOut(col, row)]], sx - 16, sy - 8)
+          local n = ISO_TILE[map.roadOut(col, row)]
+          if softQuads and softQuads[n] and not perf.off.softGround then
+            love.graphics.draw(softSheet, softQuads[n], sx, sy + 8, 0, 0.5, 0.5, SOFT_W / 2, SOFT_H / 2)
+          else
+            love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8, 0, K, K)
+          end
         else
           love.graphics.setColor(0.85, 0.9, 0.85)    -- a little shadier under the trees
-          love.graphics.draw(isoSheet, isoQuads[FOREST_FLOOR[hash(col, row) % #FOREST_FLOOR + 1]], sx - 16, sy - 8)
+          love.graphics.draw(isoSheet, isoQuads[FOREST_FLOOR[hash(col, row) % #FOREST_FLOOR + 1]], sx - 16, sy - 8, 0, K, K)
         end
       end
     end
   end
+  -- Creeks and ponds go on top of the banks, with a rounded pool of shallow
+  -- water under each tile first: the pools overlap into wavy, rounded banks
+  -- instead of a staircase of diamonds (Hans doesn't like square shapes).
+  -- (This all goes into the cached ground picture, so it costs nothing per frame.)
+  if #waters > 0 then
+    love.graphics.setColor(palette.get("lake"))
+    for _, w in ipairs(waters) do
+      local wob = (hash(w[1], w[2]) % 5) * 0.6        -- each pool a slightly different size
+      love.graphics.ellipse("fill", w[3], w[4] + 8, 17 + wob, 9.5 + wob / 2)
+    end
+    for _, w in ipairs(waters) do drawGround(w[1], w[2]) end
+  end
+end
+
+-- The ground, drawn into its own picture (groundCanvas) a few times a second
+-- instead of tile by tile every frame: the handheld's CPU couldn't keep up
+-- (Hans, 2026-12-08: 7 fps). The picture covers the view plus MARGIN world
+-- units all round, and is drawn again when the camera nears its edge, when
+-- the farm changes (farm.version), or every REFRESH frames (drying soil,
+-- the water's shimmer). Only at normal zoom outdoors; door and travel zooms
+-- draw the ground directly.
+-- The grass clumps and meadow flowers are painted into the same picture
+-- (Hans, 2026-12-08: farm 14 fps): there are about 250 of them on screen,
+-- and drawing them one by one every frame was the farm's biggest cost.
+-- Thea now walks over them rather than through them. plantsBaked says
+-- whether this frame's ground picture has them, so standingThings skips them.
+local groundCanvas, built = nil, nil
+local MARGIN, REFRESH = 48, 45
+local plantsBaked = false
+local addWildPlants      -- (written further down)
+local bakeTreeShadows    -- (written further down)
+local function byDepth(a, b) return a.depth < b.depth end
+local function drawGroundCached(ctx)
+  local res = ctx.res or 1
+  plantsBaked = false
+  if ctx.inside then
+    drawGroundLayer(ctx.camX, ctx.camY, ctx.view, ctx.inside)
+    return
+  end
+  -- (While zooming in from the area map or through a door the view is
+  -- bigger or smaller than usual; the picture is made big enough for the
+  -- view at the start, and smaller views fit inside it, so it isn't made
+  -- again every frame of the zoom. Hans, 2026-12-08: 16 fps while zooming.)
+  local b = built
+  local fits = b and ctx.camX >= b.x + 8 and ctx.camY >= b.y + 8
+    and ctx.camX + ctx.view <= b.x + b.size - 8 and ctx.camY + ctx.view <= b.y + b.size - 8
+  if not fits or b.here ~= here or b.version ~= farm.version or b.age >= REFRESH or b.soft ~= perf.off.softGround
+      or b.res ~= res then
+    local size = math.ceil(ctx.view) + 2 * MARGIN
+    -- the canvas only ever grows (a new one now and then, not every frame)
+    if not groundCanvas or groundCanvas:getWidth() < size * res then
+      groundCanvas = love.graphics.newCanvas(size * res, size * res)
+      groundCanvas:setFilter("linear", "linear")
+    end
+    local bx, by = math.floor(ctx.camX - MARGIN), math.floor(ctx.camY - MARGIN)
+    love.graphics.push("all")
+    love.graphics.setCanvas(groundCanvas)
+    love.graphics.clear(0, 0, 0, 0)
+    love.graphics.origin()
+    love.graphics.scale(res)
+    love.graphics.translate(-bx, -by)
+    findVisible({ camX = bx, camY = by, view = size })
+    drawGroundLayer(bx, by, size, false)
+    -- the clumps and flowers, back to front, on top of the ground
+    local plants = {}
+    addWildPlants(function(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end,
+      { camX = bx, camY = by, view = size })
+    table.sort(plants, byDepth)
+    for _, p in ipairs(plants) do p.draw() end
+    -- the woods' tree shadows go into the picture too (the North Woods has
+    -- dozens of trees on screen; the sun moves slowly enough that redrawing
+    -- them with the picture, every REFRESH frames, looks the same)
+    bakeTreeShadows({ camX = bx, camY = by, view = size, inside = false })
+    findVisible(ctx)
+    love.graphics.pop()
+    built = { here = here, version = farm.version, age = 0, soft = perf.off.softGround,
+              camX = ctx.camX, camY = ctx.camY, x = bx, y = by, size = size, res = res,
+              quad = love.graphics.newQuad(0, 0, size * res, size * res, groundCanvas:getDimensions()) }
+    b = built
+  end
+  b.age = b.age + 1
+  plantsBaked = true
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.setBlendMode("alpha", "premultiplied")
+  love.graphics.draw(groundCanvas, b.quad, b.x, b.y, 0, 1 / res, 1 / res)
+  love.graphics.setBlendMode("alpha")
 end
 
 -- Something tall standing in front of Thea fades so she can be seen behind
@@ -338,22 +577,41 @@ local function seeThrough(sx, sy, depth, w, h)
   return overlaps and 0.4 or 1
 end
 
--- Where the forest trees on screen stand (for their shadows)
-local function forestSpots(ctx)
-  local spots = {}
-  for row = math.max(here.first - FOREST, vis.r1), math.min(here.last + FOREST, vis.r2) do
-    for col = math.max(1 - FOREST, vis.c1), math.min(here.cols + FOREST, vis.c2) do
+-- Every forest tree around a place, worked out once per place and kept:
+-- the woods never change, and checking each tile every frame was slow on
+-- the handheld. Each tree: { col, row, wx, wy, n }.
+local forestCache = {}
+local function forestTrees()
+  local list = forestCache[here]
+  if list then return list end
+  list = {}
+  local F = ringOf(here)
+  for row = here.first - F, here.last + F do
+    for col = 1 - F, here.cols + F do
       local n = hash(col, row)
+      -- not inside the farm, not hard against the fence, and only some tiles
       local nearFence = col >= 0 and col <= here.cols + 1 and row >= here.first - 1 and row <= here.last + 1
       -- (no trees on the road out, or right beside it)
       local onRoad = map.clearOfTrees(col, row)
       local lake = (here.shore and row > here.last - 1) or lakeAt(col, row) or lakeAt(col, row + 1)
       if not inFarm(col, row) and not nearFence and not onRoad and not lake and n % 5 < 2 then
-        local wx, wy = (col - 0.5) * T + (n % 7) - 3, (row - 0.5) * T + (n % 5) - 2
-        local sx, sy = iso.point(wx, wy)
-        if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60) then
-          table.insert(spots, { x = wx, y = wy, height = 60, r = 12 })
-        end
+        list[#list + 1] = { col = col, row = row, n = n,
+          wx = (col - 0.5) * T + (n % 7) - 3, wy = (row - 0.5) * T + (n % 5) - 2 }
+      end
+    end
+  end
+  forestCache[here] = list
+  return list
+end
+
+-- Where the forest trees on screen stand (for their shadows)
+local function forestSpots(ctx)
+  local spots = {}
+  for _, t in ipairs(forestTrees()) do
+    if t.row >= vis.r1 and t.row <= vis.r2 and t.col >= vis.c1 and t.col <= vis.c2 then
+      local sx, sy = iso.point(t.wx, t.wy)
+      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60) then
+        spots[#spots + 1] = { x = t.wx, y = t.wy, height = 100, r = 18 }
       end
     end
   end
@@ -392,26 +650,39 @@ local function treePicture(letter, season, forestN)
   if forestN then letter = FOREST_KINDS[forestN % #FOREST_KINDS + 1] end
   return sprites.treesImage, sprites.trees[treeKinds[letter].frames[season]]
 end
+-- Gemini's painted trees (data/painted.lua). Draws one with its foot at
+-- (sx, sy) and returns true, or returns false if painted trees aren't loaded
+-- so the caller draws the old picture. On windy days the crown flips between
+-- its two pictures about once a second (chunky, on purpose); n staggers them.
+local SEASON_KEYS = { "spring", "summer", "autumn", "winter" }
+local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale)
+  local kind = forestN and treeArt.paintedForest[forestN % #treeArt.paintedForest + 1]
+    or treeArt.painted[letter]
+  if not kind then return false end
+  local key = SEASON_KEYS[season]
+  local sheet, pose = "base.trees_summer", kind
+  if key == "autumn" and not treeArt.evergreen[kind] then sheet = "base.trees_autumn"
+  elseif key == "winter" then sheet, pose = "base.trees_winter", treeArt.evergreen[kind] and "snowy" or "bare" end
+  local windy = weather.today and weather.today.wind
+  -- time 0 = the still picture; on windy days a clock that steps the pose
+  local time = windy and (love.timer.getTime() + (n or 0) * 0.37) or 0
+  return sprites.drawPainted(sheet, pose, time, sx, sy, false, scale)
+end
+
 local function addForest(add, ctx, frame)
-  for row = math.max(here.first - FOREST, vis.r1), math.min(here.last + FOREST, vis.r2) do
-    for col = math.max(1 - FOREST, vis.c1), math.min(here.cols + FOREST, vis.c2) do
-      local n = hash(col, row)
-      -- not inside the farm, not hard against the fence, and only some tiles
-      local nearFence = col >= 0 and col <= here.cols + 1 and row >= here.first - 1 and row <= here.last + 1
-      -- (no trees on the road out, or right beside it)
-      local onRoad = map.clearOfTrees(col, row)
-      local lake = (here.shore and row > here.last - 1) or lakeAt(col, row) or lakeAt(col, row + 1)
-      if not inFarm(col, row) and not nearFence and not onRoad and not lake and n % 5 < 2 then
-        local wx, wy = (col - 0.5) * T + (n % 7) - 3, (row - 0.5) * T + (n % 5) - 2
-        local sx, sy = iso.point(wx, wy)
-        if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30) then
-          -- a mixed wood: pines, maples, birches and oaks
-          add(wx, wy, function()
-            love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 44, 70))
+  for _, t in ipairs(forestTrees()) do
+    if t.row >= vis.r1 and t.row <= vis.r2 and t.col >= vis.c1 and t.col <= vis.c2 then
+      local wx, wy, n = t.wx, t.wy, t.n
+      local sx, sy = iso.point(wx, wy)
+      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30) then
+        -- a mixed wood: maples, cedars, oaks and birches
+        add(wx, wy, function()
+          love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 70, 120))
+          if not drawPaintedTree(nil, frame, n, sx, sy + 3, n) then
             local image, quad = treePicture(nil, frame, n)
             love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
-          end)
-        end
+          end
+        end)
       end
     end
   end
@@ -546,11 +817,12 @@ end
 
 -- A fence tile: a post in the middle, and rails reaching toward each
 -- neighbouring fence tile (they meet the neighbour's rails halfway)
-local function drawFence(col, row)
-  local cx, cy = (col - 0.5) * T, (row - 0.5) * T
-  local function isFence(c, r) return map.letter(c, r) == "f" and r <= map.farmRows end
-  for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
-    if isFence(col + d[1], row + d[2]) then
+-- One fence tile: a post, with two rails toward each neighbouring fence tile.
+-- mask says which neighbours are fence (1 = east, 2 = west, 4 = south, 8 = north).
+local FENCE_DIRS = { { 1, 0, 1 }, { -1, 0, 2 }, { 0, 1, 4 }, { 0, -1, 8 } }
+local function drawFenceBoxes(cx, cy, mask)
+  for _, d in ipairs(FENCE_DIRS) do
+    if mask % (d[3] * 2) >= d[3] then
       local x0, x1 = math.min(cx, cx + d[1] * 12), math.max(cx, cx + d[1] * 12)
       local y0, y1 = math.min(cy, cy + d[2] * 12), math.max(cy, cy + d[2] * 12)
       if d[1] == 0 then x0, x1 = cx - 1, cx + 1 else y0, y1 = cy - 1, cy + 1 end
@@ -561,9 +833,93 @@ local function drawFence(col, row)
   box(cx - 2, cy - 2, cx + 2, cy + 2, 15, 0, "fence_light", "fence", "fence_dark")
 end
 
+-- The fence is drawn from 16 ready-made pictures, one for each mix of
+-- neighbours, painted once into fenceAtlas: building each post from boxes
+-- every frame (about 900 shapes) was slow on the handheld.
+local FENCE_W, FENCE_H, FENCE_OX, FENCE_OY = 48, 48, 24, 32   -- picture size; where the tile's middle sits
+local fenceAtlas, fenceQuads, fenceRes
+local function makeFenceAtlas(res)
+  fenceAtlas = love.graphics.newCanvas(16 * FENCE_W * res, FENCE_H * res)
+  fenceAtlas:setFilter("linear", "linear")
+  fenceQuads, fenceRes = {}, res
+  local mx, my = iso.point(T / 2, T / 2)          -- the middle of a tile at (0, 0), on screen
+  love.graphics.push("all")
+  love.graphics.setCanvas(fenceAtlas)
+  love.graphics.clear(0, 0, 0, 0)
+  love.graphics.origin()
+  love.graphics.scale(res)
+  for mask = 0, 15 do
+    love.graphics.push()
+    love.graphics.translate(mask * FENCE_W + FENCE_OX - mx, FENCE_OY - my)
+    if sprites.fenceSpan then
+      -- Gemini's span: each tile draws the spans to its east and south
+      -- neighbours (the north and west ones draw theirs), mirrored for east.
+      -- A fence tile with no neighbours at all is just a post.
+      local base = paintedData.fenceSpan.base
+      love.graphics.setColor(1, 1, 1)
+      if mask % 8 >= 4 then love.graphics.draw(sprites.fenceSpan, mx, my, 0, 0.5, 0.5, base[1], base[2]) end
+      if mask % 2 == 1 then love.graphics.draw(sprites.fenceSpan, mx, my, 0, -0.5, 0.5, base[1], base[2]) end
+      if mask == 0 then drawFenceBoxes(T / 2, T / 2, 0) end
+    else
+      drawFenceBoxes(T / 2, T / 2, mask)
+    end
+    love.graphics.pop()
+    fenceQuads[mask] = love.graphics.newQuad(mask * FENCE_W * res, 0, FENCE_W * res, FENCE_H * res,
+      fenceAtlas:getDimensions())
+  end
+  love.graphics.pop()
+  -- Turn the canvas into a plain picture with ordinary see-through edges,
+  -- so the fence draws with the normal blend mode. Switching blend modes for
+  -- every fence tile split the drawing into ~100 small batches a frame,
+  -- which phones' browsers are very slow at (Hans: 11 fps on an iPhone).
+  local data = fenceAtlas:newImageData()
+  data:mapPixel(function(x, y, r, g, b, a)
+    if a > 0 then return r / a, g / a, b / a, a end
+    return r, g, b, a
+  end)
+  fenceAtlas = love.graphics.newImage(data)
+  fenceAtlas:setFilter("linear", "linear")
+end
+
+local drawRes = 1        -- canvas pixels per world unit this frame (set in world.draw)
+local function drawFence(col, row)
+  local function isFence(c, r) return map.letter(c, r) == "f" and r <= map.farmRows end
+  local mask = (isFence(col + 1, row) and 1 or 0) + (isFence(col - 1, row) and 2 or 0)
+             + (isFence(col, row + 1) and 4 or 0) + (isFence(col, row - 1) and 8 or 0)
+  if fenceRes ~= drawRes then makeFenceAtlas(drawRes) end
+  local sx, sy = iso.point((col - 0.5) * T, (row - 0.5) * T)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(fenceAtlas, fenceQuads[mask], sx - FENCE_OX, sy - FENCE_OY, 0, 1 / drawRes, 1 / drawRes)
+end
+
+-- A painted building (data/building_art.lua) fitted onto its footprint:
+-- world rectangle x1..x2, y1..y2. The picture is scaled so its painted width
+-- matches the footprint's width on screen, and its front corner sits on the
+-- footprint's front corner. In winter the snowy picture is used if there is
+-- one. flip mirrors it (the same painting used twice looks different).
+-- Returns false if the picture isn't loaded (the caller draws boxes instead).
+local function drawBuildingArt(name, flip, x1, y1, x2, y2, alpha)
+  if not name or not sprites.buildings then return false end
+  local art = (day.season().key == "winter" and sprites.buildings[name .. "_winter"]) or sprites.buildings[name]
+  if not art then return false end
+  local d = art.def
+  local lx = iso.point(x1, y2)                    -- the footprint's left corner
+  local rx = iso.point(x2, y1)                    -- and right corner, on screen
+  local fx, fy = iso.point(x2, y2)                -- its front corner
+  local s = (rx - lx) / (d.right - d.left)
+  love.graphics.setColor(1, 1, 1, alpha or 1)
+  love.graphics.draw(art.image, math.floor(fx + 0.5), math.floor(fy + 0.5), 0, flip and -s or s, s,
+    d.front[1], d.front[2])
+  return true
+end
+
 -- The well: a round-ish stone ring with water, two posts and a little roof
 local function drawWellBox(col, row)
   local cx, cy = (col - 0.5) * T, (row - 0.5) * T
+  -- Gemini's painted well, when it's loaded
+  local sx, sy = iso.point(cx, cy)
+  love.graphics.setColor(1, 1, 1)
+  if sprites.drawPainted("base.well", "still", 0, sx, sy + 6 - liftOf(col, row)) then return end
   box(cx - 9, cy - 9, cx + 9, cy + 9, 10, 0, "lake_dark", "limestone", "driftwood")
   box(cx - 9, cy - 1, cx - 7, cy + 1, 26, 10, "fence_light", "fence", "fence_dark")
   box(cx + 7, cy - 1, cx + 9, cy + 1, 26, 10, "fence_light", "fence", "fence_dark")
@@ -606,7 +962,8 @@ local function hull(points)
 end
 
 -- Soft shadows on the ground, cast away from the sun
-local function drawShadows(ctx, objects)
+-- (noHouse: just the objects, without the farmhouse's big shadow)
+local function drawShadows(ctx, objects, noHouse)
   local sx, sy, strength = sunlight()
   if strength <= 0.01 then return end
   for _, o in ipairs(objects) do
@@ -630,7 +987,11 @@ local function drawShadows(ctx, objects)
     table.insert(pts, { px, py })
     table.insert(pts, { px + sx * 70, py + sy * 70 })
   end
-  if not ctx.inside then love.graphics.polygon("fill", hull(pts)) end
+  if not ctx.inside and not noHouse then love.graphics.polygon("fill", hull(pts)) end
+end
+bakeTreeShadows = function(c)
+  if perf.off.forest or perf.off.shadows then return end
+  drawShadows(c, forestSpots(c), true)
 end
 
 -- ------------------------------------------------------------ windows
@@ -777,10 +1138,37 @@ local function addGrassTufts(add, ctx, tint)
   end)
 end
 
-local function addWildPlants(add, ctx)
+-- Loose painted grass clumps for one tall-grass tile (see addWildPlants).
+-- Everything comes from the tile's hash n, so they never jump about.
+local function addClumps(add, ctx, plot, n)
+  local count = 1 + n % 2
+  local windy = weather.today.wind and "_wind" or ""
+  for i = 1, count do
+    local h = (n * 7 + i * 131) % 997
+    -- up to 10 world pixels off the middle (a tile is 24), so they spill over
+    local ox, oy = h % 21 - 10, math.floor(h / 21) % 21 - 10
+    local wx, wy = plot.x + ox, plot.y + oy
+    local sx, sy = iso.point(wx, wy)
+    if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20) then
+      local pose = "tuft" .. (h % 3 + 1) .. windy
+      local flip = h % 2 == 0
+      add(wx, wy, function()
+        love.graphics.setColor(1, 1, 1)
+        sprites.drawPainted("base.tufts", pose, love.timer.getTime() + h % 7 * 0.3,
+          sx, sy - liftOf(plot.col, plot.row) + 3, flip)
+      end)
+    end
+  end
+end
+
+-- painted meadow flowers: ox-eye daisy, black-eyed Susan, New England aster
+local PAINTED_FLOWERS = { "daisy", "susan", "aster" }
+
+function addWildPlants(add, ctx)
+  if perf.off.plants then return end
   local season = day.season().key
   local tint = SEASON_TINT[season]
-  addGrassTufts(add, ctx, tint)
+  if paintedData.grassTufts ~= false then addGrassTufts(add, ctx, tint) end
   eachVisiblePlot(function(plot)
     local n = hash(plot.col, plot.row)
     local plant, clump
@@ -793,9 +1181,40 @@ local function addWildPlants(add, ctx)
         clump = GRASS_CLUMPS[n % #GRASS_CLUMPS + 1]
       end
     end
+    -- Painted tall grass (Hans, 2026-12-08): the tall-grass ground does most
+    -- of the work, and each tall tile owns one or two loose clumps set off
+    -- its middle so they spill over the tile's edges. Mowing the tile
+    -- changes its ground and takes its clumps with it.
+    if plot.soil == "fallow" and not plot.crop and not plot.blocked and season ~= "winter"
+        and sprites.hasPainted("base.tufts") then
+      addClumps(add, ctx, plot, n)
+      if not plant then clump = nil end
+    end
     if plant or clump then
       local sx, sy = iso.point(plot.x, plot.y)
-      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20) then
+      -- Gemini's painted flowers and tufts, when they're loaded: one picture
+      -- each, no swaying maths (the tufts flip to their bent picture on windy days)
+      local painted
+      if season ~= "winter" and sprites.hasPainted("base.tufts") then
+        if plant then
+          painted = { "base.wildflowers", PAINTED_FLOWERS[n % #PAINTED_FLOWERS + 1] }
+        else
+          painted = { "base.tufts", "tuft" .. (n % 3 + 1) .. (weather.today.wind and "_wind" or "") }
+        end
+      end
+      if painted and onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20) then
+        local ox, oy = n % 5 - 2, math.floor(n / 5) % 3 - 1
+        local sheet, pose = painted[1], painted[2]
+        add(plot.x + ox, plot.y + oy, function()
+          love.graphics.setColor(1, 1, 1)
+          sprites.drawPainted(sheet, pose, love.timer.getTime() + n % 7 * 0.3,
+            sx + ox, sy - liftOf(plot.col, plot.row) + oy + 4)
+        end)
+        painted = "done"
+      end
+      if painted == "done" then
+        -- drawn above
+      elseif onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20) then
         -- nudged a little off the middle so the rows don't look planted
         local ox, oy = n % 5 - 2, math.floor(n / 5) % 3 - 1
         add(plot.x + ox, plot.y + oy, function()
@@ -808,7 +1227,7 @@ local function addWildPlants(add, ctx)
           else
             local t = plot.soil == "meadow" and SEASON_TINT.spring or tint   -- flowers keep their colour
             love.graphics.setColor(t[1], t[2], t[3])
-            love.graphics.draw(isoSheet, isoQuads[clump], math.floor(sx + ox) - 16, math.floor(sy - lift + oy) - 22)
+            love.graphics.draw(isoSheet, isoQuads[clump], math.floor(sx + ox) - 16, math.floor(sy - lift + oy) - 22, 0, K, K)
           end
         end)
       end
@@ -820,16 +1239,34 @@ end
 -- (data/places.lua), by their letter on the map. Simple boxes and the
 -- forest's tree pictures for now: stand-ins until ChatGPT draws them.
 -- Each gets its tile, its spot on screen and the season's picture number.
-local WILD_THINGS = {
+local WILD_THINGS
+-- Gemini's town props (data/painted.lua "base.town_props"), or a plain box
+local function townProp(pose, col, row, sx, sy, h, top, south, east)
+  love.graphics.setColor(1, 1, 1)
+  if sprites.drawPainted("base.town_props", pose, 0, sx, sy + 6) then return end
+  local x, y = (col - 1) * T, (row - 1) * T
+  box(x + 3, y + 6, x + 21, y + 18, h, liftOf(col, row), top, south, east)
+end
+WILD_THINGS = {
+  -- a shade tree in the village (the same native trees as the woods)
+  ["*"] = function(col, row, sx, sy, season) WILD_THINGS.t(col, row, sx, sy, season) end,
+  -- a market table and a bench with a signpost, on and around the green
+  ["!"] = function(col, row, sx, sy) townProp("table", col, row, sx, sy, 9, "fence_light", "fence", "fence_dark") end,
+  ["-"] = function(col, row, sx, sy) townProp("bench", col, row, sx, sy, 6, "fence_light", "fence", "fence_dark") end,
   -- a wild tree: one of the forest's native trees, picked by its spot
   t = function(col, row, sx, sy, season)
     local n = hash(col, row)
-    love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, (col + row - 1) * T, 44, 70))
-    local image, quad = treePicture(nil, season, n)
-    love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
+    love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, (col + row - 1) * T, 70, 120))
+    if not drawPaintedTree(nil, season, n, sx, sy + 3, n) then
+      local image, quad = treePicture(nil, season, n)
+      love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
+    end
   end,
   -- reeds and cattails: a few thin stalks with brown heads
-  r = function(col, row)
+  r = function(col, row, sx, sy)
+    local n = hash(col, row)
+    love.graphics.setColor(1, 1, 1)
+    if sprites.drawPainted("base.scenery", n % 2 == 0 and "cattails" or "reeds", 0, sx, sy + 4) then return end
     local x, y = (col - 1) * T, (row - 1) * T
     local n = hash(col, row)
     for i = 0, 3 do
@@ -877,10 +1314,67 @@ local WILD_THINGS = {
     boxAlpha = 1
   end,
   -- a bleached driftwood log lying on the sand
-  L = function(col, row)
+  L = function(col, row, sx, sy)
+    love.graphics.setColor(1, 1, 1)
+    if sprites.drawPainted("base.scenery", "log", 0, sx, sy + 4) then return end
     local x, y = (col - 1) * T, (row - 1) * T
     box(x + 2, y + 9, x + 22, y + 15, 5, 0, "driftwood", "limestone", "driftwood")
     box(x + 17, y + 6, x + 19, y + 9, 3, 2, "driftwood", "limestone", "driftwood")        -- a stub of branch
+  end,
+
+  -- The North Woods' wildlife spots (looks in data/places.lua)
+  -- a limestone boulder: Gemini's painted one, drawn bigger
+  e = function(col, row, sx, sy)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.push()
+    love.graphics.translate(sx, sy + 4)
+    love.graphics.scale(1.7)
+    local ok = sprites.drawPainted("base.scenery", "boulder", 0, 0, 0)
+    love.graphics.pop()
+    if ok then return end
+    local x, y = (col - 1) * T, (row - 1) * T
+    box(x + 6, y + 7, x + 18, y + 17, 10, liftOf(col, row), "limestone", "fur_grey", "fur_dark")
+  end,
+  -- a mossy log (Gemini's log, tinted a little green)
+  p = function(col, row, sx, sy)
+    love.graphics.setColor(0.85, 1, 0.8)
+    if sprites.drawPainted("base.scenery", "log", 0, sx, sy + 4) then return end
+    local x, y = (col - 1) * T, (row - 1) * T
+    box(x + 2, y + 9, x + 22, y + 15, 5, liftOf(col, row), "bark", "fur_dark", "grass_dark")
+  end,
+  -- an old dead snag: a winter tree, bare all year, a little grey
+  V = function(col, row, sx, sy)
+    love.graphics.setColor(0.8, 0.78, 0.74, seeThrough(sx, sy + 4, (col + row - 1) * T, 44, 70))
+    if sprites.drawPainted("base.trees_winter", "bare", 0, sx, sy + 3) then return end
+    local x, y = (col - 1) * T, (row - 1) * T
+    box(x + 9, y + 9, x + 15, y + 15, 50, liftOf(col, row), "driftwood", "bark", "fur_dark")
+  end,
+  -- the fox den: a low mound of earth with a dark hole facing us
+  I = function(col, row, sx, sy)
+    love.graphics.setColor(palette.get("bark"))
+    love.graphics.ellipse("fill", sx, sy + 2, 13, 6)
+    love.graphics.setColor(palette.get("wheat"))
+    love.graphics.ellipse("fill", sx - 1, sy, 11, 4.5)
+    love.graphics.setColor(palette.get("ink"))
+    love.graphics.ellipse("fill", sx + 2, sy + 2, 4.5, 3)
+    love.graphics.setColor(1, 1, 1)
+    sprites.drawPainted("base.scenery", "rock", 0, sx - 8, sy + 2)
+  end,
+  -- the beaver lodge: a dome of mud and sticks out in the pond
+  F = function(col, row, sx, sy)
+    love.graphics.setColor(palette.get("fur_dark"))
+    love.graphics.ellipse("fill", sx, sy + 2, 15, 7)
+    love.graphics.setColor(palette.get("bark"))
+    love.graphics.ellipse("fill", sx, sy - 2, 12, 8)
+    love.graphics.setColor(palette.get("driftwood"))
+    love.graphics.setLineWidth(1)
+    local n = hash(col, row)
+    for i = 0, 6 do              -- sticks poking out every which way
+      local a = (n + i * 53) % 100 / 100 * math.pi
+      local cx, cy = sx + math.cos(a) * 7, sy - 3 - math.sin(a) * 4
+      love.graphics.line(cx - math.cos(a + 0.7) * 5, cy + math.sin(a + 0.7) * 2,
+                         cx + math.cos(a + 0.7) * 5, cy - math.sin(a + 0.7) * 2)
+    end
   end,
 }
 
@@ -942,6 +1436,7 @@ local HOUSE_THINGS = {
   end,
 }
 
+local statics = {}      -- the still things, kept between frames (see standingThings)
 local function standingThings(ctx)
   -- only things in the same place as Thea (the farm and its woods, the
   -- house, or the village and its woods)
@@ -949,7 +1444,7 @@ local function standingThings(ctx)
     local row = math.floor(wy / T) + 1
     local region = map.regionOfRow(row)
     if ctx.inside then return region == "house" end
-    return region ~= "house" and row >= here.first - FOREST and row <= here.last + FOREST
+    return region ~= "house" and row >= here.first - ringOf(here) and row <= here.last + ringOf(here)
   end
   local list = { here = sameplace }
   local function add(wx, wy, fn)
@@ -990,7 +1485,7 @@ local function standingThings(ctx)
   for _, p in ipairs(pickups.list) do
     add(p.x, p.y, function() iso.standAt(p.x, p.y + 6, function() pickups.drawOne(p) end) end)
   end
-  if not ctx.inside then addWildPlants(add, ctx) end
+  if not ctx.inside and not plantsBaked then addWildPlants(add, ctx) end
 
   -- the well, the furniture and the bee hotel
   -- the well and the furniture, as simple boxes in the isometric view
@@ -1112,6 +1607,8 @@ local function standingThings(ctx)
   local season = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
   local frame = season    -- the maple's picture, used in the forest too
   for i, tree in ipairs(map.trees) do
+    -- (only trees that can be on screen, with room for their tall crowns)
+    if tree.row >= vis.r1 - 3 and tree.row <= vis.r2 + 3 and tree.col >= vis.c1 - 3 and tree.col <= vis.c2 + 3 then
     local wx, wy = (tree.col - 0.5) * T, (tree.row - 0.5) * T
     local key = tree.col .. "," .. tree.row
     add(wx, wy, function()
@@ -1119,7 +1616,7 @@ local function standingThings(ctx)
       if farm.isStump(tree.col, tree.row) then
         -- just a stump until it sprouts again
         love.graphics.setColor(1, 1, 1)
-        love.graphics.draw(isoSheet, isoQuads[52], math.floor(sx) - 16, math.floor(sy) - 24)
+        love.graphics.draw(isoSheet, isoQuads[52], math.floor(sx) - 16, math.floor(sy) - 24, 0, K, K)
         return
       end
       local lean = 0
@@ -1129,11 +1626,19 @@ local function standingThings(ctx)
         shaking[key] = shake - love.timer.getDelta()
         lean = lean + 0.05 * math.sin(shake * 60) * shake / 0.35
       end
-      love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 44, 70))
-      local image, quad = treePicture(tree.letter, season)
-      love.graphics.draw(image, quad,
-        math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72, lean, 0)
+      love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 70, 120))
+      -- painted: only a chop shakes it smoothly; the wind steps its pictures
+      local shook = shake and shake > 0
+      if shook then love.graphics.push(); love.graphics.translate(math.sin((shake or 0) * 60) * shake * 4, 0) end
+      local painted = drawPaintedTree(tree.letter, season, nil, sx, sy + 3, i)
+      if shook then love.graphics.pop() end
+      if not painted then
+        local image, quad = treePicture(tree.letter, season)
+        love.graphics.draw(image, quad,
+          math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72, lean, 0)
+      end
     end)
+    end
   end
 
   -- the house from outside (drawn for the isometric view by the sprite
@@ -1142,10 +1647,13 @@ local function standingThings(ctx)
   local h = map.house
   add(h.x + h.w / 2, h.y + h.h / 2, function()
     local hx, hy = iso.point(h.x + h.w, h.y + h.h)
-    love.graphics.setColor(1, 1, 1, seeThrough(hx - 16, hy, h.x + h.w / 2 + h.y + h.h / 2, 150, 110))
-    love.graphics.draw(sprites.houseIsoImage, -HOUSE_ISO_ORIGIN[1], -HOUSE_ISO_ORIGIN[2])
+    local alpha = seeThrough(hx - 16, hy, h.x + h.w / 2 + h.y + h.h / 2, 150, 110)
+    -- Gemini's painted farmhouse, or the old picture if it's missing
+    if not drawBuildingArt("farmhouse", false, h.x, h.y, h.x + h.w, h.y + h.h, alpha) then
+      love.graphics.setColor(1, 1, 1, alpha)
+      love.graphics.draw(sprites.houseIsoImage, -HOUSE_ISO_ORIGIN[1], -HOUSE_ISO_ORIGIN[2])
+    end
   end)
-  if not ctx.inside then addForest(add, ctx, frame) end
   -- a signpost just outside the farm's gap in the top fence: the road to town
   if ctx.region == "farm" then
     local x, y = (map.farmExit.c2 + 0.5) * T, -T + 6
@@ -1155,14 +1663,39 @@ local function standingThings(ctx)
     end)
   end
 
-  -- the villagers (data/villagers.lua): stand-in figures made of boxes, with
-  -- a little bob while they walk, until ChatGPT draws them
+  -- a signpost by a wild place's road out (data/places.lua "sign"), so the
+  -- way back to the area map is easy to find: a post with two arms, one
+  -- pointing out along the road
+  local here = map.regions[ctx.region]
+  local def = here and here.place and placesData.places[here.place]
+  if def and def.sign then
+    local x, y = (def.sign[1] - 0.5) * T, (here.first - 1 + def.sign[2] - 0.5) * T
+    add(x, y, function()
+      local lift = liftOf(def.sign[1], here.first - 1 + def.sign[2])
+      box(x - 1, y - 1, x + 1, y + 1, 26, lift, "fence_light", "fence", "fence_dark")               -- post
+      box(x - 14, y - 2, x + 2, y + 2, 6, lift + 18, "cream", "sand_light", "fence_dark")          -- arm: out west
+      box(x - 2, y - 2, x + 2, y + 10, 5, lift + 10, "sand_light", "wheat_light", "fence_dark")     -- arm: into the woods
+    end)
+  end
+
+  -- the villagers (data/villagers.lua): Gemini's painted townspeople, with
+  -- a chunky little hop while they walk and their talking picture while
+  -- they chat; stand-in figures made of boxes if the painting is missing
   if ctx.region == "village" then
     for _, v in ipairs(villagers.list) do
-      if v.present then
+      local vx, vy = iso.point(v.x, v.y)
+      if v.present and onScreen(vx, vy, ctx.camX, ctx.camY, ctx.view, 40) then
         add(v.x, v.y, function()
           local x, y = math.floor(v.x), math.floor(v.y)
-          local bob = v.moving and (math.floor(love.timer.getTime() * 8) % 2) or 0
+          local bob = v.moving and (math.floor(love.timer.getTime() * 4 + #v.id) % 2) or 0
+          if v.def.painted and sprites.hasPainted("base.villagers") then
+            local sx, sy = iso.point(v.x, v.y)
+            sy = sy - groundLift(v.x, v.y)
+            love.graphics.setColor(1, 1, 1)
+            local pose = (v.talking or 0) > 0 and v.def.painted .. "_talk" or v.def.painted
+            sprites.drawPainted("base.villagers", pose, 0, sx, sy - bob * 1.5, not v.facingRight)
+            return
+          end
           local l = v.def.look
           box(x - 3, y - 2, x + 3, y + 2, 10, 0, l.trousers, l.trousers, "ink")            -- legs
           box(x - 4, y - 3, x + 4, y + 3, 11, 10 + bob, l.shirt, l.shirt, "ink")           -- body
@@ -1173,149 +1706,206 @@ local function standingThings(ctx)
     end
   end
 
-  -- the village buildings (data/village.lua): simple boxes for now, a wall
-  -- block with a stepped roof, a door and two windows facing the street.
-  -- Stand-ins until ChatGPT draws them.
-  if not ctx.inside then
-    for _, b in ipairs(map.buildings) do
-      local def = b.def
-      local x1, y1 = (b.col1 - 1) * T + 2, (b.row1 - 1) * T + 2
-      local x2, y2 = b.col2 * T - 2, b.row2 * T - 2
-      add((x1 + x2) / 2, (y1 + y2) / 2, function()
-        local fx, fy = iso.point((x1 + x2) / 2, y2)
-        boxAlpha = seeThrough(fx, fy, (x1 + x2) / 2 + (y1 + y2) / 2, (x2 - x1) * 1.4, 70)
-        box(x1, y1, x2, y2, 30, 0, def.wall, def.wall, "limestone")                          -- walls
-        box(x1 - 3, y1 - 3, x2 + 3, y2 + 3, 4, 30, def.roof, def.roof, def.trim)             -- eaves
-        box(x1 + 3, y1 + 3, x2 - 3, y2 - 3, 6, 34, def.roof, def.trim, def.trim)             -- roof
-        local mid = (y1 + y2) / 2
-        box(x1 + 6, mid - 2, x2 - 6, mid + 2, 4, 40, def.trim, def.trim, "ink")              -- ridge
-        local door = (b.col1 - 1 + b.col2) / 2 * T
-        box(door - 5, y2, door + 5, y2 + 1, 17, 0, def.trim, def.trim, "ink")                -- door
-        for _, side in ipairs({ -1, 1 }) do                                                  -- windows
-          local wx = door + side * math.min(30, (x2 - x1) / 3)
-          box(wx - 4, y2, wx + 4, y2 + 1, 7, 12, "lake_light", "sky", "ink")
-        end
-        boxAlpha = 1
-      end)
+  -- Things that stand still (the forest ring, fences, walls, buildings,
+  -- the mailbox and stand) are worked out together with the ground picture
+  -- and kept until it's redrawn: looking at every tile on screen each frame
+  -- was slow on the handheld. They're drawn at their own depth, slotted
+  -- between the things that move, so Thea still walks behind and in front.
+  -- (Indoors, or while zooming, they're worked out every frame as before.)
+  local useCache = plantsBaked and not ctx.inside
+  if not (useCache and statics.built == built and statics.region == ctx.region) then
+    local target = useCache and {} or list
+    local function sadd(wx, wy, fn)
+      if sameplace(wy) then target[#target + 1] = { depth = iso.depth(wx, wy), draw = fn } end
     end
-  end
+    local sctx = ctx
+    if useCache then       -- the whole area of the ground picture, not just the view
+      sctx = setmetatable({ camX = built.x, camY = built.y, view = built.size }, { __index = ctx })
+      findVisible(sctx)
+    end
+    if not ctx.inside and not perf.off.forest then addForest(sadd, sctx, frame) end
 
-  -- fences and the room's back walls stand up; front walls stay low so we
-  -- can see into the room
-  -- (only the rows of the place Thea is in: the rest can't be seen)
-  local rowFrom, rowTo = here.first, here.last
-  if ctx.inside then rowFrom, rowTo = map.regions.house.first, map.regions.house.last end
-  for row = math.max(rowFrom, vis.r1), math.min(rowTo, vis.r2) do
-    for col = math.max(1, vis.c1), math.min(here.cols, vis.c2) do
-      local ch = map.letter(col, row)
-      local wx, wy = (col - 0.5) * T, (row - 0.5) * T
-      if WILD_THINGS[ch] then
-        -- trees, hives, machines and logs in the farms and wild areas
-        local sx, sy = iso.point(wx, wy)
-        if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 40) then
-          add(wx, wy, function() WILD_THINGS[ch](col, row, sx, sy, frame) end)
-        end
-      elseif ch == "R" then
-        -- the tool rack: two posts and a rail, with the big tools she left here
-        add(wx, wy, function()
-          local x, y = (col - 1) * T, (row - 1) * T
-          box(x + 3, y + 10, x + 6, y + 13, 24, 0, "fence_light", "fence", "fence_dark")
-          box(x + 18, y + 10, x + 21, y + 13, 24, 0, "fence_light", "fence", "fence_dark")
-          box(x + 3, y + 10, x + 21, y + 13, 3, 22, "fence_light", "fence", "fence_dark")
-          local i = 0
-          for _, t in ipairs(ctx.tools or {}) do
-            local carried = false
-            for _, id in ipairs(ctx.state.carried) do if id == t.id then carried = true end end
-            if t.size == "big" and not carried then
-              local px, py = iso.point(x + 6 + i * 4, y + 13)
-              love.graphics.setColor(1, 1, 1)
-              love.graphics.draw(sprites.toolsImage, sprites.tools[t.icon], math.floor(px) - 6, math.floor(py) - 22)
-              i = i + 1
-            end
+    -- the village buildings (data/village.lua): simple boxes for now, a wall
+    -- block with a stepped roof, a door and two windows facing the street.
+    -- Stand-ins until ChatGPT draws them.
+    if not sctx.inside then
+      for _, b in ipairs(map.buildings) do
+        local def = b.def
+        local x1, y1 = (b.col1 - 1) * T + 2, (b.row1 - 1) * T + 2
+        local x2, y2 = b.col2 * T - 2, b.row2 * T - 2
+        -- on a hillside it stands on its levelled ground (src/map.lua)
+        local lift = (b.height or 0) * LEVEL * (here.lift or 1)
+        sadd((x1 + x2) / 2, (y1 + y2) / 2, function()
+          love.graphics.push()
+          love.graphics.translate(0, -math.floor(lift + 0.5))
+          local fx, fy = iso.point((x1 + x2) / 2, y2)
+          -- see-through while Thea is behind it (a painted building stands
+          -- about as tall as its footprint is wide on screen)
+          local across = ((x2 - x1) + (y2 - y1)) * 16 / 24
+          boxAlpha = seeThrough(fx, fy, (x1 + x2) / 2 + (y1 + y2) / 2, across, def.art and across * 1.2 or 70)
+          -- Gemini's painting for this building, if it has one ("art" in its data)
+          if drawBuildingArt(def.art, def.art_flip, x1 - 2, y1 - 2, x2 + 2, y2 + 2, boxAlpha) then
+            boxAlpha = 1
+            love.graphics.pop()
+            return
           end
-        end)
-      elseif ch == "Q" then
-        -- the mailbox: a post and a box; the red flag is up when mail has come
-        add(wx, wy, function()
-          local x, y = (col - 1) * T, (row - 1) * T
-          box(x + 11, y + 11, x + 13, y + 13, 16, 0, "fence_light", "fence", "fence_dark")
-          box(x + 7, y + 9, x + 17, y + 15, 7, 16, "limestone", "fur_grey", "fur_dark")
-          if market.hasMail() then   -- the flag stands up on the side
-            box(x + 15, y + 16, x + 16, y + 17, 9, 19, "apple", "apple", "barn_red")
-            box(x + 15, y + 16, x + 19, y + 17, 3, 25, "apple", "apple", "barn_red")
+          box(x1, y1, x2, y2, 30, 0, def.wall, def.wall, "limestone")                          -- walls
+          box(x1 - 3, y1 - 3, x2 + 3, y2 + 3, 4, 30, def.roof, def.roof, def.trim)             -- eaves
+          box(x1 + 3, y1 + 3, x2 - 3, y2 - 3, 6, 34, def.roof, def.trim, def.trim)             -- roof
+          local mid = (y1 + y2) / 2
+          box(x1 + 6, mid - 2, x2 - 6, mid + 2, 4, 40, def.trim, def.trim, "ink")              -- ridge
+          local door = (b.col1 - 1 + b.col2) / 2 * T
+          box(door - 5, y2, door + 5, y2 + 1, 17, 0, def.trim, def.trim, "ink")                -- door
+          for _, side in ipairs({ -1, 1 }) do                                                  -- windows
+            local wx = door + side * math.min(30, (x2 - x1) / 3)
+            box(wx - 4, y2, wx + 4, y2 + 1, 7, 12, "lake_light", "sky", "ink")
           end
-        end)
-      elseif ch == "S" then
-        -- the farm stand: a wooden table under a little roof, with what's for
-        -- sale laid out on top and the honour box at one end
-        add(wx, wy, function()
-          local x, y = (col - 1) * T, (row - 1) * T
-          for _, p in ipairs({ { 3, 6 }, { 19, 6 }, { 3, 16 }, { 19, 16 } }) do
-            box(x + p[1], y + p[2], x + p[1] + 2, y + p[2] + 2, 11, 0, "fence_light", "fence", "fence_dark")
+          if def.tower then
+            -- a square bell tower at the front corner, with a pointed cap
+            box(x2 - 26, y2 - 26, x2 - 4, y2 - 4, 96, 0, def.wall, def.wall, "limestone")
+            box(x2 - 22, y2 - 22, x2 - 8, y2 - 8, 6, 96, def.trim, def.trim, "ink")
+            box(x2 - 28, y2 - 28, x2 - 2, y2 - 2, 4, 102, def.roof, def.roof, def.trim)
+            box(x2 - 21, y2 - 21, x2 - 9, y2 - 9, 12, 106, def.roof, def.roof, def.trim)
+            box(x2 - 17, y2 - 17, x2 - 13, y2 - 13, 14, 118, def.roof, def.roof, def.trim)
           end
-          box(x + 2, y + 5, x + 22, y + 19, 2, 11, "fence_light", "fence", "fence_dark")      -- table top
-          -- up to three kinds of produce laid out on the table, a little smaller
-          local spots = { { 8, 9 }, { 15, 11 }, { 9, 15 } }
-          local ids = {}
-          for id, n in pairs(market.stand) do if n > 0 then table.insert(ids, id) end end
-          table.sort(ids)   -- the same order every frame
-          for i = 1, math.min(3, #ids) do
-            local px, py = iso.point(x + spots[i][1], y + spots[i][2])
-            love.graphics.setColor(1, 1, 1)
-            love.graphics.draw(sprites.cropsImage, sprites.crops[crops[ids[i]].row][4],
-              math.floor(px) - 9, math.floor(py) - 13 - 13, 0, 0.75, 0.75)
+          boxAlpha = 1
+          love.graphics.pop()
+        end)
+      end
+    end
+
+    -- fences and the room's back walls stand up; front walls stay low so we
+    -- can see into the room
+    -- (only the rows of the place Thea is in: the rest can't be seen)
+    local rowFrom, rowTo = here.first, here.last
+    if sctx.inside then rowFrom, rowTo = map.regions.house.first, map.regions.house.last end
+    for row = math.max(rowFrom, vis.r1), math.min(rowTo, vis.r2) do
+      for col = math.max(1, vis.c1), math.min(here.cols, vis.c2) do
+        local ch = map.letter(col, row)
+        local wx, wy = (col - 0.5) * T, (row - 0.5) * T
+        if WILD_THINGS[ch] then
+          -- trees, hives, machines and logs in the farms and wild areas
+          local sx, sy = iso.point(wx, wy)
+          sy = sy - liftOf(col, row)       -- standing on a hill (the North Woods)
+          if onScreen(sx, sy, sctx.camX, sctx.camY, sctx.view, 40) then
+            sadd(wx, wy, function() WILD_THINGS[ch](col, row, sx, sy, frame) end)
           end
-          box(x + 17, y + 14, x + 21, y + 18, 5, 13, "barn_red", "barn_dark", "barn_dark")    -- honour box
-          -- a little sign on a post at the back
-          box(x + 3, y + 3, x + 4, y + 4, 22, 0, "fence_light", "fence", "fence_dark")
-          box(x + 2, y + 1, x + 4, y + 9, 7, 18, "cream", "sand_light", "sand_light")
-        end)
-      elseif ch == "G" then
-        -- a village gatepost: a squat limestone pillar with a cap
-        add(wx, wy, function()
-          local x, y = (col - 1) * T, (row - 1) * T
-          box(x + 8, y + 8, x + 16, y + 16, 18, 0, "limestone", "limestone", "driftwood")
-          box(x + 7, y + 7, x + 17, y + 17, 3, 18, "sand_light", "limestone", "driftwood")
-        end)
-      elseif ch == "N" then
-        -- the village notice board: two posts and a board with a little roof
-        add(wx, wy, function()
-          local x, y = (col - 1) * T, (row - 1) * T
-          box(x + 6, y + 11, x + 8, y + 13, 20, 0, "fence", "fence", "fence_dark")
-          box(x + 16, y + 11, x + 18, y + 13, 20, 0, "fence", "fence", "fence_dark")
-          box(x + 5, y + 11, x + 19, y + 13, 10, 10, "sand_light", "cream", "fence_dark")
-          box(x + 4, y + 10, x + 20, y + 14, 2, 20, "fence_dark", "fence_dark", "bark")
-        end)
-      elseif ch == "f" and row <= map.farmRows then
-        add(wx, wy, function() drawFence(col, row) end)
-      elseif ctx.inside and HOUSE_THINGS[ch] then
-        -- the farmhouse furniture and the boxes of junk
-        add(wx, wy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
-      elseif ch == "W" then
-        -- thin walls along the room's edge (the same strips that block
-        -- walking): back walls stand tall, front walls stay low so we can see in
-        local x, y = (col - 1) * T, (row - 1) * T
-        for _, b in ipairs(map.wallStrips(col, row)) do
-          local back = not b.inner and (b[2] == 0 and b[4] == 6 or b[1] == 0 and b[3] == 6)   -- top or left strip
-          -- inner walls between rooms are half height, so Thea can be seen over them
-          local height = b.inner and 16 or (back and 36 or 6)
-          add(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2, function()
-            box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, "sand_light", "limestone", "driftwood")
-            if back then
-              for _, w in ipairs(roomWindows()) do
-                local along = w.side == "back" and x + 12 or y + 12
-                local right = (w.side == "back") == (b[4] == 6 and b[3] == 24)   -- this strip is that wall
-                if right and along > w.from and along < w.to then drawWindow(w) end
+        elseif ch == "R" then
+          -- the tool rack: two posts and a rail, with the big tools she left here
+          sadd(wx, wy, function()
+            local x, y = (col - 1) * T, (row - 1) * T
+            box(x + 3, y + 10, x + 6, y + 13, 24, 0, "fence_light", "fence", "fence_dark")
+            box(x + 18, y + 10, x + 21, y + 13, 24, 0, "fence_light", "fence", "fence_dark")
+            box(x + 3, y + 10, x + 21, y + 13, 3, 22, "fence_light", "fence", "fence_dark")
+            local i = 0
+            for _, t in ipairs(sctx.tools or {}) do
+              local carried = false
+              for _, id in ipairs(sctx.state.carried) do if id == t.id then carried = true end end
+              if t.size == "big" and not carried then
+                local px, py = iso.point(x + 6 + i * 4, y + 13)
+                love.graphics.setColor(1, 1, 1)
+                sprites.drawToolIcon(t.icon, math.floor(px) - 6, math.floor(py) - 22)
+                i = i + 1
               end
             end
           end)
+        elseif ch == "Q" then
+          -- the mailbox: a post and a box; the red flag is up when mail has come
+          sadd(wx, wy, function()
+            local x, y = (col - 1) * T, (row - 1) * T
+            box(x + 11, y + 11, x + 13, y + 13, 16, 0, "fence_light", "fence", "fence_dark")
+            box(x + 7, y + 9, x + 17, y + 15, 7, 16, "limestone", "fur_grey", "fur_dark")
+            if market.hasMail() then   -- the flag stands up on the side
+              box(x + 15, y + 16, x + 16, y + 17, 9, 19, "apple", "apple", "barn_red")
+              box(x + 15, y + 16, x + 19, y + 17, 3, 25, "apple", "apple", "barn_red")
+            end
+          end)
+        elseif ch == "S" then
+          -- the farm stand: a wooden table under a little roof, with what's for
+          -- sale laid out on top and the honour box at one end
+          sadd(wx, wy, function()
+            local x, y = (col - 1) * T, (row - 1) * T
+            for _, p in ipairs({ { 3, 6 }, { 19, 6 }, { 3, 16 }, { 19, 16 } }) do
+              box(x + p[1], y + p[2], x + p[1] + 2, y + p[2] + 2, 11, 0, "fence_light", "fence", "fence_dark")
+            end
+            box(x + 2, y + 5, x + 22, y + 19, 2, 11, "fence_light", "fence", "fence_dark")      -- table top
+            -- up to three kinds of produce laid out on the table, a little smaller
+            local spots = { { 8, 9 }, { 15, 11 }, { 9, 15 } }
+            local ids = {}
+            for id, n in pairs(market.stand) do if n > 0 then table.insert(ids, id) end end
+            table.sort(ids)   -- the same order every frame
+            for i = 1, math.min(3, #ids) do
+              local px, py = iso.point(x + spots[i][1], y + spots[i][2])
+              love.graphics.setColor(1, 1, 1)
+              love.graphics.draw(sprites.cropsImage, sprites.crops[crops[ids[i]].row][4],
+                math.floor(px) - 9, math.floor(py) - 13 - 13, 0, 0.75, 0.75)
+            end
+            box(x + 17, y + 14, x + 21, y + 18, 5, 13, "barn_red", "barn_dark", "barn_dark")    -- honour box
+            -- a little sign on a post at the back
+            box(x + 3, y + 3, x + 4, y + 4, 22, 0, "fence_light", "fence", "fence_dark")
+            box(x + 2, y + 1, x + 4, y + 9, 7, 18, "cream", "sand_light", "sand_light")
+          end)
+        elseif ch == "G" then
+          -- a village gatepost: a squat limestone pillar with a cap
+          sadd(wx, wy, function()
+            local x, y = (col - 1) * T, (row - 1) * T
+            box(x + 8, y + 8, x + 16, y + 16, 18, 0, "limestone", "limestone", "driftwood")
+            box(x + 7, y + 7, x + 17, y + 17, 3, 18, "sand_light", "limestone", "driftwood")
+          end)
+        elseif ch == "N" then
+          -- the village notice board: two posts and a board with a little roof
+          sadd(wx, wy, function()
+            local x, y = (col - 1) * T, (row - 1) * T
+            box(x + 6, y + 11, x + 8, y + 13, 20, 0, "fence", "fence", "fence_dark")
+            box(x + 16, y + 11, x + 18, y + 13, 20, 0, "fence", "fence", "fence_dark")
+            box(x + 5, y + 11, x + 19, y + 13, 10, 10, "sand_light", "cream", "fence_dark")
+            box(x + 4, y + 10, x + 20, y + 14, 2, 20, "fence_dark", "fence_dark", "bark")
+          end)
+        elseif ch == "f" and row <= map.farmRows then
+          sadd(wx, wy, function() drawFence(col, row) end)
+        elseif sctx.inside and HOUSE_THINGS[ch] then
+          -- the farmhouse furniture and the boxes of junk
+          sadd(wx, wy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
+        elseif ch == "W" then
+          -- thin walls along the room's edge (the same strips that block
+          -- walking): back walls stand tall, front walls stay low so we can see in
+          local x, y = (col - 1) * T, (row - 1) * T
+          for _, b in ipairs(map.wallStrips(col, row)) do
+            local back = not b.inner and (b[2] == 0 and b[4] == 6 or b[1] == 0 and b[3] == 6)   -- top or left strip
+            -- inner walls between rooms are half height, so Thea can be seen over them
+            local height = b.inner and 16 or (back and 36 or 6)
+            sadd(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2, function()
+              box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, "sand_light", "limestone", "driftwood")
+              if back then
+                for _, w in ipairs(roomWindows()) do
+                  local along = w.side == "back" and x + 12 or y + 12
+                  local right = (w.side == "back") == (b[4] == 6 and b[3] == 24)   -- this strip is that wall
+                  if right and along > w.from and along < w.to then drawWindow(w) end
+                end
+              end
+            end)
+          end
         end
       end
     end
+
+    if useCache then
+      findVisible(ctx)
+      table.sort(target, byDepth)
+      statics.list, statics.built, statics.region = target, built, ctx.region
+    end
   end
 
-  table.sort(list, function(a, b) return a.depth < b.depth end)
-  return list
+  table.sort(list, byDepth)
+  if not useCache then return list end
+  -- slot the moving things in between the still ones, keeping depth order
+  local merged, still, i = { here = sameplace }, statics.list, 1
+  for _, s in ipairs(list) do
+    while still[i] and still[i].depth < s.depth do merged[#merged + 1] = still[i]; i = i + 1 end
+    merged[#merged + 1] = s
+  end
+  while still[i] do merged[#merged + 1] = still[i]; i = i + 1 end
+  return merged
 end
 
 -- ------------------------------------------------------------ everything
@@ -1324,14 +1914,19 @@ end
 world.box = function(...) return box(...) end
 world.HOUSE_ISO_ORIGIN = HOUSE_ISO_ORIGIN
 world.treePicture = function(...) return treePicture(...) end
+-- a painted tree at any size (the area map's little trees); false if none
+world.drawPaintedTree = function(...) return drawPaintedTree(...) end
+world.drawBuildingArt = function(...) return drawBuildingArt(...) end
 
 function world.draw(ctx)
+  drawRes = ctx.res or 1
   if not isoSheet then loadTiles() end
+  cornerCache = {}      -- heights may have changed since last frame (digging)
   -- the outdoor place Thea is in (the farm when she's in the house)
   local r = map.regions[ctx.region]
   here = (r and r.outdoors) and r or map.regions.farm
   findVisible(ctx)
-  drawGroundLayer(ctx.camX, ctx.camY, ctx.view, ctx.inside)
+  drawGroundCached(ctx)
   -- straw mulch lying on plots (wet ground is already shaded darker)
   eachVisiblePlot(function(plot)
     if plot.mulched then
@@ -1352,16 +1947,22 @@ function world.draw(ctx)
       if a.state ~= "away" then table.insert(objects, { x = a.x, y = a.y, height = 12, r = 6 }) end
     end
     for _, tree in ipairs(map.trees) do
+      -- (only trees that can be on screen: the farm has many)
+      if tree.row >= vis.r1 and tree.row <= vis.r2 and tree.col >= vis.c1 and tree.col <= vis.c2 then
       local stump = farm.isStump(tree.col, tree.row)
       table.insert(objects, { x = (tree.col - 0.5) * T, y = (tree.row - 0.5) * T,
-                              height = stump and 6 or 60, r = stump and 5 or 12 })
+                              height = stump and 6 or 100, r = stump and 5 or 18 })
+      end
     end
     if ctx.state.beeHotel then
       local h = ctx.state.beeHotel
       table.insert(objects, { x = (h.col - 0.5) * T, y = (h.row - 0.5) * T, height = 30, r = 6 })
     end
-    for _, f in ipairs(forestSpots(ctx)) do table.insert(objects, f) end
-    drawShadows(ctx, objects)
+    -- (the woods' shadows are already in the cached ground picture)
+    if not perf.off.forest and not plantsBaked then
+      for _, f in ipairs(forestSpots(ctx)) do table.insert(objects, f) end
+    end
+    if not perf.off.shadows then drawShadows(ctx, objects) end
   end
   if ctx.inside then drawWindowLight() end
   for _, thing in ipairs(standingThings(ctx)) do thing.draw() end
@@ -1386,7 +1987,7 @@ function world.draw(ctx)
     local right = iso.point(r.x + r.w, r.y)
     local _, top = iso.point(r.x, r.y)
     local _, bottom = iso.point(r.x + r.w, r.y + r.h)
-    local z = ctx.zoom
+    local z = ctx.zoom * (ctx.res or 1)   -- canvas pixels per world unit
     love.graphics.setScissor(math.max(0, (left - ctx.camX) * z), math.max(0, (top - 24 - ctx.camY) * z),
       (right - left) * z, (bottom - top + 24) * z)
     drawFirelight(0.15 + dark * 1.2)

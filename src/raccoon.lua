@@ -241,7 +241,12 @@ function raccoon.draw()
   -- The sprite faces left. To face right, draw it mirrored (scale x by -1).
   local sx = raccoon.facingRight and -1 or 1
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sprites.raccoonImage, sprites.raccoon[frame], x, y - 4 - hop, 0, sx, 1, 12, 12)
+  -- Gemini's painted raccoon (data/painted.lua): on all fours while it walks,
+  -- sitting up when startled, and nibble / look up about once a second
+  local pose = (raccoon.state == "startled" and "sit") or (raccoon.state == "eating" and "eat") or "prowl"
+  if not sprites.drawPainted("base.raccoon_painted", pose, love.timer.getTime(), x, y + 8 - hop, sx > 0) then
+    love.graphics.draw(sprites.raccoonImage, sprites.raccoon[frame], x, y - 4 - hop, 0, sx, 1, 12, 12)
+  end
 
   if raccoon.state == "eating" then
     -- a small bar showing how close it is to finishing the crop

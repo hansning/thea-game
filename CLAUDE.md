@@ -58,11 +58,25 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   then down to 720 with linear filtering (Hans asked to zoom out a little, 2026-12-04).
   Round positions to whole pixels when drawing.
 - Painted world (Hans, 2026-12-07): new art is painted, not pixel art, made at 2x
-  (Thea 48x96, ground diamond 64x32) and smoothed. The plan is to draw the world on the
-  800x800 canvas directly; not switched yet (comes with the first painted sprite). Spec:
+  (Thea 48x96, ground diamond 64x32) and smoothed. The world is drawn on an 800x800
+  canvas (main.lua RES = 2, since 2026-12-08), straight down to 720 with smoothing. Spec:
   docs/ART_GUIDE.md section 10. Handheld speed check: tools/art_stress.
-  Loader: data/painted.lua (on = false until the first sheet is checked; per sheet: file,
-  frame size, anchor, poses with row, frames, fps) and sprites.drawPainted / hasPainted.
+  Loader: data/painted.lua (on = true since 2026-12-08; per sheet: file, frame size, anchor,
+  poses with row, frames, fps; missing files are skipped) and sprites.drawPainted / hasPainted.
+  In (2026-12-08): crops, ground (tools/make_painted_ground.py), trees by season, Thea walk
+  + water, cottontail (data/animals.lua "painted"), raccoon, meadow flowers, grass clumps,
+  reeds, log, well. Animation is chunky: 2 frames at 1-2 fps (wind flips trees and tufts).
+  The swaying tall-grass tufts are off for speed (painted.grassTufts = false, Hans); tall
+  grass is seamless ground plus 1-2 clumps per tile (world_draw addClumps). Ground fades into
+  neighbours (ground_soft.png, GROW 1.3). Screen shows 320 world units (main.lua BASE).
+  Thea: chibi work poses (thea_tools) but batch 1 walk/water until Gemini paints chibi ones.
+  Buildings: Gemini's paintings (tools/pack_buildings.py, data/building_art.lua, world_draw
+  drawBuildingArt fits one onto a footprint; buildings pick one with "art"/"art_flip").
+  R36 speed guess without the handheld: bash tools/r36/estimate.sh [commit] (tools/r36/calibration.txt;
+  refit with each new real reading). Speed (R36, 2026-12-08): the farm ground is cached in a canvas (world_draw drawGroundCached),
+  the area map rebuilds only on a new square (overworld built); Select cycles data/perf.lua tests.
+  tools/clear_checker.py clears Gemini's painted-in checkerboards. Gemini paints too now (Hans, 2026-12-07):
+  its finished images are in /mnt/project-files/thea/gemini-art/ (not the repo).
 - One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
   Always use palette.get("name"). Never type raw colour numbers into game code.
   Things the game draws itself use only palette colours (add one only if truly needed,
@@ -181,11 +195,14 @@ it a resident (wild, stays). Lasso (large animals) and birds aren't built yet.
 Outside world (Hans, 2026-12-05): places are bands of rows in one grid (src/map.lua
 map.regions, built by addBand from the FARM, HOUSE and VILLAGE tables, with "n" gaps; never type
 row numbers, use map.regions[...].first; village spots in data/villagers.lua count from its top row).
-The gap in the farm's top fence (map.farmExit, Hans 2026-12-07; the farm's south edge is a sandy bank on
+The gap in the farm's top fence (map.farmExit, Hans 2026-12-07; moved beside the house, cols 11-12, 2026-12-08; the farm's south edge is a sandy bank on
 the lake, regions.farm.shore) and the village road (Z) zoom out to the area map (src/overworld.lua,
 data/overworld.lua, drawn at half size); stepping on F or V zooms in (main.lua "travel",
-state.scene). The village, Bramblewick ("the Wick"; data/village.lua, 60x36 tiles), has ten stand-in box buildings
-(digit 0 = the tenth). Lore names: peninsula Harrowmere, city Port Aldery; no real place names.
+state.scene). The village, Bramblewick ("the Wick"; data/village.lua, 96x64 tiles since 2026-12-08) is a harbour
+town: named buildings are digits (0 = the tenth), other buildings "&" (data/village.lua "more", found by top-left
+tile); each building is one connected patch (map.buildingAt). Village hills are data ("hills", "lift"); buildings
+stand on levelled ground (b.height). Villagers walk by flow fields (src/villagers.lua fieldTo, one new field a frame);
+"townsfolk" just say hello. Gemini's townspeople and town props: tools/pack_town.py. Lore names: peninsula Harrowmere, city Port Aldery; no real place names.
 The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
 tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox use
 ChatGPT's sheets too. Crops: Hans's market list is data in data/crops.lua (real data and
@@ -208,7 +225,7 @@ Villagers (data/villagers.lua, src/villagers.lua): three people with daily routi
 by the road, work spot, square, home at night), A = talk; the first chat of the day adds
 friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1) sells
 seeds at once (market.buy) while its keeper is in. Villagers: Marguerite, Owen, Paloma (was Mei;
-"was" in data/villagers.lua keeps old saves). Stand-in box figures. The hardware store (building 0,
+"was" in data/villagers.lua keeps old saves). Gemini's painted townspeople (data/villagers.lua "painted"). The hardware store (building 0,
 data/hardware.lua, market.buyStock) sells materials and ready-made crafts dearly, set hours, no keeper yet.
 Playtest rework (Hans, 2026-12-06): 40 s a game hour at 1x. Shy animals (data/animals.lua
 "shy": the cottontail) bolt when Thea walks close and creep up when she stands still.
@@ -238,3 +255,10 @@ Bays and rivers (data/overworld.lua waters: lines of {col,row,width}) cut into t
 south side and Bramblewick (at the bay's head, like a small Picton) are on the bay. Water is its own
 untextured mesh in palette blues. Thea comes out of a place on the middle of its north side if a road is there.
 Buildings are numbered within their own region (map.buildingAt; building.def).
+North Woods (Hans, 2026-12-08; data/places.lua base.north_woods): the first wild area with real
+height, on the area map (N, a lane north from home's gate; chunks.lua draws woods round it). Its road
+out (Z) is on the west side between gateposts, with a signpost (places "sign"). Hills are data
+({col,row,reach,height}, map.groundHeight; smooth mounds, flatten near water); "lift" draws them
+taller, "ring" deepens the woods drawn around it. Wild hills shade per corner (no facets). Creeks
+and ponds get rounded banks (water pools under each tile, drawGroundLayer). Wildlife spots are
+looks (places.looks; a table can vary by morning/evening/night/winter). No animals walk there yet.

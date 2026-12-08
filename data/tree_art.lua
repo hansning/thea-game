@@ -16,4 +16,12 @@ return {
   -- appear twice so the common trees of the County (maples, pine, cedar)
   -- show up more often.
   forest = { 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 17, 18, 19, 19, 20 },
+  -- Gemini's painted trees (data/painted.lua), used when painted art is on.
+  -- Map letter -> which painted tree. Pine (P) uses the cedar for now, bur oak
+  -- (O) the red oak. evergreen = keeps its needles (summer picture in autumn,
+  -- snowy in winter).
+  painted = { M = "maple", O = "oak", Y = "birch", P = "cedar" },
+  evergreen = { cedar = true },
+  -- the woods: a mix, maples and cedars most often
+  paintedForest = { "maple", "maple", "cedar", "cedar", "oak", "birch" },
 }

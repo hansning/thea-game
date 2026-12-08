@@ -157,7 +157,7 @@ local function picture(e, x, y, scale)
     love.graphics.draw(sprites.cropsImage, sprites.crops[crops[e.crop].row][4],
       x - 12 * scale, y - 14 * scale, 0, scale, scale)
   elseif e.icon then
-    love.graphics.draw(sprites.toolsImage, sprites.tools[e.icon], x - 8 * scale, y - 8 * scale, 0, scale, scale)
+    sprites.drawToolIcon(e.icon, x - 8 * scale, y - 8 * scale, 0, scale, scale)
   end
 end
 

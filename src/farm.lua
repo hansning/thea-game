@@ -95,10 +95,12 @@ function farm.isWater(plot)
   return plot ~= nil and plot.height < 0
 end
 
--- How high the ground is at a tile (0 for anything that isn't a plot)
+-- How high the ground is at a tile (a plot's own height; elsewhere the
+-- wild places' hills, src/map.lua groundHeight)
 function farm.heightAt(col, row)
   local plot = farm.plotAt(col, row)
-  return plot and plot.height or 0
+  if plot then return plot.height end
+  return map.groundHeight(col, row)
 end
 map.heightAt = farm.heightAt   -- so walking (src/player.lua) can ask the map
 
@@ -291,8 +293,10 @@ function farm.canApply(action)
 end
 
 -- The one place farm changes happen. Returns true if the action worked.
+farm.version = 0   -- goes up with every change, so the drawing code knows to redraw the ground
 function farm.apply(action)
   if not farm.canApply(action) then return false end
+  farm.version = farm.version + 1
   if action.type == "rain" then
     for _, p in ipairs(farm.plots) do p.wet = farming.wetTime end
     return true
@@ -407,13 +411,20 @@ function farm.cropPlots()
   return list
 end
 
+-- Tall grass is one painted picture split in four (tools/make_grass_tiles.py):
+-- each tile shows the part for its place on the grid, so neighbours join.
+local FALLOW = { [0] = { [0] = "fallow", [1] = "fallow_3" }, [1] = { [0] = "fallow_2", [1] = "fallow_4" } }
+function farm.fallowName(col, row)
+  return FALLOW[col % 2][row % 2]
+end
+
 -- Which tile sprite a plot shows right now. grassName is the yard grass
 -- picture the map would use there.
 function farm.tileName(col, row, grassName)
   local plot = farm.plotAt(col, row)
   if not plot then return grassName end
   local soil = plot.soil
-  if soil == "fallow" then return (col + row) % 3 == 0 and "fallow_2" or "fallow" end
+  if soil == "fallow" then return farm.fallowName(col, row) end
   if soil == "meadow" then return (col * 3 + row) % 4 == 0 and "meadow_2" or "meadow" end
   if soil == "grass" then return plot.mowed and "mowed" or grassName end
   if soil == "hard" then return "soil_hard" end
@@ -449,6 +460,14 @@ function farm.drawCrop(plot)
   local stage = farm.stage(plot)
   if not stage then return end
   love.graphics.setColor(1, 1, 1)
+  -- The painted crops (data/painted.lua) have three pictures: sprout, growing
+  -- and ready. A crop with four stages shows "growing" for its middle two.
+  local stages = crops[plot.crop].stages
+  local picture = (stage >= stages) and 3 or math.min(stage, 2)
+  -- its base stands on the plot's ground point (the same spot iso.standAt uses)
+  if sprites.drawPainted("base.crops", plot.crop .. "/" .. picture, 0, plot.x, plot.y + 8) then
+    return
+  end
   love.graphics.draw(sprites.cropsImage, sprites.crops[crops[plot.crop].row][stage],
     math.floor(plot.x - 12), math.floor(plot.y - 12))
 end

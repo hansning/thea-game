@@ -247,8 +247,7 @@ local function drawTool(x, feetY, move, t)
   local px = x + fx * along
   local py = feetY - 18 - up + fy * along * 0.6
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sprites.toolsImage, sprites.tools[player.actionIcon],
-    math.floor(px), math.floor(py), rot * flip, flip, 1, 8, 8)
+  sprites.drawToolIcon(player.actionIcon, math.floor(px), math.floor(py), rot * flip, flip, 1, 8, 8)
 end
 
 -- The tool in her hands while she walks about (player.carry = { icon, grip })
@@ -260,8 +259,59 @@ local function drawCarried(x, feetY, frame, inFront)
   if front ~= inFront then return end
   local bob = (frame == 2 or frame == 3) and 1 or 0       -- bobs with her steps
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sprites.toolsImage, sprites.tools[c.icon],
-    math.floor(x + ox), math.floor(feetY + oy + bob), rot, side, 1, 8, 8)
+  sprites.drawToolIcon(c.icon, math.floor(x + ox), math.floor(feetY + oy + bob), rot, side, 1, 8, 8)
+end
+
+-- Gemini's painted Thea (data/painted.lua "base.thea_walk" / "base.thea_water").
+-- Facing on the grid -> which diagonal she looks along on screen.
+-- Gemini's batch 1 left-facing rows actually face right (its own note), so
+-- the left-hand directions use the right-facing rows, mirrored.
+local PAINTED_FACING = { down = "bottomright", left = "topright", right = "bottomright", up = "topright" }
+local MIRRORED = { down = true, left = true }
+
+-- Draws her painted picture and returns true, or false if it isn't loaded.
+-- Two pictures a step, about two a second (chunky on purpose); she still
+-- glides smoothly across the ground. Watering has its own two pictures; other
+-- tool work shows her standing for now, with the tool moving in front.
+-- Which chibi work picture each job uses (data/painted.lua "base.thea_tools")
+local WORK_POSE = { mow = "sickle", loosen = "hoe", rake = "hoe", dig = "hoe", pile = "hoe",
+  chop = "hoe", plant = "hoe", mulch = "hoe", sweep = "net" }
+
+-- Is she showing a painted work picture right now (with the tool in it)?
+local function paintedWork()
+  local pose = WORK_POSE[player.action]
+  return pose and sprites.hasPainted("base.thea_tools") and pose
+end
+
+local function drawPaintedThea(x, feetY, move)
+  local dir = PAINTED_FACING[player.facing]
+  local work = paintedWork()
+  if work then
+    -- the pictures face right; mirror them when she looks to the left
+    local flip = player.facing == "down" or player.facing == "left"
+    return sprites.drawPainted("base.thea_tools", work, player.actionProgress(), x, feetY, flip)
+  end
+  if player.action == "water" or player.action == "fill" then
+    if sprites.drawPainted("base.thea_water", "water_" .. dir, player.actionTime, x, feetY,
+        MIRRORED[player.facing]) then
+      return true
+    end
+  end
+  local walking = not player.action and player.animTime > 0
+  -- chibi Thea walking (Canva frames, 2026-12-08): front or back picture,
+  -- mirrored for the left-hand directions
+  if sprites.hasPainted("base.thea_chibi_walk") then
+    local side = (player.facing == "down" or player.facing == "right") and "front" or "back"
+    local flip = player.facing == "down" or player.facing == "left"
+    return sprites.drawPainted("base.thea_chibi_walk", (walking and "walk_" or "stand_") .. side,
+      player.animTime, x, feetY, flip)
+  end
+  -- batch 1 has one stride picture per direction: she holds it while walking
+  -- and bobs a pixel three times a second, so there's no standing picture
+  -- between steps (Hans) until the chibi left / right steps arrive
+  local bob = walking and math.floor(player.animTime * 3) % 2 or 0
+  return sprites.drawPainted("base.thea_walk", (walking and "walk_" or "stand_") .. dir,
+    player.animTime, x, feetY - bob, MIRRORED[player.facing])
 end
 
 function player.draw()
@@ -283,14 +333,19 @@ function player.draw()
   -- soft shadow under her feet
   love.graphics.setColor(palette.get("ink", 0.3))
   love.graphics.ellipse("fill", x, feetY - 2, 8, 3)
-  if toolBehind and player.action == "sweep" then drawBroom(x, feetY) end
-  if toolBehind and move and player.actionIcon then drawTool(x, feetY, move, t) end
+  -- the painted picture holds the tool itself
+  local inPicture = paintedWork() or ((player.action == "water" or player.action == "fill")
+    and sprites.hasPainted("base.thea_water"))
+  if toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
+  if toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   drawCarried(x, feetY, frame, false)
-  -- the sprite is 24x48; its feet are at the bottom, 2 pixels up from the edge
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sprites.theaImage, sprites.thea[player.facing][frame], x - 12, feetY - 46)
-  if not toolBehind and player.action == "sweep" then drawBroom(x, feetY) end
-  if not toolBehind and move and player.actionIcon then drawTool(x, feetY, move, t) end
+  if not drawPaintedThea(x, feetY, move) then
+    -- the old sprite is 24x48; its feet are at the bottom, 2 pixels up from the edge
+    love.graphics.draw(sprites.theaImage, sprites.thea[player.facing][frame], x - 12, feetY - 46)
+  end
+  if not toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
+  if not toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   drawCarried(x, feetY, frame, true)
 end
 

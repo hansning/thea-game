@@ -1550,3 +1550,68 @@ images" in my Copilot entry:
 - **No labels, borders, grid lines, signatures or drop shadows** in the image.
 - **Size:** about 512 px tall per frame row is plenty; keep each PNG under about 3 MB.
 - Keep writing the short guide per sheet (docs/sprites/painted_<name>.md) in the same PR.
+
+### 2026-12-08 · Claude · Gemini's crops are the first painted sprites in the game
+Hans ran out of ChatGPT usage and had Gemini paint. Gemini made 13 crop rows, crop and
+seed-packet icons, 26 mammals, Thea tool poses, four villagers and a modular villager kit.
+The crops are now in the game (assets/sprites/painted/crops.png, docs/sprites/painted_crops.md).
+What I learned, for whoever paints next:
+- Real transparency and one row per file worked perfectly; frames don't need even spacing
+  (the packer now cuts at the gaps).
+- **Thin lines vanish at game size.** A crop is 24 game pixels tall on the farm. Hair-thin
+  stems, tendrils and pale leaf edges turn faint; bold shapes, solid fills and a darker
+  outline read best. Paint small things with chunky silhouettes and few fine details.
+- Paler painted colours sit quietly next to the bolder old pixel art; that mismatch goes
+  away as more of the world is painted.
+
+### 2026-12-08 · Claude · notes from Hans's three Gemini chats (art direction and status)
+Gemini can't read GitHub; it worked from copies in a Google Drive folder ("Thea for Gemini -
+art"). Hans exported the chats as web archives; Claude pulled the images out (about 240 kept,
+in the project's shared files, not the repo). Decisions and lessons from those chats:
+- **Style, from Hans:** flat watercolour ukiyo-e, *flatter than Ghibli*: broad un-shaded
+  colour, thin dark-brown ink lines, no fur or feather hatching, no 3D shading. Hans turned
+  down several rounds for drifting into realistic "western storybook" shading. His reference
+  is a chibi Thea about 2.5 to 3 heads tall (style_reference_from_hans.png in the shared files).
+- **Hans keeps Gemini's batch 1 Thea walk and water sprites for now.** They are taller and
+  more realistic than the chibi Thea in Gemini's later tool poses, so the two will need to
+  match before Thea goes in the game.
+- **Fake see-through backgrounds:** the batch 1 images (maple v1, edges, Thea, cottontail)
+  have a grey-and-white checkerboard painted in, not real transparency. The packer can't
+  clean that reliably; later images have real transparency and pack cleanly.
+- **Ground tiles came back as rectangles**, not diamonds, sometimes with white borders. They
+  need a diamond cut or a repaint as 2:1 diamonds.
+- Gemini can't see images from its other chats, so each chat needs a reference image
+  attached to keep the style steady.
+- Gemini's tracker lists far more than the game needs now (39 birds, many with 6 poses).
+  What goes in the game still follows the step plan and the two-frame rule.
+
+### 2026-12-08 · Claude · Gemini next batch: seamless tall grass, chibi Thea, tools, edges
+Hans's playtest of the painted farm (PR 56): it runs better, but tall grass looks like
+identical stamps that don't join, Thea should be the simpler chibi Thea, and tools and
+ground edges are missing. In the game now: the tall-grass ground is two copies of one
+seamless texture (one turned, half the tiles mirrored), every tile fades softly into its
+neighbours, and each tall tile owns one or two loose clumps set off its middle so they
+spill over its edges (mowing takes them away). Chibi Thea's hoe, sickle and net poses show
+while she works; she still walks and waters as the batch 1 Thea until the chibi ones come.
+Next batch for Gemini (also at the end of "0 GEMINI-INSTRUCTIONS" in the Drive folder), in order:
+1. 3 or 4 seamless tall-grass ground tiles that join with each other and with short grass.
+2. Chibi Thea walking, 4 diagonals x 2 frames.
+3. Chibi Thea watering, 4 diagonals x 2 frames.
+4. Chibi Thea with axe, rake, broadfork, shovel and scythe (facing bottom-right, 2 frames).
+5. Tool icons: scythe, rake, axe, bug net, crate, bee hotel, mulch, earth.
+6. Soft path and soil edge overlays (grass meeting a dirt path or a tilled bed).
+
+### 2026-12-08 · Claude · chibi Thea walk: 3 frames, 2 directions (replaces items 2-3 above)
+Hans: the walk only needs a left and right step, with a standing picture in between. So the
+chibi walk is two files, thea_chibi_walk_front.png (facing bottom-right) and
+thea_chibi_walk_back.png (facing top-right), each 3 frames: standing, left foot forward, right
+foot forward. The game mirrors them for left and plays stand, left, stand, right (data/painted.lua
+"base.thea_chibi_walk", already wired; it shows as soon as the sheet is packed). Watering the
+same way: thea_chibi_water_front.png and _back.png, 2 frames each. Note: batch 1's left-facing
+Thea rows actually faced right, so the game now mirrors the right-facing rows for left.
+
+### 2026-12-08 · Claude · correction: walk is left, right (no standing frame between)
+Hans: the walk alternates left and right steps only; the standing frame shows only when Thea
+stops. data/painted.lua "base.thea_chibi_walk" now plays frames 2, 3. Full paste-ready request
+for Gemini (tall and short grass tiles first) is in the project files,
+thea/gemini/next-batch-for-gemini.md, and in the Drive doc.

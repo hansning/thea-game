@@ -110,6 +110,28 @@ function sprites.load()
   sprites.makeMist()
   -- scrabling's isometric ground tiles (a free pack; see CREDITS.md)
   sprites.isoTilesImage = love.graphics.newImage("assets/thirdparty/scrabling/tiles/isometric_tiles.png")
+  -- Gemini's painted ground, laid out like scrabling's sheet at 2x (64x64 cells;
+  -- tools/make_painted_ground.py). The farm and village use it when painted
+  -- art is on; the area map keeps scrabling's.
+  local PAINTED_GROUND = "assets/sprites/painted/ground.png"
+  if require("data.painted").on and love.filesystem.getInfo(PAINTED_GROUND) then
+    sprites.groundImage = love.graphics.newImage(PAINTED_GROUND)
+    sprites.groundImage:setFilter("linear", "linear")
+  end
+  -- The same painted ground with soft edges (92x64 cells, the diamond in the
+  -- middle fading out past its edges), so tiles blend into each other.
+  -- groundSoftCells[n] = true for each cell that has a painting.
+  local SOFT_GROUND = "assets/sprites/painted/ground_soft.png"
+  sprites.groundSoftCells = {}
+  if sprites.groundImage and love.filesystem.getInfo(SOFT_GROUND) then
+    local data = love.image.newImageData(SOFT_GROUND)
+    sprites.groundSoftImage = love.graphics.newImage(data)
+    sprites.groundSoftImage:setFilter("linear", "linear")
+    for n = 0, 11 * (data:getHeight() / 64) - 1 do
+      local _, _, _, a = data:getPixel((n % 11) * 92 + 46, math.floor(n / 11) * 64 + 32)
+      if a > 0.5 then sprites.groundSoftCells[n] = true end
+    end
+  end
 
   local tileQuads = cut(sprites.tilesImage, TILE, TILE)[1]
   sprites.tiles = {}
@@ -178,6 +200,22 @@ function sprites.loadPainted()
       end
     end
   end
+  -- Gemini's rail fence: one span, drawn many times (data/painted.lua fenceSpan)
+  local span = painted.fenceSpan and PAINTED_DIR .. painted.fenceSpan.file
+  if span and love.filesystem.getInfo(span) then
+    sprites.fenceSpan = love.graphics.newImage(span)
+    sprites.fenceSpan:setFilter("linear", "linear")
+  end
+  -- Gemini's painted buildings (data/building_art.lua): one picture each
+  sprites.buildings = {}
+  for name, def in pairs(require("data.building_art")) do
+    local path = PAINTED_DIR .. def.file
+    if love.filesystem.getInfo(path) then
+      local image = love.graphics.newImage(path)
+      image:setFilter("linear", "linear")
+      sprites.buildings[name] = { image = image, def = def }
+    end
+  end
 end
 
 -- Is this painted sheet ready to use? (Flag on and the file loaded.)
@@ -199,17 +237,39 @@ end
 -- time = seconds since the pose started (so a walk starts on its first step).
 -- Returns false if the sheet or pose isn't there, so the caller can draw
 -- the old picture instead.
-function sprites.drawPainted(id, poseName, time, x, y, flip)
+-- scale (optional) shrinks or grows it, e.g. the little trees on the area map
+function sprites.drawPainted(id, poseName, time, x, y, flip, scale)
   local sheet = sprites.painted[id]
   local pose = sheet and sheet.def.poses[poseName]
   if not pose then return false end
   local quad = sheet.quads[pose.row] and sheet.quads[pose.row][sprites.poseFrame(pose, time)]
   if not quad then return false end
-  local s = painted.scale
+  local s = painted.scale * (scale or 1)
   -- positions are rounded to whole pixels; the smoothing hides the rest
   love.graphics.draw(sheet.image, quad, math.floor(x + 0.5), math.floor(y + 0.5), 0,
     flip and -s or s, s, sheet.def.anchor[1], sheet.def.anchor[2])
   return true
+end
+
+-- A tool icon by its old tools.png number (data/tools.lua icon): the
+-- painted one if there is one (data/painted.lua toolIcons), else the old
+-- 16x16 picture. Returns image, quad and f: multiply the scale by f and
+-- divide the origin by f, so callers keep sizes as if it were 16x16.
+function sprites.toolIcon(n)
+  local pose = painted.toolIcons and painted.toolIcons[n]
+  local sheet = pose and sprites.painted["base.tool_icons"]
+  local p = sheet and sheet.def.poses[pose]
+  if p then
+    return sheet.image, sheet.quads[p.row][p.frames[1]], 16 / sheet.def.frame[1]
+  end
+  return sprites.toolsImage, sprites.tools[n], 1
+end
+
+-- Draw a tool icon like love.graphics.draw(toolsImage, tools[n], ...) would
+function sprites.drawToolIcon(n, x, y, r, sx, sy, ox, oy)
+  local image, quad, f = sprites.toolIcon(n)
+  sx = sx or 1
+  love.graphics.draw(image, quad, x, y, r or 0, sx * f, (sy or sx) * f, (ox or 0) / f, (oy or 0) / f)
 end
 
 -- Draw a tile with its top-left corner at (x, y)

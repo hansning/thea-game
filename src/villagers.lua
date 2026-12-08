@@ -1,8 +1,11 @@
 -- src/villagers.lua: the people of the village (data/villagers.lua).
--- Each one follows a daily routine: in from the road in the morning, to the
--- square, to work outside their building, back to the square, and home
--- along the road in the evening. Thea can talk to them (A), and the first
--- chat each day makes them a little more of a friend.
+-- Each one follows a daily routine: in from the road (or out of their own
+-- front door) in the morning, to the square, to work outside their
+-- building, back to the square, and home in the evening. They find their
+-- way along the streets (see "Finding the way" below). Thea can talk to
+-- them (A), and the first chat each day makes them a little more of a
+-- friend. Townsfolk (data/villagers.lua "townsfolk") just say hello: no
+-- friendship, and they're not in the journal.
 
 local data = require("data.villagers")
 local map = require("src.map")
@@ -10,10 +13,120 @@ local map = require("src.map")
 local villagers = { list = {} }
 local T = map.TILE
 
+-- ------------------------------------------------------------ finding the way
+-- The village is big (96 x 64 tiles) with buildings, a pond and hills in the
+-- way, so walking in a straight line won't do. For each place someone walks
+-- to, we work out once how far every tile is from it, going around things
+-- and preferring streets (a "flow field"). Then walking is easy: step to
+-- whichever tile next door is closer. Worked out the first time someone
+-- heads there, then kept.
+local COST = { c = 1, Z = 1, s = 1, N = 1, ["="] = 1, b = 1.6, l = 2.2 }   -- streets are quickest
+local fields = {}
+local function vr() return map.regions.village end
+local function index(col, row) local r = vr(); return (row - r.first) * r.cols + col end
+-- What each village tile is like, looked up once (the handheld is slow, and
+-- the flow fields ask about every tile many times): can someone stand
+-- there, how high is it, and how costly is it to cross
+local openA, heightA, costA
+local function learnTiles()
+  if openA then return end
+  openA, heightA, costA = {}, {}, {}
+  local r = vr()
+  for row = r.first, r.last do
+    for col = 1, r.cols do
+      local i = index(col, row)
+      openA[i] = #map.shapeOf(col, row) == 0
+      heightA[i] = map.heightAt(col, row)
+      costA[i] = COST[map.letter(col, row)] or 3
+    end
+  end
+end
+-- can a villager stand on this tile?
+local function open(col, row)
+  local r = vr()
+  if col < 1 or col > r.cols or row < r.first or row > r.last then return false end
+  learnTiles()
+  return openA[index(col, row)]
+end
+local NEXT = { { 1, 0, 1 }, { -1, 0, 1 }, { 0, 1, 1 }, { 0, -1, 1 },
+               { 1, 1, 1.41 }, { -1, 1, 1.41 }, { 1, -1, 1.41 }, { -1, -1, 1.41 } }
+-- may a villager step from (c, r) by (dc, dr)? Not into anything, not more
+-- than one level up or down, and diagonals only past open corners
+local function canStep(c, r, dc, dr)
+  local nc, nr = c + dc, r + dr
+  if not open(nc, nr) or not open(c, r) then return false end
+  if math.abs(heightA[index(c, r)] - heightA[index(nc, nr)]) > 1 then return false end
+  if dc ~= 0 and dr ~= 0 and not (open(c + dc, r) and open(c, r + dr)) then return false end
+  return true
+end
+-- Only one new flow field is worked out per frame, so the game never
+-- stutters when several people set off at once (the others wait a frame)
+local fieldsThisFrame = 0
+-- The flow field toward tile (gc, gr): a list of distances by tile, or nil
+-- if it has to wait for the next frame
+local function fieldTo(gc, gr, now)
+  local key = gr * 4096 + gc
+  if fields[key] then return fields[key] end
+  if not now and fieldsThisFrame >= 1 then return nil end
+  fieldsThisFrame = fieldsThisFrame + 1
+  learnTiles()
+  local dist = {}
+  -- Dijkstra's way: always grow from the closest tile found so far (kept
+  -- in a small heap, so the closest is quick to find). The heap holds
+  -- distances and tiles in two lists.
+  local hd, hc, hr, n = { 0 }, { gc }, { gr }, 1
+  local function swap(a, b)
+    hd[a], hd[b] = hd[b], hd[a]; hc[a], hc[b] = hc[b], hc[a]; hr[a], hr[b] = hr[b], hr[a]
+  end
+  while n > 0 do
+    local d, c, r = hd[1], hc[1], hr[1]
+    hd[1], hc[1], hr[1] = hd[n], hc[n], hr[n]
+    hd[n], hc[n], hr[n] = nil, nil, nil
+    n = n - 1
+    local i = 1
+    while true do
+      local l, rr, m = i * 2, i * 2 + 1, i
+      if l <= n and hd[l] < hd[m] then m = l end
+      if rr <= n and hd[rr] < hd[m] then m = rr end
+      if m == i then break end
+      swap(m, i); i = m
+    end
+    local here = index(c, r)
+    if not dist[here] then
+      dist[here] = d
+      for _, step in ipairs(NEXT) do
+        local nc, nr = c + step[1], r + step[2]
+        -- (walking backwards from the goal: the step is from the next tile to this one)
+        if canStep(nc, nr, -step[1], -step[2]) then
+          local j = index(nc, nr)
+          if not dist[j] then
+            n = n + 1
+            hd[n], hc[n], hr[n] = d + step[3] * costA[j], nc, nr
+            local k = n
+            while k > 1 do
+              local up = math.floor(k / 2)
+              if hd[up] <= hd[k] then break end
+              swap(up, k); k = up
+            end
+          end
+        end
+      end
+    end
+  end
+  fields[key] = dist
+  return dist
+end
+villagers.fieldTo = function(c, r) return fieldTo(c, r, true) end     -- (for tests/sim.lua)
+
 -- The way in and out of the village (the road on the left)
+-- (found once: searching the whole map every frame was slow on the handheld)
+local exitX, exitY
 local function exitPoint()
-  local z = map.find("Z")[1]
-  return (z.col - 0.5) * T, (z.row - 0.5) * T
+  if not exitX then
+    local z = map.find("Z")[1]
+    exitX, exitY = (z.col - 0.5) * T, (z.row - 0.5) * T
+  end
+  return exitX, exitY
 end
 
 -- A fixed order (saves use IDs, never positions)
@@ -76,37 +189,87 @@ function villagers.keeperOf(n)
   for _, v in ipairs(villagers.list) do if v.def.building == n then return v end end
 end
 
+-- Walk toward (tx, ty) along the streets: step to the tile next door
+-- that's closest to the goal, and straight to it once in the last tile.
+-- Returns true on arrival.
 local function walk(v, tx, ty, dt)
+  local c, r = map.tileOf(v.x, v.y)
+  local gc, gr = map.tileOf(tx, ty)
+  if (c ~= gc or r ~= gr) and map.regionOfRow(r) == "village" then
+    local dist = fieldTo(gc, gr)
+    if not dist then v.moving = false; return false end   -- worked out next frame
+    local best, bc, br = dist[index(c, r)] or math.huge, nil, nil
+    for _, n in ipairs(NEXT) do
+      local d = dist[index(c + n[1], r + n[2])]
+      if d and d < best and canStep(c, r, n[1], n[2]) then best, bc, br = d, c + n[1], r + n[2] end
+    end
+    if bc then tx, ty = (bc - 0.5) * T, (br - 0.5) * T end
+  end
   local dx, dy = tx - v.x, ty - v.y
   local d = math.sqrt(dx * dx + dy * dy)
   local step = data.speed * dt
   v.moving = d > 1
   if d <= step then v.x, v.y = tx, ty; return true end
   v.x, v.y = v.x + dx / d * step, v.y + dy / d * step
-  v.facingRight = dx > 0
+  -- facing right on screen when walking toward the east corner
+  v.facingRight = dx - dy > 0
   return false
+end
+
+-- Where someone comes in from in the morning and goes at night: their own
+-- front door if they live in the village, else the road out
+local function homeXY(v)
+  if v.def.spots.home then return spotXY(v.def.spots.home) end
+  return exitPoint()
+end
+
+-- Someone who likes to wander a little (def.roam = tiles) picks a new
+-- open spot near their spot every few seconds
+local function roamTarget(v, x, y, dt)
+  local roam = v.def.roam
+  if not roam then return x, y end
+  v.roamWait = (v.roamWait or 0) - dt
+  if v.roamWait <= 0 or not v.roamX then
+    v.roamWait = 3 + math.random() * 5
+    for _ = 1, 6 do
+      local rx, ry = x + (math.random() * 2 - 1) * roam * T, y + (math.random() * 2 - 1) * roam * T
+      local c, r = map.tileOf(rx, ry)
+      if open(c, r) then v.roamX, v.roamY = rx, ry; break end
+    end
+  end
+  return v.roamX or x, v.roamY or y
 end
 
 -- hour = the time of day. Everyone keeps to their routine even while Thea
 -- is away on the farm.
 function villagers.update(dt, hour)
-  local ex, ey = exitPoint()
+  fieldsThisFrame = 0
   for _, v in ipairs(villagers.list) do
+    local before = v.spot
     v.spot = villagers.spotAt(v.def, hour)
+    if v.spot ~= before then v.roamX, v.arrived = nil, false end
+    v.talking = math.max(0, (v.talking or 0) - dt)
+    local hx, hy = homeXY(v)
     if v.spot == "home" then
-      if v.present and walk(v, ex, ey, dt) then v.present = false end
+      if v.present and walk(v, hx, hy, dt) then v.present = false end
+    elseif v.talking > 0 then
+      v.moving = false                      -- stops to chat
     else
-      if not v.present then v.present, v.x, v.y = true, ex, ey end   -- in from the road
+      if not v.present then v.present, v.x, v.y = true, hx, hy end   -- out of the door, or in from the road
       local x, y = spotXY(v.def.spots[v.spot])
-      walk(v, x, y, dt)
+      -- once there, wander about a little nearby, if they like to
+      if v.arrived and v.def.roam then x, y = roamTarget(v, x, y, dt) end
+      if walk(v, x, y, dt) then v.arrived = true end
     end
   end
 end
 
 -- After sleeping: everyone starts the day at home
 function villagers.newDay()
-  local ex, ey = exitPoint()
-  for _, v in ipairs(villagers.list) do v.present, v.x, v.y = false, ex, ey end
+  for _, v in ipairs(villagers.list) do
+    v.present, v.arrived = false, false
+    v.x, v.y = homeXY(v)
+  end
 end
 
 -- The villager Thea is facing, close enough to talk to, or nil
@@ -128,6 +291,13 @@ end
 -- point (today = the day number). Returns the line, and true if a new
 -- friendship level was reached.
 function villagers.talk(v, today)
+  v.talking = 4                      -- seconds they stop and chat (their talking picture)
+  if v.def.townsfolk then
+    -- townsfolk just say hello: a line each time, taking turns
+    local line = v.def.lines[v.chats % #v.def.lines + 1]
+    v.chats = v.chats + 1
+    return line, false
+  end
   local before = villagers.level(v)
   if v.talkedDay ~= today then
     v.talkedDay = today
@@ -143,7 +313,7 @@ end
 function villagers.saveData()
   local out = {}
   for _, v in ipairs(villagers.list) do
-    out[v.id] = { friendship = v.friendship, talkedDay = v.talkedDay, chats = v.chats }
+    if not v.def.townsfolk then out[v.id] = { friendship = v.friendship, talkedDay = v.talkedDay, chats = v.chats } end
   end
   return out
 end

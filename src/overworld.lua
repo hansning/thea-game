@@ -38,8 +38,8 @@ do
   local c1, r1 = b.col, b.row
   local w, h = b.w * T, b.h * T
   -- the whole farm (60 x 48 tiles) shrunk to fit, centred in the block
-  local scale = math.min(w / map.cols, h / map.farmRows)
-  farmBlock = { x = (c1 - 1) * T + (w - scale * map.cols) / 2, y = (r1 - 1) * T + (h - scale * map.farmRows) / 2,
+  local scale = math.min(w / map.farmCols, h / map.farmRows)
+  farmBlock = { x = (c1 - 1) * T + (w - scale * map.farmCols) / 2, y = (r1 - 1) * T + (h - scale * map.farmRows) / 2,
                 s = scale, col = c1, row = r1 }
 end
 
@@ -147,6 +147,7 @@ end
 
 -- ---------------------------------------------------------------- drawing
 local sheet, quads
+local CELL = 32           -- the ground sheet's cell size (32, or 64 for the painted one)
 local GROUND = { g = { 22, 23 }, t = { 33, 34 }, f = { 26, 25 }, ["="] = { 0 }, b = { 9 },
                  F = { 22 }, V = { 22 }, ["~"] = { 96, 99 },
                  W = { 25, 26 }, G = { 11 }, H = { 33, 34 }, P = { 9 }, m = { 22, 23, 22, 63 },
@@ -154,10 +155,14 @@ local GROUND = { g = { 22, 23 }, t = { 33, 34 }, f = { 26, 25 }, ["="] = { 0 }, 
 local function hash(c, r) return (c * 73856093 + r * 19349663) % 1000 end
 
 local function loadQuads()
-  sheet = sprites.isoTilesImage
+  -- Gemini's painted ground when it's loaded (laid out like scrabling's
+  -- sheet, at 2x, with no outlines round each tile: Hans, 2026-12-08), else
+  -- scrabling's tiles
+  sheet = sprites.groundImage or sprites.isoTilesImage
+  CELL = sheet:getWidth() / 11
   quads = {}
   for i = 0, 120 do
-    quads[i] = love.graphics.newQuad((i % 11) * 32, math.floor(i / 11) * 32, 32, 32, sheet:getDimensions())
+    quads[i] = love.graphics.newQuad((i % 11) * CELL, math.floor(i / 11) * CELL, CELL, CELL, sheet:getDimensions())
   end
 end
 
@@ -181,6 +186,30 @@ local function farmColour(col, row)
   return "soil_light"                               -- the old packed field
 end
 
+-- A patchwork of little coloured squares as one mesh: one draw call, and no
+-- Lua work at all on the frames in between. size = each square's width;
+-- colourAt(col, row) gives a palette name for the square at (col, row).
+local function patchMesh(x0, y0, size, cols, rows, colourAt)
+  local verts = {}
+  for row = 1, rows, 2 do
+    for col = 1, cols, 2 do
+      local r, g, b = palette.get(colourAt(col, row))
+      local x, y = x0 + (col - 1) * size, y0 + (row - 1) * size
+      local x2, y2 = x + size * 2, y + size * 2
+      verts[#verts + 1] = { x, y, 0, 0, r, g, b, 1 }
+      verts[#verts + 1] = { x2, y, 0, 0, r, g, b, 1 }
+      verts[#verts + 1] = { x2, y2, 0, 0, r, g, b, 1 }
+      verts[#verts + 1] = { x, y, 0, 0, r, g, b, 1 }
+      verts[#verts + 1] = { x2, y2, 0, 0, r, g, b, 1 }
+      verts[#verts + 1] = { x, y2, 0, 0, r, g, b, 1 }
+    end
+  end
+  return love.graphics.newMesh(verts, "triangles", "static")
+end
+local farmPatch, farmPatchVersion, farmPatchAt = nil, -1, -100
+local farmTrees = {}
+local townPatch
+
 -- The farm on the map: a tiny copy of the real one, with its fields, crops,
 -- pond, house and trees as they are today
 local function drawMiniFarm(standing, season, world, lift)
@@ -193,34 +222,46 @@ local function drawMiniFarm(standing, season, world, lift)
     end })
   end
   local b = farmBlock
-  iso.flat(function()
-    -- one little square for every 2 x 2 tiles (the farm is 60 x 48 tiles:
-    -- one per tile would be too many to draw every frame on the handheld)
-    for row = 1, map.farmRows, 2 do
-      for col = 1, map.cols, 2 do
-        love.graphics.setColor(palette.get(farmColour(col, row)))
-        love.graphics.rectangle("fill", b.x + (col - 1) * b.s, b.y + (row - 1) * b.s, b.s * 2, b.s * 2)
-      end
+  -- one little square for every 2 x 2 tiles (the farm is 60 x 48 tiles:
+  -- one per tile would be too many on the handheld). Worked out again when
+  -- the farm changes, and every few seconds for crops ripening.
+  local now = love.timer.getTime()
+  if not farmPatch or farmPatchVersion ~= farm.version or now - farmPatchAt > 5 then
+    farmPatch = patchMesh(b.x, b.y, b.s, map.farmCols, map.farmRows, farmColour)
+    farmPatchVersion, farmPatchAt = farm.version, now
+    farmTrees = {}                                  -- the trees still standing
+    for _, t in ipairs(map.trees) do
+      if not farm.isStump(t.col, t.row) then table.insert(farmTrees, t) end
     end
+  end
+  iso.flat(function()
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(farmPatch)
   end)
   local k = b.s / map.TILE                          -- how much smaller than the real farm
   -- the house
   local h = map.house
   add(b.x + (h.x + h.w / 2) * k + b.y + (h.y + h.h / 2) * k, function()
+    -- Gemini's painted farmhouse, small (the old picture if it's missing)
+    if world.drawBuildingArt("farmhouse", false, b.x + h.x * k, b.y + h.y * k,
+        b.x + (h.x + h.w) * k, b.y + (h.y + h.h) * k) then return end
     local px, py = iso.point(b.x, b.y)
     local o = world.HOUSE_ISO_ORIGIN
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(sprites.houseIsoImage, px - o[1] * k, py - o[2] * k, 0, k, k)
   end)
   -- the trees (felled ones are left out)
-  for _, t in ipairs(map.trees) do
-    if not farm.isStump(t.col, t.row) then
+  for _, t in ipairs(farmTrees) do
+    do
       local tx, ty = b.x + (t.col - 0.5) * b.s, b.y + (t.row - 0.5) * b.s
       add(tx + ty, function()
-        local img, q = world.treePicture(t.letter, season)
         local px, py = iso.point(tx, ty)
         love.graphics.setColor(1, 1, 1)
-        love.graphics.draw(img, q, px, py, 0, k * 1.6, k * 1.6, 24, 70)
+        -- Gemini's painted tree, small; the old pixel one if it's missing
+        if not world.drawPaintedTree(t.letter, season, nil, px, py, 0, k * 1.0) then
+          local img, q = world.treePicture(t.letter, season)
+          love.graphics.draw(img, q, px, py, 0, k * 1.6, k * 1.6, 24, 70)
+        end
       end)
     end
   end
@@ -228,18 +269,18 @@ end
 
 -- The main town on the map: a tiny copy of Bramblewick, with its streets,
 -- square, lawns and every building in its own colours (src/map.lua, data/village.lua)
-local TOWN_GROUND = { c = "sand_light", Z = "sand_light", s = "limestone", N = "limestone" }
+local TOWN_GROUND = { c = "sand_light", Z = "sand_light", s = "limestone", N = "limestone", ["!"] = "limestone",
+                      ["~"] = "lake", ["="] = "fence", b = "sand_light", L = "sand_light", ["*"] = "grass_dark", v = "leaf" }
 local function drawMiniTown(standing, world, lift)
   local b = townBlock
+  -- one little square for every 2 x 2 tiles, worked out once (the town's
+  -- streets never change)
+  townPatch = townPatch or patchMesh(b.x, b.y, b.s, b.w, b.h, function(col, row)
+    return TOWN_GROUND[map.letter(col, b.first + row - 1)] or "grass"
+  end)
   iso.flat(function()
-    -- one little square for every 2 x 2 tiles, to keep it cheap to draw
-    for row = 1, b.h, 2 do
-      for col = 1, b.w, 2 do
-        local ch = map.letter(col, b.first + row - 1)
-        love.graphics.setColor(palette.get(TOWN_GROUND[ch] or "grass"))
-        love.graphics.rectangle("fill", b.x + (col - 1) * b.s, b.y + (row - 1) * b.s, b.s * 2, b.s * 2)
-      end
-    end
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(townPatch)
   end)
   for _, bd in ipairs(map.buildings) do
     if bd.region == "village" then
@@ -251,6 +292,10 @@ local function drawMiniTown(standing, world, lift)
       table.insert(standing, { depth = (x1 + x2) / 2 + (y1 + y2) / 2, draw = function()
         love.graphics.push()
         love.graphics.translate(0, -lift)
+        if world.drawBuildingArt(def.art, def.art_flip, x1, y1, x2, y2) then   -- Gemini's painting, small
+          love.graphics.pop()
+          return
+        end
         world.box(x1, y1, x2, y2, 7, 0, def.wall, def.wall, "limestone")            -- walls
         world.box(x1 - 1, y1 - 1, x2 + 1, y2 + 1, 3, 7, def.roof, def.roof, def.trim) -- roof
         love.graphics.pop()
@@ -292,6 +337,17 @@ local function drawPlaceIcon(ch, x, y)
       box(x + p[1], y + p[2], x + p[1] + 4, y + p[2] + 4, 4, 0, "bark", "bark", "ink")
       box(x + p[1] - 2, y + p[2] - 2, x + p[1] + 6, y + p[2] + 6, 14 + i % 3 * 3, 4, "leaf_dark", "grass_dark", "ink")
     end
+  elseif ch == "N" then
+    -- the North Woods: a tight stand of Gemini's painted trees, a little
+    -- bigger than the woods around them, so the way in stands out
+    local season = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
+    for i, p in ipairs({ { 14, 10 }, { 40, 8 }, { 26, 24 }, { 52, 22 }, { 10, 40 }, { 38, 42 }, { 60, 50 }, { 24, 60 }, { 50, 64 } }) do
+      local px, py = iso.point(x + p[1], y + p[2])
+      love.graphics.setColor(1, 1, 1)
+      if not (worldRef and worldRef.drawPaintedTree(nil, season, i * 3, px, py, i, 0.38)) then
+        box(x + p[1], y + p[2], x + p[1] + 4, y + p[2] + 4, 18, 0, "leaf", "leaf_dark", "ink")
+      end
+    end
   elseif ch == "P" then
     -- Sandbar Point: two driftwood logs on the beach
     box(x + 6, y + 6, x + 22, y + 10, 3, 0, "driftwood", "limestone", "driftwood")
@@ -305,6 +361,16 @@ end
 -- shows over land Thea hasn't seen (and, fainter, just inside its edge), so
 -- the mist rolls along the fog's edge and over the unknown. All puffs go in one sprite batch: one draw call,
 -- cheap enough for the handheld.
+-- Has Thea seen this square? Remembered between frames (the mist asks about
+-- the same squares again and again); forgotten when she reaches a new
+-- square, since that's when more fog lifts.
+local seenMemo = {}
+local function seenAt(col, row)
+  local k = row * 4096 + col
+  local v = seenMemo[k]
+  if v == nil then v = chunks.isSeen(col, row); seenMemo[k] = v end
+  return v
+end
 local MIST_STEP = 3          -- squares between puffs
 local MIST_TIME = 14         -- seconds for one puff to drift across its patch
 local mistBatch
@@ -324,13 +390,14 @@ local function drawMist(qc, qr, reach, camX, camY, view, now)
       local c = ac + phase * MIST_STEP * 1.5
       local r = ar + phase * MIST_STEP * 0.5 + (h % 3) - 1
       local fc, fr = math.floor(c), math.floor(r)
-      local strength = 0                                    -- 1 over the fog, 0.5 just inside its edge
-      if not chunks.isSeen(fc, fr) then strength = 1
-      elseif not (chunks.isSeen(fc + 2, fr) and chunks.isSeen(fc - 2, fr) and chunks.isSeen(fc, fr + 2)
-                  and chunks.isSeen(fc, fr - 2)) then strength = 0.5 end
-      if strength > 0 then
-        local sx, sy = iso.point((c - 1) * T, (r - 1) * T)
-        if sx + mw * 2 >= camX and sx - mw * 2 <= camX + view and sy + mh * 2 >= camY and sy - mh * 2 <= camY + view then
+      local sx, sy = iso.point((c - 1) * T, (r - 1) * T)
+      -- (on screen is checked first: it's quicker than asking about the fog)
+      if sx + mw * 2 >= camX and sx - mw * 2 <= camX + view and sy + mh * 2 >= camY and sy - mh * 2 <= camY + view then
+        local strength = 0                                  -- 1 over the fog, 0.5 just inside its edge
+        if not seenAt(fc, fr) then strength = 1
+        elseif not (seenAt(fc + 2, fr) and seenAt(fc - 2, fr) and seenAt(fc, fr + 2)
+                    and seenAt(fc, fr - 2)) then strength = 0.5 end
+        if strength > 0 then
           local a = math.sin(phase * math.pi) * 0.38 * strength   -- fades in and out
           local size = 1.8 + (h % 7) / 8
           mistBatch:setColor(tint[1], tint[2], tint[3], a)
@@ -363,11 +430,12 @@ end
 -- top, right, left and bottom corners (screen pixels); shade = how bright
 local function addTile(n, sx, sy, a, b, c, d, shade)
   local W, H = sheet:getDimensions()
-  local u0, v0 = (n % 11) * 32, math.floor(n / 11) * 32
-  local tu, tv = (u0 + 16) / W, (v0 + 8.5) / H        -- the picture's diamond: top,
-  local ru, rv = (u0 + 31.5) / W, (v0 + 16) / H       -- right,
-  local bu, bv = (u0 + 16) / W, (v0 + 23.5) / H       -- bottom
-  local lu, lv = (u0 + 0.5) / W, (v0 + 16) / H        -- and left points
+  local k = CELL / 32                                 -- (the sheet's cells are 32 or 64 wide)
+  local u0, v0 = (n % 11) * CELL, math.floor(n / 11) * CELL
+  local tu, tv = (u0 + 16 * k) / W, (v0 + 8.5 * k) / H        -- the picture's diamond: top,
+  local ru, rv = (u0 + 31.5 * k) / W, (v0 + 16 * k) / H       -- right,
+  local bu, bv = (u0 + 16 * k) / W, (v0 + 23.5 * k) / H       -- bottom
+  local lu, lv = (u0 + 0.5 * k) / W, (v0 + 16 * k) / H        -- and left points
   local tx, ty = sx, sy - a
   local rx, ry = sx + 16, sy + 8 - b
   local bx, by = sx, sy + 16 - d
@@ -398,10 +466,15 @@ end
 local function drawList(list, texture)
   if list.count == 0 then return end
   if not list.mesh or list.mesh:getVertexCount() < list.count then
-    list.mesh = love.graphics.newMesh(math.max(list.count, 6 * 57 * 57), "triangles", "stream")
+    list.mesh = love.graphics.newMesh(math.max(list.count, 6 * 57 * 57), "triangles", "dynamic")
     if texture then list.mesh:setTexture(texture) end
+    list.dirty = true
   end
-  list.mesh:setVertices(list.verts, 1, list.count)
+  -- the triangles are handed to the graphics chip only when they changed
+  if list.dirty then
+    list.mesh:setVertices(list.verts, 1, list.count)
+    list.dirty = false
+  end
   list.mesh:setDrawRange(1, list.count)
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(list.mesh)
@@ -410,6 +483,18 @@ local function drawGround()
   drawList(water, nil)
   drawList(land, sheet)
 end
+
+-- The map's ground, trees and fog edge as last worked out. Working them out
+-- (heights, fog, which picture goes where) is the slow part on the handheld,
+-- so it's done again only when Thea steps onto a new square, the view has
+-- slid more than MARGIN, or the season changes. In between, each frame just
+-- draws the same triangles. Water still shimmers: its colours are worked out
+-- again ten times a second (WATER_STEP), which is plenty for a slow ripple.
+local function byDepth(a, b) return a.depth < b.depth end
+local TREE_SCALE = 0.3     -- the painted trees' size on the map (1 = their size on the farm)
+local built = { key = nil, camX = 0, camY = 0, statics = {}, fogs = {}, waters = {}, waterAt = -1 }
+local MARGIN = 48          -- screen pixels of ground worked out beyond each edge of the view
+local WATER_STEP = 0.1     -- seconds between water colour updates
 
 -- camX, camY = the top-left of the view (in screen pixels before zooming);
 -- view = how wide the view is. world = src/world_draw.lua (for boxes and trees)
@@ -420,130 +505,154 @@ function overworld.draw(camX, camY, view, world)
   local season = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
   local standing = {}
   -- something standing on the map, lifted up with the ground under it
+  -- (kept in built.statics, so it's worked out only when the ground is)
   local function add(depth, lift, fn)
-    table.insert(standing, { depth = depth, draw = function()
+    table.insert(built.statics, { depth = depth, draw = function()
       love.graphics.push()
       love.graphics.translate(0, -lift)
       fn()
       love.graphics.pop()
     end })
   end
-  local fogs = {}          -- squares at the edge of the fog: drawn after the ground
   -- Only the squares near Thea can be on screen (about 27 each way at this
   -- zoom), so only those are looked at: the big map costs no more to draw
   -- than the small one did.
   local qc, qr = squareOf(overworld.x, overworld.y)
-  local REACH = 28
+  local REACH = 32
   local now = love.timer.getTime()
-  -- The corner heights around Thea, worked out once per frame (each corner
-  -- is shared by four squares, so this saves looking them up four times)
-  local c0, r0 = qc - REACH, qr - REACH
-  local STRIDE = 2 * REACH + 2
-  local corners = cornerCache
-  for row = r0, qr + REACH + 1 do
-    for col = c0, qc + REACH + 1 do
-      corners[(row - r0) * STRIDE + (col - c0)] = cornerLift(col, row)
+  local key = (qc * 1024 + qr) * 8 + season
+  -- (rebuilt too when the view grows or shrinks a lot: zooming in or out)
+  local rebuild = built.key ~= key or math.abs(camX - built.camX) > MARGIN - 8 or math.abs(camY - built.camY) > MARGIN - 8
+    or math.abs(view - (built.view or view)) > MARGIN - 8
+  if rebuild then
+    built.key, built.camX, built.camY, built.view = key, camX, camY, view
+    built.statics, built.fogs, built.waters = {}, {}, {}
+    seenMemo = {}
+    local fogs, waters = built.fogs, built.waters
+    -- the view, grown by MARGIN on every side
+    local vx, vy, vw = camX - MARGIN, camY - MARGIN, view + 2 * MARGIN
+    -- The corner heights around Thea, worked out once per rebuild (each corner
+    -- is shared by four squares, so this saves looking them up four times)
+    local c0, r0 = qc - REACH, qr - REACH
+    local STRIDE = 2 * REACH + 2
+    local corners = cornerCache
+    for row = r0, qr + REACH + 1 do
+      for col = c0, qc + REACH + 1 do
+        corners[(row - r0) * STRIDE + (col - c0)] = cornerLift(col, row)
+      end
     end
-  end
-  local function corner(col, row) return corners[(row - r0) * STRIDE + (col - c0)] end
-  startGround()
-  for row = qr - REACH, qr + REACH do
-    for col = qc - REACH, qc + REACH do
-      local x, y = (col - 1) * T, (row - 1) * T
-      local sx, sy = iso.point(x, y)
-      local onScreen = sx + 16 >= camX and sx - 16 <= camX + view and sy + 32 >= camY and sy - 60 <= camY + view
-      local seen = onScreen and chunks.isSeen(col, row)
-      local edge = onScreen and not seen and (chunks.isSeen(col - 1, row) or chunks.isSeen(col + 1, row)
-        or chunks.isSeen(col, row - 1) or chunks.isSeen(col, row + 1))
-      -- deep fog (a square she hasn't seen and isn't next to) is simply not
-      -- drawn: the dark background shows through, which costs nothing
-      if onScreen and (seen or edge) then
-        local ch = overworld.letter(col, row)
-        -- the edge of a wood: grass underneath and fewer trees (below), so
-        -- the woods fade out raggedly instead of ending in a straight line
-        local woodsEdge = ch == "t" and (overworld.letter(col - 1, row) ~= "t" or overworld.letter(col + 1, row) ~= "t"
-          or overworld.letter(col, row - 1) ~= "t" or overworld.letter(col, row + 1) ~= "t")
-        local pics = (woodsEdge and GROUND.g) or GROUND[ch] or GROUND.g
-        local n = pics[hash(col, row) % #pics + 1]
-        -- the square's four corners, each at its own height (see cornerLift)
-        local a, b = corner(col, row), corner(col + 1, row)
-        local c, d = corner(col, row + 1), corner(col + 1, row + 1)
-        local lift = (a + b + c + d) / 4           -- things standing here sit at the middle
-        -- water shimmers gently; land facing the light (top left) is a touch
-        -- brighter, land facing away a touch darker, and high land a little brighter
-        if ch == "~" then
-          addWater(col, row, sx, sy, a, b, c, d, now)
-        else
-          local shade = 0.86 + lift / LEVEL * 0.03 + (((b + d) - (a + c)) * 0.16 + ((c + d) - (a + b)) * 0.10) / LEVEL
-          addTile(n, sx, sy, a, b, c, d, shade)
-        end
-        if edge then table.insert(fogs, { sx, sy, col, row, a, b, c, d }) end
-        local cx, cy = x + T / 2, y + T / 2
-        if edge then
-          -- (nothing stands in the fog)
-        elseif ch == "t" or (ch == "g" and hash(col, row) % 25 == 0) then
-          -- trees, small because they're far away: two to a woods square, but
-          -- only one (or none) at the woods' edge, so the edge looks ragged
-          -- rather than square, and now and then a lone tree in the grass
-          local count = 2
-          if ch == "g" then count = 1
-          elseif woodsEdge then
-            count = hash(col, row) % 3 == 0 and 0 or 1
+    local function corner(col, row) return corners[(row - r0) * STRIDE + (col - c0)] end
+    startGround()
+    for row = qr - REACH, qr + REACH do
+      for col = qc - REACH, qc + REACH do
+        local x, y = (col - 1) * T, (row - 1) * T
+        local sx, sy = iso.point(x, y)
+        local onScreen = sx + 16 >= vx and sx - 16 <= vx + vw and sy + 32 >= vy and sy - 60 <= vy + vw
+        local seen = onScreen and chunks.isSeen(col, row)
+        local edge = onScreen and not seen and (chunks.isSeen(col - 1, row) or chunks.isSeen(col + 1, row)
+          or chunks.isSeen(col, row - 1) or chunks.isSeen(col, row + 1))
+        -- deep fog (a square she hasn't seen and isn't next to) is simply not
+        -- drawn: the dark background shows through, which costs nothing
+        if onScreen and (seen or edge) then
+          local ch = overworld.letter(col, row)
+          -- the edge of a wood: grass underneath and fewer trees (below), so
+          -- the woods fade out raggedly instead of ending in a straight line
+          local woodsEdge = ch == "t" and (overworld.letter(col - 1, row) ~= "t" or overworld.letter(col + 1, row) ~= "t"
+            or overworld.letter(col, row - 1) ~= "t" or overworld.letter(col, row + 1) ~= "t")
+          local pics = (woodsEdge and GROUND.g) or GROUND[ch] or GROUND.g
+          local n = pics[hash(col, row) % #pics + 1]
+          -- the square's four corners, each at its own height (see cornerLift)
+          local a, b = corner(col, row), corner(col + 1, row)
+          local c, d = corner(col, row + 1), corner(col + 1, row + 1)
+          local lift = (a + b + c + d) / 4           -- things standing here sit at the middle
+          -- water shimmers gently; land facing the light (top left) is a touch
+          -- brighter, land facing away a touch darker, and high land a little brighter
+          if ch == "~" then
+            table.insert(waters, { col, row, sx, sy, a, b, c, d })
+          else
+            local shade = 0.86 + lift / LEVEL * 0.03 + (((b + d) - (a + c)) * 0.16 + ((c + d) - (a + b)) * 0.10) / LEVEL
+            addTile(n, sx, sy, a, b, c, d, shade)
           end
-          for k = 0, count - 1 do
-            local h = hash(col + k * 5, row)
-            local fx, fy = (6 + (h % 12)) / T, (6 + ((h / 12) % 12)) / T
-            local tx, ty = x + fx * T, y + fy * T
-            -- the ground's height right under this tree, between the corners
-            local tl = (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
-            add(tx + ty, tl, function()
-              local img, q = world.treePicture(nil, season, h + k)
-              local px, py = iso.point(tx, ty)
-              love.graphics.setColor(1, 1, 1)
-              love.graphics.draw(img, q, px, py, 0, 0.45, 0.45, 24, 70)
+          if edge then table.insert(fogs, { sx, sy, col, row, a, b, c, d }) end
+          local cx, cy = x + T / 2, y + T / 2
+          if edge then
+            -- (nothing stands in the fog)
+          elseif ch == "t" or (ch == "g" and hash(col, row) % 10 == 0) then
+            -- trees, small because they're far away: two to a woods square, but
+            -- only one (or none) at the woods' edge, so the edge looks ragged
+            -- rather than square, and here and there a lone tree in the grass (1 in 10)
+            local count = 2
+            if ch == "g" then count = 1
+            elseif woodsEdge then
+              count = hash(col, row) % 3 == 0 and 0 or 1
+            end
+            for k = 0, count - 1 do
+              local h = hash(col + k * 5, row)
+              local fx, fy = (6 + (h % 12)) / T, (6 + ((h / 12) % 12)) / T
+              local tx, ty = x + fx * T, y + fy * T
+              -- the ground's height right under this tree, between the corners
+              local tl = (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
+              add(tx + ty, tl, function()
+                local px, py = iso.point(tx, ty)
+                love.graphics.setColor(1, 1, 1)
+                -- Gemini's painted trees, small (the old pixel ones if missing)
+                if not world.drawPaintedTree(nil, season, h + k, px, py, h + k, TREE_SCALE) then
+                  local img, q = world.treePicture(nil, season, h + k)
+                  love.graphics.draw(img, q, px, py, 0, 0.45, 0.45, 24, 70)
+                end
+              end)
+            end
+          elseif (ch == "W" or ch == "G" or ch == "H" or ch == "P" or ch == "O" or ch == "N")
+              and overworld.letter(col - 1, row) ~= ch and overworld.letter(col, row - 1) ~= ch then
+            -- a farm or wild area: one little stand-in picture on its first
+            -- square (ChatGPT will draw the real ones)
+            add(x + y + T, lift, function() drawPlaceIcon(ch, x, y) end)
+          elseif ch == "m" and hash(col, row) % 5 < 3 then
+            -- a rocky hill: one or two round grey boulders, scattered
+            local h = hash(col, row)
+            add(cx + cy, lift, function()
+              local px, py = iso.point(x + 6 + h % 10, y + 6 + (h / 10) % 10)
+              local r = 3 + h % 3
+              love.graphics.setColor(palette.get("fur_dark", 0.5))
+              love.graphics.ellipse("fill", px, py + 1, r + 1, (r + 1) * 0.5)          -- shadow
+              love.graphics.setColor(palette.get("fur_grey"))
+              love.graphics.ellipse("fill", px, py - r * 0.6, r, r * 0.75)               -- the stone
+              love.graphics.setColor(palette.get("limestone"))
+              love.graphics.ellipse("fill", px - r * 0.3, py - r * 0.9, r * 0.5, r * 0.35) -- its sunny top
+              if h % 2 == 0 then
+                local qx, qy = px + 6, py + 3
+                love.graphics.setColor(palette.get("fur_grey"))
+                love.graphics.ellipse("fill", qx, qy - 1.5, 2.5, 2)
+                love.graphics.setColor(palette.get("limestone"))
+                love.graphics.ellipse("fill", qx - 0.8, qy - 2.4, 1.2, 0.8)
+              end
+            end)
+          elseif ch == "A" or ch == "C" then
+            -- three little roofs huddled together
+            add(cx + cy, lift, function()
+              world.box(x + 2, y + 3, x + 10, y + 11, 6, 0, "barn_red", "limestone", "driftwood")
+              world.box(x + 13, y + 2, x + 22, y + 9, 7, 0, "lake_dark", "cream", "limestone")
+              world.box(x + 6, y + 14, x + 14, y + 22, 5, 0, "fence_dark", "sand_light", "limestone")
             end)
           end
-        elseif (ch == "W" or ch == "G" or ch == "H" or ch == "P" or ch == "O")
-            and overworld.letter(col - 1, row) ~= ch and overworld.letter(col, row - 1) ~= ch then
-          -- a farm or wild area: one little stand-in picture on its first
-          -- square (ChatGPT will draw the real ones)
-          add(x + y + T, lift, function() drawPlaceIcon(ch, x, y) end)
-        elseif ch == "m" and hash(col, row) % 5 < 3 then
-          -- a rocky hill: one or two round grey boulders, scattered
-          local h = hash(col, row)
-          add(cx + cy, lift, function()
-            local px, py = iso.point(x + 6 + h % 10, y + 6 + (h / 10) % 10)
-            local r = 3 + h % 3
-            love.graphics.setColor(palette.get("fur_dark", 0.5))
-            love.graphics.ellipse("fill", px, py + 1, r + 1, (r + 1) * 0.5)          -- shadow
-            love.graphics.setColor(palette.get("fur_grey"))
-            love.graphics.ellipse("fill", px, py - r * 0.6, r, r * 0.75)               -- the stone
-            love.graphics.setColor(palette.get("limestone"))
-            love.graphics.ellipse("fill", px - r * 0.3, py - r * 0.9, r * 0.5, r * 0.35) -- its sunny top
-            if h % 2 == 0 then
-              local qx, qy = px + 6, py + 3
-              love.graphics.setColor(palette.get("fur_grey"))
-              love.graphics.ellipse("fill", qx, qy - 1.5, 2.5, 2)
-              love.graphics.setColor(palette.get("limestone"))
-              love.graphics.ellipse("fill", qx - 0.8, qy - 2.4, 1.2, 0.8)
-            end
-          end)
-        elseif ch == "A" or ch == "C" then
-          -- three little roofs huddled together
-          add(cx + cy, lift, function()
-            world.box(x + 2, y + 3, x + 10, y + 11, 6, 0, "barn_red", "limestone", "driftwood")
-            world.box(x + 13, y + 2, x + 22, y + 9, 7, 0, "lake_dark", "cream", "limestone")
-            world.box(x + 6, y + 14, x + 14, y + 22, 5, 0, "fence_dark", "sand_light", "limestone")
-          end)
         end
       end
     end
+    land.dirty = true
+    table.sort(built.statics, byDepth)
+  end   -- (rebuild)
+  -- the water's shimmer, a few times a second
+  if rebuild or now - built.waterAt >= WATER_STEP then
+    built.waterAt = now
+    water.count = 0
+    for _, w in ipairs(built.waters) do addWater(w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], now) end
+    water.dirty = true
   end
   drawGround()
   -- the thin edge of the fog: see-through, so the land beyond shows faintly.
   -- It breathes: each square thickens and thins slowly, out of step with its
   -- neighbours, so the edge looks like mist rather than a hard line.
-  for _, f in ipairs(fogs) do
+  for _, f in ipairs(built.fogs) do
     local sx, sy = f[1], f[2]
     love.graphics.setColor(palette.get("ink", 0.55 + 0.15 * math.sin(now * 0.8 + f[3] * 0.9 + f[4] * 0.6)))
     love.graphics.polygon("fill", sx, sy - f[5], sx + 16, sy + 8 - f[6], sx, sy + 16 - f[8], sx - 16, sy + 8 - f[7])
@@ -577,8 +686,16 @@ function overworld.draw(camX, camY, view, world)
     player.draw()
     love.graphics.pop()
   end })
-  table.sort(standing, function(a, b) return a.depth < b.depth end)
-  for _, s in ipairs(standing) do s.draw() end
+  -- Draw back to front. The trees and stones (built.statics) were put in
+  -- order when they were worked out; the few things that change (Thea, the
+  -- little farm and town) are sorted now and slotted in between them.
+  table.sort(standing, byDepth)
+  local statics, i = built.statics, 1
+  for _, s in ipairs(standing) do
+    while statics[i] and statics[i].depth < s.depth do statics[i].draw(); i = i + 1 end
+    s.draw()
+  end
+  while statics[i] do statics[i].draw(); i = i + 1 end
   -- evening and night: the same blue wash as on the farm
   local dark = day.darkness()
   if dark > 0 then

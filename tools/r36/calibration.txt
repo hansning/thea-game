@@ -1,0 +1,16 @@
+# R36 Max frame time (ms) = a * (game's own work per frame here, ms)
+#                          + c * (drawing calls per frame) + b
+# Fitted 2026-12-08 on this cloud machine (x86, LuaJIT, xvfb) against Hans's
+# real R36 readings. It's a rough guess: on those six readings it's off by
+# up to about a third (the map most). Use it to compare builds, not as a promise.
+#   build    scene  here: ms, calls   R36 real fps   formula says
+#   a351f2e  farm   4.33, 2824         7              7
+#   a351f2e  map    2.24, 1682         9              13
+#   801bcab  farm   2.32, 2232         14             11
+#   801bcab  map    0.66, 570          25             37
+#   801bcab  town   1.42, 590          35             26
+#   75676f8  farm   1.36, 489          42             28
+# Refit after each new real reading on the handheld (more readings, better guess).
+a = 15.70
+c = 0.02523
+b = 2.03

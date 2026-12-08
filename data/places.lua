@@ -14,7 +14,7 @@
 --   arrive  = what she notices on arrival
 --   leave   = what she notices back on the road
 --   shore   = true: the lake lies beyond its south edge (no woods there)
---   ground  = its map, 30 x 20 tiles, one letter a tile:
+--   ground  = its map, 30 x 20 tiles (up to 60 wide), one letter a tile:
 --     l = yard grass    d = dirt lane     a = wild grass (tall)
 --     v = vegetable rows (someone else's: look, don't pick)
 --     x = bare, packed field              b = sand        ~ = water
@@ -195,12 +195,74 @@ return {
         "tttttttttttttttttttttttttttttt",
       },
       buildings = {
-        [1] = { id = "base.harbour_store", name = "Bait and tackle", wall = "lake_light", roof = "lake_dark", trim = "cream",
+        [1] = { id = "base.harbour_store", art = "bakery_cottage", art_flip = true, name = "Bait and tackle", wall = "lake_light", roof = "lake_dark", trim = "cream",
                 closed = "Bait and tackle. A hand-written sign: \"Gone fishing.\"" },
         [2] = { id = "base.harbour_chapel", name = "Harbour chapel", wall = "cream", roof = "fur_dark", trim = "fence_dark",
                 closed = "A white chapel by the water. The door is locked, but the bell rope sways." },
-        [3] = { id = "base.boathouse", name = "Boathouse", wall = "fence", roof = "barn_dark", trim = "cream",
+        [3] = { id = "base.boathouse", art = "boathouse", name = "Boathouse", wall = "fence", roof = "barn_dark", trim = "cream",
                 closed = "An old boathouse. Through the gap in the doors: a canoe, upside down." },
+      },
+    },
+    -- The woods just north of the farm (Hans, 2026-12-08): the first wild
+    -- area with real hills, a creek and wildlife to find. Reached from the
+    -- area map (Hans: not through the farm's fence), by a short lane north
+    -- off the road at home's gate. The road out (Z) is on its west side,
+    -- between two gateposts (G), and runs east into the trail.
+    -- The name is a suggestion.
+    --   , = forest floor     t = a tree      d = the trail     a = a sunny glade
+    --   ~ = the creek and the beaver pond    + = stepping stones across it
+    --   r = reeds    e = a boulder    p = a mossy log    V = an old dead snag
+    --   I = a fox den    F = a beaver lodge    G = a gatepost    Z = the road out
+    -- hills = { col, row, how far it reaches (tiles), how high (levels) }.
+    -- They're added together and smoothed (src/map.lua groundHeight), and
+    -- flatten out near water so the creek stays in its valley. Thea can
+    -- climb one level per tile, so a hill steeper than that is a bluff she
+    -- has to walk around (the lookout in the north-east has a gentle side).
+    ["base.north_woods"] = {
+      region = "north_woods", name = "North Woods",
+      arrive = "Into the North Woods. A creek chatters somewhere ahead. The way back out is the road past the signpost.",
+      leave = "Out of the woods. Home is just south, down the lane.",
+      sign = { 3, 16 },  -- a signpost by the road out: { col, row }, rows counted from its top
+      ring = 13,         -- woods drawn 13 tiles deep around it (8 elsewhere), so the view never runs out
+      lift = 1.6,        -- hills drawn 1.6x taller than the farm's (the rules don't change)
+      hills = {
+        { 29, 6, 5, 6 },  { 25, 8, 4, 2.5 },   -- the lookout, and the shoulder the trail climbs
+        { 7, 5, 7.5, 4 }, { 16, 3, 5, 3 }, { 21, 3, 3.5, 2.5 }, { 37, 6, 5.5, 3.5 },   -- the north ridge
+        { 7, 26, 5, 3 },  { 31, 23, 6, 2.5 }, { 26, 28, 5, 2 }, { 12, 18, 4, 1.5 },    -- low rises in the south
+      },
+      ground = {
+        "tttttttttttttttttttttttttttttttttttttttt",
+        "ttt,,tt,,t,tt,tttttt,,,,t,ttt,tt,tt,,ttt",
+        "ttt,t,ttt,tttt,t,tt,,t,,t,,,,t,,,t,,,,tt",
+        "t,tt,tt,t,,,,,,,t,,,,tt,,,aaa,,t,,,,,ttt",
+        "ttt,,,,,,tt,,t,,,t,,t,,,,aaaea,t,,,,,ttt",
+        "ttt,,t,,,t,,,,,,,,,t,,,,aaadaaa,,,,t,ttt",
+        "tt,,t,,,t,,t,t,tt,,,t,,,,edaaa,,,,,t,,tt",
+        "ttt,rt,Vt,,,,,,t,,,t,,,,,daaa,,t,,,t,ttt",
+        "t,,~~~,,t,,,,,t,,,,,,t,,d,,t,,,,t,,,,ttt",
+        "tt,~~~,,,,,t,,t,t,,,,,,dd,,t,,,,,,,t,ttt",
+        "ttr~~~~,,,,rrr,,,,,,,,dd,,,,,,,t,,,,,t,t",
+        "ttt,,~~~,~~~~~,rt,,t,,d,,,,,,,,,,,,t,t,t",
+        "tt,,,,~~~~~r~p~~,,t,,dd,,,,,,,,,,,,,tttt",
+        "tt,,,,,tr,,,,r~~~~~rdd,rt,,,r,rt,,t,,ttt",
+        "tt,t,t,,,,,t,,,rr~~+++~~rr~~~~~,,,t,,,tt",
+        "G,,,,,,,,,,,,,,,t,,d,,~~~~~~rr~~,t,,,ttt",
+        "Zdddddddddddddddddd,,,t,r,,,tr~~~,tt,ttt",
+        "Zdddddddddddddddddd,,,,,,,,,,,e,~~~~tttt",
+        "G,,,,,,,,,,,,,,,,d,,,,,,,,t,,,,r~~~~~rtt",
+        "t,,,,,,,,,,a,,,,dd,,t,,,,,,,,,t,~~F~~rtt",
+        "t,,,,,,,,Iaaaa,,d,,,t,,,,,t,t,t,~~~~~rtt",
+        "tt,tt,,,aaaaaaa,d,,t,,,,t,,,,,,,,~~~rttt",
+        "t,t,,,,taaaaaaa,dd,,,t,,,,,,,aaaarr,,ttt",
+        "tt,t,t,taaaaaadd,d,,,,,,,,,,,aaaap,t,,,t",
+        "ttt,,,,,taaaaa,,dd,,,t,,,,,,aaaaaaa,,,,t",
+        "t,,,,,e,,,,a,,t,,dd,,,,t,,,,,aaaaat,,,tt",
+        "t,,,,,,,,t,,,,,,,,d,,,,,,,,t,aaaaa,,t,tt",
+        "t,,t,,,,t,,,,t,,,ddd,,,,,,,,,,,,,,,t,ttt",
+        "tt,,,,,,,,,t,,,,,ddd,,,,,,,,,,,,,,t,,t,t",
+        "t,t,,,t,,,,t,,,t,,,,,,,,t,,,,,t,,,,t,,tt",
+        "t,,,t,,,,t,,,,,tt,ttt,tttttttttttttt,ttt",
+        "t,,,,,,,,ttttttttttttttttttttttttttttttt",
       },
     },
     ["base.cedar_crossing"] = {
@@ -230,24 +292,30 @@ return {
         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       },
       buildings = {
-        [1] = { id = "base.feed_store", name = "Feed store", wall = "barn_red", roof = "fence_dark", trim = "cream",
+        [1] = { id = "base.feed_store", art = "barn", name = "Feed store", wall = "barn_red", roof = "fence_dark", trim = "cream",
                 closed = "The feed store. Sacks of grain are stacked by the door, but it's shut." },
-        [2] = { id = "base.crossing_inn", name = "The old inn", wall = "limestone", roof = "barn_dark", trim = "fence_dark",
+        [2] = { id = "base.crossing_inn", art = "general_store", art_flip = true, name = "The old inn", wall = "limestone", roof = "barn_dark", trim = "fence_dark",
                 closed = "A stone inn, older than anything else here. Its sign creaks: rooms by the night." },
-        [3] = { id = "base.crossing_hall", name = "Township hall", wall = "sand_light", roof = "leaf_dark", trim = "fence_dark",
+        [3] = { id = "base.crossing_hall", art = "farmhouse", art_flip = true, name = "Township hall", wall = "sand_light", roof = "leaf_dark", trim = "fence_dark",
                 closed = "The township hall. The notice in the window is about the ferry schedule." },
       },
     },
   },
 
+  -- buildings on Thea's own farm (digits in src/map.lua FARM)
+  farmBuildings = {
+    [1] = { id = "base.farm_barn", name = "The old barn", art = "barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
+            closed = "Your parents' old barn. Swallows nest in the rafters; it's empty, waiting for animals." },
+  },
+
   buildings = {
-    [4] = { id = "base.willowbend_house", name = "Willowbend farmhouse", wall = "cream", roof = "leaf_dark", trim = "fence_dark",
+    [4] = { id = "base.willowbend_house", art = "farmhouse", art_flip = true, name = "Willowbend farmhouse", wall = "cream", roof = "leaf_dark", trim = "fence_dark",
             closed = "Ida's farmhouse. Nobody answers: she must be out in the rows." },
-    [5] = { id = "base.willowbend_barn", name = "Sheep barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
+    [5] = { id = "base.willowbend_barn", art = "barn", name = "Sheep barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
             closed = "A small red barn. Sheep shuffle and mutter inside." },
-    [6] = { id = "base.greystone_house", name = "Greystone farmhouse", wall = "limestone", roof = "fur_dark", trim = "ink",
+    [6] = { id = "base.greystone_house", art = "general_store", name = "Greystone farmhouse", wall = "limestone", roof = "fur_dark", trim = "ink",
             closed = "Gord's farmhouse. The blinds are down. A radio plays somewhere inside." },
-    [7] = { id = "base.greystone_shed", name = "Machine shed", wall = "fur_grey", roof = "fur_dark", trim = "ink",
+    [7] = { id = "base.greystone_shed", art = "barn", art_flip = true, name = "Machine shed", wall = "fur_grey", roof = "fur_dark", trim = "ink",
             closed = "A huge steel shed. Combines and sprayers sit inside in the dark, silent." },
   },
 
@@ -257,5 +325,21 @@ return {
     U = "A grain bin, tall and silent. The dryer beside it hasn't run in years.",
     L = "A bleached driftwood log, smooth as bone. Good for sitting.",
     r = "Cattails and reeds. Red-winged blackbirds call from the tops.",
+    -- the North Woods' wildlife spots. A look can change with the time of
+    -- day or the season: "any" is the usual text, and morning (before 10),
+    -- evening (from 6 PM), night (after dark) or winter replace it then.
+    I = { any = "A den dug in under the roots. Fox tracks lead in and out, and there's a feather by the door.",
+          evening = "Two bright eyes watch you from the den, then blink away inside.",
+          winter = "A den under the roots. Small, neat fox tracks in the snow, all going in." },
+    F = { any = "A beaver lodge of mud and sticks out in the pond. Fresh tooth marks on the saplings by the bank.",
+          evening = "A beaver's flat tail slaps the water: whack! Now everyone in the pond knows you're here.",
+          winter = "The pond is frozen around the lodge. A little steam rises from the top: someone's home and warm." },
+    V = { any = "An old dead pine, full of big oblong holes. A pileated woodpecker has been at work.",
+          morning = "Knock-knock-knock... A pileated woodpecker is hammering at the snag, red crest flashing." },
+    p = { any = "A mossy log. Lift the edge: a red-backed salamander curls up and stares back. Put it back gently.",
+          winter = "A mossy log under the snow. Whatever lives beneath it is asleep till spring." },
+    e = { any = "A big limestone boulder, warm in the sun. A garter snake slides off the top as you come close.",
+          night = "A big limestone boulder, still a little warm from the day.",
+          winter = "A big limestone boulder with a cap of snow." },
   },
 }

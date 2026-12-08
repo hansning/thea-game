@@ -2,6 +2,85 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-08
+- Bramblewick grows into a lively harbour town (Hans): 96x64 tiles (about 3x the old 60x36).
+  Main Street with the shops, Church Hill (the church on top, a bell tower on its stand-in),
+  Lookout Hill over the bay, a village green with shade trees, a pond, the stone square,
+  Gemini's market tables and a bench, a community greenhouse and garden, homes along Mill
+  Lane and East Lane, and a harbour with a beach, a wooden dock, the boathouse and Gemini's
+  lighthouse. Hills are data (data/village.lua "hills", the North Woods' smooth mounds);
+  buildings stand on levelled ground. "&" buildings are listed in data/village.lua "more".
+  Villagers use Gemini's painted townspeople (tools/pack_town.py, base.villagers sheet: a
+  hop while walking, a talking picture while chatting) and find their way along the streets
+  (flow fields in src/villagers.lua). Five townsfolk (fisherman, botanist, market farmer, a
+  girl on the green, a woman with a basket) wander their spots and say hello; they aren't
+  in the journal and have no friendship. Painted buildings fade while Thea is behind them.
+- The North Woods (data/places.lua base.north_woods): a 40x32 wild forest on the area map
+  (N), up a short lane north from home's gate (Hans: from the map, not through the fence).
+  Its road out runs west between gateposts past a signpost (places "sign"), with the trees
+  south of it cleared so they don't hide it. Smooth round hills
+  from data (they add into ridges, flatten near water, drawn 1.6x taller), a lookout with a
+  steep bluff and a gentle side, a creek and beaver pond with rounded banks, stepping stones,
+  and five wildlife spots to look at (fox den, beaver lodge, woodpecker snag, mossy log,
+  boulders) whose lines change with the time of day and winter. Tree shadows in the woods and
+  the farm's forest ring are now baked into the cached ground picture.
+- Browser speed (Hans: 11 fps on an iPhone): the fence atlas becomes a plain picture, so fence
+  tiles no longer switch blend modes; the farm frame went from ~117 to ~72 draw batches.
+- The old barn on the farm (Gemini's painting; building 1 in the farm's rows, cols 14-19 by
+  rows 2-6, data/places.lua farmBuildings; A = knock). tools/r36/estimate.sh guesses the R36's
+  frame rate from a PC or cloud run, fitted to Hans's six real readings (rough: up to a third off).
+- Chibi Thea walks: Canva-made frames (stand, left step, right step; toward and away),
+  packed from art_raw/thea_chibi/thea_chibi_walk_*.png into thea_chibi_walk.png. Good enough for testing.
+- Tall grass ground painted in code, standing up in the iso view (tools/make_grass_tiles.py,
+  tall_grass_iso.png); 4 grid parts (farm.fallowName) so neighbours always join. Hans picked it.
+- Gemini's rail fence on the farm (tools/pack_fence.py cuts one span from its farmyard
+  painting; data/painted.lua fenceSpan); still drawn from the 16 ready-made fence pictures.
+- Gemini's painted buildings (tools/pack_buildings.py -> assets/sprites/painted/buildings/,
+  data/building_art.lua): the farmhouse, Bramblewick's buildings and the neighbours' farms
+  use them (fitted onto each footprint; "art" and "art_flip" in data/village.lua and
+  data/places.lua; snowy versions in winter). Church and school keep boxes (no painting yet).
+  The area map uses the painted ground, so its tiles no longer have grassy outlines.
+- Trees to scale (Hans): painted trees repacked at 168x252 (about 2.5x Thea's height, was 1.5x),
+  with bigger shadows; the area map uses the painted trees too (small), with more lone trees
+  in open grass (1 square in 10).
+- Smoother zooms between places (Hans: 42 fps in play, 16 while moving between places): the
+  farm's cached ground picture is used during zooms too (made once, big enough for the
+  widest view), and the area map rebuilds only when the view has grown or shrunk a lot.
+- Farm speed, round 3 (Hans: "no grass" mode gave 20 fps, half sharpness didn't help, so the
+  code is the limit): the village's way-in was searched across the whole map every frame
+  (now once); fences are drawn from 16 ready-made pictures instead of ~900 shapes a frame;
+  still things (forest, fences, buildings) are worked out with the ground picture, not every frame.
+- More farm speed (Hans: 13-15 fps on the R36 with build 08b): grass clumps and meadow
+  flowers are painted into the cached ground picture instead of drawn one by one (about 250
+  fewer pictures a frame; Thea walks over them now), and only trees near the view are looked at.
+- Speed work for the R36 (Hans saw 7 fps on the farm, 9 on the map). The farm's ground is
+  drawn once into a picture and reused (redrawn when the farm changes, the view slides or
+  every 30 frames); repeated height and region lookups are remembered; the area map works
+  out its ground, trees and fog only when Thea reaches a new square (water shimmers 10 times
+  a second), and the little farm and town are one mesh each. Select now cycles speed tests
+  (data/perf.lua): FPS plus the game's own update+draw ms, with forest, grass, soft ground,
+  shadows and finally half sharpness switched off one by one.
+- The farm gate moved to the top left, beside the house (columns 11-12 of the top fence),
+  near the mailbox; the old gap at 33-34 is fence and grass now.
+- Zoomed in (320 world units across, a 640 canvas smoothed up to 720). Thea faces the right
+  way when walking left (batch 1's left rows faced right; the right rows are mirrored now).
+  Walking shows the stride picture only (no standing picture between steps); a chibi walk
+  (left, right; standing only when still) is wired and waits for Gemini's sheet.
+  Ground tiles fade softly into each other (ground_soft.png); tall grass is seamless ground
+  plus loose clumps owned by each tile. Chibi Thea works with hoe, sickle and net; Gemini's
+  tool icons for the can, broadfork, shovel and seeds.
+- Gemini's painted art across the farm: ground, trees (each season, wind flips the crown
+  about once a second), Thea walking and watering (two pictures a step), the cottontail and
+  raccoon, meadow flowers, grass clumps, reeds, a log and the well. The world is now drawn on
+  an 800x800 canvas so painted pixels show. The swaying tall-grass tufts are off (they slowed
+  the game; data/painted.lua grassTufts). Testing mode: only the raccoon and cottontail come
+  to the farm, and no insects (data/testing.lua). New tools: tools/clear_checker.py,
+  tools/make_painted_ground.py; pack_painted.py --same-scale.
+- First painted sprites in the game: Gemini's 13 crops (sprout, growing, ready) replace the
+  pixel crops on the farm (data/painted.lua on = true, "base.crops"; docs/sprites/painted_crops.md).
+  tools/pack_painted.py now takes several rows, --frames, --size and --solid, and cuts
+  frames at the gaps between them. Backpack and menu icons still use the old pictures.
+
 ## 2026-12-07
 - Painted sprite loader, switched off for now (data/painted.lua on = false): sheets in
   assets/sprites/painted/ are cut into frames, and each pose has its own row, frames and

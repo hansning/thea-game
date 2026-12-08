@@ -49,13 +49,15 @@ local sprites = require("src.sprites")
 local iso = require("src.iso")
 local worldDraw = require("src.world_draw")
 
--- The game world is drawn on a 400x400 canvas, then shown at 720x720 (1.8x).
--- 1.8 isn't a whole number, so to keep pixels sharp and even we first blow
--- the canvas up 2x with hard edges (800x800), then shrink that to 720 with
--- smoothing. The smoothing only touches the edges between big pixels.
-local BASE = 400
-local canvas              -- the 400x400 picture we draw the world on
-local bigCanvas           -- the same, 800x800
+-- The screen shows 320x320 world units (Hans, 2026-12-08: zoomed in twice
+-- from 400), drawn on a 640x640 canvas (each unit = 2x2 pixels), then
+-- smoothed up to 720x720.
+-- Old pixel art is blown up 2x with hard edges, so it looks as before; the
+-- painted art (made at 2x, docs/ART_GUIDE.md section 10) shows at full detail.
+local BASE = 320
+local RES = 2             -- canvas pixels per world unit (the speed tests can set 1)
+local CANVAS = BASE * RES
+local canvas              -- the 800x800 picture we draw the world on
 
 -- Everything the HUD (src/hud.lua) needs to know, in one table
 local state = {
@@ -73,6 +75,7 @@ local state = {
   journalPage = 1,                  -- which page of the journal (Start) is open
   seed = "base.carrot",             -- what the seed pouch plants (pick it in the backpack)
   showFps = false,
+  perfMode = 0,     -- handheld speed tests: Select cycles 0 (off) .. 5 (see data/perf.lua)
   beeHotel = nil,                   -- where the bee hotel stands: { col, row }, once placed
   placing = false,                  -- what Thea is carrying to a spot: "base.bee_hotel", "base.scarecrow",
                                     -- "base.field_stakes" (marking a new field) or false
@@ -239,10 +242,9 @@ function love.load()
   screen.fit()                                           -- fit 720x720 into the window
   sprites.load()
   hud.load()
-  canvas = love.graphics.newCanvas(BASE, BASE)
-  bigCanvas = love.graphics.newCanvas(BASE * 2, BASE * 2)
-  bigCanvas:setFilter("linear", "linear")
-  snapshot = love.graphics.newCanvas(BASE, BASE)
+  canvas = love.graphics.newCanvas(CANVAS, CANVAS)
+  canvas:setFilter("linear", "linear")      -- smooth when shrunk to 720
+  snapshot = love.graphics.newCanvas(CANVAS, CANVAS)
   player.energy = farming.energyMax
   farm.setup()
   local saved = save.load()
@@ -281,6 +283,19 @@ local function fieldArea(col, row)
     return fx > 0 and col or col - size + 1, row - back
   end
   return col - back, fy > 0 and row or row - size + 1
+end
+
+-- What Thea sees when she looks at something in a wild place. A look can be
+-- one line, or a table with a line for "any" time and others that replace
+-- it in the morning, the evening, at night or in winter (data/places.lua).
+local function lookText(look)
+  if type(look) == "string" then return look end
+  local h, season = day.hour, day.season().key
+  if season == "winter" and look.winter then return look.winter end
+  if day.darkness() > 0.3 and look.night then return look.night end
+  if h >= 18 and look.evening then return look.evening end
+  if h < 10 and look.morning then return look.morning end
+  return look.any
 end
 
 local function findTarget()
@@ -329,7 +344,7 @@ local function findTarget()
   local person = villagers.inReach(player)
   if person then
     return { kind = "villager", villager = person, label = "Talk to " .. person.def.name,
-             note = villagers.levelName(person) }
+             note = not person.def.townsfolk and villagers.levelName(person) or nil }
   end
   local building = map.buildingAt(fc, fr)
   if building then
@@ -343,7 +358,7 @@ local function findTarget()
   end
   if letter == "N" then return { kind = "notice", col = fc, row = fr, label = "Read the notice board" } end
   -- something to look at in the neighbouring farms and wild areas
-  if placesData.looks[letter] then return { kind = "look", col = fc, row = fr, label = "Look", text = placesData.looks[letter] } end
+  if placesData.looks[letter] then return { kind = "look", col = fc, row = fr, label = "Look", text = lookText(placesData.looks[letter]) } end
 
   -- a branch or stone on the ground: any tool can pick it up
   local pickup = pickups.at(fc, fr) or pickups.at(player.feetTile())
@@ -1259,7 +1274,7 @@ local function updatePlace(dt, dx, dy)
   if input.wasPressed("sweep") then pressB() end
   if input.wasPressed("prevTool") then switchTool(-1) end
   if input.wasPressed("nextTool") then switchTool(1) end
-  if input.wasPressed("fps") then state.showFps = not state.showFps end
+  if input.wasPressed("fps") then cyclePerf() end
 
   -- Leaving: through the gap in the farm fence, or along the road out of
   -- the village. The view zooms out to the area map.
@@ -1275,7 +1290,38 @@ local function updatePlace(dt, dx, dy)
   end
 end
 
+-- Select: speed tests for the handheld (data/perf.lua). Each press shows the
+-- frame rate and switches one more costly thing off, so Hans can see which
+-- one slows the R36 down; after the last, everything is back on and hidden.
+local perf = require("data.perf")
+-- Draw the world at a different sharpness: r = canvas pixels per world unit
+-- (2 = painted art at full detail, 1 = half, softer but a quarter of the
+-- pixels for the graphics chip to fill). Only the speed tests use 1.
+local function setResolution(r)
+  if r == RES then return end
+  RES, CANVAS = r, BASE * r
+  canvas = love.graphics.newCanvas(CANVAS, CANVAS)
+  canvas:setFilter("linear", "linear")
+  snapshot = love.graphics.newCanvas(CANVAS, CANVAS)
+end
+
+function cyclePerf()
+  state.perfMode = (state.perfMode + 1) % (#perf.modes + 1)
+  state.showFps = state.perfMode > 0
+  perf.apply(state.perfMode)
+  setResolution(perf.off.halfRes and 1 or 2)
+end
+
+local updateMs, drawMs = 0, 0
+local realUpdate, realDraw   -- the game's own update and draw, below
 function love.update(dt)
+  local started = love.timer.getTime()
+  realUpdate(dt)
+  updateMs = updateMs * 0.9 + (love.timer.getTime() - started) * 100   -- smoothed, in ms
+  state.perfUpdate = updateMs
+end
+
+function realUpdate(dt)
   dt = math.min(dt, 1 / 20)   -- avoid big jumps if the game stutters
 
   -- In the background (another window, or the browser tab lost focus): the
@@ -1323,7 +1369,7 @@ function love.update(dt)
     player.animate(dt, dx, dy)
     if not travel and overworld.arrived then travel = { t = 0, mode = "in", to = overworld.arrived } end
     state.target = { note = overworld.placeName() or "Walk onto a place to go there" }
-    if input.wasPressed("fps") then state.showFps = not state.showFps end
+    if input.wasPressed("fps") then cyclePerf() end
     player.carry = nil
   else
     updatePlace(dt, dx, dy)   -- on the farm, in the house or in the village
@@ -1370,7 +1416,9 @@ function love.update(dt)
   -- (on the area map, pets walk along with her: "outdoors")
   critters.update(dt, day.hour, player, state.scene == "overworld" or not isInside())
   -- bees gather round the bee hotel if there is one, or else the flowery yard
-  insects.update(dt, state.beeHotel and beeHotelSpot() or BEE_YARD, player)
+  if not (testing.on and testing.insects == false) then          -- data/testing.lua
+    insects.update(dt, state.beeHotel and beeHotelSpot() or BEE_YARD, player)
+  end
   effects.update(dt)
   for i = #later, 1, -1 do
     later[i].time = later[i].time - dt
@@ -1425,6 +1473,13 @@ local function doorwayView()
 end
 
 function love.draw()
+  local started = love.timer.getTime()
+  realDraw()
+  drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
+  state.perfDraw = drawMs
+end
+
+function realDraw()
   -- 1. Work out the zoom and where the camera looks
   local zoom, cx, cy
   local onMap = state.scene == "overworld"     -- the area map
@@ -1442,20 +1497,21 @@ function love.draw()
   local inside = isInside()
   -- the centre of the view in the isometric picture, aimed at Thea's middle
   local icx, icy = iso.point(cx, cy)
+  if not onMap then icy = icy - iso.liftAt(cx, cy) end   -- up and down the hills with her
   camera.x, camera.y = math.floor(icx - view / 2 + 0.5), math.floor(icy - 20 - view / 2 + 0.5)
 
   -- 2. Draw the world onto the small canvas, shifted so the camera's view shows
   love.graphics.setCanvas(canvas)
   love.graphics.clear(palette.get("ink"))
   love.graphics.push()
-  love.graphics.scale(zoom)
+  love.graphics.scale(zoom * RES)
   love.graphics.translate(-camera.x, -camera.y)
   if onMap then
     overworld.draw(camera.x, camera.y, view, worldDraw)
   else
     worldDraw.draw({ state = state, tools = tools, doorway = doorway, inside = inside,
                      region = map.regionAt(player.feetTile()),
-                     camX = camera.x, camY = camera.y, view = view, zoom = zoom })
+                     camX = camera.x, camY = camera.y, view = view, zoom = zoom, res = RES })
   end
   love.graphics.pop()
 
@@ -1472,7 +1528,7 @@ function love.draw()
     local e = ease(math.min(1, travel.t))
     local s = travel.mode == "out" and (1 - 0.6 * e) or (1 + 2.5 * e)
     love.graphics.setColor(1, 1, 1, 1 - e)
-    love.graphics.draw(snapshot, BASE / 2, BASE / 2, 0, s, s, BASE / 2, BASE / 2)
+    love.graphics.draw(snapshot, CANVAS / 2, CANVAS / 2, 0, s, s, CANVAS / 2, CANVAS / 2)
   end
 
   if doorway and not doorway.captured then
@@ -1483,8 +1539,8 @@ function love.draw()
     love.graphics.draw(canvas)
     local door = isInside() and map.find("E")[1] or map.find("D")[1]
     local dx, dy = iso.point((door.col - 0.5) * map.TILE, (door.row - 0.5) * map.TILE)
-    doorway.sx = (dx - camera.x) * zoom
-    doorway.sy = (dy - camera.y) * zoom
+    doorway.sx = (dx - camera.x) * zoom * RES
+    doorway.sy = (dy - camera.y) * zoom * RES
     doorway.captured = true
   elseif doorway and doorway.moved then
     -- The old picture rushes toward the door and fades out
@@ -1493,21 +1549,18 @@ function love.draw()
     local grow = 1 + 2.5 * e
     love.graphics.setColor(1, 1, 1, 1 - e)
     -- it grows around the door, and the door drifts to the middle of the view
-    local px = doorway.sx + (BASE / 2 - doorway.sx) * e
-    local py = doorway.sy + (BASE / 2 - doorway.sy) * e
+    local px = doorway.sx + (CANVAS / 2 - doorway.sx) * e
+    local py = doorway.sy + (CANVAS / 2 - doorway.sy) * e
     love.graphics.draw(snapshot, px, py, 0, grow, grow, doorway.sx, doorway.sy)
   end
   love.graphics.setCanvas()
 
-  -- 3. Blow the canvas up 2x with hard edges, then shrink it smoothly to 720
+  -- 3. Shrink the 800x800 canvas smoothly to 720
   love.graphics.setColor(1, 1, 1)   -- white = draw the canvas with its own colours
-  love.graphics.setCanvas(bigCanvas)
-  love.graphics.draw(canvas, 0, 0, 0, 2, 2)
-  love.graphics.setCanvas()
 
   -- From here on we draw the 720x720 picture, fitted into the real window
   screen.begin()
-  love.graphics.draw(bigCanvas, 0, 0, 0, screen.W / (BASE * 2), screen.H / (BASE * 2))
+  love.graphics.draw(canvas, 0, 0, 0, screen.W / CANVAS, screen.H / CANVAS)
 
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
