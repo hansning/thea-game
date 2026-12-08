@@ -47,10 +47,15 @@ python3 tools/local_art.py --init assets/sprites/painted/raccoon.png --kind anim
   --lora-override ghibli_mk2_style_illustv1_lora_f16.ckpt=0.5
 ```
 
+Draw Things always renders at 1024x1024 with at least 25 steps. Use `--wide` for
+1152x896 landscape images. The starting image is resized to that render size for
+img2img; the full-size result is kept for `tools/pack_painted.py` to crop and shrink.
+`--size` applies to ComfyUI only and never changes Draw Things' render size.
+
 An optional subject before `--init` or `--batch` supplies the prompt subject; otherwise,
-the source filename is used. `--size` resizes the starting image before sending it.
-Each batch image retains its own source filename in the output. Repainting is Draw
-Things only.
+the source filename is used. Animal prompts containing "raccoon" automatically add
+"black eye mask, ringed striped tail, grey fur". Each batch image retains its own
+source filename in the output. Repainting is Draw Things only.
 
 ## ComfyUI
 
@@ -70,7 +75,8 @@ python3 tools/local_art.py "red fox sitting, facing bottom-right" \
 
 ## Raw files
 
-Text-to-image output names are `art_raw/<name>_<number>.png` with metadata at
-`art_raw/<name>.json`. Repaint output is `art_raw/<kind>/<source-name>.png`, with
-metadata alongside. Keep raw files under about 3 MB each. Test images should not be
-committed.
+Draw Things text-to-image output is `art_raw/<kind>/<name>_<number>.png`; repaint
+output is `art_raw/<kind>/<source-name>.png`. Metadata is alongside each set. Both
+stay full-size for the packer. ComfyUI continues to write shrunk images to
+`art_raw/<name>_<number>.png` and metadata to `art_raw/<name>.json`. Check committed
+raw images against the repository's 3 MB limit. Test images should not be committed.

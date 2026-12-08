@@ -23,6 +23,9 @@ STYLE_PATH = os.path.join(ROOT, "tools", "local_art", "style.json")
 COMFY_WORKFLOW_PATH = os.path.join(ROOT, "tools", "local_art", "comfy_workflow.json")
 RAW_DIR = os.path.join(ROOT, "art_raw")
 MAX_BYTES = 3 * 1024 * 1024
+DRAWTHINGS_SIZE = (1024, 1024)
+DRAWTHINGS_WIDE_SIZE = (1152, 896)
+DRAWTHINGS_MIN_STEPS = 25
 MODEL_FILE = "sd_xl_base_1.0_q6p_q8p.ckpt"
 GHIBLI_LORA = "ghibli_mk2_style_illustv1_lora_f16.ckpt"
 UKIYO_E_LORA = "ukiyo_e_art_lora_f16.ckpt"
@@ -120,11 +123,17 @@ def save_png_path(path, raw):
         output.write(shrunk)
 
 
+def save_full_size_png(path, raw):
+    with Image.open(io.BytesIO(raw)) as image:
+        image.convert("RGBA").save(path, format="PNG", optimize=True)
+
+
 def build_drawthings_payload(
-    prompt, negative, width, height, seed, steps, count, kind,
-    init_images=None, strength=None, lora_override=None,
+    prompt, negative, seed, steps, count, kind, init_images=None, strength=None,
+    lora_override=None, wide=False,
 ):
     preset = STYLE_PRESETS[kind]
+    width, height = DRAWTHINGS_WIDE_SIZE if wide else DRAWTHINGS_SIZE
     payload = {
         "prompt": prompt,
         "negative_prompt": negative,
@@ -132,7 +141,7 @@ def build_drawthings_payload(
         "width": width,
         "height": height,
         "seed": seed,
-        "steps": steps,
+        "steps": max(steps, DRAWTHINGS_MIN_STEPS),
         "batch_size": count,
         "model": preset["model"],
         "loras": [
@@ -147,14 +156,14 @@ def build_drawthings_payload(
 
 
 def drawthings_generate(
-    port, prompt, negative, width, height, seed, steps, count, kind,
-    init_images=None, strength=None, lora_override=None,
+    port, prompt, negative, seed, steps, count, kind, init_images=None,
+    strength=None, lora_override=None, wide=False,
 ):
     path = "/sdapi/v1/img2img" if init_images is not None else "/sdapi/v1/txt2img"
     url = loopback_url(port, path)
     payload = build_drawthings_payload(
-        prompt, negative, width, height, seed, steps, count, kind,
-        init_images, strength, lora_override,
+        prompt, negative, seed, steps, count, kind, init_images, strength,
+        lora_override, wide,
     )
     result = post_json(url, payload, timeout=600)
     images = result.get("images")
@@ -219,7 +228,12 @@ def save_metadata(path, metadata):
         output.write("\n")
 
 
-def make_prompt(subject, preset, style):
+def make_prompt(subject, preset, style, kind):
+    if kind == "animal" and "raccoon" in subject.lower():
+        details = ("black eye mask", "ringed striped tail", "grey fur")
+        for detail in details:
+            if detail not in subject.lower():
+                subject = f"{subject}, {detail}"
     return ", ".join(part for part in (
         subject,
         preset["prompt"],
@@ -305,7 +319,14 @@ def main():
     parser.add_argument("--kind", choices=tuple(STYLE_PRESETS),
                         default="prop")
     parser.add_argument("--count", type=int, default=1)
-    parser.add_argument("--size", type=parse_size)
+    parser.add_argument(
+        "--size", type=parse_size,
+        help="ComfyUI output size; Draw Things always renders full-size",
+    )
+    parser.add_argument(
+        "--wide", action="store_true",
+        help="use 1152x896 Draw Things output instead of 1024x1024",
+    )
     parser.add_argument("--seed", type=int, default=-1)
     parser.add_argument("--steps", type=int, default=20)
     parser.add_argument("--port", type=int)
@@ -324,6 +345,10 @@ def main():
         parser.error("--count must be between 1 and 8")
     if args.port is not None and not (1 <= args.port <= 65535):
         parser.error("--port must be between 1 and 65535")
+    if args.steps < 1:
+        parser.error("--steps must be at least 1")
+    if args.wide and args.backend != "drawthings":
+        parser.error("--wide is only supported by Draw Things")
     repaint = args.init is not None or args.batch is not None
     if repaint and args.backend != "drawthings":
         parser.error("--init and --batch require --backend drawthings")
@@ -369,27 +394,22 @@ def main():
         output_dir = os.path.join(RAW_DIR, args.kind)
         os.makedirs(output_dir, exist_ok=True)
         loras = args.lora_override
+        width, height = DRAWTHINGS_WIDE_SIZE if args.wide else DRAWTHINGS_SIZE
+        steps = max(args.steps, DRAWTHINGS_MIN_STEPS)
         for source_path, name in zip(input_paths, names):
             try:
                 init_image, source_width, source_height = encode_init_image(
-                    source_path, args.size
+                    source_path, (width, height)
                 )
-                width, height = source_width, source_height
-                if not args.size and (
-                    width < 64 or height < 64 or width > 2048 or height > 2048
-                ):
-                    parser.error(
-                        f"{source_path} dimensions must be 64–2048; use --size to resize"
-                    )
                 subject = args.subject or name.replace("_", " ")
-                prompt = make_prompt(subject, prompt_preset, style)
+                prompt = make_prompt(subject, prompt_preset, style, args.kind)
                 images, model = drawthings_generate(
-                    port, prompt, negative, width, height, args.seed,
-                    args.steps, 1, args.kind, [init_image], strength, loras,
+                    port, prompt, negative, args.seed, steps, 1, args.kind,
+                    [init_image], strength, loras, args.wide,
                 )
                 output_path = os.path.join(output_dir, f"{name}.png")
                 metadata_path = os.path.join(output_dir, f"{name}.json")
-                save_png_path(output_path, images[0])
+                save_full_size_png(output_path, images[0])
                 save_metadata(metadata_path, {
                     "subject": subject,
                     "source": os.path.basename(source_path),
@@ -401,9 +421,9 @@ def main():
                     "loras": loras if loras is not None else STYLE_PRESETS[args.kind]["loras"],
                     "backend": args.backend,
                     "kind": args.kind,
-                    "width": width,
-                    "height": height,
-                    "steps": args.steps,
+                    "width": source_width,
+                    "height": source_height,
+                    "steps": steps,
                     "date": datetime.now(timezone.utc).isoformat(),
                     "file": os.path.basename(output_path),
                 })
@@ -426,14 +446,19 @@ def main():
     name = args.name or re.sub(r"[^a-z0-9]+", "_", args.subject.lower()).strip("_")
     if not re.fullmatch(r"[a-z0-9][a-z0-9_]*", name):
         parser.error("--name must use lower-case letters, numbers and underscores")
-    default_width, default_height = parse_size(prompt_preset["size"])
-    width, height = args.size if args.size else (default_width, default_height)
-    prompt = make_prompt(args.subject, prompt_preset, style)
+    if args.backend == "drawthings":
+        width, height = DRAWTHINGS_WIDE_SIZE if args.wide else DRAWTHINGS_SIZE
+        steps = max(args.steps, DRAWTHINGS_MIN_STEPS)
+    else:
+        default_width, default_height = parse_size(prompt_preset["size"])
+        width, height = args.size if args.size else (default_width, default_height)
+        steps = args.steps
+    prompt = make_prompt(args.subject, prompt_preset, style, args.kind)
     try:
         if args.backend == "drawthings":
             images, model = drawthings_generate(
-                port, prompt, negative, width, height, args.seed,
-                args.steps, args.count, args.kind, lora_override=args.lora_override,
+                port, prompt, negative, args.seed, steps, args.count, args.kind,
+                lora_override=args.lora_override, wide=args.wide,
             )
         else:
             images, model = comfy_generate(
@@ -453,11 +478,22 @@ def main():
         print(str(error), file=sys.stderr)
         raise SystemExit(2)
 
-    os.makedirs(RAW_DIR, exist_ok=True)
-    paths = [
-        save_png(RAW_DIR, name, number, raw)
-        for number, raw in enumerate(images, 1)
-    ]
+    output_dir = (
+        os.path.join(RAW_DIR, args.kind)
+        if args.backend == "drawthings" else RAW_DIR
+    )
+    os.makedirs(output_dir, exist_ok=True)
+    if args.backend == "drawthings":
+        paths = []
+        for number, raw in enumerate(images, 1):
+            path = os.path.join(output_dir, f"{name}_{number}.png")
+            save_full_size_png(path, raw)
+            paths.append(path)
+    else:
+        paths = [
+            save_png(output_dir, name, number, raw)
+            for number, raw in enumerate(images, 1)
+        ]
     metadata = {
         "subject": args.subject,
         "name": name,
@@ -473,12 +509,12 @@ def main():
         "kind": args.kind,
         "width": width,
         "height": height,
-        "steps": args.steps,
+        "steps": steps,
         "count": len(paths),
         "date": datetime.now(timezone.utc).isoformat(),
         "files": [os.path.basename(path) for path in paths],
     }
-    metadata_path = os.path.join(RAW_DIR, f"{name}.json")
+    metadata_path = os.path.join(output_dir, f"{name}.json")
     save_metadata(metadata_path, metadata)
 
     for path in paths:

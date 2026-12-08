@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Draw Things repaints stay full-size at 1024 square (or 1152x896 wide), with 25-step minimum.
 - Local art supports Draw Things img2img and PNG/WEBP batch repaints, with per-kind SDXL LoRA presets.
 - Local art script asks Draw Things or ComfyUI for raw painted PNGs and saves generation metadata.
 - Task briefs for Copilot in docs/copilot/: title and pause menus, animal training, a local image generator script.
