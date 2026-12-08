@@ -1,8 +1,8 @@
 -- src/save.lua: saving and loading the farm.
 --
--- The game saves each morning when Thea wakes up, and loads the newest save
--- when it starts. Saves are plain text (a Lua table), so you can open one
--- and read it.
+-- The game saves each morning when Thea wakes up, or from the pause menu
+-- when saving and quitting. Saves are plain text (a Lua table), so you can
+-- open one and read it.
 --
 -- Where saves go: LÖVE's save folder. On the R36 Max the PortMaster launcher
 -- points this at ports/thea/conf/, inside the game's own folder.
@@ -16,6 +16,7 @@ local save = {}
 
 local FILES = { "thea-slot1.sav", "thea-slot2.sav" }
 local END_MARK = "-- end of save"
+local OPTIONS_FILE = "thea-options.txt"
 save.VERSION = 4   -- bump this if the save layout ever changes
 -- Version history (older saves still load; see farm.loadData):
 --   1: plots saved in list order
@@ -52,6 +53,63 @@ local function serialize(value, out)
   else
     out[#out + 1] = "nil"
   end
+end
+
+local function defaultOptions()
+  return { music = 7, sound = 7, showHints = true }
+end
+
+-- Options are separate from the farm, so starting a new game keeps them.
+function save.loadOptions()
+  if not love.filesystem.getInfo(OPTIONS_FILE) then return defaultOptions() end
+
+  local text, err = love.filesystem.read(OPTIONS_FILE)
+  if not text then return defaultOptions(), err or "could not read options" end
+
+  local options = defaultOptions()
+  local foundLine = false
+  for line in text:gmatch("[^\r\n]+") do
+    foundLine = true
+    local key, value = line:match("^([%a]+)=([%w]+)$")
+    if not key then return defaultOptions(), "options file is invalid" end
+
+    if key == "music" or key == "sound" then
+      local volume = tonumber(value)
+      if not volume or volume < 0 or volume > 10 or volume % 1 ~= 0 then
+        return defaultOptions(), "options volume is invalid"
+      end
+      options[key] = volume
+    elseif key == "showHints" then
+      if value ~= "true" and value ~= "false" then
+        return defaultOptions(), "button hints setting is invalid"
+      end
+      options.showHints = value == "true"
+    else
+      return defaultOptions(), "unknown option: " .. key
+    end
+  end
+  if not foundLine then return defaultOptions(), "options file is empty" end
+  return options
+end
+
+-- Returns true if the small settings file was written and read back correctly.
+function save.writeOptions(options)
+  if type(options) ~= "table" then return false, "options must be a table" end
+  for _, key in ipairs({ "music", "sound" }) do
+    local value = options[key]
+    if type(value) ~= "number" or value < 0 or value > 10 or value % 1 ~= 0 then
+      return false, key .. " volume must be a whole number from 0 to 10"
+    end
+  end
+  if type(options.showHints) ~= "boolean" then return false, "button hints setting must be on or off" end
+
+  local text = "music=" .. options.music .. "\nsound=" .. options.sound
+    .. "\nshowHints=" .. tostring(options.showHints) .. "\n"
+  local ok, err = love.filesystem.write(OPTIONS_FILE, text)
+  if not ok then return false, err end
+  local written, readErr = love.filesystem.read(OPTIONS_FILE)
+  if written ~= text then return false, readErr or "options did not read back correctly" end
+  return true
 end
 
 -- Read one save file. Returns the data table, or nil if it's missing or broken.

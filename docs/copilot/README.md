@@ -37,3 +37,11 @@ Do them one at a time, in this order. Each one is a separate branch and a separa
 Added 2026-12-08: [04_mobile_port.md](04_mobile_port.md), the first phone step (screen fit,
 safe areas, tap to walk, touch buttons in the spare bars, phone testing). Start it after
 01 and 02 are merged.
+
+Added 2026-12-08: [05_stats_and_repairs.md](05_stats_and_repairs.md): six stats, an old-job
+choice at New Game, skills that unlock at stat numbers, and the run-down farm (clutter, Dad's
+fix-it list, fence gaps, the old pump, cold frames, porch steps). The barn and greenhouse
+repairs are a later brief.
+
+Added 2026-12-08: [06_running.md](06_running.md): hold Y to run (uses energy; time speed moves to L2 / R2).
+Small; can be done before or after 05.

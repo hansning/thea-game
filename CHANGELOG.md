@@ -5,9 +5,21 @@ Newest first. One line per meaningful change; see the pull requests for details.
 ## 2026-12-08
 - Draw Things repaints stay full-size at 1024 square (or 1152x896 wide), with 25-step minimum.
 - Local art supports Draw Things img2img and PNG/WEBP batch repaints, with per-kind SDXL LoRA presets.
+- Farm reshaped (Hans): a wavy lake shore with bays, points, reeds and driftwood; ten round
+  hills across the meadow (data/terrain.lua "hills", drawn 2.4x tall, smooth shading); the
+  woods outside are bigger trees of mixed sizes (old giants behind, smaller ones in front).
+  The barn starts burnt down (a stone foundation, walkable inside); a greenhouse stands
+  beside it. The greenhouse and the rebuilt barn can be walked into (src/map.lua BARN,
+  GREENHOUSE, map.doors). Rebuilding is farm.apply "rebuild" (saved as "rebuilt"); in
+  testing mode, A at the ruin rebuilds it. Barn props are Gemini's (town_props sheet).
+- Copilot brief 06 (docs/copilot/06_running.md): hold Y to run (uses energy); world time speed moves to L2 / R2.
+- Copilot brief 05 (docs/copilot/05_stats_and_repairs.md): six stats, old-job choice at New Game, skills unlocked by stats, run-down farm with Dad's fix-it list.
 - Local art script asks Draw Things or ComfyUI for raw painted PNGs and saves generation metadata.
 - Task briefs for Copilot in docs/copilot/: title and pause menus, animal training, a local image generator script.
 - Copilot brief 04 (docs/copilot/04_mobile_port.md): first phone step, screen fit, safe areas, tap to walk, touch buttons; R36 unchanged.
+- Tame animals with jobs can practise once a day for better grazing or guarding skills.
+- Added a title screen, save-aware new-game confirmation, pause menu, persistent options and a keyboard-only speed-test shortcut.
+- Added a desktop-only Quit option and restored a fresh morning state when continuing a saved farm.
 - Bramblewick grows into a lively harbour town (Hans): 96x64 tiles (about 3x the old 60x36).
   Main Street with the shops, Church Hill (the church on top, a bell tower on its stand-in),
   Lookout Hill over the bay, a village green with shade trees, a pond, the stone square,

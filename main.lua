@@ -31,6 +31,8 @@ local bag = require("src.bag")
 local menus = require("src.menus")
 local backpack = require("src.backpack")
 local journal = require("src.journal")
+local title = require("src.title")
+local pauseMenu = require("src.pause")
 local house = require("src.house")
 local houseData = require("data.house")
 local crops = require("data.crops")
@@ -75,7 +77,12 @@ local state = {
   journalPage = 1,                  -- which page of the journal (Start) is open
   seed = "base.carrot",             -- what the seed pouch plants (pick it in the backpack)
   showFps = false,
-  perfMode = 0,     -- handheld speed tests: Select cycles 0 (off) .. 5 (see data/perf.lua)
+  perfMode = 0,     -- keyboard speed tests: F1 / Tab cycles 0 (off) .. 5 (see data/perf.lua)
+  hero = "thea",
+  titlePage = "menu",
+  titleIndex = 1,
+  options = { music = 7, sound = 7, showHints = true },
+  hasSave = false,
   beeHotel = nil,                   -- where the bee hotel stands: { col, row }, once placed
   placing = false,                  -- what Thea is carrying to a spot: "base.bee_hotel", "base.scarecrow",
                                     -- "base.field_stakes" (marking a new field) or false
@@ -95,7 +102,7 @@ local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
 -- shrinks away (out) or rushes past (in) while the new view settles.
 local travel = nil
 local TRAVEL_TIME = 0.9
-state.scene = "place"    -- "place" (the farm, house or village) or "overworld" (the area map)
+state.scene = "title"    -- "title", "place" (farm, house or village), or "overworld"
 local sleepTimer = nil    -- counts up while the screen fades out and back in for sleep
 local SLEEP_FADE = 1.6
 local paused = false      -- true while the game is in the background (love.focus)
@@ -195,11 +202,13 @@ local function gatherSave()
     catching = catching.saveData(),        -- what's in the crate, bugs netted
     villagers = villagers.saveData(),      -- friendships, by villager ID
     explored = chunks.saveData(),          -- where the area map's fog has lifted
+    hero = state.hero or "thea",
   }
 end
 
 local function applySave(data)
   day.number = data.day
+  state.hero = data.hero or "thea"
   weather.setDay(day.number)
   -- version 1 saves made before the trees (they have no beeHotel entry)
   -- remember plots by list position, back when tree tiles were plots too
@@ -234,6 +243,7 @@ local function saveGame()
     print("Save failed: " .. tostring(err))   -- shows in ports/thea/log.txt on the handheld
     return "(The game couldn't be saved this time.)"
   end
+  state.hasSave = true
   return "Game saved."
 end
 
@@ -242,24 +252,17 @@ function love.load()
   screen.fit()                                           -- fit 720x720 into the window
   sprites.load()
   hud.load()
+  title.load()
   canvas = love.graphics.newCanvas(CANVAS, CANVAS)
   canvas:setFilter("linear", "linear")      -- smooth when shrunk to 720
   snapshot = love.graphics.newCanvas(CANVAS, CANVAS)
   player.energy = farming.energyMax
   farm.setup()
-  local saved = save.load()
-  if saved then
-    applySave(saved)
-    -- a saved game always starts in the morning, beside the bed
-    player.x, player.y = map.bedsideX, map.bedsideY
-    say("Welcome back! " .. day.dateText() .. ". " .. (weather.today.tip or "A mild day for farming."))
-  else
-    market.reset()
-    pickups.newDay(day.number, day.season().frozen, weather.today.wind)
-    say("Mow the tall grass with the scythe. L / R switch tools.")
-  end
-  raccoon.newDay(day.number, day.sunset(), weather.today.id)
-  if not saved then critters.newDay(day.number) end
+  state.hasSave = save.load() ~= nil
+  local options, optionsErr = save.loadOptions()
+  state.options = options
+  state.optionsNote = optionsErr and ("Options could not be loaded: " .. tostring(optionsErr)) or nil
+  if optionsErr then print(state.optionsNote) end
 end
 
 -- How much energy an action takes (0 if it's free)
@@ -325,7 +328,20 @@ local function findTarget()
   if animal then
     local t = { kind = "critter", animal = animal }
     if animal.tame then
-      t.label = "Pet the " .. animal.def.name:lower()
+      if animal.def.job and animal.def.training then
+        local training = animal.def.training
+        if animal.lastLesson == day.number
+            or (animal.skill or 0) >= (training.maxSkill or 0) then
+          t.label = "Pet the " .. animal.def.name:lower()
+        elseif farm.carrots > 0 then
+          t.label = "Practise (carrot)"
+        else
+          t.label = "Need a carrot"
+          t.note = "Bring a carrot to practise"
+        end
+      else
+        t.label = "Pet the " .. animal.def.name:lower()
+      end
     elseif farm.carrots > 0 then
       t.label = "Offer a carrot"
       t.bHint = "Tire out"
@@ -347,6 +363,10 @@ local function findTarget()
              note = not person.def.townsfolk and villagers.levelName(person) or nil }
   end
   local building = map.buildingAt(fc, fr)
+  if building and building.def and map.isRuined(building.def) then
+    -- a burnt-out farm building: only its foundation is left (data/places.lua "ruin")
+    return { kind = "ruin", building = building.def, col = fc, row = fr, label = "Look", note = building.def.name }
+  end
   if building then
     local def = building.def
     local keeper = building.region == "village" and villagers.keeperOf(building.number) or nil
@@ -647,7 +667,7 @@ local function wakeUp()
   farm.regrowTrees(day.number)
   farm.growWild(day.season().frozen)
   critters.newDay(day.number)
-  local jobNews = critters.morningJobs(day.season().frozen)   -- tame animals help out
+  local jobNews = critters.morningJobs(day.season().frozen, day.number)   -- tame animals help out
   pickups.newDay(day.number, day.season().frozen, weather.today.wind)
   if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
   -- a frosty or snowy night, or the first day of winter: tender crops die
@@ -750,6 +770,16 @@ local function pressA()
       say(target.building.closed .. hours)
     end
     return
+  elseif target.kind == "ruin" then
+    if testing.on then
+      -- testing mode only: rebuild it at once, to see the rebuilt one (the
+      -- real way to rebuild comes with the skills)
+      farm.apply({ type = "rebuild", id = target.building.id })
+      say("Testing mode: " .. target.building.name:lower() .. " is rebuilt.")
+    else
+      say(target.building.ruinText)
+    end
+    return
   elseif target.kind == "notice" then
     say(village.notice)
     return
@@ -782,6 +812,27 @@ local function pressA()
     player.startAction("pick")
     if a.tame then
       local name = a.def.name:lower()
+      if a.def.job and a.def.training then
+        if a.lastLesson ~= day.number
+            and (a.skill or 0) < (a.def.training.maxSkill or 0)
+            and farm.carrots < 1 then
+          say("Bring it a carrot to practise.")
+          return
+        elseif a.lastLesson ~= day.number
+            and (a.skill or 0) < (a.def.training.maxSkill or 0) then
+          farm.carrots = farm.carrots - 1
+          local result = critters.practise(a, day.number)
+          effects.hearts(a.x, a.y - 14)
+          if result == "level" then
+            say("Your " .. name .. " has got the hang of it!")
+          else
+            say("You practise with the " .. name .. ". "
+              .. (a.lessons or 0) .. " / " .. a.def.training.lessonsPerLevel .. " to the next skill level.")
+          end
+          return
+        end
+        -- Practised today or fully trained: fall through to petting below.
+      end
       if not a.pettedToday then
         a.pettedToday = true
         player.energy = math.min(farming.energyMax, player.energy + (a.def.petEnergy or 0))
@@ -1097,6 +1148,7 @@ local function newFarm()
   state.canCapacity = farming.canCapacity
   state.water = state.canCapacity
   state.toolIndex, state.speedIndex, state.menu = 1, farming.startSpeed, nil
+  state.hasSave = false
   state.seed, state.tab = "base.carrot", 1
   player.x, player.y, player.facing = map.startX, map.startY, "down"
   player.energy, player.action = farming.energyMax, nil
@@ -1109,6 +1161,81 @@ local function newFarm()
   chunks.loadData(nil)          -- the fog comes back over the area map
   later = {}
   say("A brand-new farm! Mow the tall grass with the scythe.")
+end
+
+local function startNewGame(choices)
+  state.hero = choices and choices.hero or "thea"
+  newFarm()
+  state.scene, state.menu = "place", nil
+  state.titleNote = nil
+end
+
+local function continueGame()
+  local data = save.load()
+  if not data then
+    state.hasSave = false
+    state.titleNote = "No saved farm was found."
+    return
+  end
+  farm.setup()
+  applySave(data)
+  day.hour = farming.dayStartHour
+  player.energy = farming.energyMax
+  player.action = nil
+  sleepTimer = nil
+  travel = nil
+  player.x, player.y = map.bedsideX, map.bedsideY
+  state.scene, state.menu = "place", nil
+  state.titleNote = nil
+  say("Welcome back! " .. day.dateText() .. ". " .. (weather.today.tip or "A mild day for farming."))
+  raccoon.newDay(day.number, day.sunset(), weather.today.id)
+  state.hasSave = true
+end
+
+local function saveOptions(options)
+  local ok, err = save.writeOptions(options)
+  if not ok then
+    state.optionsNote = "Options could not be saved: " .. tostring(err)
+    print(state.optionsNote)
+  else
+    state.optionsNote = nil
+  end
+end
+
+local function saveAndQuitToTitle()
+  local ok, err = save.write(gatherSave())
+  if not ok then
+    state.pauseNote = "Could not save: " .. tostring(err)
+    print("Save failed: " .. tostring(err))
+    return
+  end
+  state.hasSave = true
+  state.pauseNote = nil
+  state.scene, state.menu, state.titlePage = "title", nil, "menu"
+  state.titleIndex = 1
+end
+
+local function titleContext()
+  return {
+    hasSave = state.hasSave,
+    options = state.options,
+    optionsNote = state.optionsNote,
+    titleNote = state.titleNote,
+    onContinue = continueGame,
+    onNewGame = startNewGame,
+    showQuit = love.system.getOS() ~= "Web",
+    onQuit = love.event.quit,
+    onOptionsChanged = saveOptions,
+  }
+end
+
+local function pauseContext()
+  return {
+    options = state.options,
+    optionsNote = state.optionsNote,
+    onOptionsChanged = saveOptions,
+    onSaveQuit = saveAndQuitToTitle,
+  }
 end
 
 -- Eat something from the bag (or a raw carrot) for energy
@@ -1237,19 +1364,20 @@ local function updatePlace(dt, dx, dy)
   if doorway then
     if doorway.captured and not doorway.moved then
       doorway.moved = true
+      local d = doorway.door             -- which door (src/map.lua doors)
       if doorway.goingIn then
-        player.x, player.y, player.facing = map.entryX, map.entryY, "up"
+        player.x, player.y, player.facing = d.inX, d.inY, "up"
       else
-        player.x, player.y, player.facing = map.startX, map.startY, "down"
+        player.x, player.y, player.facing = d.outX, d.outY, "down"
       end
     elseif doorway.moved then
       doorway.t = doorway.t + dt / DOORWAY_TIME
       if doorway.t >= 1 then doorway = nil end
     end
   else
-    local letter = map.letter(player.feetTile())
-    if letter == "D" then doorway = { t = 0, goingIn = true }
-    elseif letter == "E" then doorway = { t = 0, goingIn = false } end
+    -- the house's, the barn's or the greenhouse's door
+    local door, goingIn = map.doorAt(player.feetTile())
+    if door then doorway = { t = 0, goingIn = goingIn, door = door } end
   end
 
   autoPickTool()
@@ -1290,7 +1418,7 @@ local function updatePlace(dt, dx, dy)
   end
 end
 
--- Select: speed tests for the handheld (data/perf.lua). Each press shows the
+-- F1 or Tab: speed tests for the handheld (data/perf.lua). Each press shows the
 -- frame rate and switches one more costly thing off, so Hans can see which
 -- one slows the R36 down; after the last, everything is back on and hidden.
 local perf = require("data.perf")
@@ -1331,6 +1459,12 @@ function realUpdate(dt)
     return
   end
 
+  if state.scene == "title" then
+    title.update(state, input, titleContext())
+    input.endFrame()
+    return
+  end
+
   -- While falling asleep, nothing else happens
   if sleepTimer then
     local before = sleepTimer
@@ -1345,10 +1479,16 @@ function realUpdate(dt)
 
   -- A menu is open (crafting or the calendar): the game waits
   if state.menu then
-    if state.menu == "backpack" then backpack.update(state, input, menuContext())
+    if state.menu == "pause" or state.menu == "options" then pauseMenu.update(state, input, pauseContext())
+    elseif state.menu == "backpack" then backpack.update(state, input, menuContext())
     elseif state.menu == "journal" then journal.update(state, input, menuContext())
     else menus.update(state, input, menuContext()) end
     state.messageTimer = state.messageTimer - dt
+    input.endFrame()
+    return
+  end
+  if input.wasPressed("pause") then
+    state.menu, state.menuIndex, state.pauseNote = "pause", 1, nil
     input.endFrame()
     return
   end
@@ -1467,7 +1607,7 @@ end
 local function doorwayView()
   local e = ease(math.min(1, doorway.t))          -- 0 -> 1
   local zoom, cx, cy = steadyView(isInside())
-  local door = isInside() and map.find("E")[1] or map.find("D")[1]
+  local door = isInside() and doorway.door.exit or doorway.door
   local dx, dy = (door.col - 0.5) * map.TILE, (door.row - 0.5) * map.TILE
   return zoom * (1 + 0.7 * (1 - e)), dx + (cx - dx) * e, dy + (cy - dy) * e
 end
@@ -1480,6 +1620,19 @@ function love.draw()
 end
 
 function realDraw()
+  if state.scene == "title" then
+    screen.begin()
+    title.draw(state, titleContext())
+    if paused then
+      love.graphics.setColor(palette.get("ink", 0.6))
+      love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
+      love.graphics.setColor(palette.get("cream"))
+      love.graphics.printf("Paused", 0, screen.H / 2 - 10, screen.W, "center")
+    end
+    screen.finish()
+    return
+  end
+
   -- 1. Work out the zoom and where the camera looks
   local zoom, cx, cy
   local onMap = state.scene == "overworld"     -- the area map
@@ -1537,7 +1690,7 @@ function realDraw()
     love.graphics.clear(0, 0, 0, 0)
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(canvas)
-    local door = isInside() and map.find("E")[1] or map.find("D")[1]
+    local door = isInside() and doorway.door.exit or doorway.door
     local dx, dy = iso.point((door.col - 0.5) * map.TILE, (door.row - 0.5) * map.TILE)
     doorway.sx = (dx - camera.x) * zoom * RES
     doorway.sy = (dy - camera.y) * zoom * RES
@@ -1567,6 +1720,7 @@ function realDraw()
   hud.draw(state, farm.carrots, player.energy)
   if state.menu == "backpack" then backpack.draw(state, menuContext())
   elseif state.menu == "journal" then journal.draw(state)
+  elseif state.menu == "pause" or state.menu == "options" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, menuContext()) end
 
   -- Falling asleep: fade to dark and back
@@ -1607,7 +1761,6 @@ end
 
 -- Pass button presses to the input module
 function love.keypressed(key)
-  if key == "escape" then love.event.quit() end   -- PC only: Esc to quit
   input.keypressed(key)
 end
 
