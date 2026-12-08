@@ -3,6 +3,11 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Bramblewick re-laid out (Hans): a dense downtown of shops shoulder to shoulder along Main
+  and Water Streets around the square, homes with bigger yards further out, and farm,
+  meadows, park and church at the edges. Buildings now sit at true isometric angles: each
+  painting's wall corners are measured (data/building_base.lua) and the drawing stretches
+  it onto its footprint, and footprints match each painting's shape.
 - Draw Things repaints stay full-size at 1024 square (or 1152x896 wide), with 25-step minimum.
 - Local art supports Draw Things img2img and PNG/WEBP batch repaints, with per-kind SDXL LoRA presets.
 - Farm reshaped (Hans): a wavy lake shore with bays, points, reeds and driftwood; ten round
