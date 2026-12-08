@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Browser speed (Hans: 11 fps on an iPhone): the fence atlas becomes a plain picture, so fence
+  tiles no longer switch blend modes; the farm frame went from ~117 to ~72 draw batches.
 - The old barn on the farm (Gemini's painting; building 1 in the farm's rows, cols 14-19 by
   rows 2-6, data/places.lua farmBuildings; A = knock). tools/r36/estimate.sh guesses the R36's
   frame rate from a PC or cloud run, fitted to Hans's six real readings (rough: up to a third off).

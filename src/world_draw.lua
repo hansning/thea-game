@@ -761,6 +761,17 @@ local function makeFenceAtlas(res)
       fenceAtlas:getDimensions())
   end
   love.graphics.pop()
+  -- Turn the canvas into a plain picture with ordinary see-through edges,
+  -- so the fence draws with the normal blend mode. Switching blend modes for
+  -- every fence tile split the drawing into ~100 small batches a frame,
+  -- which phones' browsers are very slow at (Hans: 11 fps on an iPhone).
+  local data = fenceAtlas:newImageData()
+  data:mapPixel(function(x, y, r, g, b, a)
+    if a > 0 then return r / a, g / a, b / a, a end
+    return r, g, b, a
+  end)
+  fenceAtlas = love.graphics.newImage(data)
+  fenceAtlas:setFilter("linear", "linear")
 end
 
 local drawRes = 1        -- canvas pixels per world unit this frame (set in world.draw)
@@ -771,9 +782,7 @@ local function drawFence(col, row)
   if fenceRes ~= drawRes then makeFenceAtlas(drawRes) end
   local sx, sy = iso.point((col - 0.5) * T, (row - 0.5) * T)
   love.graphics.setColor(1, 1, 1)
-  love.graphics.setBlendMode("alpha", "premultiplied")
   love.graphics.draw(fenceAtlas, fenceQuads[mask], sx - FENCE_OX, sy - FENCE_OY, 0, 1 / drawRes, 1 / drawRes)
-  love.graphics.setBlendMode("alpha")
 end
 
 -- A painted building (data/building_art.lua) fitted onto its footprint:
