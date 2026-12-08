@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Chibi Thea's back-facing walk frames mirrored (Hans), so she faces the way she walks.
 - Bramblewick grows into a lively harbour town (Hans): 96x64 tiles (about 3x the old 60x36).
   Main Street with the shops, Church Hill (the church on top, a bell tower on its stand-in),
   Lookout Hill over the bay, a village green with shade trees, a pond, the stone square,
