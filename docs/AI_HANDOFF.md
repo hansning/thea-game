@@ -1657,3 +1657,8 @@ game plays the walk at double speed.
 ### 2026-12-08 · Claude · brief 06 update
 Hans: running uses energy (1 a second to start, less with Strength), and world time speed is
 on the secondary shoulder buttons: L2 slower, R2 faster.
+
+### 2026-12-08 · Claude · the barn burnt down
+Hans: because of the lore, the parents' barn burnt down; only its strong fieldstone
+foundation stands. Its repairs (a later brief) rebuild it on that foundation. Art needed
+later: the foundation with charred beams, then the rebuilt barn on the same stones.

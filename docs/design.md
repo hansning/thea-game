@@ -128,6 +128,9 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
 - **[Confirmed 2026-12-08]** The farm starts run-down: clutter to clear, and Dad's fix-it
   list (found in a box) of repairs that need skills (fence gaps, old pump, cold frames,
   porch steps; later the barn, greenhouse and Mum's beehives).
+- **[Confirmed 2026-12-08, Hans]** The barn burnt down (the lore's fire). Only its strong
+  fieldstone foundation stands; the barn is rebuilt on it (Heavy Lifting clears the burnt
+  beams, Barn Raising rebuilds it with the neighbours, Barn Animals adds stalls).
 - Full list of stats, skills and repairs: the Claude Doc "Thea: skill tree and run-down
   farm" (https://claude.ai/artifact/2EhweLn4kSc3fCpZ2UkPcx). First build:
   docs/copilot/05_stats_and_repairs.md (Copilot).
