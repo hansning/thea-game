@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Tall grass ground painted in code, standing up in the iso view (tools/make_grass_tiles.py,
+  tall_grass_iso.png); 4 grid parts (farm.fallowName) so neighbours always join. Hans picked it.
 - Gemini's rail fence on the farm (tools/pack_fence.py cuts one span from its farmyard
   painting; data/painted.lua fenceSpan); still drawn from the 16 ready-made fence pictures.
 - Gemini's painted buildings (tools/pack_buildings.py -> assets/sprites/painted/buildings/,
@@ -296,4 +298,3 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - PR 2: farm basics: fallow grass, scythe, broadfork, rake, planting, watering, weather,
   seasons, calendar, crafting, insects, speed toggle, minimal HUD.
 - PR 1: first prototype: walk, one crop, one raccoon.
-- 2026-12-08: tall grass ground painted in code for the iso view (tools/make_grass_tiles.py tall_grass_iso.png); 4 grid parts (farm.fallowName) so neighbours always join.
