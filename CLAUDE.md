@@ -72,7 +72,8 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   Thea: chibi work poses (thea_tools) but batch 1 walk/water until Gemini paints chibi ones.
   Buildings: Gemini's paintings (tools/pack_buildings.py, data/building_art.lua, world_draw
   drawBuildingArt fits one onto a footprint; buildings pick one with "art"/"art_flip").
-  Speed (R36, 2026-12-08): the farm ground is cached in a canvas (world_draw drawGroundCached),
+  R36 speed guess without the handheld: bash tools/r36/estimate.sh [commit] (tools/r36/calibration.txt;
+  refit with each new real reading). Speed (R36, 2026-12-08): the farm ground is cached in a canvas (world_draw drawGroundCached),
   the area map rebuilds only on a new square (overworld built); Select cycles data/perf.lua tests.
   tools/clear_checker.py clears Gemini's painted-in checkerboards. Gemini paints too now (Hans, 2026-12-07):
   its finished images are in /mnt/project-files/thea/gemini-art/ (not the repo).

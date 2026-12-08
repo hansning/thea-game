@@ -302,6 +302,12 @@ return {
     },
   },
 
+  -- buildings on Thea's own farm (digits in src/map.lua FARM)
+  farmBuildings = {
+    [1] = { id = "base.farm_barn", name = "The old barn", art = "barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
+            closed = "Your parents' old barn. Swallows nest in the rafters; it's empty, waiting for animals." },
+  },
+
   buildings = {
     [4] = { id = "base.willowbend_house", art = "farmhouse", art_flip = true, name = "Willowbend farmhouse", wall = "cream", roof = "leaf_dark", trim = "fence_dark",
             closed = "Ida's farmhouse. Nobody answers: she must be out in the rows." },

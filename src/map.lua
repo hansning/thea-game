@@ -45,11 +45,11 @@ map.TILE = 24
 -- raccoon's way in. The south edge is a sandy bank on the lake (b, ~).
 local FARM = {
   "ffffffffffddffffffffffffffffffffffffffffffffffffffffffffffff",
-  "fgXXXXXXggddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXgRddmmmmmmmmmYmmmmPmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXggddmmmMmmmmmmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmmYmmmf",
-  "fgXXXXXXggddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgXXXDXXggddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmmmf",
+  "fgXXXXXXggddm111111mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fgXXXXXXgRddm111111mmYmmmmPmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmf",
+  "fgXXXXXXggddm111111mmmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmmYmmmf",
+  "fgXXXXXXggddm111111mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fgXXXDXXggddm111111mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmmmf",
   "fggggdggwgddmmmmmmmmmmmmmmOmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fgQgSdggggddmmmmmMmmmmmmmmmmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fggggdggggddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
@@ -538,7 +538,9 @@ do
           local place = map.regions[region].place
           local own = placesData.places[place] and placesData.places[place].buildings
           b = { number = n, region = region, col1 = col, row1 = row, col2 = col, row2 = row,
-                def = region == "village" and villageData.buildings[n] or (own and own[n]) or placesData.buildings[n] }
+                def = region == "village" and villageData.buildings[n]
+                  or region == "farm" and placesData.farmBuildings[n]
+                  or (own and own[n]) or placesData.buildings[n] }
           byKey[k] = b
           table.insert(map.buildings, b)
         end
