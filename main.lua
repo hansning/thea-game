@@ -325,7 +325,21 @@ local function findTarget()
   if animal then
     local t = { kind = "critter", animal = animal }
     if animal.tame then
-      t.label = "Pet the " .. animal.def.name:lower()
+      if animal.def.job and animal.def.training then
+        local training = animal.def.training
+        if animal.lastLesson == day.number then
+          t.label = "Practised today"
+        elseif (animal.skill or 0) >= (training.maxSkill or 0) then
+          t.label = "Fully trained"
+        elseif farm.carrots > 0 then
+          t.label = "Practise (carrot)"
+        else
+          t.label = "Need a carrot"
+          t.note = "Bring a carrot to practise"
+        end
+      else
+        t.label = "Pet the " .. animal.def.name:lower()
+      end
     elseif farm.carrots > 0 then
       t.label = "Offer a carrot"
       t.bHint = "Tire out"
@@ -647,7 +661,7 @@ local function wakeUp()
   farm.regrowTrees(day.number)
   farm.growWild(day.season().frozen)
   critters.newDay(day.number)
-  local jobNews = critters.morningJobs(day.season().frozen)   -- tame animals help out
+  local jobNews = critters.morningJobs(day.season().frozen, day.number)   -- tame animals help out
   pickups.newDay(day.number, day.season().frozen, weather.today.wind)
   if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
   -- a frosty or snowy night, or the first day of winter: tender crops die
@@ -782,6 +796,26 @@ local function pressA()
     player.startAction("pick")
     if a.tame then
       local name = a.def.name:lower()
+      if a.def.job and a.def.training then
+        if a.lastLesson == day.number then
+          say("It's had enough practice for today.")
+        elseif (a.skill or 0) >= (a.def.training.maxSkill or 0) then
+          say("The " .. name .. " already knows this job well.")
+        elseif farm.carrots < 1 then
+          say("Bring it a carrot to practise.")
+        else
+          farm.carrots = farm.carrots - 1
+          local result = critters.practise(a, day.number)
+          effects.hearts(a.x, a.y - 14)
+          if result == "level" then
+            say("Your " .. name .. " has got the hang of it!")
+          else
+            say("You practise with the " .. name .. ". "
+              .. (a.lessons or 0) .. " / " .. a.def.training.lessonsPerLevel .. " to the next skill level.")
+          end
+        end
+        return
+      end
       if not a.pettedToday then
         a.pettedToday = true
         player.energy = math.min(farming.energyMax, player.energy + (a.def.petEnergy or 0))
