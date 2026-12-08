@@ -3,6 +3,18 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Bramblewick grows into a lively harbour town (Hans): 96x64 tiles (about 3x the old 60x36).
+  Main Street with the shops, Church Hill (the church on top, a bell tower on its stand-in),
+  Lookout Hill over the bay, a village green with shade trees, a pond, the stone square,
+  Gemini's market tables and a bench, a community greenhouse and garden, homes along Mill
+  Lane and East Lane, and a harbour with a beach, a wooden dock, the boathouse and Gemini's
+  lighthouse. Hills are data (data/village.lua "hills", the North Woods' smooth mounds);
+  buildings stand on levelled ground. "&" buildings are listed in data/village.lua "more".
+  Villagers use Gemini's painted townspeople (tools/pack_town.py, base.villagers sheet: a
+  hop while walking, a talking picture while chatting) and find their way along the streets
+  (flow fields in src/villagers.lua). Five townsfolk (fisherman, botanist, market farmer, a
+  girl on the green, a woman with a basket) wander their spots and say hello; they aren't
+  in the journal and have no friendship. Painted buildings fade while Thea is behind them.
 - The North Woods (data/places.lua base.north_woods): a 40x32 wild forest on the area map
   (N), up a short lane north from home's gate (Hans: from the map, not through the fence).
   Its road out runs west between gateposts past a signpost (places "sign"), with the trees

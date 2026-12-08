@@ -706,10 +706,10 @@ local h0, v0 = map.regions.house.first - 1, map.regions.village.first - 1
 check(map.regionAt(5, 5) == "farm" and map.regionAt(59, 47) == "farm" and map.isInside(3, h0 + 2)
   and map.regionAt(3, v0 + 6) == "village", "the farm, the house and the village are separate places")
 check(not map.isInside(3, v0 + 6), "the village isn't indoors")
-check(map.buildingAt(14, v0 + 5) ~= nil and map.buildingAt(14, v0 + 5).number == 2, "the village has its buildings")
-check(map.isSolid(13.5 * map.TILE, (v0 + 4.5) * map.TILE), "buildings are solid")
+check(map.buildingAt(66, v0 + 28) ~= nil and map.buildingAt(66, v0 + 28).number == 2, "the village has its buildings")
+check(map.isSolid(65.5 * map.TILE, (v0 + 27.5) * map.TILE), "buildings are solid")
 check(farm.plotAt(5, v0 + 11) == nil, "village lawns can't be farmed")
-check(map.cols == 60 and map.farmRows == 48, "the farm is 60 x 48 tiles (four times the old one)")
+check(map.farmCols == 60 and map.farmRows == 48, "the farm is 60 x 48 tiles (four times the old one)")
 check(farm.plotAt(45, 30) and farm.isTall(farm.plotAt(45, 30)), "the new land is tall grass")
 local ow = require("src.overworld")
 local owData = require("data.overworld")
@@ -835,7 +835,7 @@ for id, p in pairs(owData.places) do
   if id ~= "base.farm" then check(roadPath("base.farm", id), "a road leads from home to " .. p.name) end
 end
 check(map.isSolid(15.5 * map.TILE, (map.regions.marsh.first + 6.5) * map.TILE), "the marsh's water can't be walked on")
-check(map.buildingAt(14, map.regions.village.first + 4).def.id == "base.community_hall", "the village's buildings are its own")
+check(map.buildingAt(66, map.regions.village.first + 27).def.id == "base.community_hall", "the village's buildings are its own")
 local gh = map.regions.gull_harbour
 check(map.buildingAt(15, gh.first + 6).def.id == "base.harbour_store", "and another town's building 1 is its own")
 
@@ -913,6 +913,61 @@ for d = 2, 3 do _, closer = villagers.talk(mag, d) end
 check(closer and villagers.levelName(mag) == "friendly", "after 3 days of chats she's friendly")
 for _ = 1, 900 do villagers.update(1 / 30, 22) end
 check(not mag.present, "at night she's gone home")
+-- The bigger Bramblewick (2026-12-08): everyone can walk to all their spots
+-- along the streets, and every building can be reached on foot from the road in
+do
+  local vreg = map.regions.village
+  local ok, bad = true, ""
+  for _, v in ipairs(villagers.list) do
+    for name, spot in pairs(v.def.spots) do
+      local col, row = math.floor(spot[1]) + 1, math.floor(spot[2] + vreg.first - 1) + 1
+      local field = villagers.fieldTo(col, row)
+      local z = map.find("Z")[1]
+      if not field[(z.row - vreg.first) * vreg.cols + z.col] then ok, bad = false, v.id .. " " .. name end
+      if #map.shapeOf(col, row) > 0 then ok, bad = false, v.id .. " " .. name .. " (stands in something)" end
+    end
+  end
+  check(ok, "every villager can walk from the road to each of their spots " .. bad)
+  -- walking for real: the fisherman gets from the road to the end of the dock
+  local fisher = villagers.get("base.townsfolk_fisher")
+  fisher.x, fisher.y = (map.find("Z")[1].col - 0.5) * map.TILE, (map.find("Z")[1].row - 0.5) * map.TILE
+  fisher.present = true
+  for _ = 1, 30 * 120 do villagers.update(1 / 30, 8) end
+  local dx, dy = (44.6 * map.TILE) - fisher.x, ((61.2 + vreg.first - 1) * map.TILE) - fisher.y
+  check(math.abs(dx) < 30 and math.abs(dy) < 30, "the fisherman walks the streets down to the end of the dock")
+  -- Thea's own rule: one level up or down a step. Every building has a
+  -- tile beside it she can reach from the road.
+  local seen, todo = {}, { { map.find("Z")[1].col, map.find("Z")[1].row } }
+  seen[todo[1][2] * 4096 + todo[1][1]] = true
+  while #todo > 0 do
+    local c, r = todo[#todo][1], todo[#todo][2]; todo[#todo] = nil
+    for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+      local nc, nr = c + d[1], r + d[2]
+      if nc >= 1 and nc <= vreg.cols and nr >= vreg.first and nr <= vreg.last and not seen[nr * 4096 + nc]
+          and #map.shapeOf(nc, nr) == 0 and math.abs(map.heightAt(nc, nr) - map.heightAt(c, r)) <= 1 then
+        seen[nr * 4096 + nc] = true; todo[#todo + 1] = { nc, nr }
+      end
+    end
+  end
+  local unreached = ""
+  for _, b in ipairs(map.buildings) do
+    if b.region == "village" then
+      local near = false
+      for c = b.col1 - 1, b.col2 + 1 do
+        for r = b.row1 - 1, b.row2 + 1 do near = near or seen[r * 4096 + c] end
+      end
+      if not near then unreached = unreached .. " " .. (b.def and b.def.name or "?") end
+    end
+  end
+  check(unreached == "", "Thea can walk up to every building in town" .. unreached)
+  local top = 0
+  for row = vreg.first, vreg.last do for col = 1, vreg.cols do top = math.max(top, map.heightAt(col, row)) end end
+  check(top >= 3, "the town has real hills (highest ground " .. top .. " levels)")
+end
+villagers.reset()
+mag = villagers.get("base.marguerite")
+for _ = 1, 600 do villagers.update(1 / 30, 10) end
+for d = 1, 3 do villagers.talk(mag, d) end
 local vs = villagers.saveData(); villagers.loadData(vs)
 check(villagers.get("base.marguerite").friendship == 3, "friendships are saved")
 villagers.loadData(nil)

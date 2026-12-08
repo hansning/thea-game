@@ -344,7 +344,7 @@ local function findTarget()
   local person = villagers.inReach(player)
   if person then
     return { kind = "villager", villager = person, label = "Talk to " .. person.def.name,
-             note = villagers.levelName(person) }
+             note = not person.def.townsfolk and villagers.levelName(person) or nil }
   end
   local building = map.buildingAt(fc, fr)
   if building then

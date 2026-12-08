@@ -220,6 +220,7 @@ local function peoplePage()
   local y = heading("People", LEFT_X, TOP)
   local anyone = false
   for _, v in ipairs(villagers.list) do
+   if not v.def.townsfolk then           -- (townsfolk aren't friends to keep track of)
     local met = v.friendship > 0
     anyone = anyone or met
     love.graphics.setFont(hud.font)
@@ -232,6 +233,7 @@ local function peoplePage()
     end
     hearts(math.min(v.friendship, villagerData.friends), villagerData.friends, LEFT_X, y + 32)
     y = para(met and v.def.about or "Not met yet.", LEFT_X, y + 50, "bark") + 6
+   end
   end
   if not anyone then para("Say hello in the village. A chat a day makes friends.", LEFT_X, y, "driftwood") end
 
