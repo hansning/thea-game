@@ -2,6 +2,7 @@
 -- Each letter in the layout below is one tile:
 --   f = fence          d = dirt path        w = the well
 --   g = yard grass     m = tall fallow grass (mow it first)
+--   ^ = the trail gap in the north fence, into the North Woods
 --   h = an old field of packed soil
 --   X = the house seen from outside (solid; the house picture covers it)
 --   D = the front door: step on it to go inside
@@ -44,7 +45,7 @@ map.TILE = 24
 -- to the gap in the top fence (Hans, 2026-12-07): the road out, and the
 -- raccoon's way in. The south edge is a sandy bank on the lake (b, ~).
 local FARM = {
-  "ffffffffffddffffffffffffffffffffffffffffffffffffffffffffffff",
+  "ffffffffffddfffffffffffffffff^^fffffffffffffffffffffffffffff",
   "fgXXXXXXggddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fgXXXXXXgRddmmmmmmmmmYmmmmPmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmf",
   "fgXXXXXXggddmmmMmmmmmmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmmYmmmf",
@@ -183,13 +184,15 @@ addBand("village", VILLAGE, 10)
 local placesData = require("data.places")
 -- (new places go at the end of this list, so older places keep their rows)
 local PLACE_ORDER = { "base.willowbend", "base.greystone", "base.heron_marsh", "base.sandbar_point",
-                      "base.cedar_hollow", "base.gull_harbour", "base.cedar_crossing" }
+                      "base.cedar_hollow", "base.gull_harbour", "base.cedar_crossing",
+                      "base.north_woods" }
 local extraRegions = {}
 for _, id in ipairs(PLACE_ORDER) do
   local place = placesData.places[id]
   addBand(place.region, place.ground, GAP)
   local b = bands[place.region]
-  extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore }
+  extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore,
+                                  exitTo = place.exitTo, ring = place.ring, lift = place.lift }
 end
 
 map.cols = #layout[1]
@@ -231,6 +234,25 @@ do
   for row = -9, 0 do                                                                -- north of the farm
     for col = c1, c2 do map.roadsOut[col .. "," .. row] = "path" end
   end
+  -- the trail gap into the North Woods ("^"): a narrow path north through the trees
+  local w1, w2
+  for col = 1, map.cols do
+    if layout[1]:sub(col, col) == "^" then w1 = w1 or col; w2 = col end
+  end
+  map.woodsGate = { c1 = w1, c2 = w2 }
+  for row = -9, 0 do
+    for col = w1, w2 do map.roadsOut[col .. "," .. row] = "path" end
+  end
+end
+-- A place with a trail home ("_" on its last row, like the North Woods): the
+-- trail runs on south through the trees beyond its edge
+for name, r in pairs(extraRegions) do
+  local line = layout[r.last]
+  for col = 1, #line do
+    if line:sub(col, col) == "_" then
+      for row = r.last + 1, r.last + 10 do map.roadsOut[col .. "," .. row] = "path" end
+    end
+  end
 end
 -- west of the village (cobbles) and of each farm and wild area (dirt): a road from each Z
 for name, r in pairs(map.regions) do
@@ -253,6 +275,7 @@ end
 -- the farm's road north (the village's road runs west, with nothing in front of it)
 function map.clearOfTrees(col, row)
   if map.roadOut(col, row) or map.roadOut(col, row - 1) or map.roadOut(col, row + 1) then return true end
+  if row <= 0 and col >= map.woodsGate.c1 - 2 and col <= map.woodsGate.c2 + 2 then return true end
   return row <= 0 and col >= map.farmExit.c1 - 3 and col <= map.farmExit.c2 + 3
 end
 
@@ -296,9 +319,51 @@ function map.tileAt(x, y)
   return map.letter(map.tileOf(x, y))
 end
 
+-- The hills of the wild places (data/places.lua "hills"), worked out once.
+-- Each hill is a round mound that rises smoothly from its edge to its top
+-- (no steps or square terraces: Hans, 2026-12-06). Hills that overlap add
+-- up into ridges. Near water the ground flattens out, so creeks and ponds
+-- stay down in their valleys. Heights are kept to one decimal.
+local hillHeight = {}          -- (row * 4096 + col) -> height, only where it isn't 0
+do
+  local function smooth(s) return s * s * (3 - 2 * s) end
+  for _, r in pairs(extraRegions) do
+    local hills = placesData.places[r.place].hills
+    if hills then
+      local water = {}
+      for row = r.first, r.last do
+        for col = 1, r.cols do
+          local ch = layout[row]:sub(col, col)
+          if ch == "~" or ch == "+" or ch == "F" then water[#water + 1] = { col, row } end
+        end
+      end
+      for row = r.first, r.last do
+        for col = 1, r.cols do
+          local h = 0
+          for _, hill in ipairs(hills) do
+            -- hill rows count from the place's own top row
+            local d = math.sqrt((col - hill[1]) ^ 2 + (row - (r.first - 1 + hill[2])) ^ 2)
+            if d < hill[3] then h = h + hill[4] * smooth(1 - d / hill[3]) end
+          end
+          if h > 0 then
+            local near = math.huge      -- how far to the nearest water
+            for _, w in ipairs(water) do
+              near = math.min(near, math.sqrt((col - w[1]) ^ 2 + (row - w[2]) ^ 2))
+            end
+            h = h * smooth(math.max(0, math.min(1, (near - 1) / 3)))
+            h = math.floor(math.min(h, 7) * 10 + 0.5) / 10
+            if h > 0 then hillHeight[row * 4096 + col] = h end
+          end
+        end
+      end
+    end
+  end
+end
+function map.groundHeight(col, row) return hillHeight[row * 4096 + col] or 0 end
+
 -- How high the ground is at a tile: 0 = level, above = raised, below 0 =
 -- water. src/farm.lua fills this in once the farm exists.
-function map.heightAt(col, row) return 0 end
+function map.heightAt(col, row) return map.groundHeight(col, row) end
 
 -- Fences, the well, the house, trees, walls and furniture block walking,
 -- but only the part of their tile they really fill: a tree blocks at its
@@ -322,6 +387,11 @@ local SHAPES = {
   J = { { 1, 3, 23, 21 } },                 -- a stopped tractor
   U = { { 3, 3, 21, 21 } },                 -- a grain bin
   L = { { 2, 9, 22, 15 } },                 -- a driftwood log
+  e = { { 6, 7, 18, 17 } },                 -- a boulder (the North Woods)
+  p = { { 2, 9, 22, 15 } },                 -- a mossy log
+  V = { { 8, 8, 16, 16 } },                 -- an old dead snag
+  I = { { 4, 4, 20, 18 } },                 -- the fox den's mound
+  F = FULL,                                 -- the beaver lodge, out in the pond
   R = { { 3, 9, 21, 14 } },                 -- the tool rack
   Q = { { 9, 9, 15, 15 } },                 -- the mailbox post
   S = { { 2, 5, 22, 19 } },                 -- the farm stand
@@ -512,6 +582,19 @@ do
   map.farmEntryX, map.farmEntryY = map.farmExit.c1 * map.TILE, 2.5 * map.TILE
   -- and the raccoon comes and goes just outside it
   map.doorX, map.doorY = map.farmExit.c1 * map.TILE, -15
+  -- back from the North Woods: just inside the trail gap
+  map.woodsReturnX, map.woodsReturnY = map.woodsGate.c1 * map.TILE, 2.4 * map.TILE
+end
+-- Where Thea arrives in a place reached on foot (the North Woods): on the
+-- trail, a step in from its trail home ("_")
+function map.trailEntryOf(regionName)
+  local r = map.regions[regionName]
+  local line = layout[r.last]
+  local c1, c2
+  for col = 1, #line do
+    if line:sub(col, col) == "_" then c1 = c1 or col; c2 = col end
+  end
+  if c1 then return ((c1 - 1) + c2) / 2 * map.TILE, (r.last - 1.6) * map.TILE end
 end
 -- Where Thea arrives in any place with a road out (Z): just in from it,
 -- facing in. (Two Z rows side by side: she arrives between them.)

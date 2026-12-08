@@ -14,7 +14,7 @@
 --   arrive  = what she notices on arrival
 --   leave   = what she notices back on the road
 --   shore   = true: the lake lies beyond its south edge (no woods there)
---   ground  = its map, 30 x 20 tiles, one letter a tile:
+--   ground  = its map, 30 x 20 tiles (up to 60 wide), one letter a tile:
 --     l = yard grass    d = dirt lane     a = wild grass (tall)
 --     v = vegetable rows (someone else's: look, don't pick)
 --     x = bare, packed field              b = sand        ~ = water
@@ -203,6 +203,66 @@ return {
                 closed = "An old boathouse. Through the gap in the doors: a canoe, upside down." },
       },
     },
+    -- The woods just north of the farm (Hans, 2026-12-08): the first wild
+    -- area with real hills, a creek and wildlife to find. Reached on foot
+    -- through the trail gap in the farm's north fence ("^" in src/map.lua),
+    -- not from the area map. The name is a suggestion.
+    --   , = forest floor     t = a tree      d = the trail     a = a sunny glade
+    --   ~ = the creek and the beaver pond    + = stepping stones across it
+    --   r = reeds    e = a boulder    p = a mossy log    V = an old dead snag
+    --   I = a fox den    F = a beaver lodge    _ = the trail home to the farm
+    -- hills = { col, row, how far it reaches (tiles), how high (levels) }.
+    -- They're added together and smoothed (src/map.lua groundHeight), and
+    -- flatten out near water so the creek stays in its valley. Thea can
+    -- climb one level per tile, so a hill steeper than that is a bluff she
+    -- has to walk around (the lookout in the north-east has a gentle side).
+    ["base.north_woods"] = {
+      region = "north_woods", name = "North Woods",
+      arrive = "Into the woods. It's cooler under the trees, and a creek is chattering somewhere ahead.",
+      leave = "Back through the fence onto the farm.",
+      exitTo = "farm",
+      ring = 13,         -- woods drawn 13 tiles deep around it (8 elsewhere)
+      lift = 1.6,        -- hills drawn 1.6x taller than the farm's (the rules don't change)
+      hills = {
+        { 29, 6, 5, 6 },  { 25, 8, 4, 2.5 },   -- the lookout, and the shoulder the trail climbs
+        { 7, 5, 7.5, 4 }, { 16, 3, 5, 3 }, { 21, 3, 3.5, 2.5 }, { 37, 6, 5.5, 3.5 },   -- the north ridge
+        { 7, 26, 5, 3 },  { 31, 23, 6, 2.5 }, { 26, 28, 5, 2 }, { 12, 18, 4, 1.5 },    -- low rises in the south
+      },
+      ground = {
+        "tttttttttttttttttttttttttttttttttttttttt",
+        "ttt,,tt,,t,tt,tttttt,,,,t,ttt,tt,tt,,ttt",
+        "ttt,t,ttt,tttt,t,tt,,t,,t,,,,t,,,t,,,,tt",
+        "t,tt,tt,t,,,,,,,t,,,,tt,,,aaa,,t,,,,,ttt",
+        "ttt,,,,,,tt,,t,,,t,,t,,,,aaaea,t,,,,,ttt",
+        "ttt,,t,,,t,,,,,,,,,t,,,,aaadaaa,,,,t,ttt",
+        "tt,,t,,,t,,t,t,tt,,,t,,,,edaaa,,,,,t,,tt",
+        "ttt,rt,Vt,,,,,,t,,,t,,,,,daaa,,t,,,t,ttt",
+        "t,,~~~,,t,,,,,t,,,,,,t,,d,,t,,,,t,,,,ttt",
+        "tt,~~~,,,,,t,,t,t,,,,,,dd,,t,,,,,,,t,ttt",
+        "ttr~~~~,,,,rrr,,,,,,,,dd,,,,,,,t,,,,,t,t",
+        "ttt,,~~~,~~~~~,rt,,t,,d,,,,,,,,,,,,t,t,t",
+        "tt,,,,~~~~~r~p~~,,t,,dd,,,,,,,,,,,,,tttt",
+        "tt,,,,,tr,,,,r~~~~~rdd,rt,,,r,rt,,t,,ttt",
+        "tt,t,t,,,,,t,,,rr~~+++~~rr~~~~~,,,t,,,tt",
+        "t,tt,,,,,,,,,t,,t,,d,,~~~~~~rr~~,t,,,ttt",
+        "tttt,,,,,,,,,,,,,,d,,,t,r,,,tr~~~,tt,ttt",
+        "t,t,,,,,,,,,,,,,,dd,,,,,,,,,,,e,~~~~tttt",
+        "t,tt,,t,,,,,t,,,,d,,,,,,,,t,,,,r~~~~~rtt",
+        "tt,,t,t,,,,a,,,,dd,,t,,,,,,,,,t,~~F~~rtt",
+        "tt,,t,,,,Iaaaa,,d,,,t,,,,,t,t,t,~~~~~rtt",
+        "tt,tt,,,aaaaaaa,d,,t,,,,t,,,,,,,,~~~rttt",
+        "t,t,,,,taaaaaaa,dd,,,t,,,,,,,aaaarr,,ttt",
+        "tt,t,t,taaaaaadd,d,,,,,,,,,,,aaaap,t,,,t",
+        "ttt,,,,,taaaaa,,dd,,,t,,,,,,aaaaaaa,,,,t",
+        "ttt,tte,,t,a,,t,,dd,,,,t,,,,,aaaaat,,,tt",
+        "t,,,tt,,t,,t,t,,,,d,,,,,,,,t,aaaaa,,t,tt",
+        "tt,,,t,,t,,,,,,,,,dd,,,,,,,,,,,,,,,t,ttt",
+        "tt,t,,,,,t,,,,,,,,,d,,,,,,,,,,,,,,t,,t,t",
+        "tt,,t,ttt,t,t,tttt,dd,,,t,,,,,t,,,,t,,tt",
+        "tttttt,tt,tttt,tt,,dd,tttttttttttttt,ttt",
+        "tttttttttttttttttt,__,tttttttttttttttttt",
+      },
+    },
     ["base.cedar_crossing"] = {
       region = "cedar_crossing", name = "Cedar Crossing",
       arrive = "Cedar Crossing, where the highway meets the road to the mainland.",
@@ -257,5 +317,21 @@ return {
     U = "A grain bin, tall and silent. The dryer beside it hasn't run in years.",
     L = "A bleached driftwood log, smooth as bone. Good for sitting.",
     r = "Cattails and reeds. Red-winged blackbirds call from the tops.",
+    -- the North Woods' wildlife spots. A look can change with the time of
+    -- day or the season: "any" is the usual text, and morning (before 10),
+    -- evening (from 6 PM), night (after dark) or winter replace it then.
+    I = { any = "A den dug in under the roots. Fox tracks lead in and out, and there's a feather by the door.",
+          evening = "Two bright eyes watch you from the den, then blink away inside.",
+          winter = "A den under the roots. Small, neat fox tracks in the snow, all going in." },
+    F = { any = "A beaver lodge of mud and sticks out in the pond. Fresh tooth marks on the saplings by the bank.",
+          evening = "A beaver's flat tail slaps the water: whack! Now everyone in the pond knows you're here.",
+          winter = "The pond is frozen around the lodge. A little steam rises from the top: someone's home and warm." },
+    V = { any = "An old dead pine, full of big oblong holes. A pileated woodpecker has been at work.",
+          morning = "Knock-knock-knock... A pileated woodpecker is hammering at the snag, red crest flashing." },
+    p = { any = "A mossy log. Lift the edge: a red-backed salamander curls up and stares back. Put it back gently.",
+          winter = "A mossy log under the snow. Whatever lives beneath it is asleep till spring." },
+    e = { any = "A big limestone boulder, warm in the sun. A garter snake slides off the top as you come close.",
+          night = "A big limestone boulder, still a little warm from the day.",
+          winter = "A big limestone boulder with a cap of snow." },
   },
 }
