@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Chibi Thea walks: Canva-made frames (stand, left step, right step; toward and away),
+  packed from art_raw/thea_chibi/thea_chibi_walk_*.png into thea_chibi_walk.png. Good enough for testing.
 - Tall grass ground painted in code, standing up in the iso view (tools/make_grass_tiles.py,
   tall_grass_iso.png); 4 grid parts (farm.fallowName) so neighbours always join. Hans picked it.
 - Gemini's rail fence on the farm (tools/pack_fence.py cuts one span from its farmyard
