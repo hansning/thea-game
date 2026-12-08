@@ -55,7 +55,7 @@ local worldDraw = require("src.world_draw")
 -- Old pixel art is blown up 2x with hard edges, so it looks as before; the
 -- painted art (made at 2x, docs/ART_GUIDE.md section 10) shows at full detail.
 local BASE = 320
-local RES = 2             -- canvas pixels per world unit
+local RES = 2             -- canvas pixels per world unit (the speed tests can set 1)
 local CANVAS = BASE * RES
 local canvas              -- the 800x800 picture we draw the world on
 
@@ -75,6 +75,7 @@ local state = {
   journalPage = 1,                  -- which page of the journal (Start) is open
   seed = "base.carrot",             -- what the seed pouch plants (pick it in the backpack)
   showFps = false,
+  perfMode = 0,     -- handheld speed tests: Select cycles 0 (off) .. 5 (see data/perf.lua)
   beeHotel = nil,                   -- where the bee hotel stands: { col, row }, once placed
   placing = false,                  -- what Thea is carrying to a spot: "base.bee_hotel", "base.scarecrow",
                                     -- "base.field_stakes" (marking a new field) or false
@@ -1260,7 +1261,7 @@ local function updatePlace(dt, dx, dy)
   if input.wasPressed("sweep") then pressB() end
   if input.wasPressed("prevTool") then switchTool(-1) end
   if input.wasPressed("nextTool") then switchTool(1) end
-  if input.wasPressed("fps") then state.showFps = not state.showFps end
+  if input.wasPressed("fps") then cyclePerf() end
 
   -- Leaving: through the gap in the farm fence, or along the road out of
   -- the village. The view zooms out to the area map.
@@ -1276,7 +1277,38 @@ local function updatePlace(dt, dx, dy)
   end
 end
 
+-- Select: speed tests for the handheld (data/perf.lua). Each press shows the
+-- frame rate and switches one more costly thing off, so Hans can see which
+-- one slows the R36 down; after the last, everything is back on and hidden.
+local perf = require("data.perf")
+-- Draw the world at a different sharpness: r = canvas pixels per world unit
+-- (2 = painted art at full detail, 1 = half, softer but a quarter of the
+-- pixels for the graphics chip to fill). Only the speed tests use 1.
+local function setResolution(r)
+  if r == RES then return end
+  RES, CANVAS = r, BASE * r
+  canvas = love.graphics.newCanvas(CANVAS, CANVAS)
+  canvas:setFilter("linear", "linear")
+  snapshot = love.graphics.newCanvas(CANVAS, CANVAS)
+end
+
+function cyclePerf()
+  state.perfMode = (state.perfMode + 1) % (#perf.modes + 1)
+  state.showFps = state.perfMode > 0
+  perf.apply(state.perfMode)
+  setResolution(perf.off.halfRes and 1 or 2)
+end
+
+local updateMs, drawMs = 0, 0
+local realUpdate, realDraw   -- the game's own update and draw, below
 function love.update(dt)
+  local started = love.timer.getTime()
+  realUpdate(dt)
+  updateMs = updateMs * 0.9 + (love.timer.getTime() - started) * 100   -- smoothed, in ms
+  state.perfUpdate = updateMs
+end
+
+function realUpdate(dt)
   dt = math.min(dt, 1 / 20)   -- avoid big jumps if the game stutters
 
   -- In the background (another window, or the browser tab lost focus): the
@@ -1324,7 +1356,7 @@ function love.update(dt)
     player.animate(dt, dx, dy)
     if not travel and overworld.arrived then travel = { t = 0, mode = "in", to = overworld.arrived } end
     state.target = { note = overworld.placeName() or "Walk onto a place to go there" }
-    if input.wasPressed("fps") then state.showFps = not state.showFps end
+    if input.wasPressed("fps") then cyclePerf() end
     player.carry = nil
   else
     updatePlace(dt, dx, dy)   -- on the farm, in the house or in the village
@@ -1428,6 +1460,13 @@ local function doorwayView()
 end
 
 function love.draw()
+  local started = love.timer.getTime()
+  realDraw()
+  drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
+  state.perfDraw = drawMs
+end
+
+function realDraw()
   -- 1. Work out the zoom and where the camera looks
   local zoom, cx, cy
   local onMap = state.scene == "overworld"     -- the area map

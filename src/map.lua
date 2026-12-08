@@ -240,7 +240,15 @@ for name, r in pairs(map.regions) do
     end
   end
 end
-function map.roadOut(col, row) return map.roadsOut[col .. "," .. row] end
+-- (remembered by number after the first look: building "col,row" strings
+-- every frame was slow on the handheld; the roads out never change)
+local roadCache = {}
+function map.roadOut(col, row)
+  local key = (row + 1000) * 8192 + col + 1000
+  local v = roadCache[key]
+  if v == nil then v = map.roadsOut[col .. "," .. row] or false; roadCache[key] = v end
+  return v or nil
+end
 -- Woods kept clear so the road out can be seen: a clearing either side of
 -- the farm's road north (the village's road runs west, with nothing in front of it)
 function map.clearOfTrees(col, row)
@@ -249,11 +257,18 @@ function map.clearOfTrees(col, row)
 end
 
 -- Which place a row belongs to (nil for the gaps between them)
+-- (remembered per row after the first look; the places never move)
+local regionCache = {}
 function map.regionOfRow(row)
-  for name, r in pairs(map.regions) do
-    if row >= r.first and row <= r.last then return name end
+  local v = regionCache[row]
+  if v == nil then
+    v = false
+    for name, r in pairs(map.regions) do
+      if row >= r.first and row <= r.last then v = name end
+    end
+    regionCache[row] = v
   end
-  return nil
+  return v or nil
 end
 function map.regionAt(col, row) return map.regionOfRow(row) end
 

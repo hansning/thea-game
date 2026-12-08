@@ -70,6 +70,8 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   grass is seamless ground plus 1-2 clumps per tile (world_draw addClumps). Ground fades into
   neighbours (ground_soft.png, GROW 1.3). Screen shows 320 world units (main.lua BASE).
   Thea: chibi work poses (thea_tools) but batch 1 walk/water until Gemini paints chibi ones.
+  Speed (R36, 2026-12-08): the farm ground is cached in a canvas (world_draw drawGroundCached),
+  the area map rebuilds only on a new square (overworld built); Select cycles data/perf.lua tests.
   tools/clear_checker.py clears Gemini's painted-in checkerboards. Gemini paints too now (Hans, 2026-12-07):
   its finished images are in /mnt/project-files/thea/gemini-art/ (not the repo).
 - One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.

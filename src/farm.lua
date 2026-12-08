@@ -291,8 +291,10 @@ function farm.canApply(action)
 end
 
 -- The one place farm changes happen. Returns true if the action worked.
+farm.version = 0   -- goes up with every change, so the drawing code knows to redraw the ground
 function farm.apply(action)
   if not farm.canApply(action) then return false end
+  farm.version = farm.version + 1
   if action.type == "rain" then
     for _, p in ipairs(farm.plots) do p.wet = farming.wetTime end
     return true

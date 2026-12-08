@@ -21,6 +21,7 @@ local effects = require("src.effects")
 local insects = require("src.insects")
 local weather = require("src.weather")
 local paintedData = require("data.painted")   -- painted-art switches
+local perf = require("data.perf")             -- handheld speed tests (Select)
 local day = require("src.day")
 local sprites = require("src.sprites")
 local palette = require("data.palette")
@@ -35,12 +36,20 @@ local lakeAt             -- is this tile open lake beyond a shore place? (set fu
 -- the four tiles that meet there, so a raised tile becomes a gentle slope,
 -- wedge or ridge instead of a block. (Ponds count as level ground here;
 -- the water is drawn a little lower on its own.)
+-- Worked out once a frame per corner and kept in cornerCache (cleared at the
+-- start of each world.draw): the handheld's CPU is slow, and the same corner
+-- is asked for many times (by each tile around it and by everything standing).
+local cornerCache = {}
+local max, heightAt = math.max, nil
 local function cornerHeight(col, row)      -- the top-left corner of this tile
-  local sum = 0
-  for _, d in ipairs({ { -1, -1 }, { 0, -1 }, { -1, 0 }, { 0, 0 } }) do
-    sum = sum + math.max(0, map.heightAt(col + d[1], row + d[2]))
-  end
-  return sum / 4
+  local key = row * 4096 + col
+  local h = cornerCache[key]
+  if h then return h end
+  heightAt = heightAt or map.heightAt
+  h = (max(0, heightAt(col - 1, row - 1)) + max(0, heightAt(col, row - 1))
+     + max(0, heightAt(col - 1, row)) + max(0, heightAt(col, row))) / 4
+  cornerCache[key] = h
+  return h
 end
 
 -- How high the ground is at any world point, blended between the corners
@@ -147,7 +156,7 @@ end
 local slopeMesh
 local softMesh
 local function drawSlope(n, sx, sy, a, b, c, d, light, wet)
-  if softQuads and softQuads[n] then
+  if softQuads and softQuads[n] and not perf.off.softGround then
     -- soft-edged: the same four corners pushed out GROW times from the middle,
     -- with the picture's corners pushed out the same way
     if not softMesh then
@@ -273,7 +282,7 @@ local function drawGround(col, row)
     if a == 0 and b == 0 and c == 0 and d == 0 then
       -- flat ground: the plain picture (quick to draw)
       love.graphics.setColor(shade, shade, wet and 0.8 or 1)
-      if softQuads and softQuads[n] then
+      if softQuads and softQuads[n] and not perf.off.softGround then
         -- the soft-edged picture: its middle on the tile's middle (sx, sy + 8),
         -- mirrored on about half the tiles so neighbours don't repeat
         local f = (col * 31 + row * 17) % 2 == 0 and 0.5 or -0.5
@@ -381,6 +390,52 @@ local function drawGroundLayer(camX, camY, view, inside)
   end
 end
 
+-- The ground, drawn into its own picture (groundCanvas) a few times a second
+-- instead of tile by tile every frame: the handheld's CPU couldn't keep up
+-- (Hans, 2026-12-08: 7 fps). The picture covers the view plus MARGIN world
+-- units all round, and is drawn again when the camera nears its edge, when
+-- the farm changes (farm.version), or every REFRESH frames (drying soil,
+-- the water's shimmer). Only at normal zoom outdoors; door and travel zooms
+-- draw the ground directly.
+local groundCanvas, built = nil, nil
+local MARGIN, REFRESH = 48, 30
+local function drawGroundCached(ctx)
+  local res = ctx.res or 1
+  if ctx.inside or ctx.zoom ~= 1 or ctx.doorway then
+    drawGroundLayer(ctx.camX, ctx.camY, ctx.view, ctx.inside)
+    return
+  end
+  local size = ctx.view + 2 * MARGIN
+  if not groundCanvas or groundCanvas:getWidth() ~= size * res then
+    groundCanvas = love.graphics.newCanvas(size * res, size * res)
+    groundCanvas:setFilter("linear", "linear")
+    built = nil
+  end
+  local b = built
+  if not b or b.here ~= here or b.version ~= farm.version or b.age >= REFRESH or b.soft ~= perf.off.softGround
+      or math.abs(ctx.camX - b.camX) > MARGIN - 8 or math.abs(ctx.camY - b.camY) > MARGIN - 8 then
+    local bx, by = math.floor(ctx.camX - MARGIN), math.floor(ctx.camY - MARGIN)
+    love.graphics.push("all")
+    love.graphics.setCanvas(groundCanvas)
+    love.graphics.clear(0, 0, 0, 0)
+    love.graphics.origin()
+    love.graphics.scale(res)
+    love.graphics.translate(-bx, -by)
+    findVisible({ camX = bx, camY = by, view = size })
+    drawGroundLayer(bx, by, size, false)
+    findVisible(ctx)
+    love.graphics.pop()
+    built = { here = here, version = farm.version, age = 0, soft = perf.off.softGround,
+              camX = ctx.camX, camY = ctx.camY, x = bx, y = by }
+    b = built
+  end
+  b.age = b.age + 1
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.setBlendMode("alpha", "premultiplied")
+  love.graphics.draw(groundCanvas, b.x, b.y, 0, 1 / res, 1 / res)
+  love.graphics.setBlendMode("alpha")
+end
+
 -- Something tall standing in front of Thea fades so she can be seen behind
 -- it (Hans, 2026-12-05). sx, sy = where its base is on screen; depth = its
 -- iso depth; w, h = roughly how wide and tall it is on screen.
@@ -392,22 +447,40 @@ local function seeThrough(sx, sy, depth, w, h)
   return overlaps and 0.4 or 1
 end
 
--- Where the forest trees on screen stand (for their shadows)
-local function forestSpots(ctx)
-  local spots = {}
-  for row = math.max(here.first - FOREST, vis.r1), math.min(here.last + FOREST, vis.r2) do
-    for col = math.max(1 - FOREST, vis.c1), math.min(here.cols + FOREST, vis.c2) do
+-- Every forest tree around a place, worked out once per place and kept:
+-- the woods never change, and checking each tile every frame was slow on
+-- the handheld. Each tree: { col, row, wx, wy, n }.
+local forestCache = {}
+local function forestTrees()
+  local list = forestCache[here]
+  if list then return list end
+  list = {}
+  for row = here.first - FOREST, here.last + FOREST do
+    for col = 1 - FOREST, here.cols + FOREST do
       local n = hash(col, row)
+      -- not inside the farm, not hard against the fence, and only some tiles
       local nearFence = col >= 0 and col <= here.cols + 1 and row >= here.first - 1 and row <= here.last + 1
       -- (no trees on the road out, or right beside it)
       local onRoad = map.clearOfTrees(col, row)
       local lake = (here.shore and row > here.last - 1) or lakeAt(col, row) or lakeAt(col, row + 1)
       if not inFarm(col, row) and not nearFence and not onRoad and not lake and n % 5 < 2 then
-        local wx, wy = (col - 0.5) * T + (n % 7) - 3, (row - 0.5) * T + (n % 5) - 2
-        local sx, sy = iso.point(wx, wy)
-        if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60) then
-          table.insert(spots, { x = wx, y = wy, height = 60, r = 12 })
-        end
+        list[#list + 1] = { col = col, row = row, n = n,
+          wx = (col - 0.5) * T + (n % 7) - 3, wy = (row - 0.5) * T + (n % 5) - 2 }
+      end
+    end
+  end
+  forestCache[here] = list
+  return list
+end
+
+-- Where the forest trees on screen stand (for their shadows)
+local function forestSpots(ctx)
+  local spots = {}
+  for _, t in ipairs(forestTrees()) do
+    if t.row >= vis.r1 and t.row <= vis.r2 and t.col >= vis.c1 and t.col <= vis.c2 then
+      local sx, sy = iso.point(t.wx, t.wy)
+      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60) then
+        spots[#spots + 1] = { x = t.wx, y = t.wy, height = 60, r = 12 }
       end
     end
   end
@@ -466,27 +539,19 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n)
 end
 
 local function addForest(add, ctx, frame)
-  for row = math.max(here.first - FOREST, vis.r1), math.min(here.last + FOREST, vis.r2) do
-    for col = math.max(1 - FOREST, vis.c1), math.min(here.cols + FOREST, vis.c2) do
-      local n = hash(col, row)
-      -- not inside the farm, not hard against the fence, and only some tiles
-      local nearFence = col >= 0 and col <= here.cols + 1 and row >= here.first - 1 and row <= here.last + 1
-      -- (no trees on the road out, or right beside it)
-      local onRoad = map.clearOfTrees(col, row)
-      local lake = (here.shore and row > here.last - 1) or lakeAt(col, row) or lakeAt(col, row + 1)
-      if not inFarm(col, row) and not nearFence and not onRoad and not lake and n % 5 < 2 then
-        local wx, wy = (col - 0.5) * T + (n % 7) - 3, (row - 0.5) * T + (n % 5) - 2
-        local sx, sy = iso.point(wx, wy)
-        if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30) then
-          -- a mixed wood: pines, maples, birches and oaks
-          add(wx, wy, function()
-            love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 44, 70))
-            if not drawPaintedTree(nil, frame, n, sx, sy + 3, n) then
-              local image, quad = treePicture(nil, frame, n)
-              love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
-            end
-          end)
-        end
+  for _, t in ipairs(forestTrees()) do
+    if t.row >= vis.r1 and t.row <= vis.r2 and t.col >= vis.c1 and t.col <= vis.c2 then
+      local wx, wy, n = t.wx, t.wy, t.n
+      local sx, sy = iso.point(wx, wy)
+      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30) then
+        -- a mixed wood: maples, cedars, oaks and birches
+        add(wx, wy, function()
+          love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 44, 70))
+          if not drawPaintedTree(nil, frame, n, sx, sy + 3, n) then
+            local image, quad = treePicture(nil, frame, n)
+            love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
+          end
+        end)
       end
     end
   end
@@ -883,6 +948,7 @@ end
 local PAINTED_FLOWERS = { "daisy", "susan", "aster" }
 
 local function addWildPlants(add, ctx)
+  if perf.off.plants then return end
   local season = day.season().key
   local tint = SEASON_TINT[season]
   if paintedData.grassTufts ~= false then addGrassTufts(add, ctx, tint) end
@@ -1295,7 +1361,7 @@ local function standingThings(ctx)
     love.graphics.setColor(1, 1, 1, seeThrough(hx - 16, hy, h.x + h.w / 2 + h.y + h.h / 2, 150, 110))
     love.graphics.draw(sprites.houseIsoImage, -HOUSE_ISO_ORIGIN[1], -HOUSE_ISO_ORIGIN[2])
   end)
-  if not ctx.inside then addForest(add, ctx, frame) end
+  if not ctx.inside and not perf.off.forest then addForest(add, ctx, frame) end
   -- a signpost just outside the farm's gap in the top fence: the road to town
   if ctx.region == "farm" then
     local x, y = (map.farmExit.c2 + 0.5) * T, -T + 6
@@ -1477,11 +1543,12 @@ world.treePicture = function(...) return treePicture(...) end
 
 function world.draw(ctx)
   if not isoSheet then loadTiles() end
+  cornerCache = {}      -- heights may have changed since last frame (digging)
   -- the outdoor place Thea is in (the farm when she's in the house)
   local r = map.regions[ctx.region]
   here = (r and r.outdoors) and r or map.regions.farm
   findVisible(ctx)
-  drawGroundLayer(ctx.camX, ctx.camY, ctx.view, ctx.inside)
+  drawGroundCached(ctx)
   -- straw mulch lying on plots (wet ground is already shaded darker)
   eachVisiblePlot(function(plot)
     if plot.mulched then
@@ -1502,16 +1569,21 @@ function world.draw(ctx)
       if a.state ~= "away" then table.insert(objects, { x = a.x, y = a.y, height = 12, r = 6 }) end
     end
     for _, tree in ipairs(map.trees) do
+      -- (only trees that can be on screen: the farm has many)
+      if tree.row >= vis.r1 and tree.row <= vis.r2 and tree.col >= vis.c1 and tree.col <= vis.c2 then
       local stump = farm.isStump(tree.col, tree.row)
       table.insert(objects, { x = (tree.col - 0.5) * T, y = (tree.row - 0.5) * T,
                               height = stump and 6 or 60, r = stump and 5 or 12 })
+      end
     end
     if ctx.state.beeHotel then
       local h = ctx.state.beeHotel
       table.insert(objects, { x = (h.col - 0.5) * T, y = (h.row - 0.5) * T, height = 30, r = 6 })
     end
-    for _, f in ipairs(forestSpots(ctx)) do table.insert(objects, f) end
-    drawShadows(ctx, objects)
+    if not perf.off.forest then
+      for _, f in ipairs(forestSpots(ctx)) do table.insert(objects, f) end
+    end
+    if not perf.off.shadows then drawShadows(ctx, objects) end
   end
   if ctx.inside then drawWindowLight() end
   for _, thing in ipairs(standingThings(ctx)) do thing.draw() end

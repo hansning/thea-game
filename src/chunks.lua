@@ -302,8 +302,11 @@ end
 
 -- Has Thea seen this square?
 function chunks.isSeen(col, row)
-  for _, k in ipairs(KNOWN) do
-    if (col - k[1]) ^ 2 + (row - k[2]) ^ 2 < W.known * W.known then return true end
+  local reach = W.known * W.known
+  for i = 1, #KNOWN do
+    local k = KNOWN[i]
+    local dc, dr = col - k[1], row - k[2]
+    if dc * dc + dr * dr < reach then return true end
   end
   local cx, cy = chunkOf(col, row)
   local s = get(chunks.seen, cx, cy)

@@ -3,6 +3,13 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Speed work for the R36 (Hans saw 7 fps on the farm, 9 on the map). The farm's ground is
+  drawn once into a picture and reused (redrawn when the farm changes, the view slides or
+  every 30 frames); repeated height and region lookups are remembered; the area map works
+  out its ground, trees and fog only when Thea reaches a new square (water shimmers 10 times
+  a second), and the little farm and town are one mesh each. Select now cycles speed tests
+  (data/perf.lua): FPS plus the game's own update+draw ms, with forest, grass, soft ground,
+  shadows and finally half sharpness switched off one by one.
 - The farm gate moved to the top left, beside the house (columns 11-12 of the top fence),
   near the mailbox; the old gap at 33-34 is fence and grass now.
 - Zoomed in (320 world units across, a 640 canvas smoothed up to 720). Thea faces the right
