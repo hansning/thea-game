@@ -30,6 +30,8 @@ local world = {}
 local T = map.TILE
 local LEVEL = 6          -- screen pixels per level of raised ground
 local lakeAt             -- is this tile open lake beyond a shore place? (set further down)
+local drawRuin           -- a burnt-down building's foundation (written further down)
+local indoorName         -- the room Thea is in indoors: "house", "barn" or "greenhouse" (set by world.draw)
 
 -- Smooth ground: the rules give each tile one height, but we draw the
 -- ground through its corners. Each corner sits at the average height of
@@ -142,7 +144,18 @@ local function groundName(col, row)
   -- the farmhouse: wooden floors, and old checked lino in the kitchen
   if ch == "j" or ch == "K" or ch == "u" or ch == "i" or ch == "T" or ch == "C" then return "lino" end
   if ch == "H" or ch == "B" or ch == "y" or ch == "o" or ch == "z" or ch == "q" or ch == "A" then return "floor" end
-  if ch == "W" then return "floor" end         -- walls are thin: floor runs under them
+  -- the barn: an earth floor (under its hay, trough and nesting boxes too);
+  -- the greenhouse: stone flags (under its beds and bench too)
+  if ch == "x" or ch == "%" or ch == "_" or ch == "#" then
+    if map.regionOfRow(row) == "barn" or ch ~= "x" then return "field_bare" end
+  end
+  if ch == ":" or ch == ";" then return "slab" end
+  if ch == "W" then                            -- walls are thin: floor runs under them
+    local region = map.regionOfRow(row)
+    if region == "barn" then return "field_bare" end
+    if region == "greenhouse" then return "slab" end
+    return "floor"
+  end
   if ch == "n" then return nil end
   if ch == "c" or ch == "Z" then return "cobble" end     -- the village streets
   if ch == "s" or ch == "N" then return "slab" end       -- the village square
@@ -258,18 +271,32 @@ local function drawGround(col, row)
     local r2, g2, b2 = palette.get("wheat_light")        -- warmed a little toward gold
     local k = 0.96 + ((col * 7 + row * 13) % 3) * 0.02
     love.graphics.setColor((r * 0.7 + r2 * 0.3) * k, (g * 0.7 + g2 * 0.3) * k, (b * 0.7 + b2 * 0.3) * k)
-    love.graphics.polygon("fill", sx, sy, sx + 16, sy + 8, sx, sy + 16, sx - 16, sy + 8)
+    -- a rounded patch a little bigger than the tile (not a diamond), so the
+    -- beach's edge against the grass is wavy instead of a staircase
+    local wob = (col * 5 + row * 3) % 4
+    love.graphics.ellipse("fill", sx, sy + 8, 17 + wob, 9 + wob / 2)
     return
   end
   if name == "water" or name == "stones" or name == "dock" then
     -- open water in a wild place: it dips softly away from its banks
+    -- (how deep a corner is: the share of water in the 4 x 4 tiles around
+    -- it, so the deep blue fades in over two tiles from the bank and follows
+    -- its curves, instead of stepping tile by tile)
     local function wet(ch) return ch == "~" or ch == "+" or ch == "F" or ch == "=" end
     local function dip(c, r)
+      local n = 0
+      for rr = r - 2, r + 1 do
+        for cc = c - 2, c + 1 do
+          if wet(map.letter(cc, rr)) or lakeAt(cc, rr) then n = n + 1 end
+        end
+      end
+      local inner = 0                      -- the four tiles touching the corner
       for _, d in ipairs({ { -1, -1 }, { 0, -1 }, { -1, 0 }, { 0, 0 } }) do
         local cc, rr = c + d[1], r + d[2]
-        if not wet(map.letter(cc, rr)) and not lakeAt(cc, rr) then return 0 end
+        if wet(map.letter(cc, rr)) or lakeAt(cc, rr) then inner = inner + 1 end
       end
-      return -0.7
+      if inner < 4 then return 0 end       -- on the bank itself
+      return -0.7 * ((n - 4) / 12) ^ 1.5
     end
     local sx, sy = iso.point(x, y)
     drawWater(sx, sy, dip(col, row), dip(col + 1, row), dip(col, row + 1), dip(col + 1, row + 1))
@@ -354,10 +381,9 @@ local function drawGround(col, row)
     end
     -- sloped or raised ground: stretch the tile's top over its four corners.
     -- Slopes that face the light (top left) are a touch brighter.
-    local tilt = ((b + d) - (a + c)) * 0.16 + ((c + d) - (a + b)) * 0.10
-    if plot then
-      drawSlope(n, sx, sy, a, b, c, d, shade * (1 + tilt), wet)
-    else
+    -- (the farm's plots were shaded one flat facet per tile; with its rolling
+    -- hills (2026-12-08) they're shaded smoothly per corner like the wild places)
+    do
       -- the wild places' hills: light worked out at each corner from the
       -- slope around it (smooth shading, no facets), a little stronger than
       -- on the farm so the hills read; higher ground is a touch lighter and
@@ -365,7 +391,7 @@ local function drawGround(col, row)
       local function cornerLight(cc, rr, h)
         local gx = cornerHeight(cc + 1, rr) - cornerHeight(cc - 1, rr)
         local gy = cornerHeight(cc, rr + 1) - cornerHeight(cc, rr - 1)
-        local l = 1 + (gx * 0.16 + gy * 0.10) * 1.3
+        local l = 1 + (gx * 0.16 + gy * 0.10) * (here.shade or 1.3)
         l = l * (0.94 + 0.025 * math.min(7, h))
         return math.max(0.55, math.min(1.35, l))
       end
@@ -443,7 +469,7 @@ local function drawGroundLayer(camX, camY, view, inside)
     r2, c1, c2 = here.last + F + 12, c1 - 12, c2 + 12
   end
   if inside then
-    local h = map.regions.house
+    local h = map.regions[indoorName]
     r1, r2, c1, c2 = h.first, h.last, 1, h.cols
   end
   r1, r2 = math.max(r1, vis.r1), math.min(r2, vis.r2)
@@ -594,8 +620,18 @@ local function forestTrees()
       -- (no trees on the road out, or right beside it)
       local onRoad = map.clearOfTrees(col, row)
       local lake = (here.shore and row > here.last - 1) or lakeAt(col, row) or lakeAt(col, row + 1)
-      if not inFarm(col, row) and not nearFence and not onRoad and not lake and n % 5 < 2 then
-        list[#list + 1] = { col = col, row = row, n = n,
+      -- Sizes vary (Hans, 2026-12-08: "much larger, of varied sizes"):
+      -- younger trees at the wood's edge, old giants deeper in. out = how
+      -- many tiles from the place's edge. The big ones stand further apart.
+      local out = math.max(1 - col, col - here.cols, here.first - row, row - here.last)
+      local scale = 1.2 + 0.16 * math.min(out, 6) + (n % 9) * 0.07     -- about 1.4 to 2.7
+      if n % 23 == 0 then scale = scale + 0.5 end                        -- now and then a giant
+      -- the woods on the right and below stand in front of the place on
+      -- screen, and tall crowns there would hide Thea: keep them smaller
+      if col > here.cols or row > here.last then scale = 0.95 + 0.06 * math.min(out, 6) + (n % 5) * 0.05 end
+      local room = out >= 3 and n % 5 < 1 or out < 3 and n % 5 < 2       -- fewer, bigger trees deeper in
+      if not inFarm(col, row) and not nearFence and not onRoad and not lake and room then
+        list[#list + 1] = { col = col, row = row, n = n, scale = scale,
           wx = (col - 0.5) * T + (n % 7) - 3, wy = (row - 0.5) * T + (n % 5) - 2 }
       end
     end
@@ -611,7 +647,7 @@ local function forestSpots(ctx)
     if t.row >= vis.r1 and t.row <= vis.r2 and t.col >= vis.c1 and t.col <= vis.c2 then
       local sx, sy = iso.point(t.wx, t.wy)
       if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60) then
-        spots[#spots + 1] = { x = t.wx, y = t.wy, height = 100, r = 18 }
+        spots[#spots + 1] = { x = t.wx, y = t.wy, height = 100 * t.scale, r = 18 * t.scale }
       end
     end
   end
@@ -670,17 +706,21 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale)
 end
 
 local function addForest(add, ctx, frame)
+  -- (a big tree's crown reaches far up the screen, so trees a few tiles
+  -- below the view are checked too, or they'd pop in at the bottom edge)
+  local bottom = ctx.camY + ctx.view
   for _, t in ipairs(forestTrees()) do
-    if t.row >= vis.r1 and t.row <= vis.r2 and t.col >= vis.c1 and t.col <= vis.c2 then
-      local wx, wy, n = t.wx, t.wy, t.n
+    if t.row >= vis.r1 and t.row <= vis.r2 + 6 and t.col >= vis.c1 and t.col <= vis.c2 + 6 then
+      local wx, wy, n, k = t.wx, t.wy, t.n, t.scale
       local sx, sy = iso.point(wx, wy)
-      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30) then
+      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30 * k) or
+         (sy > bottom and sy - 120 * k <= bottom and sx + 30 * k >= ctx.camX and sx - 30 * k <= ctx.camX + ctx.view) then
         -- a mixed wood: maples, cedars, oaks and birches
         add(wx, wy, function()
-          love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 70, 120))
-          if not drawPaintedTree(nil, frame, n, sx, sy + 3, n) then
+          love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 70 * k, 120 * k))
+          if not drawPaintedTree(nil, frame, n, sx, sy + 3, n, k) then
             local image, quad = treePicture(nil, frame, n)
-            love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
+            love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, k, k, 24, 72)
           end
         end)
       end
@@ -1033,18 +1073,36 @@ end
 -- Each is { side = "back" or "left", from, to (world pixels along the
 -- wall), at (where the wall's inner face is) }. Sills at 12, tops at 26 high.
 local WINDOW_LOW, WINDOW_HIGH = 12, 26
+-- Which room is being drawn indoors (set by world.draw: "house", "barn" or
+-- "greenhouse") and how each one looks: where its windows are (counted in
+-- tiles from the back-left corner: back = along the back wall, left = down
+-- the left wall) and its walls' colours (top, front face, side face).
+-- The greenhouse's walls are glass all round (seen through: glass = true).
+indoorName = "house"
+local ROOMS = {
+  house = { back = { 3, 9, 15 }, left = { 3, 10 },                -- one per bedroom; Thea's room, the kitchen
+            walls = { "sand_light", "limestone", "driftwood" } },
+  barn = { back = { 3, 7, 12 }, left = { 3, 8 },
+           walls = { "barn_red", "barn_dark", "barn_dark" } },
+  greenhouse = { back = {}, left = {}, glass = true,
+                 walls = { "cream", "sky", "lake" } },
+}
+local roomWindowCache = {}
 local function roomWindows()
-  local r = map.room
+  if roomWindowCache[indoorName] then return roomWindowCache[indoorName] end
+  local r = map.rooms[indoorName]
+  local look = ROOMS[indoorName]
   local inner = 6                              -- walls are 6 pixels thick
   local wins = {}
-  for _, c in ipairs({ 3, 9, 15 }) do          -- back wall (one per bedroom), counted from the left corner
+  for _, c in ipairs(look.back) do             -- back wall, counted from the left corner
     local x = r.x + (c - 1) * T
     table.insert(wins, { side = "back", from = x + 5, to = x + 19, at = r.y + inner })
   end
-  for _, rr in ipairs({ 3, 10 }) do            -- left wall (Thea's room, the kitchen), from the top corner
+  for _, rr in ipairs(look.left) do            -- left wall, from the top corner
     local y = r.y + (rr - 1) * T
     table.insert(wins, { side = "left", from = y + 5, to = y + 19, at = r.x + inner })
   end
+  roomWindowCache[indoorName] = wins
   return wins
 end
 
@@ -1460,6 +1518,40 @@ local HOUSE_THINGS = {
     box(x + 3, y + 1, x + 21, y + 11, 16, 0, "fence_dark", "fence", "bark")
     box(x + 6, y + 10, x + 18, y + 11, 1, 5, "wheat_dark", "wheat_dark", "wheat_dark")   -- drawer pulls
   end,
+  -- the barn's hay, trough and nesting boxes: Gemini's paintings (data/painted.lua
+  -- "base.town_props"), or plain boxes if they aren't loaded
+  ["%"] = function(col, row, x, y)
+    local sx, sy = iso.point(x + 12, y + 12)
+    love.graphics.setColor(1, 1, 1)
+    if sprites.drawPainted("base.town_props", "hay", 0, sx, sy + 6) then return end
+    box(x + 3, y + 5, x + 21, y + 21, 14, 0, "wheat_light", "wheat", "wheat_dark")
+  end,
+  _ = function(col, row, x, y)
+    local sx, sy = iso.point(x + 12, y + 12)
+    love.graphics.setColor(1, 1, 1)
+    if sprites.drawPainted("base.town_props", "trough", 0, sx, sy + 6) then return end
+    box(x + 1, y + 6, x + 23, y + 18, 9, 0, "wheat", "fence", "fence_dark")
+  end,
+  ["#"] = function(col, row, x, y)
+    local sx, sy = iso.point(x + 12, y + 8)
+    love.graphics.setColor(1, 1, 1)
+    if sprites.drawPainted("base.town_props", "nests", 0, sx, sy + 6) then return end
+    box(x + 2, y + 0, x + 22, y + 12, 22, 0, "fence_light", "fence", "fence_dark")
+  end,
+  -- the greenhouse: raised beds of dark soil in plank frames, and a potting bench
+  [":"] = function(col, row, x, y)
+    box(x + 1, y + 1, x + 23, y + 23, 5, 0, "fence_light", "fence", "fence_dark")
+    box(x + 3, y + 3, x + 21, y + 21, 1, 5, "soil_dark", "soil_dark", "soil_dark")
+  end,
+  [";"] = function(col, row, x, y)
+    box(x + 1, y + 4, x + 13, y + 20, 12, 0, "fence_light", "fence", "fence_dark")
+    if map.letter(col, row - 1) ~= ";" then
+      box(x + 3, y + 6, x + 7, y + 10, 5, 12, "pumpkin", "barn_red", "barn_dark")      -- a clay pot
+      box(x + 8, y + 12, x + 12, y + 16, 4, 12, "pumpkin", "barn_red", "barn_dark")
+    else
+      box(x + 3, y + 7, x + 11, y + 17, 3, 12, "leaf", "leaf_dark", "leaf_dark")      -- a seed tray
+    end
+  end,
   -- a box of junk: a cardboard box with its flaps folded in, gone once sorted
   A = function(col, row, x, y)
     if map.boxGone(col, row) then return end
@@ -1470,6 +1562,42 @@ local HOUSE_THINGS = {
   end,
 }
 
+-- A burnt-down building (the barn at the start, Hans 2026-12-08): ash and
+-- weeds inside, a strong limestone foundation round the edge with a gap at
+-- the door, two charred corner posts still standing and fallen beams.
+-- Drawn with boxes until there's a painting. x1..x2, y1..y2 = its footprint
+-- in world pixels.
+drawRuin = function(b, x1, y1, x2, y2)
+  -- ash and cinders over the floor
+  love.graphics.setColor(palette.get("fur_dark", 0.7))
+  iso.flat(function() love.graphics.rectangle("fill", x1 + 4, y1 + 4, x2 - x1 - 8, y2 - y1 - 8) end)
+  love.graphics.setColor(palette.get("ink", 0.35))          -- darker cinders where the fire was hottest
+  iso.flat(function() love.graphics.ellipse("fill", (x1 + x2) / 2 - 6, (y1 + y2) / 2, (x2 - x1) * 0.3, (y2 - y1) * 0.28) end)
+  -- the foundation: knee-high limestone walls, 5 thick, a gap at the door
+  local H, K = 10, 6
+  local door
+  for col = b.col1, b.col2 do
+    if map.letter(col, b.row2 + 0) == "D" or map.letter(col, b.row2) == "D" then door = col end
+  end
+  local stone = { "limestone", "fur_grey", "fur_dark" }
+  box(x1, y1, x2, y1 + K, H, 0, stone[1], stone[2], stone[3])                 -- back
+  box(x1, y1, x1 + K, y2, H, 0, stone[1], stone[2], stone[3])                 -- left
+  box(x2 - K, y1, x2, y2, H, 0, stone[1], stone[2], stone[3])                 -- right
+  if door then                                                                -- front, either side of the doorway
+    local dx1, dx2 = (door - 1) * T, door * T
+    box(x1, y2 - K, dx1, y2, H, 0, stone[1], stone[2], stone[3])
+    box(dx2, y2 - K, x2, y2, H, 0, stone[1], stone[2], stone[3])
+  else
+    box(x1, y2 - K, x2, y2, H, 0, stone[1], stone[2], stone[3])
+  end
+  -- fallen, charred beams lying across the floor
+  box(x1 + 14, y1 + 30, x2 - 30, y1 + 34, 3, 0, "bark", "ink", "ink")
+  box(x1 + 40, y1 + 12, x1 + 44, y2 - 20, 3, 0, "bark", "ink", "ink")
+  -- two blackened corner posts, broken off at different heights
+  box(x1 + 1, y1 + 1, x1 + 5, y1 + 5, 40, H, "bark", "ink", "ink")
+  box(x2 - 5, y1 + 1, x2 - 1, y1 + 5, 22, H, "bark", "ink", "ink")
+end
+
 local statics = {}      -- the still things, kept between frames (see standingThings)
 local function standingThings(ctx)
   -- only things in the same place as Thea (the farm and its woods, the
@@ -1477,8 +1605,9 @@ local function standingThings(ctx)
   local function sameplace(wy)
     local row = math.floor(wy / T) + 1
     local region = map.regionOfRow(row)
-    if ctx.inside then return region == "house" end
-    return region ~= "house" and row >= here.first - ringOf(here) and row <= here.last + ringOf(here)
+    if ctx.inside then return region == indoorName end
+    local r = region and map.regions[region]
+    return not (r and r.indoors) and row >= here.first - ringOf(here) and row <= here.last + ringOf(here)
   end
   local list = { here = sameplace }
   local function add(wx, wy, fn)
@@ -1777,6 +1906,13 @@ local function standingThings(ctx)
           -- about as tall as its footprint is wide on screen)
           local across = ((x2 - x1) + (y2 - y1)) * 16 / 24
           boxAlpha = seeThrough(fx, fy, (x1 + x2) / 2 + (y1 + y2) / 2, across, def.art and across * 1.2 or 70)
+          -- a burnt-out farm building: just its stone foundation (data/places.lua "ruin")
+          if map.isRuined(def) then
+            boxAlpha = 1
+            drawRuin(b, x1 - 2, y1 - 2, x2 + 2, y2 + 2)
+            love.graphics.pop()
+            return
+          end
           -- Gemini's painting for this building, if it has one ("art" in its data)
           if drawBuildingArt(def.art, def.art_flip, x1 - 2, y1 - 2, x2 + 2, y2 + 2, boxAlpha) then
             boxAlpha = 1
@@ -1812,7 +1948,7 @@ local function standingThings(ctx)
     -- can see into the room
     -- (only the rows of the place Thea is in: the rest can't be seen)
     local rowFrom, rowTo = here.first, here.last
-    if sctx.inside then rowFrom, rowTo = map.regions.house.first, map.regions.house.last end
+    if sctx.inside then rowFrom, rowTo = map.regions[indoorName].first, map.regions[indoorName].last end
     for row = math.max(rowFrom, vis.r1), math.min(rowTo, vis.r2) do
       for col = math.max(1, vis.c1), math.min(here.cols, vis.c2) do
         local ch = map.letter(col, row)
@@ -1908,8 +2044,13 @@ local function standingThings(ctx)
             local back = not b.inner and (b[2] == 0 and b[4] == 6 or b[1] == 0 and b[3] == 6)   -- top or left strip
             -- inner walls between rooms are half height, so Thea can be seen over them
             local height = b.inner and 16 or (back and 36 or 6)
+            local look = ROOMS[indoorName]
             sadd(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2, function()
-              box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, "sand_light", "limestone", "driftwood")
+              -- (the greenhouse's glass: see-through, with a thin frame on top)
+              if look.glass then boxAlpha = 0.45 end
+              box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, look.walls[1], look.walls[2], look.walls[3])
+              boxAlpha = 1
+              if look.glass then box(x + b[1], y + b[2], x + b[3], y + b[4], 2, height, "fence_dark", "fence_dark", "fence_dark") end
               if back then
                 for _, w in ipairs(roomWindows()) do
                   local along = w.side == "back" and x + 12 or y + 12
@@ -1959,6 +2100,8 @@ function world.draw(ctx)
   -- the outdoor place Thea is in (the farm when she's in the house)
   local r = map.regions[ctx.region]
   here = (r and r.outdoors) and r or map.regions.farm
+  -- the room Thea is in, when she's indoors (the house, the barn or the greenhouse)
+  if r and r.indoors then indoorName = ctx.region end
   findVisible(ctx)
   drawGroundCached(ctx)
   -- straw mulch lying on plots (wet ground is already shaded darker)
@@ -2013,7 +2156,7 @@ function world.draw(ctx)
     love.graphics.setColor(palette.get("lake_dark", dark))
     love.graphics.rectangle("fill", ctx.camX, ctx.camY, ctx.view, ctx.view)
   end
-  if ctx.inside then
+  if ctx.inside and indoorName == "house" then      -- (only the house has the stove)
     -- keep the glow inside the room: clip it to a box around the room's
     -- diamond (the scissor box is measured in canvas pixels)
     local r = map.room

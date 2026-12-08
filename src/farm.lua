@@ -55,6 +55,7 @@ end
 function farm.setup()
   farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
   farm.trees = {}
+  farm.rebuilt = {}                                     -- the barn starts as a ruin
   for letter, soil in pairs(START_SOIL) do
     for _, t in ipairs(map.find(letter)) do
       local plot = {
@@ -97,9 +98,23 @@ end
 
 -- How high the ground is at a tile (a plot's own height; elsewhere the
 -- wild places' hills, src/map.lua groundHeight)
+-- On the farm a plot's own height is what digging and piling have done,
+-- on top of the rolling ground (data/terrain.lua hills). Below 0 is a pond,
+-- which always lies at the water line.
+-- Farm buildings that start as ruins (data/places.lua "ruin") and have been
+-- rebuilt, by building ID (saved as "rebuilt")
+farm.rebuilt = {}
+function farm.isRuined(def)
+  return def.ruin ~= nil and not farm.rebuilt[def.id]
+end
+map.isRuined = farm.isRuined       -- so walls and doors (src/map.lua) can ask
+
 function farm.heightAt(col, row)
   local plot = farm.plotAt(col, row)
-  if plot then return plot.height end
+  if plot then
+    if plot.height < 0 then return plot.height end
+    return map.groundHeight(col, row) + plot.height
+  end
   return map.groundHeight(col, row)
 end
 map.heightAt = farm.heightAt   -- so walking (src/player.lua) can ask the map
@@ -117,7 +132,10 @@ function farm.saveData()
     p.col, p.row = plot.col, plot.row      -- where it is: this is its saved ID
     plots[i] = p
   end
-  return { carrots = farm.carrots, plots = plots, trees = farm.trees }
+  local rebuilt = {}
+  for id in pairs(farm.rebuilt) do rebuilt[#rebuilt + 1] = id end
+  table.sort(rebuilt)
+  return { carrots = farm.carrots, plots = plots, trees = farm.trees, rebuilt = rebuilt }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -133,9 +151,15 @@ local function oldPlotList(treesWerePlots)
   return list
 end
 
+-- the heights data/terrain.lua no longer starts with (by tile)
+local retiredHeight = {}
+for _, t in ipairs(terrain.retired or {}) do retiredHeight[t[2] * 4096 + t[1]] = t[3] end
+
 function farm.loadData(data, treesWerePlots)
   farm.carrots = data.carrots or 0
   farm.trees = data.trees or {}
+  farm.rebuilt = {}                       -- (older saves: nothing rebuilt yet)
+  for _, id in ipairs(data.rebuilt or {}) do farm.rebuilt[id] = true end
   local old
   for i, saved in pairs(data.plots or {}) do
     local plot
@@ -153,6 +177,8 @@ function farm.loadData(data, treesWerePlots)
       plot.growth = plot.growth or 0
       plot.wild = plot.wild or 0          -- older saves: the grass starts growing back now
       plot.height = plot.height or startHeight or 0   -- older saves: the starting pond and rise
+      -- older saves: the square rise and ridge became round hills (data/terrain.lua)
+      if retiredHeight[plot.row * 4096 + plot.col] == plot.height then plot.height = 0 end
       -- older saves have no farmland yet: the old field, and any ground
       -- already worked, counts (so nobody's beds stop working)
       if plot.field == nil then
@@ -267,6 +293,7 @@ end
 -- Would this action work right now? (Used for the button hints too.)
 function farm.canApply(action)
   if action.type == "rain" or action.type == "frost" then return true end   -- the whole farm
+  if action.type == "rebuild" then return not farm.rebuilt[action.id] end
   if action.type == "chop" then                   -- a tree, not a plot
     return map.isTree(action.col, action.row) and not farm.isStump(action.col, action.row)
   end
@@ -276,7 +303,12 @@ function farm.canApply(action)
   -- The soil can't be worked while something is growing in it
   if plot.blocked then return false end                -- something is built here
   if plot.vineOf and t ~= "water" and t ~= "mulch" then return false end   -- squash vines lie here
-  if t == "dig" then return not plot.crop and plot.height > terrain.lowest end
+  -- (a pond can only be dug where the ground is low: up a hill the water
+  -- would just drain away)
+  if t == "dig" then
+    return not plot.crop and plot.height > terrain.lowest
+      and (plot.height > 0 or map.groundHeight(plot.col, plot.row) < 0.3)
+  end
   if t == "pile" then return not plot.crop and plot.height < terrain.highest end
   if plot.height < 0 then return false end              -- nothing else works in a pond
   if t == "mow" then return farm.isTall(plot) and not plot.crop end
@@ -311,6 +343,10 @@ function farm.apply(action)
         clearCrop(p)
       end
     end
+    return true
+  end
+  if action.type == "rebuild" then          -- a ruined farm building, built again
+    farm.rebuilt[action.id] = true
     return true
   end
   if action.type == "chop" then

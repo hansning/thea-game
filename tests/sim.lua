@@ -2,7 +2,12 @@
 -- Run from the repo folder with:  luajit tests/sim.lua
 -- It fakes the few LÖVE functions the rules use, then plays scenarios.
 
-love = { graphics = {}, timer = { getDelta = function() return 0 end } }
+love = {
+  graphics = {},
+  keyboard = { isDown = function() return false end },
+  joystick = { getJoysticks = function() return {} end },
+  timer = { getDelta = function() return 0 end },
+}
 package.path = "./?.lua;" .. package.path
 -- The rules are checked with the real play values, not testing mode
 require("data.testing").on = false
@@ -19,6 +24,34 @@ farm.setup()
 local function check(ok, msg)
   print((ok and "PASS " or "FAIL ") .. msg)
   if not ok then os.exit(1) end
+end
+
+do
+  local input = require("src.input")
+  input.press("confirm")
+  check(input.wasPressed("confirm") and input.isDown("confirm"),
+    "virtual input presses a job for one update")
+  input.endFrame()
+  check(not input.wasPressed("confirm") and not input.isDown("confirm"),
+    "virtual input clears at the end of the update")
+
+  local screen = require("src.screen")
+  screen.fit(720, 720)
+  local logicalX, logicalY = screen.toLogical(360, 360)
+  check(logicalX == 360 and logicalY == 360 and #screen.bars == 0,
+    "square screen keeps its original fit")
+  screen.fit(400, 800, { x = 10, y = 20, w = 380, h = 760 })
+  logicalX, logicalY = screen.toLogical(screen.x + 190, screen.y + 190)
+  check(logicalX == 360 and logicalY == 360 and #screen.bars == 2,
+    "safe-area fit maps the game square and keeps portrait bars")
+  check(screen.toLogical(200, 30) == nil, "screen bars are outside the logical picture")
+  local touch = require("src.touch")
+  touch.enableTest()
+  check(#touch.layout(false) == #require("data.touch").game
+    and touch.layout(false)[1].size >= 64,
+    "touch actions fit in the phone bars at the required size")
+  touch.on, touch.test = false, false
+  screen.fit(720, 720)
 end
 
 local function act(t, plot, crop)
@@ -305,6 +338,76 @@ farm.loadData(save.load().farm)
 check(farm.plots[wet.id].soil == "bed", "farm.loadData restores the plots")
 save.clear()
 check(save.load() == nil, "clearing removes the saves")
+local defaultOptions = save.loadOptions()
+check(defaultOptions.music == 7 and defaultOptions.sound == 7 and defaultOptions.showHints,
+  "options start at their safe defaults")
+check(save.writeOptions({ music = 3, sound = 9, showHints = false }), "options write and read back")
+save.clear()
+local loadedOptions = save.loadOptions()
+check(loadedOptions.music == 3 and loadedOptions.sound == 9 and not loadedOptions.showHints,
+  "options persist separately from the farm")
+check(not save.writeOptions({ music = 11, sound = 9, showHints = false }), "invalid volume is rejected")
+
+local title = require("src.title")
+local function pressed(action)
+  return { wasPressed = function(name) return name == action end }
+end
+local startedFresh = false
+title.update({}, pressed("confirm"), {
+  hasSave = false, options = defaultOptions,
+  onNewGame = function(choices) startedFresh = choices.hero == "thea" end,
+})
+check(startedFresh, "New Game starts directly when no save exists")
+local quitCalled = false
+title.update({ titleIndex = 3 }, pressed("confirm"), {
+  hasSave = false, showQuit = true, options = defaultOptions,
+  onQuit = function() quitCalled = true end,
+})
+check(quitCalled, "the desktop title menu can quit")
+quitCalled = false
+local webMenu = { titleIndex = 3 }
+title.update(webMenu, pressed("confirm"), {
+  hasSave = false, showQuit = false, options = defaultOptions,
+  onOptionsChanged = function() end,
+})
+check(not quitCalled and webMenu.titlePage == "options", "the web title menu hides Quit")
+local savedMenu, startedAfterConfirm = {}, false
+local savedContext = {
+  hasSave = true, options = defaultOptions,
+  onContinue = function() end,
+  onNewGame = function(choices) startedAfterConfirm = choices.hero == "thea" end,
+}
+title.update(savedMenu, pressed("down"), savedContext)
+title.update(savedMenu, pressed("confirm"), savedContext)
+check(savedMenu.titlePage == "confirm" and not startedAfterConfirm,
+  "New Game asks before replacing a saved farm")
+title.update(savedMenu, pressed("up"), savedContext)
+title.update(savedMenu, pressed("confirm"), savedContext)
+check(startedAfterConfirm, "confirming Yes starts the selected new-game hook")
+local optionState = { optionsIndex = 1 }
+local adjustable = { music = 10, sound = 0, showHints = true }
+title.updateOptions(optionState, pressed("right"), { options = adjustable })
+optionState.optionsIndex = 3
+title.updateOptions(optionState, pressed("left"), { options = adjustable })
+check(adjustable.music == 10 and not adjustable.showHints,
+  "option adjustments stay in range and toggle button hints")
+local pause = require("src.pause")
+local pauseState = { menu = "pause", menuIndex = 1 }
+pause.update(pauseState, pressed("confirm"), {})
+check(pauseState.menu == nil, "Resume closes the pause menu")
+local quitSelected = false
+pauseState = { menu = "pause", menuIndex = 3 }
+pause.update(pauseState, pressed("confirm"), {
+  onSaveQuit = function() quitSelected = true end,
+})
+check(quitSelected, "Save and quit calls the save-and-title hook")
+pauseState = { menu = "options", optionsIndex = 1 }
+pause.update(pauseState, pressed("back"), { options = adjustable })
+check(pauseState.menu == "pause", "options return to the pause menu")
+local controls = require("data.controls")
+check(#controls.fps.pad == 0 and controls.fps.keys[1] == "f1"
+  and controls.pause.pad[1] == "back" and controls.pause.keys[1] == "escape",
+  "pause uses Select/Escape and speed tests stay keyboard-only")
 
 -- 14. Old saves (version 1) kept plots in list order, and back then the tree
 -- tiles were plots too. They must still land on the right tiles.
@@ -619,12 +722,35 @@ end
 local before = tallCount()
 check(#critters.morningJobs(false) == 0 and tallCount() == before, "a wild cottontail doesn't help")
 bun23.tame = true; bun23.x, bun23.y = 300, 200
-local news = critters.morningJobs(false)
+local news = critters.morningJobs(false, 3)
 check(#news == 1 and tallCount() == before - 2, "a tame cottontail nibbles 2 patches of tall grass each morning")
 check(#critters.morningJobs(true) == 0, "in winter there's nothing to nibble")
+-- Training is saved separately from trust, and one lesson per day raises skill.
+farm.setup()
+critters.reset(); critters.newDay()
+bun23 = critters.get("base.cottontail")
+bun23.tame = true; bun23.x, bun23.y = 300, 200
+for day = 1, 3 do
+  check(critters.practise(bun23, day) == (day == 3 and "level" or "lesson"),
+    "cottontail lesson " .. day .. " counts toward skill")
+end
+check(bun23.skill == 1 and bun23.lessons == 0, "three lessons on three days raise cottontail to skill 1")
+check(critters.practise(bun23, 3) == "done", "a second lesson on the same day is refused")
+local savedTraining = critters.saveData()
+critters.loadData(savedTraining, 3)
+bun23 = critters.get("base.cottontail")
+check(bun23.skill == 1 and bun23.lessons == 0 and bun23.lastLesson == 3,
+  "training skill, lesson progress and last lesson survive save round-trips")
+local trainedBefore = tallCount()
+local trainedNews = critters.morningJobs(false, 3)
+check(#trainedNews == 1 and tallCount() == trainedBefore - 3,
+  "skill 1 makes the cottontail mow 3 patches next morning")
 local guarded, nights = 0, 20
 check(critters.nightGuard(2) == nil, "a wild fox guards nothing")
+fox23 = critters.get("base.red_fox")
 fox23.tame = true
+check(critters.nightGuard(36) == fox23,
+  "fox skip days use a separate deterministic pattern from guard nights")
 for n = 1, nights do if critters.nightGuard(n) then guarded = guarded + 1 end end
 check(guarded >= 7 and guarded <= 13, "a tame fox guards about half the nights (" .. guarded .. " of " .. nights .. ")")
 local night
@@ -1038,6 +1164,43 @@ bag.built["base.big_can"] = nil
 villagers.loadData({ ["base.mei"] = { friendship = 5, talkedDay = 3, chats = 5 } })
 check(villagers.get("base.paloma").friendship == 5, "Paloma keeps Mei's friendship from older saves")
 villagers.reset()
+
+-- 33. The barn starts burnt down (only its foundation: no way in, and Thea
+-- can walk inside the walls); rebuilt, its door leads into the barn, and
+-- the save remembers it. The greenhouse can be walked into from the start.
+-- (in a function of its own: this file is near Lua's 200-local limit)
+;(function()
+farm.setup()
+local barnDoor, ghDoor
+for _, d in ipairs(map.doors) do
+  if d.region == "barn" then barnDoor = d elseif d.region == "greenhouse" then ghDoor = d end
+end
+check(barnDoor and ghDoor, "the barn and the greenhouse have doors")
+check(map.doorAt(barnDoor.col, barnDoor.row) == nil, "a burnt barn can't be walked into")
+check(map.doorAt(ghDoor.col, ghDoor.row) == ghDoor, "the greenhouse can be walked into")
+local mid = map.buildingAt(barnDoor.col, barnDoor.row - 2)
+check(mid and #map.shapeOf(barnDoor.col, barnDoor.row - 2) == 0, "inside the burnt barn's foundation is open ground")
+check(farm.apply({ type = "rebuild", id = "base.farm_barn" }), "the barn can be rebuilt")
+check(map.doorAt(barnDoor.col, barnDoor.row) == barnDoor and map.isInside(barnDoor.exit.col, barnDoor.exit.row),
+  "the rebuilt barn's door leads inside")
+local savedBarn = farm.saveData(); farm.setup()
+check(map.isRuined(mid.def), "a new farm starts with the barn burnt")
+farm.loadData(savedBarn)
+check(not map.isRuined(mid.def), "the save remembers the barn was rebuilt")
+farm.setup()
+
+-- 34. The farm's hills: never too steep to walk, and ponds stay at the water line
+local steepest = 0
+for row = 1, map.farmRows - 1 do
+  for col = 1, map.farmCols - 1 do
+    local a, b, c = map.heightAt(col, row), map.heightAt(col + 1, row), map.heightAt(col, row + 1)
+    if a >= 0 and b >= 0 then steepest = math.max(steepest, math.abs(a - b)) end
+    if a >= 0 and c >= 0 then steepest = math.max(steepest, math.abs(a - c)) end
+  end
+end
+check(steepest <= 1, "the farm's hills can all be walked up (steepest step " .. steepest .. ")")
+check(map.heightAt(4, 19) < 0, "the old pond is still water")
+end)()
 
 -- Painted sprites: each pose steps through its frames at its own speed
 local spritesMod = require("src.sprites")

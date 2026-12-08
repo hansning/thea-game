@@ -79,7 +79,8 @@ return {
     -- Once tame, it helps on the farm (src/critters.lua morningJobs): each
     -- morning it nibbles the closest patches of tall grass short, as a
     -- grazing rabbit really does. It leaves wildflower meadows for the bees.
-    job = { kind = "graze", tiles = 2 },
+    job = { kind = "graze", tiles = { 2, 3, 4, 5 } },
+    training = { lessonsPerLevel = 3, maxSkill = 3, treat = "carrot", skipChance = 0.1 },
     tameNote = "It'll keep some tall grass nibbled short for you.",
     about = "Shy, quick and always hungry. Nibbles clover at the field edge.",
   },
@@ -97,7 +98,8 @@ return {
     -- other, so on about half the nights (chance) the raccoon turns back.
     -- Which nights comes from the day number, not a dice roll, so two
     -- players' handhelds would agree.
-    job = { kind = "guard", chance = 0.5 },
+    job = { kind = "guard", chance = { 0.5, 0.6, 0.7, 0.8 } },
+    training = { lessonsPerLevel = 3, maxSkill = 3, treat = "carrot", skipChance = 0.1 },
     tameNote = "On some nights it'll keep the raccoon away.",
     about = "Watches from the hedgerow. Patient, clever, and fond of a quiet routine.",
   },

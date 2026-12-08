@@ -22,6 +22,12 @@ return {
     q = "A heavy old dresser. The drawers stick in summer.",
     C = "A kitchen chair with one short leg.",
     T = "The kitchen table, scarred with knife marks and old jam rings.",
+    -- in the barn and the greenhouse (src/map.lua BARN, GREENHOUSE)
+    ["%"] = "Last year's hay, still sweet-smelling. Mice have found it first.",
+    _ = "A feed trough with a little old hay in it. Nobody to feed yet.",
+    ["#"] = "Nesting boxes for hens, lined with straw. Empty for now.",
+    [":"] = "A raised bed of dark, crumbly soil. Nothing grows in it yet.",
+    [";"] = "Mum's potting bench: clay pots, a trowel, and seed trays stacked high.",
   },
 
   keepsakes = {
