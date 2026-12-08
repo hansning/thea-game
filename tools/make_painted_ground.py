@@ -52,8 +52,14 @@ TILES = {
     35: ("ground_grass.png", 3, 1),          # forest floor
     29: ("ground_grass.png", 3, 1),
     27: ("ground_grass_states.png", 2, 1),   # mowed
-    33: ("ground_grass.png", 3, 3),          # tall wild grass
-    34: ("ground_grass.png", 3, 3, 90),      # the same, turned a quarter, so neighbours differ
+    # tall wild grass: Claude's code-painted grass (tools/make_grass_tiles.py, Hans
+    # picked it 2026-12-08), painted standing up in screen space. "iso" = cut from
+    # tall_grass_iso.png by grid position (col % 2, row % 2); world_draw picks
+    # fallow, fallow_2, _3, _4 the same way, so neighbours always join.
+    33: ("tall_grass_iso.png", "iso", (0, 0)),
+    34: ("tall_grass_iso.png", "iso", (1, 0)),
+    38: ("tall_grass_iso.png", "iso", (0, 1)),
+    39: ("tall_grass_iso.png", "iso", (1, 1)),
     30: ("ground_grass_states.png", 2, 2),   # weedy meadow, with clover flowers
     31: ("ground_grass_states.png", 2, 2),
     0: ("ground_dirt_paths.png", 3, 1),      # dry dirt path
@@ -139,6 +145,33 @@ def diamond(square):
                             resample=Image.Resampling.BICUBIC)
 
 
+def iso_cells(texture, part):
+    """The diamond cell and the soft cell for one grid part (i, j) of a
+    screen-space texture painted at 4x (see make_grass_tiles.py tall_grass_iso):
+    it repeats every 256 across, 128 down and (128, 64)."""
+    w, h = texture.size
+    big = Image.new("RGBA", (w * 3, h * 3))
+    for i in range(3):
+        for j in range(3):
+            big.paste(texture, (i * w, j * h))
+    i, j = part
+    # the tile's middle: one grid step along col moves (64, 32), along row (-64, 32)
+    cx = w + w / 2 + (i - j) * 64
+    cy = h + h / 2 + (i + j) * 32
+    soft = big.crop((round(cx - 92), round(cy - 64), round(cx + 92), round(cy + 64)))
+    soft = soft.resize((SOFT_W, SOFT_H), Image.Resampling.LANCZOS)
+    mask = Image.new("L", (SOFT_W, SOFT_H), 0)
+    mp = mask.load()
+    for v in range(SOFT_H):
+        for u in range(SOFT_W):
+            d = abs(u + 0.5 - 46) / 32 + abs(v + 0.5 - 32) / 16
+            t = max(0.0, min(1.0, (SOFT_GROW - d) / (SOFT_GROW - 1)))
+            mp[u, v] = max(0, min(255, round(t * t * 255)))
+    soft.putalpha(mask)
+    tile = big.crop((round(cx - 64), round(cy - 64), round(cx + 64), round(cy + 64)))
+    return tile.resize((CELL, CELL), Image.Resampling.LANCZOS), soft
+
+
 def main():
     with Image.open(BASE_SHEET) as opened:
         base = opened.convert("RGBA")
@@ -158,9 +191,12 @@ def main():
         if name not in textures:
             with Image.open(os.path.join(RAW, name)) as opened:
                 textures[name] = opened.convert("RGBA")
-        square = tileable(panel(textures[name], count, index).rotate(turn))
-        tile = diamond(square)
-        soft.paste(soft_cell(square), ((cell % 11) * SOFT_W, (cell // 11) * SOFT_H))
+        if count == "iso":
+            tile, soft_one = iso_cells(textures[name], index)
+        else:
+            square = tileable(panel(textures[name], count, index).rotate(turn))
+            tile, soft_one = diamond(square), soft_cell(square)
+        soft.paste(soft_one, ((cell % 11) * SOFT_W, (cell // 11) * SOFT_H))
         x, y = (cell % 11) * CELL, (cell // 11) * CELL
         sheet.paste(clear, (x, y), above)
         sheet.paste(tile, (x, y), mask)

@@ -6,6 +6,10 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - The old barn on the farm (Gemini's painting; building 1 in the farm's rows, cols 14-19 by
   rows 2-6, data/places.lua farmBuildings; A = knock). tools/r36/estimate.sh guesses the R36's
   frame rate from a PC or cloud run, fitted to Hans's six real readings (rough: up to a third off).
+- Chibi Thea walks: Canva-made frames (stand, left step, right step; toward and away),
+  packed from art_raw/thea_chibi/thea_chibi_walk_*.png into thea_chibi_walk.png. Good enough for testing.
+- Tall grass ground painted in code, standing up in the iso view (tools/make_grass_tiles.py,
+  tall_grass_iso.png); 4 grid parts (farm.fallowName) so neighbours always join. Hans picked it.
 - Gemini's rail fence on the farm (tools/pack_fence.py cuts one span from its farmyard
   painting; data/painted.lua fenceSpan); still drawn from the 16 ready-made fence pictures.
 - Gemini's painted buildings (tools/pack_buildings.py -> assets/sprites/painted/buildings/,

@@ -298,7 +298,7 @@ local function drawPaintedThea(x, feetY, move)
     end
   end
   local walking = not player.action and player.animTime > 0
-  -- chibi Thea walking, when Gemini's sheet is in: front or back picture,
+  -- chibi Thea walking (Canva frames, 2026-12-08): front or back picture,
   -- mirrored for the left-hand directions
   if sprites.hasPainted("base.thea_chibi_walk") then
     local side = (player.facing == "down" or player.facing == "right") and "front" or "back"
