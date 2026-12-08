@@ -107,7 +107,6 @@ state.scene = "title"    -- "title", "place" (farm, house or village), or "overw
 local sleepTimer = nil    -- counts up while the screen fades out and back in for sleep
 local SLEEP_FADE = 1.6
 local paused = false      -- true while the game is in the background (love.focus)
-local touchPaused = false
 local hasFocus, isVisible = true, true
 local later = {}          -- little effects waiting to happen (see wait below)
 local touchUpdate, touchDraw
@@ -1457,14 +1456,9 @@ end
 
 touchUpdate = function(dt)
   local started = love.timer.getTime()
-  if input.wasPressed("pause") then
-    touchPaused = not touchPaused
-    paused = touchPaused or not (hasFocus and isVisible)
-    touch.cancelWalk()
-  end
   local x = state.scene == "overworld" and overworld.x or player.x
   local y = state.scene == "overworld" and overworld.y or player.y
-  touch.beforeUpdate(x, y, not state.menu and not touchPaused and not paused
+  touch.beforeUpdate(x, y, not state.menu and not paused
     and not sleepTimer and not player.isBusy() and not doorway and not travel)
   realUpdate(dt)
   x = state.scene == "overworld" and overworld.x or player.x
@@ -1647,7 +1641,7 @@ end
 touchDraw = function()
   local started = love.timer.getTime()
   realDraw()
-  touch.draw(state.menu ~= nil, touchPaused, hud.smallFont)
+  touch.draw(state.menu ~= nil or state.scene == "title", hud.smallFont)
   drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
   state.perfDraw = drawMs
 end
@@ -1780,7 +1774,11 @@ function love.resize(w, h)
 end
 
 local function touchTap(logicalX, logicalY)
-  if state.menu or touchPaused or paused or sleepTimer
+  if state.scene == "title" then
+    input.press("confirm")
+    return
+  end
+  if state.menu or paused or sleepTimer
       or player.isBusy() or doorway or travel then return end
   local zoom
   if state.scene == "overworld" then zoom = overworld.ZOOM
@@ -1837,11 +1835,11 @@ end
 -- game always has focus, so this never happens there.
 function love.focus(f)
   hasFocus = f
-  paused = touchPaused or not (hasFocus and isVisible)
+  paused = not (hasFocus and isVisible)
 end
 function love.visible(v)
   isVisible = v
-  paused = touchPaused or not (hasFocus and isVisible)
+  paused = not (hasFocus and isVisible)
 end
 
 -- Pass button presses to the input module
@@ -1865,7 +1863,7 @@ function love.touchpressed(id, x, y)
     fitScreen()
     installTouchMode()
   end
-  touch.pressed(id, x, y, state.menu ~= nil, touchPaused, touchTap)
+  touch.pressed(id, x, y, state.menu ~= nil or state.scene == "title", touchTap)
 end
 
 function love.touchmoved(id, x, y)
@@ -1878,7 +1876,7 @@ end
 
 function love.mousepressed(x, y, button, istouch)
   if istouch or button ~= 1 or not touch.test then return end
-  touch.mousepressed(x, y, state.menu ~= nil, touchPaused, touchTap)
+  touch.mousepressed(x, y, state.menu ~= nil or state.scene == "title", touchTap)
 end
 
 function love.mousereleased(_, _, _, istouch)

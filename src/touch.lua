@@ -52,14 +52,13 @@ function touch.afterUpdate(x, y)
   previousPosition = nil
 end
 
-local function buttonsFor(menuOpen, paused)
-  if paused then return buttons.paused end
+local function buttonsFor(menuOpen)
   return menuOpen and buttons.menu or buttons.game
 end
 
-function touch.layout(menuOpen, paused)
+function touch.layout(menuOpen)
   if not touch.on then return {} end
-  local specs, result = buttonsFor(menuOpen, paused), {}
+  local specs, result = buttonsFor(menuOpen), {}
   local size, nextIndex = buttons.buttonSize, 1
   for _, bar in ipairs(screen.bars) do
     if bar.w >= size and bar.h >= size and nextIndex <= #specs then
@@ -86,9 +85,9 @@ function touch.layout(menuOpen, paused)
   return result
 end
 
-local function tap(id, x, y, menuOpen, paused, onTap)
+local function tap(id, x, y, menuOpen, onTap)
   active[id] = { x = x, y = y }
-  for _, button in ipairs(touch.layout(menuOpen, paused)) do
+  for _, button in ipairs(touch.layout(menuOpen)) do
     if x >= button.x and x < button.x + button.size
         and y >= button.y and y < button.y + button.size then
       touch.cancelWalk()
@@ -103,12 +102,12 @@ local function tap(id, x, y, menuOpen, paused, onTap)
   return false
 end
 
-function touch.pressed(id, x, y, menuOpen, paused, onTap)
-  return tap(id, x, y, menuOpen, paused, onTap)
+function touch.pressed(id, x, y, menuOpen, onTap)
+  return tap(id, x, y, menuOpen, onTap)
 end
 
-function touch.mousepressed(x, y, menuOpen, paused, onTap)
-  if touch.test then return tap("mouse", x, y, menuOpen, paused, onTap) end
+function touch.mousepressed(x, y, menuOpen, onTap)
+  if touch.test then return tap("mouse", x, y, menuOpen, onTap) end
 end
 
 function touch.moved(id, x, y)
@@ -119,9 +118,9 @@ function touch.released(id)
   active[id] = nil
 end
 
-function touch.draw(menuOpen, paused, font)
+function touch.draw(menuOpen, font)
   if not touch.on then return end
-  for _, button in ipairs(touch.layout(menuOpen, paused)) do
+  for _, button in ipairs(touch.layout(menuOpen)) do
     love.graphics.setColor(palette.get("ink", 0.9))
     love.graphics.rectangle("fill", button.x, button.y, button.size, button.size, 10)
     love.graphics.setColor(palette.get("wheat_light"))

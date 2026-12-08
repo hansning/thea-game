@@ -19,7 +19,4 @@ return {
     { label = "Left", job = "left" },
     { label = "Right", job = "right" },
   },
-  paused = {
-    { label = "Resume", job = "pause" },
-  },
 }
