@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+
+- Draw Things batch painting: tools/draw_batch.py paints every sprite in tools/local_art/sprite_matrix.csv (472 rows in 20 batches) through the local API with the model, LoRAs, guidance, clip skip and sampler set; dry run, resume, img2img from existing art. Characters now use Ghibli 0.8 + Ukiyo-e 0.25.
 - Bramblewick re-laid out (Hans): a dense downtown of shops shoulder to shoulder along Main
   and Water Streets around the square, homes with bigger yards further out, and farm,
   meadows, park and church at the edges. Buildings now sit at true isometric angles: each

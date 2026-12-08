@@ -26,6 +26,12 @@ MAX_BYTES = 3 * 1024 * 1024
 DRAWTHINGS_SIZE = (1024, 1024)
 DRAWTHINGS_WIDE_SIZE = (1152, 896)
 DRAWTHINGS_MIN_STEPS = 25
+# Sampling settings copied from Hans's "good fox" Draw Things configuration
+# (2026-12-08). Draw Things' copied config says sampler 12, which is the
+# "DPM++ 2M AYS" sampler in its list; the API takes the name.
+DRAWTHINGS_GUIDANCE = 5.8
+DRAWTHINGS_CLIP_SKIP = 2
+DRAWTHINGS_SAMPLER = "DPM++ 2M AYS"
 MODEL_FILE = "sd_xl_base_1.0_q6p_q8p.ckpt"
 GHIBLI_LORA = "ghibli_mk2_style_illustv1_lora_f16.ckpt"
 UKIYO_E_LORA = "ukiyo_e_art_lora_f16.ckpt"
@@ -42,7 +48,9 @@ def style_preset(ghibli_weight, ukiyo_e_weight):
 
 
 STYLE_PRESETS = {
-    "character": style_preset(0.6, 0.3),
+    # Characters lean on the Ghibli LoRA for natural, whimsical proportions
+    # (Hans, 2026-12-08: about five heads tall, not chibi).
+    "character": style_preset(0.8, 0.25),
     "animal": style_preset(0.6, 0.29),
     "building": style_preset(0.6, 0.3),
     "plant": style_preset(0.6, 0.3),
@@ -143,12 +151,16 @@ def build_drawthings_payload(
         "seed": seed,
         "steps": max(steps, DRAWTHINGS_MIN_STEPS),
         "batch_size": count,
+        "guidance_scale": DRAWTHINGS_GUIDANCE,
+        "clip_skip": DRAWTHINGS_CLIP_SKIP,
         "model": preset["model"],
         "loras": [
             {"mode": lora.get("mode", "all"), **lora} for lora in
             (lora_override if lora_override is not None else preset["loras"])
         ],
     }
+    if DRAWTHINGS_SAMPLER:
+        payload["sampler"] = DRAWTHINGS_SAMPLER
     if init_images is not None:
         payload["init_images"] = init_images
         payload["strength"] = strength
@@ -228,7 +240,13 @@ def save_metadata(path, metadata):
         output.write("\n")
 
 
+CHARACTER_PROPORTIONS = ("whimsical storybook proportions, slightly large head, "
+                         "about five heads tall, not chibi")
+
+
 def make_prompt(subject, preset, style, kind):
+    if kind == "character" and "heads tall" not in subject.lower():
+        subject = f"{subject}, {CHARACTER_PROPORTIONS}"
     if kind == "animal" and "raccoon" in subject.lower():
         details = ("black eye mask", "ringed striped tail", "grey fur")
         for detail in details:
