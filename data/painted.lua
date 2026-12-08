@@ -46,6 +46,10 @@ return {
   -- down. Hans (2026-12-08): switch them off for now; the painted ground
   -- shows tall grass on its own. true = tufts back.
   grassTufts = false,
+  -- One span of Gemini's rail fence (post, rails, post), running up and to the
+  -- right like the tile grid, made by tools/pack_fence.py. base = where its
+  -- upper-right post stands in the picture; the lower-left post is one tile away.
+  fenceSpan = { file = "fence_span.png", base = { 35.6, 38.4 } },
 
   -- old tools.png icon number (data/tools.lua icon) -> painted icon pose.
   -- Icons not listed keep the old picture until Gemini paints them.

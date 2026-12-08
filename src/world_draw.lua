@@ -743,7 +743,18 @@ local function makeFenceAtlas(res)
   for mask = 0, 15 do
     love.graphics.push()
     love.graphics.translate(mask * FENCE_W + FENCE_OX - mx, FENCE_OY - my)
-    drawFenceBoxes(T / 2, T / 2, mask)
+    if sprites.fenceSpan then
+      -- Gemini's span: each tile draws the spans to its east and south
+      -- neighbours (the north and west ones draw theirs), mirrored for east.
+      -- A fence tile with no neighbours at all is just a post.
+      local base = paintedData.fenceSpan.base
+      love.graphics.setColor(1, 1, 1)
+      if mask % 8 >= 4 then love.graphics.draw(sprites.fenceSpan, mx, my, 0, 0.5, 0.5, base[1], base[2]) end
+      if mask % 2 == 1 then love.graphics.draw(sprites.fenceSpan, mx, my, 0, -0.5, 0.5, base[1], base[2]) end
+      if mask == 0 then drawFenceBoxes(T / 2, T / 2, 0) end
+    else
+      drawFenceBoxes(T / 2, T / 2, mask)
+    end
     love.graphics.pop()
     fenceQuads[mask] = love.graphics.newQuad(mask * FENCE_W * res, 0, FENCE_W * res, FENCE_H * res,
       fenceAtlas:getDimensions())

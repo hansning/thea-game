@@ -200,6 +200,12 @@ function sprites.loadPainted()
       end
     end
   end
+  -- Gemini's rail fence: one span, drawn many times (data/painted.lua fenceSpan)
+  local span = painted.fenceSpan and PAINTED_DIR .. painted.fenceSpan.file
+  if span and love.filesystem.getInfo(span) then
+    sprites.fenceSpan = love.graphics.newImage(span)
+    sprites.fenceSpan:setFilter("linear", "linear")
+  end
   -- Gemini's painted buildings (data/building_art.lua): one picture each
   sprites.buildings = {}
   for name, def in pairs(require("data.building_art")) do

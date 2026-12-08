@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Gemini's rail fence on the farm (tools/pack_fence.py cuts one span from its farmyard
+  painting; data/painted.lua fenceSpan); still drawn from the 16 ready-made fence pictures.
 - Gemini's painted buildings (tools/pack_buildings.py -> assets/sprites/painted/buildings/,
   data/building_art.lua): the farmhouse, Bramblewick's buildings and the neighbours' farms
   use them (fitted onto each footprint; "art" and "art_flip" in data/village.lua and
