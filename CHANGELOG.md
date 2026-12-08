@@ -4,6 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
 - Task briefs for Copilot in docs/copilot/: title and pause menus, animal training, a local image generator script.
+- Copilot brief 04 (docs/copilot/04_mobile_port.md): first phone step, screen fit, safe areas, tap to walk, touch buttons; R36 unchanged.
 - Bramblewick grows into a lively harbour town (Hans): 96x64 tiles (about 3x the old 60x36).
   Main Street with the shops, Church Hill (the church on top, a bell tower on its stand-in),
   Lookout Hill over the bay, a village green with shade trees, a pond, the stone square,
