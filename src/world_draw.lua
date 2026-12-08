@@ -76,7 +76,8 @@ local isoSheet, isoQuads
 local ISO_TILE = {
   grass_1 = 22, grass_2 = 23, grass_flower = 24,  -- short yard grass
   mowed = 27,                                     -- cut grass, with stripes
-  fallow = 33, fallow_2 = 34,                     -- tall, wild grass
+  fallow = 33, fallow_2 = 34, fallow_3 = 38, fallow_4 = 39,  -- tall, wild grass (4 parts of one
+                                                  -- picture: farm.fallowName)
   meadow = 30, meadow_2 = 31,                     -- left even longer: a weedy meadow
   path = 0,                                       -- dry dirt
   soil_hard = 11,                                 -- packed old field
@@ -141,7 +142,7 @@ local function groundName(col, row)
   if ch == "l" or ch:match("%d") then return "lawn" end  -- village lawns (and under buildings)
   -- the neighbours' farms and the wild areas (data/places.lua)
   if ch == "a" or ch == "r" or ch == "t" then           -- wild grass, under reeds and trees
-    return (col * 5 + row * 3) % 4 == 0 and "meadow" or ((col + row) % 2 == 0 and "fallow" or "fallow_2")
+    return (col * 5 + row * 3) % 4 == 0 and "meadow" or farm.fallowName(col, row)
   end
   if ch == "v" then return "plot" end                    -- someone else's vegetable rows
   if ch == "x" or ch == "J" or ch == "U" then return "field_bare" end

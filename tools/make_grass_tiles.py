@@ -17,6 +17,8 @@ Output (flat squares, 512x512, into art_raw/ground/ like Gemini's textures;
 tools/make_painted_ground.py turns them into game diamonds):
   tall_grass_1..4.png   wild meadow grass, same colours, different blades
   short_grass_1..2.png  mown lawn, same colour family
+  tall_grass_iso.png    the same tall grass painted for the iso view (see below);
+                        this is the one the game uses
 Each variant uses its own random seed, so the result is the same every run.
 """
 import math
@@ -122,20 +124,20 @@ def blade(draw, x, y, length, lean, width, colour, dx, dy):
 
 def clump(draw, rng, x, y, size, shade, ink):
     """A tuft of blades fanning out from one root."""
-    count = rng.randint(4, 8)
+    count = rng.randint(5, 8)
     for _ in range(count):
         length = size * rng.uniform(0.55, 1.0)
         lean = rng.uniform(-0.5, 0.6)          # light from the upper left: lean a bit right
         colour = mix(BLADE_DARK, WASH_MID, rng.uniform(0, 0.5)) if shade else \
             mix(WASH_MID, BLADE_LIGHT, rng.uniform(0.3, 0.9))
         ox = rng.uniform(-size * 0.3, size * 0.3)
-        wrapped(lambda dx, dy: blade(draw, x + ox, y, length, lean, size / 20, colour, dx, dy))
+        wrapped(lambda dx, dy: blade(draw, x + ox, y, length, lean, size / 9, colour, dx, dy))
     if ink:
         for _ in range(rng.randint(2, 4)):
             length = size * rng.uniform(0.6, 1.05)
             lean = rng.uniform(-0.4, 0.5)
             ox = rng.uniform(-size * 0.1, size * 0.1)
-            wrapped(lambda dx, dy: blade(draw, x + ox, y, length, lean, 1.2, INK + (200,), dx, dy))
+            wrapped(lambda dx, dy: blade(draw, x + ox, y, length, lean, 4, INK + (200,), dx, dy))
 
 
 def tall_grass(seed):
@@ -145,13 +147,15 @@ def tall_grass(seed):
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
     # back to front (top to bottom) so lower clumps overlap higher ones
-    spots = [(rng.uniform(0, SIZE), rng.uniform(0, SIZE)) for _ in range(150)]
+    # The whole square shrinks into one 64x32 diamond in the game (8x smaller),
+    # so blades must be big here to still read as grass there.
+    spots = [(rng.uniform(0, SIZE), rng.uniform(0, SIZE)) for _ in range(30)]
     for x, y in sorted(spots, key=lambda p: p[1]):
-        size = rng.uniform(34, 70)
+        size = rng.uniform(120, 190)
         clump(draw, rng, x, y, size, shade=True, ink=rng.random() < 0.2)
         clump(draw, rng, x + rng.uniform(-6, 6), y + 3, size * 0.7, shade=False, ink=False)
     # a soft touch of blur so the blades sit in the paint, not on it
-    layer = wrap_blur(layer, 0.6)
+    layer = wrap_blur(layer, 1.5)
     img = Image.alpha_composite(img, layer)
     return img.convert("RGB")
 
@@ -177,12 +181,81 @@ def short_grass(seed):
     return img.convert("RGB")
 
 
+# ------------------------------------------------------------------ iso grass
+# The flat squares above get laid flat and turned 45 degrees by
+# make_painted_ground.py, so their blades end up lying down and shrunk 8x:
+# they read as noise in the game. This version is painted straight in screen
+# space, standing up, at the size the game shows it.
+#
+# It is painted 4x the game's 2x size (a tile's diamond is 128x64 here) on a
+# 256x128 picture that repeats the way the tile grid does: every two tiles
+# along either grid direction. So the picture repeats every 256 across and
+# 128 down, and also every (128, 64). A tile's grid position (col % 2,
+# row % 2) says which part of it the tile shows (4 parts, 4 ground cells), so
+# neighbouring tiles always join exactly and the pattern only repeats every
+# second tile.
+ISO_W, ISO_H = 256, 128
+
+
+def iso_wrapped(draw_fn):
+    """Call draw_fn(dx, dy) for every copy of a shape that can touch the picture."""
+    for sx, sy in ((0, 0), (128, 64)):
+        for dx in (-ISO_W, 0, ISO_W):
+            for dy in (-ISO_H, 0, ISO_H):
+                draw_fn(sx + dx, sy + dy)
+
+
+def iso_blur(img, radius):
+    w, h = img.size
+    big = Image.new(img.mode, (w * 3, h * 3))
+    for i in range(3):
+        for j in range(3):
+            big.paste(img, (i * w, j * h))
+    return big.filter(ImageFilter.GaussianBlur(radius)).crop((w, h, w * 2, h * 2))
+
+
+def tall_grass_iso(seed=7):
+    rng = random.Random(seed)
+    img = Image.new("RGB", (ISO_W, ISO_H), WASH_MID)
+    draw = ImageDraw.Draw(img)
+    # soft watercolour washes: wide, flat blotches of three greens
+    for _ in range(26):
+        x, y = rng.uniform(0, ISO_W), rng.uniform(0, ISO_H)
+        rx, ry = rng.uniform(25, 60), rng.uniform(8, 18)
+        colour = mix(WASH_DARK, WASH_LIGHT, rng.choice((0.15, 0.4, 0.75)))
+        iso_wrapped(lambda dx, dy: draw.ellipse((x + dx - rx, y + dy - ry, x + dx + rx, y + dy + ry), fill=colour))
+    img = iso_blur(img, 6)
+    # paper grain
+    grain = np.asarray(img, np.float32) * (0.96 + 0.08 * np.random.default_rng(seed).random((ISO_H, ISO_W, 1)))
+    img = Image.fromarray(np.clip(grain, 0, 255).astype("uint8"), "RGB").convert("RGBA")
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d2 = ImageDraw.Draw(layer)
+    # standing tufts, back (top) to front (bottom), dark ones first then sunlit tips
+    tufts = sorted(((rng.uniform(0, ISO_W), rng.uniform(0, ISO_H)) for _ in range(44)), key=lambda p: p[1])
+    for x, y in tufts:
+        size = rng.uniform(14, 26)
+        for k in range(rng.randint(4, 7)):
+            length = size * rng.uniform(0.6, 1.0)
+            lean = rng.uniform(-0.6, 0.6)
+            ox = rng.uniform(-size * 0.35, size * 0.35)
+            shade = k < 3
+            colour = mix(BLADE_DARK, WASH_MID, rng.uniform(0, 0.4)) if shade else \
+                mix(WASH_MID, BLADE_LIGHT, rng.uniform(0.2, 0.55))
+            iso_wrapped(lambda dx, dy: blade(d2, x + ox, y, length, lean, 3.2, colour + (255,), dx, dy))
+        if rng.random() < 0.3:   # a thin ink blade now and then
+            length, lean, ox = size * 1.05, rng.uniform(-0.4, 0.5), rng.uniform(-4, 4)
+            iso_wrapped(lambda dx, dy: blade(d2, x + ox, y, length, lean, 1.3, INK + (190,), dx, dy))
+    layer = iso_blur(layer, 0.5)
+    return Image.alpha_composite(img, layer).convert("RGB")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for i in range(1, 5):
         tall_grass(100 + i).save(os.path.join(OUT, "tall_grass_%d.png" % i))
     for i in range(1, 3):
         short_grass(200 + i).save(os.path.join(OUT, "short_grass_%d.png" % i))
+    tall_grass_iso().save(os.path.join(OUT, "tall_grass_iso.png"))
     print("wrote 4 tall and 2 short grass textures to", OUT)
 
 
