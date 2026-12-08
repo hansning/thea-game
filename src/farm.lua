@@ -411,13 +411,20 @@ function farm.cropPlots()
   return list
 end
 
+-- Tall grass is one painted picture split in four (tools/make_grass_tiles.py):
+-- each tile shows the part for its place on the grid, so neighbours join.
+local FALLOW = { [0] = { [0] = "fallow", [1] = "fallow_3" }, [1] = { [0] = "fallow_2", [1] = "fallow_4" } }
+function farm.fallowName(col, row)
+  return FALLOW[col % 2][row % 2]
+end
+
 -- Which tile sprite a plot shows right now. grassName is the yard grass
 -- picture the map would use there.
 function farm.tileName(col, row, grassName)
   local plot = farm.plotAt(col, row)
   if not plot then return grassName end
   local soil = plot.soil
-  if soil == "fallow" then return (col + row) % 3 == 0 and "fallow_2" or "fallow" end
+  if soil == "fallow" then return farm.fallowName(col, row) end
   if soil == "meadow" then return (col * 3 + row) % 4 == 0 and "meadow_2" or "meadow" end
   if soil == "grass" then return plot.mowed and "mowed" or grassName end
   if soil == "hard" then return "soil_hard" end
