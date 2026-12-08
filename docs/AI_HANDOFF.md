@@ -1563,3 +1563,24 @@ What I learned, for whoever paints next:
   outline read best. Paint small things with chunky silhouettes and few fine details.
 - Paler painted colours sit quietly next to the bolder old pixel art; that mismatch goes
   away as more of the world is painted.
+
+### 2026-12-08 · Claude · notes from Hans's three Gemini chats (art direction and status)
+Gemini can't read GitHub; it worked from copies in a Google Drive folder ("Thea for Gemini -
+art"). Hans exported the chats as web archives; Claude pulled the images out (about 240 kept,
+in the project's shared files, not the repo). Decisions and lessons from those chats:
+- **Style, from Hans:** flat watercolour ukiyo-e, *flatter than Ghibli*: broad un-shaded
+  colour, thin dark-brown ink lines, no fur or feather hatching, no 3D shading. Hans turned
+  down several rounds for drifting into realistic "western storybook" shading. His reference
+  is a chibi Thea about 2.5 to 3 heads tall (style_reference_from_hans.png in the shared files).
+- **Hans keeps Gemini's batch 1 Thea walk and water sprites for now.** They are taller and
+  more realistic than the chibi Thea in Gemini's later tool poses, so the two will need to
+  match before Thea goes in the game.
+- **Fake see-through backgrounds:** the batch 1 images (maple v1, edges, Thea, cottontail)
+  have a grey-and-white checkerboard painted in, not real transparency. The packer can't
+  clean that reliably; later images have real transparency and pack cleanly.
+- **Ground tiles came back as rectangles**, not diamonds, sometimes with white borders. They
+  need a diamond cut or a repaint as 2:1 diamonds.
+- Gemini can't see images from its other chats, so each chat needs a reference image
+  attached to keep the style steady.
+- Gemini's tracker lists far more than the game needs now (39 birds, many with 6 poses).
+  What goes in the game still follows the step plan and the two-frame rule.
