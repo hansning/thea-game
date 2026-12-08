@@ -743,7 +743,18 @@ local function makeFenceAtlas(res)
   for mask = 0, 15 do
     love.graphics.push()
     love.graphics.translate(mask * FENCE_W + FENCE_OX - mx, FENCE_OY - my)
-    drawFenceBoxes(T / 2, T / 2, mask)
+    if sprites.fenceSpan then
+      -- Gemini's span: each tile draws the spans to its east and south
+      -- neighbours (the north and west ones draw theirs), mirrored for east.
+      -- A fence tile with no neighbours at all is just a post.
+      local base = paintedData.fenceSpan.base
+      love.graphics.setColor(1, 1, 1)
+      if mask % 8 >= 4 then love.graphics.draw(sprites.fenceSpan, mx, my, 0, 0.5, 0.5, base[1], base[2]) end
+      if mask % 2 == 1 then love.graphics.draw(sprites.fenceSpan, mx, my, 0, -0.5, 0.5, base[1], base[2]) end
+      if mask == 0 then drawFenceBoxes(T / 2, T / 2, 0) end
+    else
+      drawFenceBoxes(T / 2, T / 2, mask)
+    end
     love.graphics.pop()
     fenceQuads[mask] = love.graphics.newQuad(mask * FENCE_W * res, 0, FENCE_W * res, FENCE_H * res,
       fenceAtlas:getDimensions())
@@ -762,6 +773,27 @@ local function drawFence(col, row)
   love.graphics.setBlendMode("alpha", "premultiplied")
   love.graphics.draw(fenceAtlas, fenceQuads[mask], sx - FENCE_OX, sy - FENCE_OY, 0, 1 / drawRes, 1 / drawRes)
   love.graphics.setBlendMode("alpha")
+end
+
+-- A painted building (data/building_art.lua) fitted onto its footprint:
+-- world rectangle x1..x2, y1..y2. The picture is scaled so its painted width
+-- matches the footprint's width on screen, and its front corner sits on the
+-- footprint's front corner. In winter the snowy picture is used if there is
+-- one. flip mirrors it (the same painting used twice looks different).
+-- Returns false if the picture isn't loaded (the caller draws boxes instead).
+local function drawBuildingArt(name, flip, x1, y1, x2, y2, alpha)
+  if not name or not sprites.buildings then return false end
+  local art = (day.season().key == "winter" and sprites.buildings[name .. "_winter"]) or sprites.buildings[name]
+  if not art then return false end
+  local d = art.def
+  local lx = iso.point(x1, y2)                    -- the footprint's left corner
+  local rx = iso.point(x2, y1)                    -- and right corner, on screen
+  local fx, fy = iso.point(x2, y2)                -- its front corner
+  local s = (rx - lx) / (d.right - d.left)
+  love.graphics.setColor(1, 1, 1, alpha or 1)
+  love.graphics.draw(art.image, math.floor(fx + 0.5), math.floor(fy + 0.5), 0, flip and -s or s, s,
+    d.front[1], d.front[2])
+  return true
 end
 
 -- The well: a round-ish stone ring with water, two posts and a little roof
@@ -1425,8 +1457,12 @@ local function standingThings(ctx)
   local h = map.house
   add(h.x + h.w / 2, h.y + h.h / 2, function()
     local hx, hy = iso.point(h.x + h.w, h.y + h.h)
-    love.graphics.setColor(1, 1, 1, seeThrough(hx - 16, hy, h.x + h.w / 2 + h.y + h.h / 2, 150, 110))
-    love.graphics.draw(sprites.houseIsoImage, -HOUSE_ISO_ORIGIN[1], -HOUSE_ISO_ORIGIN[2])
+    local alpha = seeThrough(hx - 16, hy, h.x + h.w / 2 + h.y + h.h / 2, 150, 110)
+    -- Gemini's painted farmhouse, or the old picture if it's missing
+    if not drawBuildingArt("farmhouse", false, h.x, h.y, h.x + h.w, h.y + h.h, alpha) then
+      love.graphics.setColor(1, 1, 1, alpha)
+      love.graphics.draw(sprites.houseIsoImage, -HOUSE_ISO_ORIGIN[1], -HOUSE_ISO_ORIGIN[2])
+    end
   end)
   -- a signpost just outside the farm's gap in the top fence: the road to town
   if ctx.region == "farm" then
@@ -1485,6 +1521,11 @@ local function standingThings(ctx)
         sadd((x1 + x2) / 2, (y1 + y2) / 2, function()
           local fx, fy = iso.point((x1 + x2) / 2, y2)
           boxAlpha = seeThrough(fx, fy, (x1 + x2) / 2 + (y1 + y2) / 2, (x2 - x1) * 1.4, 70)
+          -- Gemini's painting for this building, if it has one ("art" in its data)
+          if drawBuildingArt(def.art, def.art_flip, x1 - 2, y1 - 2, x2 + 2, y2 + 2, boxAlpha) then
+            boxAlpha = 1
+            return
+          end
           box(x1, y1, x2, y2, 30, 0, def.wall, def.wall, "limestone")                          -- walls
           box(x1 - 3, y1 - 3, x2 + 3, y2 + 3, 4, 30, def.roof, def.roof, def.trim)             -- eaves
           box(x1 + 3, y1 + 3, x2 - 3, y2 - 3, 6, 34, def.roof, def.trim, def.trim)             -- roof
@@ -1642,6 +1683,7 @@ world.HOUSE_ISO_ORIGIN = HOUSE_ISO_ORIGIN
 world.treePicture = function(...) return treePicture(...) end
 -- a painted tree at any size (the area map's little trees); false if none
 world.drawPaintedTree = function(...) return drawPaintedTree(...) end
+world.drawBuildingArt = function(...) return drawBuildingArt(...) end
 
 function world.draw(ctx)
   drawRes = ctx.res or 1
