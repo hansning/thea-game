@@ -125,28 +125,28 @@ return {
       -- rows face bottom-left, top-left, bottom-right, top-right
       poses = {
         stand_bottomleft  = { row = 1, frames = { 1 } },
-        walk_bottomleft   = { row = 1, frames = { 1, 2 }, fps = 2 },
+        walk_bottomleft = { row = 1, frames = { 2 } },   -- stride only (no standing between steps)
         stand_topleft     = { row = 2, frames = { 1 } },
-        walk_topleft      = { row = 2, frames = { 1, 2 }, fps = 2 },
+        walk_topleft = { row = 2, frames = { 2 } },   -- stride only (no standing between steps)
         stand_bottomright = { row = 3, frames = { 1 } },
-        walk_bottomright  = { row = 3, frames = { 1, 2 }, fps = 2 },
+        walk_bottomright = { row = 3, frames = { 2 } },   -- stride only (no standing between steps)
         stand_topright    = { row = 4, frames = { 1 } },
-        walk_topright     = { row = 4, frames = { 1, 2 }, fps = 2 },
+        walk_topright = { row = 4, frames = { 2 } },   -- stride only (no standing between steps)
       },
     },
     -- Chibi Thea walking (asked of Gemini 2026-12-08; skipped until the file
     -- arrives). Two rows: 1 facing bottom-right (toward us), 2 facing
     -- top-right (away); the game mirrors them for the left-hand directions.
     -- Three frames each: standing, left foot forward, right foot forward.
-    -- The walk is stand, left, stand, right (Hans: a standing picture in
-    -- between the steps), four pictures a second = two steps a second.
+    -- Standing is only for standing still; the walk is left, right, left,
+    -- right with no standing picture between (Hans, 2026-12-08), three a second.
     ["base.thea_chibi_walk"] = {
       file = "thea_chibi_walk.png", frame = { 64, 96 }, anchor = { 32, 94 },
       poses = {
         stand_front = { row = 1, frames = { 1 } },
-        walk_front  = { row = 1, frames = { 2, 1, 3, 1 }, fps = 4 },
+        walk_front  = { row = 1, frames = { 2, 3 }, fps = 3 },
         stand_back  = { row = 2, frames = { 1 } },
-        walk_back   = { row = 2, frames = { 2, 1, 3, 1 }, fps = 4 },
+        walk_back   = { row = 2, frames = { 2, 3 }, fps = 3 },
       },
     },
     -- Gemini's simpler chibi Thea at work (art_raw/thea_chibi/): she faces

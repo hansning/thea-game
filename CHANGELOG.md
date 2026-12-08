@@ -7,7 +7,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
   near the mailbox; the old gap at 33-34 is fence and grass now.
 - Zoomed in (320 world units across, a 640 canvas smoothed up to 720). Thea faces the right
   way when walking left (batch 1's left rows faced right; the right rows are mirrored now).
-  A chibi walk (stand, left, stand, right) is wired and waits for Gemini's sheet.
+  Walking shows the stride picture only (no standing picture between steps); a chibi walk
+  (left, right; standing only when still) is wired and waits for Gemini's sheet.
   Ground tiles fade softly into each other (ground_soft.png); tall grass is seamless ground
   plus loose clumps owned by each tile. Chibi Thea works with hoe, sickle and net; Gemini's
   tool icons for the can, broadfork, shovel and seeds.

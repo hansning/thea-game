@@ -306,8 +306,12 @@ local function drawPaintedThea(x, feetY, move)
     return sprites.drawPainted("base.thea_chibi_walk", (walking and "walk_" or "stand_") .. side,
       player.animTime, x, feetY, flip)
   end
+  -- batch 1 has one stride picture per direction: she holds it while walking
+  -- and bobs a pixel three times a second, so there's no standing picture
+  -- between steps (Hans) until the chibi left / right steps arrive
+  local bob = walking and math.floor(player.animTime * 3) % 2 or 0
   return sprites.drawPainted("base.thea_walk", (walking and "walk_" or "stand_") .. dir,
-    player.animTime, x, feetY, MIRRORED[player.facing])
+    player.animTime, x, feetY - bob, MIRRORED[player.facing])
 end
 
 function player.draw()

@@ -1609,3 +1609,9 @@ foot forward. The game mirrors them for left and plays stand, left, stand, right
 "base.thea_chibi_walk", already wired; it shows as soon as the sheet is packed). Watering the
 same way: thea_chibi_water_front.png and _back.png, 2 frames each. Note: batch 1's left-facing
 Thea rows actually faced right, so the game now mirrors the right-facing rows for left.
+
+### 2026-12-08 · Claude · correction: walk is left, right (no standing frame between)
+Hans: the walk alternates left and right steps only; the standing frame shows only when Thea
+stops. data/painted.lua "base.thea_chibi_walk" now plays frames 2, 3. Full paste-ready request
+for Gemini (tall and short grass tiles first) is in the project files,
+thea/gemini/next-batch-for-gemini.md, and in the Drive doc.
