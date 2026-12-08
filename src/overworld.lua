@@ -38,8 +38,8 @@ do
   local c1, r1 = b.col, b.row
   local w, h = b.w * T, b.h * T
   -- the whole farm (60 x 48 tiles) shrunk to fit, centred in the block
-  local scale = math.min(w / map.cols, h / map.farmRows)
-  farmBlock = { x = (c1 - 1) * T + (w - scale * map.cols) / 2, y = (r1 - 1) * T + (h - scale * map.farmRows) / 2,
+  local scale = math.min(w / map.farmCols, h / map.farmRows)
+  farmBlock = { x = (c1 - 1) * T + (w - scale * map.farmCols) / 2, y = (r1 - 1) * T + (h - scale * map.farmRows) / 2,
                 s = scale, col = c1, row = r1 }
 end
 
@@ -227,7 +227,7 @@ local function drawMiniFarm(standing, season, world, lift)
   -- the farm changes, and every few seconds for crops ripening.
   local now = love.timer.getTime()
   if not farmPatch or farmPatchVersion ~= farm.version or now - farmPatchAt > 5 then
-    farmPatch = patchMesh(b.x, b.y, b.s, map.cols, map.farmRows, farmColour)
+    farmPatch = patchMesh(b.x, b.y, b.s, map.farmCols, map.farmRows, farmColour)
     farmPatchVersion, farmPatchAt = farm.version, now
     farmTrees = {}                                  -- the trees still standing
     for _, t in ipairs(map.trees) do
@@ -269,7 +269,8 @@ end
 
 -- The main town on the map: a tiny copy of Bramblewick, with its streets,
 -- square, lawns and every building in its own colours (src/map.lua, data/village.lua)
-local TOWN_GROUND = { c = "sand_light", Z = "sand_light", s = "limestone", N = "limestone" }
+local TOWN_GROUND = { c = "sand_light", Z = "sand_light", s = "limestone", N = "limestone", ["!"] = "limestone",
+                      ["~"] = "lake", ["="] = "fence", b = "sand_light", L = "sand_light", ["*"] = "grass_dark", v = "leaf" }
 local function drawMiniTown(standing, world, lift)
   local b = townBlock
   -- one little square for every 2 x 2 tiles, worked out once (the town's

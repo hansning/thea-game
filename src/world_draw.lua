@@ -145,7 +145,11 @@ local function groundName(col, row)
   if ch == "n" then return nil end
   if ch == "c" or ch == "Z" then return "cobble" end     -- the village streets
   if ch == "s" or ch == "N" then return "slab" end       -- the village square
-  if ch == "l" or ch:match("%d") then return "lawn" end  -- village lawns (and under buildings)
+  -- village lawns (and under buildings and trees): the same short grass as the farm yard
+  if ch == "l" or ch:match("%d") or ch == "&" or ch == "*" or ch == "-" then return grassTile(col, row) end
+  if ch == "!" then return "slab" end                    -- market tables stand on the square
+  if ch == "=" then return "dock" end                    -- the wooden dock over the bay
+  if ch == "e" and map.regionOfRow(row) == "village" then return grassTile(col, row) end   -- the boulder on Lookout Hill
   -- the neighbours' farms and the wild areas (data/places.lua)
   if ch == "a" or ch == "r" or ch == "t" then           -- wild grass, under reeds and trees
     return (col * 5 + row * 3) % 4 == 0 and "meadow" or ((col + row) % 2 == 0 and "fallow" or "fallow_2")
@@ -257,9 +261,9 @@ local function drawGround(col, row)
     love.graphics.polygon("fill", sx, sy, sx + 16, sy + 8, sx, sy + 16, sx - 16, sy + 8)
     return
   end
-  if name == "water" or name == "stones" then
+  if name == "water" or name == "stones" or name == "dock" then
     -- open water in a wild place: it dips softly away from its banks
-    local function wet(ch) return ch == "~" or ch == "+" or ch == "F" end
+    local function wet(ch) return ch == "~" or ch == "+" or ch == "F" or ch == "=" end
     local function dip(c, r)
       for _, d in ipairs({ { -1, -1 }, { 0, -1 }, { -1, 0 }, { 0, 0 } }) do
         local cc, rr = c + d[1], r + d[2]
@@ -269,6 +273,26 @@ local function drawGround(col, row)
     end
     local sx, sy = iso.point(x, y)
     drawWater(sx, sy, dip(col, row), dip(col + 1, row), dip(col, row + 1), dip(col + 1, row + 1))
+    if name == "dock" then
+      -- the dock: weathered planks across the tile, standing a little above
+      -- the water on posts (the posts show at its edges)
+      local x0, y0 = x, y
+      local lift = 4
+      for i = 0, 5 do
+        local px0, px1 = x0 + 1 + i * 4, x0 + 4 + i * 4
+        local a1, b1 = iso.point(px0, y0)
+        local a2, b2 = iso.point(px1, y0)
+        local a3, b3 = iso.point(px1, y0 + 24)
+        local a4, b4 = iso.point(px0, y0 + 24)
+        love.graphics.setColor(palette.get(i % 2 == 0 and "driftwood" or "fence_light"))
+        love.graphics.polygon("fill", a1, b1 - lift, a2, b2 - lift, a3, b3 - lift, a4, b4 - lift)
+      end
+      love.graphics.setColor(palette.get("fence_dark"))
+      for _, p in ipairs({ { 1, 23 }, { 23, 23 } }) do                  -- two posts at the front
+        local px, py = iso.point(x0 + p[1], y0 + p[2])
+        love.graphics.rectangle("fill", px - 1, py - lift, 2, lift + 3)
+      end
+    end
     if name == "stones" then
       -- stepping stones: three flat grey stones, each with a darker wet rim,
       -- placed a little differently on each tile
@@ -431,7 +455,7 @@ local function drawGroundLayer(camX, camY, view, inside)
       -- skip tiles off screen (a tile reaches 16 left and right, and 32 down)
       if onScreen(sx, sy, camX, camY, view, 16) then
         local ch = not inside and inFarm(col, row) and map.letter(col, row)
-        if ch == "~" or ch == "+" or ch == "F" then
+        if ch == "~" or ch == "+" or ch == "F" or ch == "=" then
           waters[#waters + 1] = { col, row, sx, sy }
         elseif inside or inFarm(col, row) then
           drawGround(col, row)
@@ -1206,7 +1230,20 @@ end
 -- (data/places.lua), by their letter on the map. Simple boxes and the
 -- forest's tree pictures for now: stand-ins until ChatGPT draws them.
 -- Each gets its tile, its spot on screen and the season's picture number.
-local WILD_THINGS = {
+local WILD_THINGS
+-- Gemini's town props (data/painted.lua "base.town_props"), or a plain box
+local function townProp(pose, col, row, sx, sy, h, top, south, east)
+  love.graphics.setColor(1, 1, 1)
+  if sprites.drawPainted("base.town_props", pose, 0, sx, sy + 6) then return end
+  local x, y = (col - 1) * T, (row - 1) * T
+  box(x + 3, y + 6, x + 21, y + 18, h, liftOf(col, row), top, south, east)
+end
+WILD_THINGS = {
+  -- a shade tree in the village (the same native trees as the woods)
+  ["*"] = function(col, row, sx, sy, season) WILD_THINGS.t(col, row, sx, sy, season) end,
+  -- a market table and a bench with a signpost, on and around the green
+  ["!"] = function(col, row, sx, sy) townProp("table", col, row, sx, sy, 9, "fence_light", "fence", "fence_dark") end,
+  ["-"] = function(col, row, sx, sy) townProp("bench", col, row, sx, sy, 6, "fence_light", "fence", "fence_dark") end,
   -- a wild tree: one of the forest's native trees, picked by its spot
   t = function(col, row, sx, sy, season)
     local n = hash(col, row)
@@ -1626,14 +1663,24 @@ local function standingThings(ctx)
     end)
   end
 
-  -- the villagers (data/villagers.lua): stand-in figures made of boxes, with
-  -- a little bob while they walk, until ChatGPT draws them
+  -- the villagers (data/villagers.lua): Gemini's painted townspeople, with
+  -- a chunky little hop while they walk and their talking picture while
+  -- they chat; stand-in figures made of boxes if the painting is missing
   if ctx.region == "village" then
     for _, v in ipairs(villagers.list) do
-      if v.present then
+      local vx, vy = iso.point(v.x, v.y)
+      if v.present and onScreen(vx, vy, ctx.camX, ctx.camY, ctx.view, 40) then
         add(v.x, v.y, function()
           local x, y = math.floor(v.x), math.floor(v.y)
-          local bob = v.moving and (math.floor(love.timer.getTime() * 8) % 2) or 0
+          local bob = v.moving and (math.floor(love.timer.getTime() * 4 + #v.id) % 2) or 0
+          if v.def.painted and sprites.hasPainted("base.villagers") then
+            local sx, sy = iso.point(v.x, v.y)
+            sy = sy - groundLift(v.x, v.y)
+            love.graphics.setColor(1, 1, 1)
+            local pose = (v.talking or 0) > 0 and v.def.painted .. "_talk" or v.def.painted
+            sprites.drawPainted("base.villagers", pose, 0, sx, sy - bob * 1.5, not v.facingRight)
+            return
+          end
           local l = v.def.look
           box(x - 3, y - 2, x + 3, y + 2, 10, 0, l.trousers, l.trousers, "ink")            -- legs
           box(x - 4, y - 3, x + 4, y + 3, 11, 10 + bob, l.shirt, l.shirt, "ink")           -- body
@@ -1671,12 +1718,20 @@ local function standingThings(ctx)
         local def = b.def
         local x1, y1 = (b.col1 - 1) * T + 2, (b.row1 - 1) * T + 2
         local x2, y2 = b.col2 * T - 2, b.row2 * T - 2
+        -- on a hillside it stands on its levelled ground (src/map.lua)
+        local lift = (b.height or 0) * LEVEL * (here.lift or 1)
         sadd((x1 + x2) / 2, (y1 + y2) / 2, function()
+          love.graphics.push()
+          love.graphics.translate(0, -math.floor(lift + 0.5))
           local fx, fy = iso.point((x1 + x2) / 2, y2)
-          boxAlpha = seeThrough(fx, fy, (x1 + x2) / 2 + (y1 + y2) / 2, (x2 - x1) * 1.4, 70)
+          -- see-through while Thea is behind it (a painted building stands
+          -- about as tall as its footprint is wide on screen)
+          local across = ((x2 - x1) + (y2 - y1)) * 16 / 24
+          boxAlpha = seeThrough(fx, fy, (x1 + x2) / 2 + (y1 + y2) / 2, across, def.art and across * 1.2 or 70)
           -- Gemini's painting for this building, if it has one ("art" in its data)
           if drawBuildingArt(def.art, def.art_flip, x1 - 2, y1 - 2, x2 + 2, y2 + 2, boxAlpha) then
             boxAlpha = 1
+            love.graphics.pop()
             return
           end
           box(x1, y1, x2, y2, 30, 0, def.wall, def.wall, "limestone")                          -- walls
@@ -1690,7 +1745,16 @@ local function standingThings(ctx)
             local wx = door + side * math.min(30, (x2 - x1) / 3)
             box(wx - 4, y2, wx + 4, y2 + 1, 7, 12, "lake_light", "sky", "ink")
           end
+          if def.tower then
+            -- a square bell tower at the front corner, with a pointed cap
+            box(x2 - 26, y2 - 26, x2 - 4, y2 - 4, 96, 0, def.wall, def.wall, "limestone")
+            box(x2 - 22, y2 - 22, x2 - 8, y2 - 8, 6, 96, def.trim, def.trim, "ink")
+            box(x2 - 28, y2 - 28, x2 - 2, y2 - 2, 4, 102, def.roof, def.roof, def.trim)
+            box(x2 - 21, y2 - 21, x2 - 9, y2 - 9, 12, 106, def.roof, def.roof, def.trim)
+            box(x2 - 17, y2 - 17, x2 - 13, y2 - 13, 14, 118, def.roof, def.roof, def.trim)
+          end
           boxAlpha = 1
+          love.graphics.pop()
         end)
       end
     end

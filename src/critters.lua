@@ -111,10 +111,10 @@ local function randomSpot(near)
       x = near.x + love.math.random(-60, 60)
       y = near.y + love.math.random(-60, 60)
     else
-      x = love.math.random(2 * T, (map.cols - 1) * T)
+      x = love.math.random(2 * T, (map.farmCols - 1) * T)
       y = love.math.random(2 * T, (map.farmRows - 1) * T)
     end
-    x = math.max(2 * T, math.min((map.cols - 1) * T, x))
+    x = math.max(2 * T, math.min((map.farmCols - 1) * T, x))
     y = math.max(2 * T, math.min((map.farmRows - 1) * T, y))
     if not map.isSolid(x, y) and map.heightAt(map.tileOf(x, y)) >= 0 then return x, y end
   end
@@ -128,7 +128,7 @@ local function moveToward(a, tx, ty, speed, dt)
   local step = speed * dt
   if dist <= step then a.x, a.y = tx, ty; return true end
   local nx, ny = a.x + dx / dist * step, a.y + dy / dist * step
-  local onFarm = nx > 0 and nx < map.width and ny > 0 and ny < map.farmHeight
+  local onFarm = nx > 0 and nx < map.farmWidth and ny > 0 and ny < map.farmHeight
   if onFarm and (map.isSolid(nx, ny) or map.heightAt(map.tileOf(nx, ny)) < 0) then
     return true          -- bumped into something: call it arrived and choose again
   end
@@ -172,7 +172,7 @@ local function keepDistance(a, player)
   local range = shy.flee * (1 - 0.6 * a.trust / a.def.trustNeeded)
   if dist < range and critters.stillTime < 0.3 then
     -- off it goes, the other way, out of reach
-    a.tx = math.max(2 * T, math.min((map.cols - 1) * T, a.x + dx / dist * 90))
+    a.tx = math.max(2 * T, math.min((map.farmCols - 1) * T, a.x + dx / dist * 90))
     a.ty = math.max(2 * T, math.min((map.farmRows - 1) * T, a.y + dy / dist * 90))
     a.state, a.timer = "startled", 0.9
     return true
@@ -306,7 +306,7 @@ function critters.tire(a, fromX, fromY)
   -- hop a couple of tiles away from Thea
   local dx, dy = a.x - fromX, a.y - fromY
   local dist = math.max(1, math.sqrt(dx * dx + dy * dy))
-  a.tx = math.max(2 * T, math.min((map.cols - 1) * T, a.x + dx / dist * 50))
+  a.tx = math.max(2 * T, math.min((map.farmCols - 1) * T, a.x + dx / dist * 50))
   a.ty = math.max(2 * T, math.min((map.farmRows - 1) * T, a.y + dy / dist * 50))
   a.state = "startled"
   a.timer = 0.4

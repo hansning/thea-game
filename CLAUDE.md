@@ -197,8 +197,11 @@ row numbers, use map.regions[...].first; village spots in data/villagers.lua cou
 The gap in the farm's top fence (map.farmExit, Hans 2026-12-07; moved beside the house, cols 11-12, 2026-12-08; the farm's south edge is a sandy bank on
 the lake, regions.farm.shore) and the village road (Z) zoom out to the area map (src/overworld.lua,
 data/overworld.lua, drawn at half size); stepping on F or V zooms in (main.lua "travel",
-state.scene). The village, Bramblewick ("the Wick"; data/village.lua, 60x36 tiles), has ten stand-in box buildings
-(digit 0 = the tenth). Lore names: peninsula Harrowmere, city Port Aldery; no real place names.
+state.scene). The village, Bramblewick ("the Wick"; data/village.lua, 96x64 tiles since 2026-12-08) is a harbour
+town: named buildings are digits (0 = the tenth), other buildings "&" (data/village.lua "more", found by top-left
+tile); each building is one connected patch (map.buildingAt). Village hills are data ("hills", "lift"); buildings
+stand on levelled ground (b.height). Villagers walk by flow fields (src/villagers.lua fieldTo, one new field a frame);
+"townsfolk" just say hello. Gemini's townspeople and town props: tools/pack_town.py. Lore names: peninsula Harrowmere, city Port Aldery; no real place names.
 The barn cat uses ChatGPT's two-way sheet (barn_cat.png, made by
 tools/sprites_chatgpt/barn_cat.py; data/animals.lua "sheet"); the cottontail and fox use
 ChatGPT's sheets too. Crops: Hans's market list is data in data/crops.lua (real data and
@@ -221,7 +224,7 @@ Villagers (data/villagers.lua, src/villagers.lua): three people with daily routi
 by the road, work spot, square, home at night), A = talk; the first chat of the day adds
 friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1) sells
 seeds at once (market.buy) while its keeper is in. Villagers: Marguerite, Owen, Paloma (was Mei;
-"was" in data/villagers.lua keeps old saves). Stand-in box figures. The hardware store (building 0,
+"was" in data/villagers.lua keeps old saves). Gemini's painted townspeople (data/villagers.lua "painted"). The hardware store (building 0,
 data/hardware.lua, market.buyStock) sells materials and ready-made crafts dearly, set hours, no keeper yet.
 Playtest rework (Hans, 2026-12-06): 40 s a game hour at 1x. Shy animals (data/animals.lua
 "shy": the cottontail) bolt when Thea walks close and creep up when she stands still.
