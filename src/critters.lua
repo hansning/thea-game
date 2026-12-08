@@ -463,6 +463,7 @@ local function drawPainted(a, x, y)
   if toward then flip = screenX > 0 else flip = screenX < 0 end
   local moving = a.moving or a.state == "startled"
   local pose = (moving and "hop_" or "sit_") .. (toward and "front" or "back")
+  love.graphics.setColor(1, 1, 1)
   return sprites.drawPainted(a.def.painted, pose, love.timer.getTime(), x, y + 2, flip)
 end
 

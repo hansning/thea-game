@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- The farm gate moved to the top left, beside the house (columns 11-12 of the top fence),
+  near the mailbox; the old gap at 33-34 is fence and grass now.
 - Zoomed in a little (360 world units across, a 720 canvas, one to one with the screen).
   Ground tiles fade softly into each other (ground_soft.png); tall grass is seamless ground
   plus loose clumps owned by each tile. Chibi Thea works with hoe, sickle and net; Gemini's

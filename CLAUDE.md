@@ -190,7 +190,7 @@ it a resident (wild, stays). Lasso (large animals) and birds aren't built yet.
 Outside world (Hans, 2026-12-05): places are bands of rows in one grid (src/map.lua
 map.regions, built by addBand from the FARM, HOUSE and VILLAGE tables, with "n" gaps; never type
 row numbers, use map.regions[...].first; village spots in data/villagers.lua count from its top row).
-The gap in the farm's top fence (map.farmExit, Hans 2026-12-07; the farm's south edge is a sandy bank on
+The gap in the farm's top fence (map.farmExit, Hans 2026-12-07; moved beside the house, cols 11-12, 2026-12-08; the farm's south edge is a sandy bank on
 the lake, regions.farm.shore) and the village road (Z) zoom out to the area map (src/overworld.lua,
 data/overworld.lua, drawn at half size); stepping on F or V zooms in (main.lua "travel",
 state.scene). The village, Bramblewick ("the Wick"; data/village.lua, 60x36 tiles), has ten stand-in box buildings
