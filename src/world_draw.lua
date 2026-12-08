@@ -587,7 +587,7 @@ local function forestSpots(ctx)
     if t.row >= vis.r1 and t.row <= vis.r2 and t.col >= vis.c1 and t.col <= vis.c2 then
       local sx, sy = iso.point(t.wx, t.wy)
       if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60) then
-        spots[#spots + 1] = { x = t.wx, y = t.wy, height = 60, r = 12 }
+        spots[#spots + 1] = { x = t.wx, y = t.wy, height = 100, r = 18 }
       end
     end
   end
@@ -631,7 +631,7 @@ end
 -- so the caller draws the old picture. On windy days the crown flips between
 -- its two pictures about once a second (chunky, on purpose); n staggers them.
 local SEASON_KEYS = { "spring", "summer", "autumn", "winter" }
-local function drawPaintedTree(letter, season, forestN, sx, sy, n)
+local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale)
   local kind = forestN and treeArt.paintedForest[forestN % #treeArt.paintedForest + 1]
     or treeArt.painted[letter]
   if not kind then return false end
@@ -642,7 +642,7 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n)
   local windy = weather.today and weather.today.wind
   -- time 0 = the still picture; on windy days a clock that steps the pose
   local time = windy and (love.timer.getTime() + (n or 0) * 0.37) or 0
-  return sprites.drawPainted(sheet, pose, time, sx, sy)
+  return sprites.drawPainted(sheet, pose, time, sx, sy, false, scale)
 end
 
 local function addForest(add, ctx, frame)
@@ -653,7 +653,7 @@ local function addForest(add, ctx, frame)
       if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30) then
         -- a mixed wood: maples, cedars, oaks and birches
         add(wx, wy, function()
-          love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 44, 70))
+          love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 70, 120))
           if not drawPaintedTree(nil, frame, n, sx, sy + 3, n) then
             local image, quad = treePicture(nil, frame, n)
             love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
@@ -827,7 +827,18 @@ local function makeFenceAtlas(res)
   for mask = 0, 15 do
     love.graphics.push()
     love.graphics.translate(mask * FENCE_W + FENCE_OX - mx, FENCE_OY - my)
-    drawFenceBoxes(T / 2, T / 2, mask)
+    if sprites.fenceSpan then
+      -- Gemini's span: each tile draws the spans to its east and south
+      -- neighbours (the north and west ones draw theirs), mirrored for east.
+      -- A fence tile with no neighbours at all is just a post.
+      local base = paintedData.fenceSpan.base
+      love.graphics.setColor(1, 1, 1)
+      if mask % 8 >= 4 then love.graphics.draw(sprites.fenceSpan, mx, my, 0, 0.5, 0.5, base[1], base[2]) end
+      if mask % 2 == 1 then love.graphics.draw(sprites.fenceSpan, mx, my, 0, -0.5, 0.5, base[1], base[2]) end
+      if mask == 0 then drawFenceBoxes(T / 2, T / 2, 0) end
+    else
+      drawFenceBoxes(T / 2, T / 2, mask)
+    end
     love.graphics.pop()
     fenceQuads[mask] = love.graphics.newQuad(mask * FENCE_W * res, 0, FENCE_W * res, FENCE_H * res,
       fenceAtlas:getDimensions())
@@ -846,6 +857,27 @@ local function drawFence(col, row)
   love.graphics.setBlendMode("alpha", "premultiplied")
   love.graphics.draw(fenceAtlas, fenceQuads[mask], sx - FENCE_OX, sy - FENCE_OY, 0, 1 / drawRes, 1 / drawRes)
   love.graphics.setBlendMode("alpha")
+end
+
+-- A painted building (data/building_art.lua) fitted onto its footprint:
+-- world rectangle x1..x2, y1..y2. The picture is scaled so its painted width
+-- matches the footprint's width on screen, and its front corner sits on the
+-- footprint's front corner. In winter the snowy picture is used if there is
+-- one. flip mirrors it (the same painting used twice looks different).
+-- Returns false if the picture isn't loaded (the caller draws boxes instead).
+local function drawBuildingArt(name, flip, x1, y1, x2, y2, alpha)
+  if not name or not sprites.buildings then return false end
+  local art = (day.season().key == "winter" and sprites.buildings[name .. "_winter"]) or sprites.buildings[name]
+  if not art then return false end
+  local d = art.def
+  local lx = iso.point(x1, y2)                    -- the footprint's left corner
+  local rx = iso.point(x2, y1)                    -- and right corner, on screen
+  local fx, fy = iso.point(x2, y2)                -- its front corner
+  local s = (rx - lx) / (d.right - d.left)
+  love.graphics.setColor(1, 1, 1, alpha or 1)
+  love.graphics.draw(art.image, math.floor(fx + 0.5), math.floor(fy + 0.5), 0, flip and -s or s, s,
+    d.front[1], d.front[2])
+  return true
 end
 
 -- The well: a round-ish stone ring with water, two posts and a little roof
@@ -1178,7 +1210,7 @@ local WILD_THINGS = {
   -- a wild tree: one of the forest's native trees, picked by its spot
   t = function(col, row, sx, sy, season)
     local n = hash(col, row)
-    love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, (col + row - 1) * T, 44, 70))
+    love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, (col + row - 1) * T, 70, 120))
     if not drawPaintedTree(nil, season, n, sx, sy + 3, n) then
       local image, quad = treePicture(nil, season, n)
       love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)
@@ -1548,7 +1580,7 @@ local function standingThings(ctx)
         shaking[key] = shake - love.timer.getDelta()
         lean = lean + 0.05 * math.sin(shake * 60) * shake / 0.35
       end
-      love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 44, 70))
+      love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 70, 120))
       -- painted: only a chop shakes it smoothly; the wind steps its pictures
       local shook = shake and shake > 0
       if shook then love.graphics.push(); love.graphics.translate(math.sin((shake or 0) * 60) * shake * 4, 0) end
@@ -1569,8 +1601,12 @@ local function standingThings(ctx)
   local h = map.house
   add(h.x + h.w / 2, h.y + h.h / 2, function()
     local hx, hy = iso.point(h.x + h.w, h.y + h.h)
-    love.graphics.setColor(1, 1, 1, seeThrough(hx - 16, hy, h.x + h.w / 2 + h.y + h.h / 2, 150, 110))
-    love.graphics.draw(sprites.houseIsoImage, -HOUSE_ISO_ORIGIN[1], -HOUSE_ISO_ORIGIN[2])
+    local alpha = seeThrough(hx - 16, hy, h.x + h.w / 2 + h.y + h.h / 2, 150, 110)
+    -- Gemini's painted farmhouse, or the old picture if it's missing
+    if not drawBuildingArt("farmhouse", false, h.x, h.y, h.x + h.w, h.y + h.h, alpha) then
+      love.graphics.setColor(1, 1, 1, alpha)
+      love.graphics.draw(sprites.houseIsoImage, -HOUSE_ISO_ORIGIN[1], -HOUSE_ISO_ORIGIN[2])
+    end
   end)
   -- a signpost just outside the farm's gap in the top fence: the road to town
   if ctx.region == "farm" then
@@ -1638,6 +1674,11 @@ local function standingThings(ctx)
         sadd((x1 + x2) / 2, (y1 + y2) / 2, function()
           local fx, fy = iso.point((x1 + x2) / 2, y2)
           boxAlpha = seeThrough(fx, fy, (x1 + x2) / 2 + (y1 + y2) / 2, (x2 - x1) * 1.4, 70)
+          -- Gemini's painting for this building, if it has one ("art" in its data)
+          if drawBuildingArt(def.art, def.art_flip, x1 - 2, y1 - 2, x2 + 2, y2 + 2, boxAlpha) then
+            boxAlpha = 1
+            return
+          end
           box(x1, y1, x2, y2, 30, 0, def.wall, def.wall, "limestone")                          -- walls
           box(x1 - 3, y1 - 3, x2 + 3, y2 + 3, 4, 30, def.roof, def.roof, def.trim)             -- eaves
           box(x1 + 3, y1 + 3, x2 - 3, y2 - 3, 6, 34, def.roof, def.trim, def.trim)             -- roof
@@ -1794,6 +1835,9 @@ end
 world.box = function(...) return box(...) end
 world.HOUSE_ISO_ORIGIN = HOUSE_ISO_ORIGIN
 world.treePicture = function(...) return treePicture(...) end
+-- a painted tree at any size (the area map's little trees); false if none
+world.drawPaintedTree = function(...) return drawPaintedTree(...) end
+world.drawBuildingArt = function(...) return drawBuildingArt(...) end
 
 function world.draw(ctx)
   drawRes = ctx.res or 1
@@ -1828,7 +1872,7 @@ function world.draw(ctx)
       if tree.row >= vis.r1 and tree.row <= vis.r2 and tree.col >= vis.c1 and tree.col <= vis.c2 then
       local stump = farm.isStump(tree.col, tree.row)
       table.insert(objects, { x = (tree.col - 0.5) * T, y = (tree.row - 0.5) * T,
-                              height = stump and 6 or 60, r = stump and 5 or 12 })
+                              height = stump and 6 or 100, r = stump and 5 or 18 })
       end
     end
     if ctx.state.beeHotel then

@@ -200,6 +200,22 @@ function sprites.loadPainted()
       end
     end
   end
+  -- Gemini's rail fence: one span, drawn many times (data/painted.lua fenceSpan)
+  local span = painted.fenceSpan and PAINTED_DIR .. painted.fenceSpan.file
+  if span and love.filesystem.getInfo(span) then
+    sprites.fenceSpan = love.graphics.newImage(span)
+    sprites.fenceSpan:setFilter("linear", "linear")
+  end
+  -- Gemini's painted buildings (data/building_art.lua): one picture each
+  sprites.buildings = {}
+  for name, def in pairs(require("data.building_art")) do
+    local path = PAINTED_DIR .. def.file
+    if love.filesystem.getInfo(path) then
+      local image = love.graphics.newImage(path)
+      image:setFilter("linear", "linear")
+      sprites.buildings[name] = { image = image, def = def }
+    end
+  end
 end
 
 -- Is this painted sheet ready to use? (Flag on and the file loaded.)
@@ -221,13 +237,14 @@ end
 -- time = seconds since the pose started (so a walk starts on its first step).
 -- Returns false if the sheet or pose isn't there, so the caller can draw
 -- the old picture instead.
-function sprites.drawPainted(id, poseName, time, x, y, flip)
+-- scale (optional) shrinks or grows it, e.g. the little trees on the area map
+function sprites.drawPainted(id, poseName, time, x, y, flip, scale)
   local sheet = sprites.painted[id]
   local pose = sheet and sheet.def.poses[poseName]
   if not pose then return false end
   local quad = sheet.quads[pose.row] and sheet.quads[pose.row][sprites.poseFrame(pose, time)]
   if not quad then return false end
-  local s = painted.scale
+  local s = painted.scale * (scale or 1)
   -- positions are rounded to whole pixels; the smoothing hides the rest
   love.graphics.draw(sheet.image, quad, math.floor(x + 0.5), math.floor(y + 0.5), 0,
     flip and -s or s, s, sheet.def.anchor[1], sheet.def.anchor[2])

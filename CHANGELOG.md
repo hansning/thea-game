@@ -3,6 +3,16 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Gemini's rail fence on the farm (tools/pack_fence.py cuts one span from its farmyard
+  painting; data/painted.lua fenceSpan); still drawn from the 16 ready-made fence pictures.
+- Gemini's painted buildings (tools/pack_buildings.py -> assets/sprites/painted/buildings/,
+  data/building_art.lua): the farmhouse, Bramblewick's buildings and the neighbours' farms
+  use them (fitted onto each footprint; "art" and "art_flip" in data/village.lua and
+  data/places.lua; snowy versions in winter). Church and school keep boxes (no painting yet).
+  The area map uses the painted ground, so its tiles no longer have grassy outlines.
+- Trees to scale (Hans): painted trees repacked at 168x252 (about 2.5x Thea's height, was 1.5x),
+  with bigger shadows; the area map uses the painted trees too (small), with more lone trees
+  in open grass (1 square in 10).
 - Smoother zooms between places (Hans: 42 fps in play, 16 while moving between places): the
   farm's cached ground picture is used during zooms too (made once, big enough for the
   widest view), and the area map rebuilds only when the view has grown or shrunk a lot.

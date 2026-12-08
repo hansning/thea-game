@@ -46,6 +46,10 @@ return {
   -- down. Hans (2026-12-08): switch them off for now; the painted ground
   -- shows tall grass on its own. true = tufts back.
   grassTufts = false,
+  -- One span of Gemini's rail fence (post, rails, post), running up and to the
+  -- right like the tile grid, made by tools/pack_fence.py. base = where its
+  -- upper-right post stands in the picture; the lower-left post is one tile away.
+  fenceSpan = { file = "fence_span.png", base = { 35.6, 38.4 } },
 
   -- old tools.png icon number (data/tools.lua icon) -> painted icon pose.
   -- Icons not listed keep the old picture until Gemini paints them.
@@ -62,17 +66,17 @@ return {
     -- evergreen keeps its summer picture). Winter: 1 bare tree, 2 snowy conifer.
     -- Frame 2 is the crown in the wind. data/tree_art.lua says which tree is which.
     ["base.trees_summer"] = {
-      file = "trees_summer.png", frame = { 96, 144 }, anchor = { 48, 142 },
+      file = "trees_summer.png", frame = { 168, 252 }, anchor = { 84, 250 },
       poses = { maple = { row = 1, frames = { 1, 2 }, fps = 1 }, oak = { row = 2, frames = { 1, 2 }, fps = 1 },
                 birch = { row = 3, frames = { 1, 2 }, fps = 1 }, cedar = { row = 4, frames = { 1, 2 }, fps = 1 } },
     },
     ["base.trees_autumn"] = {
-      file = "trees_autumn.png", frame = { 96, 144 }, anchor = { 48, 142 },
+      file = "trees_autumn.png", frame = { 168, 252 }, anchor = { 84, 250 },
       poses = { maple = { row = 1, frames = { 1, 2 }, fps = 1 }, oak = { row = 2, frames = { 1, 2 }, fps = 1 },
                 birch = { row = 3, frames = { 1, 2 }, fps = 1 } },
     },
     ["base.trees_winter"] = {
-      file = "trees_winter.png", frame = { 96, 144 }, anchor = { 48, 142 },
+      file = "trees_winter.png", frame = { 168, 252 }, anchor = { 84, 250 },
       poses = { bare = { row = 1, frames = { 1 } }, snowy = { row = 1, frames = { 2 } } },
     },
     -- Gemini's meadow and scenery (art_raw/scenery/, 2026-12-08)

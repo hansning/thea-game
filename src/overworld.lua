@@ -147,6 +147,7 @@ end
 
 -- ---------------------------------------------------------------- drawing
 local sheet, quads
+local CELL = 32           -- the ground sheet's cell size (32, or 64 for the painted one)
 local GROUND = { g = { 22, 23 }, t = { 33, 34 }, f = { 26, 25 }, ["="] = { 0 }, b = { 9 },
                  F = { 22 }, V = { 22 }, ["~"] = { 96, 99 },
                  W = { 25, 26 }, G = { 11 }, H = { 33, 34 }, P = { 9 }, m = { 22, 23, 22, 63 },
@@ -154,10 +155,14 @@ local GROUND = { g = { 22, 23 }, t = { 33, 34 }, f = { 26, 25 }, ["="] = { 0 }, 
 local function hash(c, r) return (c * 73856093 + r * 19349663) % 1000 end
 
 local function loadQuads()
-  sheet = sprites.isoTilesImage
+  -- Gemini's painted ground when it's loaded (laid out like scrabling's
+  -- sheet, at 2x, with no outlines round each tile: Hans, 2026-12-08), else
+  -- scrabling's tiles
+  sheet = sprites.groundImage or sprites.isoTilesImage
+  CELL = sheet:getWidth() / 11
   quads = {}
   for i = 0, 120 do
-    quads[i] = love.graphics.newQuad((i % 11) * 32, math.floor(i / 11) * 32, 32, 32, sheet:getDimensions())
+    quads[i] = love.graphics.newQuad((i % 11) * CELL, math.floor(i / 11) * CELL, CELL, CELL, sheet:getDimensions())
   end
 end
 
@@ -237,6 +242,9 @@ local function drawMiniFarm(standing, season, world, lift)
   -- the house
   local h = map.house
   add(b.x + (h.x + h.w / 2) * k + b.y + (h.y + h.h / 2) * k, function()
+    -- Gemini's painted farmhouse, small (the old picture if it's missing)
+    if world.drawBuildingArt("farmhouse", false, b.x + h.x * k, b.y + h.y * k,
+        b.x + (h.x + h.w) * k, b.y + (h.y + h.h) * k) then return end
     local px, py = iso.point(b.x, b.y)
     local o = world.HOUSE_ISO_ORIGIN
     love.graphics.setColor(1, 1, 1)
@@ -247,10 +255,13 @@ local function drawMiniFarm(standing, season, world, lift)
     do
       local tx, ty = b.x + (t.col - 0.5) * b.s, b.y + (t.row - 0.5) * b.s
       add(tx + ty, function()
-        local img, q = world.treePicture(t.letter, season)
         local px, py = iso.point(tx, ty)
         love.graphics.setColor(1, 1, 1)
-        love.graphics.draw(img, q, px, py, 0, k * 1.6, k * 1.6, 24, 70)
+        -- Gemini's painted tree, small; the old pixel one if it's missing
+        if not world.drawPaintedTree(t.letter, season, nil, px, py, 0, k * 1.0) then
+          local img, q = world.treePicture(t.letter, season)
+          love.graphics.draw(img, q, px, py, 0, k * 1.6, k * 1.6, 24, 70)
+        end
       end)
     end
   end
@@ -280,6 +291,10 @@ local function drawMiniTown(standing, world, lift)
       table.insert(standing, { depth = (x1 + x2) / 2 + (y1 + y2) / 2, draw = function()
         love.graphics.push()
         love.graphics.translate(0, -lift)
+        if world.drawBuildingArt(def.art, def.art_flip, x1, y1, x2, y2) then   -- Gemini's painting, small
+          love.graphics.pop()
+          return
+        end
         world.box(x1, y1, x2, y2, 7, 0, def.wall, def.wall, "limestone")            -- walls
         world.box(x1 - 1, y1 - 1, x2 + 1, y2 + 1, 3, 7, def.roof, def.roof, def.trim) -- roof
         love.graphics.pop()
@@ -403,11 +418,12 @@ end
 -- top, right, left and bottom corners (screen pixels); shade = how bright
 local function addTile(n, sx, sy, a, b, c, d, shade)
   local W, H = sheet:getDimensions()
-  local u0, v0 = (n % 11) * 32, math.floor(n / 11) * 32
-  local tu, tv = (u0 + 16) / W, (v0 + 8.5) / H        -- the picture's diamond: top,
-  local ru, rv = (u0 + 31.5) / W, (v0 + 16) / H       -- right,
-  local bu, bv = (u0 + 16) / W, (v0 + 23.5) / H       -- bottom
-  local lu, lv = (u0 + 0.5) / W, (v0 + 16) / H        -- and left points
+  local k = CELL / 32                                 -- (the sheet's cells are 32 or 64 wide)
+  local u0, v0 = (n % 11) * CELL, math.floor(n / 11) * CELL
+  local tu, tv = (u0 + 16 * k) / W, (v0 + 8.5 * k) / H        -- the picture's diamond: top,
+  local ru, rv = (u0 + 31.5 * k) / W, (v0 + 16 * k) / H       -- right,
+  local bu, bv = (u0 + 16 * k) / W, (v0 + 23.5 * k) / H       -- bottom
+  local lu, lv = (u0 + 0.5 * k) / W, (v0 + 16 * k) / H        -- and left points
   local tx, ty = sx, sy - a
   local rx, ry = sx + 16, sy + 8 - b
   local bx, by = sx, sy + 16 - d
@@ -463,6 +479,7 @@ end
 -- draws the same triangles. Water still shimmers: its colours are worked out
 -- again ten times a second (WATER_STEP), which is plenty for a slow ripple.
 local function byDepth(a, b) return a.depth < b.depth end
+local TREE_SCALE = 0.3     -- the painted trees' size on the map (1 = their size on the farm)
 local built = { key = nil, camX = 0, camY = 0, statics = {}, fogs = {}, waters = {}, waterAt = -1 }
 local MARGIN = 48          -- screen pixels of ground worked out beyond each edge of the view
 local WATER_STEP = 0.1     -- seconds between water colour updates
@@ -548,10 +565,10 @@ function overworld.draw(camX, camY, view, world)
           local cx, cy = x + T / 2, y + T / 2
           if edge then
             -- (nothing stands in the fog)
-          elseif ch == "t" or (ch == "g" and hash(col, row) % 25 == 0) then
+          elseif ch == "t" or (ch == "g" and hash(col, row) % 10 == 0) then
             -- trees, small because they're far away: two to a woods square, but
             -- only one (or none) at the woods' edge, so the edge looks ragged
-            -- rather than square, and now and then a lone tree in the grass
+            -- rather than square, and here and there a lone tree in the grass (1 in 10)
             local count = 2
             if ch == "g" then count = 1
             elseif woodsEdge then
@@ -564,10 +581,13 @@ function overworld.draw(camX, camY, view, world)
               -- the ground's height right under this tree, between the corners
               local tl = (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
               add(tx + ty, tl, function()
-                local img, q = world.treePicture(nil, season, h + k)
                 local px, py = iso.point(tx, ty)
                 love.graphics.setColor(1, 1, 1)
-                love.graphics.draw(img, q, px, py, 0, 0.45, 0.45, 24, 70)
+                -- Gemini's painted trees, small (the old pixel ones if missing)
+                if not world.drawPaintedTree(nil, season, h + k, px, py, h + k, TREE_SCALE) then
+                  local img, q = world.treePicture(nil, season, h + k)
+                  love.graphics.draw(img, q, px, py, 0, 0.45, 0.45, 24, 70)
+                end
               end)
             end
           elseif (ch == "W" or ch == "G" or ch == "H" or ch == "P" or ch == "O")
