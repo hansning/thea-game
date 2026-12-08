@@ -3,6 +3,17 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Thea's first spring as 12 tasks, about 2 to 3 hours of play (Hans: "a few hours worth of
+  quests"). Home again, A first bed, The barn cat, Meet the Wick, The honour box, A masked
+  visitor, Paloma's field guide, Quiet as a rabbit, A friend at dusk, Mum's walk in the woods,
+  Soup for Marguerite and The Spring Supper (an ending, then free play). Tasks arrive as a
+  note, a letter under the door or a chat, shown as a page of paper (src/letter.lua); the
+  journal's new first page "To do" lists the steps with ticks, what's coming up and what's
+  done. No arrows or markers. All steps of a task count at once, in any order. The list is
+  data (data/quests.lua); the rules are src/quests.lua, told what Thea does by
+  quests.event in main.lua. Steps that testing mode makes impossible (no cat, fox or bugs)
+  are skipped and say so. Saved by task ID ("quests" in the save; older saves start the
+  tasks fresh, no version bump). Two pages of Mum's diary. Checks: luajit tests/quests.lua.
 - Bramblewick grows into a lively harbour town (Hans): 96x64 tiles (about 3x the old 60x36).
   Main Street with the shops, Church Hill (the church on top, a bell tower on its stand-in),
   Lookout Hill over the bay, a village green with shade trees, a pond, the stone square,

@@ -255,6 +255,10 @@ Bays and rivers (data/overworld.lua waters: lines of {col,row,width}) cut into t
 south side and Bramblewick (at the bay's head, like a small Picton) are on the bay. Water is its own
 untextured mesh in palette blues. Thea comes out of a place on the middle of its north side if a road is there.
 Buildings are numbered within their own region (map.buildingAt; building.def).
+Tasks (Hans, 2026-12-08): the first spring as 12 tasks (data/quests.lua, src/quests.lua):
+main.lua reports what Thea does with quests.event(kind, what, n, where); letters and asks show
+as a page (src/letter.lua, state.menu "letter"); the journal's first page is "To do". Saved by
+task ID ("quests"). Test: luajit tests/quests.lua.
 North Woods (Hans, 2026-12-08; data/places.lua base.north_woods): the first wild area with real
 height, on the area map (N, a lane north from home's gate; chunks.lua draws woods round it). Its road
 out (Z) is on the west side between gateposts, with a signpost (places "sign"). Hills are data
