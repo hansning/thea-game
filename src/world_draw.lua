@@ -80,7 +80,8 @@ local isoSheet, isoQuads
 local ISO_TILE = {
   grass_1 = 22, grass_2 = 23, grass_flower = 24,  -- short yard grass
   mowed = 27,                                     -- cut grass, with stripes
-  fallow = 33, fallow_2 = 34,                     -- tall, wild grass
+  fallow = 33, fallow_2 = 34, fallow_3 = 38, fallow_4 = 39,  -- tall, wild grass (4 parts of one
+                                                  -- picture: farm.fallowName)
   meadow = 30, meadow_2 = 31,                     -- left even longer: a weedy meadow
   path = 0,                                       -- dry dirt
   soil_hard = 11,                                 -- packed old field
@@ -152,7 +153,7 @@ local function groundName(col, row)
   if ch == "e" and map.regionOfRow(row) == "village" then return grassTile(col, row) end   -- the boulder on Lookout Hill
   -- the neighbours' farms and the wild areas (data/places.lua)
   if ch == "a" or ch == "r" or ch == "t" then           -- wild grass, under reeds and trees
-    return (col * 5 + row * 3) % 4 == 0 and "meadow" or ((col + row) % 2 == 0 and "fallow" or "fallow_2")
+    return (col * 5 + row * 3) % 4 == 0 and "meadow" or farm.fallowName(col, row)
   end
   if ch == "v" then return "plot" end                    -- someone else's vegetable rows
   if ch == "x" or ch == "J" or ch == "U" then return "field_bare" end
@@ -163,7 +164,6 @@ local function groundName(col, row)
   if ch == "," or ch == "e" or ch == "p" or ch == "V" or ch == "I" then
     return (col * 7 + row * 5) % 3 == 0 and "forest_2" or "forest"
   end
-  if ch == "^" or ch == "_" then return "path" end
   if ch == "+" then return "stones" end
   if ch == "k" then return grassTile(col, row) end
   return grassTile(col, row)      -- under fences, the well, trees and the house
@@ -384,8 +384,8 @@ end
 -- The forest beyond the fence: just for looks (Thea can't go there yet).
 -- What grows where comes from the tile's position, so it never changes.
 local FOREST = 8          -- how many tiles deep it reaches past the fence
--- (a place can ask for a deeper ring, data/places.lua "ring": the North
--- Woods is entered at its very edge, so the view reaches further out)
+-- (a place can ask for a deeper ring, data/places.lua "ring", so the view
+-- never runs out of woods at its edges)
 local function ringOf(r) return r.ring or FOREST end
 local function hash(col, row) return (col * 73856093 + row * 19349663) % 1000 end
 -- The outdoor place being drawn (the farm or the village), set by world.draw.
@@ -868,6 +868,17 @@ local function makeFenceAtlas(res)
       fenceAtlas:getDimensions())
   end
   love.graphics.pop()
+  -- Turn the canvas into a plain picture with ordinary see-through edges,
+  -- so the fence draws with the normal blend mode. Switching blend modes for
+  -- every fence tile split the drawing into ~100 small batches a frame,
+  -- which phones' browsers are very slow at (Hans: 11 fps on an iPhone).
+  local data = fenceAtlas:newImageData()
+  data:mapPixel(function(x, y, r, g, b, a)
+    if a > 0 then return r / a, g / a, b / a, a end
+    return r, g, b, a
+  end)
+  fenceAtlas = love.graphics.newImage(data)
+  fenceAtlas:setFilter("linear", "linear")
 end
 
 local drawRes = 1        -- canvas pixels per world unit this frame (set in world.draw)
@@ -878,9 +889,7 @@ local function drawFence(col, row)
   if fenceRes ~= drawRes then makeFenceAtlas(drawRes) end
   local sx, sy = iso.point((col - 0.5) * T, (row - 0.5) * T)
   love.graphics.setColor(1, 1, 1)
-  love.graphics.setBlendMode("alpha", "premultiplied")
   love.graphics.draw(fenceAtlas, fenceQuads[mask], sx - FENCE_OX, sy - FENCE_OY, 0, 1 / drawRes, 1 / drawRes)
-  love.graphics.setBlendMode("alpha")
 end
 
 -- A painted building (data/building_art.lua) fitted onto its footprint:
@@ -1654,12 +1663,18 @@ local function standingThings(ctx)
     end)
   end
 
-  -- and a smaller one by the trail gap into the North Woods
-  if ctx.region == "farm" and map.woodsGate then
-    local x, y = (map.woodsGate.c2 + 0.5) * T, -T + 6
-    add(x + 4, y + 4, function()
-      box(x + 3, y + 3, x + 5, y + 5, 18, 0, "fence_light", "fence", "fence_dark")         -- post
-      box(x - 3, y - 12, x + 4, y + 4, 5, 11, "sprout", "leaf", "leaf_dark")               -- a green arm: the woods
+  -- a signpost by a wild place's road out (data/places.lua "sign"), so the
+  -- way back to the area map is easy to find: a post with two arms, one
+  -- pointing out along the road
+  local here = map.regions[ctx.region]
+  local def = here and here.place and placesData.places[here.place]
+  if def and def.sign then
+    local x, y = (def.sign[1] - 0.5) * T, (here.first - 1 + def.sign[2] - 0.5) * T
+    add(x, y, function()
+      local lift = liftOf(def.sign[1], here.first - 1 + def.sign[2])
+      box(x - 1, y - 1, x + 1, y + 1, 26, lift, "fence_light", "fence", "fence_dark")               -- post
+      box(x - 14, y - 2, x + 2, y + 2, 6, lift + 18, "cream", "sand_light", "fence_dark")          -- arm: out west
+      box(x - 2, y - 2, x + 2, y + 10, 5, lift + 10, "sand_light", "wheat_light", "fence_dark")     -- arm: into the woods
     end)
   end
 

@@ -72,7 +72,8 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   Thea: chibi work poses (thea_tools) but batch 1 walk/water until Gemini paints chibi ones.
   Buildings: Gemini's paintings (tools/pack_buildings.py, data/building_art.lua, world_draw
   drawBuildingArt fits one onto a footprint; buildings pick one with "art"/"art_flip").
-  Speed (R36, 2026-12-08): the farm ground is cached in a canvas (world_draw drawGroundCached),
+  R36 speed guess without the handheld: bash tools/r36/estimate.sh [commit] (tools/r36/calibration.txt;
+  refit with each new real reading). Speed (R36, 2026-12-08): the farm ground is cached in a canvas (world_draw drawGroundCached),
   the area map rebuilds only on a new square (overworld built); Select cycles data/perf.lua tests.
   tools/clear_checker.py clears Gemini's painted-in checkerboards. Gemini paints too now (Hans, 2026-12-07):
   its finished images are in /mnt/project-files/thea/gemini-art/ (not the repo).
@@ -255,8 +256,8 @@ south side and Bramblewick (at the bay's head, like a small Picton) are on the b
 untextured mesh in palette blues. Thea comes out of a place on the middle of its north side if a road is there.
 Buildings are numbered within their own region (map.buildingAt; building.def).
 North Woods (Hans, 2026-12-08; data/places.lua base.north_woods): the first wild area with real
-height, reached on foot through the trail gap "^" in the farm's north fence (main.lua travel mode
-"walk", a short dissolve; trail home "_", map.trailEntryOf / woodsReturnX). Hills are data
+height, on the area map (N, a lane north from home's gate; chunks.lua draws woods round it). Its road
+out (Z) is on the west side between gateposts, with a signpost (places "sign"). Hills are data
 ({col,row,reach,height}, map.groundHeight; smooth mounds, flatten near water); "lift" draws them
 taller, "ring" deepens the woods drawn around it. Wild hills shade per corner (no facets). Creeks
 and ponds get rounded banks (water pools under each tile, drawGroundLayer). Wildlife spots are

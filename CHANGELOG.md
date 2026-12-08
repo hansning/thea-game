@@ -15,13 +15,24 @@ Newest first. One line per meaningful change; see the pull requests for details.
   (flow fields in src/villagers.lua). Five townsfolk (fisherman, botanist, market farmer, a
   girl on the green, a woman with a basket) wander their spots and say hello; they aren't
   in the journal and have no friendship. Painted buildings fade while Thea is behind them.
-- The North Woods (data/places.lua base.north_woods): a 40x32 wild forest reached on foot
-  through a trail gap in the farm's north fence (^; the trail home is _). Smooth round hills
+- The North Woods (data/places.lua base.north_woods): a 40x32 wild forest on the area map
+  (N), up a short lane north from home's gate (Hans: from the map, not through the fence).
+  Its road out runs west between gateposts past a signpost (places "sign"), with the trees
+  south of it cleared so they don't hide it. Smooth round hills
   from data (they add into ridges, flatten near water, drawn 1.6x taller), a lookout with a
   steep bluff and a gentle side, a creek and beaver pond with rounded banks, stepping stones,
   and five wildlife spots to look at (fox den, beaver lodge, woodpecker snag, mossy log,
   boulders) whose lines change with the time of day and winter. Tree shadows in the woods and
   the farm's forest ring are now baked into the cached ground picture.
+- Browser speed (Hans: 11 fps on an iPhone): the fence atlas becomes a plain picture, so fence
+  tiles no longer switch blend modes; the farm frame went from ~117 to ~72 draw batches.
+- The old barn on the farm (Gemini's painting; building 1 in the farm's rows, cols 14-19 by
+  rows 2-6, data/places.lua farmBuildings; A = knock). tools/r36/estimate.sh guesses the R36's
+  frame rate from a PC or cloud run, fitted to Hans's six real readings (rough: up to a third off).
+- Chibi Thea walks: Canva-made frames (stand, left step, right step; toward and away),
+  packed from art_raw/thea_chibi/thea_chibi_walk_*.png into thea_chibi_walk.png. Good enough for testing.
+- Tall grass ground painted in code, standing up in the iso view (tools/make_grass_tiles.py,
+  tall_grass_iso.png); 4 grid parts (farm.fallowName) so neighbours always join. Hans picked it.
 - Gemini's rail fence on the farm (tools/pack_fence.py cuts one span from its farmyard
   painting; data/painted.lua fenceSpan); still drawn from the 16 ready-made fence pictures.
 - Gemini's painted buildings (tools/pack_buildings.py -> assets/sprites/painted/buildings/,

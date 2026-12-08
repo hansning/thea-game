@@ -1283,16 +1283,6 @@ local function updatePlace(dt, dx, dy)
     local region = map.regionAt(col, row)
     if region == "farm" and row <= 1 and map.letter(col, row) == "d" then   -- the gap in the top fence
       travel = { t = 0, mode = "out", from = "base.farm" }
-    elseif region == "farm" and row <= 1 and map.letter(col, row) == "^" then
-      -- the trail gap in the north fence: on foot into the North Woods
-      local x, y = map.trailEntryOf("north_woods")
-      travel = { t = 0, mode = "walk", x = x, y = y, facing = "up",
-                 say = placesData.places["base.north_woods"].arrive }
-    elseif map.letter(col, row) == "_" and map.regions[region].exitTo == "farm" then
-      -- the trail home from the woods: back through the gap in the fence
-      local place = placesData.places[map.regions[region].place]
-      travel = { t = 0, mode = "walk", x = map.woodsReturnX, y = map.woodsReturnY, facing = "down",
-                 say = place.leave }
     elseif map.letter(col, row) == "Z" and map.regions[region].place then
       -- the road out of the village, a neighbour's farm or a wild area
       travel = { t = 0, mode = "out", from = map.regions[region].place }
@@ -1390,13 +1380,7 @@ function realUpdate(dt)
   if travel then
     if travel.captured and not travel.moved then
       travel.moved = true
-      if travel.mode == "walk" then
-        -- on foot between two places that sit side by side (the farm and the
-        -- North Woods): no area map, just a short dissolve
-        player.x, player.y, player.facing = travel.x, travel.y, travel.facing
-        if travel.say then say(travel.say) end
-        critters.bringPets(player.x, player.y)
-      elseif travel.mode == "out" then
+      if travel.mode == "out" then
         state.scene = "overworld"
         overworld.enter(travel.from)
         player.facing = "down"
@@ -1506,8 +1490,7 @@ function realDraw()
     -- the new view starts at the old one's zoom and eases to its own
     local e = ease(math.min(1, travel.t))
     local far = overworld.ZOOM
-    if travel.mode == "walk" then zoom = zoom * (1.12 - 0.12 * e)   -- on foot: a gentle settle
-    elseif travel.mode == "out" then zoom = far + (1 - far) * (1 - e)   -- the map: from 1x out to its own zoom
+    if travel.mode == "out" then zoom = far + (1 - far) * (1 - e)   -- the map: from 1x out to its own zoom
     else zoom = zoom * (far + (1 - far) * e) end                     -- a place: from the map's zoom in to 1x
   end
   local view = BASE / zoom
@@ -1544,7 +1527,6 @@ function realDraw()
     love.graphics.setCanvas(canvas)
     local e = ease(math.min(1, travel.t))
     local s = travel.mode == "out" and (1 - 0.6 * e) or (1 + 2.5 * e)
-    if travel.mode == "walk" then s = 1 + 0.25 * e end       -- the old place drifts past as it fades
     love.graphics.setColor(1, 1, 1, 1 - e)
     love.graphics.draw(snapshot, CANVAS / 2, CANVAS / 2, 0, s, s, CANVAS / 2, CANVAS / 2)
   end
