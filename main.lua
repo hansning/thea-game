@@ -812,8 +812,9 @@ local function pressA()
             say("You practise with the " .. name .. ". "
               .. (a.lessons or 0) .. " / " .. a.def.training.lessonsPerLevel .. " to the next skill level.")
           end
+          return
         end
-        return
+        -- Practised today or fully trained: fall through to petting below.
       end
       if not a.pettedToday then
         a.pettedToday = true
