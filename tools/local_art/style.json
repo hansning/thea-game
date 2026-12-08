@@ -1,0 +1,27 @@
+{
+  "style": "ethereal ukiyo-e woodblock style, flat watercolour pigment, fine varied ink contour, calm colours, Prince Edward County Ontario, single subject, centred, full body",
+  "background": "plain flat light cream background, nothing else",
+  "negative": "photo, 3D render, glossy, text, watermark, frame, border, checkerboard, multiple subjects, cropped",
+  "presets": {
+    "animal": {
+      "prompt": "believable anatomy, clear silhouette, feet on the ground",
+      "size": "1024x1024"
+    },
+    "crop": {
+      "prompt": "botanically accurate, harvestable plant clearly readable",
+      "size": "1024x1024"
+    },
+    "tree": {
+      "prompt": "full tree, trunk base at the bottom centre, species-specific branches and crown",
+      "size": "1024x1024"
+    },
+    "prop": {
+      "prompt": "single farm object, clear silhouette, practical materials",
+      "size": "1024x1024"
+    },
+    "ground": {
+      "prompt": "seamless top-down texture, no objects",
+      "size": "1024x1024"
+    }
+  }
+}
