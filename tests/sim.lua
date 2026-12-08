@@ -619,7 +619,7 @@ end
 local before = tallCount()
 check(#critters.morningJobs(false) == 0 and tallCount() == before, "a wild cottontail doesn't help")
 bun23.tame = true; bun23.x, bun23.y = 300, 200
-local news = critters.morningJobs(false)
+local news = critters.morningJobs(false, 3)
 check(#news == 1 and tallCount() == before - 2, "a tame cottontail nibbles 2 patches of tall grass each morning")
 check(#critters.morningJobs(true) == 0, "in winter there's nothing to nibble")
 -- Training is saved separately from trust, and one lesson per day raises skill.
@@ -646,6 +646,8 @@ local guarded, nights = 0, 20
 check(critters.nightGuard(2) == nil, "a wild fox guards nothing")
 fox23 = critters.get("base.red_fox")
 fox23.tame = true
+check(critters.nightGuard(36) == fox23,
+  "fox skip days use a separate deterministic pattern from guard nights")
 for n = 1, nights do if critters.nightGuard(n) then guarded = guarded + 1 end end
 check(guarded >= 7 and guarded <= 13, "a tame fox guards about half the nights (" .. guarded .. " of " .. nights .. ")")
 local night

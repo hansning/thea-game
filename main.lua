@@ -327,10 +327,9 @@ local function findTarget()
     if animal.tame then
       if animal.def.job and animal.def.training then
         local training = animal.def.training
-        if animal.lastLesson == day.number then
-          t.label = "Practised today"
-        elseif (animal.skill or 0) >= (training.maxSkill or 0) then
-          t.label = "Fully trained"
+        if animal.lastLesson == day.number
+            or (animal.skill or 0) >= (training.maxSkill or 0) then
+          t.label = "Pet the " .. animal.def.name:lower()
         elseif farm.carrots > 0 then
           t.label = "Practise (carrot)"
         else
@@ -797,13 +796,13 @@ local function pressA()
     if a.tame then
       local name = a.def.name:lower()
       if a.def.job and a.def.training then
-        if a.lastLesson == day.number then
-          say("It's had enough practice for today.")
-        elseif (a.skill or 0) >= (a.def.training.maxSkill or 0) then
-          say("The " .. name .. " already knows this job well.")
-        elseif farm.carrots < 1 then
+        if a.lastLesson ~= day.number
+            and (a.skill or 0) < (a.def.training.maxSkill or 0)
+            and farm.carrots < 1 then
           say("Bring it a carrot to practise.")
-        else
+          return
+        elseif a.lastLesson ~= day.number
+            and (a.skill or 0) < (a.def.training.maxSkill or 0) then
           farm.carrots = farm.carrots - 1
           local result = critters.practise(a, day.number)
           effects.hearts(a.x, a.y - 14)

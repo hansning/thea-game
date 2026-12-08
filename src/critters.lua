@@ -352,7 +352,7 @@ end
 local function shouldSkip(a, dayNumber)
   local training = a.def.training
   local chance = training and training.skipChance
-  return chance and luckyDay(dayNumber or 1, chance)
+  return chance and (((dayNumber or 1) * 37 + #a.id * 11) % 100) < chance * 100
 end
 
 -- Give a tame animal one lesson. Returning "level" means the lesson reached
