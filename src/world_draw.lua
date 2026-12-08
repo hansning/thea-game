@@ -441,7 +441,7 @@ local function drawGroundCached(ctx)
     findVisible(ctx)
     love.graphics.pop()
     built = { here = here, version = farm.version, age = 0, soft = perf.off.softGround,
-              camX = ctx.camX, camY = ctx.camY, x = bx, y = by }
+              camX = ctx.camX, camY = ctx.camY, x = bx, y = by, size = size }
     b = built
   end
   b.age = b.age + 1
@@ -702,11 +702,12 @@ end
 
 -- A fence tile: a post in the middle, and rails reaching toward each
 -- neighbouring fence tile (they meet the neighbour's rails halfway)
-local function drawFence(col, row)
-  local cx, cy = (col - 0.5) * T, (row - 0.5) * T
-  local function isFence(c, r) return map.letter(c, r) == "f" and r <= map.farmRows end
-  for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
-    if isFence(col + d[1], row + d[2]) then
+-- One fence tile: a post, with two rails toward each neighbouring fence tile.
+-- mask says which neighbours are fence (1 = east, 2 = west, 4 = south, 8 = north).
+local FENCE_DIRS = { { 1, 0, 1 }, { -1, 0, 2 }, { 0, 1, 4 }, { 0, -1, 8 } }
+local function drawFenceBoxes(cx, cy, mask)
+  for _, d in ipairs(FENCE_DIRS) do
+    if mask % (d[3] * 2) >= d[3] then
       local x0, x1 = math.min(cx, cx + d[1] * 12), math.max(cx, cx + d[1] * 12)
       local y0, y1 = math.min(cy, cy + d[2] * 12), math.max(cy, cy + d[2] * 12)
       if d[1] == 0 then x0, x1 = cx - 1, cx + 1 else y0, y1 = cy - 1, cy + 1 end
@@ -715,6 +716,45 @@ local function drawFence(col, row)
     end
   end
   box(cx - 2, cy - 2, cx + 2, cy + 2, 15, 0, "fence_light", "fence", "fence_dark")
+end
+
+-- The fence is drawn from 16 ready-made pictures, one for each mix of
+-- neighbours, painted once into fenceAtlas: building each post from boxes
+-- every frame (about 900 shapes) was slow on the handheld.
+local FENCE_W, FENCE_H, FENCE_OX, FENCE_OY = 48, 48, 24, 32   -- picture size; where the tile's middle sits
+local fenceAtlas, fenceQuads, fenceRes
+local function makeFenceAtlas(res)
+  fenceAtlas = love.graphics.newCanvas(16 * FENCE_W * res, FENCE_H * res)
+  fenceAtlas:setFilter("linear", "linear")
+  fenceQuads, fenceRes = {}, res
+  local mx, my = iso.point(T / 2, T / 2)          -- the middle of a tile at (0, 0), on screen
+  love.graphics.push("all")
+  love.graphics.setCanvas(fenceAtlas)
+  love.graphics.clear(0, 0, 0, 0)
+  love.graphics.origin()
+  love.graphics.scale(res)
+  for mask = 0, 15 do
+    love.graphics.push()
+    love.graphics.translate(mask * FENCE_W + FENCE_OX - mx, FENCE_OY - my)
+    drawFenceBoxes(T / 2, T / 2, mask)
+    love.graphics.pop()
+    fenceQuads[mask] = love.graphics.newQuad(mask * FENCE_W * res, 0, FENCE_W * res, FENCE_H * res,
+      fenceAtlas:getDimensions())
+  end
+  love.graphics.pop()
+end
+
+local drawRes = 1        -- canvas pixels per world unit this frame (set in world.draw)
+local function drawFence(col, row)
+  local function isFence(c, r) return map.letter(c, r) == "f" and r <= map.farmRows end
+  local mask = (isFence(col + 1, row) and 1 or 0) + (isFence(col - 1, row) and 2 or 0)
+             + (isFence(col, row + 1) and 4 or 0) + (isFence(col, row - 1) and 8 or 0)
+  if fenceRes ~= drawRes then makeFenceAtlas(drawRes) end
+  local sx, sy = iso.point((col - 0.5) * T, (row - 0.5) * T)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.setBlendMode("alpha", "premultiplied")
+  love.graphics.draw(fenceAtlas, fenceQuads[mask], sx - FENCE_OX, sy - FENCE_OY, 0, 1 / drawRes, 1 / drawRes)
+  love.graphics.setBlendMode("alpha")
 end
 
 -- The well: a round-ish stone ring with water, two posts and a little roof
@@ -1167,6 +1207,7 @@ local HOUSE_THINGS = {
   end,
 }
 
+local statics = {}      -- the still things, kept between frames (see standingThings)
 local function standingThings(ctx)
   -- only things in the same place as Thea (the farm and its woods, the
   -- house, or the village and its woods)
@@ -1380,7 +1421,6 @@ local function standingThings(ctx)
     love.graphics.setColor(1, 1, 1, seeThrough(hx - 16, hy, h.x + h.w / 2 + h.y + h.h / 2, 150, 110))
     love.graphics.draw(sprites.houseIsoImage, -HOUSE_ISO_ORIGIN[1], -HOUSE_ISO_ORIGIN[2])
   end)
-  if not ctx.inside and not perf.off.forest then addForest(add, ctx, frame) end
   -- a signpost just outside the farm's gap in the top fence: the road to town
   if ctx.region == "farm" then
     local x, y = (map.farmExit.c2 + 0.5) * T, -T + 6
@@ -1408,149 +1448,183 @@ local function standingThings(ctx)
     end
   end
 
-  -- the village buildings (data/village.lua): simple boxes for now, a wall
-  -- block with a stepped roof, a door and two windows facing the street.
-  -- Stand-ins until ChatGPT draws them.
-  if not ctx.inside then
-    for _, b in ipairs(map.buildings) do
-      local def = b.def
-      local x1, y1 = (b.col1 - 1) * T + 2, (b.row1 - 1) * T + 2
-      local x2, y2 = b.col2 * T - 2, b.row2 * T - 2
-      add((x1 + x2) / 2, (y1 + y2) / 2, function()
-        local fx, fy = iso.point((x1 + x2) / 2, y2)
-        boxAlpha = seeThrough(fx, fy, (x1 + x2) / 2 + (y1 + y2) / 2, (x2 - x1) * 1.4, 70)
-        box(x1, y1, x2, y2, 30, 0, def.wall, def.wall, "limestone")                          -- walls
-        box(x1 - 3, y1 - 3, x2 + 3, y2 + 3, 4, 30, def.roof, def.roof, def.trim)             -- eaves
-        box(x1 + 3, y1 + 3, x2 - 3, y2 - 3, 6, 34, def.roof, def.trim, def.trim)             -- roof
-        local mid = (y1 + y2) / 2
-        box(x1 + 6, mid - 2, x2 - 6, mid + 2, 4, 40, def.trim, def.trim, "ink")              -- ridge
-        local door = (b.col1 - 1 + b.col2) / 2 * T
-        box(door - 5, y2, door + 5, y2 + 1, 17, 0, def.trim, def.trim, "ink")                -- door
-        for _, side in ipairs({ -1, 1 }) do                                                  -- windows
-          local wx = door + side * math.min(30, (x2 - x1) / 3)
-          box(wx - 4, y2, wx + 4, y2 + 1, 7, 12, "lake_light", "sky", "ink")
-        end
-        boxAlpha = 1
-      end)
+  -- Things that stand still (the forest ring, fences, walls, buildings,
+  -- the mailbox and stand) are worked out together with the ground picture
+  -- and kept until it's redrawn: looking at every tile on screen each frame
+  -- was slow on the handheld. They're drawn at their own depth, slotted
+  -- between the things that move, so Thea still walks behind and in front.
+  -- (Indoors, or while zooming, they're worked out every frame as before.)
+  local useCache = plantsBaked and not ctx.inside
+  if not (useCache and statics.built == built and statics.region == ctx.region) then
+    local target = useCache and {} or list
+    local function sadd(wx, wy, fn)
+      if sameplace(wy) then target[#target + 1] = { depth = iso.depth(wx, wy), draw = fn } end
     end
-  end
+    local sctx = ctx
+    if useCache then       -- the whole area of the ground picture, not just the view
+      sctx = setmetatable({ camX = built.x, camY = built.y, view = built.size }, { __index = ctx })
+      findVisible(sctx)
+    end
+    if not ctx.inside and not perf.off.forest then addForest(sadd, sctx, frame) end
 
-  -- fences and the room's back walls stand up; front walls stay low so we
-  -- can see into the room
-  -- (only the rows of the place Thea is in: the rest can't be seen)
-  local rowFrom, rowTo = here.first, here.last
-  if ctx.inside then rowFrom, rowTo = map.regions.house.first, map.regions.house.last end
-  for row = math.max(rowFrom, vis.r1), math.min(rowTo, vis.r2) do
-    for col = math.max(1, vis.c1), math.min(here.cols, vis.c2) do
-      local ch = map.letter(col, row)
-      local wx, wy = (col - 0.5) * T, (row - 0.5) * T
-      if WILD_THINGS[ch] then
-        -- trees, hives, machines and logs in the farms and wild areas
-        local sx, sy = iso.point(wx, wy)
-        if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 40) then
-          add(wx, wy, function() WILD_THINGS[ch](col, row, sx, sy, frame) end)
-        end
-      elseif ch == "R" then
-        -- the tool rack: two posts and a rail, with the big tools she left here
-        add(wx, wy, function()
-          local x, y = (col - 1) * T, (row - 1) * T
-          box(x + 3, y + 10, x + 6, y + 13, 24, 0, "fence_light", "fence", "fence_dark")
-          box(x + 18, y + 10, x + 21, y + 13, 24, 0, "fence_light", "fence", "fence_dark")
-          box(x + 3, y + 10, x + 21, y + 13, 3, 22, "fence_light", "fence", "fence_dark")
-          local i = 0
-          for _, t in ipairs(ctx.tools or {}) do
-            local carried = false
-            for _, id in ipairs(ctx.state.carried) do if id == t.id then carried = true end end
-            if t.size == "big" and not carried then
-              local px, py = iso.point(x + 6 + i * 4, y + 13)
-              love.graphics.setColor(1, 1, 1)
-              sprites.drawToolIcon(t.icon, math.floor(px) - 6, math.floor(py) - 22)
-              i = i + 1
-            end
+    -- the village buildings (data/village.lua): simple boxes for now, a wall
+    -- block with a stepped roof, a door and two windows facing the street.
+    -- Stand-ins until ChatGPT draws them.
+    if not sctx.inside then
+      for _, b in ipairs(map.buildings) do
+        local def = b.def
+        local x1, y1 = (b.col1 - 1) * T + 2, (b.row1 - 1) * T + 2
+        local x2, y2 = b.col2 * T - 2, b.row2 * T - 2
+        sadd((x1 + x2) / 2, (y1 + y2) / 2, function()
+          local fx, fy = iso.point((x1 + x2) / 2, y2)
+          boxAlpha = seeThrough(fx, fy, (x1 + x2) / 2 + (y1 + y2) / 2, (x2 - x1) * 1.4, 70)
+          box(x1, y1, x2, y2, 30, 0, def.wall, def.wall, "limestone")                          -- walls
+          box(x1 - 3, y1 - 3, x2 + 3, y2 + 3, 4, 30, def.roof, def.roof, def.trim)             -- eaves
+          box(x1 + 3, y1 + 3, x2 - 3, y2 - 3, 6, 34, def.roof, def.trim, def.trim)             -- roof
+          local mid = (y1 + y2) / 2
+          box(x1 + 6, mid - 2, x2 - 6, mid + 2, 4, 40, def.trim, def.trim, "ink")              -- ridge
+          local door = (b.col1 - 1 + b.col2) / 2 * T
+          box(door - 5, y2, door + 5, y2 + 1, 17, 0, def.trim, def.trim, "ink")                -- door
+          for _, side in ipairs({ -1, 1 }) do                                                  -- windows
+            local wx = door + side * math.min(30, (x2 - x1) / 3)
+            box(wx - 4, y2, wx + 4, y2 + 1, 7, 12, "lake_light", "sky", "ink")
           end
+          boxAlpha = 1
         end)
-      elseif ch == "Q" then
-        -- the mailbox: a post and a box; the red flag is up when mail has come
-        add(wx, wy, function()
-          local x, y = (col - 1) * T, (row - 1) * T
-          box(x + 11, y + 11, x + 13, y + 13, 16, 0, "fence_light", "fence", "fence_dark")
-          box(x + 7, y + 9, x + 17, y + 15, 7, 16, "limestone", "fur_grey", "fur_dark")
-          if market.hasMail() then   -- the flag stands up on the side
-            box(x + 15, y + 16, x + 16, y + 17, 9, 19, "apple", "apple", "barn_red")
-            box(x + 15, y + 16, x + 19, y + 17, 3, 25, "apple", "apple", "barn_red")
+      end
+    end
+
+    -- fences and the room's back walls stand up; front walls stay low so we
+    -- can see into the room
+    -- (only the rows of the place Thea is in: the rest can't be seen)
+    local rowFrom, rowTo = here.first, here.last
+    if sctx.inside then rowFrom, rowTo = map.regions.house.first, map.regions.house.last end
+    for row = math.max(rowFrom, vis.r1), math.min(rowTo, vis.r2) do
+      for col = math.max(1, vis.c1), math.min(here.cols, vis.c2) do
+        local ch = map.letter(col, row)
+        local wx, wy = (col - 0.5) * T, (row - 0.5) * T
+        if WILD_THINGS[ch] then
+          -- trees, hives, machines and logs in the farms and wild areas
+          local sx, sy = iso.point(wx, wy)
+          if onScreen(sx, sy, sctx.camX, sctx.camY, sctx.view, 40) then
+            sadd(wx, wy, function() WILD_THINGS[ch](col, row, sx, sy, frame) end)
           end
-        end)
-      elseif ch == "S" then
-        -- the farm stand: a wooden table under a little roof, with what's for
-        -- sale laid out on top and the honour box at one end
-        add(wx, wy, function()
-          local x, y = (col - 1) * T, (row - 1) * T
-          for _, p in ipairs({ { 3, 6 }, { 19, 6 }, { 3, 16 }, { 19, 16 } }) do
-            box(x + p[1], y + p[2], x + p[1] + 2, y + p[2] + 2, 11, 0, "fence_light", "fence", "fence_dark")
-          end
-          box(x + 2, y + 5, x + 22, y + 19, 2, 11, "fence_light", "fence", "fence_dark")      -- table top
-          -- up to three kinds of produce laid out on the table, a little smaller
-          local spots = { { 8, 9 }, { 15, 11 }, { 9, 15 } }
-          local ids = {}
-          for id, n in pairs(market.stand) do if n > 0 then table.insert(ids, id) end end
-          table.sort(ids)   -- the same order every frame
-          for i = 1, math.min(3, #ids) do
-            local px, py = iso.point(x + spots[i][1], y + spots[i][2])
-            love.graphics.setColor(1, 1, 1)
-            love.graphics.draw(sprites.cropsImage, sprites.crops[crops[ids[i]].row][4],
-              math.floor(px) - 9, math.floor(py) - 13 - 13, 0, 0.75, 0.75)
-          end
-          box(x + 17, y + 14, x + 21, y + 18, 5, 13, "barn_red", "barn_dark", "barn_dark")    -- honour box
-          -- a little sign on a post at the back
-          box(x + 3, y + 3, x + 4, y + 4, 22, 0, "fence_light", "fence", "fence_dark")
-          box(x + 2, y + 1, x + 4, y + 9, 7, 18, "cream", "sand_light", "sand_light")
-        end)
-      elseif ch == "G" then
-        -- a village gatepost: a squat limestone pillar with a cap
-        add(wx, wy, function()
-          local x, y = (col - 1) * T, (row - 1) * T
-          box(x + 8, y + 8, x + 16, y + 16, 18, 0, "limestone", "limestone", "driftwood")
-          box(x + 7, y + 7, x + 17, y + 17, 3, 18, "sand_light", "limestone", "driftwood")
-        end)
-      elseif ch == "N" then
-        -- the village notice board: two posts and a board with a little roof
-        add(wx, wy, function()
-          local x, y = (col - 1) * T, (row - 1) * T
-          box(x + 6, y + 11, x + 8, y + 13, 20, 0, "fence", "fence", "fence_dark")
-          box(x + 16, y + 11, x + 18, y + 13, 20, 0, "fence", "fence", "fence_dark")
-          box(x + 5, y + 11, x + 19, y + 13, 10, 10, "sand_light", "cream", "fence_dark")
-          box(x + 4, y + 10, x + 20, y + 14, 2, 20, "fence_dark", "fence_dark", "bark")
-        end)
-      elseif ch == "f" and row <= map.farmRows then
-        add(wx, wy, function() drawFence(col, row) end)
-      elseif ctx.inside and HOUSE_THINGS[ch] then
-        -- the farmhouse furniture and the boxes of junk
-        add(wx, wy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
-      elseif ch == "W" then
-        -- thin walls along the room's edge (the same strips that block
-        -- walking): back walls stand tall, front walls stay low so we can see in
-        local x, y = (col - 1) * T, (row - 1) * T
-        for _, b in ipairs(map.wallStrips(col, row)) do
-          local back = not b.inner and (b[2] == 0 and b[4] == 6 or b[1] == 0 and b[3] == 6)   -- top or left strip
-          -- inner walls between rooms are half height, so Thea can be seen over them
-          local height = b.inner and 16 or (back and 36 or 6)
-          add(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2, function()
-            box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, "sand_light", "limestone", "driftwood")
-            if back then
-              for _, w in ipairs(roomWindows()) do
-                local along = w.side == "back" and x + 12 or y + 12
-                local right = (w.side == "back") == (b[4] == 6 and b[3] == 24)   -- this strip is that wall
-                if right and along > w.from and along < w.to then drawWindow(w) end
+        elseif ch == "R" then
+          -- the tool rack: two posts and a rail, with the big tools she left here
+          sadd(wx, wy, function()
+            local x, y = (col - 1) * T, (row - 1) * T
+            box(x + 3, y + 10, x + 6, y + 13, 24, 0, "fence_light", "fence", "fence_dark")
+            box(x + 18, y + 10, x + 21, y + 13, 24, 0, "fence_light", "fence", "fence_dark")
+            box(x + 3, y + 10, x + 21, y + 13, 3, 22, "fence_light", "fence", "fence_dark")
+            local i = 0
+            for _, t in ipairs(sctx.tools or {}) do
+              local carried = false
+              for _, id in ipairs(sctx.state.carried) do if id == t.id then carried = true end end
+              if t.size == "big" and not carried then
+                local px, py = iso.point(x + 6 + i * 4, y + 13)
+                love.graphics.setColor(1, 1, 1)
+                sprites.drawToolIcon(t.icon, math.floor(px) - 6, math.floor(py) - 22)
+                i = i + 1
               end
             end
           end)
+        elseif ch == "Q" then
+          -- the mailbox: a post and a box; the red flag is up when mail has come
+          sadd(wx, wy, function()
+            local x, y = (col - 1) * T, (row - 1) * T
+            box(x + 11, y + 11, x + 13, y + 13, 16, 0, "fence_light", "fence", "fence_dark")
+            box(x + 7, y + 9, x + 17, y + 15, 7, 16, "limestone", "fur_grey", "fur_dark")
+            if market.hasMail() then   -- the flag stands up on the side
+              box(x + 15, y + 16, x + 16, y + 17, 9, 19, "apple", "apple", "barn_red")
+              box(x + 15, y + 16, x + 19, y + 17, 3, 25, "apple", "apple", "barn_red")
+            end
+          end)
+        elseif ch == "S" then
+          -- the farm stand: a wooden table under a little roof, with what's for
+          -- sale laid out on top and the honour box at one end
+          sadd(wx, wy, function()
+            local x, y = (col - 1) * T, (row - 1) * T
+            for _, p in ipairs({ { 3, 6 }, { 19, 6 }, { 3, 16 }, { 19, 16 } }) do
+              box(x + p[1], y + p[2], x + p[1] + 2, y + p[2] + 2, 11, 0, "fence_light", "fence", "fence_dark")
+            end
+            box(x + 2, y + 5, x + 22, y + 19, 2, 11, "fence_light", "fence", "fence_dark")      -- table top
+            -- up to three kinds of produce laid out on the table, a little smaller
+            local spots = { { 8, 9 }, { 15, 11 }, { 9, 15 } }
+            local ids = {}
+            for id, n in pairs(market.stand) do if n > 0 then table.insert(ids, id) end end
+            table.sort(ids)   -- the same order every frame
+            for i = 1, math.min(3, #ids) do
+              local px, py = iso.point(x + spots[i][1], y + spots[i][2])
+              love.graphics.setColor(1, 1, 1)
+              love.graphics.draw(sprites.cropsImage, sprites.crops[crops[ids[i]].row][4],
+                math.floor(px) - 9, math.floor(py) - 13 - 13, 0, 0.75, 0.75)
+            end
+            box(x + 17, y + 14, x + 21, y + 18, 5, 13, "barn_red", "barn_dark", "barn_dark")    -- honour box
+            -- a little sign on a post at the back
+            box(x + 3, y + 3, x + 4, y + 4, 22, 0, "fence_light", "fence", "fence_dark")
+            box(x + 2, y + 1, x + 4, y + 9, 7, 18, "cream", "sand_light", "sand_light")
+          end)
+        elseif ch == "G" then
+          -- a village gatepost: a squat limestone pillar with a cap
+          sadd(wx, wy, function()
+            local x, y = (col - 1) * T, (row - 1) * T
+            box(x + 8, y + 8, x + 16, y + 16, 18, 0, "limestone", "limestone", "driftwood")
+            box(x + 7, y + 7, x + 17, y + 17, 3, 18, "sand_light", "limestone", "driftwood")
+          end)
+        elseif ch == "N" then
+          -- the village notice board: two posts and a board with a little roof
+          sadd(wx, wy, function()
+            local x, y = (col - 1) * T, (row - 1) * T
+            box(x + 6, y + 11, x + 8, y + 13, 20, 0, "fence", "fence", "fence_dark")
+            box(x + 16, y + 11, x + 18, y + 13, 20, 0, "fence", "fence", "fence_dark")
+            box(x + 5, y + 11, x + 19, y + 13, 10, 10, "sand_light", "cream", "fence_dark")
+            box(x + 4, y + 10, x + 20, y + 14, 2, 20, "fence_dark", "fence_dark", "bark")
+          end)
+        elseif ch == "f" and row <= map.farmRows then
+          sadd(wx, wy, function() drawFence(col, row) end)
+        elseif sctx.inside and HOUSE_THINGS[ch] then
+          -- the farmhouse furniture and the boxes of junk
+          sadd(wx, wy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
+        elseif ch == "W" then
+          -- thin walls along the room's edge (the same strips that block
+          -- walking): back walls stand tall, front walls stay low so we can see in
+          local x, y = (col - 1) * T, (row - 1) * T
+          for _, b in ipairs(map.wallStrips(col, row)) do
+            local back = not b.inner and (b[2] == 0 and b[4] == 6 or b[1] == 0 and b[3] == 6)   -- top or left strip
+            -- inner walls between rooms are half height, so Thea can be seen over them
+            local height = b.inner and 16 or (back and 36 or 6)
+            sadd(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2, function()
+              box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, "sand_light", "limestone", "driftwood")
+              if back then
+                for _, w in ipairs(roomWindows()) do
+                  local along = w.side == "back" and x + 12 or y + 12
+                  local right = (w.side == "back") == (b[4] == 6 and b[3] == 24)   -- this strip is that wall
+                  if right and along > w.from and along < w.to then drawWindow(w) end
+                end
+              end
+            end)
+          end
         end
       end
     end
+
+    if useCache then
+      findVisible(ctx)
+      table.sort(target, byDepth)
+      statics.list, statics.built, statics.region = target, built, ctx.region
+    end
   end
 
-  table.sort(list, function(a, b) return a.depth < b.depth end)
-  return list
+  table.sort(list, byDepth)
+  if not useCache then return list end
+  -- slot the moving things in between the still ones, keeping depth order
+  local merged, still, i = { here = sameplace }, statics.list, 1
+  for _, s in ipairs(list) do
+    while still[i] and still[i].depth < s.depth do merged[#merged + 1] = still[i]; i = i + 1 end
+    merged[#merged + 1] = s
+  end
+  while still[i] do merged[#merged + 1] = still[i]; i = i + 1 end
+  return merged
 end
 
 -- ------------------------------------------------------------ everything
@@ -1561,6 +1635,7 @@ world.HOUSE_ISO_ORIGIN = HOUSE_ISO_ORIGIN
 world.treePicture = function(...) return treePicture(...) end
 
 function world.draw(ctx)
+  drawRes = ctx.res or 1
   if not isoSheet then loadTiles() end
   cornerCache = {}      -- heights may have changed since last frame (digging)
   -- the outdoor place Thea is in (the farm when she's in the house)

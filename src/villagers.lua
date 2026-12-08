@@ -11,9 +11,14 @@ local villagers = { list = {} }
 local T = map.TILE
 
 -- The way in and out of the village (the road on the left)
+-- (found once: searching the whole map every frame was slow on the handheld)
+local exitX, exitY
 local function exitPoint()
-  local z = map.find("Z")[1]
-  return (z.col - 0.5) * T, (z.row - 0.5) * T
+  if not exitX then
+    local z = map.find("Z")[1]
+    exitX, exitY = (z.col - 0.5) * T, (z.row - 0.5) * T
+  end
+  return exitX, exitY
 end
 
 -- A fixed order (saves use IDs, never positions)

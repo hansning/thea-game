@@ -3,6 +3,10 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Farm speed, round 3 (Hans: "no grass" mode gave 20 fps, half sharpness didn't help, so the
+  code is the limit): the village's way-in was searched across the whole map every frame
+  (now once); fences are drawn from 16 ready-made pictures instead of ~900 shapes a frame;
+  still things (forest, fences, buildings) are worked out with the ground picture, not every frame.
 - More farm speed (Hans: 13-15 fps on the R36 with build 08b): grass clumps and meadow
   flowers are painted into the cached ground picture instead of drawn one by one (about 250
   fewer pictures a frame; Thea walks over them now), and only trees near the view are looked at.
