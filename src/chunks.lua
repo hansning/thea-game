@@ -78,6 +78,7 @@ local function landOf(ch) return ch == "." and 0 or 1 end
 local function id(col, row) return row * 4096 + col end
 local placeAt, roadAt, clearing, placeCorner = {}, {}, {}, {}
 local CLEAR = 6      -- open ground this far around a town or farm, so it shows
+local woodsAround = {}   -- squares drawn as woods around a wild woods place
 for _, p in pairs(data.places) do
   local b = p.block
   for row = b.row, b.row + b.h - 1 do
@@ -86,8 +87,19 @@ for _, p in pairs(data.places) do
       placeCorner[id(col, row)] = id(b.col, b.row)   -- the whole block sits level, at its corner's height
     end
   end
+  -- a wild woods place (the North Woods, "N") gets real woods all round it
+  -- on the map, a rough circle about four squares out, so it reads as a forest
+  if p.letter == "N" then
+    local cc, cr = b.col + b.w / 2, b.row + b.h / 2
+    for row = b.row - 6, b.row + b.h + 6 do
+      for col = b.col - 6, b.col + b.w + 6 do
+        local d = math.sqrt((col + 0.5 - cc) ^ 2 + (row + 0.5 - cr) ^ 2)
+        if d < 4.5 + ((col * 7 + row * 13) % 5) * 0.4 then woodsAround[id(col, row)] = true end
+      end
+    end
+  end
   -- towns and farms get cleared land around them (not the wild woods)
-  if p.letter ~= "O" and p.letter ~= "H" then
+  if p.letter ~= "O" and p.letter ~= "H" and p.letter ~= "N" then
     for row = b.row - CLEAR, b.row + b.h - 1 + CLEAR do
       for col = b.col - CLEAR, b.col + b.w - 1 + CLEAR do clearing[id(col, row)] = true end
     end
@@ -190,6 +202,7 @@ local function makeLetter(col, row)  -- returns the letter, and how much it's la
   end
   local wet = noise(col, row, 17, 3)         -- leafy and damp, or open and dry
   if clearing[id(col, row)] then return (wet < 0.45 and "f" or "g"), land end           -- cleared land near people
+  if woodsAround[id(col, row)] then return "t", land end                                -- the North Woods
   if kind == "T" then return wet > 0.25 and "t" or "g", land end                         -- the big woods
   if noise(col, row, 30, 2) > 0.8 then return "m", land end                              -- a few rocky hills
   if wet > 0.7 then return "t", land end

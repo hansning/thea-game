@@ -204,13 +204,15 @@ return {
       },
     },
     -- The woods just north of the farm (Hans, 2026-12-08): the first wild
-    -- area with real hills, a creek and wildlife to find. Reached on foot
-    -- through the trail gap in the farm's north fence ("^" in src/map.lua),
-    -- not from the area map. The name is a suggestion.
+    -- area with real hills, a creek and wildlife to find. Reached from the
+    -- area map (Hans: not through the farm's fence), by a short lane north
+    -- off the road at home's gate. The road out (Z) is on its west side,
+    -- between two gateposts (G), and runs east into the trail.
+    -- The name is a suggestion.
     --   , = forest floor     t = a tree      d = the trail     a = a sunny glade
     --   ~ = the creek and the beaver pond    + = stepping stones across it
     --   r = reeds    e = a boulder    p = a mossy log    V = an old dead snag
-    --   I = a fox den    F = a beaver lodge    _ = the trail home to the farm
+    --   I = a fox den    F = a beaver lodge    G = a gatepost    Z = the road out
     -- hills = { col, row, how far it reaches (tiles), how high (levels) }.
     -- They're added together and smoothed (src/map.lua groundHeight), and
     -- flatten out near water so the creek stays in its valley. Thea can
@@ -218,10 +220,10 @@ return {
     -- has to walk around (the lookout in the north-east has a gentle side).
     ["base.north_woods"] = {
       region = "north_woods", name = "North Woods",
-      arrive = "Into the woods. It's cooler under the trees, and a creek is chattering somewhere ahead.",
-      leave = "Back through the fence onto the farm.",
-      exitTo = "farm",
-      ring = 13,         -- woods drawn 13 tiles deep around it (8 elsewhere)
+      arrive = "Into the North Woods. A creek chatters somewhere ahead. The way back out is the road past the signpost.",
+      leave = "Out of the woods. Home is just south, down the lane.",
+      sign = { 3, 16 },  -- a signpost by the road out: { col, row }, rows counted from its top
+      ring = 13,         -- woods drawn 13 tiles deep around it (8 elsewhere), so the view never runs out
       lift = 1.6,        -- hills drawn 1.6x taller than the farm's (the rules don't change)
       hills = {
         { 29, 6, 5, 6 },  { 25, 8, 4, 2.5 },   -- the lookout, and the shoulder the trail climbs
@@ -244,23 +246,23 @@ return {
         "tt,,,,~~~~~r~p~~,,t,,dd,,,,,,,,,,,,,tttt",
         "tt,,,,,tr,,,,r~~~~~rdd,rt,,,r,rt,,t,,ttt",
         "tt,t,t,,,,,t,,,rr~~+++~~rr~~~~~,,,t,,,tt",
-        "t,tt,,,,,,,,,t,,t,,d,,~~~~~~rr~~,t,,,ttt",
-        "tttt,,,,,,,,,,,,,,d,,,t,r,,,tr~~~,tt,ttt",
-        "t,t,,,,,,,,,,,,,,dd,,,,,,,,,,,e,~~~~tttt",
-        "t,tt,,t,,,,,t,,,,d,,,,,,,,t,,,,r~~~~~rtt",
-        "tt,,t,t,,,,a,,,,dd,,t,,,,,,,,,t,~~F~~rtt",
-        "tt,,t,,,,Iaaaa,,d,,,t,,,,,t,t,t,~~~~~rtt",
+        "G,,,,,,,,,,,,,,,t,,d,,~~~~~~rr~~,t,,,ttt",
+        "Zdddddddddddddddddd,,,t,r,,,tr~~~,tt,ttt",
+        "Zdddddddddddddddddd,,,,,,,,,,,e,~~~~tttt",
+        "G,,,,,,,,,,,,,,,,d,,,,,,,,t,,,,r~~~~~rtt",
+        "t,,,,,,,,,,a,,,,dd,,t,,,,,,,,,t,~~F~~rtt",
+        "t,,,,,,,,Iaaaa,,d,,,t,,,,,t,t,t,~~~~~rtt",
         "tt,tt,,,aaaaaaa,d,,t,,,,t,,,,,,,,~~~rttt",
         "t,t,,,,taaaaaaa,dd,,,t,,,,,,,aaaarr,,ttt",
         "tt,t,t,taaaaaadd,d,,,,,,,,,,,aaaap,t,,,t",
         "ttt,,,,,taaaaa,,dd,,,t,,,,,,aaaaaaa,,,,t",
-        "ttt,tte,,t,a,,t,,dd,,,,t,,,,,aaaaat,,,tt",
-        "t,,,tt,,t,,t,t,,,,d,,,,,,,,t,aaaaa,,t,tt",
-        "tt,,,t,,t,,,,,,,,,dd,,,,,,,,,,,,,,,t,ttt",
-        "tt,t,,,,,t,,,,,,,,,d,,,,,,,,,,,,,,t,,t,t",
-        "tt,,t,ttt,t,t,tttt,dd,,,t,,,,,t,,,,t,,tt",
-        "tttttt,tt,tttt,tt,,dd,tttttttttttttt,ttt",
-        "tttttttttttttttttt,__,tttttttttttttttttt",
+        "t,,,,,e,,,,a,,t,,dd,,,,t,,,,,aaaaat,,,tt",
+        "t,,,,,,,,t,,,,,,,,d,,,,,,,,t,aaaaa,,t,tt",
+        "t,,t,,,,t,,,,t,,,ddd,,,,,,,,,,,,,,,t,ttt",
+        "tt,,,,,,,,,t,,,,,ddd,,,,,,,,,,,,,,t,,t,t",
+        "t,t,,,t,,,,t,,,t,,,,,,,,t,,,,,t,,,,t,,tt",
+        "t,,,t,,,,t,,,,,tt,ttt,tttttttttttttt,ttt",
+        "t,,,,,,,,ttttttttttttttttttttttttttttttt",
       },
     },
     ["base.cedar_crossing"] = {

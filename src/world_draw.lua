@@ -159,7 +159,6 @@ local function groundName(col, row)
   if ch == "," or ch == "e" or ch == "p" or ch == "V" or ch == "I" then
     return (col * 7 + row * 5) % 3 == 0 and "forest_2" or "forest"
   end
-  if ch == "^" or ch == "_" then return "path" end
   if ch == "+" then return "stones" end
   if ch == "k" then return grassTile(col, row) end
   return grassTile(col, row)      -- under fences, the well, trees and the house
@@ -360,8 +359,8 @@ end
 -- The forest beyond the fence: just for looks (Thea can't go there yet).
 -- What grows where comes from the tile's position, so it never changes.
 local FOREST = 8          -- how many tiles deep it reaches past the fence
--- (a place can ask for a deeper ring, data/places.lua "ring": the North
--- Woods is entered at its very edge, so the view reaches further out)
+-- (a place can ask for a deeper ring, data/places.lua "ring", so the view
+-- never runs out of woods at its edges)
 local function ringOf(r) return r.ring or FOREST end
 local function hash(col, row) return (col * 73856093 + row * 19349663) % 1000 end
 -- The outdoor place being drawn (the farm or the village), set by world.draw.
@@ -1617,12 +1616,18 @@ local function standingThings(ctx)
     end)
   end
 
-  -- and a smaller one by the trail gap into the North Woods
-  if ctx.region == "farm" and map.woodsGate then
-    local x, y = (map.woodsGate.c2 + 0.5) * T, -T + 6
-    add(x + 4, y + 4, function()
-      box(x + 3, y + 3, x + 5, y + 5, 18, 0, "fence_light", "fence", "fence_dark")         -- post
-      box(x - 3, y - 12, x + 4, y + 4, 5, 11, "sprout", "leaf", "leaf_dark")               -- a green arm: the woods
+  -- a signpost by a wild place's road out (data/places.lua "sign"), so the
+  -- way back to the area map is easy to find: a post with two arms, one
+  -- pointing out along the road
+  local here = map.regions[ctx.region]
+  local def = here and here.place and placesData.places[here.place]
+  if def and def.sign then
+    local x, y = (def.sign[1] - 0.5) * T, (here.first - 1 + def.sign[2] - 0.5) * T
+    add(x, y, function()
+      local lift = liftOf(def.sign[1], here.first - 1 + def.sign[2])
+      box(x - 1, y - 1, x + 1, y + 1, 26, lift, "fence_light", "fence", "fence_dark")               -- post
+      box(x - 14, y - 2, x + 2, y + 2, 6, lift + 18, "cream", "sand_light", "fence_dark")          -- arm: out west
+      box(x - 2, y - 2, x + 2, y + 10, 5, lift + 10, "sand_light", "wheat_light", "fence_dark")     -- arm: into the woods
     end)
   end
 

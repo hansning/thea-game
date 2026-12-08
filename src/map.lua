@@ -2,7 +2,6 @@
 -- Each letter in the layout below is one tile:
 --   f = fence          d = dirt path        w = the well
 --   g = yard grass     m = tall fallow grass (mow it first)
---   ^ = the trail gap in the north fence, into the North Woods
 --   h = an old field of packed soil
 --   X = the house seen from outside (solid; the house picture covers it)
 --   D = the front door: step on it to go inside
@@ -45,7 +44,7 @@ map.TILE = 24
 -- to the gap in the top fence (Hans, 2026-12-07): the road out, and the
 -- raccoon's way in. The south edge is a sandy bank on the lake (b, ~).
 local FARM = {
-  "ffffffffffddfffffffffffffffff^^fffffffffffffffffffffffffffff",
+  "ffffffffffddffffffffffffffffffffffffffffffffffffffffffffffff",
   "fgXXXXXXggddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fgXXXXXXgRddmmmmmmmmmYmmmmPmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmf",
   "fgXXXXXXggddmmmMmmmmmmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmmYmmmf",
@@ -192,7 +191,7 @@ for _, id in ipairs(PLACE_ORDER) do
   addBand(place.region, place.ground, GAP)
   local b = bands[place.region]
   extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore,
-                                  exitTo = place.exitTo, ring = place.ring, lift = place.lift }
+                                  ring = place.ring, lift = place.lift }
 end
 
 map.cols = #layout[1]
@@ -234,25 +233,6 @@ do
   for row = -9, 0 do                                                                -- north of the farm
     for col = c1, c2 do map.roadsOut[col .. "," .. row] = "path" end
   end
-  -- the trail gap into the North Woods ("^"): a narrow path north through the trees
-  local w1, w2
-  for col = 1, map.cols do
-    if layout[1]:sub(col, col) == "^" then w1 = w1 or col; w2 = col end
-  end
-  map.woodsGate = { c1 = w1, c2 = w2 }
-  for row = -9, 0 do
-    for col = w1, w2 do map.roadsOut[col .. "," .. row] = "path" end
-  end
-end
--- A place with a trail home ("_" on its last row, like the North Woods): the
--- trail runs on south through the trees beyond its edge
-for name, r in pairs(extraRegions) do
-  local line = layout[r.last]
-  for col = 1, #line do
-    if line:sub(col, col) == "_" then
-      for row = r.last + 1, r.last + 10 do map.roadsOut[col .. "," .. row] = "path" end
-    end
-  end
 end
 -- west of the village (cobbles) and of each farm and wild area (dirt): a road from each Z
 for name, r in pairs(map.regions) do
@@ -274,8 +254,10 @@ end
 -- Woods kept clear so the road out can be seen: a clearing either side of
 -- the farm's road north (the village's road runs west, with nothing in front of it)
 function map.clearOfTrees(col, row)
-  if map.roadOut(col, row) or map.roadOut(col, row - 1) or map.roadOut(col, row + 1) then return true end
-  if row <= 0 and col >= map.woodsGate.c1 - 2 and col <= map.woodsGate.c2 + 2 then return true end
+  -- (the trees' tall crowns reach up the screen, so trees just south of a
+  -- road would hide it: keep three rows clear on that side, one on the other)
+  if map.roadOut(col, row) or map.roadOut(col, row + 1) then return true end
+  for d = 1, 3 do if map.roadOut(col, row - d) then return true end end
   return row <= 0 and col >= map.farmExit.c1 - 3 and col <= map.farmExit.c2 + 3
 end
 
@@ -582,19 +564,6 @@ do
   map.farmEntryX, map.farmEntryY = map.farmExit.c1 * map.TILE, 2.5 * map.TILE
   -- and the raccoon comes and goes just outside it
   map.doorX, map.doorY = map.farmExit.c1 * map.TILE, -15
-  -- back from the North Woods: just inside the trail gap
-  map.woodsReturnX, map.woodsReturnY = map.woodsGate.c1 * map.TILE, 2.4 * map.TILE
-end
--- Where Thea arrives in a place reached on foot (the North Woods): on the
--- trail, a step in from its trail home ("_")
-function map.trailEntryOf(regionName)
-  local r = map.regions[regionName]
-  local line = layout[r.last]
-  local c1, c2
-  for col = 1, #line do
-    if line:sub(col, col) == "_" then c1 = c1 or col; c2 = col end
-  end
-  if c1 then return ((c1 - 1) + c2) / 2 * map.TILE, (r.last - 1.6) * map.TILE end
 end
 -- Where Thea arrives in any place with a road out (Z): just in from it,
 -- facing in. (Two Z rows side by side: she arrives between them.)

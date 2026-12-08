@@ -3,8 +3,10 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
-- The North Woods (data/places.lua base.north_woods): a 40x32 wild forest reached on foot
-  through a trail gap in the farm's north fence (^; the trail home is _). Smooth round hills
+- The North Woods (data/places.lua base.north_woods): a 40x32 wild forest on the area map
+  (N), up a short lane north from home's gate (Hans: from the map, not through the fence).
+  Its road out runs west between gateposts past a signpost (places "sign"), with the trees
+  south of it cleared so they don't hide it. Smooth round
   from data (they add into ridges, flatten near water, drawn 1.6x taller), a lookout with a
   steep bluff and a gentle side, a creek and beaver pond with rounded banks, stepping stones,
   and five wildlife spots to look at (fox den, beaver lodge, woodpecker snag, mossy log,

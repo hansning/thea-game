@@ -117,6 +117,8 @@ local overworld = {
     ["base.cedar_hollow"]   = { letter = "O", block = { col = 324, row = 212, w = 2, h = 2 } },
     ["base.gull_harbour"]   = { letter = "A", block = { col = 132, row = 140, w = 2, h = 2 } },
     ["base.cedar_crossing"] = { letter = "C", block = { col = 420, row = 388, w = 2, h = 2 } },
+    -- the woods just north of home (Hans, 2026-12-08), up a short lane from the gate
+    ["base.north_woods"]    = { letter = "N", block = { col = 237, row = 226, w = 3, h = 3 } },
   },
 
   -- The roads, each a list of turning points { col, row }. Straight lines
@@ -141,6 +143,7 @@ local overworld = {
     { { 258, 249 }, { 235, 330 }, { 229, 371 } },
     { { 326, 211 }, { 316, 150 }, { 313, 120 } },
     { { 200, 200 }, { 150, 225 }, { 102, 240 } },
+    { { 238, 235 }, { 238, 229 } },          -- the lane north from home's gate to the North Woods
   },
 
   -- Bays and rivers, on top of the sketch: lines of { col, row, width }.

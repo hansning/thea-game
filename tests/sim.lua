@@ -749,30 +749,19 @@ local function walkOnto(id)
 end
 
 -- 25b. Every place: its own rows, a safe way in and out, and on the area map
--- (places reached on foot from the farm, like the North Woods, have a trail
--- home "_" instead of a road out west)
 for id, def in pairs(placesData.places) do
   local r = map.regions[def.region]
   check(r and r.outdoors and r.place == id and r.last - r.first + 1 == #def.ground, def.name .. " has its own rows")
-  local onFoot = def.exitTo ~= nil
-  local ex, ey
-  if onFoot then ex, ey = map.trailEntryOf(def.region) else ex, ey = map.entryOf(def.region) end
+  local ex, ey = map.entryOf(def.region)
   local ec, er = map.tileOf(ex, ey)
   check(ex and not map.isSolid(ex, ey) and map.regionAt(ec, er) == def.region,
     def.name .. ": Thea arrives on open ground inside it")
   local reached = false
-  if onFoot then
-    for y = ey, ey + 3 * map.TILE, 4 do
-      if map.isSolid(ex, y) then break end
-      if map.tileAt(ex, y) == "_" then reached = true; break end
-    end
-  else
-    for x = ex, 0, -4 do
-      if map.isSolid(x, ey) then break end
-      if map.tileAt(x, ey) == "Z" then reached = true; break end
-    end
+  for x = ex, 0, -4 do
+    if map.isSolid(x, ey) then break end
+    if map.tileAt(x, ey) == "Z" then reached = true; break end
   end
-  check(reached, def.name .. ": the way out is straight behind the way in")
+  check(reached, def.name .. ": the road out is straight west of the way in")
   for row = r.first, r.last do
     for col = 1, map.cols do
       if farm.plotAt(col, row) then check(false, def.name .. " can't be farmed") end
@@ -781,7 +770,7 @@ for id, def in pairs(placesData.places) do
 end
 
 -- 25b2. The North Woods: hills Thea can climb, a creek she can't walk into,
--- stepping stones across it, and a way there from the farm's north fence
+-- and stepping stones across it
 do
   local r = map.regions.north_woods
   local top, steep = 0, 0
@@ -807,7 +796,7 @@ do
   -- every tile next to the trail from the farm to the lookout can be walked
   -- in one-level steps: walk it tile by tile from the way in
   local seen, queue = {}, {}
-  local ec, er = map.tileOf(map.trailEntryOf("north_woods"))
+  local ec, er = map.tileOf(map.entryOf("north_woods"))
   local function key(c, rr) return rr * 4096 + c end
   seen[key(ec, er)] = true; queue[1] = { ec, er }
   local i = 1
@@ -829,9 +818,7 @@ do
     end
   end
   check(spots > 0, "the lookout's sunny top can be reached on foot")
-  check(map.woodsGate and map.letter(map.woodsGate.c1, 1) == "^", "the farm's north fence has a trail gap into the woods")
-  check(not map.isSolid(map.woodsReturnX, map.woodsReturnY) and map.regionAt(map.tileOf(map.woodsReturnX, map.woodsReturnY)) == "farm",
-    "coming back, Thea lands on open farm ground")
+  check(owData.places["base.north_woods"], "the North Woods are on the area map")
   for _, letter in ipairs({ "I", "F", "V", "p", "e" }) do
     check(placesData.looks[letter] and placesData.looks[letter].any, "wildlife spot " .. letter .. " has something to see")
   end
