@@ -1,5 +1,5 @@
 -- data/perf.lua: speed tests for the handheld (Hans, 2026-12-08: 7 fps on
--- the R36). Press Select in the game: the frame rate shows, with how long
+-- the R36). Press F1 or Tab on a keyboard: the frame rate shows, with how long
 -- the game's own work takes each frame (update and drawing, in milliseconds;
 -- if these are small but the frame rate is low, the graphics chip is the
 -- slow part). Each further press switches one more thing off, so the number

@@ -65,6 +65,9 @@ local function newAnimal(id)
     id = id, def = def,
     trust = 0,
     tame = def.startsTame == true,
+    skill = 0,
+    lessons = 0,
+    lastLesson = nil,
     stamina = def.stamina or 1,
     resident = false,          -- a wild one let out of a crate on the farm: it lives here now
     awayUntil = nil,           -- let go at the gate: it stays away until this day
@@ -337,12 +340,48 @@ local function luckyDay(dayNumber, chance)
   return (dayNumber * 53) % 100 < chance * 100
 end
 
+-- Job numbers can rise with skill. Plain numbers still work for add-on
+-- animals whose jobs haven't been given a training list.
+function critters.jobValue(a, field)
+  local value = a and a.def and a.def.job and a.def.job[field]
+  if type(value) ~= "table" then return value end
+  local skill = math.max(0, math.min(a.skill or 0, #value - 1))
+  return value[skill + 1]
+end
+
+local function shouldSkip(a, dayNumber)
+  local training = a.def.training
+  local chance = training and training.skipChance
+  return chance and (((dayNumber or 1) * 37 + #a.id * 11) % 100) < chance * 100
+end
+
+-- Give a tame animal one lesson. Returning "level" means the lesson reached
+-- a new skill level; "done" means it already practised today.
+function critters.practise(a, dayNumber)
+  local training = a and a.def and a.def.training
+  if not a or not a.tame or not a.def.job or not training then return "noJob" end
+  if a.lastLesson == dayNumber then return "done" end
+  local maxSkill = training.maxSkill or 0
+  if (a.skill or 0) >= maxSkill then return "max" end
+  a.lastLesson = dayNumber
+  a.lessons = (a.lessons or 0) + 1
+  local needed = training.lessonsPerLevel or 1
+  if a.lessons >= needed then
+    a.lessons = 0
+    a.skill = math.min(maxSkill, (a.skill or 0) + 1)
+    return "level"
+  end
+  return "lesson"
+end
+
 -- The tame animal guarding the crops tonight (the fox), or nil.
 -- src/raccoon.lua asks this when it picks a crop.
 function critters.nightGuard(night)
   for _, a in ipairs(critters.list) do
     local job = a.def.job
-    if a.tame and job and job.kind == "guard" and luckyDay(night or 1, job.chance) then return a end
+    local chance = critters.jobValue(a, "chance")
+    if a.tame and job and job.kind == "guard"
+        and not shouldSkip(a, night) and luckyDay(night or 1, chance) then return a end
   end
   return nil
 end
@@ -350,14 +389,18 @@ end
 -- Each morning (main.lua wakeUp): grazers nibble the closest tall grass
 -- short. Returns a list of news lines for the morning message.
 -- frozen = winter (nothing grows, so nothing to nibble)
-function critters.morningJobs(frozen)
+function critters.morningJobs(frozen, dayNumber)
   local news = {}
   if frozen then return news end
   for _, a in ipairs(critters.list) do
     local job = a.def.job
     if a.tame and job and job.kind == "graze" then
+      if shouldSkip(a, dayNumber) then
+        table.insert(news, "Your " .. a.def.name:lower() .. " lazed in the sun today.")
+      else
       local trimmed = 0
-      for _ = 1, job.tiles do
+      local tiles = critters.jobValue(a, "tiles") or 0
+      for _ = 1, tiles do
         -- the closest patch of tall grass (not a wildflower meadow)
         local best, bestDist
         for _, plot in ipairs(farm.plots) do
@@ -374,6 +417,7 @@ function critters.morningJobs(frozen)
       if trimmed > 0 then
         table.insert(news, "Your " .. a.def.name:lower() .. " nibbled " .. trimmed
           .. (trimmed == 1 and " patch" or " patches") .. " of tall grass short.")
+      end
       end
     end
   end
@@ -412,7 +456,10 @@ end
 function critters.saveData()
   local out = {}
   for _, a in ipairs(critters.list) do
-    out[a.id] = { trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil }
+    out[a.id] = {
+      trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil,
+      skill = a.skill, lessons = a.lessons, lastLesson = a.lastLesson,
+    }
   end
   return out
 end
@@ -426,6 +473,9 @@ function critters.loadData(data, dayNumber)
       a.tame = saved.tame == true or a.def.startsTame == true
       a.resident = saved.resident == true          -- older saves: nobody lives here yet
       a.awayUntil = saved.awayUntil
+      a.skill = saved.skill or 0
+      a.lessons = saved.lessons or 0
+      a.lastLesson = saved.lastLesson
     end
   end
   critters.newDay(dayNumber)

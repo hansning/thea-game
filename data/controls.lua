@@ -21,7 +21,9 @@ return {
   prevTool = { pad = { "leftshoulder" },  keys = { "q" } },
   nextTool = { pad = { "rightshoulder" }, keys = { "e" } },
   journal  = { pad = { "start" },         keys = { "m", "j" } },   -- the journal (calendar inside)
-  fps      = { pad = { "back" },          keys = { "f1", "tab" } },
+  fps      = { pad = {},                  keys = { "f1", "tab" } }, -- speed tests are keyboard-only
+  pause    = { pad = { "back" },          keys = { "escape" } },
+  touchTest = { pad = {},                 keys = { "f2" } },
 
   -- in menus
   confirm  = { pad = { "a" },             keys = { "z", "space", "return" } },

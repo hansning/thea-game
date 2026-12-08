@@ -4,7 +4,7 @@
 -- buttons. data/controls.lua says which gamepad buttons and keyboard keys do
 -- each job. The handheld uses its gamepad; the keyboard is only for testing
 -- on a PC or in a browser. Keeping buttons out of the game code means other
--- controls (remapping, a touch screen one day) only need changes here.
+-- controls (remapping, touch buttons) only need changes here.
 
 local controls = require("data.controls")
 
@@ -13,6 +13,7 @@ local input = {}
 local DEADZONE = 0.3      -- ignore small stick wobbles
 local padDown = {}        -- gamepad buttons pressed this frame, e.g. padDown.a = true
 local keyDown = {}        -- keyboard keys pressed this frame
+local virtualDown
 
 -- Look up a job, and complain loudly about a typo instead of ignoring it
 local function job(action)
@@ -22,11 +23,13 @@ local function job(action)
 end
 
 -- Is a job's button being held down right now?
-function input.isDown(action)
+local function isDown(action)
   local c = job(action)
   if love.keyboard.isDown(unpack(c.keys)) then return true end
-  for _, pad in ipairs(love.joystick.getJoysticks()) do
-    if pad:isGamepad() and pad:isGamepadDown(unpack(c.pad)) then return true end
+  if #c.pad > 0 then
+    for _, pad in ipairs(love.joystick.getJoysticks()) do
+      if pad:isGamepad() and pad:isGamepadDown(unpack(c.pad)) then return true end
+    end
   end
   return false
 end
@@ -56,16 +59,40 @@ function input.getMove()
 end
 
 -- True only on the frame a job's button was first pressed.
-function input.wasPressed(action)
+local function wasPressed(action)
   local c = job(action)
   for _, b in ipairs(c.pad) do if padDown[b] then return true end end
   for _, k in ipairs(c.keys) do if keyDown[k] then return true end end
   return false
 end
 
+input.isDown, input.wasPressed = isDown, wasPressed
+
+local function isDownWithVirtual(action)
+  if virtualDown[action] then return true end
+  return isDown(action)
+end
+
+local function wasPressedWithVirtual(action)
+  if virtualDown[action] then return true end
+  return wasPressed(action)
+end
+
+-- Press a job for the next update, as if its control had been tapped.
+function input.press(action)
+  job(action)
+  virtualDown = virtualDown or {}
+  virtualDown[action] = true
+  input.isDown, input.wasPressed = isDownWithVirtual, wasPressedWithVirtual
+end
+
 -- Call once at the end of every update so presses only count once.
 function input.endFrame()
   padDown, keyDown = {}, {}
+  if virtualDown then
+    virtualDown = nil
+    input.isDown, input.wasPressed = isDown, wasPressed
+  end
 end
 
 -- These are called from main.lua when LÖVE reports a press.
