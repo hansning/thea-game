@@ -1624,3 +1624,14 @@ raise a tame animal's skill, which improves its farm job), 03_local_art.md (a sc
 asks Draw Things or ComfyUI on the Mac for paintings in the art guide's style and saves them
 to art_raw/). Common rules in docs/copilot/README.md: one branch and PR each
 (copilot/<name>), never push to main, LÖVE 11.4 and R36 limits. Claude reviews the PRs.
+
+### 2026-12-08 · Claude · Copilot review and brief 04 (phone port, first step)
+Reviewed Copilot's three jobs. PR 62 (local art script) is safe to merge. Copilot pushed
+copilot/menus and copilot/training without PRs, so Claude opened PR 63 (menus) and PR 64
+(training). Both pass tests/sim.lua and are safe to merge; each has two small fixes in a
+review comment for Copilot (menus: reset clock and energy on Continue, a Quit row on PC;
+training: skip days had the same pattern as guard nights, and petting was lost for job
+animals). New brief docs/copilot/04_mobile_port.md: phones keep the square game and use the
+spare bars for touch buttons; tap to walk, tap to use (Hans's decision, design.md 9b); safe
+areas; touch only when on a phone or after the first touch, so the R36 is unchanged; phone
+testing through the browser build and the LÖVE app for Android. iOS app build is later.
