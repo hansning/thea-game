@@ -1132,6 +1132,43 @@ villagers.loadData({ ["base.mei"] = { friendship = 5, talkedDay = 3, chats = 5 }
 check(villagers.get("base.paloma").friendship == 5, "Paloma keeps Mei's friendship from older saves")
 villagers.reset()
 
+-- 33. The barn starts burnt down (only its foundation: no way in, and Thea
+-- can walk inside the walls); rebuilt, its door leads into the barn, and
+-- the save remembers it. The greenhouse can be walked into from the start.
+-- (in a function of its own: this file is near Lua's 200-local limit)
+;(function()
+farm.setup()
+local barnDoor, ghDoor
+for _, d in ipairs(map.doors) do
+  if d.region == "barn" then barnDoor = d elseif d.region == "greenhouse" then ghDoor = d end
+end
+check(barnDoor and ghDoor, "the barn and the greenhouse have doors")
+check(map.doorAt(barnDoor.col, barnDoor.row) == nil, "a burnt barn can't be walked into")
+check(map.doorAt(ghDoor.col, ghDoor.row) == ghDoor, "the greenhouse can be walked into")
+local mid = map.buildingAt(barnDoor.col, barnDoor.row - 2)
+check(mid and #map.shapeOf(barnDoor.col, barnDoor.row - 2) == 0, "inside the burnt barn's foundation is open ground")
+check(farm.apply({ type = "rebuild", id = "base.farm_barn" }), "the barn can be rebuilt")
+check(map.doorAt(barnDoor.col, barnDoor.row) == barnDoor and map.isInside(barnDoor.exit.col, barnDoor.exit.row),
+  "the rebuilt barn's door leads inside")
+local savedBarn = farm.saveData(); farm.setup()
+check(map.isRuined(mid.def), "a new farm starts with the barn burnt")
+farm.loadData(savedBarn)
+check(not map.isRuined(mid.def), "the save remembers the barn was rebuilt")
+farm.setup()
+
+-- 34. The farm's hills: never too steep to walk, and ponds stay at the water line
+local steepest = 0
+for row = 1, map.farmRows - 1 do
+  for col = 1, map.farmCols - 1 do
+    local a, b, c = map.heightAt(col, row), map.heightAt(col + 1, row), map.heightAt(col, row + 1)
+    if a >= 0 and b >= 0 then steepest = math.max(steepest, math.abs(a - b)) end
+    if a >= 0 and c >= 0 then steepest = math.max(steepest, math.abs(a - c)) end
+  end
+end
+check(steepest <= 1, "the farm's hills can all be walked up (steepest step " .. steepest .. ")")
+check(map.heightAt(4, 19) < 0, "the old pond is still water")
+end)()
+
 -- Painted sprites: each pose steps through its frames at its own speed
 local spritesMod = require("src.sprites")
 local walk = { row = 1, frames = { 1, 2 }, fps = 2 }
