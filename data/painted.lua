@@ -53,7 +53,11 @@ return {
 
   -- old tools.png icon number (data/tools.lua icon) -> painted icon pose.
   -- Icons not listed keep the old picture until Gemini paints them.
-  toolIcons = { [1] = "broadfork", [3] = "seeds", [4] = "can", [15] = "shovel" },
+  toolIcons = { [1] = "broadfork", [3] = "seeds", [4] = "can", [15] = "shovel", [8] = "firewood",
+                -- Claude's Canva icons (base.craft_icons, 2026-12-08)
+                [2] = "rake", [6] = "scythe", [7] = "mulch", [9] = "stone", [10] = "fibre",
+                [11] = "bee_hotel", [12] = "can", [16] = "earth", [17] = "axe",
+                [18] = "scarecrow", [19] = "chime" },
 
   sheets = {
     -- Gemini's 13 crop rows (packed from art_raw/crops_*.png, 2026-12-08)
@@ -139,6 +143,22 @@ return {
       poses = { can = { row = 1, frames = { 1 } }, broadfork = { row = 1, frames = { 2 } },
                 shovel = { row = 1, frames = { 3 } }, seeds = { row = 1, frames = { 4 } },
                 firewood = { row = 1, frames = { 5 } } },
+    },
+    -- Claude's Canva icons (art_raw/icons_canva/, one row each). net and
+    -- crate are ready for when the bug net and crate get their own icon numbers.
+    ["base.craft_icons"] = {
+      file = "craft_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
+      poses = { rake = { row = 1, frames = { 1 } }, scythe = { row = 2, frames = { 1 } },
+                axe = { row = 3, frames = { 1 } }, mulch = { row = 4, frames = { 1 } },
+                stone = { row = 5, frames = { 1 } }, fibre = { row = 6, frames = { 1 } },
+                bee_hotel = { row = 7, frames = { 1 } }, scarecrow = { row = 8, frames = { 1 } },
+                chime = { row = 9, frames = { 1 } }, net = { row = 10, frames = { 1 } },
+                crate = { row = 11, frames = { 1 } }, earth = { row = 12, frames = { 1 } } },
+    },
+    -- Canva workbench (art_raw/workbench/), not placed in the game yet
+    ["base.workbench"] = {
+      file = "workbench.png", frame = { 128, 112 }, anchor = { 64, 108 },
+      poses = { still = { row = 1, frames = { 1 } } },
     },
     -- From painted test batch 1 (docs/AI_HANDOFF.md, 2026-12-07)
     ["base.maple_summer"] = {

@@ -271,8 +271,12 @@ end
 -- divide the origin by f, so callers keep sizes as if it were 16x16.
 function sprites.toolIcon(n)
   local pose = painted.toolIcons and painted.toolIcons[n]
-  local sheet = pose and sprites.painted["base.tool_icons"]
-  local p = sheet and sheet.def.poses[pose]
+  -- look in Gemini's tool icons first, then Claude's craft icons
+  local sheet, p
+  for _, id in ipairs({ "base.tool_icons", "base.craft_icons" }) do
+    local s = pose and sprites.painted[id]
+    if s and s.def.poses[pose] then sheet, p = s, s.def.poses[pose]; break end
+  end
   if p then
     return sheet.image, sheet.quads[p.row][p.frames[1]], 16 / sheet.def.frame[1]
   end

@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Painted icons for rake, scythe, axe, mulch, wood, stone, fibre, bee hotel, bigger can, earth,
+  scarecrow and wind chime (Canva, base.craft_icons); a workbench picture is ready but not placed yet.
 - Choose who comes home at New Game: Thea or Theo (data/heroes.lua; same story, text uses {name}/{they}).
   Theo has his own Canva walk, work and watering sheets. Shirts in five colours at the general store
   (data/outfits.lua, src/wardrobe.lua recolours the painted sheets once per change); saved.
