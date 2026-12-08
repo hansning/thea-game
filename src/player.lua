@@ -264,7 +264,10 @@ end
 
 -- Gemini's painted Thea (data/painted.lua "base.thea_walk" / "base.thea_water").
 -- Facing on the grid -> which diagonal she looks along on screen.
-local PAINTED_FACING = { down = "bottomleft", left = "topleft", right = "bottomright", up = "topright" }
+-- Gemini's batch 1 left-facing rows actually face right (its own note), so
+-- the left-hand directions use the right-facing rows, mirrored.
+local PAINTED_FACING = { down = "bottomright", left = "topright", right = "bottomright", up = "topright" }
+local MIRRORED = { down = true, left = true }
 
 -- Draws her painted picture and returns true, or false if it isn't loaded.
 -- Two pictures a step, about two a second (chunky on purpose); she still
@@ -289,13 +292,22 @@ local function drawPaintedThea(x, feetY, move)
     return sprites.drawPainted("base.thea_tools", work, player.actionProgress(), x, feetY, flip)
   end
   if player.action == "water" or player.action == "fill" then
-    if sprites.drawPainted("base.thea_water", "water_" .. dir, player.actionTime, x, feetY) then
+    if sprites.drawPainted("base.thea_water", "water_" .. dir, player.actionTime, x, feetY,
+        MIRRORED[player.facing]) then
       return true
     end
   end
   local walking = not player.action and player.animTime > 0
+  -- chibi Thea walking, when Gemini's sheet is in: front or back picture,
+  -- mirrored for the left-hand directions
+  if sprites.hasPainted("base.thea_chibi_walk") then
+    local side = (player.facing == "down" or player.facing == "right") and "front" or "back"
+    local flip = player.facing == "down" or player.facing == "left"
+    return sprites.drawPainted("base.thea_chibi_walk", (walking and "walk_" or "stand_") .. side,
+      player.animTime, x, feetY, flip)
+  end
   return sprites.drawPainted("base.thea_walk", (walking and "walk_" or "stand_") .. dir,
-    player.animTime, x, feetY)
+    player.animTime, x, feetY, MIRRORED[player.facing])
 end
 
 function player.draw()

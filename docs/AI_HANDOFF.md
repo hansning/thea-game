@@ -1600,3 +1600,12 @@ Next batch for Gemini (also at the end of "0 GEMINI-INSTRUCTIONS" in the Drive f
 4. Chibi Thea with axe, rake, broadfork, shovel and scythe (facing bottom-right, 2 frames).
 5. Tool icons: scythe, rake, axe, bug net, crate, bee hotel, mulch, earth.
 6. Soft path and soil edge overlays (grass meeting a dirt path or a tilled bed).
+
+### 2026-12-08 · Claude · chibi Thea walk: 3 frames, 2 directions (replaces items 2-3 above)
+Hans: the walk only needs a left and right step, with a standing picture in between. So the
+chibi walk is two files, thea_chibi_walk_front.png (facing bottom-right) and
+thea_chibi_walk_back.png (facing top-right), each 3 frames: standing, left foot forward, right
+foot forward. The game mirrors them for left and plays stand, left, stand, right (data/painted.lua
+"base.thea_chibi_walk", already wired; it shows as soon as the sheet is packed). Watering the
+same way: thea_chibi_water_front.png and _back.png, 2 frames each. Note: batch 1's left-facing
+Thea rows actually faced right, so the game now mirrors the right-facing rows for left.

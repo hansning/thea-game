@@ -5,7 +5,9 @@ Newest first. One line per meaningful change; see the pull requests for details.
 ## 2026-12-08
 - The farm gate moved to the top left, beside the house (columns 11-12 of the top fence),
   near the mailbox; the old gap at 33-34 is fence and grass now.
-- Zoomed in a little (360 world units across, a 720 canvas, one to one with the screen).
+- Zoomed in (320 world units across, a 640 canvas smoothed up to 720). Thea faces the right
+  way when walking left (batch 1's left rows faced right; the right rows are mirrored now).
+  A chibi walk (stand, left, stand, right) is wired and waits for Gemini's sheet.
   Ground tiles fade softly into each other (ground_soft.png); tall grass is seamless ground
   plus loose clumps owned by each tile. Chibi Thea works with hoe, sickle and net; Gemini's
   tool icons for the can, broadfork, shovel and seeds.
