@@ -221,13 +221,14 @@ end
 -- time = seconds since the pose started (so a walk starts on its first step).
 -- Returns false if the sheet or pose isn't there, so the caller can draw
 -- the old picture instead.
-function sprites.drawPainted(id, poseName, time, x, y, flip)
+-- scale (optional) shrinks or grows it, e.g. the little trees on the area map
+function sprites.drawPainted(id, poseName, time, x, y, flip, scale)
   local sheet = sprites.painted[id]
   local pose = sheet and sheet.def.poses[poseName]
   if not pose then return false end
   local quad = sheet.quads[pose.row] and sheet.quads[pose.row][sprites.poseFrame(pose, time)]
   if not quad then return false end
-  local s = painted.scale
+  local s = painted.scale * (scale or 1)
   -- positions are rounded to whole pixels; the smoothing hides the rest
   love.graphics.draw(sheet.image, quad, math.floor(x + 0.5), math.floor(y + 0.5), 0,
     flip and -s or s, s, sheet.def.anchor[1], sheet.def.anchor[2])

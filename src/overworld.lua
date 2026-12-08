@@ -247,10 +247,13 @@ local function drawMiniFarm(standing, season, world, lift)
     do
       local tx, ty = b.x + (t.col - 0.5) * b.s, b.y + (t.row - 0.5) * b.s
       add(tx + ty, function()
-        local img, q = world.treePicture(t.letter, season)
         local px, py = iso.point(tx, ty)
         love.graphics.setColor(1, 1, 1)
-        love.graphics.draw(img, q, px, py, 0, k * 1.6, k * 1.6, 24, 70)
+        -- Gemini's painted tree, small; the old pixel one if it's missing
+        if not world.drawPaintedTree(t.letter, season, nil, px, py, 0, k * 1.0) then
+          local img, q = world.treePicture(t.letter, season)
+          love.graphics.draw(img, q, px, py, 0, k * 1.6, k * 1.6, 24, 70)
+        end
       end)
     end
   end
@@ -463,6 +466,7 @@ end
 -- draws the same triangles. Water still shimmers: its colours are worked out
 -- again ten times a second (WATER_STEP), which is plenty for a slow ripple.
 local function byDepth(a, b) return a.depth < b.depth end
+local TREE_SCALE = 0.3     -- the painted trees' size on the map (1 = their size on the farm)
 local built = { key = nil, camX = 0, camY = 0, statics = {}, fogs = {}, waters = {}, waterAt = -1 }
 local MARGIN = 48          -- screen pixels of ground worked out beyond each edge of the view
 local WATER_STEP = 0.1     -- seconds between water colour updates
@@ -548,10 +552,10 @@ function overworld.draw(camX, camY, view, world)
           local cx, cy = x + T / 2, y + T / 2
           if edge then
             -- (nothing stands in the fog)
-          elseif ch == "t" or (ch == "g" and hash(col, row) % 25 == 0) then
+          elseif ch == "t" or (ch == "g" and hash(col, row) % 10 == 0) then
             -- trees, small because they're far away: two to a woods square, but
             -- only one (or none) at the woods' edge, so the edge looks ragged
-            -- rather than square, and now and then a lone tree in the grass
+            -- rather than square, and here and there a lone tree in the grass (1 in 10)
             local count = 2
             if ch == "g" then count = 1
             elseif woodsEdge then
@@ -564,10 +568,13 @@ function overworld.draw(camX, camY, view, world)
               -- the ground's height right under this tree, between the corners
               local tl = (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
               add(tx + ty, tl, function()
-                local img, q = world.treePicture(nil, season, h + k)
                 local px, py = iso.point(tx, ty)
                 love.graphics.setColor(1, 1, 1)
-                love.graphics.draw(img, q, px, py, 0, 0.45, 0.45, 24, 70)
+                -- Gemini's painted trees, small (the old pixel ones if missing)
+                if not world.drawPaintedTree(nil, season, h + k, px, py, h + k, TREE_SCALE) then
+                  local img, q = world.treePicture(nil, season, h + k)
+                  love.graphics.draw(img, q, px, py, 0, 0.45, 0.45, 24, 70)
+                end
               end)
             end
           elseif (ch == "W" or ch == "G" or ch == "H" or ch == "P" or ch == "O")

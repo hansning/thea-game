@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-08
+- Trees to scale (Hans): painted trees repacked at 168x252 (about 2.5x Thea's height, was 1.5x),
+  with bigger shadows; the area map uses the painted trees too (small), with more lone trees
+  in open grass (1 square in 10).
 - Smoother zooms between places (Hans: 42 fps in play, 16 while moving between places): the
   farm's cached ground picture is used during zooms too (made once, big enough for the
   widest view), and the area map rebuilds only when the view has grown or shrunk a lot.
