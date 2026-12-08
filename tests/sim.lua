@@ -305,6 +305,76 @@ farm.loadData(save.load().farm)
 check(farm.plots[wet.id].soil == "bed", "farm.loadData restores the plots")
 save.clear()
 check(save.load() == nil, "clearing removes the saves")
+local defaultOptions = save.loadOptions()
+check(defaultOptions.music == 7 and defaultOptions.sound == 7 and defaultOptions.showHints,
+  "options start at their safe defaults")
+check(save.writeOptions({ music = 3, sound = 9, showHints = false }), "options write and read back")
+save.clear()
+local loadedOptions = save.loadOptions()
+check(loadedOptions.music == 3 and loadedOptions.sound == 9 and not loadedOptions.showHints,
+  "options persist separately from the farm")
+check(not save.writeOptions({ music = 11, sound = 9, showHints = false }), "invalid volume is rejected")
+
+local title = require("src.title")
+local function pressed(action)
+  return { wasPressed = function(name) return name == action end }
+end
+local startedFresh = false
+title.update({}, pressed("confirm"), {
+  hasSave = false, options = defaultOptions,
+  onNewGame = function(choices) startedFresh = choices.hero == "thea" end,
+})
+check(startedFresh, "New Game starts directly when no save exists")
+local quitCalled = false
+title.update({ titleIndex = 3 }, pressed("confirm"), {
+  hasSave = false, showQuit = true, options = defaultOptions,
+  onQuit = function() quitCalled = true end,
+})
+check(quitCalled, "the desktop title menu can quit")
+quitCalled = false
+local webMenu = { titleIndex = 3 }
+title.update(webMenu, pressed("confirm"), {
+  hasSave = false, showQuit = false, options = defaultOptions,
+  onOptionsChanged = function() end,
+})
+check(not quitCalled and webMenu.titlePage == "options", "the web title menu hides Quit")
+local savedMenu, startedAfterConfirm = {}, false
+local savedContext = {
+  hasSave = true, options = defaultOptions,
+  onContinue = function() end,
+  onNewGame = function(choices) startedAfterConfirm = choices.hero == "thea" end,
+}
+title.update(savedMenu, pressed("down"), savedContext)
+title.update(savedMenu, pressed("confirm"), savedContext)
+check(savedMenu.titlePage == "confirm" and not startedAfterConfirm,
+  "New Game asks before replacing a saved farm")
+title.update(savedMenu, pressed("up"), savedContext)
+title.update(savedMenu, pressed("confirm"), savedContext)
+check(startedAfterConfirm, "confirming Yes starts the selected new-game hook")
+local optionState = { optionsIndex = 1 }
+local adjustable = { music = 10, sound = 0, showHints = true }
+title.updateOptions(optionState, pressed("right"), { options = adjustable })
+optionState.optionsIndex = 3
+title.updateOptions(optionState, pressed("left"), { options = adjustable })
+check(adjustable.music == 10 and not adjustable.showHints,
+  "option adjustments stay in range and toggle button hints")
+local pause = require("src.pause")
+local pauseState = { menu = "pause", menuIndex = 1 }
+pause.update(pauseState, pressed("confirm"), {})
+check(pauseState.menu == nil, "Resume closes the pause menu")
+local quitSelected = false
+pauseState = { menu = "pause", menuIndex = 3 }
+pause.update(pauseState, pressed("confirm"), {
+  onSaveQuit = function() quitSelected = true end,
+})
+check(quitSelected, "Save and quit calls the save-and-title hook")
+pauseState = { menu = "options", optionsIndex = 1 }
+pause.update(pauseState, pressed("back"), { options = adjustable })
+check(pauseState.menu == "pause", "options return to the pause menu")
+local controls = require("data.controls")
+check(#controls.fps.pad == 0 and controls.fps.keys[1] == "f1"
+  and controls.pause.pad[1] == "back" and controls.pause.keys[1] == "escape",
+  "pause uses Select/Escape and speed tests stay keyboard-only")
 
 -- 14. Old saves (version 1) kept plots in list order, and back then the tree
 -- tiles were plots too. They must still land on the right tiles.
