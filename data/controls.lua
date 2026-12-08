@@ -23,6 +23,7 @@ return {
   journal  = { pad = { "start" },         keys = { "m", "j" } },   -- the journal (calendar inside)
   fps      = { pad = {},                  keys = { "f1", "tab" } }, -- speed tests are keyboard-only
   pause    = { pad = { "back" },          keys = { "escape" } },
+  touchTest = { pad = {},                 keys = { "f2" } },
 
   -- in menus
   confirm  = { pad = { "a" },             keys = { "z", "space", "return" } },
