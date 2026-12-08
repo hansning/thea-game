@@ -2,7 +2,12 @@
 -- Run from the repo folder with:  luajit tests/sim.lua
 -- It fakes the few LÖVE functions the rules use, then plays scenarios.
 
-love = { graphics = {}, timer = { getDelta = function() return 0 end } }
+love = {
+  graphics = {},
+  keyboard = { isDown = function() return false end },
+  joystick = { getJoysticks = function() return {} end },
+  timer = { getDelta = function() return 0 end },
+}
 package.path = "./?.lua;" .. package.path
 -- The rules are checked with the real play values, not testing mode
 require("data.testing").on = false
@@ -20,6 +25,32 @@ local function check(ok, msg)
   print((ok and "PASS " or "FAIL ") .. msg)
   if not ok then os.exit(1) end
 end
+
+local input = require("src.input")
+input.press("confirm")
+check(input.wasPressed("confirm") and input.isDown("confirm"),
+  "virtual input presses a job for one update")
+input.endFrame()
+check(not input.wasPressed("confirm") and not input.isDown("confirm"),
+  "virtual input clears at the end of the update")
+
+local screen = require("src.screen")
+screen.fit(720, 720)
+local logicalX, logicalY = screen.toLogical(360, 360)
+check(logicalX == 360 and logicalY == 360 and #screen.bars == 0,
+  "square screen keeps its original fit")
+screen.fit(400, 800, { x = 10, y = 20, w = 380, h = 760 })
+logicalX, logicalY = screen.toLogical(screen.x + 190, screen.y + 190)
+check(logicalX == 360 and logicalY == 360 and #screen.bars == 2,
+  "safe-area fit maps the game square and keeps portrait bars")
+check(screen.toLogical(200, 30) == nil, "screen bars are outside the logical picture")
+local touch = require("src.touch")
+touch.enableTest()
+check(#touch.layout(false, false) == #require("data.touch").game
+  and touch.layout(false, false)[1].size >= 64,
+  "touch actions fit in the phone bars at the required size")
+touch.on, touch.test = false, false
+screen.fit(720, 720)
 
 local function act(t, plot, crop)
   return farm.apply({ type = t, plot = plot.id, crop = crop })

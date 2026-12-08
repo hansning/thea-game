@@ -50,6 +50,7 @@ local palette = require("data.palette")
 local sprites = require("src.sprites")
 local iso = require("src.iso")
 local worldDraw = require("src.world_draw")
+local touch = require("src.touch")
 
 -- The screen shows 320x320 world units (Hans, 2026-12-08: zoomed in twice
 -- from 400), drawn on a 640x640 canvas (each unit = 2x2 pixels), then
@@ -106,7 +107,14 @@ state.scene = "title"    -- "title", "place" (farm, house or village), or "overw
 local sleepTimer = nil    -- counts up while the screen fades out and back in for sleep
 local SLEEP_FADE = 1.6
 local paused = false      -- true while the game is in the background (love.focus)
+local touchPaused = false
+local hasFocus, isVisible = true, true
 local later = {}          -- little effects waiting to happen (see wait below)
+local touchUpdate, touchDraw
+
+local function installTouchMode()
+  love.update, love.draw = touchUpdate, touchDraw
+end
 
 -- What Thea has in hand: the two big tools she chose at the rack, the
 -- watering can, and the seeds and materials in her bag (data/tools.lua, size)
@@ -247,9 +255,22 @@ local function saveGame()
   return "Game saved."
 end
 
+local function fitScreen(w, h)
+  if touch.on and love.window.getSafeArea then
+    local x, y, safeW, safeH = love.window.getSafeArea()
+    if x and y and safeW and safeH then
+      screen.fit(w, h, { x = x, y = y, w = safeW, h = safeH })
+      return
+    end
+  end
+  screen.fit(w, h)
+end
+
 function love.load()
   love.graphics.setDefaultFilter("nearest", "nearest")   -- crisp pixels, no blur
-  screen.fit()                                           -- fit 720x720 into the window
+  touch.init()
+  fitScreen()                                           -- fit inside the phone's safe area when needed
+  if touch.on then installTouchMode() end
   sprites.load()
   hud.load()
   title.load()
@@ -1434,6 +1455,25 @@ function love.update(dt)
   state.perfUpdate = updateMs
 end
 
+touchUpdate = function(dt)
+  local started = love.timer.getTime()
+  if input.wasPressed("pause") then
+    touchPaused = not touchPaused
+    paused = touchPaused or not (hasFocus and isVisible)
+    touch.cancelWalk()
+  end
+  local x = state.scene == "overworld" and overworld.x or player.x
+  local y = state.scene == "overworld" and overworld.y or player.y
+  touch.beforeUpdate(x, y, not state.menu and not touchPaused and not paused
+    and not sleepTimer and not player.isBusy() and not doorway and not travel)
+  realUpdate(dt)
+  x = state.scene == "overworld" and overworld.x or player.x
+  y = state.scene == "overworld" and overworld.y or player.y
+  touch.afterUpdate(x, y)
+  updateMs = updateMs * 0.9 + (love.timer.getTime() - started) * 100
+  state.perfUpdate = updateMs
+end
+
 function realUpdate(dt)
   dt = math.min(dt, 1 / 20)   -- avoid big jumps if the game stutters
 
@@ -1604,6 +1644,14 @@ function love.draw()
   state.perfDraw = drawMs
 end
 
+touchDraw = function()
+  local started = love.timer.getTime()
+  realDraw()
+  touch.draw(state.menu ~= nil, touchPaused, hud.smallFont)
+  drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
+  state.perfDraw = drawMs
+end
+
 function realDraw()
   if state.scene == "title" then
     screen.begin()
@@ -1728,27 +1776,111 @@ end
 
 -- The window changed size (on a PC): fit the picture again
 function love.resize(w, h)
-  screen.fit(w, h)
+  fitScreen(w, h)
+end
+
+local function touchTap(logicalX, logicalY)
+  if state.menu or touchPaused or paused or sleepTimer
+      or player.isBusy() or doorway or travel then return end
+  local zoom
+  if state.scene == "overworld" then zoom = overworld.ZOOM
+  elseif doorway and doorway.moved then zoom = doorwayView()
+  else zoom = steadyView(isInside()) end
+  if travel and travel.moved then
+    local e = ease(math.min(1, travel.t))
+    local far = overworld.ZOOM
+    if travel.mode == "out" then zoom = far + (1 - far) * (1 - e)
+    else zoom = zoom * (far + (1 - far) * e) end
+  end
+  local canvasX, canvasY = logicalX * CANVAS / screen.W, logicalY * CANVAS / screen.H
+  local worldX, worldY = iso.toWorld(
+    canvasX / (zoom * RES) + camera.x,
+    canvasY / (zoom * RES) + camera.y)
+  local col, row = map.tileOf(worldX, worldY)
+  local tileX, tileY = (col - 0.5) * map.TILE, (row - 0.5) * map.TILE
+
+  if state.scene == "overworld" then
+    touch.walkTo(tileX, tileY)
+    return
+  end
+
+  local playerCol, playerRow = player.feetTile()
+  local facingCol, facingRow = player.facingTile()
+  local adjacent = math.abs(col - playerCol) + math.abs(row - playerRow) == 1
+  local targetCol, targetRow = facingCol, facingRow
+  local targetX, targetY
+  if state.target.animal then
+    targetX, targetY = state.target.animal.x, state.target.animal.y
+  elseif state.target.villager then
+    targetX, targetY = state.target.villager.x, state.target.villager.y
+  elseif state.target.kind == "raccoon" then
+    targetX, targetY = raccoon.x, raccoon.y
+  elseif state.target.col and state.target.row then
+    targetCol, targetRow = state.target.col, state.target.row
+  end
+  if targetX then targetCol, targetRow = map.tileOf(targetX, targetY) end
+
+  if (col == facingCol and row == facingRow) or adjacent
+      or (col == targetCol and row == targetRow and state.target.label) then
+    touch.cancelWalk()
+    if targetX then player.faceToward(targetX, targetY)
+    elseif adjacent then player.faceToward(tileX, tileY) end
+    input.press("use")
+    return
+  end
+  if col == playerCol and row == playerRow then return end
+  touch.walkTo(tileX, tileY)
 end
 
 -- The game lost or got back focus, or was hidden or shown. While it's in
 -- the background, world time stops (see love.update). On the R36 Max the
 -- game always has focus, so this never happens there.
-local hasFocus, isVisible = true, true
 function love.focus(f)
   hasFocus = f
-  paused = not (hasFocus and isVisible)
+  paused = touchPaused or not (hasFocus and isVisible)
 end
 function love.visible(v)
   isVisible = v
-  paused = not (hasFocus and isVisible)
+  paused = touchPaused or not (hasFocus and isVisible)
 end
 
 -- Pass button presses to the input module
 function love.keypressed(key)
   input.keypressed(key)
+  if input.wasPressed("touchTest") and not touch.test then
+    touch.enableTest()
+    fitScreen()
+    installTouchMode()
+  end
 end
 
 function love.gamepadpressed(_, button)
   input.gamepadpressed(button)
+end
+
+function love.touchpressed(id, x, y)
+  local wasOn = touch.on
+  touch.enable()
+  if not wasOn then
+    fitScreen()
+    installTouchMode()
+  end
+  touch.pressed(id, x, y, state.menu ~= nil, touchPaused, touchTap)
+end
+
+function love.touchmoved(id, x, y)
+  touch.moved(id, x, y)
+end
+
+function love.touchreleased(id)
+  touch.released(id)
+end
+
+function love.mousepressed(x, y, button, istouch)
+  if istouch or button ~= 1 or not touch.test then return end
+  touch.mousepressed(x, y, state.menu ~= nil, touchPaused, touchTap)
+end
+
+function love.mousereleased(_, _, _, istouch)
+  if not istouch and touch.test then touch.released("mouse") end
 end
