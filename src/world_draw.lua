@@ -171,7 +171,7 @@ local function groundName(col, row)
   end
   if ch == "v" then return "plot" end                    -- someone else's vegetable rows
   if ch == "x" or ch == "J" or ch == "U" then return "field_bare" end
-  if ch == "b" or ch == "L" then return "sand" end
+  if ch == "b" or ch == "L" or ch == "^" or ch == "/" or ch == "[" or ch == "]" then return "sand" end   -- (the playground's sand too)
   if ch == "~" or ch == "F" then return "water" end     -- (F: the beaver lodge stands in the pond)
   -- the North Woods: shady forest floor (also under boulders, logs, the snag
   -- and the fox den), the trail in and out, and stepping stones on the creek
@@ -337,7 +337,8 @@ local function drawGround(col, row)
     -- a rounded patch a little bigger than the tile (not a diamond), so the
     -- beach's edge against the grass is wavy instead of a staircase
     local wob = (col * 5 + row * 3) % 4
-    love.graphics.ellipse("fill", sx, sy + 8, 17 + wob, 9 + wob / 2)
+    -- (raised with the ground under it: the playground's sand is on a hillside)
+    love.graphics.ellipse("fill", sx, sy + 8 - liftOf(col, row), 17 + wob, 9 + wob / 2)
     return
   end
   if name == "water" or name == "stones" or name == "dock" then
@@ -1437,6 +1438,50 @@ WILD_THINGS = {
   -- a market table and a bench with a signpost, on and around the green
   ["!"] = function(col, row, sx, sy) townProp("table", col, row, sx, sy, 9, "fence_light", "fence", "fence_dark") end,
   ["-"] = function(col, row, sx, sy) townProp("bench", col, row, sx, sy, 6, "fence_light", "fence", "fence_dark") end,
+  -- the playground off Main Street (Hans, 2026-12-09: "playground for kids").
+  -- Simple boxes until there's a painting: swings, a slide, a climbing frame
+  -- and a sandbox, on sand.
+  ["^"] = function(col, row)                      -- swings: a frame with two seats
+    local x, y, l = (col - 1) * T, (row - 1) * T, liftOf(col, row)
+    box(x + 2, y + 4, x + 4, y + 6, 26, l, "barn_red", "barn_red", "barn_dark")
+    box(x + 2, y + 18, x + 4, y + 20, 26, l, "barn_red", "barn_red", "barn_dark")
+    box(x + 20, y + 4, x + 22, y + 6, 26, l, "barn_red", "barn_red", "barn_dark")
+    box(x + 20, y + 18, x + 22, y + 20, 26, l, "barn_red", "barn_red", "barn_dark")
+    box(x + 2, y + 11, x + 22, y + 13, 2, l + 26, "fur_grey", "fur_grey", "fur_dark")      -- the top bar
+    for _, sx0 in ipairs({ 7, 15 }) do
+      box(x + sx0, y + 11.5, x + sx0 + 0.6, y + 12.5, 18, l + 8, "fur_dark", "fur_dark", "ink")   -- chains
+      box(x + sx0 - 1.5, y + 10, x + sx0 + 2, y + 14, 1.5, l + 7, "fence_dark", "fence_dark", "bark") -- the seat
+    end
+  end,
+  ["/"] = function(col, row)                      -- a slide: a ladder tower and a sloping chute
+    local x, y, l = (col - 1) * T, (row - 1) * T, liftOf(col, row)
+    box(x + 2, y + 6, x + 9, y + 13, 18, l, "fence_light", "fence", "fence_dark")          -- the tower
+    box(x + 1.5, y + 5.5, x + 9.5, y + 13.5, 2, l + 18, "barn_red", "barn_red", "barn_dark")
+    for i = 0, 4 do                                -- the chute, stepping down toward the front
+      box(x + 9 + i * 2.6, y + 7, x + 11.8 + i * 2.6, y + 12, 2, l + 15 - i * 3.4, "sky", "lake_light", "lake")
+    end
+  end,
+  ["["] = function(col, row)                      -- a climbing frame of round logs
+    local x, y, l = (col - 1) * T, (row - 1) * T, liftOf(col, row)
+    for _, p in ipairs({ { 4, 4 }, { 18, 4 }, { 4, 18 }, { 18, 18 } }) do
+      box(x + p[1], y + p[2], x + p[1] + 2, y + p[2] + 2, 20, l, "fence_light", "fence", "fence_dark")
+    end
+    for _, h in ipairs({ 7, 14, 20 }) do
+      box(x + 4, y + 4, x + 20, y + 5.5, 1.5, l + h, "fence", "fence", "fence_dark")
+      box(x + 4, y + 18, x + 20, y + 19.5, 1.5, l + h, "fence", "fence", "fence_dark")
+      box(x + 4, y + 4, x + 5.5, y + 20, 1.5, l + h, "fence", "fence", "fence_dark")
+      box(x + 18.5, y + 4, x + 20, y + 20, 1.5, l + h, "fence", "fence", "fence_dark")
+    end
+  end,
+  ["]"] = function(col, row)                      -- a sandbox: a low wooden edge (two tiles: drawn by the left one)
+    if map.letter(col - 1, row) == "]" then return end
+    local x, y, l = (col - 1) * T, (row - 1) * T, liftOf(col, row)
+    box(x + 1, y + 2, x + 47, y + 4, 3, l, "fence_light", "fence", "fence_dark")
+    box(x + 1, y + 20, x + 47, y + 22, 3, l, "fence_light", "fence", "fence_dark")
+    box(x + 1, y + 2, x + 3, y + 22, 3, l, "fence_light", "fence", "fence_dark")
+    box(x + 45, y + 2, x + 47, y + 22, 3, l, "fence_light", "fence", "fence_dark")
+    box(x + 18, y + 9, x + 21, y + 12, 2, l, "carrot", "carrot", "carrot_dark")           -- a forgotten bucket
+  end,
   -- a wild tree: one of the forest's native trees, picked by its spot
   t = function(col, row, sx, sy, season)
     local n = hash(col, row)

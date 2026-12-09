@@ -169,6 +169,10 @@ local GREENHOUSE = {
 --   = = the wooden dock   r = reeds   L = driftwood   e = a boulder
 --   v = the community garden   k = a beehive
 --   Z = the road out   G = stone gateposts either side of the road
+--   Main Street (Hans, 2026-12-09: "a wider avenue") is three lanes of
+--   cobbles with a stone sidewalk (s) on each side.
+--   the playground (north of Main Street, by Church Hill): ^ swings, / a slide, [ a climbing frame,
+--   ] a sandbox (two tiles), on sand (b)
 local VILLAGE = {
   "lll*ll*l*l*llllllllll*lllllllllllllllllllllllllllllllllllllll*lllllllllllll*lllllll*ll**lllll*ll",
   "llllllllllllaaaaaaaaaaaa*aaaaa&&&lllllllllllllllllllll*lll**lll*lllllllllll**lllllllllllll*llll*",
@@ -181,21 +185,24 @@ local VILLAGE = {
   "lllllllllllllllcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllllll*l*lll",
   "*llllllllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllcccccccclllllllllllla*aaaaa*l",
   "*ll&&&&&&l**lllllllllllllllllllllllllllccllllllllllllllll*lllllllllccllllllllllllllllllaa*aaaaa*",
-  "*ll&&&&&&lllllllllllll*llllllllllllllllcclllllll*lllllllllllllll*llccllllllllllllll**llaaaaaaaal",
-  "lll&&&&&&llll*lllllllllllllllllllllllllccllllllllllllll000000llllllcclllllllll*llllllllaaaaaa**l",
-  "lll&&&&&&ll*llllllllllllllll&&&&lllllllccllllllllllllll000000llllllccllll*lllllllll**llaaa*aaaal",
-  "lll&&&&&&lllll*l111111l5555l&&&&lllllllcc2222222lllllll000000l&&&llccllllllll*lllllllllaaaaaaaal",
-  "lll&&&&&&lllllll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llcclll**llllllllll*llaaa*aaaal",
-  "lll&&&&&&lllllll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llccllllll*lll***lllllaaaaaaa*l",
+  "*ll&&&&&&lllllllllllll*llllllllllllllllcclllllll*lllllllllllllll*llccllbbbbbbbbllll**llaaaaaaaal",
+  "lll&&&&&&llll*lllllllllllllllllllllllllccllllllllllllll000000llllllccllb^bb/bbbllllllllaaaaaa**l",
+  "lll&&&&&&ll*llllllllllllllll&&&&lllllllccllllllllllllll000000llllllccllbbbbbbbbllll**llaaa*aaaal",
+  "lll&&&&&&lllll*l111111l5555l&&&&lllllllcc2222222lllllll000000l&&&llccllb]]bb[bbllllllllaaaaaaaal",
+  "lll&&&&&&lllllll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llccllbbbbbbb-lllll*llaaa*aaaal",
+  "lll&&&&&&lllllll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llccllllllllllll*lllllaaaaaaa*l",
   "lllllllllllll*ll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llcclllllllllllllllllla*aaa**al",
-  "Glllllllllllllll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llccllllllllllllllllllaaaaaaaal",
-  "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccll**",
+  "llllllllllllllll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llccllllllllllllllllllaaaaaaaal",
+  "Gssssssssssssssssssssssssssssssssssssssccssssssssssssssssssssssssssccsssssssssssssssssssssssll**",
+  "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllll",
   "Zcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllll",
-  "Gllllllllllllccllllllllllllllllllssssssssssssssllllllllllllllllllllcclllllllllllllllllllllllllll",
+  "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllll",
+  "Gssssssssssssccssssssssssssssssssssssssssssssssssssssssssssssssssssccsssssssssssssssssssssssllll",
+  "lllllllllllllccllllllllllllllllllssssssssssssssllllllllllllllllllllcclllllllllllllllllllllllllll",
   "lllllllllllllccllllllllllllllllllssssssssssssssllllllllllllllllllllcclllllllllllll*llllllllll*ll",
-  "aaaaa*lllllllccl66666llllllllllllss!sssssss!ssslllllllllllllll*llllccll888888lllll*lll*lllllll*l",
-  "aaaaaal*lllllccl66666llllllllllllsssssssssssssslllllll9999999llllllccll888888ll*ll*lllllll*lllll",
-  "aaaaa*lllllllccl66666llllllll&&&&sssssssssssssslllllll9999999llllllccll888888llllll*l&&&&lllllll",
+  "aaaaa*lllllllccl66666llllllllllllss!sssssss!ssslllllllllllllll*llllccll888888lllllllll*lllllll*l",
+  "aaaaaal*lllllccl66666llllllllllllsssssssssssssslllllll9999999llllllccll888888lllllllllllll*lllll",
+  "aaaaa*lllllllccl66666llllllll&&&&sssssssssssssslllllll9999999llllllccll888888llllllll&&&&lllllll",
   "aaaaaallll*llccl66666l333333l&&&&-s!sssssssss-slllllll9999999llllllccll888888llllllll&&&&lll*lll",
   "aaaaaalllllllccl66666l333333l&&&&ssssssssssssssl&&&&&l9999999llllllccll888888llllllll&&&&llll*ll",
   "aaaaa*e*lllllccl66666l333333l&&&&llllllcclllllll&&&&&l9999999llllllcclllllllll**l*lll&&&&lllllll",
@@ -265,14 +272,14 @@ addBand("village", VILLAGE, 10)
 -- (new places go at the end of this list, so older places keep their rows)
 local PLACE_ORDER = { "base.willowbend", "base.greystone", "base.heron_marsh", "base.sandbar_point",
                       "base.cedar_hollow", "base.gull_harbour", "base.cedar_crossing",
-                      "base.north_woods" }
+                      "base.north_woods", "base.saltwind", "base.applewood" }
 local extraRegions = {}
 for _, id in ipairs(PLACE_ORDER) do
   local place = placesData.places[id]
   addBand(place.region, place.ground, GAP)
   local b = bands[place.region]
   extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore,
-                                  ring = place.ring, lift = place.lift }
+                                  ring = place.ring, lift = place.lift, shade = place.shade }
 end
 -- The barn's and the greenhouse's insides go last, so nothing above moves
 addBand("barn", BARN, GAP)
@@ -404,7 +411,8 @@ end
 local hillHeight = {}          -- (row * 4096 + col) -> height, only where it isn't 0
 local function smooth(s) return s * s * (3 - 2 * s) end
 local WATERY = { ["~"] = true, ["+"] = true, F = true, ["="] = true }
-local function addHills(r, hills, extraWet)
+local function addHills(r, hills, extraWet, maxHeight)
+  maxHeight = maxHeight or 7       -- the tallest a hill may get (a place can allow more)
   -- how far each tile is from the nearest water, in tiles: two sweeps over
   -- the place (quick, even for the big village with its bay)
   local cols, rows = r.cols, r.last - r.first + 1
@@ -452,15 +460,15 @@ local function addHills(r, hills, extraWet)
       if h > 0 then
         local near = at(col, row - r.first + 1)
         h = h * smooth(math.max(0, math.min(1, (near - 1) / 3)))
-        h = math.floor(math.min(h, 7) * 10 + 0.5) / 10
+        h = math.floor(math.min(h, maxHeight) * 10 + 0.5) / 10
         if h > 0 then hillHeight[row * 4096 + col] = h end
       end
     end
   end
 end
 for _, r in pairs(extraRegions) do
-  local hills = placesData.places[r.place].hills
-  if hills then addHills(r, hills) end
+  local def = placesData.places[r.place]
+  if def.hills then addHills(r, def.hills, nil, def.maxHeight) end
 end
 addHills(map.regions.village, require("data.village").hills or {})
 -- the farm's rolling hills (data/terrain.lua); its ponds are plot heights,
@@ -502,6 +510,10 @@ local SHAPES = {
   ["*"] = { { 8, 8, 16, 16 } },             -- a shade tree in the village
   ["!"] = { { 1, 5, 23, 19 } },             -- a market table
   ["-"] = { { 3, 8, 21, 16 } },             -- a bench and signpost
+  ["^"] = { { 1, 3, 5, 7 }, { 1, 17, 5, 21 }, { 19, 3, 23, 7 }, { 19, 17, 23, 21 } },   -- the swings' legs
+  ["/"] = { { 2, 6, 22, 13 } },             -- the slide
+  ["["] = { { 3, 3, 21, 21 } },             -- the climbing frame
+  ["]"] = {},                               -- the sandbox: step right in
   k = { { 5, 7, 19, 17 } },                 -- a beehive
   J = { { 1, 3, 23, 21 } },                 -- a stopped tractor
   U = { { 3, 3, 21, 21 } },                 -- a grain bin

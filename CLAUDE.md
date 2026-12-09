@@ -264,7 +264,7 @@ Tasks (Hans, 2026-12-08): the first spring as 12 tasks (data/quests.lua, src/que
 main.lua reports what Thea does with quests.event(kind, what, n, where); letters and asks show
 as a page (src/letter.lua, state.menu "letter"); the journal's first page is "To do". Saved by
 task ID ("quests"). Test: luajit tests/quests.lua.
-North Woods (Hans, 2026-12-08; data/places.lua base.north_woods): the first wild area with real
+North Woods (Hans, 2026-12-08, grown to 72x56 with hills up to 12 levels 2026-12-09; data/places.lua base.north_woods): the first wild area with real
 height, on the area map (N, a lane north from home's gate; chunks.lua draws woods round it). Its road
 out (Z) is on the west side between gateposts, with a signpost (places "sign"). Hills are data
 ({col,row,reach,height}, map.groundHeight; smooth mounds, flatten near water); "lift" draws them

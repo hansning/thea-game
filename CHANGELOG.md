@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-09
 
+- Wilderness, area map and town (Hans's notes): the North Woods is bigger (72 x 56 tiles) with real height (Lookout Hill about 10 levels, open rocky hilltops so the slopes show, stronger hill shading; places "maxHeight", "shade"), and the stepping stones sit in a clearing you can see. Area map: roads are smooth ribbons along their lines (data/overworld.lua roadPaint) instead of a staircase of squares, farmland comes in neat lots with hedgerows (ploughed "f", hay "h"), shore corners are cut so coasts run straight, the farm and town pictures blend softly instead of showing blocky pixels, a log gateway marks the way into the North Woods, and two new neighbours close to home: Saltwind Farm (K) and Applewood Orchard (Q). Bramblewick's Main Street is three lanes wide with stone sidewalks (village rows below it moved down 3), and there's a playground off Main Street (swings, slide, climbing frame, sandbox; stand-in boxes).
+
 - The minimap is hidden by default (Hans): click the right stick (N on a keyboard) to show or hide it.
 
 - Unattended Draw Things painting (Hans: keep it working while he's away): draw_batch.py --variants (name_v2.png alternates), --keep-going (skips failed rows, waits for Draw Things), and a free automatic check that repaints pictures with a busy background, a cut-off subject, an empty picture or a flat texture; tools/draw_overnight.sh runs it in the background with the Mac kept awake.
