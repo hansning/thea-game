@@ -117,11 +117,16 @@ batch,name,kind,wide,init,crop,strength,prompt,notes
 06_people,elder,character,,art_raw/villagers/elder_wave.png,first,0.45,"a village elder with a cane and a wool vest, waving, standing, facing bottom-right",
 06_people,shopkeeper,character,,art_raw/villagers/shopkeeper_notes.png,first,0.45,"a friendly shopkeeper with a moustache and green apron, writing in a notebook, standing, facing bottom-right",
 06_people,neighbour_horses,character,,,,,"a neighbour farmer leading two brown work horses with a plough, standing, facing bottom-right",
-07_farm_wildlife,raccoon,animal,,art_raw/animals/raccoon.png,first,0.45,"a raccoon walking on all fours, black eye mask, grey fur, ringed striped tail, hand-like front paws",
+07_farm_wildlife,raccoon,animal,,art_raw/animals/raccoon.png,first,0.45,"a raccoon sitting up on its haunches, black eye mask, grey fur, ringed striped tail, hand-like front paws",game sheet raccoon.png frame 1 (sit)
+07_farm_wildlife,raccoon_prowl,animal,,art_raw/animals/raccoon.png,last,0.45,"a raccoon walking on all fours, black eye mask, grey fur, ringed striped tail",raccoon.png frame 2 (prowl)
 07_farm_wildlife,raccoon_nibble,animal,,,,,"a raccoon sitting up nibbling an ear of sweet corn, black eye mask, ringed tail",
-07_farm_wildlife,cottontail_front,animal,,art_raw/animals/cottontail_front.png,first,0.45,"an eastern cottontail rabbit sitting, grey-brown fur, big upright ears, white cotton tail, facing bottom-right",
-07_farm_wildlife,cottontail_back,animal,,art_raw/animals/cottontail_back.png,first,0.45,"an eastern cottontail rabbit hopping away, white cotton tail showing, facing top-right",
-07_farm_wildlife,red_fox,animal,,,,,"a red fox trotting, orange-red coat, white chest and tail tip, black legs, facing bottom-right",
+07_farm_wildlife,cottontail_front,animal,,art_raw/animals/cottontail_front.png,first,0.45,"an eastern cottontail rabbit mid-hop, grey-brown fur, big upright ears, white cotton tail, facing bottom-right",cottontail.png row 1 frame 1 (hop A); mirror when packing if it faces left
+07_farm_wildlife,cottontail_front_hop_b,animal,,art_raw/animals/cottontail_front.png,2,0.45,"an eastern cottontail rabbit landing from a hop, grey-brown fur, big ears, white cotton tail, facing bottom-right",row 1 frame 2
+07_farm_wildlife,cottontail_front_sit,animal,,art_raw/animals/cottontail_front.png,last,0.45,"an eastern cottontail rabbit sitting still, ears up, facing bottom-right",row 1 frame 3
+07_farm_wildlife,cottontail_back,animal,,art_raw/animals/cottontail_back.png,first,0.45,"an eastern cottontail rabbit mid-hop away from us, white cotton tail showing, facing top-right, seen from behind",cottontail.png row 2 frame 1
+07_farm_wildlife,cottontail_back_hop_b,animal,,art_raw/animals/cottontail_back.png,2,0.45,"an eastern cottontail rabbit landing from a hop, facing top-right, seen from behind, white cotton tail",row 2 frame 2
+07_farm_wildlife,cottontail_back_sit,animal,,art_raw/animals/cottontail_back.png,last,0.45,"an eastern cottontail rabbit sitting, facing top-right, seen from behind, white cotton tail",row 2 frame 3
+07_farm_wildlife,red_fox,animal,,art_raw/animals/red_fox.png,,0.45,"a red fox trotting, orange-red coat, white chest and tail tip, black legs, facing bottom-right",starting picture: Gemini chibi fox (Hans used it for the good fox)
 07_farm_wildlife,red_fox_sit,animal,,,,,"a red fox sitting, tail curled around its feet, white chest, black stockings",
 07_farm_wildlife,barn_cat,animal,,,,,"a friendly orange tabby barn cat walking, tail up",
 07_farm_wildlife,barn_cat_sit,animal,,,,,an orange tabby barn cat sitting and washing a paw,

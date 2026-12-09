@@ -2,6 +2,10 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-09
+
+- Draw Things animals, clean ink look (Hans): new sitting raccoon and first rabbit hop packed into raccoon.png and cottontail.png; the animal prompt asks for clean ink outlines with no ground; the fox repaints from Gemini's chibi fox; matrix rows for the rest of the raccoon and rabbit frames.
+
 ## 2026-12-08
 
 - Draw Things batch painting: tools/draw_batch.py paints every sprite in tools/local_art/sprite_matrix.csv (472 rows in 20 batches) through the local API with the model, LoRAs, guidance, clip skip and sampler set; dry run, resume, img2img from existing art. Characters now use Ghibli 0.8 + Ukiyo-e 0.25.
