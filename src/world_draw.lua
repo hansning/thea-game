@@ -369,7 +369,11 @@ local function drawGround(col, row)
       -- the water on posts (the posts show at its edges)
       local x0, y0 = x, y
       local lift = 4
-      for i = 0, 5 do
+      -- Thea's old dock starts broken (data/repairs.lua): planks rotted
+      -- away, more of them the further out it goes
+      local _, far = map.brokenAt(col, row)
+      local missing = far and ({ { [2] = true }, { [1] = true, [3] = true, [4] = true }, { [0] = true, [2] = true, [3] = true, [5] = true } })[far] or {}
+      for i = 0, 5 do if not missing[i] then
         local px0, px1 = x0 + 1 + i * 4, x0 + 4 + i * 4
         local a1, b1 = iso.point(px0, y0)
         local a2, b2 = iso.point(px1, y0)
@@ -377,7 +381,7 @@ local function drawGround(col, row)
         local a4, b4 = iso.point(px0, y0 + 24)
         love.graphics.setColor(palette.get(i % 2 == 0 and "driftwood" or "fence_light"))
         love.graphics.polygon("fill", a1, b1 - lift, a2, b2 - lift, a3, b3 - lift, a4, b4 - lift)
-      end
+      end end
       love.graphics.setColor(palette.get("fence_dark"))
       for _, p in ipairs({ { 1, 23 }, { 23, 23 } }) do                  -- two posts at the front
         local px, py = iso.point(x0 + p[1], y0 + p[2])
@@ -846,7 +850,7 @@ end
 local cursor = { x = nil, y = nil, fade = 0, lift = 0 }
 local CURSOR_KINDS = { rack = true, tree = true, plot = true, well = true, bed = true, pickup = true, stove = true,
                        place = true, hotel = true, deterrent = true, mailbox = true, stand = true,
-                       stakes = true }
+                       stakes = true, repair = true }
 local function drawCursor(target, inside)
   local dt = math.min(love.timer.getDelta(), 0.05)
   if target.kind == "raccoon" or target.kind == "critter" then
@@ -1015,8 +1019,27 @@ local function makeFenceAtlas(res)
 end
 
 local drawRes = 1        -- canvas pixels per world unit this frame (set in world.draw)
+
+-- A fallen fence span (data/repairs.lua "fence_gap"): a post leaning over and
+-- two grey rails lying in the grass. Boxes until there's a painting.
+local function drawFallenFence(col, row)
+  local x, y = (col - 1) * T, (row - 1) * T
+  local lift = liftOf(col, row)
+  local along = map.letter(col - 1, row) == "f" or map.letter(col + 1, row) == "f"   -- the fence runs across
+  if along then
+    box(x + 2, y + 13, x + 22, y + 15, 2, lift, "driftwood", "fence", "fence_dark")
+    box(x + 5, y + 8, x + 20, y + 10, 2, lift, "driftwood", "fence", "fence_dark")
+  else
+    box(x + 13, y + 2, x + 15, y + 22, 2, lift, "driftwood", "fence", "fence_dark")
+    box(x + 8, y + 5, x + 10, y + 20, 2, lift, "driftwood", "fence", "fence_dark")
+  end
+  if (col + row) % 2 == 0 then
+    box(x + 10, y + 10, x + 13, y + 13, 7, lift, "fence_light", "fence", "fence_dark")   -- a snapped post
+  end
+end
 local function drawFence(col, row)
-  local function isFence(c, r) return map.letter(c, r) == "f" and r <= map.farmRows end
+  local function isFence(c, r) return map.letter(c, r) == "f" and r <= map.farmRows and not map.brokenAt(c, r) end
+  if map.brokenAt(col, row) then return drawFallenFence(col, row) end
   local mask = (isFence(col + 1, row) and 1 or 0) + (isFence(col - 1, row) and 2 or 0)
              + (isFence(col, row + 1) and 4 or 0) + (isFence(col, row - 1) and 8 or 0)
   if fenceRes ~= drawRes then makeFenceAtlas(drawRes) end

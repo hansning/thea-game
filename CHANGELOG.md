@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-09
 
+- Run-down farm (Hans): eight fallen fence spans (walk-through gaps) and the old dock on the lake, rotted past its first plank (data/repairs.lua, map.brokenAt; mended = farm.rebuilt, like the barn). A looks at them; testing mode mends at once. Older saves start with them whole. Mending for real comes with the skills (brief 05 updated).
+
 - Stats (Hans): seven stats, with Dexterity and Observation in place of Wits; Copilot brief 05 and docs/design.md 7 updated (pace kept: levels cost 110 + 6n).
 
 - A humbler start (Hans): a new game has only the shovel and the watering can. Dad's scythe, rake and axe are in the broken garden shed by the yard (farm building 3, boxes for now); clearing its door (A) finds them, and then it's the tool shed (A = swap tools). The broadfork becomes a skill later (data/tools.lua from); on farmland the shovel digs the soil over instead (5 energy). New first task "The garden shed" before "A first bed". Older saves keep every tool.

@@ -279,6 +279,7 @@ local function applySave(data)
     -- tool: the broadfork is known, and the shed counts as cleared
     state.learned = { ["base.broadfork"] = true }
     farm.rebuilt[SHED] = true
+    for _, rep in ipairs(map.repairs) do farm.rebuilt[rep.id] = true end   -- fences and dock whole
   end
   state.toolIndex = data.toolIndex or 1
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
@@ -499,6 +500,13 @@ local function findTarget()
   if person then
     return { kind = "villager", villager = person, label = "Talk to " .. person.def.name,
              note = not person.def.townsfolk and villagers.levelName(person) or nil }
+  end
+  -- a fallen fence span or the old dock (data/repairs.lua)
+  local broken = map.brokenAt(fc, fr)
+  if broken then
+    return { kind = "repair", repair = broken, col = fc, row = fr,
+             label = testing.on and "Mend (testing)" or "Look",
+             note = broken.kind == "dock" and "The old dock" or "Fallen fence" }
   end
   local building = map.buildingAt(fc, fr)
   if building and building.def and map.isRuined(building.def) then
@@ -938,6 +946,17 @@ local function pressA()
         end
       end
       say(target.building.closed .. hours)
+    end
+    return
+  elseif target.kind == "repair" then
+    local rep = target.repair
+    if testing.on then
+      -- testing mode only: mend it at once (the real way comes with the skills)
+      farm.apply({ type = "rebuild", id = rep.id })
+      say("Testing mode: mended.")
+    else
+      say(rep.text or "This part of the fence has fallen down. Animals can wander in through the gap. "
+        .. "It could be mended one day.")
     end
     return
   elseif target.kind == "ruin" and target.building.ruin == "broken" then

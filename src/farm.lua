@@ -118,6 +118,8 @@ function farm.isRuined(def)
   return def.ruin ~= nil and not farm.rebuilt[def.id]
 end
 map.isRuined = farm.isRuined       -- so walls and doors (src/map.lua) can ask
+-- the fence gaps and the dock (data/repairs.lua) share the "rebuilt" list
+function map.isMended(id) return farm.rebuilt[id] == true end
 
 function farm.heightAt(col, row)
   local plot = farm.plotAt(col, row)

@@ -140,6 +140,16 @@ Up/Down picks a stat, A adds a point (only if there are points). Use the existin
 input jobs; no new buttons.
 
 ### 5. The run-down farm (data/repairs.lua + src/repairs.lua)
+**Already built (Claude, 2026-12-09, PR 80):** `data/repairs.lua` exists with 8 fence gaps
+(kind `fence_gap`, a list of `tiles` each) and the old dock (kind `dock`). Broken = not in
+`farm.rebuilt` (the saved "rebuilt" list, shared with the barn and the garden shed);
+`map.brokenAt(col, row)` finds one; fallen spans and the rotten dock are drawn and block
+correctly; facing one gives target kind `"repair"` in `main.lua` (testing mode mends it with
+A). Older saves get them all mended. So: don't make a new fence-gap list or a "repairs" save
+table. Add the pump, cold frames and steps to the same file (each with `tiles`), add `skill`
+and `cost` to every entry (fence gaps: Clear Rubble, 2 wood; dock: Tinkerer, 6 wood), and
+make A on a `"repair"` target mend it for real with `farm.apply({ type = "rebuild", id = ... })`.
+The text below is the original plan; where it disagrees, this note wins.
 One data list of fixed things on the farm, each with a stable ID, a tile (counted from the
 farm's top row, `map.regions.farm.first`, never a hard-typed row), a kind, and what it needs:
 ```lua
