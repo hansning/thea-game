@@ -1,0 +1,29 @@
+{
+  "name": "thea_walk_back_2",
+  "batch": "02_thea",
+  "kind": "character",
+  "prompt": "Thea, a young woman farmer, whimsical storybook proportions, about five heads tall, pale-blue tunic, tan apron, dark trousers, brown boots, messy auburn ponytail, walking, left foot forward, facing top-right away from the viewer, seen from behind, full body, clear silhouette, feet on the ground, fine thin ink lines, soft flat watercolour washes, muted sage green, ochre and cream palette, the same girl in every picture, ethereal ukiyo-e woodblock style, flat watercolour pigment, fine varied ink contour, calm colours, Prince Edward County Ontario, single subject, centred, full body, plain flat light cream background, nothing else",
+  "negative_prompt": "realistic fur, detailed, photo, 3d, scenery, background, text, watermark, glossy, frame, border, checkerboard, multiple subjects, cropped",
+  "init": "art_raw/thea_chibi/thea_chibi_walk_back.png",
+  "crop": "160,0,160,200",
+  "strength": 0.55,
+  "seed": 3751122295,
+  "steps": 30,
+  "width": 1024,
+  "height": 1024,
+  "model": "sd_xl_base_1.0_q6p_q8p.ckpt",
+  "loras": [
+    {
+      "file": "ghibli_mk2_style_illustv1_lora_f16.ckpt",
+      "weight": 0.75
+    },
+    {
+      "file": "ukiyo_e_art_lora_f16.ckpt",
+      "weight": 0.25
+    }
+  ],
+  "guidance_scale": 5.8,
+  "clip_skip": 2,
+  "sampler": "DPM++ 2M AYS",
+  "date": "2026-12-09T00:29:57.314115+00:00"
+}

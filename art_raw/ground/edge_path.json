@@ -1,0 +1,29 @@
+{
+  "name": "edge_path",
+  "batch": "10_ground",
+  "kind": "ground",
+  "prompt": "a soft strip of grass blades and soil crumbs, lying along a diagonal line, plain background, seamless repeating ground texture, seen from directly above, fills the whole picture edge to edge, even soft light, no horizon, no objects, soft flat watercolour washes, muted sage green, ochre and cream palette, gentle ukiyo-e woodblock texture, calm colours",
+  "negative_prompt": "realistic fur, detailed, photo, 3d, scenery, background, text, watermark, glossy, frame, border, checkerboard, multiple subjects, cropped",
+  "init": null,
+  "crop": null,
+  "strength": null,
+  "seed": -1,
+  "steps": 30,
+  "width": 1152,
+  "height": 896,
+  "model": "sd_xl_base_1.0_q6p_q8p.ckpt",
+  "loras": [
+    {
+      "file": "ghibli_mk2_style_illustv1_lora_f16.ckpt",
+      "weight": 0.2
+    },
+    {
+      "file": "ukiyo_e_art_lora_f16.ckpt",
+      "weight": 0.7
+    }
+  ],
+  "guidance_scale": 5.8,
+  "clip_skip": 2,
+  "sampler": "DPM++ 2M AYS",
+  "date": "2026-12-09T01:30:41.072632+00:00"
+}
