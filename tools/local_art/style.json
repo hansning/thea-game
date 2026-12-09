@@ -4,7 +4,7 @@
   "negative": "realistic fur, detailed, photo, 3d, scenery, background, text, watermark, glossy, frame, border, checkerboard, multiple subjects, cropped",
   "presets": {
     "character": {
-      "prompt": "full body, clear silhouette, feet on the ground",
+      "prompt": "full body, clear silhouette, feet on the ground, fine thin ink lines, soft flat watercolour washes, muted sage green, ochre and cream palette",
       "size": "1024x1024"
     },
     "animal": {

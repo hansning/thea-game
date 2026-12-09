@@ -34,7 +34,7 @@ class DrawThingsPayloadTests(unittest.TestCase):
                         {
                             "mode": "all",
                             "file": local_art.GHIBLI_LORA,
-                            "weight": {"character": 0.8, "animal": 0.55}.get(kind, 0.6),
+                            "weight": {"character": 0.75, "animal": 0.55}.get(kind, 0.6),
                         },
                         {
                             "mode": "all",
