@@ -21,6 +21,7 @@ return {
   prevTool = { pad = { "leftshoulder" },  keys = { "q" } },
   nextTool = { pad = { "rightshoulder" }, keys = { "e" } },
   journal  = { pad = { "start" },         keys = { "m", "j" } },   -- the journal (calendar inside)
+  minimap  = { pad = { "rightstick" },    keys = { "n" } },   -- show or hide the little map (click the right stick)
   fps      = { pad = {},                  keys = { "f1", "tab" } }, -- speed tests are keyboard-only
   pause    = { pad = { "back" },          keys = { "escape" } },
   touchTest = { pad = {},                 keys = { "f2" } },

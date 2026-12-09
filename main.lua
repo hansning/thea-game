@@ -1674,6 +1674,11 @@ function realUpdate(dt)
   end
   if input.wasPressed("menu") then state.menu, state.menuIndex = "backpack", 1 end
   if input.wasPressed("journal") then state.menu = "journal" end
+  -- the little map in the corner: hidden until the player wants it (Hans, 2026-12-09)
+  if input.wasPressed("minimap") then
+    state.showMinimap = not state.showMinimap
+    say(state.showMinimap and "Map shown" or "Map hidden")
+  end
   if input.wasPressed("speed") then
     state.speedIndex = state.speedIndex % #farming.speeds + 1
     say("Time speed: " .. farming.speeds[state.speedIndex] .. "x")

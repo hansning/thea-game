@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-09
 
+- The minimap is hidden by default (Hans): click the right stick (N on a keyboard) to show or hide it.
+
 - Unattended Draw Things painting (Hans: keep it working while he's away): draw_batch.py --variants (name_v2.png alternates), --keep-going (skips failed rows, waits for Draw Things), and a free automatic check that repaints pictures with a busy background, a cut-off subject, an empty picture or a flat texture; tools/draw_overnight.sh runs it in the background with the Mac kept awake.
 
 - Area map and edges (Hans): the map's land is the big ground paintings with soft, ragged edges between kinds (data/overworld.lua paintedGround, src/soft_ground.lua), shaded smoothly per corner, with heights in quarter levels and a smooth ridge (no terraces); the fog fades in softly instead of stopping at diamond edges. Farm and town ground edges are ragged too (only where the ground changes), tall grass joins the big paintings. A minimap in the top-left (src/minimap.lua). New games start with only home and Bramblewick known (data/overworld.lua known = 5). Mountain range plan added to docs/design.md (proposed).
