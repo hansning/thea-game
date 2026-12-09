@@ -50,7 +50,8 @@ def style_preset(ghibli_weight, ukiyo_e_weight):
 STYLE_PRESETS = {
     # Characters lean on the Ghibli LoRA for natural, whimsical proportions
     # (Hans, 2026-12-08: about five heads tall, not chibi).
-    "character": style_preset(0.8, 0.25),
+    # Hans 2026-12-09: thinner lines, a little less cartoony -> 0.8 down to 0.75.
+    "character": style_preset(0.75, 0.25),
     # Hans 2026-12-09: "thinner lines, 5% less cartoony" -> Ghibli 0.6 down to 0.55.
     "animal": style_preset(0.55, 0.29),
     "building": style_preset(0.6, 0.3),
@@ -245,7 +246,13 @@ CHARACTER_PROPORTIONS = ("whimsical storybook proportions, slightly large head, 
                          "about five heads tall, not chibi")
 
 
+TEXTURE_KINDS = ("ground", "tile", "background")
+
+
 def make_prompt(subject, preset, style, kind):
+    # Ground textures fill the whole picture: no "single subject on cream".
+    if kind in TEXTURE_KINDS and style.get("texture_style"):
+        return ", ".join(part for part in (subject, preset["prompt"], style["texture_style"]) if part)
     if kind == "character" and "heads tall" not in subject.lower():
         subject = f"{subject}, {CHARACTER_PROPORTIONS}"
     if kind == "animal" and "raccoon" in subject.lower():
