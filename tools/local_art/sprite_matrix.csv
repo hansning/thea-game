@@ -50,6 +50,26 @@ batch,name,kind,wide,init,crop,strength,seed,prompt,notes
 10_ground,edge_soil,ground,yes,,,,,"a soft strip of grass blades over tilled soil, lying along a diagonal line, plain background",
 10_ground,edge_creek,ground,yes,,,,,"a strip of pebbles, wet mud and grass blades along a creek bank, lying along a diagonal line, plain background",
 10_ground,edge_shore,ground,yes,,,,,"a strip of sand, pebbles and lake reeds along a shore, lying along a diagonal line, plain background",
+10_world,ground_water_deep,ground,,art_raw/ground/ground_water.png,"64,32,448,448",0.5,,"calm deep pond water, soft blue-green with fine ink ripple lines",new slot: needs a code hook (ponds are flat colour now)
+10_world,ground_water_shallow,ground,,art_raw/ground/ground_water.png,"1088,32,448,448",0.55,,"clear shallow water over pale sand and pebbles, soft ripples",new slot: bank / shallows
+10_world,mist_band_1,mist,yes,art_raw/scenery/mist_gemini.png,"50,240,445,190",0.5,,a long low band of morning mist,replaces sprites.makeMist puffs (fog of war)
+10_world,mist_band_2,mist,yes,art_raw/scenery/mist_gemini.png,"520,240,445,190",0.5,,a thick rolling band of mist,
+10_world,mist_band_3,mist,yes,art_raw/scenery/mist_gemini.png,"990,240,490,190",0.5,,a thin trailing wisp of mist,
+10_world,scenery_rock,prop,,art_raw/scenery/scenery_props.png,1,0.45,,a grey limestone rock with lichen,scenery.png frame 1
+10_world,scenery_boulder,prop,,art_raw/scenery/scenery_props.png,2,0.45,,a big rounded mossy limestone boulder,scenery.png frame 2
+10_world,scenery_log,prop,,art_raw/scenery/scenery_props.png,3,0.45,,a mossy fallen log,scenery.png frame 3
+10_world,scenery_cattails,plant,,art_raw/scenery/scenery_props.png,4,0.45,,a clump of cattails,scenery.png frame 4
+10_world,scenery_reeds,plant,,art_raw/scenery/scenery_props.png,5,0.45,,a clump of green reeds,scenery.png frame 5
+10_world,scenery_milkweed,plant,,art_raw/scenery/scenery_props.png,6,0.45,,a common milkweed plant with pink flower balls,scenery.png frame 6
+10_world,grass_tuft_1,plant,,art_raw/scenery/scenery_tufts.png,1,0.45,,"a small tuft of wild meadow grass, upright blades",tufts.png piece 1
+10_world,grass_tuft_2,plant,,art_raw/scenery/scenery_tufts.png,2,0.45,,"a small tuft of wild meadow grass, blades bent by the wind",tufts.png piece 2
+10_world,grass_tuft_3,plant,,art_raw/scenery/scenery_tufts.png,3,0.45,,"a small tuft of wild meadow grass, upright blades",tufts.png piece 3
+10_world,grass_tuft_4,plant,,art_raw/scenery/scenery_tufts.png,4,0.45,,"a small tuft of wild meadow grass, blades bent by the wind",tufts.png piece 4
+10_world,grass_tuft_5,plant,,art_raw/scenery/scenery_tufts.png,5,0.45,,"a small tuft of wild meadow grass, upright blades",tufts.png piece 5
+10_world,grass_tuft_6,plant,,art_raw/scenery/scenery_tufts.png,6,0.45,,"a small tuft of wild meadow grass, blades bent by the wind",tufts.png piece 6
+10_world,flower_daisy,plant,,art_raw/scenery/meadow_wildflowers.png,1,0.45,,a clump of ox-eye daisies,wildflowers.png frame 1
+10_world,flower_susan,plant,,art_raw/scenery/meadow_wildflowers.png,2,0.45,,a clump of black-eyed susans,wildflowers.png frame 2
+10_world,flower_aster,plant,,art_raw/scenery/meadow_wildflowers.png,3,0.45,,a clump of purple New England asters,wildflowers.png frame 3
 09_trees,tree_sugar_maple_summer,tree,,art_raw/maple_summer.png,first,0.45,,"sugar maple, rounded dense crown, five-lobed leaves, summer, full green leaves",
 09_trees,tree_sugar_maple_autumn,tree,,,,,,"sugar maple, rounded dense crown, five-lobed leaves, autumn colours",
 09_trees,tree_sugar_maple_winter,tree,,,,,,"sugar maple, rounded dense crown, five-lobed leaves, winter, bare branches with a little snow",
@@ -74,6 +94,18 @@ batch,name,kind,wide,init,crop,strength,seed,prompt,notes
 09_trees,tree_white_cedar_autumn,tree,,,,,,"eastern white cedar, narrow cone, flat scaly sprays, evergreen, autumn light",
 09_trees,tree_white_cedar_winter,tree,,,,,,"eastern white cedar, narrow cone, flat scaly sprays, evergreen, snow on the branches",
 09_trees,tree_white_cedar_stump,tree,,,,,,"a cut eastern white cedar stump with rings showing, low",
+12_woods,beaver_lodge,prop,,,,,,"a beaver lodge, a low dome of mud and sticks sitting in water",
+12_woods,fox_den,prop,,,,,,"a fox den, a mound of earth under tree roots with a dark entrance",
+12_woods,pine_snag,prop,,,,,,an old dead pine snag with big oblong woodpecker holes,
+12_woods,mossy_log,prop,,,,,,a mossy fallen log with small mushrooms,
+12_woods,stepping_stones,prop,,,,,,"three flat grey stepping stones in a creek, seen from above at a slant",
+12_woods,boulder,prop,,,,,,a big rounded limestone boulder with lichen,
+12_woods,outcrop,prop,,,,,,a low flat limestone outcrop with moss,
+12_woods,small_rocks,prop,,,,,,a cluster of three small mossy rocks,
+12_woods,fern_clump,plant,,,,,,a clump of ostrich ferns,
+12_woods,berry_bush,plant,,,,,,a wild raspberry bush with red berries,
+12_woods,reeds,plant,,,,,,a clump of cattails and reeds,
+12_woods,lily_pads,plant,,,,,,"lily pads with a white water lily, seen from above at a slant",
 01_farm_build,fence_span,prop,,assets/sprites/painted/fence_span.png,,0.5,,"one span of weathered split-rail cedar fence, two round posts with three rough grey rails between them, seen from a three-quarter angle",
 01_farm_build,fence_gate,prop,,art_raw/props/farmyard_fence_gate.png,"0,560,695,640",0.45,,"a simple wooden farm gate in a split-rail cedar fence, two posts, a plank gate with a diagonal brace and an iron latch, three-quarter view",
 01_farm_build,fence_post,prop,,,,,,"a single round weathered cedar fence post with a few rusty nails, short, three-quarter view",
@@ -129,18 +161,6 @@ batch,name,kind,wide,init,crop,strength,seed,prompt,notes
 11_buildings,building_chapel,building,yes,,,,,"a small white harbour chapel, seen from a three-quarter angle above",
 11_buildings,building_feed_store,building,yes,,,,,"a feed store barn with sacks on a loading dock, seen from a three-quarter angle above",
 11_buildings,building_machine_shed,building,yes,,,,,"a grey metal farm machine shed, seen from a three-quarter angle above",
-12_woods,beaver_lodge,prop,,,,,,"a beaver lodge, a low dome of mud and sticks sitting in water",
-12_woods,fox_den,prop,,,,,,"a fox den, a mound of earth under tree roots with a dark entrance",
-12_woods,pine_snag,prop,,,,,,an old dead pine snag with big oblong woodpecker holes,
-12_woods,mossy_log,prop,,,,,,a mossy fallen log with small mushrooms,
-12_woods,stepping_stones,prop,,,,,,"three flat grey stepping stones in a creek, seen from above at a slant",
-12_woods,boulder,prop,,,,,,a big rounded limestone boulder with lichen,
-12_woods,outcrop,prop,,,,,,a low flat limestone outcrop with moss,
-12_woods,small_rocks,prop,,,,,,a cluster of three small mossy rocks,
-12_woods,fern_clump,plant,,,,,,a clump of ostrich ferns,
-12_woods,berry_bush,plant,,,,,,a wild raspberry bush with red berries,
-12_woods,reeds,plant,,,,,,a clump of cattails and reeds,
-12_woods,lily_pads,plant,,,,,,"lily pads with a white water lily, seen from above at a slant",
 03_crafts,bee_hotel,prop,,,,,,"a wooden bee hotel on a post, a small roofed box filled with hollow reeds and drilled logs",
 03_crafts,scarecrow,prop,,,,,,"a friendly farm scarecrow on a pole, straw stuffing, old plaid shirt, burlap face with a stitched smile, straw hat",
 03_crafts,wind_chime,prop,,,,,,a hanging wind chime of copper tubes and a driftwood disc on a wooden stand,
