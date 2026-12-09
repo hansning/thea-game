@@ -23,7 +23,9 @@ carries on (--redo paints them again). Each matrix row:
     crop      which part of init to use: blank = all of it, "first", "last"
               or a number = that piece counting left to right (pieces are
               split by transparent gaps), or x,y,w,h in the picture's pixels
-    strength  how much to change init (0.35 to 0.5; blank = 0.45)
+    strength  how much to change init (0.35 to 0.6; blank = 0.45)
+    seed      a fixed seed for this row (blank = --seed, normally random);
+              Thea's frames share one so she looks the same in each
     prompt    what to paint; the style words are added automatically
     notes     for people only
 
@@ -43,7 +45,7 @@ import time
 import urllib.error
 from datetime import datetime, timezone
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import local_art  # noqa: E402  (shares the presets and the API call)
@@ -70,6 +72,8 @@ def read_matrix(path):
         if row["name"] in seen:
             problems.append(f"line {number}: name '{row['name']}' is used twice")
         seen.add(row["name"])
+        if row.get("seed") and not re.fullmatch(r"\d+", row["seed"]):
+            problems.append(f"line {number}: seed must be a whole number")
         if row.get("strength"):
             try:
                 if not 0 < float(row["strength"]) <= 1:
@@ -137,12 +141,21 @@ def crop_init(image, crop):
     raise ValueError(f"crop '{crop}' doesn't match the picture ({len(boxes)} pieces)")
 
 
-def prepare_init(path, crop, size):
-    """Cut out the piece, lay it on cream and fit it in the middle without stretching."""
+def prepare_init(path, crop, size, fill=False):
+    """Cut out the piece, lay it on cream and fit it in the middle without
+    stretching. fill = cover the whole picture instead (ground textures)."""
     with Image.open(path) as source:
         image = crop_init(source.convert("RGBA"), crop)
+    if not fill and image.getchannel("A").getextrema()[0] == 255:
+        # An opaque picture on white (Canva's): let the white become cream,
+        # so Draw Things doesn't paint a white box around the figure.
+        pale = image.convert("L").point(lambda v: 255 if v > 238 else 0)
+        image.putalpha(ImageChops.invert(pale))
     width, height = size
-    scale = min(width * 0.8 / image.width, height * 0.8 / image.height)
+    if fill:
+        scale = max(width / image.width, height / image.height)
+    else:
+        scale = min(width * 0.8 / image.width, height * 0.8 / image.height)
     image = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))),
                          Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", size, CREAM + (255,))
@@ -175,9 +188,12 @@ def plan(row, style, negative):
 
 def paint(job, port, seed, steps):
     row = job["row"]
+    if row.get("seed"):
+        seed = int(row["seed"])   # a fixed seed keeps a character's frames alike
     init_images = None
     if job["init_path"]:
-        init_images = [prepare_init(job["init_path"], row.get("crop", ""), job["size"])]
+        init_images = [prepare_init(job["init_path"], row.get("crop", ""), job["size"],
+                                    fill=row["kind"] in local_art.TEXTURE_KINDS)]
     try:
         images, model = local_art.drawthings_generate(
             port, job["prompt"], job["negative"], seed, steps, 1, row["kind"],

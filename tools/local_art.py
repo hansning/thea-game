@@ -246,7 +246,13 @@ CHARACTER_PROPORTIONS = ("whimsical storybook proportions, slightly large head, 
                          "about five heads tall, not chibi")
 
 
+TEXTURE_KINDS = ("ground", "tile", "background")
+
+
 def make_prompt(subject, preset, style, kind):
+    # Ground textures fill the whole picture: no "single subject on cream".
+    if kind in TEXTURE_KINDS and style.get("texture_style"):
+        return ", ".join(part for part in (subject, preset["prompt"], style["texture_style"]) if part)
     if kind == "character" and "heads tall" not in subject.lower():
         subject = f"{subject}, {CHARACTER_PROPORTIONS}"
     if kind == "animal" and "raccoon" in subject.lower():

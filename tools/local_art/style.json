@@ -4,7 +4,7 @@
   "negative": "realistic fur, detailed, photo, 3d, scenery, background, text, watermark, glossy, frame, border, checkerboard, multiple subjects, cropped",
   "presets": {
     "character": {
-      "prompt": "full body, clear silhouette, feet on the ground, fine thin ink lines, soft flat watercolour washes, muted sage green, ochre and cream palette",
+      "prompt": "full body, clear silhouette, feet on the ground, fine thin ink lines, soft flat watercolour washes, muted sage green, ochre and cream palette, the same girl in every picture",
       "size": "1024x1024"
     },
     "animal": {
@@ -33,16 +33,17 @@
       "size": "1024x1024"
     },
     "ground": {
-      "prompt": "seamless top-down texture, no objects",
+      "prompt": "seamless repeating ground texture",
       "size": "1024x1024"
     },
     "tile": {
-      "prompt": "seamless top-down texture, no objects",
+      "prompt": "seamless repeating ground texture",
       "size": "1024x1024"
     },
     "background": {
       "prompt": "simple painted background, no focal subject",
       "size": "1024x1024"
     }
-  }
+  },
+  "texture_style": "seen from directly above, fills the whole picture edge to edge, even soft light, no horizon, no objects, soft flat watercolour washes, muted sage green, ochre and cream palette, gentle ukiyo-e woodblock texture, calm colours"
 }
