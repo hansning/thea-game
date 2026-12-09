@@ -43,6 +43,11 @@
     "background": {
       "prompt": "simple painted background, no focal subject",
       "size": "1024x1024"
+    },
+    "mist": {
+      "prompt": "soft drifting kasumi mist band, ukiyo-e cloud shape, translucent cream-white wisps, soft feathered edges, no hard outline",
+      "size": "1152x896",
+      "background": "plain flat dark ink-grey background, nothing else"
     }
   },
   "texture_style": "seen from directly above, fills the whole picture edge to edge, even soft light, no horizon, no objects, soft flat watercolour washes, muted sage green, ochre and cream palette, gentle ukiyo-e woodblock texture, calm colours"

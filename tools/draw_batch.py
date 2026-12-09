@@ -55,6 +55,7 @@ MATRIX = os.path.join(ROOT, "tools", "local_art", "sprite_matrix.csv")
 DEFAULT_STRENGTH = 0.45
 DEFAULT_STEPS = 30          # Hans's "good fox" setting
 CREAM = (240, 232, 214)     # init pictures are laid on cream, like the prompt's background
+INK = (40, 46, 50)          # ...except mist, which is painted on dark ink-grey
 
 
 def read_matrix(path):
@@ -141,12 +142,12 @@ def crop_init(image, crop):
     raise ValueError(f"crop '{crop}' doesn't match the picture ({len(boxes)} pieces)")
 
 
-def prepare_init(path, crop, size, fill=False):
+def prepare_init(path, crop, size, fill=False, background=CREAM):
     """Cut out the piece, lay it on cream and fit it in the middle without
     stretching. fill = cover the whole picture instead (ground textures)."""
     with Image.open(path) as source:
         image = crop_init(source.convert("RGBA"), crop)
-    if not fill and image.getchannel("A").getextrema()[0] == 255:
+    if not fill and background == CREAM and image.getchannel("A").getextrema()[0] == 255:
         # An opaque picture on white (Canva's): let the white become cream,
         # so Draw Things doesn't paint a white box around the figure.
         pale = image.convert("L").point(lambda v: 255 if v > 238 else 0)
@@ -158,7 +159,7 @@ def prepare_init(path, crop, size, fill=False):
         scale = min(width * 0.8 / image.width, height * 0.8 / image.height)
     image = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))),
                          Image.Resampling.LANCZOS)
-    canvas = Image.new("RGBA", size, CREAM + (255,))
+    canvas = Image.new("RGBA", size, background + (255,))
     canvas.alpha_composite(image, ((width - image.width) // 2, (height - image.height) // 2))
     out = io.BytesIO()
     canvas.convert("RGB").save(out, format="PNG")
@@ -193,7 +194,8 @@ def paint(job, port, seed, steps):
     init_images = None
     if job["init_path"]:
         init_images = [prepare_init(job["init_path"], row.get("crop", ""), job["size"],
-                                    fill=row["kind"] in local_art.TEXTURE_KINDS)]
+                                    fill=row["kind"] in local_art.TEXTURE_KINDS,
+                                    background=INK if row["kind"] == "mist" else CREAM)]
     try:
         images, model = local_art.drawthings_generate(
             port, job["prompt"], job["negative"], seed, steps, 1, row["kind"],

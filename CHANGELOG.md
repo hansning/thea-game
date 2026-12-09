@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-09
 
+- Sprite matrix: new 10_world batch after the tiles (Hans: the immersive world, no icons): deep and shallow water, three fog-of-war mist bands (new "mist" kind painted on dark), rocks, log, reeds, cattails, milkweed, six grass tufts and three wildflowers, each repainted from its Gemini picture; then trees and the woods.
+
 - Sprite matrix: Thea first (32 frames matching the game sheets: walk, water, seven work poses, run, crate, pet, eat, sleep; one shared seed), then 11 ground tiles repainted from Gemini's panels (same cells as make_painted_ground.py); ground prompts are textures, not a subject on cream; per-row seeds; opaque Canva pictures lose their white box.
 
 - Draw Things animals, clean ink look (Hans): new sitting raccoon and first rabbit hop packed into raccoon.png and cottontail.png; the animal prompt asks for clean ink outlines with no ground; the fox repaints from Gemini's chibi fox; matrix rows for the rest of the raccoon and rabbit frames.

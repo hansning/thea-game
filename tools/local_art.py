@@ -59,6 +59,8 @@ STYLE_PRESETS = {
     "ground": style_preset(0.2, 0.7),
     "tile": style_preset(0.2, 0.7),
     "background": style_preset(0.2, 0.7),
+    # Fog-of-war mist bands, painted on dark so the packer can lift them off.
+    "mist": style_preset(0.2, 0.7),
     "crop": style_preset(0.6, 0.3),
     "tree": style_preset(0.6, 0.3),
     "prop": style_preset(0.6, 0.3),
@@ -264,7 +266,7 @@ def make_prompt(subject, preset, style, kind):
         subject,
         preset["prompt"],
         style["style"],
-        style["background"],
+        preset.get("background", style["background"]),
     ) if part)
 
 
