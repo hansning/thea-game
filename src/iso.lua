@@ -70,4 +70,23 @@ function iso.standAt(footX, footY, drawFn, worldX, worldY)
   love.graphics.pop()
 end
 
+-- Canvas pixels per world unit (main.lua sets it: 2 since the painted world).
+-- Moving things are placed to the nearest canvas pixel, not the nearest
+-- whole unit: whole units are two pixels, and stepping two at a time made
+-- Thea and the scrolling ground judder against each other (Hans, 2026-12-09).
+iso.res = 1
+function iso.snap(v) return math.floor(v * iso.res + 0.5) / iso.res end
+
+-- Like standAt, for something that moves smoothly (Thea): drawFn draws it
+-- with its feet at the exact world point (footX, footY), unrounded; it lands
+-- on the nearest canvas pixel to where that point is on screen.
+function iso.standSmooth(footX, footY, drawFn)
+  local sx, sy = iso.point(footX, footY)
+  sy = sy - iso.liftAt(footX, footY)
+  love.graphics.push()
+  love.graphics.translate(iso.snap(sx) - footX, iso.snap(sy) - footY)
+  drawFn()
+  love.graphics.pop()
+end
+
 return iso

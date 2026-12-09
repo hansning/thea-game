@@ -64,6 +64,7 @@ local touch = require("src.touch")
 -- painted art (made at 2x, docs/ART_GUIDE.md section 10) shows at full detail.
 local BASE = 320
 local RES = 2             -- canvas pixels per world unit (the speed tests can set 1)
+iso.res = RES
 local CANVAS = BASE * RES
 local canvas              -- the 800x800 picture we draw the world on
 
@@ -106,6 +107,7 @@ local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
 --   { t = 0 to 1, mode = "out" or "in", to = where she's going, ... }
 -- It works like the doorway: keep a snapshot, move, then the old picture
 -- shrinks away (out) or rushes past (in) while the new view settles.
+local farmTime = 0       -- game time since the farm was last updated (see love.update)
 local travel = nil
 local TRAVEL_TIME = 0.9
 state.scene = "title"    -- "title", "place" (farm, house or village), or "overworld"
@@ -1588,6 +1590,7 @@ local perf = require("data.perf")
 local function setResolution(r)
   if r == RES then return end
   RES, CANVAS = r, BASE * r
+  iso.res = r
   canvas = love.graphics.newCanvas(CANVAS, CANVAS)
   canvas:setFilter("linear", "linear")
   snapshot = love.graphics.newCanvas(CANVAS, CANVAS)
@@ -1736,7 +1739,13 @@ function realUpdate(dt)
 
   if day.update(gameDt) then goToSleep("It's late. {name} yawns and heads to bed.") end
   farm.season = day.season().key          -- warm and cool crops grow at their own pace
-  farm.update(gameDt, dryRate(), growRate())
+  -- (the farm's 2,880 plots are looked over ten times a second, not every
+  -- frame: drying and growing are slow, and it was a steady cost everywhere)
+  farmTime = farmTime + gameDt
+  if farmTime >= 0.1 then
+    farm.update(farmTime, dryRate(), growRate())
+    farmTime = 0
+  end
   raccoon.update(dt, day.hour)
   villagers.update(dt, day.hour)
   -- (on the area map, pets walk along with her: "outdoors")
@@ -1848,7 +1857,9 @@ function realDraw()
   -- the centre of the view in the isometric picture, aimed at Thea's middle
   local icx, icy = iso.point(cx, cy)
   if not onMap then icy = icy - iso.liftAt(cx, cy) end   -- up and down the hills with her
-  camera.x, camera.y = math.floor(icx - view / 2 + 0.5), math.floor(icy - 20 - view / 2 + 0.5)
+  -- (to the nearest canvas pixel, like Thea: see iso.snap)
+  local px = RES * zoom
+  camera.x, camera.y = math.floor((icx - view / 2) * px + 0.5) / px, math.floor((icy - 20 - view / 2) * px + 0.5) / px
 
   -- 2. Draw the world onto the small canvas, shifted so the camera's view shows
   love.graphics.setCanvas(canvas)

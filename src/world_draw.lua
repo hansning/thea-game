@@ -588,21 +588,35 @@ local function drawGroundLayer(camX, camY, view, inside)
   end
 end
 
--- The ground, drawn into its own picture (groundCanvas) a few times a second
--- instead of tile by tile every frame: the handheld's CPU couldn't keep up
--- (Hans, 2026-12-08: 7 fps). The picture covers the view plus MARGIN world
--- units all round, and is drawn again when the camera nears its edge, when
--- the farm changes (farm.version), or every REFRESH frames (drying soil,
--- the water's shimmer). Only at normal zoom outdoors; door and travel zooms
--- draw the ground directly.
--- The grass clumps and meadow flowers are painted into the same picture
--- (Hans, 2026-12-08: farm 14 fps): there are about 250 of them on screen,
--- and drawing them one by one every frame was the farm's biggest cost.
--- Thea now walks over them rather than through them. plantsBaked says
--- whether this frame's ground picture has them, so standingThings skips them.
-local groundCanvas, built = nil, nil
-local MARGIN, REFRESH = 48, 45
+-- The ground, kept as pictures instead of drawn tile by tile every frame:
+-- the handheld's CPU couldn't keep up (Hans, 2026-12-08: 7 fps). The grass
+-- clumps, meadow flowers and the woods' tree shadows are painted in too.
+--
+-- Squares (Hans, 2026-12-09: the browser dropped from 46 to 14 fps while
+-- walking): the picture used to be one big canvas around the view, painted
+-- all at once whenever Thea neared its edge or every 45 frames. Each repaint
+-- froze the game for 60 to 290 ms in the browser. Now the ground is cut into
+-- fixed squares SQUARE world units wide (like floor tiles under the world).
+-- Each square is painted once and kept while it's near the view:
+--   * squares the view needs and doesn't have yet are painted at once
+--     (only when the game starts, or after a jump such as a door or a zoom);
+--   * one more square a frame is painted ahead of time, just outside the
+--     view, so walking finds them ready;
+--   * squares are repainted one at a time, oldest first, every REFRESH
+--     seconds (drying soil, the sun's shadows moving);
+--   * when the farm changes (till, water, dig...) only the squares around
+--     that tile are repainted, straight away (farm.changes).
+-- So the cost is spread thinly over many frames instead of in big lumps.
+-- Only at normal zoom outdoors; indoors the room is drawn directly.
+local SQUARE = 128            -- world units per square (256 canvas pixels at RES 2)
+local AHEAD = 64              -- paint squares this far outside the view, ahead of time
+local REFRESH = 3             -- seconds between repaints of each square
+local SHADOW_REACH = 160      -- tree shadows this far outside a square can fall into it
+local squares = {}            -- "i,j" -> { canvas, i, j, at = when painted, stale }
+local spareCanvases = {}      -- canvases of squares no longer needed, to reuse
+local squareKey               -- the place and settings the squares were painted for
 local plantsBaked = false
+local squaresVersion = 0      -- goes up whenever the squares are all dropped
 local addWildPlants      -- (written further down)
 local bakeTreeShadows    -- (written further down)
 local function byDepth(a, b) return a.depth < b.depth end
@@ -627,6 +641,49 @@ local function drawWash(x, y, size)
   love.graphics.setBlendMode("alpha")
 end
 
+local function paintSquare(sq, res)
+  local x, y = sq.i * SQUARE, sq.j * SQUARE
+  love.graphics.push("all")
+  love.graphics.setCanvas(sq.canvas)
+  love.graphics.clear(0, 0, 0, 0)
+  love.graphics.origin()
+  love.graphics.scale(res)
+  love.graphics.translate(-x, -y)
+  local area = { camX = x, camY = y, view = SQUARE }
+  findVisible(area)
+  drawGroundLayer(x, y, SQUARE, false)
+  drawWash(x, y, SQUARE)
+  -- the clumps and flowers, back to front, on top of the ground
+  local plants = {}
+  addWildPlants(function(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end, area)
+  table.sort(plants, byDepth)
+  for _, p in ipairs(plants) do p.draw() end
+  -- the woods' tree shadows (long ones reach in from trees outside the square)
+  local wide = { camX = x - SHADOW_REACH, camY = y - SHADOW_REACH, view = SQUARE + 2 * SHADOW_REACH, inside = false }
+  findVisible(wide)
+  bakeTreeShadows(wide)
+  love.graphics.pop()
+  sq.at, sq.stale = love.timer.getTime(), false
+end
+
+-- Which squares a farm tile's picture can reach into (its diamond, plus the
+-- soft edges, clumps and flowers drawn around it). Marks them to repaint now.
+local function markAround(col, row)
+  local sx, sy = iso.point((col - 1) * T, (row - 1) * T)
+  for j = math.floor((sy - 96) / SQUARE), math.floor((sy + 64) / SQUARE) do
+    for i = math.floor((sx - 64) / SQUARE), math.floor((sx + 64) / SQUARE) do
+      local sq = squares[i .. "," .. j]
+      if sq then sq.urgent = true end
+    end
+  end
+end
+
+local function dropSquare(key)
+  local sq = squares[key]
+  squares[key] = nil
+  if #spareCanvases < 8 then table.insert(spareCanvases, sq.canvas) else sq.canvas:release() end
+end
+
 local function drawGroundCached(ctx)
   local res = ctx.res or 1
   plantsBaked = false
@@ -634,53 +691,78 @@ local function drawGroundCached(ctx)
     drawGroundLayer(ctx.camX, ctx.camY, ctx.view, ctx.inside)
     return
   end
-  -- (While zooming in from the area map or through a door the view is
-  -- bigger or smaller than usual; the picture is made big enough for the
-  -- view at the start, and smaller views fit inside it, so it isn't made
-  -- again every frame of the zoom. Hans, 2026-12-08: 16 fps while zooming.)
-  local b = built
-  local fits = b and ctx.camX >= b.x + 8 and ctx.camY >= b.y + 8
-    and ctx.camX + ctx.view <= b.x + b.size - 8 and ctx.camY + ctx.view <= b.y + b.size - 8
-  if not fits or b.here ~= here or b.version ~= farm.version or b.age >= REFRESH or b.soft ~= perf.off.softGround
-      or b.res ~= res then
-    local size = math.ceil(ctx.view) + 2 * MARGIN
-    -- the canvas only ever grows (a new one now and then, not every frame)
-    if not groundCanvas or groundCanvas:getWidth() < size * res then
-      groundCanvas = love.graphics.newCanvas(size * res, size * res)
-      groundCanvas:setFilter("linear", "linear")
-    end
-    local bx, by = math.floor(ctx.camX - MARGIN), math.floor(ctx.camY - MARGIN)
-    love.graphics.push("all")
-    love.graphics.setCanvas(groundCanvas)
-    love.graphics.clear(0, 0, 0, 0)
-    love.graphics.origin()
-    love.graphics.scale(res)
-    love.graphics.translate(-bx, -by)
-    findVisible({ camX = bx, camY = by, view = size })
-    drawGroundLayer(bx, by, size, false)
-    drawWash(bx, by, size)
-    -- the clumps and flowers, back to front, on top of the ground
-    local plants = {}
-    addWildPlants(function(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end,
-      { camX = bx, camY = by, view = size })
-    table.sort(plants, byDepth)
-    for _, p in ipairs(plants) do p.draw() end
-    -- the woods' tree shadows go into the picture too (the North Woods has
-    -- dozens of trees on screen; the sun moves slowly enough that redrawing
-    -- them with the picture, every REFRESH frames, looks the same)
-    bakeTreeShadows({ camX = bx, camY = by, view = size, inside = false })
-    findVisible(ctx)
-    love.graphics.pop()
-    built = { here = here, version = farm.version, age = 0, soft = perf.off.softGround,
-              camX = ctx.camX, camY = ctx.camY, x = bx, y = by, size = size, res = res,
-              quad = love.graphics.newQuad(0, 0, size * res, size * res, groundCanvas:getDimensions()) }
-    b = built
+  -- a new place, or other settings: start again
+  local key = tostring(here) .. "|" .. res .. "|" .. tostring(perf.off.softGround)
+  if key ~= squareKey then
+    for k in pairs(squares) do dropSquare(k) end
+    squareKey = key
+    squaresVersion = squaresVersion + 1
   end
-  b.age = b.age + 1
+  -- what changed on the farm since last frame
+  if farm.changes.all then
+    for _, sq in pairs(squares) do sq.stale = true end
+  end
+  for _, c in ipairs(farm.changes) do markAround(c[1], c[2]) end
+  farm.clearChanges()
+
+  local now = love.timer.getTime()
+  local i1, i2 = math.floor(ctx.camX / SQUARE), math.floor((ctx.camX + ctx.view) / SQUARE)
+  local j1, j2 = math.floor(ctx.camY / SQUARE), math.floor((ctx.camY + ctx.view) / SQUARE)
+  local a1, a2 = math.floor((ctx.camX - AHEAD) / SQUARE), math.floor((ctx.camX + ctx.view + AHEAD) / SQUARE)
+  local b1, b2 = math.floor((ctx.camY - AHEAD) / SQUARE), math.floor((ctx.camY + ctx.view + AHEAD) / SQUARE)
+  local function make(i, j)
+    local canvas = table.remove(spareCanvases)
+    if not canvas or canvas:getWidth() ~= SQUARE * res then
+      if canvas then canvas:release() end
+      canvas = love.graphics.newCanvas(SQUARE * res, SQUARE * res)
+      canvas:setFilter("linear", "linear")
+    end
+    local sq = { canvas = canvas, i = i, j = j }
+    squares[i .. "," .. j] = sq
+    return sq
+  end
+  -- 1. squares in view: missing ones and ones just changed are painted now
+  for j = j1, j2 do
+    for i = i1, i2 do
+      local sq = squares[i .. "," .. j]
+      if not sq then paintSquare(make(i, j), res)
+      elseif sq.urgent then sq.urgent = false; paintSquare(sq, res) end
+    end
+  end
+  -- 2. one more a frame: a square just outside the view (ready before Thea
+  --    gets there), else the oldest one that needs freshening
+  local best, bestAge = nil, REFRESH
+  for j = b1, b2 do
+    for i = a1, a2 do
+      local sq = squares[i .. "," .. j]
+      if not sq then
+        if not best or bestAge < math.huge then best, bestAge = { i, j }, math.huge end
+      else
+        local age = now - sq.at
+        if sq.stale or sq.urgent then age = age + 1000 end
+        if age > bestAge then best, bestAge = sq, age end
+      end
+    end
+  end
+  if best then
+    if best.canvas then best.urgent = false; paintSquare(best, res)
+    else paintSquare(make(best[1], best[2]), res) end
+  end
+  findVisible(ctx)
+  -- 3. squares far from the view are let go
+  for k, sq in pairs(squares) do
+    if sq.i < a1 - 1 or sq.i > a2 + 1 or sq.j < b1 - 1 or sq.j > b2 + 1 then dropSquare(k) end
+  end
+  -- 4. draw the squares in view
   plantsBaked = true
   love.graphics.setColor(1, 1, 1)
   love.graphics.setBlendMode("alpha", "premultiplied")
-  love.graphics.draw(groundCanvas, b.quad, b.x, b.y, 0, 1 / res, 1 / res)
+  for j = j1, j2 do
+    for i = i1, i2 do
+      local sq = squares[i .. "," .. j]
+      love.graphics.draw(sq.canvas, sq.i * SQUARE, sq.j * SQUARE, 0, 1 / res, 1 / res)
+    end
+  end
   love.graphics.setBlendMode("alpha")
 end
 
@@ -688,9 +770,53 @@ end
 -- it (Hans, 2026-12-05). sx, sy = where its base is on screen; depth = its
 -- iso depth; w, h = roughly how wide and tall it is on screen.
 -- Returns the alpha to draw it with.
+--
+-- Soft circle (Hans, 2026-12-09: the whole tree going see-through looked
+-- jagged): only a round patch around Thea fades, soft at its edge, and the
+-- rest stays solid. A tiny shader does that, pixel by pixel (FADE_CODE). If a
+-- device can't run it, the old way is used: the whole thing at 0.4.
+local FADE_INNER, FADE_SOFT, FADE_MIN = 18, 30, 0.3   -- screen units; how see-through at the middle
+local FADE_CODE = [[
+uniform vec2 centre;      // Thea's middle, in canvas pixels
+uniform float inner;      // most see-through inside this distance...
+uniform float soft;       // ...back to solid over this much more
+uniform float least;      // how solid it is at the middle
+vec4 effect(vec4 colour, Image tex, vec2 tc, vec2 pc) {
+  vec4 c = Texel(tex, tc) * colour;
+  float k = mix(least, 1.0, smoothstep(inner, inner + soft, distance(pc, centre)));
+  c.a = c.a * k;
+  return c;
+}
+]]
+local fadeShader, fadeTried, fadeOn = nil, false, false
+-- Called once a frame by world.draw: where Thea is on the canvas
+local function setFadeCentre(camX, camY, scale)
+  if not fadeTried then
+    fadeTried = true
+    local ok, shader = pcall(love.graphics.newShader, FADE_CODE)
+    if ok then fadeShader = shader end
+  end
+  if not fadeShader then return end
+  local px, py = iso.point(player.x, player.y)
+  py = py - iso.liftAt(player.x, player.y) - 20          -- her middle, not her feet
+  fadeShader:send("centre", { (px - camX) * scale, (py - camY) * scale })
+  fadeShader:send("inner", FADE_INNER * scale)
+  fadeShader:send("soft", FADE_SOFT * scale)
+  fadeShader:send("least", FADE_MIN)
+end
+
 local function seeThrough(sx, sy, depth, w, h)
   if depth <= iso.depth(player.x, player.y) then return 1 end   -- it's behind her
   local px, py = iso.point(player.x, player.y)
+  if fadeShader and not perf.off.fade then
+    -- anything the soft circle can reach (it stays solid away from her)
+    local reach = FADE_INNER + FADE_SOFT
+    if math.abs(px - sx) < w / 2 + reach and py - 20 > sy - h - reach and py - 20 < sy + reach then
+      love.graphics.setShader(fadeShader)
+      fadeOn = true            -- (world.draw turns it off after this thing)
+    end
+    return 1
+  end
   local overlaps = math.abs(px - sx) < w / 2 + 6 and py > sy - h and py - 40 < sy
   return overlaps and 0.4 or 1
 end
@@ -1707,7 +1833,7 @@ local function standingThings(ctx)
   end
 
   add(player.x, player.y, function()
-    iso.standAt(player.x, player.y, player.draw)
+    iso.standSmooth(player.x, player.y, player.draw)
     -- carrying a crate: a small wooden box held in front of her, slats and all
     if catching.crate then
       local fx, fy = player.facingVector()
@@ -1967,15 +2093,24 @@ local function standingThings(ctx)
   -- was slow on the handheld. They're drawn at their own depth, slotted
   -- between the things that move, so Thea still walks behind and in front.
   -- (Indoors, or while zooming, they're worked out every frame as before.)
+  -- (kept for an area a little bigger than the view, and worked out again
+  -- when the view nears its edge, the farm changes, or every few seconds for
+  -- the mailbox flag and the stand's produce)
   local useCache = plantsBaked and not ctx.inside
-  if not (useCache and statics.built == built and statics.region == ctx.region) then
+  local now = love.timer.getTime()
+  local fits = statics.x and ctx.camX >= statics.x and ctx.camY >= statics.y
+    and ctx.camX + ctx.view <= statics.x + statics.size and ctx.camY + ctx.view <= statics.y + statics.size
+  if not (useCache and fits and statics.version == squaresVersion and statics.farmVersion == farm.version
+      and statics.region == ctx.region and now - statics.at < 2) then
     local target = useCache and {} or list
     local function sadd(wx, wy, fn)
       if sameplace(wy) then target[#target + 1] = { depth = iso.depth(wx, wy), draw = fn } end
     end
     local sctx = ctx
     if useCache then       -- the whole area of the ground picture, not just the view
-      sctx = setmetatable({ camX = built.x, camY = built.y, view = built.size }, { __index = ctx })
+      local margin = 64
+      sctx = setmetatable({ camX = math.floor(ctx.camX - margin), camY = math.floor(ctx.camY - margin),
+                            view = math.ceil(ctx.view) + 2 * margin }, { __index = ctx })
       findVisible(sctx)
     end
     if not ctx.inside and not perf.off.forest then addForest(sadd, sctx, frame) end
@@ -2159,7 +2294,9 @@ local function standingThings(ctx)
     if useCache then
       findVisible(ctx)
       table.sort(target, byDepth)
-      statics.list, statics.built, statics.region = target, built, ctx.region
+      statics.list, statics.region = target, ctx.region
+      statics.x, statics.y, statics.size = sctx.camX, sctx.camY, sctx.view
+      statics.version, statics.farmVersion, statics.at = squaresVersion, farm.version, now
     end
   end
 
@@ -2234,7 +2371,11 @@ function world.draw(ctx)
     if not perf.off.shadows then drawShadows(ctx, objects) end
   end
   if ctx.inside then drawWindowLight() end
-  for _, thing in ipairs(standingThings(ctx)) do thing.draw() end
+  setFadeCentre(ctx.camX, ctx.camY, (ctx.zoom or 1) * (ctx.res or 1))
+  for _, thing in ipairs(standingThings(ctx)) do
+    thing.draw()
+    if fadeOn then love.graphics.setShader(); fadeOn = false end   -- (see seeThrough)
+  end
   effects.draw()
 
   if not ctx.inside then

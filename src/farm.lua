@@ -326,9 +326,22 @@ end
 
 -- The one place farm changes happen. Returns true if the action worked.
 farm.version = 0   -- goes up with every change, so the drawing code knows to redraw the ground
+-- Which tiles changed since the drawing code last looked: { {col, row}, ... },
+-- or changes.all = true when the whole farm changed (rain, frost). The ground
+-- picture (src/world_draw.lua) repaints only around the tiles listed.
+farm.changes = {}
+local function noteChange(col, row)
+  local c = farm.changes
+  if not col or #c >= 64 then c.all = true; return end
+  c[#c + 1] = { col, row }
+end
+function farm.clearChanges() farm.changes = {} end
+
 function farm.apply(action)
   if not farm.canApply(action) then return false end
   farm.version = farm.version + 1
+  local p = action.plot and farm.plots[action.plot]
+  noteChange(p and p.col or action.col, p and p.row or action.row)
   if action.type == "rain" then
     for _, p in ipairs(farm.plots) do p.wet = farming.wetTime end
     return true

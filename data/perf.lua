@@ -13,10 +13,10 @@ local perf = {
     { name = "no forest", forest = true },
     { name = "no forest, grass", forest = true, plants = true },
     { name = "+ hard ground", forest = true, plants = true, softGround = true },
-    { name = "+ no shadows", forest = true, plants = true, softGround = true, shadows = true },
+    { name = "+ no shadows", forest = true, plants = true, softGround = true, shadows = true, fade = true },
     -- the whole world drawn at half sharpness: if this mode is much faster,
     -- the graphics chip (filling pixels), not the game's code, is the limit
-    { name = "+ half sharpness", forest = true, plants = true, softGround = true, shadows = true, halfRes = true },
+    { name = "+ half sharpness", forest = true, plants = true, softGround = true, shadows = true, fade = true, halfRes = true },
   },
 }
 

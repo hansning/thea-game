@@ -77,7 +77,7 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   drawBuildingArt stretches one onto a footprint by its measured wall corners in
   data/building_base.lua; measure each new painting, and give it a footprint of the same shape; buildings pick one with "art"/"art_flip").
   R36 speed guess without the handheld: bash tools/r36/estimate.sh [commit] (tools/r36/calibration.txt;
-  refit with each new real reading). Speed (R36, 2026-12-08): the farm ground is cached in a canvas (world_draw drawGroundCached),
+  refit with each new real reading). Speed (R36, 2026-12-08): the farm ground is cached in 128-unit squares painted one a frame ahead of Thea (world_draw drawGroundCached, farm.changes; 2026-12-09),
   the area map rebuilds only on a new square (overworld built); F1 / Tab cycles
   data/perf.lua tests on a keyboard.
   tools/clear_checker.py clears Gemini's painted-in checkerboards. Gemini paints too now (Hans, 2026-12-07):

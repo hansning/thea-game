@@ -337,6 +337,8 @@ function chunks.isSeen(col, row)
   return s[(row - 1 - cy * N) * N + (col - 1 - cx * N) + 1] == 1
 end
 
+-- goes up whenever a square comes out of the fog (src/overworld.lua redraws then)
+chunks.seenVersion = 0
 local function markSeen(col, row)
   if col < 1 or col > W.cols or row < 1 or row > W.rows then return end
   local cx, cy = chunkOf(col, row)
@@ -346,7 +348,11 @@ local function markSeen(col, row)
     for i = 1, N * N do s[i] = 0 end
     put(chunks.seen, cx, cy, s)
   end
-  s[(row - 1 - cy * N) * N + (col - 1 - cx * N) + 1] = 1
+  local i = (row - 1 - cy * N) * N + (col - 1 - cx * N) + 1
+  if s[i] ~= 1 then
+    s[i] = 1
+    chunks.seenVersion = chunks.seenVersion + 1   -- the map's picture needs the new land
+  end
 end
 
 -- Lift the fog in a circle around Thea's square
@@ -381,6 +387,7 @@ end
 -- Older saves have none: only the county is known
 function chunks.loadData(saved)
   chunks.seen = {}
+  chunks.seenVersion = chunks.seenVersion + 1
   for k, text in pairs(saved or {}) do
     local cx, cy = tostring(k):match("^(%-?%d+),(%-?%d+)$")
     if cx and type(text) == "string" and #text == N * N / 4 then

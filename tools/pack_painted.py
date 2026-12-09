@@ -14,7 +14,8 @@ don't need to be evenly spaced. The script:
   - scales every frame of a row by the same amount, so the trunk doesn't jump
     between frames, to fit the frame size (96x144 unless --size says
     otherwise) with a clear 2 px margin;
-  - centres the base (the middle of the bottom row) 2 px above the bottom edge;
+  - centres the base (the middle of the bottom row) 2 px above the bottom edge,
+    or with --centre body the middle of the whole figure (walking characters);
   - gives the clear pixels the colour of the nearest painted edge, so no dark
     rim appears when the game smooths the picture (docs/ART_GUIDE.md 10.3).
 Output: assets/sprites/painted/<name>.png, and a bigger preview on grass at
@@ -134,6 +135,21 @@ def base_x(art):
     return sum((x + 0.5) * v for x, v in enumerate(row)) / sum(row)
 
 
+def body_x(art):
+    """Horizontal middle of all the paint, weighted by how solid it is.
+
+    For a walking character: the bottom row is only one boot (the front foot
+    or the back one), so centring on it made her jump sideways between steps
+    (Hans, 2026-12-09). The middle of her whole body stays put."""
+    alpha = art.getchannel("A")
+    total = weighted = 0
+    for x in range(art.width):
+        column = sum(alpha.crop((x, 0, x + 1, art.height)).getdata())
+        total += column
+        weighted += (x + 0.5) * column
+    return weighted / total if total else art.width / 2
+
+
 def split_frames(image, count):
     """Cut a row into `count` frames at the empty columns between them.
 
@@ -172,24 +188,24 @@ def split_frames(image, count):
     return arts
 
 
-def row_scale(arts, fw, fh):
+def row_scale(arts, fw, fh, centre=base_x):
     """The biggest scale that fits every frame of a row into its frame."""
     half = fw / 2 - MARGIN
     scale = 1.0
     for art in arts:
-        bx = base_x(art)
+        bx = centre(art)
         scale = min(scale, (fh - 2 * MARGIN) / art.height,
                     half / max(bx, 1), half / max(art.width - bx, 1))
     return scale
 
 
-def pack_row(arts, fw, fh, solid=1.0, scale=None):
+def pack_row(arts, fw, fh, solid=1.0, scale=None, centre=base_x):
     """Scale a row of frames by one amount and stand each on the ground line."""
     if scale is None:
-        scale = row_scale(arts, fw, fh)
+        scale = row_scale(arts, fw, fh, centre)
     row = Image.new("RGBA", (fw * len(arts), fh), (0, 0, 0, 0))
     for i, art in enumerate(arts):
-        bx = base_x(art)
+        bx = centre(art)
         small = art.resize((max(1, round(art.width * scale)), max(1, round(art.height * scale))),
                            Image.Resampling.LANCZOS)
         frame = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
@@ -225,6 +241,10 @@ def main():
                         help="shrink every row by exactly this much (e.g. 0.48), so a "
                              "character matches her other sheets; the frame size must "
                              "be big enough to hold her")
+    parser.add_argument("--centre", choices=["base", "body"], default="base",
+                        help="what goes in the middle of each frame: the base (a tree's "
+                             "trunk; the default) or the whole body (walking characters, "
+                             "so they don't jump sideways between steps)")
     parser.add_argument("--corners-only", action="store_true",
                         help="only clear background that touches the picture's edge")
     args = parser.parse_args()
@@ -250,10 +270,11 @@ def main():
             cut.append(split_frames(image, args.frames))
     except (OSError, ValueError) as error:
         parser.error(str(error))
-    shared = min(row_scale(arts, fw, fh) for arts in cut) if args.same_scale else None
+    centre = body_x if args.centre == "body" else base_x
+    shared = min(row_scale(arts, fw, fh, centre) for arts in cut) if args.same_scale else None
     if args.scale:
         shared = args.scale
-    rows = [pack_row(arts, fw, fh, args.solid, shared) for arts in cut]
+    rows = [pack_row(arts, fw, fh, args.solid, shared, centre) for arts in cut]
 
     sheet = Image.new("RGBA", (fw * args.frames, fh * len(rows)), (0, 0, 0, 0))
     for r, row in enumerate(rows):
