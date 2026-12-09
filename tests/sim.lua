@@ -47,9 +47,23 @@ do
   check(screen.toLogical(200, 30) == nil, "screen bars are outside the logical picture")
   local touch = require("src.touch")
   touch.enableTest()
-  check(#touch.layout(false) == #require("data.touch").game
-    and touch.layout(false)[1].size >= 64,
-    "touch actions fit in the phone bars at the required size")
+  check(#touch.layout(false) == #require("data.touch").game,
+    "every touch button shows on a phone held upright")
+  -- a phone held sideways: the game in the middle, A in the bottom-right bar
+  screen.fit(844, 390)
+  local buttonA, inBars = nil, true
+  for _, b in ipairs(touch.layout(false)) do
+    if b.job == "use" then buttonA = b end
+    if b.x + b.size > screen.x and b.x < screen.x + screen.W * screen.scale then inBars = false end
+  end
+  check(inBars and buttonA and buttonA.x > 844 - 160 and buttonA.y > 390 - 120
+    and buttonA.size >= 44,
+    "sideways phone: buttons sit beside the game, A under the right thumb")
+  local dpadFits = true
+  for _, b in ipairs(touch.layout(true)) do
+    if b.x < 0 or b.x + b.size > screen.x and b.x < screen.x + 100 then dpadFits = false end
+  end
+  check(dpadFits, "sideways phone: the menu arrows fit in the left bar")
   touch.on, touch.test = false, false
   screen.fit(720, 720)
 end

@@ -14,6 +14,7 @@ local screen = {
   scale = 1,     -- logical pixels -> real window pixels
   x = 0, y = 0,  -- where the picture's top-left corner sits in the window
   bars = {},
+  area = { x = 0, y = 0, w = 720, h = 720 },   -- the part of the window we may use (the phone's safe area)
 }
 
 -- Work out the scale and position for the window's current size.
@@ -21,7 +22,8 @@ local screen = {
 function screen.fit(windowW, windowH, safeArea)
   windowW = windowW or love.graphics.getWidth()
   windowH = windowH or love.graphics.getHeight()
-  local area = safeArea or { x = 0, y = 0, w = windowW, h = windowH }
+  screen.area = safeArea or { x = 0, y = 0, w = windowW, h = windowH }
+  local area = screen.area
   screen.scale = math.min(area.w / screen.W, area.h / screen.H)
   screen.x = area.x + math.floor((area.w - screen.W * screen.scale) / 2 + 0.5)
   screen.y = area.y + math.floor((area.h - screen.H * screen.scale) / 2 + 0.5)

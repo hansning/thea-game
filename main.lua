@@ -55,6 +55,7 @@ local heroes = require("data.heroes")
 local iso = require("src.iso")
 local worldDraw = require("src.world_draw")
 local touch = require("src.touch")
+local touchButtons = require("data.touch")
 
 -- The screen shows 320x320 world units (Hans, 2026-12-08: zoomed in twice
 -- from 400), drawn on a 640x640 canvas (each unit = 2x2 pixels), then
@@ -114,6 +115,8 @@ local paused = false      -- true while the game is in the background (love.focu
 local hasFocus, isVisible = true, true
 local later = {}          -- little effects waiting to happen (see wait below)
 local touchUpdate, touchDraw
+local worldToLogical, touchHold   -- touch helpers, written further down
+local lastZoom = 1        -- the zoom of the last drawn frame (touch taps use it to find the spot)
 
 local function installTouchMode()
   love.update, love.draw = touchUpdate, touchDraw
@@ -1612,9 +1615,20 @@ touchUpdate = function(dt)
   local started = love.timer.getTime()
   local x = state.scene == "overworld" and overworld.x or player.x
   local y = state.scene == "overworld" and overworld.y or player.y
+  touch.update(dt, touchHold)          -- a held finger turns into a run
   touch.beforeUpdate(x, y, not state.menu and not paused
     and not sleepTimer and not player.isBusy() and not doorway and not travel)
+  -- running (touch and hold): faster, and it costs a little energy.
+  -- Too tired to run? She walks.
+  local walkSpeed = player.speed
+  local runCost = (testing.on and testing.freeEnergy) and 0 or touchButtons.runEnergy * dt
+  local running = touch.running and state.scene ~= "overworld" and player.energy >= runCost
+  if running then player.speed = walkSpeed * touchButtons.runSpeed end
   realUpdate(dt)
+  player.speed = walkSpeed
+  if running and (player.x ~= x or player.y ~= y) then
+    player.energy = math.max(0, player.energy - runCost)
+  end
   x = state.scene == "overworld" and overworld.x or player.x
   y = state.scene == "overworld" and overworld.y or player.y
   touch.afterUpdate(x, y)
@@ -1805,6 +1819,7 @@ end
 touchDraw = function()
   local started = love.timer.getTime()
   realDraw()
+  if state.scene ~= "title" then touch.drawFlash(worldToLogical) end
   touch.draw(state.menu ~= nil or state.scene == "title", hud.smallFont)
   drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
   state.perfDraw = drawMs
@@ -1837,6 +1852,7 @@ function realDraw()
     if travel.mode == "out" then zoom = far + (1 - far) * (1 - e)   -- the map: from 1x out to its own zoom
     else zoom = zoom * (far + (1 - far) * e) end                     -- a place: from the map's zoom in to 1x
   end
+  lastZoom = zoom
   local view = BASE / zoom
   local inside = isInside()
   -- the centre of the view in the isometric picture, aimed at Thea's middle
@@ -1938,73 +1954,169 @@ function love.resize(w, h)
   fitScreen(w, h)
 end
 
+-- Touch screens (src/touch.lua): turning a spot on the 720x720 picture into
+-- a world point and back. They use the zoom and camera of the last frame drawn.
+local function logicalToWorld(logicalX, logicalY)
+  local canvasX, canvasY = logicalX * CANVAS / screen.W, logicalY * CANVAS / screen.H
+  return iso.toWorld(canvasX / (lastZoom * RES) + camera.x, canvasY / (lastZoom * RES) + camera.y)
+end
+
+function worldToLogical(worldX, worldY)
+  local sx, sy = iso.point(worldX, worldY)
+  local k = lastZoom * RES * screen.W / CANVAS
+  return (sx - camera.x) * k, (sy - camera.y) * k
+end
+
+-- The four corners of a tile, for the glow
+local function tileCorners(col, row)
+  local T = map.TILE
+  local x0, y0 = (col - 1) * T, (row - 1) * T
+  return { { x0, y0 }, { x0 + T, y0 }, { x0 + T, y0 + T }, { x0, y0 + T } }
+end
+
+-- Can the player do anything with a tap right now?
+local function touchBlocked()
+  return state.menu or paused or sleepTimer or player.isBusy() or doorway or travel
+end
+
+-- An animal, person or the raccoon drawn under the finger, or nil. Their
+-- pictures stand up from their feet, so the finger can be on their body.
+local function subjectAt(logicalX, logicalY)
+  local k = lastZoom * RES * screen.W / CANVAS     -- logical pixels per picture pixel
+  local best, bestD
+  local function try(x, y, thing)
+    local fx, fy = worldToLogical(x, y)
+    local dx, dy = logicalX - fx, logicalY - fy
+    if math.abs(dx) <= 16 * k and dy >= -44 * k and dy <= 10 * k then
+      local d = math.abs(dx) + math.abs(dy + 16 * k)
+      if not best or d < bestD then best, bestD = thing, d end
+    end
+  end
+  for _, a in ipairs(critters.list) do
+    if a.state ~= "away" then try(a.x, a.y, a) end
+  end
+  for _, v in ipairs(villagers.list) do
+    if v.present then try(v.x, v.y, v) end
+  end
+  if raccoon.isActive() then try(raccoon.x, raccoon.y, raccoon) end
+  return best
+end
+
+-- The free spot next to a tile that's nearest Thea, to stand on while
+-- she works on that tile (or the tile itself if there's none)
+local function standingSpotFor(col, row)
+  local best, bestD
+  for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+    local c, r = col + d[1], row + d[2]
+    local x, y = (c - 0.5) * map.TILE, (r - 0.5) * map.TILE
+    if not map.isSolid(x, y) and map.heightAt(c, r) >= 0 then
+      local dist = player.distanceTo(x, y)
+      if not best or dist < bestD then best, bestD = { x = x, y = y }, dist end
+    end
+  end
+  return best or { x = (col - 0.5) * map.TILE, y = (row - 0.5) * map.TILE }
+end
+
+-- Turn to a world point and press A, as if the A button had been pressed
+local function actToward(x, y)
+  player.faceToward(x, y)
+  input.press("use")
+end
+
+-- A quick tap on the game: like pressing A there. Thea walks up to the
+-- animal, person or tile first if it's out of reach.
 local function touchTap(logicalX, logicalY)
-  if state.scene == "title" then
+  -- the title, or a letter on screen: a tap anywhere is A
+  if state.scene == "title" or state.menu == "letter" then
     input.press("confirm")
     return
   end
-  if state.menu or paused or sleepTimer
-      or player.isBusy() or doorway or travel then return end
-  local zoom
-  if state.scene == "overworld" then zoom = overworld.ZOOM
-  elseif doorway and doorway.moved then zoom = doorwayView()
-  else zoom = steadyView(isInside()) end
-  if travel and travel.moved then
-    local e = ease(math.min(1, travel.t))
-    local far = overworld.ZOOM
-    if travel.mode == "out" then zoom = far + (1 - far) * (1 - e)
-    else zoom = zoom * (far + (1 - far) * e) end
-  end
-  local canvasX, canvasY = logicalX * CANVAS / screen.W, logicalY * CANVAS / screen.H
-  local worldX, worldY = iso.toWorld(
-    canvasX / (zoom * RES) + camera.x,
-    canvasY / (zoom * RES) + camera.y)
+  if touchBlocked() then return end
+  local worldX, worldY = logicalToWorld(logicalX, logicalY)
   local col, row = map.tileOf(worldX, worldY)
   local tileX, tileY = (col - 0.5) * map.TILE, (row - 0.5) * map.TILE
 
+  -- the area map: tapping just walks there (step on a place to go in)
   if state.scene == "overworld" then
+    touch.flashAt(tileCorners(col, row))
     touch.walkTo(tileX, tileY)
     return
   end
 
+  -- an animal or a person: go up to them and press A
+  local who = subjectAt(logicalX, logicalY)
+  if who then
+    touch.flashAt({ { who.x, who.y } })
+    if player.distanceTo(who.x, who.y) <= 30 then
+      touch.cancelWalk()
+      actToward(who.x, who.y)
+    else
+      -- stop a little short of them, on her side
+      local d = player.distanceTo(who.x, who.y)
+      local stopX = who.x + (player.x - who.x) / d * 20
+      local stopY = who.y + (player.y - who.y) / d * 20
+      touch.walkTo(stopX, stopY, false, function()
+        if player.distanceTo(who.x, who.y) <= 40 then actToward(who.x, who.y) end
+      end)
+    end
+    return
+  end
+
+  -- a tile: press A on it, walking next to it first if it's out of reach
+  touch.flashAt(tileCorners(col, row))
   local playerCol, playerRow = player.feetTile()
   local facingCol, facingRow = player.facingTile()
   local adjacent = math.abs(col - playerCol) + math.abs(row - playerRow) == 1
-  local targetCol, targetRow = facingCol, facingRow
-  local targetX, targetY
-  if state.target.animal then
-    targetX, targetY = state.target.animal.x, state.target.animal.y
-  elseif state.target.villager then
-    targetX, targetY = state.target.villager.x, state.target.villager.y
-  elseif state.target.kind == "raccoon" then
-    targetX, targetY = raccoon.x, raccoon.y
-  elseif state.target.col and state.target.row then
-    targetCol, targetRow = state.target.col, state.target.row
-  end
-  if targetX then targetCol, targetRow = map.tileOf(targetX, targetY) end
-
-  if (col == facingCol and row == facingRow) or adjacent
-      or (col == targetCol and row == targetRow and state.target.label) then
+  if (col == facingCol and row == facingRow)
+      or (col == state.target.col and row == state.target.row and state.target.label) then
     touch.cancelWalk()
-    if targetX then player.faceToward(targetX, targetY)
-    elseif adjacent then player.faceToward(tileX, tileY) end
     input.press("use")
-    return
+  elseif adjacent then
+    touch.cancelWalk()
+    actToward(tileX, tileY)
+  elseif col == playerCol and row == playerRow then
+    touch.cancelWalk()
+    input.press("use")             -- tapping Thea herself: A on what she faces
+  else
+    local spot = standingSpotFor(col, row)
+    touch.walkTo(spot.x, spot.y, false, function()
+      local c, r = player.feetTile()
+      if math.abs(col - c) + math.abs(row - r) <= 1 then actToward(tileX, tileY) end
+    end)
   end
-  if col == playerCol and row == playerRow then return end
-  touch.walkTo(tileX, tileY)
+end
+
+-- Touch and hold: run toward the finger (no A at the end). Called every
+-- frame while the finger stays down; first is true on the first frame.
+function touchHold(logicalX, logicalY, first)
+  if touchBlocked() then return end
+  local worldX, worldY = logicalToWorld(logicalX, logicalY)
+  local col, row = map.tileOf(worldX, worldY)
+  if first then touch.flashAt(tileCorners(col, row)) end
+  touch.walkTo((col - 0.5) * map.TILE, (row - 0.5) * map.TILE, state.scene ~= "overworld")
 end
 
 -- The game lost or got back focus, or was hidden or shown. While it's in
 -- the background, world time stops (see love.update). On the R36 Max the
 -- game always has focus, so this never happens there.
+-- Going into the background also saves the game, so nothing is lost if a
+-- phone closes the app while it's away (phones often do).
+local function backgroundChanged()
+  local wasPaused = paused
+  paused = not (hasFocus and isVisible)
+  if paused and not wasPaused and state.scene ~= "title"
+      and not sleepTimer and not travel and not doorway then
+    local ok, err = save.write(gatherSave())
+    if ok then state.hasSave = true else print("Save failed: " .. tostring(err)) end
+  end
+end
 function love.focus(f)
   hasFocus = f
-  paused = not (hasFocus and isVisible)
+  backgroundChanged()
 end
 function love.visible(v)
   isVisible = v
-  paused = not (hasFocus and isVisible)
+  backgroundChanged()
 end
 
 -- Pass button presses to the input module
@@ -2036,7 +2148,7 @@ function love.touchmoved(id, x, y)
 end
 
 function love.touchreleased(id)
-  touch.released(id)
+  touch.released(id, touchTap)
 end
 
 function love.mousepressed(x, y, button, istouch)
@@ -2045,5 +2157,5 @@ function love.mousepressed(x, y, button, istouch)
 end
 
 function love.mousereleased(_, _, _, istouch)
-  if not istouch and touch.test then touch.released("mouse") end
+  if not istouch and touch.test then touch.released("mouse", touchTap) end
 end
