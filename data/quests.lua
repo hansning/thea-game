@@ -1,0 +1,227 @@
+-- data/quests.lua: Thea's first spring, as a short list of tasks (about 2 to 3
+-- hours of play at normal speed). Hans asked for "a few hours worth of quests"
+-- (2026-12-08). The rules that run them are in src/quests.lua.
+--
+-- Nobody hands out arrows or markers: tasks arrive as letters or in a chat,
+-- and Thea writes them in her journal (Start, the "To do" page).
+--
+-- Each task:
+--   id     = a stable ID (saves use it, so never rename one)
+--   title  = its name in the journal
+--   after  = tasks that must be done before this one can come along
+--   fromDay = optional: not before this day number (day 1 = Spring 1)
+--   from   = how it arrives:
+--              "found"  - straight away (Thea's own idea, or a note she finds)
+--              "door"   - a letter under the door the next morning
+--              a villager ID - next time Thea talks to them
+--   sender = who the letter or chat is from (shown at the top of it)
+--   intro  = the letter, or what they say when they ask
+--   greet  = optional: the villager's line as they start to ask (a default otherwise)
+--   steps  = what to do, in order. Each step:
+--              kind  = what counts (see src/quests.lua, "kinds of step")
+--              what  = optional: which thing counts (an ID, or a list of IDs)
+--              count = how many (default 1)
+--              distinct = true: each different "what" counts once (3 kinds of bug)
+--              where = optional: only in this place (data/overworld.lua place ID)
+--              to    = for kind "give": the villager to bring it to
+--              remind = for kind "give": what they say if Thea comes empty-handed
+--              needs = optional: an animal ID, or "insects". If testing mode
+--                      (data/testing.lua) has switched that off, the step is
+--                      skipped instead of getting stuck.
+--              text  = how the journal says it
+--   done   = the line when it's finished (also kept in the journal's Notes)
+--   page   = optional: a page from Mum's diary, shown when it's finished
+--   finale = optional: a longer ending, shown as a letter when it's finished
+--   reward = optional: { money = dollars, items = { { item ID, how many } },
+--                        friends = { [villager ID] = friendship points } }
+--
+-- Every villager line here is gentle and short: two kids will read them.
+
+return {
+  -- ------------------------------------------------ part 1: coming home
+  {
+    id = "base.q_home", title = "Home again",
+    from = "found", sender = "A note on the kitchen table",
+    intro = "Dear Thea,\n\nI've aired the house out and left bread in the box. "
+      .. "Your folks' things are still packed up inside. Take your time with them.\n\n"
+      .. "When you're settled, come and see us in town. We're all so glad you're home.\n\n"
+      .. "Love, Marguerite (at the general store)",
+    steps = {
+      { kind = "sort", count = 3, text = "Sort 3 boxes in the house" },
+    },
+    done = "Three boxes done. A loose page from Mum's diary was tucked in the last one.",
+    page = "\"First day of spring. Frost gone from the low field by noon. "
+      .. "Thea asked why we leave the dandelions. Told her: the bees wake up hungry, "
+      .. "and dandelions are breakfast.\"",
+  },
+  {
+    id = "base.q_bed", title = "A first bed",
+    from = "found", sender = "Thea's own note",
+    intro = "Dad's old map has \"good soil\" circled in pencil by the old field.\n\n"
+      .. "A first bed, then. Mow the tall grass, loosen the field with the broadfork, "
+      .. "rake it smooth, plant, and water.\n\n"
+      .. "(The right tool comes to hand by itself. L / R switch tools.)",
+    steps = {
+      { kind = "mow",    count = 4, text = "Mow 4 patches of tall grass" },
+      { kind = "loosen", count = 4, text = "Loosen 4 tiles of the old field" },
+      { kind = "rake",   count = 4, text = "Rake 4 tiles into beds" },
+      { kind = "plant",  count = 4, text = "Plant 4 seeds" },
+      { kind = "water",  count = 4, text = "Water them" },
+    },
+    done = "Four little rows of seeds. It's a start.",
+  },
+  {
+    id = "base.q_cat", title = "The barn cat",
+    after = { "base.q_home" },
+    from = "found", sender = "Thea's own note",
+    intro = "A grey cat has been watching me from the porch. Mum always fed a barn cat. "
+      .. "Maybe this one was hers.\n\nShe might let me pet her, a little each day.",
+    steps = {
+      { kind = "pet", what = "base.barn_cat", count = 3, needs = "base.barn_cat",
+        text = "Pet the barn cat on 3 different days" },
+    },
+    done = "The barn cat has decided you belong to her now.",
+  },
+
+  -- ------------------------------------------------ part 2: meet the Wick
+  {
+    id = "base.q_wick", title = "Meet the Wick",
+    after = { "base.q_bed" },
+    from = "door", sender = "A letter under the door",
+    intro = "Dear Thea,\n\nThe kettle's on! Come into Bramblewick and say hello. "
+      .. "Owen at the hall and Paloma at the library are longing to meet you properly.\n\n"
+      .. "Go out through the gap in the fence beside the house. On the map, "
+      .. "the Wick is just down the road, at the head of the bay.\n\n"
+      .. "Love, Marguerite",
+    steps = {
+      { kind = "visit", what = "base.village", text = "Walk into Bramblewick" },
+      { kind = "talk", what = { "base.marguerite", "base.owen", "base.paloma" }, count = 3, distinct = true,
+        text = "Say hello to Marguerite, Owen and Paloma" },
+    },
+    done = "You've met everyone. Marguerite pressed a $10 \"welcome home\" into your hand.",
+    reward = { money = 10 },
+  },
+  {
+    id = "base.q_stand", title = "The honour box",
+    after = { "base.q_wick" },
+    from = "base.marguerite", sender = "Marguerite",
+    intro = "Folks round here would love fresh vegetables again, Thea.\n\n"
+      .. "Put some on your farm stand by the road. People take what they want and leave "
+      .. "money in the honour box. It's how your dad did it.",
+    steps = {
+      { kind = "harvest", count = 6, text = "Pick 6 vegetables" },
+      { kind = "earn", count = 20, text = "Earn $20 at the farm stand (it sells overnight)" },
+    },
+    done = "$20 in the honour box! Marguerite sends a packet of bok choy seeds to say well done.",
+    reward = { items = { { "base.bok_choy_seeds", 10 } }, friends = { ["base.marguerite"] = 1 } },
+  },
+  {
+    id = "base.q_raccoon", title = "A masked visitor",
+    after = { "base.q_wick" },
+    from = "base.owen", sender = "Owen",
+    intro = "Fair warning: a raccoon's been raiding every garden along the road.\n\n"
+      .. "They're clever, so one trick never works for long. Build a scarecrow "
+      .. "(press X to craft), set it by your crops, and move it now and then.",
+    steps = {
+      { kind = "craft", what = "base.scarecrow", text = "Craft a scarecrow" },
+      { kind = "place", what = { "base.scarecrow", "base.wind_chime" }, text = "Set it down near your crops" },
+      { kind = "turned", count = 2, text = "Keep the raccoon off your crops 2 times" },
+    },
+    done = "Raccoon tracks that turn right around. Owen left a wind chime on the gatepost: "
+      .. "\"Swap it with the scarecrow now and then.\"",
+    reward = { items = { { "base.wind_chime", 1 } }, friends = { ["base.owen"] = 1 } },
+  },
+  -- ------------------------------------------------ part 3: wild neighbours
+  {
+    id = "base.q_bugs", title = "Paloma's field guide",
+    after = { "base.q_wick" },
+    from = "base.paloma", sender = "Paloma",
+    intro = "I'm writing a new field guide, all by hand, since the computers went quiet.\n\n"
+      .. "Would you net a few bugs for me? Just a close look, then let them go. "
+      .. "Make a bug net first (X to craft), then B near a bug.",
+    steps = {
+      { kind = "craft", what = "base.bug_net", text = "Make a bug net" },
+      { kind = "net", count = 3, distinct = true, needs = "insects", text = "Net 3 different kinds of bug" },
+    },
+    done = "Paloma copies your notes into her guide and writes your name underneath.",
+    reward = { money = 15, friends = { ["base.paloma"] = 1 } },
+  },
+  {
+    id = "base.q_rabbit", title = "Quiet as a rabbit",
+    after = { "base.q_bugs" },
+    from = "base.paloma", sender = "Paloma",
+    intro = "Have you seen the cottontail in your meadow? They're shy. "
+      .. "Walk up and it bolts. Stand still, and it creeps closer.\n\n"
+      .. "Bring carrots. Patience does the rest.",
+    steps = {
+      { kind = "tame", what = "base.cottontail", needs = "base.cottontail",
+        text = "Win the cottontail's trust (offer carrots, A)" },
+    },
+    done = "The cottontail lets you sit beside it. It'll nibble your tall grass down each morning.",
+  },
+  {
+    id = "base.q_fox", title = "A friend at dusk",
+    after = { "base.q_raccoon" },
+    from = "base.owen", sender = "Owen",
+    intro = "There's a red fox that trots past your place at dusk. Clever thing.\n\n"
+      .. "A fox on your side keeps raccoons honest. Worth making friends with, if it'll let you.",
+    steps = {
+      { kind = "tame", what = "base.red_fox", needs = "base.red_fox",
+        text = "Win the red fox's trust (it comes at dusk)" },
+    },
+    done = "The fox trots a slow circle round your fields. Some nights, it'll stand guard.",
+  },
+  {
+    id = "base.q_woods", title = "Mum's walk in the woods",
+    after = { "base.q_stand" },
+    from = "base.marguerite", sender = "Marguerite",
+    intro = "Your mum walked in the North Woods every week, rain or shine. "
+      .. "She said the animals there kept better time than any clock.\n\n"
+      .. "The lane north from your gate goes straight there. Go and see, love.",
+    steps = {
+      { kind = "visit", what = "base.north_woods", text = "Walk into the North Woods" },
+      { kind = "look", where = "base.north_woods", count = 3, distinct = true,
+        text = "Look at 3 wildlife spots in the woods (A)" },
+    },
+    done = "By the fox den, a page from Mum's diary, pressed under a flat stone.",
+    page = "\"Fox kits at the den under the old roots today. Four of them, tumbling over each other. "
+      .. "I'll bring Thea when she's older. She'll be so quiet. She always is, when it matters.\"",
+  },
+  -- ------------------------------------------------ part 4: the Spring Supper
+  {
+    id = "base.q_soup", title = "Soup for Marguerite",
+    after = { "base.q_woods" },
+    fromDay = 6,
+    from = "door", sender = "A letter under the door",
+    intro = "Thea,\n\nMarguerite's caught a spring cold, and she's cross about it. "
+      .. "Nothing fixes her like soup. Could you make her some? "
+      .. "Carrots and water on the stove in your kitchen.\n\nOwen",
+    steps = {
+      { kind = "cook", what = "base.carrot_soup", text = "Cook carrot soup at your stove" },
+      { kind = "give", what = "base.carrot_soup", to = "base.marguerite", text = "Bring the soup to Marguerite",
+        remind = "Achoo! Don't mind me, love. Just a spring cold." },
+    },
+    done = "Marguerite: \"Just like your mum's. Now listen: Owen's planning a supper on the green. "
+      .. "The first in three years. You're coming.\"",
+    reward = { friends = { ["base.marguerite"] = 2 } },
+  },
+  {
+    id = "base.q_supper", title = "The Spring Supper",
+    after = { "base.q_soup" },
+    from = "base.owen", sender = "Owen",
+    intro = "The Spring Supper is on! Tables on the green, lanterns in the trees.\n\n"
+      .. "Everyone brings something. Could you bring six vegetables from your farm? Any kind at all.",
+    steps = {
+      { kind = "give", what = "veg", count = 6, to = "base.owen", text = "Bring 6 vegetables to Owen",
+        remind = "Six vegetables, any kind. It'll be a feast!" },
+    },
+    done = "The first spring is done. The farm, the Wick and the woods are yours to keep exploring.",
+    finale = "Lanterns in the trees. Tables end to end across the green.\n\n"
+      .. "Marguerite tells everyone about your soup, twice. Owen makes a speech that goes on a bit. "
+      .. "Paloma reads out your field notes, and the kids want to hear all about your animals.\n\n"
+      .. "Someone passes you a plate, then another.\n\n"
+      .. "Walking home under the stars, you notice you stopped thinking about selling the farm "
+      .. "a while ago. One year, then. You'll give it one whole year, and see.",
+    reward = { money = 50, friends = { ["base.marguerite"] = 1, ["base.owen"] = 1, ["base.paloma"] = 1 } },
+  },
+}

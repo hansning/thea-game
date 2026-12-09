@@ -105,6 +105,13 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
   gate (it stays away a few nights) or let out on the farm to live there, still needing
   trust. Built: bug net and crate. Not yet: birds, lasso, large animals.
 
+## 6a. Tasks (quests)
+- **[Confirmed 2026-12-08]** (Hans) A first storyline of about 2 to 3 hours: Thea's first
+  spring, 12 tasks ending at the Spring Supper, then free play (data/quests.lua). Tasks come
+  from letters and chats and are kept in the paper journal ("To do"); no arrows or markers,
+  in keeping with "never directs". Mum's diary pages stay warm and simple; the barn fire
+  mystery is a much later reveal (lore). Not built: cutscenes, branching talk, new villagers.
+
 ## 6b. The outside world
 - **[Confirmed 2026-12-05]** (Hans) Leaving the farm shows a zoomed-out map of the area;
   going into the village (or another place) zooms back in to a view like the farm's.

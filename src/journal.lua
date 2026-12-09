@@ -1,6 +1,7 @@
 -- src/journal.lua: Thea's journal (Start). What she knows, rather than what
 -- she carries (that's the backpack, src/backpack.lua, on X).
--- It's a book with four pages, chosen with L / R:
+-- It's a book with five pages, chosen with L / R:
+--   To do    - Thea's tasks (src/quests.lua): what's asked of her, and what's done
 --   Calendar - this season's days, the weather, and who's out and about
 --   Wildlife - the animals she's met and how much they trust her, and bugs netted
 --   People   - the villagers and how well she knows them, and the farm in numbers
@@ -25,10 +26,11 @@ local villagers = require("src.villagers")
 local villagerData = require("data.villagers")
 local market = require("src.market")
 local farm = require("src.farm")
+local quests = require("src.quests")
 
 local journal = {}
 
-local PAGES = { "Calendar", "Wildlife", "People", "Notes" }
+local PAGES = { "To do", "Calendar", "Wildlife", "People", "Notes" }
 local wipeAsked = false   -- true after the first Y press on the calendar page
 
 -- The book: two pages side by side, in screen pixels
@@ -99,9 +101,9 @@ local function drawBook(state)
   love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
   -- the bookmarks (one per page) peek out above the cover
   love.graphics.setFont(hud.smallFont)
-  local tabW = 120
+  local tabW = 104
   for i, name in ipairs(PAGES) do
-    local x = BX + 60 + (i - 1) * (tabW + 14)
+    local x = BX + 60 + (i - 1) * (tabW + 12)
     local on = i == (state.journalPage or 1)
     ink(on and "barn_red" or "barn_dark")
     love.graphics.rectangle("fill", x, BY - (on and 44 or 34), tabW, 60, 8)
@@ -110,7 +112,7 @@ local function drawBook(state)
   end
   ink("fence_light")
   love.graphics.print("L", BX + 34, BY - 26)
-  love.graphics.print("R", BX + 60 + #PAGES * (tabW + 14), BY - 26)
+  love.graphics.print("R", BX + 60 + #PAGES * (tabW + 12), BY - 26)
   -- the cover, then the two paper pages and the spine
   ink("barn_dark")
   love.graphics.rectangle("fill", BX - 10, BY - 10, BW + 20, BH + 20, 16)
@@ -265,6 +267,41 @@ local function peoplePage()
     RIGHT_X, y, "driftwood")
 end
 
+-- Thea's tasks: the ones on the go on the left (a tick beside each step
+-- done), and on the right what might come next and what's finished
+local function todoPage()
+  local active, waiting, done, total = quests.journal()
+  local y = heading("To do", LEFT_X, TOP)
+  if #active == 0 then y = para("Nothing on the list right now.", LEFT_X, y, "driftwood") end
+  for _, q in ipairs(active) do
+    if y > BY + BH - 60 then break end
+    love.graphics.setFont(hud.smallFont)
+    ink("barn_red")
+    love.graphics.print(q.title, LEFT_X, y)
+    y = y + hud.smallFont:getHeight() + 4
+    for _, line in ipairs(q.lines) do
+      ink(line.done and "leaf" or "limestone")
+      love.graphics.rectangle(line.done and "fill" or "line", LEFT_X + 2, y + 5, 10, 10, 2)
+      local x = LEFT_X + 20
+      love.graphics.setFont(hud.smallFont)
+      ink(line.done and "driftwood" or "ink")
+      love.graphics.printf(line.text, x, y, PAGE_W - 20)
+      local _, lines = hud.smallFont:getWrap(line.text, PAGE_W - 20)
+      y = y + #lines * hud.smallFont:getHeight() + 4
+    end
+    y = y + 10
+  end
+
+  y = heading("Coming up", RIGHT_X, TOP)
+  if #waiting == 0 then y = para("Nothing that you know of.", RIGHT_X, y, "driftwood") end
+  for _, text in ipairs(waiting) do y = para(text, RIGHT_X, y) end
+  y = heading("Done (" .. #done .. " of " .. total .. ")", RIGHT_X, y + 14)
+  for _, title in ipairs(done) do
+    if y > BY + BH - 30 then break end
+    y = para(title, RIGHT_X, y, "driftwood")
+  end
+end
+
 local function notesPage()
   local y = heading("Lately", LEFT_X, TOP)
   if #journal.notes == 0 then para("Nothing written yet.", LEFT_X, y, "driftwood") return end
@@ -288,7 +325,8 @@ end
 function journal.draw(state)
   drawBook(state)
   local page = PAGES[state.journalPage or 1]
-  if page == "Calendar" then calendarPage()
+  if page == "To do" then todoPage()
+  elseif page == "Calendar" then calendarPage()
   elseif page == "Wildlife" then wildlifePage()
   elseif page == "People" then peoplePage()
   else notesPage() end

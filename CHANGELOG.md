@@ -9,6 +9,17 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Draw Things animals, clean ink look (Hans): new sitting raccoon and first rabbit hop packed into raccoon.png and cottontail.png; the animal prompt asks for clean ink outlines with no ground; the fox repaints from Gemini's chibi fox; matrix rows for the rest of the raccoon and rabbit frames.
 
 ## 2026-12-08
+- Thea's first spring as 12 tasks, about 2 to 3 hours of play (Hans: "a few hours worth of
+  quests"). Home again, A first bed, The barn cat, Meet the Wick, The honour box, A masked
+  visitor, Paloma's field guide, Quiet as a rabbit, A friend at dusk, Mum's walk in the woods,
+  Soup for Marguerite and The Spring Supper (an ending, then free play). Tasks arrive as a
+  note, a letter under the door or a chat, shown as a page of paper (src/letter.lua); the
+  journal's new first page "To do" lists the steps with ticks, what's coming up and what's
+  done. No arrows or markers. All steps of a task count at once, in any order. The list is
+  data (data/quests.lua); the rules are src/quests.lua, told what Thea does by
+  quests.event in main.lua. Steps that testing mode makes impossible (no cat, fox or bugs)
+  are skipped and say so. Saved by task ID ("quests" in the save; older saves start the
+  tasks fresh, no version bump). Two pages of Mum's diary. Checks: luajit tests/quests.lua.
 
 - Draw Things batch painting: tools/draw_batch.py paints every sprite in tools/local_art/sprite_matrix.csv (472 rows in 20 batches) through the local API with the model, LoRAs, guidance, clip skip and sampler set; dry run, resume, img2img from existing art. Characters now use Ghibli 0.8 + Ukiyo-e 0.25.
 - Bramblewick re-laid out (Hans): a dense downtown of shops shoulder to shoulder along Main
