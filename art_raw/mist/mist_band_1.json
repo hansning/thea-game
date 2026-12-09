@@ -1,0 +1,29 @@
+{
+  "name": "mist_band_1",
+  "batch": "10_world",
+  "kind": "mist",
+  "prompt": "a long low band of morning mist, soft drifting kasumi mist band, ukiyo-e cloud shape, translucent cream-white wisps, soft feathered edges, no hard outline, ethereal ukiyo-e woodblock style, flat watercolour pigment, fine varied ink contour, calm colours, Prince Edward County Ontario, single subject, centred, full body, plain flat dark ink-grey background, nothing else",
+  "negative_prompt": "realistic fur, detailed, photo, 3d, scenery, background, text, watermark, glossy, frame, border, checkerboard, multiple subjects, cropped",
+  "init": "art_raw/scenery/mist_gemini.png",
+  "crop": "50,240,445,190",
+  "strength": 0.5,
+  "seed": -1,
+  "steps": 30,
+  "width": 1152,
+  "height": 896,
+  "model": "sd_xl_base_1.0_q6p_q8p.ckpt",
+  "loras": [
+    {
+      "file": "ghibli_mk2_style_illustv1_lora_f16.ckpt",
+      "weight": 0.2
+    },
+    {
+      "file": "ukiyo_e_art_lora_f16.ckpt",
+      "weight": 0.7
+    }
+  ],
+  "guidance_scale": 5.8,
+  "clip_skip": 2,
+  "sampler": "DPM++ 2M AYS",
+  "date": "2026-12-09T01:41:32.639639+00:00"
+}
