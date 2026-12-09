@@ -1,0 +1,337 @@
+#!/usr/bin/env python3
+"""Paint a whole batch of sprites with Draw Things, without touching the app.
+
+Reads the sprite matrix (tools/local_art/sprite_matrix.csv), and for each row
+asks Draw Things' local API server (127.0.0.1:7860) for one painting. The
+results go to art_raw/<kind>/<name>.png with a <name>.json beside it, ready
+for tools/pack_painted.py.
+
+    python3 tools/draw_batch.py                  # the first batch that isn't finished
+    python3 tools/draw_batch.py --list           # every batch and how far along it is
+    python3 tools/draw_batch.py --batch 02_thea  # a named batch (or --batch all)
+    python3 tools/draw_batch.py --dry-run        # show what it would ask for, paint nothing
+
+It skips anything already painted, so stopping and running it again just
+carries on (--redo paints them again). Each matrix row:
+
+    batch     which group it belongs to; batches run in file order
+    name      output file name (lower case, numbers, underscores)
+    kind      character, animal, crop, tree, prop, plant, building, ground...
+              (sets the LoRA weights in tools/local_art.py and the folder)
+    wide      "yes" for a 1152x896 landscape picture instead of 1024x1024
+    init      an existing picture to repaint (img2img); blank = paint fresh
+    crop      which part of init to use: blank = all of it, "first", "last"
+              or a number = that piece counting left to right (pieces are
+              split by transparent gaps), or x,y,w,h in the picture's pixels
+    strength  how much to change init (0.35 to 0.6; blank = 0.45)
+    seed      a fixed seed for this row (blank = --seed, normally random);
+              Thea's frames share one so she looks the same in each
+    prompt    what to paint; the style words are added automatically
+    notes     for people only
+
+Draw Things can't take its Moodboard or IP Adapter over this API, so the
+style comes only from the model, the LoRAs and the prompt words.
+"""
+
+import argparse
+import base64
+import csv
+import io
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+from datetime import datetime, timezone
+
+from PIL import Image, ImageChops
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import local_art  # noqa: E402  (shares the presets and the API call)
+
+ROOT = local_art.ROOT
+MATRIX = os.path.join(ROOT, "tools", "local_art", "sprite_matrix.csv")
+DEFAULT_STRENGTH = 0.45
+DEFAULT_STEPS = 30          # Hans's "good fox" setting
+CREAM = (240, 232, 214)     # init pictures are laid on cream, like the prompt's background
+
+
+def read_matrix(path):
+    with open(path, newline="", encoding="utf-8-sig") as source:
+        rows = [row for row in csv.DictReader(source) if (row.get("name") or "").strip()]
+    problems = []
+    seen = set()
+    for number, row in enumerate(rows, 2):   # line 1 is the header
+        for key in row:
+            row[key] = (row[key] or "").strip() if key else ""
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_]*", row["name"]):
+            problems.append(f"line {number}: name '{row['name']}' must be lower case, numbers, underscores")
+        if row["kind"] not in local_art.STYLE_PRESETS:
+            problems.append(f"line {number}: kind '{row['kind']}' isn't one of {', '.join(local_art.STYLE_PRESETS)}")
+        if row["name"] in seen:
+            problems.append(f"line {number}: name '{row['name']}' is used twice")
+        seen.add(row["name"])
+        if row.get("seed") and not re.fullmatch(r"\d+", row["seed"]):
+            problems.append(f"line {number}: seed must be a whole number")
+        if row.get("strength"):
+            try:
+                if not 0 < float(row["strength"]) <= 1:
+                    raise ValueError
+            except ValueError:
+                problems.append(f"line {number}: strength must be a number from 0 to 1")
+    if problems:
+        raise SystemExit("The sprite matrix has problems:\n  " + "\n  ".join(problems))
+    return rows
+
+
+def output_path(row):
+    return os.path.join(local_art.RAW_DIR, row["kind"], f"{row['name']}.png")
+
+
+def is_done(row):
+    return os.path.exists(output_path(row))
+
+
+def batches_in_order(rows):
+    order = []
+    for row in rows:
+        if row["batch"] not in order:
+            order.append(row["batch"])
+    return order
+
+
+def pieces(image):
+    """Left-to-right pieces of a picture, split by fully transparent columns."""
+    alpha = image.getchannel("A")
+    width, height = image.size
+    small = alpha.resize((width, max(1, height // 4)))   # quicker to scan
+    columns = [small.crop((x, 0, x + 1, small.height)).getextrema()[1] > 20 for x in range(width)]
+    found, start = [], None
+    for x, solid in enumerate(columns + [False]):
+        if solid and start is None:
+            start = x
+        elif not solid and start is not None:
+            if x - start > 15:
+                found.append((start, x))
+            start = None
+    boxes = []
+    for left, right in found:
+        box = alpha.crop((left, 0, right, height)).getbbox()
+        if box:
+            boxes.append((left, box[1], right, box[3]))
+    return boxes
+
+
+def crop_init(image, crop):
+    if not crop:
+        return image
+    if re.fullmatch(r"\d+,\d+,\d+,\d+", crop):
+        x, y, w, h = map(int, crop.split(","))
+        return image.crop((x, y, x + w, y + h))
+    boxes = pieces(image)
+    if not boxes:
+        return image
+    if crop == "first":
+        return image.crop(boxes[0])
+    if crop == "last":
+        return image.crop(boxes[-1])
+    if crop.isdigit() and 1 <= int(crop) <= len(boxes):
+        return image.crop(boxes[int(crop) - 1])
+    raise ValueError(f"crop '{crop}' doesn't match the picture ({len(boxes)} pieces)")
+
+
+def prepare_init(path, crop, size, fill=False):
+    """Cut out the piece, lay it on cream and fit it in the middle without
+    stretching. fill = cover the whole picture instead (ground textures)."""
+    with Image.open(path) as source:
+        image = crop_init(source.convert("RGBA"), crop)
+    if not fill and image.getchannel("A").getextrema()[0] == 255:
+        # An opaque picture on white (Canva's): let the white become cream,
+        # so Draw Things doesn't paint a white box around the figure.
+        pale = image.convert("L").point(lambda v: 255 if v > 238 else 0)
+        image.putalpha(ImageChops.invert(pale))
+    width, height = size
+    if fill:
+        scale = max(width / image.width, height / image.height)
+    else:
+        scale = min(width * 0.8 / image.width, height * 0.8 / image.height)
+    image = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))),
+                         Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", size, CREAM + (255,))
+    canvas.alpha_composite(image, ((width - image.width) // 2, (height - image.height) // 2))
+    out = io.BytesIO()
+    canvas.convert("RGB").save(out, format="PNG")
+    return base64.b64encode(out.getvalue()).decode("ascii")
+
+
+def plan(row, style, negative):
+    """Everything about one request, without sending it."""
+    wide = row.get("wide", "").lower() in ("yes", "y", "true", "1")
+    size = local_art.DRAWTHINGS_WIDE_SIZE if wide else local_art.DRAWTHINGS_SIZE
+    init = row.get("init", "")
+    init_path = os.path.join(ROOT, init) if init else ""
+    missing_init = bool(init) and not os.path.isfile(init_path)
+    use_init = bool(init) and not missing_init
+    strength = float(row["strength"]) if row.get("strength") else DEFAULT_STRENGTH
+    extra = style["presets"][row["kind"]].get("negative_extra")
+    if extra:
+        negative = f"{negative}, {extra}"
+    prompt = local_art.make_prompt(row["prompt"] or row["name"].replace("_", " "),
+                                   style["presets"][row["kind"]], style, row["kind"])
+    return {
+        "row": row, "wide": wide, "size": size, "prompt": prompt, "negative": negative,
+        "init_path": init_path if use_init else "", "missing_init": missing_init,
+        "strength": strength if use_init else None,
+    }
+
+
+def paint(job, port, seed, steps):
+    row = job["row"]
+    if row.get("seed"):
+        seed = int(row["seed"])   # a fixed seed keeps a character's frames alike
+    init_images = None
+    if job["init_path"]:
+        init_images = [prepare_init(job["init_path"], row.get("crop", ""), job["size"],
+                                    fill=row["kind"] in local_art.TEXTURE_KINDS)]
+    try:
+        images, model = local_art.drawthings_generate(
+            port, job["prompt"], job["negative"], seed, steps, 1, row["kind"],
+            init_images, job["strength"], None, job["wide"],
+        )
+    except urllib.error.HTTPError as error:
+        # Older Draw Things versions may not know the sampler name: try once without it.
+        if local_art.DRAWTHINGS_SAMPLER and error.code in (400, 422, 500):
+            print("  Draw Things refused the request; trying again without the sampler setting.")
+            saved = local_art.DRAWTHINGS_SAMPLER
+            local_art.DRAWTHINGS_SAMPLER = None
+            try:
+                images, model = local_art.drawthings_generate(
+                    port, job["prompt"], job["negative"], seed, steps, 1, row["kind"],
+                    init_images, job["strength"], None, job["wide"],
+                )
+            finally:
+                local_art.DRAWTHINGS_SAMPLER = saved
+        else:
+            raise
+    path = output_path(row)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    local_art.save_full_size_png(path, images[0])
+    preset = local_art.STYLE_PRESETS[row["kind"]]
+    local_art.save_metadata(path[:-4] + ".json", {
+        "name": row["name"], "batch": row["batch"], "kind": row["kind"],
+        "prompt": job["prompt"], "negative_prompt": job["negative"],
+        "init": row.get("init") if job["init_path"] else None,
+        "crop": row.get("crop") if job["init_path"] else None,
+        "strength": job["strength"], "seed": seed, "steps": steps,
+        "width": job["size"][0], "height": job["size"][1],
+        "model": model, "loras": preset["loras"],
+        "guidance_scale": local_art.DRAWTHINGS_GUIDANCE, "clip_skip": local_art.DRAWTHINGS_CLIP_SKIP,
+        "sampler": local_art.DRAWTHINGS_SAMPLER,
+        "date": datetime.now(timezone.utc).isoformat(),
+    })
+    return path
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Paint sprites from the sprite matrix with Draw Things.")
+    parser.add_argument("--batch", help="batch name (or the start of it, like 02), or 'all'; "
+                                        "default: the first batch that isn't finished")
+    parser.add_argument("--only", help="paint just these names, comma-separated")
+    parser.add_argument("--dry-run", action="store_true", help="show the requests, paint nothing")
+    parser.add_argument("--list", action="store_true", help="list batches and how many are done")
+    parser.add_argument("--redo", action="store_true", help="paint again even if the file exists")
+    parser.add_argument("--limit", type=int, help="stop after this many paintings")
+    parser.add_argument("--seed", type=int, default=-1, help="-1 = random each time")
+    parser.add_argument("--steps", type=int, default=DEFAULT_STEPS)
+    parser.add_argument("--port", type=int, default=7860)
+    parser.add_argument("--matrix", default=MATRIX, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+
+    rows = read_matrix(args.matrix)
+    order = batches_in_order(rows)
+
+    if args.list:
+        for batch in order:
+            members = [r for r in rows if r["batch"] == batch]
+            done = sum(is_done(r) for r in members)
+            print(f"{batch:20} {done:3} of {len(members):3} painted")
+        return
+
+    if args.only:
+        wanted = {n.strip() for n in args.only.split(",") if n.strip()}
+        unknown = wanted - {r["name"] for r in rows}
+        if unknown:
+            parser.error("not in the matrix: " + ", ".join(sorted(unknown)))
+        chosen = [r for r in rows if r["name"] in wanted]
+    elif args.batch == "all":
+        chosen = rows
+    elif args.batch:
+        matches = [b for b in order if b == args.batch] or [b for b in order if b.startswith(args.batch)]
+        if len(matches) != 1:
+            parser.error(f"no single batch called '{args.batch}'. Batches: {', '.join(order)}")
+        chosen = [r for r in rows if r["batch"] == matches[0]]
+    else:
+        unfinished = [b for b in order if any(not is_done(r) for r in rows if r["batch"] == b)]
+        if not unfinished:
+            print("Every sprite in the matrix is painted.")
+            return
+        chosen = [r for r in rows if r["batch"] == unfinished[0]]
+
+    todo = [r for r in chosen if args.redo or not is_done(r)]
+    skipped = len(chosen) - len(todo)
+    if args.limit:
+        todo = todo[:args.limit]
+
+    with open(local_art.STYLE_PATH, encoding="utf-8") as source:
+        style = json.load(source)
+    negative = style["negative"]
+    steps = max(args.steps, local_art.DRAWTHINGS_MIN_STEPS)
+    jobs = [plan(r, style, negative) for r in todo]
+
+    batches = ", ".join(batches_in_order(chosen)) if chosen else "nothing"
+    print(f"{len(jobs)} to paint from {batches}" + (f" ({skipped} already done, skipped)" if skipped else ""))
+    if not jobs:
+        return
+
+    if args.dry_run:
+        for job in jobs:
+            row = job["row"]
+            how = (f"repaint {row['init']}" + (f" [{row['crop']}]" if row.get("crop") else "")
+                   + f" at strength {job['strength']}") if job["init_path"] else "paint fresh"
+            if job["missing_init"]:
+                how += f" (init {row['init']} not found)"
+            preset = local_art.STYLE_PRESETS[row["kind"]]
+            loras = " + ".join(f"{l['file'].split('_')[0]} {l['weight']}" for l in preset["loras"])
+            print(f"\n{os.path.relpath(output_path(row), ROOT)}  {job['size'][0]}x{job['size'][1]}, "
+                  f"{steps} steps, {loras}, {how}\n  {job['prompt']}")
+        print(f"\nDry run: nothing was sent to Draw Things.")
+        return
+
+    started = time.monotonic()
+    for number, job in enumerate(jobs, 1):
+        row = job["row"]
+        note = " (init picture not found, painting fresh)" if job["missing_init"] else ""
+        print(f"[{number}/{len(jobs)}] {row['name']}{note}", flush=True)
+        try:
+            path = paint(job, args.port, args.seed, steps)
+        except urllib.error.HTTPError as error:
+            details = error.read().decode("utf-8", errors="replace")[:300]
+            print(f"Draw Things refused {row['name']} (HTTP {error.code}): {details}", file=sys.stderr)
+            raise SystemExit(2)
+        except urllib.error.URLError:
+            print(f"\nDraw Things isn't answering at 127.0.0.1:{args.port}. Open Draw Things, "
+                  "go to Settings, turn on API Server (HTTP, port 7860), then run this again. "
+                  "Finished pictures are kept; it carries on where it stopped.", file=sys.stderr)
+            raise SystemExit(2)
+        except (RuntimeError, OSError, ValueError) as error:
+            print(f"Couldn't paint {row['name']}: {error}", file=sys.stderr)
+            raise SystemExit(2)
+        minutes = (time.monotonic() - started) / 60
+        left = minutes / number * (len(jobs) - number)
+        print(f"  saved {os.path.relpath(path, ROOT)}  (about {left:.0f} min left)", flush=True)
+    print("Done. Tell Claude \"pack the new Draw Things art\" when you're happy with them.")
+
+
+if __name__ == "__main__":
+    main()

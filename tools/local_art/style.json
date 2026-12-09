@@ -1,0 +1,49 @@
+{
+  "style": "ethereal ukiyo-e woodblock style, flat watercolour pigment, fine varied ink contour, calm colours, Prince Edward County Ontario, single subject, centred, full body",
+  "background": "plain flat light cream background, nothing else",
+  "negative": "realistic fur, detailed, photo, 3d, scenery, background, text, watermark, glossy, frame, border, checkerboard, multiple subjects, cropped",
+  "presets": {
+    "character": {
+      "prompt": "full body, clear silhouette, feet on the ground, fine thin ink lines, soft flat watercolour washes, muted sage green, ochre and cream palette, the same girl in every picture",
+      "size": "1024x1024"
+    },
+    "animal": {
+      "prompt": "believable natural proportions, clear silhouette, feet on the ground, muted sage green, ochre and cream palette, soft flat watercolour washes, a touch of misty air, small warm red accent, fine thin ink lines, no painted ground or grass",
+      "size": "1024x1024",
+      "negative_extra": "chibi, cute, big head, big eyes, cartoon"
+    },
+    "building": {
+      "prompt": "single building, clear silhouette, front-facing",
+      "size": "1024x1024"
+    },
+    "plant": {
+      "prompt": "botanically accurate, harvestable plant clearly readable",
+      "size": "1024x1024"
+    },
+    "crop": {
+      "prompt": "botanically accurate, harvestable plant clearly readable",
+      "size": "1024x1024"
+    },
+    "tree": {
+      "prompt": "full tree, trunk base at the bottom centre, species-specific branches and crown",
+      "size": "1024x1024"
+    },
+    "prop": {
+      "prompt": "single farm object, clear silhouette, practical materials",
+      "size": "1024x1024"
+    },
+    "ground": {
+      "prompt": "seamless repeating ground texture",
+      "size": "1024x1024"
+    },
+    "tile": {
+      "prompt": "seamless repeating ground texture",
+      "size": "1024x1024"
+    },
+    "background": {
+      "prompt": "simple painted background, no focal subject",
+      "size": "1024x1024"
+    }
+  },
+  "texture_style": "seen from directly above, fills the whole picture edge to edge, even soft light, no horizon, no objects, soft flat watercolour washes, muted sage green, ochre and cream palette, gentle ukiyo-e woodblock texture, calm colours"
+}

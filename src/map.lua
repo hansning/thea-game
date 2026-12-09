@@ -42,17 +42,20 @@ map.TILE = 24
 -- grass). The old farm is the top-left corner, unchanged, so old saves (which
 -- remember plots by column and row) land on the same tiles. A lane runs north
 -- to the gap in the top fence (Hans, 2026-12-07): the road out, and the
--- raccoon's way in. The south edge is a sandy bank on the lake (b, ~).
+-- raccoon's way in. The south edge is a sandy beach on the lake (b, ~),
+-- wavy with bays and points (Hans, 2026-12-08: "not perfectly straight"),
+-- with reeds (r) and driftwood (L) here and there. Beside the burnt barn (1)
+-- stands the greenhouse (2); each has a door (D) on its front row.
 local FARM = {
   "ffffffffffddffffffffffffffffffffffffffffffffffffffffffffffff",
   "fgXXXXXXggddm111111mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXgRddm111111mmYmmmmPmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXggddm111111mmmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmmYmmmf",
-  "fgXXXXXXggddm111111mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgXXXDXXggddm111111mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmmmf",
-  "fggggdggwgddmmmmmmmmmmmmmmOmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgQgSdggggddmmmmmMmmmmmmmmmmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fggggdggggddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fgXXXXXXgRddm111111mm22222PmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmf",
+  "fgXXXXXXggddm111111mm22222mmmmmmmmMmmmmmmmmmmmmmmmmmmmmYmmmf",
+  "fgXXXXXXggddm111111mm22222mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fgXXXDXXggddm111D11mm22D22mmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmmmf",
+  "fggggdggwgddmmmddmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fgQgSdggggddmmmddmmmmmddmmmmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fggggdggggddmmmddmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fdddddddddddddddddddddddddddddddddmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmmmmmdddddddddddddddddddddddddddddddddddddddddddddddddf",
   "fmmmmmmmmmdhhhhhhhhdmmmYmmmmdddddddddddddddddddddddddddddddf",
@@ -85,11 +88,11 @@ local FARM = {
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmPmmmmmmmmmmmmmf",
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmMmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbf",
+  "fmmmmmmmmmmmmmMmmmmmmmmmrmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmmmmmmmmmmmmmmmmmmmbbbbbmmrmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fmmmrbmmmrmmmmmmmmmrbb~~~~~bbbmmmmrmmmmrmmmmmmmmmmmmmmrMbbbb",
+  "bbbbbbbbbbmmmmrmmmbb~~~~~~~~~~bbbbbbbbbbbbbmrmmmmrmmmbbb~~~~",
+  "b~~~~~~~~~bbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbbb~~~~~~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
 }
@@ -114,83 +117,121 @@ local HOUSE = {
   "WWWWWWWWWEWWWWWWWW",
 }
 
+-- Inside the barn and the greenhouse (Hans, 2026-12-08: both can be walked
+-- into, like the house). Their doors are a "D" on their front row in the
+-- farm above; the way out is "E". Walls (W) are thin, like the house's.
+-- The barn: an earth floor (x) with a plank aisle (H), three empty stalls
+-- along the back waiting for animals, hay, a feed trough and nesting boxes.
+--   % = hay bales   _ = a feed trough   # = nesting boxes
+local BARN = {
+  "WWWWWWWWWWWWWWWW",
+  "W#xxWxxxxWxxx%xW",
+  "WxxxWxx_xWxxxxxW",
+  "WxxxWxxxxWxxxxxW",
+  "WWxWWWWxWWWWxWWW",
+  "WHHHHHHHHHHHHHHW",
+  "WHHHHHHHHHHHHHHW",
+  "W%xxxxxHHxxxx%xW",
+  "WxxxxxxHHxxxxxxW",
+  "W%xxxxxHHxxxx_xW",
+  "WWWWWWWEWWWWWWWW",
+}
+-- The greenhouse: glass walls, a stone floor (s), empty raised beds (:)
+-- and a potting bench (;). Growing in here comes in a later step.
+local GREENHOUSE = {
+  "WWWWWWWWWWWW",
+  "W::ss::ss::W",
+  "W::ss::ss::W",
+  "W::ss::ss::W",
+  "WssssssssssW",
+  "W;sssssss::W",
+  "W;sssssss::W",
+  "WssssssssssW",
+  "WWWWWEWWWWWW",
+}
+
 -- The village, Bramblewick ("the Wick"; 96 x 64 tiles, Hans 2026-12-08): a
--- small harbour town at the head of the bay. Thea comes in along the road on
--- the left (Z). Main Street runs east past the shops; Church Lane climbs Church
--- Hill to the old stone church; the village green (lawn, shade trees, a pond,
--- the stone square with the notice board, market tables) sits in the middle;
--- Harbour Street runs along the beach, with a dock, the boathouse and the
--- lighthouse on its point. The hills are data (data/village.lua "hills").
---   l = lawn   c = cobbled street   s = the stone square and paths   N = notice board
---   1 to 9, 0 = named buildings (data/village.lua)   & = other buildings: homes,
---       the greenhouse, the boathouse, the lighthouse (data/village.lua "more")
+-- small harbour town at the head of the bay, dense in the middle and
+-- thinning out toward the edges. Thea comes in along the road on the left (Z).
+-- Downtown: Main Street and Water Street lined with shops shoulder to
+-- shoulder, crossed by Market Street, with the town square where Main and
+-- Market meet. Around it, homes with yards along Mill Lane and between Water
+-- and Harbour Streets; at the edges an old farm and hayfield, meadows, the
+-- Lookout park and pond (west), Church Hill (north-east), the greenhouse and
+-- garden, and the harbour: beach, dock, boathouse and lighthouse point.
+-- Made by a small generator (each building's footprint matches its
+-- painting's shape, data/building_base.lua). Hills: data/village.lua "hills".
+--   l = lawn   c = cobbled street   s = the stone square   N = notice board
+--   1 to 9, 0 = named buildings (data/village.lua)   & = other buildings: shops,
+--       homes, the greenhouse, the boathouse, the lighthouse (data/village.lua "more")
 --   * = a shade tree   ! = a market table   - = a bench with a signpost
---   ~ = water (the bay and the pond)   b = sand   = = the wooden dock
---   r = reeds   L = driftwood   e = a boulder   v = the community garden   k = a beehive
+--   a = meadow and hayfield   ~ = water (the bay and the pond)   b = sand
+--   = = the wooden dock   r = reeds   L = driftwood   e = a boulder
+--   v = the community garden   k = a beehive
 --   Z = the road out   G = stone gateposts either side of the road
 local VILLAGE = {
-  "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
-  "l*lllllllllllllllllllll*lllllllllllllllllll*lllllllllllllllllll*llllllllllllllllllllllllllllllll",
-  "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll7777777lllllllllllllll",
-  "llcccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllll*llll7777777lllllllllllllll",
-  "llccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllllll7777777llllll*llllllll",
-  "llllllllll&&&&&&lll&&&&&&llll&&&&&&lll&&&&&&llccll&&&&&&llllllllllllllllll7777777lllllllllllllll",
-  "llllllllll&&&&&&lll&&&&&&llll&&&&&&lll&&&&&&llccll&&&&&&llllllllllllllllll7777777lllllllllllllll",
-  "llllllllll&&&&&&lll&&&&&&llll&&&&&&lll&&&&&&llccll&&&&&&llllllllllllllllll7777777lllllllllllllll",
-  "llllllllll&&&&&&lll&&&&&&llll&&&&&&lll&&&&&&llccll&&&&&&lllllllllllllcccccllllllllllllllllllllll",
-  "lllllllllllllllllll&&&&&&lllllllllllll&&&&&&llcclllllllllllllllll*lllcccccllllllllllllllllllllll",
-  "llllllllllllllllllllllllllllllllllllllllllllllcclllllllllllllllllllllcclllllllllllllllllllllllll",
-  "lllllllllll555555lll44444lllllllllllll000000llcclllllllll8888888lllllcclllllllllllll*lllllllllll",
-  "ll1111111ll555555lll44444lllllllllllll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
-  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
-  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
-  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
-  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
-  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&lllllllllllllcclllllllllllllllllllllllll",
-  "llllllllllllllllllllllllllllllllllllllllllllllcclllllllllllllllllllllcclllllllllllllllllllllllll",
-  "lllllllll*llllllllllllllll*lllllllll*lllllllllcclllllll*llllll*llllllccllllllllllllll*llllllllll",
-  "Glllllllllllllllllllllllllllllllllllllllllllllcclllllllllllllllllllllcclllllllllllllllllllllllll",
-  "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclll",
-  "Zcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclll",
-  "Glllllllllllllllllcclllllllllllllllllllllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
-  "llllllllllllllllllcclllllllllllllllllllllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
-  "ll9999999lllllllllcclllllllll*lllllllllllllllsllllllll*llllllll2222222lllllllllllllllllllcclllll",
-  "ll9999999lllllllllcclll*lllllllllllllllllllllsllll*llllllllllll2222222lllll&&&&&lllllllllcclllll",
-  "ll9999999lllllllllccllllllllllllllll*llllllllslllllllllllllllll2222222lllll&&&&&lllllllllcclllll",
-  "ll9999999lllllllllcclllllllllllllllllllllllllsllllllllllllll*ll2222222lllll&&&&&lllllllllcclllll",
-  "ll9999999lllllllllcclllllllllllllllllllllllllslllllllllllllllll2222222lllll&&&&&lllllllllccl*lll",
-  "ll9999999lllll*lllccllllllllllll*lllllllll!llsll!llllllllllllll2222222lllll&&&&&lllllllllcclllll",
-  "llllllllllllllllllcclllllllllllllllllllllssssssssslllllllllllll2222222lllll&&&&&lllllllllcclllll",
-  "lllllll*llllllllllcclllllllllllllllllllllssssssssslllllllllllllllllllllllll&&&&&lllllllllcclllll",
-  "lllllllll&&&&&&lllccsssssssssssssssssssssssssNsssssssssssssssssllllllllllll&&&&&lllll*lllcclllll",
-  "lllllllll&&&&&&lllccsssssssssssssssssssssssssssssssssssssssssssllllllllllllllllllllllllllcclllll",
-  "lllllllll&&&&&&lllcclllllllllllllllllllllssssssssslllllll*lllllllllllllllllllllllllllllllcclllll",
-  "lllllllll&&&&&&lllccllllll*llllllllllllllssssssssslllllllllllllllllllll*lllvvvvvvlkllllllcclllll",
-  "lll&&&&ll&&&&&&lllcclllllllllllllllllllll-lllslll-lllllllll*lllllllllllllllvvvvvvllllllllcclllll",
-  "lll&&&&ll&&&&&&lllcclllllllllllll~~~lllllllllslllllllllllllllllllllllllllllvvvvvvlkllllllcclllll",
-  "lll&&&&lllllllllllccllllllllllrl~~~~~llllllllslllllllllllllllllllllllllllllvvvvvvllllllllccl*lll",
-  "lll&&&&lllllllllllccl6666666lll~~~~~~~lllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
-  "lll&&&&lll*lllllllccl6666666llll~~~~~lrllllllslllllllllllllll*llllllllllllllllllll&&&&&&lcclllll",
-  "lll&&&&lllllllllllccl6666666lllrl~~~lllllllllsllllllllllllllllllllllllll&&&&&&llll&&&&&&lcclllll",
-  "llllllllellllll*llccl6666666lllllllrlllllllllsllllllllllllllllllllllllll&&&&&&llll&&&&&&lcclllll",
-  "llllllllllllllllllccl6666666lllllllllllllll*lsllllllllllllllllllllllllll&&&&&&llll&&&&&&lcclllll",
-  "lllll*llllll*lllllccl6666666lllllllll*lllllllslllllllll*lllllllll*llllll&&&&&&llll&&&&&&lcclllll",
-  "llllllllllllllllllcclllllllll*lllllllllllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
-  "llllllllllllllllllcclllllllllllllllllllllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
-  "llllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllll",
-  "llllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllll",
-  "llllllll*llllllllllllllllllbbbbllllll*llllllllllllllll&&&&&&&lllllllllllllllllllllllllllllllllll",
-  "llllllllllllllllllllllllbbbbbbbbbbllllllllllllllllllll&&&&&&&bbbbblllllllbbbbbllllllllbbbbblllll",
-  "llllllllllllllllllllllbbbbbbbbbbbbbbbbblllllllllllllll&&&&&&&bbbbbbbbbbbbbbbbbbbbblllbbbbbbbllll",
-  "bbbrbbbbbbbbllllllllbbbb~~r~~~~bbbLbbbbbbbb==bllllllll&&&&&&&bbbbbbbbbbbb~~~~rbbbbbblbb&&bbbbllb",
-  "bbbbrbbbbbbLbbbllbbbbb~~~r~~~~~~~~bbbbbbbbb==bbbllllllbbbbb~~~~~~~~~~L~~~~~~~~~~~bbbbbb&&bbbbbbb",
-  "bbbbbbbbbbbbbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~==~bbbbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~bbbbb&&bbbbbb~",
-  "~~~~~~~~~~~~~~~bb~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~bbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbb&&bbbb~~~",
-  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbb~~~",
-  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbb~~~",
-  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbb~~~",
+  "lll*ll*l*l*llllllllll*lllllllllllllllllllllllllllllllllllllll*lllllllllllll*lllllll*ll**lllll*ll",
+  "llllllllllllaaaaaaaaaaaa*aaaaa&&&lllllllllllllllllllll*lll**lll*lllllllllll**lllllllllllll*llll*",
+  "lll&&&&&&&llaaaaaaaaaaaaaaaaaa&&&ll**llllllllllll&&&&llllllllllllllllllllllllll7777777llllllllll",
+  "lll&&&&&&&llaaaaaaa*aaaaaaaaaa&&&llllllllllllllll&&&&ll&&&&&&llllllllll*ll*llll7777777lllllll*ll",
+  "lll&&&&&&&llaaaaaaaaaaaaaaaaaa&&&lllllllll&&&&&ll&&&&ll&&&&&&llllllllllllllll*l7777777ll*lllllll",
+  "lll&&&&&&&llllll&&&&&&ll&&&ll&&&&llllllccl&&&&&ll&&&&ll&&&&&&llllll*ll*lll*llll7777777l*l*llllll",
+  "lll&&&&&&&llllll&&&&&&ll&&&ll&&&&llllllccl&&&&&ll&&&&ll&&&&&&llllllll*llllll*ll7777777l*llllllll",
+  "l*llllllllll*llccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllll7777777llllll*l*l",
+  "lllllllllllllllcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllllll*l*lll",
+  "*llllllllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllcccccccclllllllllllla*aaaaa*l",
+  "*ll&&&&&&l**lllllllllllllllllllllllllllccllllllllllllllll*lllllllllccllllllllllllllllllaa*aaaaa*",
+  "*ll&&&&&&lllllllllllll*llllllllllllllllcclllllll*lllllllllllllll*llccllllllllllllll**llaaaaaaaal",
+  "lll&&&&&&llll*lllllllllllllllllllllllllccllllllllllllll000000llllllcclllllllll*llllllllaaaaaa**l",
+  "lll&&&&&&ll*llllllllllllllll&&&&lllllllccllllllllllllll000000llllllccllll*lllllllll**llaaa*aaaal",
+  "lll&&&&&&lllll*l111111l5555l&&&&lllllllcc2222222lllllll000000l&&&llccllllllll*lllllllllaaaaaaaal",
+  "lll&&&&&&lllllll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llcclll**llllllllll*llaaa*aaaal",
+  "lll&&&&&&lllllll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llccllllll*lll***lllllaaaaaaa*l",
+  "lllllllllllll*ll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llcclllllllllllllllllla*aaa**al",
+  "Glllllllllllllll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llccllllllllllllllllllaaaaaaaal",
+  "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccll**",
+  "Zcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllll",
+  "Gllllllllllllccllllllllllllllllllssssssssssssssllllllllllllllllllllcclllllllllllllllllllllllllll",
+  "lllllllllllllccllllllllllllllllllssssssssssssssllllllllllllllllllllcclllllllllllll*llllllllll*ll",
+  "aaaaa*lllllllccl66666llllllllllllss!sssssss!ssslllllllllllllll*llllccll888888lllll*lll*lllllll*l",
+  "aaaaaal*lllllccl66666llllllllllllsssssssssssssslllllll9999999llllllccll888888ll*ll*lllllll*lllll",
+  "aaaaa*lllllllccl66666llllllll&&&&sssssssssssssslllllll9999999llllllccll888888llllll*l&&&&lllllll",
+  "aaaaaallll*llccl66666l333333l&&&&-s!sssssssss-slllllll9999999llllllccll888888llllllll&&&&lll*lll",
+  "aaaaaalllllllccl66666l333333l&&&&ssssssssssssssl&&&&&l9999999llllllccll888888llllllll&&&&llll*ll",
+  "aaaaa*e*lllllccl66666l333333l&&&&llllllcclllllll&&&&&l9999999llllllcclllllllll**l*lll&&&&lllllll",
+  "aaaaaalll*lllccl66666l333333l&&&&llllllcclllllll&&&&&l9999999llllllccllllllll*lll*l*l&&&&lllllll",
+  "aaaaa*lll*lllcccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllll*llllllll&&&&lllllll",
+  "ll*llllllllllcccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllllllllllllllllll",
+  "lllll*l*-llllccllllllllllllllllllllllllccllllllllllllllllllllllllllccll**llll&&&&&&&ll*lllll*lll",
+  "*ll*lllllllllccllllllllllllllllllllllllccllllllllllllllllllllllllllccllll*lll&&&&&&&lllllll*ll*l",
+  "ll*llllllllllccl&&&lll&&&&lll&&&&&lllllccl&&&&lll&&&&&&lll&&&llllllccllllllll&&&&&&&l*llllllllll",
+  "lllllllllllllccl&&&lll&&&&lll&&&&&lllllccl&&&&lll&&&&&&lll&&&llllllccllllllll&&&&&&&ll*l*lllllll",
+  "*ll*lllllllllccl&&&lll&&&&lll&&&&&lllllccl&&&&lll&&&&&&lll&&&llllllcclllllllllllllllll*lllllllll",
+  "llrll~~~lllllccl&&&lll&&&&lllllllllllllccl&&&&lll&&&&&&lll&&&llllllcclllllllllllll*ll*llllllllll",
+  "lll~~~~~~~lllccl&&&lll&&&&lllllllllllllccl&&&&llllllllllll&&&llllllcclllll*llvvvvvvlkllllllll*ll",
+  "lll~~~~~~~l*lcclllllll&&&&lllllll*lllllccllllllllllllllllllllllllllccllllllllvvvvvvlllllllllllll",
+  "lll~~~~~~~rllccl&&&&lllllll&&&&&lllllllccl&&&&lll&&&&&&lll&&&ll*lllccllll&&&lvvvvvvlklll*ll*llll",
+  "llll*~~~lllllccl&&&&lllllll&&&&&lllllllccl&&&&lll&&&&&&lll&&&llllllccllll&&&lvvvvvvllllll*lll*l*",
+  "lllllrlllllllccl&&&&lllllll&&&&&lllllllccl&&&&lll&&&&&&lll&&&llllllccllll&&&lllll*l**llll*llllll",
+  "*lll**lllllllccl&&&&l*lllllllllllllllllccl&&&&lll&&&&&&lll&&&llllllccllll&&&l**ll*laaaa*aaaaaaal",
+  "llllllll*llllccl&&&&lllllllllllllll*lllccl&&&&llllllllllll&&&ll*lllccllll&&&lllllll*aaaaaaaaaaal",
+  "ll**lllll*lllccl&&&&lllllllllllllllllllccllllllllll**llllllllllllllccllllllllll*ll**aaaaa*aa*aal",
+  "lllllllllllllccllllllllllllllllllllllllccllllllllllllllllllllllllllccllllllllllllllaaaaaa*aaaaa*",
+  "lllllcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccca*aaaaaaa*aal",
+  "lllllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccaa*aa*aaaaaal",
+  "*llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll*llll",
+  "llllllllll*l*llllllllllllll*lll*lll*llllllllllllllllll&&&&&lllllll*lll*lllll*llllllllll*llllllll",
+  "lll*llllll*lll*ll*lll*lllllbbbll*lllllllllllllllllllll&&&&&llllllllllll*llllllll*ll*lllbbblllll*",
+  "lllllllllllllllllllllllllbbbbbbbbbllllllllllllllllllll&&&&&lbbbbbbll*lllllbbbblllll*llbbbbb*lll*",
+  "llllllllllllllllllll*lbbbbbbbbbbbbbbbbblllllllllllllll&&&&&bbbbbbbbbbbbbbbbbbbbblblllbbbbbbbllll",
+  "bbbrbbbbbbbbllllllllbbbbb~~~~~bbLbbbbbbbbbb==blllllllllbbbbbbbbbbbbbbbbbbb~~~rbbbbbbbbbbbbbbblbb",
+  "bbbbrbbbbbbLbbbbbbbbbb~~~r~~~~~~~~bbbbbbbbb==bbbl**lllbbbbbb~~~~~~~~~~L~~~~~~~~~bbbbbbb&&bbbbbbb",
+  "bbbbbbbbbbbbbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~==~bbbbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~bbbbb&&bbbbb~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~bbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbb~~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbb~~~~",
-  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbb~~~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbb~~~~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbb~~~~~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
 }
@@ -233,6 +274,9 @@ for _, id in ipairs(PLACE_ORDER) do
   extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore,
                                   ring = place.ring, lift = place.lift }
 end
+-- The barn's and the greenhouse's insides go last, so nothing above moves
+addBand("barn", BARN, GAP)
+addBand("greenhouse", GREENHOUSE, GAP)
 
 map.cols = #layout[1]
 map.rows = #layout
@@ -255,7 +299,13 @@ map.farmHeight = map.farmRows * map.TILE
 map.regions = {
   farm    = { first = bands.farm.first,    last = bands.farm.last,    cols = bands.farm.cols,    outdoors = true,
               shore = true },                     -- the lake lies along its south edge
-  house   = { first = bands.house.first,   last = bands.house.last,   cols = bands.house.cols,   outdoors = false },
+  -- indoors = a room Thea walks into through a door (src/map.lua doorAt)
+  house   = { first = bands.house.first,   last = bands.house.last,   cols = bands.house.cols,   outdoors = false,
+              indoors = true },
+  barn    = { first = bands.barn.first,    last = bands.barn.last,    cols = bands.barn.cols,    outdoors = false,
+              indoors = true },
+  greenhouse = { first = bands.greenhouse.first, last = bands.greenhouse.last, cols = bands.greenhouse.cols,
+              outdoors = false, indoors = true },
   village = { first = bands.village.first, last = bands.village.last, cols = bands.village.cols, outdoors = true,
               place = "base.village",
               shore = true,                       -- the bay lies along its south edge
@@ -354,7 +404,7 @@ end
 local hillHeight = {}          -- (row * 4096 + col) -> height, only where it isn't 0
 local function smooth(s) return s * s * (3 - 2 * s) end
 local WATERY = { ["~"] = true, ["+"] = true, F = true, ["="] = true }
-local function addHills(r, hills)
+local function addHills(r, hills, extraWet)
   -- how far each tile is from the nearest water, in tiles: two sweeps over
   -- the place (quick, even for the big village with its bay)
   local cols, rows = r.cols, r.last - r.first + 1
@@ -362,7 +412,8 @@ local function addHills(r, hills)
   local function at(c, rr) return far[(rr - 1) * cols + c] end
   for rr = 1, rows do
     for c = 1, cols do
-      far[(rr - 1) * cols + c] = WATERY[layout[r.first + rr - 1]:sub(c, c)] and 0 or 999
+      local wet = WATERY[layout[r.first + rr - 1]:sub(c, c)] or (extraWet and extraWet[(r.first + rr - 1) * 4096 + c])
+      far[(rr - 1) * cols + c] = wet and 0 or 999
     end
   end
   local D = 1.414
@@ -412,6 +463,18 @@ for _, r in pairs(extraRegions) do
   if hills then addHills(r, hills) end
 end
 addHills(map.regions.village, require("data.village").hills or {})
+-- the farm's rolling hills (data/terrain.lua); its ponds are plot heights,
+-- not letters, so they're passed in as water too
+do
+  local terrain = require("data.terrain")
+  local ponds = {}
+  for _, t in ipairs(terrain.start) do
+    if t[3] < 0 then ponds[t[2] * 4096 + t[1]] = true end
+  end
+  addHills(map.regions.farm, terrain.hills or {}, ponds)
+  map.regions.farm.lift = terrain.lift
+  map.regions.farm.shade = terrain.shade
+end
 function map.groundHeight(col, row) return hillHeight[row * 4096 + col] or 0 end
 
 -- How high the ground is at a tile: 0 = level, above = raised, below 0 =
@@ -487,7 +550,17 @@ local SHAPES = {
   -- a wall: a thin strip on the room's outer edge, so the floor reaches
   -- most of the way into the wall's tile
   W = function(col, row) return map.wallStrips(col, row) end,
+  -- inside the barn and the greenhouse
+  ["%"] = { { 3, 5, 21, 21 } },             -- hay bales
+  _ = { { 1, 6, 23, 18 } },                 -- the feed trough
+  ["#"] = { { 2, 0, 22, 12 } },             -- nesting boxes, against the back wall
+  [":"] = { { 1, 1, 23, 23 } },             -- a raised bed
+  [";"] = { { 0, 3, 14, 21 } },             -- the potting bench, against the left wall
 }
+
+-- Is this building still a ruin (data/places.lua "ruin")? src/farm.lua
+-- fills this in: it remembers which have been rebuilt.
+function map.isRuined(def) return false end
 
 -- Has this box of junk been sorted out? (src/house.lua fills this in)
 function map.boxGone(col, row) return false end
@@ -496,7 +569,7 @@ function map.boxGone(col, row) return false end
 -- the house's edge; inner walls run through the middle of their tile,
 -- joining up with the walls next to them.
 function map.wallStrips(col, row)
-  local r, T = map.room, map.TILE
+  local r, T = map.roomAt(row), map.TILE
   local top, left = r.y / T + 1, r.x / T + 1
   local bottom, right = (r.y + r.h) / T, (r.x + r.w) / T
   local strips = {}
@@ -520,7 +593,19 @@ end
 function map.shapeOf(col, row)
   if col < 1 or col > map.cols or row < 1 or row > map.rows then return FULL end   -- off the map
   local ch = map.letter(col, row)
-  if ch:match("%d") or ch == "&" then return FULL end    -- a building
+  if ch:match("%d") or ch == "&" then                    -- a building
+    -- a ruin is only its low foundation walls, round the edge of its footprint
+    local b = map.buildingAt(col, row)
+    if b and b.def and map.isRuined(b.def) then
+      local walls = {}
+      if col == b.col1 then walls[#walls + 1] = { 0, 0, 5, 24 } end
+      if col == b.col2 then walls[#walls + 1] = { 19, 0, 24, 24 } end
+      if row == b.row1 then walls[#walls + 1] = { 0, 0, 24, 5 } end
+      if row == b.row2 then walls[#walls + 1] = { 0, 19, 24, 24 } end
+      return walls
+    end
+    return FULL
+  end
   local shape = SHAPES[ch]
   if type(shape) == "function" then return shape(col, row) end
   return shape or {}
@@ -544,15 +629,18 @@ function map.isSolid(x, y)
   return map.thingAt(x, y) ~= nil
 end
 
--- Is this tile inside the house?
+-- Is this tile indoors (the house, the barn or the greenhouse)?
 function map.isInside(col, row)
-  return map.regionOfRow(row) == "house"
+  local r = map.regions[map.regionOfRow(row) or ""]
+  return r ~= nil and r.indoors == true
 end
 
 -- The outline, in pixels, of every tile with one of these letters
-local function outline(letters)
-  local c1, r1, c2, r2 = 99, 99, 0, 0
-  for row, line in ipairs(layout) do
+-- (only in rows first to last, if given)
+local function outline(letters, first, last)
+  local c1, r1, c2, r2 = 99, 99999, 0, 0
+  for row = first or 1, last or #layout do
+    local line = layout[row]
     for col = 1, #line do
       if letters:find(line:sub(col, col), 1, true) then
         c1, r1 = math.min(c1, col), math.min(r1, row)
@@ -563,9 +651,18 @@ local function outline(letters)
   return { x = (c1 - 1) * map.TILE, y = (r1 - 1) * map.TILE,
            w = (c2 - c1 + 1) * map.TILE, h = (r2 - r1 + 1) * map.TILE }
 end
-map.house = outline("XD")      -- the house from outside
+map.house = outline("X", 1, map.farmRows)      -- the house from outside (its door is set into it)
 
-map.room = outline("WE")       -- the room inside, walls included
+-- Each indoor place's room, walls included (the house, the barn, the greenhouse)
+map.rooms = {}
+for name, r in pairs(map.regions) do
+  if r.indoors then map.rooms[name] = outline("WE", r.first, r.last) end
+end
+map.room = map.rooms.house      -- the house's (older code asks for this one)
+-- The room a row is in (the house's, if the row isn't indoors)
+function map.roomAt(row)
+  return map.rooms[map.regionOfRow(row) or ""] or map.room
+end
 
 -- Every tile with this letter, as a list of { col, row }
 function map.find(letter)
@@ -694,6 +791,52 @@ function map.entryOf(regionName)
         return (col + 1.5) * map.TILE, y
       end
     end
+  end
+end
+
+-- The doors between the farm and the rooms inside. Each farm door ("D" on
+-- the farm) leads into the room of whatever it's set into: the house (X), or
+-- a farm building whose data/places.lua entry says inside = "barn" and so on.
+-- Each room has one way out (E). For each door: col, row = the door on the
+-- farm; region = the room; exit = the E tile; inX, inY = where Thea stands
+-- after coming in (just above the way out); outX, outY = where she stands
+-- after coming out (just below the door).
+map.doors = {}
+do
+  local exits = {}
+  for name, r in pairs(map.regions) do
+    if r.indoors then
+      for row = r.first, r.last do
+        local col = layout[row]:find("E", 1, true)
+        if col then exits[name] = { col = col, row = row } end
+      end
+    end
+  end
+  for _, d in ipairs(map.find("D")) do
+    if d.row <= map.farmRows then
+      local region, b
+      if map.letter(d.col, d.row - 1) == "X" then region = "house"
+      else
+        b = map.buildingAt(d.col, d.row - 1)
+        region = b and b.def and b.def.inside
+      end
+      local e = region and exits[region]
+      if e then
+        table.insert(map.doors, { col = d.col, row = d.row, region = region, exit = e, building = b,
+          inX = (e.col - 0.5) * map.TILE, inY = (e.row - 1.4) * map.TILE,
+          outX = (d.col - 0.5) * map.TILE, outY = (d.row + 0.6) * map.TILE })
+      end
+    end
+  end
+end
+-- Is there a door at this tile? Returns the door and whether walking onto
+-- it goes in (true) or out (false)
+function map.doorAt(col, row)
+  for _, d in ipairs(map.doors) do
+    -- (a ruin's doorway is just a gap in its foundation: nothing to go into)
+    local ruin = d.building and map.isRuined(d.building.def)
+    if d.col == col and d.row == row and not ruin then return d, true end
+    if d.exit.col == col and d.exit.row == row then return d, false end
   end
 end
 

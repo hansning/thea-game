@@ -71,10 +71,12 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   neighbours (ground_soft.png, GROW 1.3). Screen shows 320 world units (main.lua BASE).
   Thea: chibi work poses (thea_tools) but batch 1 walk/water until Gemini paints chibi ones.
   Buildings: Gemini's paintings (tools/pack_buildings.py, data/building_art.lua, world_draw
-  drawBuildingArt fits one onto a footprint; buildings pick one with "art"/"art_flip").
+  drawBuildingArt stretches one onto a footprint by its measured wall corners in
+  data/building_base.lua; measure each new painting, and give it a footprint of the same shape; buildings pick one with "art"/"art_flip").
   R36 speed guess without the handheld: bash tools/r36/estimate.sh [commit] (tools/r36/calibration.txt;
   refit with each new real reading). Speed (R36, 2026-12-08): the farm ground is cached in a canvas (world_draw drawGroundCached),
-  the area map rebuilds only on a new square (overworld built); Select cycles data/perf.lua tests.
+  the area map rebuilds only on a new square (overworld built); F1 / Tab cycles
+  data/perf.lua tests on a keyboard.
   tools/clear_checker.py clears Gemini's painted-in checkerboards. Gemini paints too now (Hans, 2026-12-07):
   its finished images are in /mnt/project-files/thea/gemini-art/ (not the repo).
 - One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
@@ -199,7 +201,7 @@ The gap in the farm's top fence (map.farmExit, Hans 2026-12-07; moved beside the
 the lake, regions.farm.shore) and the village road (Z) zoom out to the area map (src/overworld.lua,
 data/overworld.lua, drawn at half size); stepping on F or V zooms in (main.lua "travel",
 state.scene). The village, Bramblewick ("the Wick"; data/village.lua, 96x64 tiles since 2026-12-08) is a harbour
-town: named buildings are digits (0 = the tenth), other buildings "&" (data/village.lua "more", found by top-left
+town, dense downtown thinning to the edges: named buildings are digits (0 = the tenth), other buildings "&" (data/village.lua "more", found by top-left
 tile); each building is one connected patch (map.buildingAt). Village hills are data ("hills", "lift"); buildings
 stand on levelled ground (b.height). Villagers walk by flow fields (src/villagers.lua fieldTo, one new field a frame);
 "townsfolk" just say hello. Gemini's townspeople and town props: tools/pack_town.py. Lore names: peninsula Harrowmere, city Port Aldery; no real place names.
@@ -266,3 +268,11 @@ out (Z) is on the west side between gateposts, with a signpost (places "sign"). 
 taller, "ring" deepens the woods drawn around it. Wild hills shade per corner (no facets). Creeks
 and ponds get rounded banks (water pools under each tile, drawGroundLayer). Wildlife spots are
 looks (places.looks; a table can vary by morning/evening/night/winter). No animals walk there yet.
+Farm reshape (Hans, 2026-12-08): wavy lake shore; farm hills are data (data/terrain.lua "hills",
+"lift", "shade"; map.addHills like the woods); a plot's height is digging/piling on top of
+them (farm.heightAt; ponds only where the ground is low). Forest ring trees have sizes
+(forestTrees "scale"; smaller on the right and bottom, which stand in front). Indoor places are
+regions with indoors = true (house, barn, greenhouse); each farm "D" pairs with its room's "E"
+(map.doors, map.doorAt; buildings say inside = "barn"); map.rooms per room. Farm buildings can
+start as ruins (places.lua "ruin"; farm.isRuined, farm.apply "rebuild", saved "rebuilt"): the barn
+starts burnt, a stand-in foundation drawn by drawRuin until there's a painting.

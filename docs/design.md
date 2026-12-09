@@ -121,13 +121,27 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
   friendship level and a shop open when its keeper is in. Names, looks and lines are
   placeholders until Hans names them.
 
-## 7. Character progression [Proposed]
-- Pick a former job at the start (engineer, healthcare, artist, educator, public
-  servant, tradesperson, business, scientist): a small head start, not a class.
-- Pick a hobby: a small hidden bonus. More hobbies can be found later.
-- Six skill trees: Agriculture, Crafting, Nature, Engineering, Social, Wilderness
-  (hunting, tracking, trapping, taming, training). Skills grow by use, plus points to
-  spend, plus a few unlocked by discoveries. Nothing is ever locked out for good.
+## 7. Character progression
+- **[Confirmed 2026-12-08, Hans]** Six stats, 0 to 10: Strength, Endurance, Charisma,
+  Wits (problem solving, fixing things), Intelligence (knowledge, books, learning) and
+  Empathy. All farm life earns experience; each level-up gives 1 stat point. Skills unlock
+  by themselves when a stat reaches 3 or 6, and some need two stats at once (e.g. Barn
+  Raising = Strength 4 + Wits 4). Abilities, not percentage boosts. Nothing is locked out
+  for good. An average player can max all six stats by the end of year 5 (Hans).
+  Replaces the earlier proposal of six skill trees.
+- **[Confirmed 2026-12-08]** At New Game, pick Thea's old city job (nurse, carpenter,
+  teacher, cook, engineer, vet tech, artist): it sets her starting stats (5 points), plus
+  3 free points. A head start, not a class.
+- **[Confirmed 2026-12-08]** The farm starts run-down: clutter to clear, and Dad's fix-it
+  list (found in a box) of repairs that need skills (fence gaps, old pump, cold frames,
+  porch steps; later the barn, greenhouse and Mum's beehives).
+- **[Confirmed 2026-12-08, Hans]** The barn burnt down (the lore's fire). Only its strong
+  fieldstone foundation stands; the barn is rebuilt on it (Heavy Lifting clears the burnt
+  beams, Barn Raising rebuilds it with the neighbours, Barn Animals adds stalls).
+- Full list of stats, skills and repairs: the Claude Doc "Thea: skill tree and run-down
+  farm" (https://claude.ai/artifact/2EhweLn4kSc3fCpZ2UkPcx). First build:
+  docs/copilot/05_stats_and_repairs.md (Copilot).
+- **[Proposed]** Hobbies (a small hidden bonus, more found later) stay a later idea.
 
 ## 8. Saves
 - **[Confirmed]** A player's farm must survive updates.

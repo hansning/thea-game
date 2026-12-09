@@ -1,0 +1,104 @@
+# Local painted-art generator
+
+This tool talks only to image generators running on your Mac at `127.0.0.1`.
+It makes raw PNG source images in `art_raw/`; the existing painted-art packer turns
+one of them into a game-size sprite sheet.
+
+## Draw Things
+
+1. Install Draw Things from the Mac App Store.
+2. Open Settings, turn on **API Server**, and leave it on port `7860`.
+3. Download a model inside Draw Things:
+   - **SDXL** is the smaller choice and can run on 16 GB Macs.
+   - **FLUX.1 schnell** usually gives better results, but needs about 16 GB or more
+     and may be slow. It is Apache 2.0 licensed.
+4. Check the model licence before use, and add any model used for final game art to
+   `CREDITS.md`.
+5. Start the API server, then run:
+
+```sh
+python3 tools/local_art.py "eastern cottontail rabbit sitting, facing bottom-right" \
+  --name red_fox_sit --backend drawthings --kind animal --count 4 --seed 7
+```
+
+Draw Things can use a different port:
+
+```sh
+python3 tools/local_art.py "red maple tree" --backend drawthings --port 7861
+```
+
+Draw Things requests use the SDXL Base 1.0 (8-bit) model and the LoRAs set for
+`--kind`. Character, building and plant use Ghibli `0.6` plus Ukiyo-e `0.3`; animal
+uses Ghibli `0.55` plus Ukiyo-e `0.29` (Hans asked for 5% less cartoony, 2026-12-09); characters Ghibli `0.75` plus Ukiyo-e `0.25`. Ground,
+tile and background use Ghibli `0.2` plus Ukiyo-e `0.7`. `--lora-override FILE=WEIGHT`
+(repeat it for more than one) replaces that request's preset. `--negative` replaces
+the default negative prompt (realistic fur, detailed, photo, 3d, scenery, background,
+text and watermark).
+
+To repaint an image, pass a PNG, WEBP, or another Pillow-readable image with `--init`.
+Repaints default to strength `0.35`; use `--strength` to change it. For a folder, use
+`--batch`; PNG and WEBP files are found recursively and written to
+`art_raw/<kind>/<source-name>.png` with per-image JSON metadata:
+
+```sh
+python3 tools/local_art.py --init assets/sprites/painted/raccoon.png --kind animal
+python3 tools/local_art.py --batch path/to/images --kind animal --strength 0.4
+python3 tools/local_art.py --init assets/sprites/painted/raccoon.png --kind animal \
+  --lora-override ghibli_mk2_style_illustv1_lora_f16.ckpt=0.5
+```
+
+Draw Things always renders at 1024x1024 with at least 25 steps. Use `--wide` for
+1152x896 landscape images. The starting image is resized to that render size for
+img2img; the full-size result is kept for `tools/pack_painted.py` to crop and shrink.
+`--size` applies to ComfyUI only and never changes Draw Things' render size.
+
+An optional subject before `--init` or `--batch` supplies the prompt subject; otherwise,
+the source filename is used. Animal prompts containing "raccoon" automatically add
+"black eye mask, ringed striped tail, grey fur". Each batch image retains its own
+source filename in the output. Repainting is Draw Things only.
+
+## ComfyUI
+
+1. Install ComfyUI on your Mac using the official ComfyUI desktop app or repository.
+2. Put a compatible SDXL or FLUX.1 checkpoint model in ComfyUI's `models/checkpoints`
+   directory. Do not use this script to download it.
+3. Start ComfyUI at `http://127.0.0.1:8188`.
+4. Load `tools/local_art/comfy_workflow.json` in the ComfyUI API workflow editor.
+   Its `prompt`, `negative`, `seed`, `size` and `model` nodes are identified by titles.
+   Choose a checkpoint and save the workflow in API format back to the same file.
+5. Check the model licence and record used models in `CREDITS.md`.
+
+```sh
+python3 tools/local_art.py "red fox sitting, facing bottom-right" \
+  --name red_fox_sit --backend comfy --kind animal --count 2
+```
+
+## Raw files
+
+Draw Things text-to-image output is `art_raw/<kind>/<name>_<number>.png`; repaint
+output is `art_raw/<kind>/<source-name>.png`. Metadata is alongside each set. Both
+stay full-size for the packer. ComfyUI continues to write shrunk images to
+`art_raw/<name>_<number>.png` and metadata to `art_raw/<name>.json`. Check committed
+raw images against the repository's 3 MB limit. Test images should not be committed.
+
+## Whole batches without opening Draw Things (tools/draw_batch.py)
+
+`tools/local_art/sprite_matrix.csv` lists every sprite the game still needs or should
+repaint, one row each, in numbered batches (open it in Numbers or Excel to edit; keep
+the column names). `tools/draw_batch.py` sends each row to Draw Things' API server and
+saves `art_raw/<kind>/<name>.png`. Draw Things only has to be open with **API Server**
+on (HTTP, port 7860); the model, LoRAs, steps (30), guidance (5.8), clip skip (2) and
+sampler (DPM++ 2M AYS) are sent with every request.
+
+```sh
+python3 tools/draw_batch.py --list       # batches and how many are painted
+python3 tools/draw_batch.py --dry-run    # what the next batch would ask for
+python3 tools/draw_batch.py              # paint the next unfinished batch
+python3 tools/draw_batch.py --batch 02   # a chosen batch (or --batch all)
+python3 tools/draw_batch.py --only fence_gate,tool_axe --redo
+```
+
+Finished files are skipped, so stopping (Ctrl+C) and running again carries on. Rows
+with an `init` picture are repainted (img2img, strength 0.45 unless the row says
+otherwise); `crop` picks one piece of a multi-frame picture. The Moodboard and IP
+Adapter can't be set over the API, so the look comes from the model, LoRAs and prompt.

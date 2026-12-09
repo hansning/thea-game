@@ -123,7 +123,10 @@ return {
     -- town props on the village green (tools/pack_town.py)
     ["base.town_props"] = {
       file = "town_props.png", frame = { 128, 112 }, anchor = { 64, 104 },
-      poses = { table = { row = 1, frames = { 1 } }, bench = { row = 1, frames = { 2 } } },
+      poses = { table = { row = 1, frames = { 1 } }, bench = { row = 1, frames = { 2 } },
+                -- the barn's insides
+                hay = { row = 1, frames = { 3 } }, trough = { row = 1, frames = { 4 } },
+                nests = { row = 1, frames = { 5 } } },
     },
     ["base.well"] = {
       file = "well.png", frame = { 64, 96 }, anchor = { 32, 90 },

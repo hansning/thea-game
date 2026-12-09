@@ -196,6 +196,13 @@ local function wildlifePage()
     love.graphics.print(a.def.name, LEFT_X, y)
     if not a.tame then hearts(a.trust, a.def.trustNeeded, LEFT_X + PAGE_W - a.def.trustNeeded * 16, y + 8) end
     y = para(animalStatus(a), LEFT_X, y + 30, "bark")
+    if a.tame and a.def.job and a.def.training then
+      local training = a.def.training
+      local skill = a.skill or 0
+      local lessons = a.lessons or 0
+      y = para("Training: " .. skill .. " / " .. training.maxSkill
+        .. "  ·  " .. lessons .. " / " .. training.lessonsPerLevel, LEFT_X, y, "bark")
+    end
     y = y + 6
   end
   love.graphics.setFont(hud.font)

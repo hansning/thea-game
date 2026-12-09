@@ -22,6 +22,8 @@ do
   function love.update(dt)
     frame = frame + 1
     if frame == 3 then
+      -- (past the title screen, which came after this tool: straight into the farm)
+      if state.scene == "title" then state.scene, state.menu = "place", nil end
       require("src.day").hour = 12
       local player = require("src.player")
       local map = require("src.map")
