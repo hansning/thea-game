@@ -68,7 +68,9 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   reeds, log, well. Animation is chunky: 2 frames at 1-2 fps (wind flips trees and tufts).
   The swaying tall-grass tufts are off for speed (painted.grassTufts = false, Hans); tall
   grass is seamless ground plus 1-2 clumps per tile (world_draw addClumps). Ground fades into
-  neighbours (ground_soft.png, GROW 1.3). Screen shows 320 world units (main.lua BASE).
+  neighbours (ground_soft.png, GROW 1.3). Most ground (data/painted.lua groundWorld, 2026-12-09) is one big
+  seamless painting per type that each tile shows its slice of (world_draw drawWorldTile), with a multiplied
+  watercolour wash on top (ground_wash.png, drawWash). Screen shows 320 world units (main.lua BASE).
   Thea: chibi work poses (thea_tools) but batch 1 walk/water until Gemini paints chibi ones.
   Buildings: Gemini's paintings (tools/pack_buildings.py, data/building_art.lua, world_draw
   drawBuildingArt stretches one onto a footprint by its measured wall corners in

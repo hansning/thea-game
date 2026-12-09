@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-09
 
+- Smoother, painterly ground (Hans: "the ground tiles are very tile like"): each tile now shows its own slice of one big seamless painting per ground type (assets/sprites/painted/ground_world/, data/painted.lua groundWorld; repeats every 2 or 4 tiles), fading softly into other grounds, plus a watercolour glaze of ochre and sage pools multiplied over the cached ground (ground_wash.png). Tall grass unchanged. Ground redraw about 4% slower on PC, once every 45 frames.
+
 - Draw Things Thea and ground in the game: walk (thea_walk + thea_chibi_walk), watering and the hoe/sickle/net poses repainted in the moodboard style, one scale (0.162) for every sheet; 11 ground tiles (art_raw/ground/dt/, make_painted_ground.py). Run/crate/pet/eat/sleep rows now start from her own frames; slimmer fox row.
 
 - Sprite matrix: new 10_world batch after the tiles (Hans: the immersive world, no icons): deep and shallow water, three fog-of-war mist bands (new "mist" kind painted on dark), rocks, log, reeds, cattails, milkweed, six grass tufts and three wildflowers, each repainted from its Gemini picture; then trees and the woods.
