@@ -51,7 +51,8 @@ STYLE_PRESETS = {
     # Characters lean on the Ghibli LoRA for natural, whimsical proportions
     # (Hans, 2026-12-08: about five heads tall, not chibi).
     "character": style_preset(0.8, 0.25),
-    "animal": style_preset(0.6, 0.29),
+    # Hans 2026-12-09: "thinner lines, 5% less cartoony" -> Ghibli 0.6 down to 0.55.
+    "animal": style_preset(0.55, 0.29),
     "building": style_preset(0.6, 0.3),
     "plant": style_preset(0.6, 0.3),
     "ground": style_preset(0.2, 0.7),

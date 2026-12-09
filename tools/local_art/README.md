@@ -29,7 +29,7 @@ python3 tools/local_art.py "red maple tree" --backend drawthings --port 7861
 
 Draw Things requests use the SDXL Base 1.0 (8-bit) model and the LoRAs set for
 `--kind`. Character, building and plant use Ghibli `0.6` plus Ukiyo-e `0.3`; animal
-uses the copied Draw Things configuration, Ghibli `0.6` plus Ukiyo-e `0.29`. Ground,
+uses Ghibli `0.55` plus Ukiyo-e `0.29` (Hans asked for 5% less cartoony, 2026-12-09). Ground,
 tile and background use Ghibli `0.2` plus Ukiyo-e `0.7`. `--lora-override FILE=WEIGHT`
 (repeat it for more than one) replaces that request's preset. `--negative` replaces
 the default negative prompt (realistic fur, detailed, photo, 3d, scenery, background,
