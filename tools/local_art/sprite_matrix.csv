@@ -194,7 +194,7 @@ batch,name,kind,wide,init,crop,strength,prompt,notes
 07_farm_wildlife,cottontail_back,animal,,art_raw/animals/cottontail_back.png,first,0.45,"an eastern cottontail rabbit mid-hop away from us, white cotton tail showing, facing top-right, seen from behind",cottontail.png row 2 frame 1
 07_farm_wildlife,cottontail_back_hop_b,animal,,art_raw/animals/cottontail_back.png,2,0.45,"an eastern cottontail rabbit landing from a hop, facing top-right, seen from behind, white cotton tail",row 2 frame 2
 07_farm_wildlife,cottontail_back_sit,animal,,art_raw/animals/cottontail_back.png,last,0.45,"an eastern cottontail rabbit sitting, facing top-right, seen from behind, white cotton tail",row 2 frame 3
-07_farm_wildlife,red_fox,animal,,art_raw/animals/red_fox.png,,0.45,"a red fox trotting, orange-red coat, white chest and tail tip, black legs, facing bottom-right",starting picture: Gemini chibi fox (Hans used it for the good fox)
+07_farm_wildlife,red_fox,animal,,art_raw/animals/red_fox.png,,0.6,"an adult red fox sitting, slender body, long legs, long narrow snout, small head, realistic adult proportions, orange-red coat, white chest and tail tip, black legs, facing bottom-right",less chibi than Gemini's fox (Mac test 2026-12-09); starting picture: Gemini chibi fox
 07_farm_wildlife,red_fox_sit,animal,,,,,"a red fox sitting, tail curled around its feet, white chest, black stockings",
 07_farm_wildlife,barn_cat,animal,,,,,"a friendly orange tabby barn cat walking, tail up",
 07_farm_wildlife,barn_cat_sit,animal,,,,,an orange tabby barn cat sitting and washing a paw,

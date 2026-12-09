@@ -161,6 +161,9 @@ def plan(row, style, negative):
     missing_init = bool(init) and not os.path.isfile(init_path)
     use_init = bool(init) and not missing_init
     strength = float(row["strength"]) if row.get("strength") else DEFAULT_STRENGTH
+    extra = style["presets"][row["kind"]].get("negative_extra")
+    if extra:
+        negative = f"{negative}, {extra}"
     prompt = local_art.make_prompt(row["prompt"] or row["name"].replace("_", " "),
                                    style["presets"][row["kind"]], style, row["kind"])
     return {
