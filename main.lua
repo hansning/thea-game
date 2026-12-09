@@ -65,7 +65,18 @@ local touchButtons = require("data.touch")
 local BASE = 320
 local RES = 2             -- canvas pixels per world unit (the speed tests can set 1)
 local CANVAS = BASE * RES
+local CANVAS_W = CANVAS   -- the canvas's width: wider than tall on a phone held sideways
 local canvas              -- the 800x800 picture we draw the world on
+
+-- Make the world's canvases, as wide as the screen's shape needs (square on
+-- the R36; wider on a phone held sideways). Again whenever that shape changes.
+local function makeCanvases()
+  CANVAS = BASE * RES
+  CANVAS_W = math.floor(CANVAS * screen.W / screen.H + 0.5)
+  canvas = love.graphics.newCanvas(CANVAS_W, CANVAS)
+  canvas:setFilter("linear", "linear")      -- smooth when shrunk to 720
+  snapshot = love.graphics.newCanvas(CANVAS_W, CANVAS)
+end
 
 -- Everything the HUD (src/hud.lua) needs to know, in one table
 local state = {
@@ -363,11 +374,19 @@ local function fitScreen(w, h)
   if touch.on and love.window.getSafeArea then
     local x, y, safeW, safeH = love.window.getSafeArea()
     if x and y and safeW and safeH then
-      screen.fit(w, h, { x = x, y = y, w = safeW, h = safeH })
+      screen.fit(w, h, { x = x, y = y, w = safeW, h = safeH }, true)
       return
     end
   end
-  screen.fit(w, h)
+  screen.fit(w, h, nil, touch.on)    -- phones: the world fills a wide screen
+end
+
+-- Fit the picture to the window, and remake the world's canvas if its shape changed
+local function refit(w, h)
+  fitScreen(w, h)
+  if canvas and canvas:getWidth() ~= math.floor(BASE * RES * screen.W / screen.H + 0.5) then
+    makeCanvases()
+  end
 end
 
 function love.load()
@@ -378,9 +397,7 @@ function love.load()
   sprites.load()
   hud.load()
   title.load()
-  canvas = love.graphics.newCanvas(CANVAS, CANVAS)
-  canvas:setFilter("linear", "linear")      -- smooth when shrunk to 720
-  snapshot = love.graphics.newCanvas(CANVAS, CANVAS)
+  makeCanvases()
   player.energy = farming.energyMax
   farm.setup()
   state.hasSave = save.load() ~= nil
@@ -1589,10 +1606,8 @@ local perf = require("data.perf")
 -- pixels for the graphics chip to fill). Only the speed tests use 1.
 local function setResolution(r)
   if r == RES then return end
-  RES, CANVAS = r, BASE * r
-  canvas = love.graphics.newCanvas(CANVAS, CANVAS)
-  canvas:setFilter("linear", "linear")
-  snapshot = love.graphics.newCanvas(CANVAS, CANVAS)
+  RES = r
+  makeCanvases()
 end
 
 function cyclePerf()
@@ -1853,12 +1868,17 @@ function realDraw()
     else zoom = zoom * (far + (1 - far) * e) end                     -- a place: from the map's zoom in to 1x
   end
   lastZoom = zoom
-  local view = BASE / zoom
+  local view = BASE / zoom                    -- how tall the view is, in picture pixels
+  local viewW = view * CANVAS_W / CANVAS      -- and how wide (wider on a phone held sideways)
   local inside = isInside()
   -- the centre of the view in the isometric picture, aimed at Thea's middle
   local icx, icy = iso.point(cx, cy)
   if not onMap then icy = icy - iso.liftAt(cx, cy) end   -- up and down the hills with her
-  camera.x, camera.y = math.floor(icx - view / 2 + 0.5), math.floor(icy - 20 - view / 2 + 0.5)
+  camera.x, camera.y = math.floor(icx - viewW / 2 + 0.5), math.floor(icy - 20 - view / 2 + 0.5)
+  -- The drawing code thinks of the view as a square. On a wide screen it's
+  -- given a square as wide as the view (reaching above and below it), so
+  -- everything across the width is drawn. On the R36 nothing changes.
+  local drawY = camera.y - math.floor((viewW - view) / 2)
 
   -- 2. Draw the world onto the small canvas, shifted so the camera's view shows
   love.graphics.setCanvas(canvas)
@@ -1867,11 +1887,11 @@ function realDraw()
   love.graphics.scale(zoom * RES)
   love.graphics.translate(-camera.x, -camera.y)
   if onMap then
-    overworld.draw(camera.x, camera.y, view, worldDraw)
+    overworld.draw(camera.x, drawY, viewW, worldDraw)
   else
     worldDraw.draw({ state = state, tools = tools, doorway = doorway, inside = inside,
                      region = map.regionAt(player.feetTile()),
-                     camX = camera.x, camY = camera.y, view = view, zoom = zoom, res = RES })
+                     camX = camera.x, camY = drawY, view = viewW, zoom = zoom, res = RES })
   end
   love.graphics.pop()
 
@@ -1888,7 +1908,7 @@ function realDraw()
     local e = ease(math.min(1, travel.t))
     local s = travel.mode == "out" and (1 - 0.6 * e) or (1 + 2.5 * e)
     love.graphics.setColor(1, 1, 1, 1 - e)
-    love.graphics.draw(snapshot, CANVAS / 2, CANVAS / 2, 0, s, s, CANVAS / 2, CANVAS / 2)
+    love.graphics.draw(snapshot, CANVAS_W / 2, CANVAS / 2, 0, s, s, CANVAS_W / 2, CANVAS / 2)
   end
 
   if doorway and not doorway.captured then
@@ -1909,7 +1929,7 @@ function realDraw()
     local grow = 1 + 2.5 * e
     love.graphics.setColor(1, 1, 1, 1 - e)
     -- it grows around the door, and the door drifts to the middle of the view
-    local px = doorway.sx + (CANVAS / 2 - doorway.sx) * e
+    local px = doorway.sx + (CANVAS_W / 2 - doorway.sx) * e
     local py = doorway.sy + (CANVAS / 2 - doorway.sy) * e
     love.graphics.draw(snapshot, px, py, 0, grow, grow, doorway.sx, doorway.sy)
   end
@@ -1920,16 +1940,26 @@ function realDraw()
 
   -- From here on we draw the 720x720 picture, fitted into the real window
   screen.begin()
-  love.graphics.draw(canvas, 0, 0, 0, screen.W / CANVAS, screen.H / CANVAS)
+  love.graphics.draw(canvas, 0, 0, 0, screen.W / CANVAS_W, screen.H / CANVAS)
 
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
+  -- (in the middle square on a wide phone screen, as on the R36)
+  screen.beginSquare()
   hud.draw(state, farm.carrots, player.energy)
   if state.menu == "letter" then letter.draw(state)
   elseif state.menu == "backpack" then backpack.draw(state, menuContext())
   elseif state.menu == "journal" then journal.draw(state)
   elseif state.menu == "pause" or state.menu == "options" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, menuContext()) end
+  screen.endSquare()
+  -- a wide phone screen: dim the world beside the square too while a menu is open
+  if state.menu and screen.W > screen.H then
+    local side = math.floor((screen.W - screen.H) / 2)
+    love.graphics.setColor(palette.get("ink", 0.55))
+    love.graphics.rectangle("fill", 0, 0, side, screen.H)
+    love.graphics.rectangle("fill", side + screen.H, 0, screen.W - side - screen.H, screen.H)
+  end
 
   -- Falling asleep: fade to dark and back
   if sleepTimer then
@@ -1951,19 +1981,19 @@ end
 
 -- The window changed size (on a PC): fit the picture again
 function love.resize(w, h)
-  fitScreen(w, h)
+  refit(w, h)
 end
 
 -- Touch screens (src/touch.lua): turning a spot on the 720x720 picture into
 -- a world point and back. They use the zoom and camera of the last frame drawn.
 local function logicalToWorld(logicalX, logicalY)
-  local canvasX, canvasY = logicalX * CANVAS / screen.W, logicalY * CANVAS / screen.H
+  local canvasX, canvasY = logicalX * CANVAS_W / screen.W, logicalY * CANVAS / screen.H
   return iso.toWorld(canvasX / (lastZoom * RES) + camera.x, canvasY / (lastZoom * RES) + camera.y)
 end
 
 function worldToLogical(worldX, worldY)
   local sx, sy = iso.point(worldX, worldY)
-  local k = lastZoom * RES * screen.W / CANVAS
+  local k = lastZoom * RES * screen.H / CANVAS
   return (sx - camera.x) * k, (sy - camera.y) * k
 end
 
@@ -1982,7 +2012,7 @@ end
 -- An animal, person or the raccoon drawn under the finger, or nil. Their
 -- pictures stand up from their feet, so the finger can be on their body.
 local function subjectAt(logicalX, logicalY)
-  local k = lastZoom * RES * screen.W / CANVAS     -- logical pixels per picture pixel
+  local k = lastZoom * RES * screen.H / CANVAS     -- logical pixels per picture pixel
   local best, bestD
   local function try(x, y, thing)
     local fx, fy = worldToLogical(x, y)
@@ -2124,7 +2154,7 @@ function love.keypressed(key)
   input.keypressed(key)
   if input.wasPressed("touchTest") and not touch.test then
     touch.enableTest()
-    fitScreen()
+    refit()
     installTouchMode()
   end
 end
@@ -2137,7 +2167,7 @@ function love.touchpressed(id, x, y)
   local wasOn = touch.on
   touch.enable()
   if not wasOn then
-    fitScreen()
+    refit()
     installTouchMode()
   end
   touch.pressed(id, x, y, state.menu ~= nil or state.scene == "title", touchTap)

@@ -4,7 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-09
 
-- Phone controls, landscape (Hans): the square game sits in the middle and the buttons go in the side bars, A and B under the right thumb, tools under the left, journal, pause and speed at the top; menus get arrows on the left. Tapping ground, an animal or a person walks Thea up to it and presses A; touch and hold runs (a little energy); the tapped spot glows; the game saves when it goes to the background. Clear of the iPhone notch. R36 unchanged.
+- Phone controls, landscape (Hans): the square game sits in the middle and the buttons go in the side bars, A and B under the right thumb, tools under the left, journal, pause and speed at the top; menus get arrows on the left. Tapping ground, an animal or a person walks Thea up to it and presses A; touch and hold runs (a little energy); the tapped spot glows; the game saves when it goes to the background. The world fills the whole width of a sideways phone (screen.W grows; HUD, menus and title panels stay in the middle 720 square). Clear of the iPhone notch. R36 unchanged.
 
 - Draw Things Thea and ground in the game: walk (thea_walk + thea_chibi_walk), watering and the hoe/sickle/net poses repainted in the moodboard style, one scale (0.162) for every sheet; 11 ground tiles (art_raw/ground/dt/, make_painted_ground.py). Run/crate/pet/eat/sleep rows now start from her own frames; slimmer fox row.
 

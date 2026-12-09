@@ -106,6 +106,8 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
   Which button does which job lives in data/controls.lua.
 - HUD and menus draw in logical 720x720 (screen.W, screen.H from src/screen.lua);
   never type 720 into code. screen.lua letterboxes it into the real window.
+  On a phone held sideways screen.W grows and the world fills the width; the HUD,
+  menus and title panels draw in the middle square (screen.beginSquare / endSquare).
 - Files only through src/save.lua (love.filesystem); no operating-system paths in game code.
 - Images load once, in src/sprites.lua.
 - World time stops while the game is in the background (love.focus / love.visible).

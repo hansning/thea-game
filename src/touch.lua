@@ -103,8 +103,10 @@ end
 -- one (a phone held sideways), otherwise the window's own corner, over the game.
 local function groupAreas()
   local a = screen.area      -- the safe part of the window (clear of a phone's notch)
-  local leftW = screen.x - a.x
-  local rightW = a.x + a.w - (screen.x + screen.W * screen.scale)
+  -- the spare room each side of the middle square, where the HUD and menus are
+  local squareX, squareW = screen.squareInWindow()
+  local leftW = squareX - a.x
+  local rightW = a.x + a.w - (squareX + squareW)
   local m = buttons.margin
   local areas = {}
   if leftW >= 40 and rightW >= 40 then

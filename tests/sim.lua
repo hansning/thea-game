@@ -64,6 +64,19 @@ do
     if b.x < 0 or b.x + b.size > screen.x and b.x < screen.x + 100 then dpadFits = false end
   end
   check(dpadFits, "sideways phone: the menu arrows fit in the left bar")
+  -- the same phone with the wide world: the picture fills the width, and the
+  -- buttons stay beside the middle square where the HUD and menus are
+  screen.fit(844, 390, nil, true)
+  check(screen.W > screen.H and screen.x == 0 and #screen.bars == 0,
+    "wide phone: the world fills the whole width")
+  local squareX, squareW = screen.squareInWindow()
+  local besideSquare = true
+  for _, b in ipairs(touch.layout(false)) do
+    if b.x + b.size > squareX and b.x < squareX + squareW then besideSquare = false end
+  end
+  check(besideSquare, "wide phone: buttons stay clear of the HUD square")
+  screen.fit(720, 720)
+  check(screen.W == 720, "back on a square screen the picture is square again")
   touch.on, touch.test = false, false
   screen.fit(720, 720)
 end
