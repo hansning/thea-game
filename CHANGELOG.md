@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-09
 
+- Area map and edges (Hans): the map's land is the big ground paintings with soft, ragged edges between kinds (data/overworld.lua paintedGround, src/soft_ground.lua), shaded smoothly per corner, with heights in quarter levels and a smooth ridge (no terraces); the fog fades in softly instead of stopping at diamond edges. Farm and town ground edges are ragged too (only where the ground changes), tall grass joins the big paintings. A minimap in the top-left (src/minimap.lua). New games start with only home and Bramblewick known (data/overworld.lua known = 5). Mountain range plan added to docs/design.md (proposed).
+
 - Smoother, painterly ground (Hans: "the ground tiles are very tile like"): each tile now shows its own slice of one big seamless painting per ground type (assets/sprites/painted/ground_world/, data/painted.lua groundWorld; repeats every 2 or 4 tiles), fading softly into other grounds, plus a watercolour glaze of ochre and sage pools multiplied over the cached ground (ground_wash.png). Tall grass unchanged. Ground redraw about 4% slower on PC, once every 45 frames.
 
 - Draw Things Thea and ground in the game: walk (thea_walk + thea_chibi_walk), watering and the hoe/sickle/net poses repainted in the moodboard style, one scale (0.162) for every sheet; 11 ground tiles (art_raw/ground/dt/, make_painted_ground.py). Run/crate/pet/eat/sleep rows now start from her own frames; slimmer fox row.

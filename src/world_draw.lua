@@ -24,6 +24,7 @@ local paintedData = require("data.painted")   -- painted-art switches
 local perf = require("data.perf")             -- handheld speed tests (Select)
 local day = require("src.day")
 local sprites = require("src.sprites")
+local softGround = require("src.soft_ground")
 local palette = require("data.palette")
 
 local world = {}
@@ -187,14 +188,34 @@ end
 -- doesn't show a whole picture of its own: it shows its slice of one big
 -- repeating painting, picked by where the tile sits on screen (sx, sy are
 -- fixed for a tile, whatever the camera does), so a field joins up into one
--- painting. Like the soft cells, it reaches past its edges (GROW) and fades
--- out there, so different grounds melt into each other.
--- The mesh: the tile's diamond (corners 1-4: top, right, bottom, left, solid)
--- and the same diamond pushed out GROW times (5-8, see-through), with the
--- four strips between them fading out.
+-- painting. Its edge fades out raggedly past the diamond (src/soft_ground.lua),
+-- so different grounds melt into each other like brushwork.
 local worldMesh
-local WORLD_MAP = { 1, 2, 3, 1, 3, 4,  1, 2, 6, 1, 6, 5,  2, 3, 7, 2, 7, 6,
-                    3, 4, 8, 3, 8, 7,  4, 1, 5, 4, 5, 8 }
+local worldVerts, worldCount = {}, 0
+local function emitWorld(x, y, u, v, r, g, b, a)
+  worldCount = worldCount + 1
+  local t = worldVerts[worldCount]
+  if not t then t = {}; worldVerts[worldCount] = t end
+  t[1], t[2], t[3], t[4], t[5], t[6], t[7], t[8] = x, y, u, v, r, g, b, a
+end
+local UP = { 0, 0, 0, 0 }
+-- The tile being drawn (drawGround sets it), so a tile can check its
+-- neighbours: the soft, ragged fringe is only needed where the ground beside
+-- it is a different painting. Inside a field it's skipped, which keeps
+-- redrawing the ground picture quick on the handheld.
+local curCol, curRow
+local function pictureAt(col, row)
+  local name = groundName(col, row)
+  local n = name and ISO_TILE[name]
+  local t = n and sprites.groundWorld[n]
+  return t and t.image
+end
+local function needsFringe(image)
+  if not curCol then return true end
+  local c, r = curCol, curRow
+  return pictureAt(c - 1, r) ~= image or pictureAt(c + 1, r) ~= image
+    or pictureAt(c, r - 1) ~= image or pictureAt(c, r + 1) ~= image
+end
 -- n = ground cell; sx, sy = the tile's top point when flat; a, b, c, d =
 -- corner heights (top, right, left, bottom, as drawSlope); r, g, bl = colour;
 -- lights = optional brightness per corner (top, right, bottom, left);
@@ -204,32 +225,16 @@ local function drawWorldTile(n, sx, sy, a, b, c, d, r, g, bl, lights, spread)
   local tex = sprites.groundWorld and sprites.groundWorld[n]
   if not tex or perf.off.softGround then return false end
   if not worldMesh then
-    worldMesh = love.graphics.newMesh(8, "triangles", "stream")
-    worldMesh:setVertexMap(WORLD_MAP)
+    worldMesh = love.graphics.newMesh(softGround.MAX, "triangles", "stream")
   end
   worldMesh:setTexture(tex.image)
+  UP[1], UP[2], UP[3], UP[4] = a * LEVEL, b * LEVEL, d * LEVEL, c * LEVEL
+  worldCount = 0
   -- one repeat of the painting covers tiles x tiles diamonds: 32*tiles across, 16*tiles down
-  local pw, ph = 32 * tex.tiles, 16 * tex.tiles
-  local k = spread or 1
-  local mx, my = sx, sy + 8                                   -- the middle, flat
-  local lift = (a + b + c + d) / 4 * LEVEL
-  local l = lights or { 1, 1, 1, 1 }
-  -- flat corners (for the painting's position) and how high each one is
-  local fx = { 0, 16, 0, -16 }
-  local fy = { -8, 0, 8, 0 }
-  local up = { a * LEVEL, b * LEVEL, d * LEVEL, c * LEVEL }
-  local v = {}
-  for i = 1, 4 do
-    for ring = 0, 1 do
-      local grow = k * (ring == 0 and 1 or GROW)
-      local px, py = mx + fx[i] * grow, my + fy[i] * grow   -- on flat ground
-      -- raised: the inner corners at their own height, the outer ring at the
-      -- tile's average height, so the fringe follows the slope gently
-      local h = ring == 0 and up[i] or lift
-      v[i + ring * 4] = { px, py - h, px / pw, py / ph, r * l[i], g * l[i], bl * l[i], 1 - ring }
-    end
-  end
-  worldMesh:setVertices(v)
+  softGround.tile(emitWorld, sx, sy, UP, lights, r, g, bl, 32 * tex.tiles, 16 * tex.tiles,
+    needsFringe(tex.image), spread)
+  worldMesh:setVertices(worldVerts, 1, worldCount)
+  worldMesh:setDrawRange(1, worldCount)
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(worldMesh)
   return true
@@ -317,6 +322,7 @@ end
 
 -- Draw one grid square's ground
 local function drawGround(col, row)
+  curCol, curRow = col, row
   local name = groundName(col, row)
   if not name then return end
   local x, y = (col - 1) * T, (row - 1) * T          -- the tile's top corner, in world pixels

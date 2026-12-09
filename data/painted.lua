@@ -52,7 +52,7 @@ return {
   -- ground_world/ that repeats every "tiles" tiles each way; each tile shows
   -- only its own slice of it, picked by where it is, so a field reads as one
   -- painting. Made by tools/make_painted_ground.py (WORLD; keep them matching).
-  -- Cells not listed (the tall grass) keep their own soft-edged pictures.
+  -- Cells not listed keep their own soft-edged pictures.
   groundWorld = {
     [22] = { file = "short_grass", tiles = 4 }, [23] = { file = "short_grass", tiles = 4 },
     [24] = { file = "short_grass", tiles = 4 },
@@ -66,6 +66,9 @@ return {
     [25] = { file = "raked_bed", tiles = 2 },
     [61] = { file = "cobbles", tiles = 2 },
     [63] = { file = "slabs", tiles = 2 },
+    -- tall wild grass (Claude's code-painted grass, already in the game's view)
+    [33] = { file = "tall_grass", tiles = 2 }, [34] = { file = "tall_grass", tiles = 2 },
+    [38] = { file = "tall_grass", tiles = 2 }, [39] = { file = "tall_grass", tiles = 2 },
   },
   -- A soft watercolour wash over the whole ground (ochre and sage glaze
   -- pools, multiplied over it), so neighbouring tiles of the same ground still differ.

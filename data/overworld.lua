@@ -162,7 +162,22 @@ local overworld = {
     chunk = 16,           -- squares along each side of a chunk
     keep = 2,             -- chunks kept loaded around Thea, each way (5 x 5)
     reveal = 5,           -- how far Thea sees, in squares: the fog lifts
-    known = 26,           -- she already knows this far around home and the main town
+    known = 5,            -- she already knows home and the main town, and this many squares round them
+                          -- (Hans, 2026-12-09: start with only the farm and town revealed)
+  },
+  -- Painted ground on the map (2026-12-09): letter -> one of the big repeating
+  -- ground paintings (data/painted.lua groundWorld), so the land joins into
+  -- one painting with soft, ragged edges between kinds. Letters not listed
+  -- (the little farm and wild-area blocks) keep the old tile pictures.
+  -- Listed in drawing order: later ones fade over the edges of earlier ones.
+  paintedGround = {
+    { letters = "f", file = "raked_bed" },                     -- fields
+    { letters = "b", file = "dirt_path" },                     -- the shore
+    { letters = "AC", file = "cobbles" },                      -- the other towns
+    { letters = "gFVm", file = "short_grass" },                -- open grass, home, the main town
+    { letters = "r", file = "meadow" },                        -- marsh
+    { letters = "tN", file = "forest_floor" },                 -- woods
+    { letters = "=", file = "dirt_path" },                     -- roads, on top of everything
   },
   speed = 60,          -- how fast Thea crosses the map (map pixels a second)
   roadSpeed = 1.4,     -- a little quicker on the road

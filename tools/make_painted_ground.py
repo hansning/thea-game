@@ -97,6 +97,8 @@ WORLD = {
     "raked_bed": ("dt/ground_raked_bed.png", 2),
     "cobbles": ("dt/ground_cobbles.png", 2),
     "slabs": ("dt/ground_slabs.png", 2),
+    # already painted for the game's view, repeating every 2 tiles (4x size): copied as is
+    "tall_grass": ("tall_grass_iso.png", 2, "as is"),
 }
 
 
@@ -315,8 +317,12 @@ def main():
     sheet.save(OUTPUT)
     soft.save(SOFT_OUTPUT)
     os.makedirs(WORLD_DIR, exist_ok=True)
-    for name, (file, tiles) in sorted(WORLD.items()):
+    for name, entry in sorted(WORLD.items()):
+        file, tiles = entry[:2]
         with Image.open(os.path.join(RAW, file)) as opened:
+            if len(entry) > 2:
+                opened.convert("RGB").save(os.path.join(WORLD_DIR, name + ".png"))
+                continue
             square = tileable_soft(panel(opened.convert("RGBA"), 1, 1, size=512))
         world_texture(square, tiles).save(os.path.join(WORLD_DIR, name + ".png"))
     wash().save(WASH_OUTPUT)

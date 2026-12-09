@@ -164,12 +164,19 @@ local function heightOf(col, row, land, letter)
     local px, py = ax + dx * t, ay + dy * t
     local d = math.sqrt((col - px) ^ 2 + (row - py) ^ 2)
     local side = (col - ax) * dy - (row - ay) * dx        -- which side of the line
-    if side > 0 and d < 40 and t > 0 and t < 1 then h = h + 3 end
+    -- (a steep but smooth rise over a few squares, fading out at its far
+    -- side and at the ends of the line, so it rolls instead of stepping)
+    if side > 0 then
+      local rise = math.min(1, d / 3) * math.max(0, math.min(1, (44 - d) / 8))
+      local ends = math.max(0, math.min(1, t * 12, (1 - t) * 12))
+      h = h + 3 * rise * ends
+    end
   end
   -- near a bay or river the land eases gently down to the water
   local near = nearWater[id(col, row)]
   if near then h = math.min(h, near * 0.45) end
-  return math.max(1, math.min(6, math.floor(h + 1)))
+  -- (in quarter levels, not whole ones: whole levels made the land look terraced)
+  return math.max(1, math.min(6, h + 1))
 end
 
 -- Make up the letter for one square.
@@ -243,9 +250,9 @@ local function load(cx, cy)
       if corner then        -- a town or farm is flat: use the height of its top corner
         local cc, cr = corner % 4096, math.floor(corner / 4096)
         local _, cland = makeLetter(cc, cr)
-        hl[q + 1] = heightOf(cc, cr, cland, letter)
+        hl[q + 1] = string.char(48 + math.floor(heightOf(cc, cr, cland, letter) * 4 + 0.5))
       else
-        hl[q + 1] = heightOf(col, row, land, letter)
+        hl[q + 1] = string.char(48 + math.floor(heightOf(col, row, land, letter) * 4 + 0.5))
       end
     end
     letters[r + 1] = table.concat(line)
@@ -273,7 +280,7 @@ function chunks.height(col, row)
   local cx, cy = chunkOf(col, row)
   local c = get(chunks.loaded, cx, cy) or load(cx, cy)
   local q, r = col - cx * N, row - cy * N
-  return c.heights[r]:byte(q) - 48                 -- "0" to "4" as a number
+  return (c.heights[r]:byte(q) - 48) / 4           -- kept in quarter levels, one character each
 end
 
 -- Keep the chunks around (col, row) loaded and let go of the far ones.
@@ -306,11 +313,12 @@ function chunks.update(col, row)
 end
 
 -- ------------------------------------------------------------ fog of war
--- Where she already knows her way: around home and the main town
+-- Where she already knows her way: home and the main town, and W.known
+-- squares round them (rounded at the corners)
 local KNOWN = {}
 for _, name in ipairs({ "base.farm", "base.village" }) do
   local b = data.places[name].block
-  table.insert(KNOWN, { b.col + b.w / 2, b.row + b.h / 2 })
+  table.insert(KNOWN, { b.col, b.row, b.col + b.w - 1, b.row + b.h - 1 })
 end
 
 -- Has Thea seen this square?
@@ -318,8 +326,10 @@ function chunks.isSeen(col, row)
   local reach = W.known * W.known
   for i = 1, #KNOWN do
     local k = KNOWN[i]
-    local dc, dr = col - k[1], row - k[2]
-    if dc * dc + dr * dr < reach then return true end
+    -- how far outside the block this square is, each way
+    local dc = math.max(k[1] - col, 0, col - k[3])
+    local dr = math.max(k[2] - row, 0, row - k[4])
+    if dc * dc + dr * dr <= reach then return true end
   end
   local cx, cy = chunkOf(col, row)
   local s = get(chunks.seen, cx, cy)

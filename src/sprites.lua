@@ -149,6 +149,11 @@ function sprites.load()
       end
       if byFile[def.file] then sprites.groundWorld[n] = { image = byFile[def.file], tiles = def.tiles } end
     end
+    -- the same pictures by name ("short_grass"), for the area map
+    sprites.groundWorldByFile = {}
+    for n, def in pairs(defs.groundWorld or {}) do
+      if byFile[def.file] then sprites.groundWorldByFile[def.file] = sprites.groundWorld[n] end
+    end
     local wash = defs.groundWash
     local washPath = wash and "assets/sprites/painted/" .. wash.file
     if washPath and love.filesystem.getInfo(washPath) then
