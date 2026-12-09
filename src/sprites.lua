@@ -133,6 +133,37 @@ function sprites.load()
     end
   end
 
+  -- One painting across many tiles (data/painted.lua groundWorld): pictures
+  -- that repeat, so they wrap ("repeat") instead of stopping at their edge.
+  -- groundWorld[n] = { image = ..., tiles = ... } for each ground cell n.
+  sprites.groundWorld = {}
+  if sprites.groundSoftImage then
+    local defs, byFile = require("data.painted"), {}
+    for n, def in pairs(defs.groundWorld or {}) do
+      local path = "assets/sprites/painted/ground_world/" .. def.file .. ".png"
+      if not byFile[def.file] and love.filesystem.getInfo(path) then
+        local img = love.graphics.newImage(path)
+        img:setFilter("linear", "linear")
+        img:setWrap("repeat", "repeat")
+        byFile[def.file] = img
+      end
+      if byFile[def.file] then sprites.groundWorld[n] = { image = byFile[def.file], tiles = def.tiles } end
+    end
+    -- the same pictures by name ("short_grass"), for the area map
+    sprites.groundWorldByFile = {}
+    for n, def in pairs(defs.groundWorld or {}) do
+      if byFile[def.file] then sprites.groundWorldByFile[def.file] = sprites.groundWorld[n] end
+    end
+    local wash = defs.groundWash
+    local washPath = wash and "assets/sprites/painted/" .. wash.file
+    if washPath and love.filesystem.getInfo(washPath) then
+      sprites.groundWash = love.graphics.newImage(washPath)
+      sprites.groundWash:setFilter("linear", "linear")
+      sprites.groundWash:setWrap("repeat", "repeat")
+      sprites.groundWashTiles = wash.washTiles
+    end
+  end
+
   local tileQuads = cut(sprites.tilesImage, TILE, TILE)[1]
   sprites.tiles = {}
   for i, name in ipairs(TILE_NAMES) do sprites.tiles[name] = tileQuads[i] end

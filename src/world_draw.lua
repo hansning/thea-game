@@ -24,6 +24,7 @@ local paintedData = require("data.painted")   -- painted-art switches
 local perf = require("data.perf")             -- handheld speed tests (Select)
 local day = require("src.day")
 local sprites = require("src.sprites")
+local softGround = require("src.soft_ground")
 local palette = require("data.palette")
 
 local world = {}
@@ -182,11 +183,72 @@ local function groundName(col, row)
   return grassTile(col, row)      -- under fences, the well, trees and the house
 end
 
+-- One painting across many tiles (Hans, 2026-12-09: the ground looked "very
+-- tile like"). For ground listed in data/painted.lua groundWorld, a tile
+-- doesn't show a whole picture of its own: it shows its slice of one big
+-- repeating painting, picked by where the tile sits on screen (sx, sy are
+-- fixed for a tile, whatever the camera does), so a field joins up into one
+-- painting. Its edge fades out raggedly past the diamond (src/soft_ground.lua),
+-- so different grounds melt into each other like brushwork.
+local worldMesh
+local worldVerts, worldCount = {}, 0
+local function emitWorld(x, y, u, v, r, g, b, a)
+  worldCount = worldCount + 1
+  local t = worldVerts[worldCount]
+  if not t then t = {}; worldVerts[worldCount] = t end
+  t[1], t[2], t[3], t[4], t[5], t[6], t[7], t[8] = x, y, u, v, r, g, b, a
+end
+local UP = { 0, 0, 0, 0 }
+-- The tile being drawn (drawGround sets it), so a tile can check its
+-- neighbours: the soft, ragged fringe is only needed where the ground beside
+-- it is a different painting. Inside a field it's skipped, which keeps
+-- redrawing the ground picture quick on the handheld.
+local curCol, curRow
+local function pictureAt(col, row)
+  local name = groundName(col, row)
+  local n = name and ISO_TILE[name]
+  local t = n and sprites.groundWorld[n]
+  return t and t.image
+end
+local function needsFringe(image)
+  if not curCol then return true end
+  local c, r = curCol, curRow
+  return pictureAt(c - 1, r) ~= image or pictureAt(c + 1, r) ~= image
+    or pictureAt(c, r - 1) ~= image or pictureAt(c, r + 1) ~= image
+end
+-- n = ground cell; sx, sy = the tile's top point when flat; a, b, c, d =
+-- corner heights (top, right, left, bottom, as drawSlope); r, g, bl = colour;
+-- lights = optional brightness per corner (top, right, bottom, left);
+-- spread = the whole tile drawn this much bigger (a wild trail, 1.3).
+-- Returns false if this ground has no big painting (draw it the old way).
+local function drawWorldTile(n, sx, sy, a, b, c, d, r, g, bl, lights, spread)
+  local tex = sprites.groundWorld and sprites.groundWorld[n]
+  if not tex or perf.off.softGround then return false end
+  if not worldMesh then
+    worldMesh = love.graphics.newMesh(softGround.MAX, "triangles", "stream")
+  end
+  worldMesh:setTexture(tex.image)
+  UP[1], UP[2], UP[3], UP[4] = a * LEVEL, b * LEVEL, d * LEVEL, c * LEVEL
+  worldCount = 0
+  -- one repeat of the painting covers tiles x tiles diamonds: 32*tiles across, 16*tiles down
+  softGround.tile(emitWorld, sx, sy, UP, lights, r, g, bl, 32 * tex.tiles, 16 * tex.tiles,
+    needsFringe(tex.image), spread)
+  worldMesh:setVertices(worldVerts, 1, worldCount)
+  worldMesh:setDrawRange(1, worldCount)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(worldMesh)
+  return true
+end
+
 -- A tile's top, bent over four corner heights. The diamond on scrabling's
 -- tiles: top point (16, 8), right (32, 16), bottom (16, 24), left (0, 16).
 local slopeMesh
 local softMesh
 local function drawSlope(n, sx, sy, a, b, c, d, light, wet, lights)
+  if drawWorldTile(n, sx, sy, a, b, c, d, light, light, light * (wet and 1.05 or 1),
+      lights and { lights[1], lights[2], lights[3], lights[4] }) then
+    return
+  end
   if softQuads and softQuads[n] and not perf.off.softGround then
     -- soft-edged: the same four corners pushed out GROW times from the middle,
     -- with the picture's corners pushed out the same way
@@ -260,6 +322,7 @@ end
 
 -- Draw one grid square's ground
 local function drawGround(col, row)
+  curCol, curRow = col, row
   local name = groundName(col, row)
   if not name then return end
   local x, y = (col - 1) * T, (row - 1) * T          -- the tile's top corner, in world pixels
@@ -366,7 +429,12 @@ local function drawGround(col, row)
     if a == 0 and b == 0 and c == 0 and d == 0 then
       -- flat ground: the plain picture (quick to draw)
       love.graphics.setColor(shade, shade, wet and 0.8 or shade)
-      if softQuads and softQuads[n] and not perf.off.softGround then
+      -- a wild place's trail spreads a little wider, so its bends look
+      -- worn-in and rounded rather than stepped
+      local spread = (name == "path" and not plot) and 1.3 or 1
+      if drawWorldTile(n, sx, sy, 0, 0, 0, 0, shade, shade, wet and 0.8 or shade, nil, spread) then
+        -- one painting across many tiles (drawn above)
+      elseif softQuads and softQuads[n] and not perf.off.softGround then
         -- the soft-edged picture: its middle on the tile's middle (sx, sy + 8),
         -- mirrored on about half the tiles so neighbours don't repeat
         local f = (col * 31 + row * 17) % 2 == 0 and 0.5 or -0.5
@@ -492,7 +560,9 @@ local function drawGroundLayer(camX, camY, view, inside)
           -- the road out through the woods (soft-edged, like the ground inside)
           love.graphics.setColor(1, 1, 1)
           local n = ISO_TILE[map.roadOut(col, row)]
-          if softQuads and softQuads[n] and not perf.off.softGround then
+          if drawWorldTile(n, sx, sy, 0, 0, 0, 0, 1, 1, 1) then
+            -- one painting across many tiles
+          elseif softQuads and softQuads[n] and not perf.off.softGround then
             love.graphics.draw(softSheet, softQuads[n], sx, sy + 8, 0, 0.5, 0.5, SOFT_W / 2, SOFT_H / 2)
           else
             love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8, 0, K, K)
@@ -536,6 +606,27 @@ local plantsBaked = false
 local addWildPlants      -- (written further down)
 local bakeTreeShadows    -- (written further down)
 local function byDepth(a, b) return a.depth < b.depth end
+
+-- A soft watercolour wash over the ground (sprites.groundWash: ochre and
+-- sage glaze pools; tools/make_painted_ground.py wash()), fixed to
+-- the world like the ground, so neighbouring tiles of the same ground still
+-- differ the way a painted field does. One picture, repeating, drawn once
+-- over the cached ground picture: it costs nothing per frame.
+local washQuad
+local function drawWash(x, y, size)
+  local img = sprites.groundWash
+  if not img or perf.off.softGround then return end
+  -- one repeat covers washTiles diamonds across (32 screen units each)
+  local scale = (sprites.groundWashTiles or 16) * 32 / img:getWidth()
+  if not washQuad then washQuad = love.graphics.newQuad(0, 0, 1, 1, img:getDimensions()) end
+  washQuad:setViewport(x / scale, y / scale, size / scale, size / scale, img:getDimensions())
+  -- multiplied, like a see-through glaze: white leaves the ground as it is
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.setBlendMode("multiply", "premultiplied")
+  love.graphics.draw(img, washQuad, x, y, 0, scale, scale)
+  love.graphics.setBlendMode("alpha")
+end
+
 local function drawGroundCached(ctx)
   local res = ctx.res or 1
   plantsBaked = false
@@ -567,6 +658,7 @@ local function drawGroundCached(ctx)
     love.graphics.translate(-bx, -by)
     findVisible({ camX = bx, camY = by, view = size })
     drawGroundLayer(bx, by, size, false)
+    drawWash(bx, by, size)
     -- the clumps and flowers, back to front, on top of the ground
     local plants = {}
     addWildPlants(function(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end,

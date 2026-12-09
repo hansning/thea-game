@@ -68,7 +68,10 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   reeds, log, well. Animation is chunky: 2 frames at 1-2 fps (wind flips trees and tufts).
   The swaying tall-grass tufts are off for speed (painted.grassTufts = false, Hans); tall
   grass is seamless ground plus 1-2 clumps per tile (world_draw addClumps). Ground fades into
-  neighbours (ground_soft.png, GROW 1.3). Screen shows 320 world units (main.lua BASE).
+  neighbours (ground_soft.png, GROW 1.3). Most ground (data/painted.lua groundWorld, 2026-12-09) is one big
+  seamless painting per type that each tile shows its slice of (world_draw drawWorldTile), with a multiplied
+  watercolour wash on top (ground_wash.png, drawWash). Tiles fade out with ragged edges where the ground
+  changes (src/soft_ground.lua; also the area map's land, data/overworld.lua paintedGround). Minimap top-left: src/minimap.lua (off by default; R3 / N toggles). Screen shows 320 world units (main.lua BASE).
   Thea: chibi work poses (thea_tools) but batch 1 walk/water until Gemini paints chibi ones.
   Buildings: Gemini's paintings (tools/pack_buildings.py, data/building_art.lua, world_draw
   drawBuildingArt stretches one onto a footprint by its measured wall corners in
@@ -252,7 +255,7 @@ the real town) just south-east of it, neighbour farms 100+ squares away, two mor
 in data/places.lua; roads follow the County's main roads (data/overworld.lua roads). Made in
 16x16 chunks (src/chunks.lua: only 5x5 around Thea kept, two new a frame). Heights 0-6 per
 square (chunks.height; a ridge line adds 3), drawn 8 px per level through the square corners
-(overworld cornerLift: smooth slopes, no steps; all ground in one mesh, one draw call). Fog of war: chunks.seen,
+(overworld cornerLift: smooth slopes, no steps; all ground in one mesh, one draw call). Fog of war (new games know only home and the town, data/overworld.lua known; land fades into it per corner): chunks.seen,
 saved as "explored" (hex per chunk); deep fog is the ink background, so it costs nothing to draw.
 Drifting mist puffs (sprites.makeMist, overworld drawMist: one sprite batch) over the fog.
 Bays and rivers (data/overworld.lua waters: lines of {col,row,width}) cut into the sketch; the farm's

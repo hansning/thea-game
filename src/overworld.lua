@@ -15,6 +15,7 @@ local player = require("src.player")
 local day = require("src.day")
 local map = require("src.map")
 local farm = require("src.farm")
+local softGround = require("src.soft_ground")
 
 local overworld = {
   x = 0, y = 0,        -- where Thea is, in map pixels (at her feet)
@@ -420,11 +421,11 @@ local cornerCache = {}
 local land = { verts = {}, count = 0 }
 local water = { verts = {}, count = 0 }
 local function startGround() land.count, water.count = 0, 0 end
-local function vertex(list, x, y, u, v, r, g, b)
+local function vertex(list, x, y, u, v, r, g, b, a)
   list.count = list.count + 1
   local t = list.verts[list.count]
   if not t then t = {}; list.verts[list.count] = t end
-  t[1], t[2], t[3], t[4], t[5], t[6], t[7], t[8] = x, y, u, v, r, g, b, 1
+  t[1], t[2], t[3], t[4], t[5], t[6], t[7], t[8] = x, y, u, v, r, g, b, a or 1
 end
 -- one square of land: n = which tile picture; a, b, c, d = the lift of its
 -- top, right, left and bottom corners (screen pixels); shade = how bright
@@ -447,7 +448,7 @@ end
 -- one square of water: each corner gets its own shade of blue, rippling
 -- slowly with time, so the lake shimmers instead of looking tiled
 local LAKE, LAKE_LIGHT = { palette.get("lake") }, { palette.get("lake_light") }
-local function addWater(col, row, sx, sy, a, b, c, d, now)
+local function addWater(col, row, sx, sy, a, b, c, d, now, fa, fb, fc, fd)
   local function colour(cc, rr)
     local k = 0.35 + 0.25 * math.sin(now * 0.9 + cc * 0.8 + rr * 0.55) + 0.15 * math.sin(now * 1.7 - cc * 0.3 + rr)
     k = math.max(0, math.min(1, k * 0.6))
@@ -460,9 +461,49 @@ local function addWater(col, row, sx, sy, a, b, c, d, now)
   local r4, g4, b4 = colour(col, row + 1)
   local tx, ty, rx, ry = sx, sy - a, sx + 16, sy + 8 - b
   local bx, by, lx, ly = sx, sy + 16 - d, sx - 16, sy + 8 - c
-  vertex(water, tx, ty, 0, 0, r1, g1, b1); vertex(water, rx, ry, 0, 0, r2, g2, b2); vertex(water, bx, by, 0, 0, r3, g3, b3)
-  vertex(water, tx, ty, 0, 0, r1, g1, b1); vertex(water, bx, by, 0, 0, r3, g3, b3); vertex(water, lx, ly, 0, 0, r4, g4, b4)
+  -- (fa..fd: how clear of fog each corner is, 0 to 1, so the water fades into the fog)
+  vertex(water, tx, ty, 0, 0, r1, g1, b1, fa); vertex(water, rx, ry, 0, 0, r2, g2, b2, fb)
+  vertex(water, bx, by, 0, 0, r3, g3, b3, fd)
+  vertex(water, tx, ty, 0, 0, r1, g1, b1, fa); vertex(water, bx, by, 0, 0, r3, g3, b3, fd)
+  vertex(water, lx, ly, 0, 0, r4, g4, b4, fc)
 end
+-- Painted ground (data/overworld.lua paintedGround): one list of triangles
+-- per big ground painting, drawn in the listed order, each square its slice
+-- of the painting with a soft ragged edge where the ground changes
+-- (src/soft_ground.lua). paintedOf[letter] = its list.
+local painted, paintedOf = {}, {}
+local function setupPainted()
+  for _, def in ipairs(data.paintedGround or {}) do
+    local pic = sprites.groundWorldByFile and sprites.groundWorldByFile[def.file]
+    if pic then
+      local list = { verts = {}, count = 0, texture = pic.image, pw = 32 * pic.tiles, ph = 16 * pic.tiles }
+      table.insert(painted, list)
+      for ch in def.letters:gmatch(".") do paintedOf[ch] = list end
+    end
+  end
+end
+local emitList
+local function emitPainted(x, y, u, v, r, g, b, a)
+  local list = emitList
+  list.count = list.count + 1
+  local t = list.verts[list.count]
+  if not t then t = {}; list.verts[list.count] = t end
+  t[1], t[2], t[3], t[4], t[5], t[6], t[7], t[8] = x, y, u, v, r, g, b, a
+end
+local UP, LIGHTS, ALPHAS = { 0, 0, 0, 0 }, { 1, 1, 1, 1 }, { 1, 1, 1, 1 }
+local WIDE = 2.2      -- the map's edges fade out further: its squares stand for far more land
+-- one square of painted land: a, b, c, d = the lift of its top, right, left
+-- and bottom corners; la..ld = the light at those corners; fringe = fade out
+-- past the edges (only where a neighbour is a different ground)
+-- fa..fd = how clear of fog each corner is (0 = the land fades away into the fog)
+local function addPainted(list, sx, sy, a, b, c, d, la, lb, lc, ld, fringe, fa, fb, fc, fd)
+  UP[1], UP[2], UP[3], UP[4] = a, b, d, c
+  LIGHTS[1], LIGHTS[2], LIGHTS[3], LIGHTS[4] = la, lb, ld, lc
+  ALPHAS[1], ALPHAS[2], ALPHAS[3], ALPHAS[4] = fa, fb, fd, fc
+  emitList = list
+  softGround.tile(emitPainted, sx, sy, UP, LIGHTS, 1, 1, 1, list.pw, list.ph, fringe, nil, ALPHAS, WIDE)
+end
+
 local function drawList(list, texture)
   if list.count == 0 then return end
   if not list.mesh or list.mesh:getVertexCount() < list.count then
@@ -482,6 +523,7 @@ end
 local function drawGround()
   drawList(water, nil)
   drawList(land, sheet)
+  for _, list in ipairs(painted) do drawList(list, list.texture) end
 end
 
 -- The map's ground, trees and fog edge as last worked out. Working them out
@@ -499,7 +541,7 @@ local WATER_STEP = 0.1     -- seconds between water colour updates
 -- camX, camY = the top-left of the view (in screen pixels before zooming);
 -- view = how wide the view is. world = src/world_draw.lua (for boxes and trees)
 function overworld.draw(camX, camY, view, world)
-  if not sheet then loadQuads() end
+  if not sheet then loadQuads(); setupPainted() end
   worldRef = world
   love.graphics.clear(palette.get("ink"))           -- the fog over unexplored land
   local season = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
@@ -543,6 +585,32 @@ function overworld.draw(camX, camY, view, world)
     end
     local function corner(col, row) return corners[(row - r0) * STRIDE + (col - c0)] end
     startGround()
+    for _, list in ipairs(painted) do list.count = 0 end
+    -- the light at a corner, from the slope around it: land facing the light
+    -- (top left) a touch brighter, facing away a touch darker, high land a
+    -- little brighter. Worked out per corner, so the shading flows smoothly
+    -- over the hills instead of in one flat facet per square.
+    local function cornerAt(col, row)
+      if col < c0 or row < r0 or col > qc + REACH + 1 or row > qr + REACH + 1 then return cornerLift(col, row) end
+      return corner(col, row)
+    end
+    -- How clear of fog a corner is: the share of the four squares meeting
+    -- there that Thea has seen. The land fades smoothly into the fog (the
+    -- dark background) by it, instead of stopping at a row of diamond edges.
+    local function clear(col, row)
+      local n = 0
+      if seenAt(col - 1, row - 1) then n = n + 1 end
+      if seenAt(col, row - 1) then n = n + 1 end
+      if seenAt(col - 1, row) then n = n + 1 end
+      if seenAt(col, row) then n = n + 1 end
+      return n / 4
+    end
+    local function light(col, row)
+      local h = cornerAt(col, row)
+      local gx = cornerAt(col + 1, row) - cornerAt(col - 1, row)
+      local gy = cornerAt(col, row + 1) - cornerAt(col, row - 1)
+      return 0.86 + h / LEVEL * 0.03 + (gx * 0.16 + gy * 0.10) / LEVEL
+    end
     for row = qr - REACH, qr + REACH do
       for col = qc - REACH, qc + REACH do
         local x, y = (col - 1) * T, (row - 1) * T
@@ -568,7 +636,17 @@ function overworld.draw(camX, camY, view, world)
           -- water shimmers gently; land facing the light (top left) is a touch
           -- brighter, land facing away a touch darker, and high land a little brighter
           if ch == "~" then
-            table.insert(waters, { col, row, sx, sy, a, b, c, d })
+            table.insert(waters, { col, row, sx, sy, a, b, c, d,
+              clear(col, row), clear(col + 1, row), clear(col, row + 1), clear(col + 1, row + 1) })
+          elseif paintedOf[ch] then
+            -- painted ground; it fades out past its edges only where the
+            -- ground beside it is different (cheaper inside a big field)
+            local list = paintedOf[ch]
+            local fringe = paintedOf[overworld.letter(col - 1, row)] ~= list or paintedOf[overworld.letter(col + 1, row)] ~= list
+              or paintedOf[overworld.letter(col, row - 1)] ~= list or paintedOf[overworld.letter(col, row + 1)] ~= list
+            addPainted(list, sx, sy, a, b, c, d, light(col, row), light(col + 1, row), light(col, row + 1),
+              light(col + 1, row + 1), fringe or edge,
+              clear(col, row), clear(col + 1, row), clear(col, row + 1), clear(col + 1, row + 1))
           else
             local shade = 0.86 + lift / LEVEL * 0.03 + (((b + d) - (a + c)) * 0.16 + ((c + d) - (a + b)) * 0.10) / LEVEL
             addTile(n, sx, sy, a, b, c, d, shade)
@@ -639,24 +717,22 @@ function overworld.draw(camX, camY, view, world)
       end
     end
     land.dirty = true
+    for _, list in ipairs(painted) do list.dirty = true end
     table.sort(built.statics, byDepth)
   end   -- (rebuild)
   -- the water's shimmer, a few times a second
   if rebuild or now - built.waterAt >= WATER_STEP then
     built.waterAt = now
     water.count = 0
-    for _, w in ipairs(built.waters) do addWater(w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], now) end
+    for _, w in ipairs(built.waters) do
+      addWater(w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8], now, w[9], w[10], w[11], w[12])
+    end
     water.dirty = true
   end
   drawGround()
-  -- the thin edge of the fog: see-through, so the land beyond shows faintly.
-  -- It breathes: each square thickens and thins slowly, out of step with its
-  -- neighbours, so the edge looks like mist rather than a hard line.
-  for _, f in ipairs(built.fogs) do
-    local sx, sy = f[1], f[2]
-    love.graphics.setColor(palette.get("ink", 0.55 + 0.15 * math.sin(now * 0.8 + f[3] * 0.9 + f[4] * 0.6)))
-    love.graphics.polygon("fill", sx, sy - f[5], sx + 16, sy + 8 - f[6], sx, sy + 16 - f[8], sx - 16, sy + 8 - f[7])
-  end
+  -- (The fog's edge used to be see-through diamonds over the edge squares;
+  -- now the land itself fades into the fog corner by corner (clear()
+  -- above) and the mist puffs drift over it.)
   drawMist(qc, qr, REACH, camX, camY, view, now)
   -- the little farm, when it's near enough to be seen
   if math.abs(farmBlock.col - qc) < REACH and math.abs(farmBlock.row - qr) < REACH then

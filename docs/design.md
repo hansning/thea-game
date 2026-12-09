@@ -121,6 +121,35 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
   friendship level and a shop open when its keeper is in. Names, looks and lines are
   placeholders until Hans names them.
 
+### Mountain range [Proposed 2026-12-09, not scheduled]
+Hans (2026-12-09): a mountain range with serious peaks as a wilderness area, later.
+Not built yet; this is the plan to build it from.
+- **Where:** Prince Edward County has no mountains, so the range sits beyond the map's
+  current edge (a made-up name, e.g. "the Greyspine"), reached by one road or a ferry
+  across the lake. The area map grows to show its foothills first, then the peaks in fog.
+- **The look (ukiyo-e mountains):** layered ridges, each paler and bluer with distance,
+  with mist bands between them (the same kasumi mist as the fog of war). Snow caps by
+  height and season, dark conifers up to a treeline, bare rock and alpine meadow above.
+  Seen from the farm and the area map as a painted backdrop on the horizon long before
+  Thea can go there, so it pulls the player toward it.
+- **Real wildlife, made-up abilities:** mountain goat, bighorn sheep, hoary marmot, pika,
+  golden eagle, black bear, woodland caribou (research first, following DATA_GUIDE).
+- **How it's built (technical):**
+  1. The area map: heights above 6 for the range (one more character per square is
+     already enough), drawn through the corners as now, coloured by height
+     (forest, rock, snow), with a few painted peak sprites on the highest squares.
+  2. The walkable area: a wild region like the North Woods, with hills as data, but
+     taller (up to about 20 levels). Thea still climbs one level per step, so the way up
+     is switchback trails and stone steps; steep faces become cliffs.
+  3. Cliffs are painted cliff-face strips along steep edges, not stretched ground, so
+     they read as rock walls and stay cheap.
+  4. Tall rock in front of Thea fades (as trees do now), so she's never lost behind it.
+  5. Two or three painted backdrop layers (distant peaks, mist) that slide slower than
+     the ground as she walks. One picture each, so it costs almost nothing on the R36.
+  6. The ground is already cached in a picture, so heights add little per-frame cost.
+- **Smallest first version:** one valley with one peak, a switchback trail to a lookout,
+  the backdrop layers, and one animal. More peaks plug in as data.
+
 ## 7. Character progression
 - **[Confirmed 2026-12-08, Hans]** Six stats, 0 to 10: Strength, Endurance, Charisma,
   Wits (problem solving, fixing things), Intelligence (knowledge, books, learning) and

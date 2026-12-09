@@ -15,6 +15,7 @@ local raccoon = require("src.raccoon")
 local critters = require("src.critters")
 local catching = require("src.catching")
 local overworld = require("src.overworld")
+local minimap = require("src.minimap")
 local chunks = require("src.chunks")
 local village = require("data.village")
 local placesData = require("data.places")
@@ -1702,6 +1703,11 @@ function realUpdate(dt)
   end
   if input.wasPressed("menu") then state.menu, state.menuIndex = "backpack", 1 end
   if input.wasPressed("journal") then state.menu = "journal" end
+  -- the little map in the corner: hidden until the player wants it (Hans, 2026-12-09)
+  if input.wasPressed("minimap") then
+    state.showMinimap = not state.showMinimap
+    say(state.showMinimap and "Map shown" or "Map hidden")
+  end
   if input.wasPressed("speed") then
     state.speedIndex = state.speedIndex % #farming.speeds + 1
     say("Time speed: " .. farming.speeds[state.speedIndex] .. "x")
@@ -1947,6 +1953,7 @@ function realDraw()
   -- (in the middle square on a wide phone screen, as on the R36)
   screen.beginSquare()
   hud.draw(state, farm.carrots, player.energy)
+  minimap.draw(state, overworld, player)
   if state.menu == "letter" then letter.draw(state)
   elseif state.menu == "backpack" then backpack.draw(state, menuContext())
   elseif state.menu == "journal" then journal.draw(state)

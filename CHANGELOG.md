@@ -6,6 +6,14 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 - Phone controls, landscape (Hans): the square game sits in the middle and the buttons go in the side bars, A and B under the right thumb, tools under the left, journal, pause and speed at the top; menus get arrows on the left. Tapping ground, an animal or a person walks Thea up to it and presses A; touch and hold runs (a little energy); the tapped spot glows; the game saves when it goes to the background. The world fills the whole width of a sideways phone (screen.W grows; HUD, menus and title panels stay in the middle 720 square). Clear of the iPhone notch. R36 unchanged.
 
+- The minimap is hidden by default (Hans): click the right stick (N on a keyboard) to show or hide it.
+
+- Unattended Draw Things painting (Hans: keep it working while he's away): draw_batch.py --variants (name_v2.png alternates), --keep-going (skips failed rows, waits for Draw Things), and a free automatic check that repaints pictures with a busy background, a cut-off subject, an empty picture or a flat texture; tools/draw_overnight.sh runs it in the background with the Mac kept awake.
+
+- Area map and edges (Hans): the map's land is the big ground paintings with soft, ragged edges between kinds (data/overworld.lua paintedGround, src/soft_ground.lua), shaded smoothly per corner, with heights in quarter levels and a smooth ridge (no terraces); the fog fades in softly instead of stopping at diamond edges. Farm and town ground edges are ragged too (only where the ground changes), tall grass joins the big paintings. A minimap in the top-left (src/minimap.lua). New games start with only home and Bramblewick known (data/overworld.lua known = 5). Mountain range plan added to docs/design.md (proposed).
+
+- Smoother, painterly ground (Hans: "the ground tiles are very tile like"): each tile now shows its own slice of one big seamless painting per ground type (assets/sprites/painted/ground_world/, data/painted.lua groundWorld; repeats every 2 or 4 tiles), fading softly into other grounds, plus a watercolour glaze of ochre and sage pools multiplied over the cached ground (ground_wash.png). Tall grass unchanged. Ground redraw about 4% slower on PC, once every 45 frames.
+
 - Draw Things Thea and ground in the game: walk (thea_walk + thea_chibi_walk), watering and the hoe/sickle/net poses repainted in the moodboard style, one scale (0.162) for every sheet; 11 ground tiles (art_raw/ground/dt/, make_painted_ground.py). Run/crate/pet/eat/sleep rows now start from her own frames; slimmer fox row.
 
 - Sprite matrix: new 10_world batch after the tiles (Hans: the immersive world, no icons): deep and shallow water, three fog-of-war mist bands (new "mist" kind painted on dark), rocks, log, reeds, cattails, milkweed, six grass tufts and three wildflowers, each repainted from its Gemini picture; then trees and the woods.

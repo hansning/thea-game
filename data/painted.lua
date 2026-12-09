@@ -46,6 +46,34 @@ return {
   -- down. Hans (2026-12-08): switch them off for now; the painted ground
   -- shows tall grass on its own. true = tufts back.
   grassTufts = false,
+
+  -- One painting across many tiles (Hans, 2026-12-09: the ground looked "very
+  -- tile like"). Ground cell number (world_draw ISO_TILE) -> a picture in
+  -- ground_world/ that repeats every "tiles" tiles each way; each tile shows
+  -- only its own slice of it, picked by where it is, so a field reads as one
+  -- painting. Made by tools/make_painted_ground.py (WORLD; keep them matching).
+  -- Cells not listed keep their own soft-edged pictures.
+  groundWorld = {
+    [22] = { file = "short_grass", tiles = 4 }, [23] = { file = "short_grass", tiles = 4 },
+    [24] = { file = "short_grass", tiles = 4 },
+    [27] = { file = "mowed", tiles = 4 },
+    [30] = { file = "meadow", tiles = 4 }, [31] = { file = "meadow", tiles = 4 },
+    [35] = { file = "forest_floor", tiles = 4 }, [29] = { file = "forest_floor", tiles = 4 },
+    [0] = { file = "dirt_path", tiles = 2 },
+    [18] = { file = "dry_field", tiles = 4 },
+    [11] = { file = "packed_soil", tiles = 2 },
+    [17] = { file = "loose_soil", tiles = 2 },
+    [25] = { file = "raked_bed", tiles = 2 },
+    [61] = { file = "cobbles", tiles = 2 },
+    [63] = { file = "slabs", tiles = 2 },
+    -- tall wild grass (Claude's code-painted grass, already in the game's view)
+    [33] = { file = "tall_grass", tiles = 2 }, [34] = { file = "tall_grass", tiles = 2 },
+    [38] = { file = "tall_grass", tiles = 2 }, [39] = { file = "tall_grass", tiles = 2 },
+  },
+  -- A soft watercolour wash over the whole ground (ochre and sage glaze
+  -- pools, multiplied over it), so neighbouring tiles of the same ground still differ.
+  -- washTiles = how many tiles across one repeat of it covers.
+  groundWash = { file = "ground_wash.png", washTiles = 16 },
   -- One span of Gemini's rail fence (post, rails, post), running up and to the
   -- right like the tile grid, made by tools/pack_fence.py. base = where its
   -- upper-right post stands in the picture; the lower-left post is one tile away.

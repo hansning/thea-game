@@ -12,7 +12,18 @@ for tools/pack_painted.py.
     python3 tools/draw_batch.py --dry-run        # show what it would ask for, paint nothing
 
 It skips anything already painted, so stopping and running it again just
-carries on (--redo paints them again). Each matrix row:
+carries on (--redo paints them again).
+
+Left alone (Hans, 2026-12-09: keep painting while he's away):
+    python3 tools/draw_batch.py --batch all --variants 2 --keep-going
+paints every row, then a second version of each (name_v2.png) so a bad one
+has an alternative, checks each picture as it comes (a plain background, the
+figure not cut off by the edge, not empty) and repaints a failed one with a
+new seed, waits for Draw Things if it stops answering, and carries on past a
+row that fails. tools/draw_overnight.sh starts that in the background on the
+Mac, kept awake, so it keeps going after Claude's session ends.
+
+Each matrix row:
 
     batch     which group it belongs to; batches run in file order
     name      output file name (lower case, numbers, underscores)
@@ -86,12 +97,56 @@ def read_matrix(path):
     return rows
 
 
-def output_path(row):
-    return os.path.join(local_art.RAW_DIR, row["kind"], f"{row['name']}.png")
+def output_path(row, variant=1):
+    """Variant 1 is name.png; further versions are name_v2.png, name_v3.png..."""
+    suffix = "" if variant == 1 else f"_v{variant}"
+    return os.path.join(local_art.RAW_DIR, row["kind"], f"{row['name']}{suffix}.png")
 
 
-def is_done(row):
-    return os.path.exists(output_path(row))
+def is_done(row, variant=1):
+    return os.path.exists(output_path(row, variant))
+
+
+TRIES = 3                   # paintings tried per picture before keeping one that failed its check
+
+
+def check_picture(raw, kind):
+    """A quick look at a finished painting, free and on the Mac. Returns None if
+    it looks usable, or a short reason. It can't judge style; it catches the
+    common misses: a busy or patchy background, the subject cut off by the
+    edge, an almost empty picture, or a flat texture."""
+    with Image.open(io.BytesIO(raw)) as opened:
+        image = opened.convert("RGB").resize((128, 128), Image.Resampling.BILINEAR)
+    px = image.load()
+    if kind in local_art.TEXTURE_KINDS:
+        values = [sum(px[x, y]) / 3 for y in range(0, 128, 4) for x in range(0, 128, 4)]
+        mean = sum(values) / len(values)
+        spread = (sum((v - mean) ** 2 for v in values) / len(values)) ** 0.5
+        return "flat, almost no texture" if spread < 6 else None
+    if kind == "mist":
+        return None
+
+    def corner(x0, y0):
+        cells = [px[x, y] for y in range(y0, y0 + 8) for x in range(x0, x0 + 8)]
+        return tuple(sorted(c[i] for c in cells)[len(cells) // 2] for i in range(3))
+
+    def far(a, b):
+        return sum(abs(a[i] - b[i]) for i in range(3)) > 60
+
+    corners = [corner(0, 0), corner(120, 0), corner(0, 120), corner(120, 120)]
+    background = tuple(sorted(c[i] for c in corners)[1] for i in range(3))
+    if sum(far(c, background) for c in corners) >= 2:
+        return "background not plain"
+    edge = [px[x, y] for x in range(128) for y in (0, 1, 126, 127)] + \
+           [px[x, y] for y in range(128) for x in (0, 1, 126, 127)]
+    if sum(far(c, background) for c in edge) / len(edge) > 0.12:
+        return "touches the edge (cut off?)"
+    filled = sum(far(px[x, y], background) for y in range(0, 128, 2) for x in range(0, 128, 2)) / 4096
+    if filled < 0.03:
+        return "almost empty"
+    if filled > 0.85:
+        return "fills the whole picture"
+    return None
 
 
 def batches_in_order(rows):
@@ -187,41 +242,37 @@ def plan(row, style, negative):
     }
 
 
-def paint(job, port, seed, steps):
+def paint(job, port, seed, steps, variant=1):
     row = job["row"]
     if row.get("seed"):
         seed = int(row["seed"])   # a fixed seed keeps a character's frames alike
+        seed += (variant - 1) * 7919          # (a second version needs a different one)
+    elif seed >= 0:
+        seed += (variant - 1) * 7919
     init_images = None
     if job["init_path"]:
         init_images = [prepare_init(job["init_path"], row.get("crop", ""), job["size"],
                                     fill=row["kind"] in local_art.TEXTURE_KINDS,
                                     background=INK if row["kind"] == "mist" else CREAM)]
-    try:
-        images, model = local_art.drawthings_generate(
-            port, job["prompt"], job["negative"], seed, steps, 1, row["kind"],
-            init_images, job["strength"], None, job["wide"],
-        )
-    except urllib.error.HTTPError as error:
-        # Older Draw Things versions may not know the sampler name: try once without it.
-        if local_art.DRAWTHINGS_SAMPLER and error.code in (400, 422, 500):
-            print("  Draw Things refused the request; trying again without the sampler setting.")
-            saved = local_art.DRAWTHINGS_SAMPLER
-            local_art.DRAWTHINGS_SAMPLER = None
-            try:
-                images, model = local_art.drawthings_generate(
-                    port, job["prompt"], job["negative"], seed, steps, 1, row["kind"],
-                    init_images, job["strength"], None, job["wide"],
-                )
-            finally:
-                local_art.DRAWTHINGS_SAMPLER = saved
-        else:
-            raise
-    path = output_path(row)
+    problem = None
+    for attempt in range(TRIES):
+        if attempt:
+            # a failed check: same request, new seed (a fixed seed moves on by a step)
+            seed = seed + 104729 if seed >= 0 else -1
+            print(f"  check failed ({problem}); painting it again", flush=True)
+        images, model = _generate(job, port, seed, steps, init_images)
+        problem = check_picture(images[0], row["kind"])
+        if not problem:
+            break
+    if problem:
+        print(f"  kept the last try anyway ({problem}): look at this one", flush=True)
+    path = output_path(row, variant)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     local_art.save_full_size_png(path, images[0])
     preset = local_art.STYLE_PRESETS[row["kind"]]
     local_art.save_metadata(path[:-4] + ".json", {
-        "name": row["name"], "batch": row["batch"], "kind": row["kind"],
+        "name": row["name"], "batch": row["batch"], "kind": row["kind"], "variant": variant,
+        "check": problem or "ok",
         "prompt": job["prompt"], "negative_prompt": job["negative"],
         "init": row.get("init") if job["init_path"] else None,
         "crop": row.get("crop") if job["init_path"] else None,
@@ -233,6 +284,30 @@ def paint(job, port, seed, steps):
         "date": datetime.now(timezone.utc).isoformat(),
     })
     return path
+
+
+def _generate(job, port, seed, steps, init_images):
+    """One request to Draw Things (trying once more without the sampler if refused)."""
+    row = job["row"]
+    try:
+        return local_art.drawthings_generate(
+            port, job["prompt"], job["negative"], seed, steps, 1, row["kind"],
+            init_images, job["strength"], None, job["wide"],
+        )
+    except urllib.error.HTTPError as error:
+        # Older Draw Things versions may not know the sampler name: try once without it.
+        if local_art.DRAWTHINGS_SAMPLER and error.code in (400, 422, 500):
+            print("  Draw Things refused the request; trying again without the sampler setting.")
+            saved = local_art.DRAWTHINGS_SAMPLER
+            local_art.DRAWTHINGS_SAMPLER = None
+            try:
+                return local_art.drawthings_generate(
+                    port, job["prompt"], job["negative"], seed, steps, 1, row["kind"],
+                    init_images, job["strength"], None, job["wide"],
+                )
+            finally:
+                local_art.DRAWTHINGS_SAMPLER = saved
+        raise
 
 
 def main():
@@ -247,6 +322,11 @@ def main():
     parser.add_argument("--seed", type=int, default=-1, help="-1 = random each time")
     parser.add_argument("--steps", type=int, default=DEFAULT_STEPS)
     parser.add_argument("--port", type=int, default=7860)
+    parser.add_argument("--variants", type=int, default=1,
+                        help="versions of each picture (2 = also name_v2.png), painted after all the firsts")
+    parser.add_argument("--keep-going", action="store_true",
+                        help="for running unattended: skip a row that fails, and wait for Draw Things "
+                             "if it stops answering, instead of stopping")
     parser.add_argument("--matrix", default=MATRIX, help=argparse.SUPPRESS)
     args = parser.parse_args()
 
@@ -257,7 +337,8 @@ def main():
         for batch in order:
             members = [r for r in rows if r["batch"] == batch]
             done = sum(is_done(r) for r in members)
-            print(f"{batch:20} {done:3} of {len(members):3} painted")
+            extra = "".join(f", v{v}: {sum(is_done(r, v) for r in members)}" for v in range(2, args.variants + 1))
+            print(f"{batch:20} {done:3} of {len(members):3} painted{extra}")
         return
 
     if args.only:
@@ -280,8 +361,10 @@ def main():
             return
         chosen = [r for r in rows if r["batch"] == unfinished[0]]
 
-    todo = [r for r in chosen if args.redo or not is_done(r)]
-    skipped = len(chosen) - len(todo)
+    # every first version, then every second version, and so on
+    todo = [(r, v) for v in range(1, max(1, args.variants) + 1)
+            for r in chosen if args.redo or not is_done(r, v)]
+    skipped = len(chosen) * max(1, args.variants) - len(todo)
     if args.limit:
         todo = todo[:args.limit]
 
@@ -289,7 +372,11 @@ def main():
         style = json.load(source)
     negative = style["negative"]
     steps = max(args.steps, local_art.DRAWTHINGS_MIN_STEPS)
-    jobs = [plan(r, style, negative) for r in todo]
+    jobs = []
+    for r, v in todo:
+        job = plan(r, style, negative)
+        job["variant"] = v
+        jobs.append(job)
 
     batches = ", ".join(batches_in_order(chosen)) if chosen else "nothing"
     print(f"{len(jobs)} to paint from {batches}" + (f" ({skipped} already done, skipped)" if skipped else ""))
@@ -311,27 +398,51 @@ def main():
         return
 
     started = time.monotonic()
+    failed = []
     for number, job in enumerate(jobs, 1):
         row = job["row"]
+        variant = job["variant"]
         note = " (init picture not found, painting fresh)" if job["missing_init"] else ""
-        print(f"[{number}/{len(jobs)}] {row['name']}{note}", flush=True)
-        try:
-            path = paint(job, args.port, args.seed, steps)
-        except urllib.error.HTTPError as error:
-            details = error.read().decode("utf-8", errors="replace")[:300]
-            print(f"Draw Things refused {row['name']} (HTTP {error.code}): {details}", file=sys.stderr)
-            raise SystemExit(2)
-        except urllib.error.URLError:
-            print(f"\nDraw Things isn't answering at 127.0.0.1:{args.port}. Open Draw Things, "
-                  "go to Settings, turn on API Server (HTTP, port 7860), then run this again. "
-                  "Finished pictures are kept; it carries on where it stopped.", file=sys.stderr)
-            raise SystemExit(2)
-        except (RuntimeError, OSError, ValueError) as error:
-            print(f"Couldn't paint {row['name']}: {error}", file=sys.stderr)
-            raise SystemExit(2)
+        label = row["name"] + (f" (version {variant})" if variant > 1 else "")
+        print(f"[{number}/{len(jobs)}] {label}{note}", flush=True)
+        waited = 0
+        while True:
+            try:
+                path = paint(job, args.port, args.seed, steps, variant)
+                break
+            except urllib.error.HTTPError as error:
+                details = error.read().decode("utf-8", errors="replace")[:300]
+                print(f"Draw Things refused {row['name']} (HTTP {error.code}): {details}", file=sys.stderr)
+                if not args.keep_going:
+                    raise SystemExit(2)
+                path = None
+                break
+            except urllib.error.URLError:
+                # Unattended: Draw Things may be busy or restarting; wait up to an hour
+                if args.keep_going and waited < 60:
+                    if waited == 0:
+                        print("  Draw Things isn't answering; waiting a minute at a time...", flush=True)
+                    time.sleep(60)
+                    waited += 1
+                    continue
+                print(f"\nDraw Things isn't answering at 127.0.0.1:{args.port}. Open Draw Things, "
+                      "go to Settings, turn on API Server (HTTP, port 7860), then run this again. "
+                      "Finished pictures are kept; it carries on where it stopped.", file=sys.stderr)
+                raise SystemExit(2)
+            except (RuntimeError, OSError, ValueError) as error:
+                print(f"Couldn't paint {row['name']}: {error}", file=sys.stderr)
+                if not args.keep_going:
+                    raise SystemExit(2)
+                path = None
+                break
+        if not path:
+            failed.append(label)
+            continue
         minutes = (time.monotonic() - started) / 60
         left = minutes / number * (len(jobs) - number)
         print(f"  saved {os.path.relpath(path, ROOT)}  (about {left:.0f} min left)", flush=True)
+    if failed:
+        print(f"Couldn't paint {len(failed)}: {', '.join(failed)}")
     print("Done. Tell Claude \"pack the new Draw Things art\" when you're happy with them.")
 
 
