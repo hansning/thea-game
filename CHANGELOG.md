@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-09
 
+- Saturday farmers market, Phase 1 (Hans): weekdays on the calendar; picked produce ages (just picked, fresh, tired, spoiled, from real storage data in research/crops.lua) and spoiled produce becomes compost scraps; a craftable wheelbarrow loaded at the farm stand; on Saturdays from 7 AM set up a stall on Bramblewick's green, serve the line of customers (A), refill the crates (B), build market reputation (journal). The market farmer and the botanist sell at the other tables. Also fixes a crash when opening the farm stand with produce (missing market.unitText).
+
 - The minimap is hidden by default (Hans): click the right stick (N on a keyboard) to show or hide it.
 
 - Unattended Draw Things painting (Hans: keep it working while he's away): draw_batch.py --variants (name_v2.png alternates), --keep-going (skips failed rows, waits for Draw Things), and a free automatic check that repaints pictures with a busy background, a cut-off subject, an empty picture or a flat texture; tools/draw_overnight.sh runs it in the background with the Mac kept awake.

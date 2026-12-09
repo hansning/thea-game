@@ -29,6 +29,8 @@ local PRICES = "2025 Farm Store and Market Master Produce List (farm stand price
 local PYO = "Barrie Hill Farms (Ontario), pick-your-own prices: https://barriehillfarms.com/pyo-pricing/"
 local CROPOP = "OMAFRA CropOp (specialty crops in Ontario), "
 local FRUIT_TREES = "OMAFRA, Fruit trees in the home garden: https://www.ontario.ca/page/fruit-trees-home-garden"
+local STORE_SDSU = "SDSU Extension, Storage life of vegetables (temperature, humidity, storage life): https://extension.sdstate.edu/storage-life-vegetables"
+local STORE_UMAINE = "University of Maine Cooperative Extension, Bulletin 4135, Storage conditions for fruits and vegetables: https://extension.umaine.edu/publications/4135e/"
 local HERITAGE = "Visit The County, Exploring Prince Edward County's agricultural heritage: https://visitthecounty.com/blog/exploring-prince-edward-countys-agricultural-heritage"
 
 -- Perennials (fruit, asparagus, rhubarb, hops, lavender) have one more field:
@@ -50,10 +52,11 @@ return {
     yieldPerPlant = "1 root; about 4.5 kg per 3 m row",
     priceCAD = { 4, 4, "bunch with tops (about 700 g)" },
     habit = "Slow to sprout; keep the bed moist. Can stay in the ground for weeks once ready.",
+    storage = { days = { 150, 180 }, tempC = 0, note = "Topped carrots; 10 to 14 days with green tops on (like beets)." },   -- real days, at tempC
     pests = { "base.cottontail" },   -- game IDs of animals that eat it (see wildlife.lua)
     friends = { "base.onion" },      -- companion plants (game IDs)
     looks = "Feathery bright-green tops; orange tapered root, shoulder shows at the soil.",
-    sources = { ON_ZONES, TMU, UMAINE, RABBITS, PRICES },
+    sources = { ON_ZONES, TMU, UMAINE, RABBITS, PRICES, STORE_SDSU },
   },
 
   ["base.bok_choy"] = {
@@ -70,6 +73,7 @@ return {
     yieldPerPlant = "1 head",
     priceCAD = { 3, 3, "per 450 g (one or more heads)" },
     habit = "Bolts (flowers) under long summer days, sudden temperature swings or a cold snap early on. Sow from April to mid-August; spring and late summer sowings do best.",
+    storage = { days = { 14, 21 }, tempC = 0, note = "Draft: leafy Chinese cabbage; napa keeps 2 to 3 months but bok choy wilts much sooner. Needs its own source." },   -- real days, at tempC
     pests = { "base.cottontail" },   -- also flea beetles (the main insect pest in Ontario)
     friends = {},
     looks = "Upright rosette of glossy dark-green spoon leaves on thick white stalks.",
@@ -91,10 +95,11 @@ return {
     yieldPerPlant = "1 head",
     priceCAD = { 3, 3, "head" },
     habit = "Needs steady water and cool weather. Leaves are tied over the head to keep it white. Stress makes tiny 'button' heads.",
+    storage = { days = { 14, 21 }, tempC = 0 },   -- real days, at tempC
     pests = { "base.cottontail" },
     friends = { "base.onion" },
     looks = "Big blue-green leaves cupped around a firm creamy-white head.",
-    sources = { ON_ZONES, RABBITS, PRICES },
+    sources = { ON_ZONES, RABBITS, PRICES, STORE_SDSU },
   },
 
   ["base.gai_lan"] = {
@@ -111,10 +116,11 @@ return {
     yieldPerPlant = "a bunch of stems over a few cuts",
     priceCAD = { 3, 3, "bunch (price of a similar green; gai lan wasn't listed)" },
     habit = "Cut the stalks at 15 to 20 cm, just before the flowers open; side shoots regrow. Bolts with stress.",
+    storage = { days = { 14, 21 }, tempC = 0, note = "Draft: the figure for broccoli, its close cousin." },   -- real days, at tempC
     pests = { "base.cottontail" },
     friends = {},
     looks = "Thick blue-green stems with flat waxy leaves and small white flower buds on top.",
-    sources = { "OMAFRA CropOp, Chinese broccoli: https://www.omafra.gov.on.ca/CropOp/en/spec_veg/brassicas/chinb.html", ASIAN, RABBITS, PRICES },
+    sources = { "OMAFRA CropOp, Chinese broccoli: https://www.omafra.gov.on.ca/CropOp/en/spec_veg/brassicas/chinb.html", ASIAN, RABBITS, PRICES, STORE_SDSU },
   },
 
   ["base.tomato"] = {
@@ -131,10 +137,11 @@ return {
     yieldPerPlant = "about 3.5 kg",
     priceCAD = { 2, 4, "litre basket (slicing) to pint (cherry)" },
     habit = "Staked or caged, or it sprawls. Planted out after the last frost (late May here). Fruit ripens through late summer until frost.",
+    storage = { days = { 4, 7 }, tempC = 13, note = "Firm ripe fruit, kept cool but never cold (cold spoils the flavour)." },   -- real days, at tempC
     pests = {},                      -- rabbits pass it by; raccoons take ripe fruit (not yet sourced)
     friends = { "base.onion", "base.cilantro" },
     looks = "Bushy plant with jagged hairy leaves; round red fruit in clusters; yellow star flowers.",
-    sources = { ON_ZONES, TMU, UMAINE, RABBITS, PRICES },
+    sources = { ON_ZONES, TMU, UMAINE, RABBITS, PRICES, STORE_UMAINE },
   },
 
   ["base.green_bean"] = {
@@ -151,10 +158,11 @@ return {
     yieldPerPlant = "about 100 g; about 3.5 kg per 3 m row",
     priceCAD = { 3, 4, "litre basket or 450 g" },
     habit = "Pick often and it keeps flowering. Feeds the soil (fixes nitrogen). Sown mid-May, after frost.",
+    storage = { days = { 8, 12 }, tempC = 5 },   -- real days, at tempC
     pests = { "base.cottontail" },   -- rabbits 'love beans'
     friends = { "base.corn", "base.squash" },
     looks = "Low bushy plant, heart-shaped leaves in threes, slim green pods hanging below.",
-    sources = { ON_ZONES, TMU, UMAINE, RABBITS, PRICES, PYO },
+    sources = { ON_ZONES, TMU, UMAINE, RABBITS, PRICES, PYO, STORE_SDSU },
   },
 
   ["base.snow_pea"] = {
@@ -171,10 +179,11 @@ return {
     yieldPerPlant = "about 60 g; about 4.5 kg per 3 m row",
     priceCAD = { 4, 4, "heaping pint (about 450 g)" },
     habit = "Climbs with tendrils: needs a trellis. Sown in late April; stops in summer heat. Feeds the soil.",
+    storage = { days = { 7, 14 }, tempC = 0, note = "The figure for green peas." },   -- real days, at tempC
     pests = { "base.cottontail" },
     friends = { "base.carrot" },
     looks = "Climbing vine with pale-green leaves and curly tendrils; white flowers; flat green pods.",
-    sources = { ON_ZONES, TMU, UMAINE, PRICES, PYO },
+    sources = { ON_ZONES, TMU, UMAINE, PRICES, PYO, STORE_SDSU },
   },
 
   ["base.pepper"] = {
@@ -191,10 +200,11 @@ return {
     yieldPerPlant = "6 to 12 peppers",
     priceCAD = { 2, 3, "litre basket (3 to 5 peppers); green cheaper than red" },
     habit = "Slow, loves heat. Green first, red later if left on the plant.",
+    storage = { days = { 14, 21 }, tempC = 7 },   -- real days, at tempC
     pests = {},
     friends = { "base.onion" },
     looks = "Upright bush with glossy oval leaves; blocky peppers turning green to red.",
-    sources = { ON_ZONES, TMU, UMAINE, PRICES },
+    sources = { ON_ZONES, TMU, UMAINE, PRICES, STORE_SDSU },
   },
 
   ["base.onion"] = {
@@ -211,10 +221,11 @@ return {
     yieldPerPlant = "1 bulb; 450 g of sets gives 14 to 18 kg",
     priceCAD = { 3, 3, "litre basket (2 to 5 onions)" },
     habit = "Long season. Tops fall over when the bulb is ready; cured bulbs keep for months.",
+    storage = { days = { 180, 270 }, tempC = 0, note = "Cured dry bulbs, dry air (65% humidity); keep fine at cool room temperature too." },   -- real days, at tempC
     pests = {},
     friends = { "base.carrot", "base.tomato" },
     looks = "Hollow blue-green leaves; papery golden bulb half out of the soil.",
-    sources = { ON_ZONES, TMU, UMAINE, PRICES },
+    sources = { ON_ZONES, TMU, UMAINE, PRICES, STORE_SDSU },
   },
 
   ["base.green_onion"] = {
@@ -232,10 +243,11 @@ return {
     yieldPerPlant = "a few stems",
     priceCAD = { 3, 3, "bunch of 6 to 8" },
     habit = "Cut above the base and it regrows.",
+    storage = { days = { 21, 28 }, tempC = 0 },   -- real days, at tempC
     pests = {},
     friends = { "base.carrot" },
     looks = "Clumps of straight hollow green stalks with white bases.",
-    sources = { ON_ZONES, TMU, PRICES },
+    sources = { ON_ZONES, TMU, PRICES, STORE_SDSU, STORE_UMAINE },
   },
 
   ["base.cilantro"] = {
@@ -253,6 +265,7 @@ return {
     yieldPerPlant = "a few cuttings",
     priceCAD = { 3, 3, "bunch (about 60 g)" },
     habit = "Bolts fast in heat and long days; the seeds are the spice coriander.",
+    storage = { days = { 14, 14 }, tempC = 0, note = "Draft: a typical figure for leafy herbs; needs its own source." },   -- real days, at tempC
     pests = { "base.cottontail" },   -- rabbits 'occasionally' take herbs
     friends = { "base.tomato" },
     looks = "Bright-green lacy leaves like flat parsley; later tall stems with tiny white flowers.",
@@ -274,6 +287,7 @@ return {
     yieldPerPlant = "1 to 2 ears; 20 to 24 ears per 3 m row",
     priceCAD = { 10, 12, "dozen ears (about $1 each)" },
     habit = "Tall. Wind-pollinated, so plant in blocks, not single rows. Raccoons raid it the day before it's ready.",
+    storage = { days = { 4, 8 }, tempC = 0, note = "Sweetness turns to starch fast: pick the morning of market day." },   -- real days, at tempC
     pests = { "base.raccoon", "base.striped_skunk", "base.wild_turkey" },
     friends = { "base.green_bean", "base.squash" },
     looks = "Tall stalks with long strap leaves, tassels on top, green-husked ears with silk.",
@@ -296,10 +310,11 @@ return {
     yieldPerPlant = "2 to 4 squash (about 4.5 kg per 3 m row)",
     priceCAD = { 3, 4, "each (acorn), or about $4.40 per kg (butternut)" },
     habit = "Vines spread far past their hill. Needs bees to set fruit. Cured squash keep all winter.",
+    storage = { days = { 60, 90 }, tempC = 13, note = "Cured winter squash, dry air; not in a cold, damp cellar." },   -- real days, at tempC
     pests = {},                      -- rabbits pass it by
     friends = { "base.corn", "base.green_bean" },
     looks = "Sprawling vine with huge rough leaves, big yellow flowers, tan or green ribbed squash.",
-    sources = { ON_ZONES, TMU, UMAINE, RABBITS, PRICES },
+    sources = { ON_ZONES, TMU, UMAINE, RABBITS, PRICES, STORE_SDSU },
   },
 
   ----------------------------------------------------------------------------

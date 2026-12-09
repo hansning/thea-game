@@ -103,22 +103,28 @@ return {
     ["base.townsfolk_botanist"] = {
       name = "Botanist", townsfolk = true, painted = "botanist",
       look = { shirt = "leaf", trousers = "sand_light", skin = "skin", hair = "bark" },
-      spots = { garden = { 79.5, 41.6 }, green = { 38.5, 27.5 }, home = { 13.5, 40.6 } },
+      spots = { garden = { 79.5, 41.6 }, green = { 38.5, 27.5 }, home = { 13.5, 40.6 },
+                stall = { 35.5, 25.5 } },   -- behind the market table south-west on the green
       day = { { 7, 12, "garden" }, { 12, 15, "green" }, { 15, 18, "garden" } },
+      -- Saturdays (data/farmers_market.lua): selling seedlings at the market
+      marketDay = { { 7, 13, "stall" }, { 13, 15, "green" }, { 15, 18, "garden" } },
       roam = 2,
       lines = { "Look: wild bergamot, right here on the green. The bees adore it.",
                 "The greenhouse seedlings are everyone's. Take a cutting if you like.",
-                "I'm cataloguing every plant in the Wick. Three hundred and eleven so far." },
+                "I'm cataloguing every plant in the Wick. Three hundred and eleven so far.",
+                "Saturdays I sell seedlings at the market. Tomatoes go first, every time." },
     },
     ["base.townsfolk_farmer"] = {
       name = "Market farmer", townsfolk = true, painted = "farmer",
       look = { shirt = "barn_red", trousers = "bark", skin = "skin", hair = "bark" },
-      spots = { market = { 36.5, 24.5 }, inn = { 14.5, 26.6 } },
+      spots = { market = { 36.5, 24.5 }, stall = { 35.5, 22.5 }, inn = { 14.5, 26.6 } },
       day = { { 7, 13, "market" }, { 13, 16, "inn" } },
+      marketDay = { { 7, 13, "stall" }, { 13, 16, "inn" } },    -- behind his table on Saturdays (no wandering)
       roam = 1,
       lines = { "Market's small these days. More of us every week, though.",
                 "Grew these potatoes the old way. Horse and hoe.",
-                "You're the one bringing that old farm back? Good on you." },
+                "You're the one bringing that old farm back? Good on you.",
+                "Saturday's the real market. Pick the night before, or better, that morning." },
     },
     ["base.townsfolk_girl"] = {
       name = "Girl on the green", townsfolk = true, painted = "girl",

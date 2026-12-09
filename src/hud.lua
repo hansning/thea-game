@@ -184,8 +184,54 @@ local function drawToolbar(state, y)
 end
 
 -- state: the table main.lua keeps (message, target, toolIndex, water...)
+-- Top middle, while Thea's market stall is up: her four crates (what's in
+-- each, how many, and a dot for how fresh: green just picked, yellow fresh,
+-- orange tired), the barrow, today's takings, reputation, and how long the
+-- first customer will wait
+local function drawStall()
+  local fm = require("src.farmers_market")
+  local stall = fm.stall
+  if not stall then return end
+  local fresh = require("src.freshness")
+  local crops = require("data.crops")
+  local data = require("data.farmers_market")
+  local size, gap = 56, 8
+  local w = data.crates * (size + gap) + 190
+  local x, y = screen.W / 2 - w / 2, 66
+  pill(x, y, w, size + 16, 0.55)
+  local DOT = { ["just picked"] = "sprout", fresh = "wheat_light", tired = "pumpkin", spoiled = "apple" }
+  for i, c in ipairs(stall.crates) do
+    local cx = x + 8 + (i - 1) * (size + gap)
+    love.graphics.setColor(palette.get("bark", 0.85))
+    love.graphics.rectangle("fill", cx, y + 8, size, size, 6)
+    if c.crop and #c.units > 0 then
+      love.graphics.setColor(1, 1, 1)
+      love.graphics.draw(sprites.cropsImage, sprites.crops[crops[c.crop].row][4], cx + 4, y + 6, 0, 2, 2)
+      love.graphics.setColor(palette.get(DOT[fresh.label(c.crop, c.units[1], day.number)] or "cream"))
+      love.graphics.circle("fill", cx + size - 8, y + 16, 5)
+      love.graphics.setFont(smallFont)
+      love.graphics.setColor(palette.get("cream"))
+      love.graphics.print(#c.units .. "/" .. data.crateHolds, cx + 4, y + size - 12)
+    else
+      love.graphics.setFont(smallFont)
+      love.graphics.setColor(palette.get("driftwood"))
+      love.graphics.printf("empty", cx, y + size / 2, size, "center")
+    end
+  end
+  local tx = x + 8 + data.crates * (size + gap)
+  love.graphics.setFont(smallFont)
+  love.graphics.setColor(palette.get("cream"))
+  love.graphics.print("Barrow " .. #fm.barrow .. "   Took $" .. stall.earned, tx, y + 8)
+  love.graphics.print("Reputation " .. math.floor(fm.reputation + 0.5), tx, y + 28)
+  local front = fm.front()
+  if front then
+    bar(tx, y + 54, 160, 5, front.patience / data.patience, front.patience > data.patience / 3 and "sprout" or "pumpkin")
+  end
+end
+
 function hud.draw(state, carrots, energy)
   drawStatus(carrots, energy)
+  if state.scene == "place" then drawStall() end
   drawClock(farming.speeds[state.speedIndex])
 
   local y = screen.H - 10 - 30           -- the bottom row

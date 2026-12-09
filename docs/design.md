@@ -82,6 +82,20 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
   irrigation, rotation, companion planting, pests and helpers, habitat. Plots
   remember their history. Farming is satisfying but never forced.
 
+## 5a. Saturday farmers market
+- **[Confirmed 2026-12-09, Phase 1 built]** Every Saturday, 8 AM to 1 PM (not in
+  winter), a market on Bramblewick's green. Thea loads a wheelbarrow at the farm stand
+  (or brings an armful), sets up four crates on her table, serves a line of customers
+  and refills the crates. Picked crops remember the day they were picked: just picked,
+  fresh, tired, spoiled (spoiled turns into compost scraps). Market reputation (0 to
+  100) grows with fresh produce and full crates and brings more customers. One real
+  week of cold storage = one game day (data/crops.lua keeps). Design doc:
+  https://claude.ai/artifact/TXjQ4KS18NityTovRnV6So
+- **[Proposed]** Phase 2: cold cellar and compost pile. Phase 3: packing orders, named
+  regulars, chatting with vendors, pushing the barrow, stall fee. Phase 4: horse wagon,
+  eggs, meat, dairy, bread.
+- **[Open]** Seasons are 10 days, so only about 4 markets happen in a growing year.
+
 ## 6. Wildlife and companions
 - **[Confirmed]** Wildlife is central: real Canadian animals with some whimsical
   abilities. Interactions: watch, shoo, deter, feed, befriend, catch, train.

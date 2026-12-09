@@ -7,6 +7,9 @@
 
 return {
   daysPerSeason = 10,
+  -- A week is seven days, counted on from day 1 (a Monday), straight across
+  -- the seasons. Saturday is market day in Bramblewick (data/farmers_market.lua).
+  weekdays = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" },
   seasons = {
     { id = "base.spring", key = "spring", name = "Spring", sunrise = 6.5, sunset = 20,   grow = 1 },
     { id = "base.summer", key = "summer", name = "Summer", sunrise = 5.5, sunset = 21,   grow = 1 },

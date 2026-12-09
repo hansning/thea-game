@@ -10,7 +10,10 @@
 local data = require("data.villagers")
 local map = require("src.map")
 
-local villagers = { list = {} }
+local villagers = {
+  list = {},
+  marketDay = false,   -- main.lua sets this on Saturdays: some people follow "marketDay" instead of "day"
+}
 local T = map.TILE
 
 -- ------------------------------------------------------------ finding the way
@@ -155,9 +158,11 @@ function villagers.get(id)
   for _, v in ipairs(villagers.list) do if v.id == id then return v end end
 end
 
--- Where a villager wants to be at this hour: "work", "square" or "home"
+-- Where a villager wants to be at this hour: "work", "square" or "home".
+-- On market days, vendors (data/villagers.lua "marketDay") keep that routine instead.
 function villagers.spotAt(def, hour)
-  for _, part in ipairs(def.day) do
+  local routine = (villagers.marketDay and def.marketDay) or def.day
+  for _, part in ipairs(routine) do
     if hour >= part[1] and hour < part[2] then return part[3] end
   end
   return "home"
@@ -215,6 +220,8 @@ local function walk(v, tx, ty, dt)
   v.facingRight = dx - dy > 0
   return false
 end
+-- (market customers walk the same way: src/farmers_market.lua)
+villagers.walkTo = walk
 
 -- Where someone comes in from in the morning and goes at night: their own
 -- front door if they live in the village, else the road out
@@ -258,7 +265,8 @@ function villagers.update(dt, hour)
       if not v.present then v.present, v.x, v.y = true, hx, hy end   -- out of the door, or in from the road
       local x, y = spotXY(v.def.spots[v.spot])
       -- once there, wander about a little nearby, if they like to
-      if v.arrived and v.def.roam then x, y = roamTarget(v, x, y, dt) end
+      -- (not a vendor behind their market table)
+      if v.arrived and v.def.roam and v.spot ~= "stall" then x, y = roamTarget(v, x, y, dt) end
       if walk(v, x, y, dt) then v.arrived = true end
     end
   end

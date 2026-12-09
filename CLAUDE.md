@@ -279,3 +279,10 @@ regions with indoors = true (house, barn, greenhouse); each farm "D" pairs with 
 (map.doors, map.doorAt; buildings say inside = "barn"); map.rooms per room. Farm buildings can
 start as ruins (places.lua "ruin"; farm.isRuined, farm.apply "rebuild", saved "rebuilt"): the barn
 starts burnt, a stand-in foundation drawn by drawRuin until there's a painting.
+Saturday farmers market (Hans, 2026-12-09; docs/design.md 5a): days have weekday names
+(day.weekday; day 1 is a Monday). src/freshness.lua keeps the day each picked crop was
+picked beside the bag (synced, oldest used first; data/crops.lua "keeps"); spoiled
+produce becomes base.compost each morning. src/farmers_market.lua + data/farmers_market.lua:
+wheelbarrow (recipe, loaded at the farm stand), Thea's stall at the green's table (44,24),
+customers who line up (drawn like townsfolk), reputation; vendors follow data/villagers.lua
+"marketDay". Saved as "freshness" and "farmersMarket". Test: luajit tests/market.lua.

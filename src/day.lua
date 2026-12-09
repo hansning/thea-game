@@ -27,9 +27,15 @@ function day.year()
   return math.floor((day.number - 1) / (calendar.daysPerSeason * #calendar.seasons)) + 1
 end
 
--- "Spring 3"
+-- The day of the week for day n (1 = Monday ... 7 = Sunday; day 1 is a Monday)
+function day.weekday(n)
+  return ((n or day.number) - 1) % #calendar.weekdays + 1
+end
+function day.weekdayName(n) return calendar.weekdays[day.weekday(n)] end
+
+-- "Sat, Spring 3"
 function day.dateText()
-  return day.season().name .. " " .. day.dayOfSeason()
+  return day.weekdayName():sub(1, 3) .. ", " .. day.season().name .. " " .. day.dayOfSeason()
 end
 
 function day.sunset() return day.season().sunset end
