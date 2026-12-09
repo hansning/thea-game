@@ -29,6 +29,7 @@ of the same grass join without a seam.
 """
 import os
 
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,6 +37,8 @@ RAW = os.path.join(ROOT, "art_raw", "ground")
 BASE_SHEET = os.path.join(ROOT, "assets", "thirdparty", "scrabling", "tiles", "isometric_tiles.png")
 OUTPUT = os.path.join(ROOT, "assets", "sprites", "painted", "ground.png")
 SOFT_OUTPUT = os.path.join(ROOT, "assets", "sprites", "painted", "ground_soft.png")
+WORLD_DIR = os.path.join(ROOT, "assets", "sprites", "painted", "ground_world")
+WASH_OUTPUT = os.path.join(ROOT, "assets", "sprites", "painted", "ground_wash.png")
 SOFT_W, SOFT_H = 92, 64   # one soft cell (2x size); 11 cells = 1012 px, under 1024
 SOFT_GROW = 1.3           # the soft diamond reaches 1.3x the tile; must match world_draw.lua
 CELL = 64          # 2x scrabling's 32
@@ -75,7 +78,112 @@ TILES = {
 }
 
 
-def panel(texture, count, index):
+# One painting spread across many tiles (Hans, 2026-12-09: "the ground tiles
+# are very tile like"). Each texture below is laid flat on the ground at the
+# game's angle and saved as one picture that repeats every TILES tiles each
+# way; the game (world_draw.lua) lets each tile show only its own slice of it,
+# picked by where the tile is, so a field reads as one painting. TILES must be
+# 2 or 4 (pictures stay power-of-two sized, which the browser version needs to
+# repeat them). Names and sizes must match data/painted.lua groundWorld.
+WORLD = {
+    "short_grass": ("dt/ground_short_grass.png", 4),
+    "mowed": ("dt/ground_mowed.png", 4),
+    "meadow": ("dt/ground_meadow.png", 4),
+    "forest_floor": ("dt/ground_forest_floor.png", 4),
+    "dirt_path": ("dt/ground_dirt_path.png", 2),
+    "dry_field": ("dt/ground_dry_field.png", 4),
+    "packed_soil": ("dt/ground_packed_soil.png", 2),
+    "loose_soil": ("dt/ground_loose_soil.png", 2),
+    "raked_bed": ("dt/ground_raked_bed.png", 2),
+    "cobbles": ("dt/ground_cobbles.png", 2),
+    "slabs": ("dt/ground_slabs.png", 2),
+}
+
+
+def tileable_soft(square):
+    """Make a square painting repeat without seams, without ghosting: the
+    "periodic plus smooth" split (L. Moisan, 2011). The jump in colour
+    between opposite edges is spread out as a very smooth, gentle shading
+    across the whole square and taken away, so what's left joins itself
+    edge to edge while every brushstroke stays where it was painted."""
+    u = np.asarray(square.convert("RGB"), np.float64)
+    h, w = u.shape[:2]
+    v = np.zeros_like(u)
+    v[0] += u[-1] - u[0]
+    v[-1] += u[0] - u[-1]
+    v[:, 0] += u[:, -1] - u[:, 0]
+    v[:, -1] += u[:, 0] - u[:, -1]
+    q = np.arange(h).reshape(h, 1)
+    r = np.arange(w).reshape(1, w)
+    den = (2 * np.cos(2 * np.pi * q / h) + 2 * np.cos(2 * np.pi * r / w) - 4)
+    den[0, 0] = 1
+    smooth = np.zeros_like(u)
+    for c in range(3):
+        f = np.fft.fft2(v[..., c]) / den
+        f[0, 0] = 0
+        smooth[..., c] = np.real(np.fft.ifft2(f))
+    return Image.fromarray(np.clip(u - smooth + 0.5, 0, 255).astype(np.uint8), "RGB")
+
+
+def wrap_resize(square, size):
+    """Resize a seamless picture and keep it seamless (resize a 3x3 copy, cut out the middle)."""
+    w, h = square.size
+    big = Image.new("RGB", (w * 3, h * 3))
+    for i in range(3):
+        for j in range(3):
+            big.paste(square, (i * w, j * h))
+    big = big.resize((size[0] * 3, size[1] * 3), Image.Resampling.LANCZOS)
+    return big.crop((size[0], size[1], size[0] * 2, size[1] * 2))
+
+
+def world_texture(square, tiles):
+    """Lay a seamless square texture flat on the ground for the game's view.
+
+    The square covers tiles x tiles ground tiles and is squashed to half
+    height like the ground (64*tiles x 32*tiles here, at 2x). It isn't turned
+    45 degrees: the paintings' brushstrokes run across, and turned they became
+    diagonal streaks. A tile's diamond is 32x16 on screen, so the picture
+    repeats exactly on the tile grid."""
+    return wrap_resize(square.convert("RGB"), (64 * tiles, 32 * tiles))
+
+
+def smooth_noise(size, blobs, seed):
+    """Seamless soft noise around 0: random values on a blobs x blobs grid,
+    blurred with wrap-around so it repeats without a seam."""
+    rng = np.random.default_rng(seed)
+    small = Image.fromarray((rng.random((blobs, blobs)) * 255).astype(np.uint8), "L")
+    piece = small.resize((size, size), Image.Resampling.BICUBIC)
+    tiled = Image.new("L", (size * 3, size * 3))
+    for i in range(3):
+        for j in range(3):
+            tiled.paste(piece, (i * size, j * size))
+    tiled = tiled.filter(ImageFilter.GaussianBlur(size / blobs * 0.6))
+    a = np.asarray(tiled, dtype=np.float32)[size:2 * size, size:2 * size]
+    return (a - a.mean()) / (a.std() + 1e-6) / 2
+
+
+def wash(size=256):
+    """A soft watercolour wash laid over the whole ground (seamless): warm
+    ochre pools and cool sage pools a few tiles across, with a faint paper
+    grain, so neighbouring tiles of the same ground still differ, the way a
+    painted field does. The game multiplies the ground by it, like a glaze of
+    see-through paint: white changes nothing, and it only ever deepens and
+    tints, never greys the ground over."""
+    tone = smooth_noise(size, 5, 1) * 0.8 + smooth_noise(size, 12, 2) * 0.3
+    depth = np.clip(np.abs(tone) - 0.08, 0, 1)[..., None] * 1.6
+    warm = np.array([1.0, 0.90, 0.74], np.float32)      # an ochre glaze
+    cool = np.array([0.84, 0.93, 0.88], np.float32)     # a sage glaze
+    glaze = np.where(tone[..., None] > 0, warm, cool)
+    out = 1 - (1 - glaze) * np.clip(depth, 0, 1)
+    rng = np.random.default_rng(3)
+    grain = Image.fromarray((rng.random((size, size)) * 255).astype(np.uint8), "L")
+    grain = np.asarray(grain.filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255
+    out = out * (1 - (grain[..., None] - 0.5) * 0.04)
+    rgb = np.clip(out * 255 + 0.5, 0, 255).astype(np.uint8)
+    return Image.fromarray(rgb, "RGB")
+
+
+def panel(texture, count, index, size=256):
     """One panel of a texture, trimmed, as the biggest square in its middle."""
     w, h = texture.size
     pw = w / count
@@ -85,7 +193,7 @@ def panel(texture, count, index):
     side = min(right - left, bottom - top)
     cx, cy = (left + right) / 2, (top + bottom) / 2
     box = tuple(round(v) for v in (cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2))
-    return texture.crop(box).resize((256, 256), Image.Resampling.LANCZOS)
+    return texture.crop(box).resize((size, size), Image.Resampling.LANCZOS)
 
 
 def tileable(square):
@@ -206,6 +314,12 @@ def main():
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
     sheet.save(OUTPUT)
     soft.save(SOFT_OUTPUT)
+    os.makedirs(WORLD_DIR, exist_ok=True)
+    for name, (file, tiles) in sorted(WORLD.items()):
+        with Image.open(os.path.join(RAW, file)) as opened:
+            square = tileable_soft(panel(opened.convert("RGBA"), 1, 1, size=512))
+        world_texture(square, tiles).save(os.path.join(WORLD_DIR, name + ".png"))
+    wash().save(WASH_OUTPUT)
     print(f"Saved {os.path.relpath(OUTPUT, ROOT)} ({sheet.width}x{sheet.height}, "
           f"{len(TILES)} painted cells)")
 
