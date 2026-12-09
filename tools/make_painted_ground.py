@@ -45,13 +45,16 @@ TRIM = 0.08        # share of each panel trimmed off every side (borders, gutter
 # panel, and optionally degrees to turn it for a different-looking copy)
 # Cell numbers are the ISO_TILE numbers in src/world_draw.lua.
 TILES = {
+    # Draw Things repaints of Gemini's panels (2026-12-09, tools/draw_batch.py
+    # batch 10_ground), shrunk to 512 px in art_raw/ground/dt/: one square
+    # texture per file, so 1 panel, panel 1.
     # (the yard's three grass tiles share one panel, so a field has no seams)
-    22: ("ground_grass.png", 3, 2),          # short yard grass
-    23: ("ground_grass.png", 3, 2),
-    24: ("ground_grass.png", 3, 2),
-    35: ("ground_grass.png", 3, 1),          # forest floor
-    29: ("ground_grass.png", 3, 1),
-    27: ("ground_grass_states.png", 2, 1),   # mowed
+    22: ("dt/ground_short_grass.png", 1, 1),          # short yard grass
+    23: ("dt/ground_short_grass.png", 1, 1),
+    24: ("dt/ground_short_grass.png", 1, 1),
+    35: ("dt/ground_forest_floor.png", 1, 1),          # forest floor
+    29: ("dt/ground_forest_floor.png", 1, 1),
+    27: ("dt/ground_mowed.png", 1, 1),   # mowed
     # tall wild grass: Claude's code-painted grass (tools/make_grass_tiles.py, Hans
     # picked it 2026-12-08), painted standing up in screen space. "iso" = cut from
     # tall_grass_iso.png by grid position (col % 2, row % 2); world_draw picks
@@ -60,15 +63,15 @@ TILES = {
     34: ("tall_grass_iso.png", "iso", (1, 0)),
     38: ("tall_grass_iso.png", "iso", (0, 1)),
     39: ("tall_grass_iso.png", "iso", (1, 1)),
-    30: ("ground_grass_states.png", 2, 2),   # weedy meadow, with clover flowers
-    31: ("ground_grass_states.png", 2, 2),
-    0: ("ground_dirt_paths.png", 3, 1),      # dry dirt path
-    18: ("ground_dirt_paths.png", 3, 2),     # a dried-out neighbour's field
-    11: ("ground_worked_soil.png", 4, 1),    # packed old field
-    17: ("ground_worked_soil.png", 4, 2),    # loosened soil
-    25: ("ground_worked_soil.png", 4, 3),    # raked bed, in rows
-    61: ("ground_paved_paths.png", 3, 3),    # village cobbles
-    63: ("ground_paved_paths.png", 3, 2),    # village square slabs
+    30: ("dt/ground_meadow.png", 1, 1),   # weedy meadow, with clover flowers
+    31: ("dt/ground_meadow.png", 1, 1),
+    0: ("dt/ground_dirt_path.png", 1, 1),      # dry dirt path
+    18: ("dt/ground_dry_field.png", 1, 1),     # a dried-out neighbour's field
+    11: ("dt/ground_packed_soil.png", 1, 1),    # packed old field
+    17: ("dt/ground_loose_soil.png", 1, 1),    # loosened soil
+    25: ("dt/ground_raked_bed.png", 1, 1),    # raked bed, in rows
+    61: ("dt/ground_cobbles.png", 1, 1),    # village cobbles
+    63: ("dt/ground_slabs.png", 1, 1),    # village square slabs
 }
 
 
