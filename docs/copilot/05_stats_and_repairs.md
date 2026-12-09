@@ -1,7 +1,7 @@
 # Brief 05: stats, skills and the run-down farm (first small version)
 
 Branch: `copilot/stats`. Read `docs/copilot/README.md` (rules) and `CLAUDE.md` first.
-Design (agreed with Hans, 2026-12-08): the Claude Doc "Thea: skill tree and run-down farm",
+Design (agreed with Hans, 2026-12-08; seven stats since 2026-12-09): the Claude Doc "Thea: skill tree and run-down farm",
 summarised in `docs/design.md` section 7. Build only the first-build part below. The barn,
 the greenhouse and the other skills come in later briefs.
 
@@ -13,9 +13,11 @@ the greenhouse and the other skills come in later briefs.
 > you tested and what you didn't.
 
 ## The idea in one paragraph
-Thea has six stats: Strength, Endurance, Charisma, Wits (problem solving, quick thinking,
-fixing things), Intelligence (knowledge and learning: books, recipes, plants and animals)
-and Empathy, each 0 to 10. At New Game the player picks Thea's old city job; it sets her
+Thea has seven stats (Hans, 2026-12-09: Wits is gone; Dexterity and Observation came in):
+Strength, Endurance, Dexterity (handiwork: building and mending), Intelligence (knowledge
+and learning: books, recipes, how things work), Observation (noticing: plant health,
+animal behaviour, tracks), Empathy and Charisma, each 0 to 10. Building and fixing need
+Dexterity and Intelligence together. At New Game the player picks Thea's old city job; it sets her
 starting stats. Doing farm life earns experience; each level-up gives one stat point, and
 she also starts with 3 free points. The player puts points into stats on a new journal page. When a stat (or two stats together)
 reaches a number, a skill unlocks by itself. The farm starts run-down: clutter to clear and
@@ -45,39 +47,40 @@ return {
   stats = {   -- order = the order on the journal page; IDs are saved, never rename
     { id = "strength",  name = "Strength" },
     { id = "endurance", name = "Endurance" },
-    { id = "charisma",  name = "Charisma" },
-    { id = "wits",      name = "Wits" },          -- problem solving, fixing things
-    { id = "intelligence", name = "Intelligence" }, -- knowledge, books, learning
+    { id = "dexterity", name = "Dexterity" },       -- handiwork: building, mending
+    { id = "intelligence", name = "Intelligence" }, -- knowledge, books, how things work
+    { id = "observation", name = "Observation" },   -- plant health, animal behaviour, tracks
     { id = "empathy",   name = "Empathy" },
+    { id = "charisma",  name = "Charisma" },
   },
   max = 10, startPoints = 3, testingPoints = 30,
   -- Thea's old city job (picked at New Game). Each gives 5 starting points.
   -- Nothing is locked out: it's only a head start. IDs are saved, never rename.
   backgrounds = {
-    { id = "base.nurse",     name = "Nurse",     start = { empathy = 2, endurance = 2, intelligence = 1 },
+    { id = "base.nurse",     name = "Nurse",     start = { empathy = 2, endurance = 2, observation = 1 },
       text = "Long shifts and steady hands." },
-    { id = "base.carpenter", name = "Carpenter", start = { strength = 2, wits = 2, endurance = 1 },
+    { id = "base.carpenter", name = "Carpenter", start = { dexterity = 2, strength = 2, intelligence = 1 },
       text = "You can fix most things with a saw and patience." },
     { id = "base.teacher",   name = "Teacher",   start = { charisma = 2, intelligence = 2, empathy = 1 },
       text = "Good with people, better with questions." },
-    { id = "base.cook",      name = "Cook",      start = { endurance = 2, charisma = 1, wits = 1, strength = 1 },
+    { id = "base.cook",      name = "Cook",      start = { endurance = 2, dexterity = 1, charisma = 1, strength = 1 },
       text = "A busy kitchen taught you to think on your feet." },
-    { id = "base.engineer",  name = "Engineer",  start = { wits = 2, intelligence = 2, strength = 1 },
+    { id = "base.engineer",  name = "Engineer",  start = { intelligence = 2, dexterity = 2, observation = 1 },
       text = "Every broken thing is a puzzle." },
-    { id = "base.vet_tech",  name = "Vet tech",  start = { empathy = 2, intelligence = 1, strength = 1, endurance = 1 },
+    { id = "base.vet_tech",  name = "Vet tech",  start = { empathy = 2, observation = 2, strength = 1 },
       text = "Animals settle when you're near." },
-    { id = "base.artist",    name = "Artist",    start = { wits = 2, empathy = 2, charisma = 1 },
+    { id = "base.artist",    name = "Artist",    start = { observation = 2, dexterity = 2, charisma = 1 },
       text = "You notice what others walk past." },
   },
   -- experience per job (anything not listed = 1)
   xp = { repair = 5, tame = 10, firstSight = 3, clear = 2 },
-  -- Pace (Hans, 2026-12-08): an average player maxes ALL six stats by the end of year 5.
-  -- 60 pips - 5 from the job - 3 free = 52 points from levels. A year is 4 seasons of
+  -- Pace (Hans, 2026-12-08): an average player maxes ALL seven stats by the end of year 5.
+  -- 70 pips - 5 from the job - 3 free = 62 points from levels. A year is 4 seasons of
   -- 10 days, so 5 years = 200 days. Planning figure: ~100 experience a day.
   -- Going from level n-1 to level n costs levelBase + levelStep * n:
-  -- 110, 120, 130 ... (level 7 at ~1,000 xp = end of the first spring;
-  -- level 52 at ~19,000 xp = about day 190, late in year 5).
-  levelBase = 100, levelStep = 10, maxLevel = 52,
+  -- 116, 122, 128 ... (level 7 at ~940 xp = end of the first spring;
+  -- level 62 at ~18,500 xp = about day 185, late in year 5).
+  levelBase = 110, levelStep = 6, maxLevel = 62,
   -- Keeps the pace fair for kids who play a lot in one day: experience after the
   -- first dailyFull in a game day counts at dailyAfter (half).
   dailyFull = 150, dailyAfter = 0.5,
@@ -92,14 +95,16 @@ return {
       text = "Wake at 5 instead of 6: an extra hour each day." },
     { id = "base.haggler", name = "Haggler", needs = { charisma = 3 },
       text = "Shops in town charge a little less.", discount = 0.1 },
-    { id = "base.tinkerer", name = "Tinkerer", needs = { wits = 3 },
+    { id = "base.tinkerer", name = "Tinkerer", needs = { dexterity = 3 },
       text = "Fix the old hand pump, the cold frames and the porch steps." },
     { id = "base.seed_saver", name = "Seed Saver", needs = { intelligence = 3 },
       text = "Turn 1 harvested crop into 2 seed packets of it (Craft pocket)." },
     { id = "base.gentle_hands", name = "Gentle Hands", needs = { empathy = 3 },
       text = "Wild animals that trust you a little let you pet them." },
+    { id = "base.keen_eye", name = "Keen Eye", needs = { observation = 3 },
+      text = "See at a glance which crops are thirsty, nibbled or nearly ready." },
     { id = "base.scarecrow_whisperer", name = "Scarecrow Whisperer",
-      needs = { empathy = 4, wits = 3 },
+      needs = { empathy = 4, observation = 3 },
       text = "Pests take twice as long to get used to scarecrows and chimes." },
   },
 }
@@ -113,7 +118,7 @@ Skills are never saved: they follow from the stats (`stats.has("base.tinkerer")`
 - `stats.level()`, `stats.points`, `stats.value(id)`, `stats.add(id)` (spend a point;
   refuses above `max`), `stats.has(skillId)`.
 - After every `add`, any newly unlocked skill shows a message once:
-  "Wits 3: Tinkerer. You can fix the old pump, the cold frames and the steps."
+  "Dexterity 3: Tinkerer. You can fix the old pump, the cold frames and the steps."
 - `stats.saveData()` / `stats.loadData(data)`: `{ xp, points, background, values = { strength = 2, ... } }`.
   Missing (an old save) = background nil, `startPoints` points, all stats 0. No save version bump.
 - `stats.newGame(backgroundId)`: stats from the background's `start`, plus `startPoints`.
@@ -129,7 +134,7 @@ art. The People page of the journal can say "Thea used to be a nurse in Port Ald
 
 ### 4. Journal: a "Stats" page
 Add "Stats" to `PAGES` (after Calendar). It shows the level, experience to the next level,
-unspent points, the six stats as rows of 10 pips, and under each stat its skills (greyed
+unspent points, the seven stats as rows of 10 pips, and under each stat its skills (greyed
 until unlocked, with the number needed). The two-stat skill sits under both stats it needs.
 Up/Down picks a stat, A adds a point (only if there are points). Use the existing journal
 input jobs; no new buttons.
@@ -196,6 +201,9 @@ greyed and name the stat she needs. Until the list is found, the page doesn't sh
   dollars, never below $1.
 - **Gentle Hands:** a wild (not tame) animal with trust above 0 can be petted with A when Thea
   has no carrot to offer; each pet adds the same trust as a carrot, once per animal per day.
+- **Keen Eye:** facing a crop, the note under the A hint says how it's doing: "Thirsty",
+  "Nibbled by the raccoon" (a plot it ate from last night), or "Ready in about 3 hours".
+  Without the skill the note stays as it is now.
 - **Scarecrow Whisperer:** in `deterrents.endNight`, the "used" count goes up by 0.5 instead
   of 1 per night.
 - **Everyday effects:** the energy bar's maximum is `farming.energyMax` + `endurancePerPoint`
@@ -218,17 +226,17 @@ only way the farm changes. Don't touch the barn or greenhouse (another branch is
 enterable; their repairs are a later brief).
 
 ## tests/sim.lua: add a scenario
-New game as an engineer: Wits 2, Intelligence 2, Strength 1, 3 free points, 25 boards on grass. Clear a board (wood +1, xp +2). Spend 1
-point on Wits: Tinkerer unlocked; mend the pump with 3 stone and 2 wood; fill the can at it.
-Fake 360 experience: level 3 (110 + 120 + 130), 3 points given. Add a pacing check: feed
-100 experience a day for 200 days and print the level; it must be 50 to 52. Save and load: stats, repairs and clutter kept.
+New game as an engineer: Intelligence 2, Dexterity 2, Observation 1, 3 free points, 25 boards on grass. Clear a board (wood +1, xp +2). Spend 1
+point on Dexterity: Tinkerer unlocked; mend the pump with 3 stone and 2 wood; fill the can at it.
+Fake 366 experience: level 3 (116 + 122 + 128), 3 points given. Add a pacing check: feed
+100 experience a day for 200 days and print the level; it must be 60 to 62. Save and load: stats, repairs and clutter kept.
 Load an old save (no "stats"): it works, fence gaps mended, pump broken.
 
 ## How to test (by playing)
 1. New Game: the job page shows seven jobs; pick Carpenter. With testing mode on, open the journal (Start), Stats page, put 1 into Strength (Carpenter starts at 2);
    a message says Clear Rubble unlocked. Walk to a rubble pile, A, get stone.
 2. Sort a box in the house: Dad's fix-it list appears in the journal.
-3. Put points into Wits until 3, mend the pump, a cold frame and the steps; check the Fix-it page counts.
+3. Put points into Dexterity until 3, mend the pump, a cold frame and the steps; check the Fix-it page counts.
 4. Mend all six fence gaps; sleep a few nights; the raccoon should skip some.
 5. Testing off: play a morning of mowing and planting; the first level-up should come in the
    first day.

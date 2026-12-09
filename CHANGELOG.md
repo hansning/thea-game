@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-09
 
+- Stats (Hans): seven stats, with Dexterity and Observation in place of Wits; Copilot brief 05 and docs/design.md 7 updated (pace kept: levels cost 110 + 6n).
+
 - A humbler start (Hans): a new game has only the shovel and the watering can. Dad's scythe, rake and axe are in the broken garden shed by the yard (farm building 3, boxes for now); clearing its door (A) finds them, and then it's the tool shed (A = swap tools). The broadfork becomes a skill later (data/tools.lua from); on farmland the shovel digs the soil over instead (5 energy). New first task "The garden shed" before "A first bed". Older saves keep every tool.
 
 - Farm notes (Hans): a new field is drawn by two corner stakes (any size up to 12 x 12, $1.50 a tile, at least $6; farm.fieldBetween); loosened soil is painted darker and crumbly and raked beds lighter with clear rows (tools/make_painted_ground.py TONE); testing mode's new game gives every big tool at once, 20 of every seed, 20 wood, stone and fibre, and a 16 x 9 garden of raked beds by the little pond (data/testing.lua).
