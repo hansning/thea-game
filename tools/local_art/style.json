@@ -10,7 +10,7 @@
     "animal": {
       "prompt": "believable natural proportions, clear silhouette, feet on the ground, muted sage green, ochre and cream palette, soft flat watercolour washes, a touch of misty air, small warm red accent, fine thin ink lines, no painted ground or grass",
       "size": "1024x1024",
-      "negative_extra": "chibi, cute, big head, big eyes, cartoon"
+      "negative_extra": "chibi, cute, big head, big eyes, cartoon, fat, chubby, plump, round body, stocky"
     },
     "building": {
       "prompt": "single building, clear silhouette, front-facing",
