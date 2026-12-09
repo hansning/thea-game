@@ -1,0 +1,31 @@
+{
+  "name": "building_school",
+  "batch": "11_buildings",
+  "kind": "building",
+  "variant": 1,
+  "check": "ok",
+  "prompt": "a one-room brick schoolhouse with a bell, seen from a three-quarter angle above, single building, clear silhouette, front-facing, ethereal ukiyo-e woodblock style, flat watercolour pigment, fine varied ink contour, calm colours, Prince Edward County Ontario, single subject, centred, full body, plain flat light cream background, nothing else",
+  "negative_prompt": "realistic fur, detailed, photo, 3d, scenery, background, text, watermark, glossy, frame, border, checkerboard, multiple subjects, cropped",
+  "init": null,
+  "crop": null,
+  "strength": null,
+  "seed": -1,
+  "steps": 30,
+  "width": 1152,
+  "height": 896,
+  "model": "sd_xl_base_1.0_q6p_q8p.ckpt",
+  "loras": [
+    {
+      "file": "ghibli_mk2_style_illustv1_lora_f16.ckpt",
+      "weight": 0.6
+    },
+    {
+      "file": "ukiyo_e_art_lora_f16.ckpt",
+      "weight": 0.3
+    }
+  ],
+  "guidance_scale": 5.8,
+  "clip_skip": 2,
+  "sampler": "DPM++ 2M AYS",
+  "date": "2026-12-09T13:51:09.692612+00:00"
+}

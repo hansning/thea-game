@@ -1,0 +1,469 @@
+=== started Wed Dec  9 07:00:51 EST 2026
+918 to paint from 02_thea, 10_ground, 10_world, 09_trees, 12_woods, 01_farm_build, 04_farm_props, 11_buildings, 03_crafts, 05_house, 06_people, 07_farm_wildlife, 08_crops, 20_wildlife, 21_birds, 22_insects, 23_farm_animals, 24_fish, 25_crops_more, 26_mushrooms, 27_trees_more, 13_theo (110 already done, skipped)
+[1/918] fence_span
+  saved art_raw/prop/fence_span.png  (about 1177 min left)
+[2/918] fence_gate
+  saved art_raw/prop/fence_gate.png  (about 1142 min left)
+[3/918] fence_post
+  saved art_raw/prop/fence_post.png  (about 1312 min left)
+[4/918] fence_broken
+  check failed (background not plain); painting it again
+  check failed (background not plain); painting it again
+  kept the last try anyway (touches the edge (cut off?)): look at this one
+  saved art_raw/prop/fence_broken.png  (about 2176 min left)
+[5/918] tool_watering_can
+  saved art_raw/prop/tool_watering_can.png  (about 1945 min left)
+[6/918] tool_bigger_can
+  saved art_raw/prop/tool_bigger_can.png  (about 1795 min left)
+[7/918] tool_broadfork
+  saved art_raw/prop/tool_broadfork.png  (about 1672 min left)
+[8/918] tool_shovel
+  check failed (almost empty); painting it again
+  check failed (almost empty); painting it again
+  kept the last try anyway (almost empty): look at this one
+  saved art_raw/prop/tool_shovel.png  (about 1814 min left)
+[9/918] tool_seed_pouch
+  saved art_raw/prop/tool_seed_pouch.png  (about 1717 min left)
+[10/918] tool_scythe
+  saved art_raw/prop/tool_scythe.png  (about 1699 min left)
+[11/918] tool_rake
+  saved art_raw/prop/tool_rake.png  (about 1684 min left)
+[12/918] tool_axe
+  saved art_raw/prop/tool_axe.png  (about 1670 min left)
+[13/918] tool_bug_net
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/prop/tool_bug_net.png  (about 1777 min left)
+[14/918] tool_crate
+  saved art_raw/prop/tool_crate.png  (about 1766 min left)
+[15/918] tool_rack
+  saved art_raw/prop/tool_rack.png  (about 1762 min left)
+[16/918] crafting_table
+  saved art_raw/prop/crafting_table.png  (about 1759 min left)
+[17/918] firewood
+  saved art_raw/prop/firewood.png  (about 1719 min left)
+[18/918] well
+  saved art_raw/prop/well.png  (about 1683 min left)
+[19/918] mailbox
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/prop/mailbox.png  (about 1763 min left)
+[20/918] farm_stand
+  saved art_raw/prop/farm_stand.png  (about 1755 min left)
+[21/918] honour_box
+  saved art_raw/prop/honour_box.png  (about 1747 min left)
+[22/918] compost_bin
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/prop/compost_bin.png  (about 1811 min left)
+[23/918] cold_frame
+  saved art_raw/prop/cold_frame.png  (about 1800 min left)
+[24/918] water_pump
+  saved art_raw/prop/water_pump.png  (about 1790 min left)
+[25/918] wooden_steps
+  saved art_raw/prop/wooden_steps.png  (about 1779 min left)
+[26/918] signpost
+  check failed (background not plain); painting it again
+  saved art_raw/prop/signpost.png  (about 1831 min left)
+[27/918] gatepost_pair
+  saved art_raw/prop/gatepost_pair.png  (about 1822 min left)
+[28/918] rubble_pile
+  check failed (touches the edge (cut off?)); painting it again
+  check failed (touches the edge (cut off?)); painting it again
+  kept the last try anyway (background not plain): look at this one
+  saved art_raw/prop/rubble_pile.png  (about 1926 min left)
+[29/918] barn_ruin
+  check failed (background not plain); painting it again
+  check failed (touches the edge (cut off?)); painting it again
+  kept the last try anyway (background not plain): look at this one
+  saved art_raw/prop/barn_ruin.png  (about 2017 min left)
+[30/918] hay_bale
+  saved art_raw/prop/hay_bale.png  (about 2001 min left)
+[31/918] wheelbarrow
+  saved art_raw/prop/wheelbarrow.png  (about 1985 min left)
+[32/918] rain_barrel
+  saved art_raw/prop/rain_barrel.png  (about 1970 min left)
+[33/918] bird_feeder
+  check failed (touches the edge (cut off?)); painting it again
+  check failed (touches the edge (cut off?)); painting it again
+  kept the last try anyway (background not plain): look at this one
+  saved art_raw/prop/bird_feeder.png  (about 2047 min left)
+[34/918] beehive
+  saved art_raw/prop/beehive.png  (about 2029 min left)
+[35/918] trellis
+  saved art_raw/prop/trellis.png  (about 2012 min left)
+[36/918] raised_bed
+  saved art_raw/prop/raised_bed.png  (about 1995 min left)
+[37/918] building_farmhouse
+  saved art_raw/building/building_farmhouse.png  (about 1966 min left)
+[38/918] building_barn
+  saved art_raw/building/building_barn.png  (about 1936 min left)
+[39/918] building_greenhouse
+  saved art_raw/building/building_greenhouse.png  (about 1907 min left)
+[40/918] building_chicken_coop
+  saved art_raw/building/building_chicken_coop.png  (about 1895 min left)
+[41/918] building_general_store
+  saved art_raw/building/building_general_store.png  (about 1868 min left)
+[42/918] building_community_hall
+  saved art_raw/building/building_community_hall.png  (about 1858 min left)
+[43/918] building_library
+  check failed (background not plain); painting it again
+  saved art_raw/building/building_library.png  (about 1880 min left)
+[44/918] building_bakery
+  saved art_raw/building/building_bakery.png  (about 1856 min left)
+[45/918] building_post_office
+  check failed (touches the edge (cut off?)); painting it again
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/building/building_post_office.png  (about 1910 min left)
+[46/918] building_inn
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/building/building_inn.png  (about 1931 min left)
+[47/918] building_church
+  check failed (touches the edge (cut off?)); painting it again
+  check failed (touches the edge (cut off?)); painting it again
+  kept the last try anyway (touches the edge (cut off?)): look at this one
+  saved art_raw/building/building_church.png  (about 1982 min left)
+[48/918] building_school
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/building/building_school.png  (about 1999 min left)
+[49/918] building_fire_hall
+  check failed (background not plain); painting it again
+  saved art_raw/building/building_fire_hall.png  (about 2016 min left)
+[50/918] building_hardware_store
+  check failed (background not plain); painting it again
+  saved art_raw/building/building_hardware_store.png  (about 2031 min left)
+[51/918] building_boathouse
+  saved art_raw/building/building_boathouse.png  (about 2006 min left)
+[52/918] building_lighthouse
+  saved art_raw/building/building_lighthouse.png  (about 1982 min left)
+[53/918] building_chapel
+  saved art_raw/building/building_chapel.png  (about 1970 min left)
+[54/918] building_feed_store
+  saved art_raw/building/building_feed_store.png  (about 1958 min left)
+[55/918] building_machine_shed
+  saved art_raw/building/building_machine_shed.png  (about 1946 min left)
+[56/918] bee_hotel
+  saved art_raw/prop/bee_hotel.png  (about 1937 min left)
+[57/918] scarecrow
+  saved art_raw/prop/scarecrow.png  (about 1930 min left)
+[58/918] wind_chime
+  saved art_raw/prop/wind_chime.png  (about 1922 min left)
+[59/918] straw_mulch
+  saved art_raw/prop/straw_mulch.png  (about 1915 min left)
+[60/918] earth_pile
+  check failed (background not plain); painting it again
+  saved art_raw/prop/earth_pile.png  (about 1933 min left)
+[61/918] wood
+  saved art_raw/prop/wood.png  (about 1926 min left)
+[62/918] branches
+  saved art_raw/prop/branches.png  (about 1918 min left)
+[63/918] stone
+  saved art_raw/prop/stone.png  (about 1910 min left)
+[64/918] fibre
+  saved art_raw/prop/fibre.png  (about 1901 min left)
+[65/918] carrot_soup
+  saved art_raw/prop/carrot_soup.png  (about 1894 min left)
+[66/918] roast_carrots
+  saved art_raw/prop/roast_carrots.png  (about 1887 min left)
+[67/918] mason_jars
+  saved art_raw/prop/mason_jars.png  (about 1881 min left)
+[68/918] seed_packet
+  saved art_raw/prop/seed_packet.png  (about 1874 min left)
+[69/918] money_coins
+  saved art_raw/prop/money_coins.png  (about 1867 min left)
+[70/918] energy_apple
+  saved art_raw/prop/energy_apple.png  (about 1860 min left)
+[71/918] bed
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/prop/bed.png  (about 1875 min left)
+[72/918] fridge
+  saved art_raw/prop/fridge.png  (about 1868 min left)
+[73/918] sofa
+  saved art_raw/prop/sofa.png  (about 1861 min left)
+[74/918] bookshelf
+  check failed (touches the edge (cut off?)); painting it again
+  check failed (fills the whole picture); painting it again
+  kept the last try anyway (touches the edge (cut off?)): look at this one
+  saved art_raw/prop/bookshelf.png  (about 1891 min left)
+[75/918] dresser
+  saved art_raw/prop/dresser.png  (about 1883 min left)
+[76/918] kitchen_chair
+  saved art_raw/prop/kitchen_chair.png  (about 1876 min left)
+[77/918] kitchen_table
+  saved art_raw/prop/kitchen_table.png  (about 1868 min left)
+[78/918] wood_stove
+  saved art_raw/prop/wood_stove.png  (about 1860 min left)
+[79/918] junk_box
+  check failed (fills the whole picture); painting it again
+  check failed (background not plain); painting it again
+  saved art_raw/prop/junk_box.png  (about 1889 min left)
+[80/918] rug
+  saved art_raw/prop/rug.png  (about 1881 min left)
+[81/918] potting_bench
+  saved art_raw/prop/potting_bench.png  (about 1873 min left)
+[82/918] feed_trough
+  saved art_raw/prop/feed_trough.png  (about 1865 min left)
+[83/918] nest_boxes
+  check failed (background not plain); painting it again
+  saved art_raw/prop/nest_boxes.png  (about 1875 min left)
+[84/918] hay_pile
+  check failed (touches the edge (cut off?)); painting it again
+  check failed (touches the edge (cut off?)); painting it again
+  kept the last try anyway (touches the edge (cut off?)): look at this one
+  saved art_raw/prop/hay_pile.png  (about 1901 min left)
+[85/918] marguerite
+  saved art_raw/character/marguerite.png  (about 1894 min left)
+[86/918] owen
+  saved art_raw/character/owen.png  (about 1887 min left)
+[87/918] paloma
+  saved art_raw/character/paloma.png  (about 1880 min left)
+[88/918] fisherman
+  saved art_raw/character/fisherman.png  (about 1868 min left)
+[89/918] botanist
+  saved art_raw/character/botanist.png  (about 1856 min left)
+[90/918] market_farmer
+  saved art_raw/character/market_farmer.png  (about 1844 min left)
+[91/918] girl_on_green
+  saved art_raw/character/girl_on_green.png  (about 1832 min left)
+[92/918] woman_basket
+  saved art_raw/character/woman_basket.png  (about 1821 min left)
+[93/918] elder
+  saved art_raw/character/elder.png  (about 1809 min left)
+[94/918] shopkeeper
+  saved art_raw/character/shopkeeper.png  (about 1798 min left)
+[95/918] neighbour_horses
+  check failed (background not plain); painting it again
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/character/neighbour_horses.png  (about 1822 min left)
+[96/918] raccoon_prowl
+  saved art_raw/animal/raccoon_prowl.png  (about 1811 min left)
+[97/918] raccoon_nibble
+  saved art_raw/animal/raccoon_nibble.png  (about 1805 min left)
+[98/918] cottontail_front_hop_b
+  saved art_raw/animal/cottontail_front_hop_b.png  (about 1794 min left)
+[99/918] cottontail_front_sit
+  saved art_raw/animal/cottontail_front_sit.png  (about 1783 min left)
+[100/918] cottontail_back
+  saved art_raw/animal/cottontail_back.png  (about 1773 min left)
+[101/918] cottontail_back_hop_b
+  saved art_raw/animal/cottontail_back_hop_b.png  (about 1763 min left)
+[102/918] cottontail_back_sit
+  saved art_raw/animal/cottontail_back_sit.png  (about 1753 min left)
+[103/918] red_fox_sit
+  check failed (touches the edge (cut off?)); painting it again
+  check failed (background not plain); painting it again
+  kept the last try anyway (background not plain): look at this one
+  saved art_raw/animal/red_fox_sit.png  (about 1775 min left)
+[104/918] barn_cat
+  check failed (touches the edge (cut off?)); painting it again
+  check failed (background not plain); painting it again
+  kept the last try anyway (touches the edge (cut off?)): look at this one
+  saved art_raw/animal/barn_cat.png  (about 1796 min left)
+[105/918] barn_cat_sit
+  saved art_raw/animal/barn_cat_sit.png  (about 1790 min left)
+[106/918] bumblebee
+  saved art_raw/animal/bumblebee.png  (about 1784 min left)
+[107/918] monarch
+  check failed (touches the edge (cut off?)); painting it again
+  check failed (touches the edge (cut off?)); painting it again
+  kept the last try anyway (background not plain): look at this one
+  saved art_raw/animal/monarch.png  (about 1805 min left)
+[108/918] firefly
+  check failed (background not plain); painting it again
+  check failed (background not plain); painting it again
+  kept the last try anyway (background not plain): look at this one
+  saved art_raw/animal/firefly.png  (about 1825 min left)
+[109/918] crop_carrot_sprout
+  saved art_raw/crop/crop_carrot_sprout.png  (about 1819 min left)
+[110/918] crop_carrot_young
+  saved art_raw/crop/crop_carrot_young.png  (about 1813 min left)
+[111/918] crop_carrot_ripe
+  saved art_raw/crop/crop_carrot_ripe.png  (about 1802 min left)
+[112/918] crop_carrot_harvest
+  saved art_raw/crop/crop_carrot_harvest.png  (about 1796 min left)
+[113/918] crop_carrot_seeds
+  saved art_raw/prop/crop_carrot_seeds.png  (about 1790 min left)
+[114/918] crop_bok_choy_sprout
+  saved art_raw/crop/crop_bok_choy_sprout.png  (about 1784 min left)
+[115/918] crop_bok_choy_young
+  saved art_raw/crop/crop_bok_choy_young.png  (about 1779 min left)
+[116/918] crop_bok_choy_ripe
+  saved art_raw/crop/crop_bok_choy_ripe.png  (about 1769 min left)
+[117/918] crop_bok_choy_harvest
+  saved art_raw/crop/crop_bok_choy_harvest.png  (about 1763 min left)
+[118/918] crop_bok_choy_seeds
+  saved art_raw/prop/crop_bok_choy_seeds.png  (about 1757 min left)
+[119/918] crop_cauliflower_sprout
+  saved art_raw/crop/crop_cauliflower_sprout.png  (about 1752 min left)
+[120/918] crop_cauliflower_young
+  saved art_raw/crop/crop_cauliflower_young.png  (about 1746 min left)
+[121/918] crop_cauliflower_ripe
+  saved art_raw/crop/crop_cauliflower_ripe.png  (about 1737 min left)
+[122/918] crop_cauliflower_harvest
+  saved art_raw/crop/crop_cauliflower_harvest.png  (about 1731 min left)
+[123/918] crop_cauliflower_seeds
+  saved art_raw/prop/crop_cauliflower_seeds.png  (about 1726 min left)
+[124/918] crop_gai_lan_sprout
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/crop/crop_gai_lan_sprout.png  (about 1732 min left)
+[125/918] crop_gai_lan_young
+  saved art_raw/crop/crop_gai_lan_young.png  (about 1728 min left)
+[126/918] crop_gai_lan_ripe
+  saved art_raw/crop/crop_gai_lan_ripe.png  (about 1719 min left)
+[127/918] crop_gai_lan_harvest
+  saved art_raw/crop/crop_gai_lan_harvest.png  (about 1714 min left)
+[128/918] crop_gai_lan_seeds
+  saved art_raw/prop/crop_gai_lan_seeds.png  (about 1710 min left)
+[129/918] crop_tomato_sprout
+  saved art_raw/crop/crop_tomato_sprout.png  (about 1705 min left)
+[130/918] crop_tomato_young
+  saved art_raw/crop/crop_tomato_young.png  (about 1700 min left)
+[131/918] crop_tomato_ripe
+  saved art_raw/crop/crop_tomato_ripe.png  (about 1691 min left)
+[132/918] crop_tomato_harvest
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/crop/crop_tomato_harvest.png  (about 1696 min left)
+[133/918] crop_tomato_seeds
+  check failed (background not plain); painting it again
+  saved art_raw/prop/crop_tomato_seeds.png  (about 1702 min left)
+[134/918] crop_green_bean_sprout
+  saved art_raw/crop/crop_green_bean_sprout.png  (about 1697 min left)
+[135/918] crop_green_bean_young
+  saved art_raw/crop/crop_green_bean_young.png  (about 1692 min left)
+[136/918] crop_green_bean_ripe
+  saved art_raw/crop/crop_green_bean_ripe.png  (about 1684 min left)
+[137/918] crop_green_bean_harvest
+  saved art_raw/crop/crop_green_bean_harvest.png  (about 1679 min left)
+[138/918] crop_green_bean_seeds
+  saved art_raw/prop/crop_green_bean_seeds.png  (about 1674 min left)
+[139/918] crop_snow_pea_sprout
+  saved art_raw/crop/crop_snow_pea_sprout.png  (about 1670 min left)
+[140/918] crop_snow_pea_young
+  saved art_raw/crop/crop_snow_pea_young.png  (about 1665 min left)
+[141/918] crop_snow_pea_ripe
+  saved art_raw/crop/crop_snow_pea_ripe.png  (about 1657 min left)
+[142/918] crop_snow_pea_harvest
+  saved art_raw/crop/crop_snow_pea_harvest.png  (about 1653 min left)
+[143/918] crop_snow_pea_seeds
+  saved art_raw/prop/crop_snow_pea_seeds.png  (about 1648 min left)
+[144/918] crop_pepper_sprout
+  saved art_raw/crop/crop_pepper_sprout.png  (about 1644 min left)
+[145/918] crop_pepper_young
+  saved art_raw/crop/crop_pepper_young.png  (about 1639 min left)
+[146/918] crop_pepper_ripe
+  saved art_raw/crop/crop_pepper_ripe.png  (about 1632 min left)
+[147/918] crop_pepper_harvest
+  saved art_raw/crop/crop_pepper_harvest.png  (about 1628 min left)
+[148/918] crop_pepper_seeds
+  saved art_raw/prop/crop_pepper_seeds.png  (about 1623 min left)
+[149/918] crop_onion_sprout
+  saved art_raw/crop/crop_onion_sprout.png  (about 1619 min left)
+[150/918] crop_onion_young
+  saved art_raw/crop/crop_onion_young.png  (about 1615 min left)
+[151/918] crop_onion_ripe
+  saved art_raw/crop/crop_onion_ripe.png  (about 1608 min left)
+[152/918] crop_onion_harvest
+  saved art_raw/crop/crop_onion_harvest.png  (about 1604 min left)
+[153/918] crop_onion_seeds
+  saved art_raw/prop/crop_onion_seeds.png  (about 1600 min left)
+[154/918] crop_green_onion_sprout
+  saved art_raw/crop/crop_green_onion_sprout.png  (about 1597 min left)
+[155/918] crop_green_onion_young
+  saved art_raw/crop/crop_green_onion_young.png  (about 1593 min left)
+[156/918] crop_green_onion_ripe
+  saved art_raw/crop/crop_green_onion_ripe.png  (about 1586 min left)
+[157/918] crop_green_onion_harvest
+  saved art_raw/crop/crop_green_onion_harvest.png  (about 1582 min left)
+[158/918] crop_green_onion_seeds
+  saved art_raw/prop/crop_green_onion_seeds.png  (about 1579 min left)
+[159/918] crop_cilantro_sprout
+  saved art_raw/crop/crop_cilantro_sprout.png  (about 1575 min left)
+[160/918] crop_cilantro_young
+  saved art_raw/crop/crop_cilantro_young.png  (about 1572 min left)
+[161/918] crop_cilantro_ripe
+  saved art_raw/crop/crop_cilantro_ripe.png  (about 1566 min left)
+[162/918] crop_cilantro_harvest
+  saved art_raw/crop/crop_cilantro_harvest.png  (about 1563 min left)
+[163/918] crop_cilantro_seeds
+  saved art_raw/prop/crop_cilantro_seeds.png  (about 1559 min left)
+[164/918] crop_corn_sprout
+  saved art_raw/crop/crop_corn_sprout.png  (about 1556 min left)
+[165/918] crop_corn_young
+  saved art_raw/crop/crop_corn_young.png  (about 1553 min left)
+[166/918] crop_corn_ripe
+  saved art_raw/crop/crop_corn_ripe.png  (about 1547 min left)
+[167/918] crop_corn_harvest
+  saved art_raw/crop/crop_corn_harvest.png  (about 1545 min left)
+[168/918] crop_corn_seeds
+  saved art_raw/prop/crop_corn_seeds.png  (about 1542 min left)
+[169/918] crop_squash_sprout
+  saved art_raw/crop/crop_squash_sprout.png  (about 1539 min left)
+[170/918] crop_squash_young
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/crop/crop_squash_young.png  (about 1543 min left)
+[171/918] crop_squash_ripe
+  saved art_raw/crop/crop_squash_ripe.png  (about 1538 min left)
+[172/918] crop_squash_harvest
+  saved art_raw/crop/crop_squash_harvest.png  (about 1535 min left)
+[173/918] crop_squash_seeds
+  saved art_raw/prop/crop_squash_seeds.png  (about 1532 min left)
+[174/918] striped_skunk
+  check failed (background not plain); painting it again
+  saved art_raw/animal/striped_skunk.png  (about 1537 min left)
+[175/918] wild_turkey
+  check failed (background not plain); painting it again
+  check failed (background not plain); painting it again
+  kept the last try anyway (background not plain): look at this one
+  saved art_raw/animal/wild_turkey.png  (about 1550 min left)
+[176/918] groundhog
+  saved art_raw/animal/groundhog.png  (about 1548 min left)
+[177/918] white_tailed_deer
+  check failed (background not plain); painting it again
+  check failed (background not plain); painting it again
+  kept the last try anyway (background not plain): look at this one
+  saved art_raw/animal/white_tailed_deer.png  (about 1560 min left)
+[178/918] coyote
+  check failed (touches the edge (cut off?)); painting it again
+  check failed (background not plain); painting it again
+  kept the last try anyway (touches the edge (cut off?)): look at this one
+  saved art_raw/animal/coyote.png  (about 1572 min left)
+[179/918] grey_squirrel
+  saved art_raw/animal/grey_squirrel.png  (about 1570 min left)
+[180/918] red_squirrel
+  check failed (touches the edge (cut off?)); painting it again
+  check failed (touches the edge (cut off?)); painting it again
+  kept the last try anyway (background not plain): look at this one
+  saved art_raw/animal/red_squirrel.png  (about 1582 min left)
+[181/918] chipmunk
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/animal/chipmunk.png  (about 1587 min left)
+[182/918] meadow_vole
+  saved art_raw/animal/meadow_vole.png  (about 1584 min left)
+[183/918] deer_mouse
+  saved art_raw/animal/deer_mouse.png  (about 1580 min left)
+[184/918] opossum
+  saved art_raw/animal/opossum.png  (about 1577 min left)
+[185/918] big_brown_bat
+  saved art_raw/animal/big_brown_bat.png  (about 1574 min left)
+[186/918] porcupine
+  check failed (background not plain); painting it again
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/animal/porcupine.png  (about 1585 min left)
+[187/918] beaver
+  saved art_raw/animal/beaver.png  (about 1582 min left)
+[188/918] muskrat
+  saved art_raw/animal/muskrat.png  (about 1579 min left)
+[189/918] mink
+  saved art_raw/animal/mink.png  (about 1576 min left)
+[190/918] river_otter
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/animal/river_otter.png  (about 1580 min left)
+[191/918] ermine
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/animal/ermine.png  (about 1584 min left)
+[192/918] fisher
+  check failed (background not plain); painting it again
+  check failed (touches the edge (cut off?)); painting it again
+  kept the last try anyway (touches the edge (cut off?)): look at this one
+  saved art_raw/animal/fisher.png  (about 1595 min left)
+[193/918] star_nosed_mole
+  check failed (touches the edge (cut off?)); painting it again
+  saved art_raw/animal/star_nosed_mole.png  (about 1599 min left)
+[194/918] black_bear

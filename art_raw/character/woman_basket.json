@@ -1,0 +1,31 @@
+{
+  "name": "woman_basket",
+  "batch": "06_people",
+  "kind": "character",
+  "variant": 1,
+  "check": "ok",
+  "prompt": "a grandmother with white hair, green cardigan, carrying a basket, standing, facing bottom-right, whimsical storybook proportions, slightly large head, about five heads tall, not chibi, full body, clear silhouette, feet on the ground, fine thin ink lines, soft flat watercolour washes, muted sage green, ochre and cream palette, the same girl in every picture, ethereal ukiyo-e woodblock style, flat watercolour pigment, fine varied ink contour, calm colours, Prince Edward County Ontario, single subject, centred, full body, plain flat light cream background, nothing else",
+  "negative_prompt": "realistic fur, detailed, photo, 3d, scenery, background, text, watermark, glossy, frame, border, checkerboard, multiple subjects, cropped",
+  "init": "art_raw/villagers/crowd_grandma.png",
+  "crop": "first",
+  "strength": 0.45,
+  "seed": -1,
+  "steps": 30,
+  "width": 1024,
+  "height": 1024,
+  "model": "sd_xl_base_1.0_q6p_q8p.ckpt",
+  "loras": [
+    {
+      "file": "ghibli_mk2_style_illustv1_lora_f16.ckpt",
+      "weight": 0.75
+    },
+    {
+      "file": "ukiyo_e_art_lora_f16.ckpt",
+      "weight": 0.25
+    }
+  ],
+  "guidance_scale": 5.8,
+  "clip_skip": 2,
+  "sampler": "DPM++ 2M AYS",
+  "date": "2026-12-09T15:23:39.531388+00:00"
+}
