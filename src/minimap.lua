@@ -3,6 +3,8 @@
 -- Thea as the area map does, turned the same way (a diamond), one dot per
 -- square: what she has explored in colour, the rest dark fog. She's always
 -- in the middle. Outdoors only (not in the house, barn or greenhouse).
+-- Off until the player turns it on (data/controls.lua "minimap": click the
+-- right stick, or N on a keyboard; Hans, 2026-12-09).
 -- Drawn in the HUD's logical 720x720 space, measured from the top-left.
 --
 -- The picture is worked out again only when Thea steps onto another square
@@ -80,7 +82,7 @@ local function rebuild(cc, cr)
 end
 
 function minimap.draw(state, overworld, player)
-  if state.scene == "title" or state.menu then return end
+  if not state.showMinimap or state.scene == "title" or state.menu then return end
   local cc, cr = whereIs(state, overworld, player)
   if not cc then return end
   local now = love.timer.getTime()
