@@ -51,7 +51,7 @@ def find_control():
 def run(guide, case, strength, control, inputs):
     payload = local_art.build_drawthings_payload(
         PROMPT, NEGATIVE, 3751122295, 30, 1, "building",
-        init_images=[local_art.encode_init_image(guide, local_art.DRAWTHINGS_SIZE)],
+        init_images=[local_art.encode_init_image(guide, local_art.DRAWTHINGS_SIZE)[0]],
         strength=strength)
     # replace the app's own controls (an IP-Adapter) with ours, or none
     payload["controls"] = ([{"file": control, "weight": 0.9, "inputOverride": inputs,
