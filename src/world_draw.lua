@@ -145,6 +145,9 @@ local function groundName(col, row)
   -- the farmhouse: wooden floors, and old checked lino in the kitchen
   if ch == "j" or ch == "K" or ch == "u" or ch == "i" or ch == "T" or ch == "C" then return "lino" end
   if ch == "H" or ch == "B" or ch == "y" or ch == "o" or ch == "z" or ch == "q" or ch == "A" then return "floor" end
+  -- the bathroom's tiles (lino), and the stairs and rotten boards (wood)
+  if ch == "{" or ch == "}" or ch == "|" then return "lino" end
+  if ch == "<" or ch == ">" or ch == "$" then return "floor" end
   -- the barn: an earth floor (under its hay, trough and nesting boxes too);
   -- the greenhouse: stone flags (under its beds and bench too)
   if ch == "x" or ch == "%" or ch == "_" or ch == "#" then
@@ -689,6 +692,7 @@ end
 -- it (Hans, 2026-12-05). sx, sy = where its base is on screen; depth = its
 -- iso depth; w, h = roughly how wide and tall it is on screen.
 -- Returns the alpha to draw it with.
+local drawFarmhouse       -- (below, with the furniture)
 local function seeThrough(sx, sy, depth, w, h)
   if depth <= iso.depth(player.x, player.y) then return 1 end   -- it's behind her
   local px, py = iso.point(player.x, player.y)
@@ -1173,7 +1177,9 @@ local WINDOW_LOW, WINDOW_HIGH = 12, 26
 -- The greenhouse's walls are glass all round (seen through: glass = true).
 indoorName = "house"
 local ROOMS = {
-  house = { back = { 3, 9, 15 }, left = { 3, 10 },                -- one per bedroom; Thea's room, the kitchen
+  house = { back = { 3, 9, 15, 21 }, left = { 3, 10 },            -- one per bedroom and the bathroom; Thea's room, the kitchen
+            walls = { "sand_light", "limestone", "driftwood" } },
+  house_up = { back = { 4, 14 }, left = { 3, 7 },                 -- small dormer windows under the eaves
             walls = { "sand_light", "limestone", "driftwood" } },
   barn = { back = { 3, 7, 12 }, left = { 3, 8 },
            walls = { "barn_red", "barn_dark", "barn_dark" } },
@@ -1607,6 +1613,161 @@ WILD_THINGS = {
   end,
 }
 
+-- The farmhouse from outside, built from its plan of parts
+-- (data/farmhouse.lua outside, Hans 2026-12-09): siding walls two storeys
+-- high, windows, the front door, a porch with posts, railings and steps, a
+-- gable roof and the chimney, plus whatever's broken (wear). Plain shapes in
+-- palette colours for now; a painted look can be laid over the same parts later.
+-- h = the house's footprint (map.house), alpha = see-through when Thea's behind it.
+local FARMHOUSE = require("data.farmhouse")
+drawFarmhouse = function(h, alpha)
+  local o = FARMHOUSE.outside
+  if not o then return false end
+  local wear = {}
+  for _, w in ipairs(FARMHOUSE.wear) do wear[w.kind] = wear[w.kind] or {}; table.insert(wear[w.kind], w) end
+  local x0, y0, x1, y1 = h.x, h.y, h.x + h.w, h.y + h.h
+  local doorCol = o.door.col
+  local lift = liftOf(doorCol, (y1 / T))
+  local H, R, ov = o.storey * o.storeys, o.roof, o.overhang
+  local function pt(x, y, up)
+    local sx, sy = iso.point(x, y)
+    return sx, sy - lift - (up or 0)
+  end
+  local function colour(name, k) love.graphics.setColor(palette.get(name, (k or 1) * alpha)) end
+  local function quad(name, ax, ay, au, bx, by, bu, cx, cy, cu, dx, dy, du)
+    local p1x, p1y = pt(ax, ay, au)
+    local p2x, p2y = pt(bx, by, bu)
+    local p3x, p3y = pt(cx, cy, cu)
+    local p4x, p4y = pt(dx, dy, du)
+    colour(name)
+    love.graphics.polygon("fill", p1x, p1y, p2x, p2y, p3x, p3y, p4x, p4y)
+    return p1x, p1y, p2x, p2y, p3x, p3y, p4x, p4y
+  end
+  local function line(name, k, ax, ay, au, bx, by, bu)
+    local p1x, p1y = pt(ax, ay, au)
+    local p2x, p2y = pt(bx, by, bu)
+    colour(name, k)
+    love.graphics.line(p1x, p1y, p2x, p2y)
+  end
+  boxAlpha = alpha
+  love.graphics.setLineWidth(1)
+
+  -- the walls, and the siding's board lines on the two faces we can see
+  box(x0, y0, x1, y1, H, lift, o.walls[1], o.walls[2], o.walls[3])
+  for k = 5, H - 2, 5 do
+    line("driftwood", 0.35, x0, y1, k, x1, y1, k)
+    line("driftwood", 0.35, x1, y0, k, x1, y1, k)
+  end
+  -- windows: a frame, then glass (or boards, where one is broken)
+  local boarded = {}
+  for _, w in ipairs(wear.window or {}) do boarded[w.wall .. w.at .. "," .. w.storey] = true end
+  local function window(wall, at, storey)
+    local base = (storey - 1) * o.storey + 13
+    local a, b = (at - 1) * T + 6, (at - 1) * T + 18
+    local function face(u, v, up) if wall == "south" then return x0 + u, y1, up else return x1, y0 + u, up end end
+    local ax, ay, au = face(a - 1, 0, base - 1)
+    local bx, by, bu = face(b + 1, 0, base - 1)
+    local cx, cy, cu = face(b + 1, 0, base + 18)
+    local dx, dy, du = face(a - 1, 0, base + 18)
+    quad(o.trim, ax, ay, au, bx, by, bu, cx, cy, cu, dx, dy, du)
+    ax, ay, au = face(a, 0, base); bx, by, bu = face(b, 0, base)
+    cx, cy, cu = face(b, 0, base + 17); dx, dy, du = face(a, 0, base + 17)
+    if boarded[wall .. at .. "," .. storey] then
+      quad("fence", ax, ay, au, bx, by, bu, cx, cy, cu, dx, dy, du)
+      for k = 3, 15, 5 do                      -- planks nailed across
+        local px, py, pu = face(a, 0, base + k)
+        local qx, qy, qu = face(b, 0, base + k + 2)
+        line("bark", 1, px, py, pu, qx, qy, qu)
+      end
+    else
+      quad("lake_light", ax, ay, au, bx, by, bu, cx, cy, cu, dx, dy, du)
+      local mx, my, mu = face((a + b) / 2, 0, base)
+      local nx, ny, nu = face((a + b) / 2, 0, base + 17)
+      line(o.trim, 1, mx, my, mu, nx, ny, nu)  -- the frame's middle bar
+    end
+  end
+  for storey = 1, o.storeys do
+    for _, at in ipairs(o.windows.south) do
+      if not (storey == 1 and x0 + (at - 1) * T == (doorCol - 1) * T) then window("south", at, storey) end
+    end
+    for _, at in ipairs(o.windows.east) do window("east", at, storey) end
+  end
+  -- the front door
+  local dx0, dx1 = (doorCol - 1) * T + 6, (doorCol - 1) * T + 18
+  quad(o.trim, dx0 - 1, y1, 0, dx1 + 1, y1, 0, dx1 + 1, y1, 31, dx0 - 1, y1, 31)
+  quad("lake_dark", dx0, y1, 0, dx1, y1, 0, dx1, y1, 30, dx0, y1, 30)
+
+  -- the porch: its floor, the steps by the door, posts, railings and its roof
+  local p = o.porch
+  local px0, px1, py1 = (p.from - 1) * T, p.to * T, y1 + p.depth
+  box(px0, y1, px1, py1, p.height, lift, "fence_light", "fence", "fence_dark")
+  local sx0, sx1 = (p.steps - 1) * T + 4, p.steps * T - 4
+  box(sx0, py1, sx1, py1 + 4, p.height - 2, lift, "fence_light", "fence", "fence_dark")
+  box(sx0, py1 + 4, sx1, py1 + 8, p.height - 4, lift, "fence_light", "fence", "fence_dark")
+  local brokenRail = {}
+  for _, w in ipairs(wear.rail or {}) do brokenRail[w.col] = true end
+  for col = p.from, p.to do
+    local cx0, cx1 = (col - 1) * T, col * T
+    if col ~= p.steps then
+      if brokenRail[col] then
+        -- a broken section: one rail hanging down at an angle
+        line("fence_dark", 1, cx0 + 2, py1 - 2, p.height + 12, cx1 - 6, py1 - 2, p.height + 3)
+      else
+        box(cx0, py1 - 3, cx1, py1 - 1.5, 1.5, lift + p.height + 11, "fence_light", "fence", "fence_dark")   -- top rail
+        box(cx0, py1 - 3, cx1, py1 - 1.5, 1.5, lift + p.height + 3, "fence_light", "fence", "fence_dark")    -- bottom rail
+        for k = 4, 20, 8 do                                                                     -- spindles
+          box(cx0 + k, py1 - 3, cx0 + k + 1.5, py1 - 1.5, 8, lift + p.height + 3, "fence_light", "fence_light", "fence")
+        end
+      end
+    end
+  end
+  for col = p.from - 1, p.to, 2 do                                    -- posts, every other tile
+    local cx = math.min(col * T, px1 - 3)
+    box(cx, py1 - 3, cx + 3, py1, p.roofAt - p.height, lift + p.height, "fence_light", "fence_light", "fence")
+  end
+  quad(o.roofColour[1], px0 - 3, y1, p.roofAt + 5, px1 + 3, y1, p.roofAt + 5,
+    px1 + 3, py1 + 3, p.roofAt, px0 - 3, py1 + 3, p.roofAt)
+  line(o.roofColour[3], 1, px0 - 3, py1 + 3, p.roofAt, px1 + 3, py1 + 3, p.roofAt)
+
+  -- the roof: a gable with its ridge running along the house; the north
+  -- slope first (mostly hidden), the chimney, the east gable end, then the south slope
+  local ym = (y0 + y1) / 2
+  quad(o.roofColour[2], x0 - ov, ym, H + R, x1 + ov, ym, H + R, x1 + ov, y0 - ov, H, x0 - ov, y0 - ov, H)
+  if o.chimney then
+    -- it starts where it comes through the roof (so it doesn't paint over
+    -- the walls below) and pokes up past the ridge
+    local cx, cy = (o.chimney.col - 1) * T + 6, (o.chimney.row - 1) * T + 6
+    local base = H + R * math.max(0, 1 - math.abs(cy - ym) / (ym - y0 + ov)) - 6
+    box(cx, cy, cx + 12, cy + 12, H + R + 14 - base, lift + base, "barn_dark", "barn_red", "barn_dark")
+  end
+  do
+    local ax, ay = pt(x1, y0, H)
+    local bx, by = pt(x1, y1, H)
+    local cx, cy = pt(x1, ym, H + R)
+    colour(o.walls[3])
+    love.graphics.polygon("fill", ax, ay, bx, by, cx, cy)
+    for k = 4, R - 2, 5 do                     -- siding on the gable end too
+      local f = 1 - k / R
+      line("driftwood", 0.35, x1, ym - (ym - y0) * f, H + k, x1, ym + (y1 - ym) * f, H + k)
+    end
+  end
+  quad(o.roofColour[1], x0 - ov, y1 + ov, H, x1 + ov, y1 + ov, H, x1 + ov, ym, H + R, x0 - ov, ym, H + R)
+  for k = 1, 5 do                              -- rows of shingles
+    local f = k / 6
+    local yy, up = y1 + ov - (y1 + ov - ym) * f, H + R * f
+    line(o.roofColour[3], 0.45, x0 - ov, yy, up, x1 + ov, yy, up)
+  end
+  for _, w in ipairs(wear.shingles or {}) do   -- a patch of missing shingles: bare boards
+    local u0, u1 = x0 + (x1 - x0) * w.at, x0 + (x1 - x0) * w.at + 22
+    quad("fence", u0, y1 + ov - (y1 + ov - ym) * 0.35, H + R * 0.35, u1, y1 + ov - (y1 + ov - ym) * 0.35, H + R * 0.35,
+      u1, y1 + ov - (y1 + ov - ym) * 0.6, H + R * 0.6, u0, y1 + ov - (y1 + ov - ym) * 0.6, H + R * 0.6)
+  end
+  line(o.roofColour[3], 1, x0 - ov, ym, H + R, x1 + ov, ym, H + R)          -- the ridge
+  line(o.roofColour[3], 1, x0 - ov, y1 + ov, H, x1 + ov, y1 + ov, H)        -- the eaves
+  boxAlpha = 1
+  return true
+end
+
 -- The farmhouse furniture (src/map.lua HOUSE), as simple boxes for now:
 -- stand-ins until ChatGPT draws them. Each gets its tile and the tile's
 -- top-left corner in world pixels.
@@ -1687,6 +1848,42 @@ local HOUSE_THINGS = {
       box(x + 8, y + 12, x + 12, y + 16, 4, 12, "pumpkin", "barn_red", "barn_dark")
     else
       box(x + 3, y + 7, x + 11, y + 17, 3, 12, "leaf", "leaf_dark", "leaf_dark")      -- a seed tray
+    end
+  end,
+  -- The bathroom (data/farmhouse.lua): an old clawfoot tub (two tiles, drawn
+  -- from its left end), the toilet and a little sink
+  ["{"] = function(col, row, x, y)
+    if map.letter(col - 1, row) == "{" then return end
+    box(x + 2, y + 5, x + 46, y + 20, 13, 0, "cream", "limestone", "driftwood")
+    box(x + 5, y + 8, x + 43, y + 17, 1, 12, "fur_grey", "fur_grey", "fur_grey")     -- dry and dusty inside
+    box(x + 40, y + 11, x + 43, y + 13, 7, 12, "fur_dark", "fur_dark", "ink")        -- the taps
+  end,
+  ["}"] = function(col, row, x, y)
+    box(x + 6, y + 4, x + 18, y + 9, 18, 0, "cream", "limestone", "driftwood")       -- the tank
+    box(x + 7, y + 9, x + 17, y + 19, 9, 0, "cream", "limestone", "driftwood")       -- the bowl
+  end,
+  ["|"] = function(col, row, x, y)
+    box(x + 7, y + 4, x + 19, y + 12, 14, 0, "cream", "limestone", "driftwood")
+    box(x + 9, y + 6, x + 17, y + 10, 1, 14, "lake_dark", "lake_dark", "lake_dark")  -- the basin
+  end,
+  -- the stairs up: steps rising toward the back wall
+  ["<"] = function(col, row, x, y)
+    for i = 0, 4 do
+      box(x + 2, y + 20 - i * 4.5, x + 22, y + 24 - i * 4.5, 6 + i * 6, 0, "fence_light", "fence", "fence_dark")
+    end
+  end,
+  -- the top of the stairs: a gap in the front wall with the first steps going down
+  [">"] = function(col, row, x, y)
+    box(x + 2, y, x + 22, y + 4, 1, 0, "fence_dark", "fence_dark", "bark")
+    box(x + 2, y + 5, x + 22, y + 9, 1, 0, "bark", "bark", "ink")
+  end,
+  -- rotten floorboards: a dark gap, and a rope strung round on two posts
+  ["$"] = function(col, row, x, y)
+    box(x + 3, y + 3, x + 21, y + 21, 0.5, 0, "ink", "ink", "ink")
+    box(x + 5, y + 8, x + 19, y + 10, 0.5, 0.5, "bark", "bark", "bark")              -- a broken board
+    if map.letter(col - 1, row) ~= "$" and map.letter(col, row - 1) ~= "$" then
+      box(x + 1, y + 1, x + 3, y + 3, 14, 0, "fence", "fence", "fence_dark")          -- a post
+      box(x + 1, y + 1, x + 48, y + 2, 1, 12, "wheat", "wheat", "wheat_dark")         -- the rope
     end
   end,
   -- a box of junk: a cardboard box with its flaps folded in, gone once sorted
@@ -1948,8 +2145,11 @@ local function standingThings(ctx)
   add(h.x + h.w / 2, h.y + h.h / 2, function()
     local hx, hy = iso.point(h.x + h.w, h.y + h.h)
     local alpha = seeThrough(hx - 16, hy, h.x + h.w / 2 + h.y + h.h / 2, 150, 110)
-    -- Gemini's painted farmhouse, or the old picture if it's missing
-    if not drawBuildingArt("farmhouse", false, h.x, h.y, h.x + h.w, h.y + h.h, alpha) then
+    -- built from its plan of parts (data/farmhouse.lua); Gemini's painting
+    -- or the old picture are kept as fall-backs
+    if drawFarmhouse(h, alpha) then
+      -- (drawn from parts)
+    elseif not drawBuildingArt("farmhouse", false, h.x, h.y, h.x + h.w, h.y + h.h, alpha) then
       love.graphics.setColor(1, 1, 1, alpha)
       love.graphics.draw(sprites.houseIsoImage, -HOUSE_ISO_ORIGIN[1], -HOUSE_ISO_ORIGIN[2])
     end

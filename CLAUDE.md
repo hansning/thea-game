@@ -43,7 +43,7 @@ and src/world_draw.lua draws the ground (scrabling's tiles), flat things (iso.fl
 standing things (iso.standAt, sorted by x + y). The D-pad moves along the grid
 (Up looks up-right on screen). The house is drawn for the angle (house_iso.png);
 fences, walls, the well and furniture are simple 3D boxes (box() in world_draw.lua).
-Thea and the raccoon still use top-down pictures. A forest ring beyond the fence is
+Thea and the raccoon still use top-down pictures. The farmhouse is built from parts (data/farmhouse.lua, Hans 2026-12-09): one plan of floors, rooms, doorways, things, outside (walls, windows, porch, roof) and wear (what starts broken); src/house_plan.lua turns floors into map rows, world_draw drawFarmhouse draws the outside, map.lua partShapes makes the porch railing solid. Stairs: "<" downstairs pairs with ">" upstairs (region house_up). A forest ring beyond the fence is
 decoration only. Ground has heights (data/terrain.lua; -1 = pond, up to 2). The rules use one
 height per tile, but the ground is drawn through its corners (average of the four tiles
 meeting there, 6 screen pixels per level), so heights show as gentle slopes and wedges;

@@ -570,8 +570,9 @@ local function findTarget()
     return t
   end
   -- the rest of the furniture: have a look
-  if map.isInside(fc, fr) and houseData.looks[letter] then
-    return { kind = "look", col = fc, row = fr, label = "Look", text = houseData.looks[letter] }
+  local houseLook = houseData.looks[letter] or require("data.farmhouse").looks[letter]   -- (the bathroom, stairs, rotten boards)
+  if map.isInside(fc, fr) and houseLook then
+    return { kind = "look", col = fc, row = fr, label = "Look", text = houseLook }
   end
 
   -- a pond works like the well, as long as Thea isn't holding the shovel or earth
