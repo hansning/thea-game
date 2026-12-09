@@ -68,6 +68,7 @@ local RES = 2             -- canvas pixels per world unit (the speed tests can s
 local CANVAS = BASE * RES
 local CANVAS_W = CANVAS   -- the canvas's width: wider than tall on a phone held sideways
 local canvas              -- the 800x800 picture we draw the world on
+local snapshot            -- a copy of the last picture before going through a door or travelling
 
 -- Make the world's canvases, as wide as the screen's shape needs (square on
 -- the R36; wider on a phone held sideways). Again whenever that shape changes.
@@ -112,7 +113,6 @@ local OLD_BEE_HOTEL = { col = 10, row = 7 }
 local BEE_YARD = { x = 7 * 24, y = 8 * 24 }   -- where bees buzz about otherwise
 
 local doorway = nil       -- while walking through a door: { t = 0 to 1, ... }
-local snapshot            -- a copy of the last picture before going through a door
 local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
 -- Travelling between places: out to the area map, or in to a place.
 --   { t = 0 to 1, mode = "out" or "in", to = where she's going, ... }
@@ -382,10 +382,20 @@ local function fitScreen(w, h)
   screen.fit(w, h, nil, touch.on)    -- phones: the world fills a wide screen
 end
 
--- Fit the picture to the window, and remake the world's canvas if its shape changed
+-- How sharp to draw the world (canvas pixels per world unit): 2 normally.
+-- The speed tests can ask for 1 (perfRes), and so does a phone whose game
+-- picture is under 480 real pixels tall (screenRes): drawing at 2 there only
+-- makes a big picture that is shrunk straight away, which slows phones down.
+local perfRes, screenRes = 2, 2
+
+-- Fit the picture to the window, and remake the world's canvas if its shape
+-- or sharpness changed
 local function refit(w, h)
   fitScreen(w, h)
-  if canvas and canvas:getWidth() ~= math.floor(BASE * RES * screen.W / screen.H + 0.5) then
+  screenRes = (touch.on and screen.H * screen.scale < 480) and 1 or 2
+  local changed = math.min(perfRes, screenRes) ~= RES
+  RES = math.min(perfRes, screenRes)
+  if canvas and (changed or canvas:getWidth() ~= math.floor(BASE * RES * screen.W / screen.H + 0.5)) then
     makeCanvases()
   end
 end
@@ -393,7 +403,7 @@ end
 function love.load()
   love.graphics.setDefaultFilter("nearest", "nearest")   -- crisp pixels, no blur
   touch.init()
-  fitScreen()                                           -- fit inside the phone's safe area when needed
+  refit()                                               -- fit inside the phone's safe area when needed
   if touch.on then installTouchMode() end
   sprites.load()
   hud.load()
@@ -1606,6 +1616,8 @@ local perf = require("data.perf")
 -- (2 = painted art at full detail, 1 = half, softer but a quarter of the
 -- pixels for the graphics chip to fill). Only the speed tests use 1.
 local function setResolution(r)
+  perfRes = r
+  r = math.min(perfRes, screenRes)
   if r == RES then return end
   RES = r
   makeCanvases()
@@ -1881,10 +1893,6 @@ function realDraw()
   local icx, icy = iso.point(cx, cy)
   if not onMap then icy = icy - iso.liftAt(cx, cy) end   -- up and down the hills with her
   camera.x, camera.y = math.floor(icx - viewW / 2 + 0.5), math.floor(icy - 20 - view / 2 + 0.5)
-  -- The drawing code thinks of the view as a square. On a wide screen it's
-  -- given a square as wide as the view (reaching above and below it), so
-  -- everything across the width is drawn. On the R36 nothing changes.
-  local drawY = camera.y - math.floor((viewW - view) / 2)
 
   -- 2. Draw the world onto the small canvas, shifted so the camera's view shows
   love.graphics.setCanvas(canvas)
@@ -1893,11 +1901,12 @@ function realDraw()
   love.graphics.scale(zoom * RES)
   love.graphics.translate(-camera.x, -camera.y)
   if onMap then
-    overworld.draw(camera.x, drawY, viewW, worldDraw)
+    overworld.draw(camera.x, camera.y, view, worldDraw, viewW)
   else
     worldDraw.draw({ state = state, tools = tools, doorway = doorway, inside = inside,
                      region = map.regionAt(player.feetTile()),
-                     camX = camera.x, camY = drawY, view = viewW, zoom = zoom, res = RES })
+                     camX = camera.x, camY = camera.y, view = view, viewW = viewW, zoom = zoom, res = RES,
+                     groundRes = screenRes < 2 and 2 or nil })
   end
   love.graphics.pop()
 
