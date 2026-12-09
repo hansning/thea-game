@@ -218,6 +218,20 @@ function sprites.loadPainted()
   end
 end
 
+-- Recolour a painted sheet (src/wardrobe.lua: a new shirt colour). fn is a
+-- love ImageData:mapPixel function; nil puts back the picture as painted.
+-- Made once when the outfit changes, never per frame. The frames stay where
+-- they were, so the sheet's quads still fit.
+function sprites.recolourPainted(id, fn)
+  local sheet = sprites.painted[id]
+  if not sheet then return end
+  local data = love.image.newImageData(PAINTED_DIR .. sheet.def.file)
+  if fn then data:mapPixel(fn) end
+  sheet.image:release()
+  sheet.image = love.graphics.newImage(data)
+  sheet.image:setFilter("linear", "linear")
+end
+
 -- Is this painted sheet ready to use? (Flag on and the file loaded.)
 function sprites.hasPainted(id)
   return sprites.painted[id] ~= nil
@@ -257,8 +271,12 @@ end
 -- divide the origin by f, so callers keep sizes as if it were 16x16.
 function sprites.toolIcon(n)
   local pose = painted.toolIcons and painted.toolIcons[n]
-  local sheet = pose and sprites.painted["base.tool_icons"]
-  local p = sheet and sheet.def.poses[pose]
+  -- look in Gemini's tool icons first, then Claude's craft icons
+  local sheet, p
+  for _, id in ipairs({ "base.tool_icons", "base.craft_icons" }) do
+    local s = pose and sprites.painted[id]
+    if s and s.def.poses[pose] then sheet, p = s, s.def.poses[pose]; break end
+  end
   if p then
     return sheet.image, sheet.quads[p.row][p.frames[1]], 16 / sheet.def.frame[1]
   end

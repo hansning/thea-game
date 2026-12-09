@@ -50,6 +50,8 @@ local tools = require("data.tools")
 local farming = require("data.farming")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
+local wardrobe = require("src.wardrobe")
+local heroes = require("data.heroes")
 local iso = require("src.iso")
 local worldDraw = require("src.world_draw")
 local touch = require("src.touch")
@@ -143,7 +145,18 @@ local function selectTool(id)
   return false
 end
 
+-- Story lines say {name}, {they}, {them}, {their} for the hero (data/heroes.lua),
+-- so Thea and Theo share one story. Thea is the default.
+local function heroText(text)
+  local hero = heroes[state.hero or "thea"] or heroes.thea
+  return (text:gsub("{(%a+)}", function(key)
+    local word = hero[key == "name" and "name" or key]
+    return type(word) == "string" and word or nil
+  end))
+end
+
 local function say(text)
+  text = heroText(text)
   state.message = text
   state.messageTimer = 3
   journal.note(text, "Day " .. day.dayOfSeason() .. ", " .. day.clockText())   -- the journal's Notes page
@@ -218,12 +231,16 @@ local function gatherSave()
     explored = chunks.saveData(),          -- where the area map's fog has lifted
     quests = quests.saveData(),            -- tasks: by task ID (data/quests.lua)
     hero = state.hero or "thea",
+    wardrobe = wardrobe.saveData(),        -- clothes owned and worn, by outfit ID
   }
 end
 
 local function applySave(data)
   day.number = data.day
-  state.hero = data.hero or "thea"
+  state.hero = heroes[data.hero or ""] and data.hero or "thea"
+  player.hero = state.hero
+  wardrobe.loadData(data.wardrobe)       -- older saves: the painted sky-blue shirt
+  wardrobe.apply(state.hero)
   weather.setDay(day.number)
   -- version 1 saves made before the trees (they have no beeHotel entry)
   -- remember plots by list position, back when tree tiles were plots too
@@ -1290,7 +1307,10 @@ local function newFarm()
 end
 
 local function startNewGame(choices)
-  state.hero = choices and choices.hero or "thea"
+  state.hero = choices and heroes[choices.hero or ""] and choices.hero or "thea"
+  player.hero = state.hero
+  wardrobe.reset()
+  wardrobe.apply(state.hero)
   newFarm()
   state.scene, state.menu = "place", nil
   state.titleNote = nil
@@ -1411,6 +1431,18 @@ local function menuContext()
            onBuy = function(cropId)
              if market.buy(cropId) then
                say(villagers.keeperOf(1).def.name .. " wraps a packet of " .. crops[cropId].name:lower() .. " seeds. They're in your bag.")
+             else
+               say("Not enough money yet. Sell some produce at the farm stand.")
+             end
+           end,
+           onOutfit = function(outfit)
+             local result = wardrobe.choose(outfit.id, market, state.hero)
+             local hero = heroes[state.hero] or heroes.thea
+             if result == "bought" then
+               say(villagers.keeperOf(1).def.name .. " folds the " .. outfit.name:lower() .. " into brown paper. "
+                 .. hero.name .. " puts it on.")
+             elseif result == "worn" then
+               say(hero.name .. " changes into the " .. outfit.name:lower() .. ".")
              else
                say("Not enough money yet. Sell some produce at the farm stand.")
              end
@@ -1696,7 +1728,7 @@ function realUpdate(dt)
   critters.place = (state.scene == "place" and map.regionAt(player.feetTile()) == "farm"
     or map.isInside(player.feetTile())) and "home" or "outside"
 
-  if day.update(gameDt) then goToSleep("It's late. Thea yawns and heads to bed.") end
+  if day.update(gameDt) then goToSleep("It's late. {name} yawns and heads to bed.") end
   farm.season = day.season().key          -- warm and cool crops grow at their own pace
   farm.update(gameDt, dryRate(), growRate())
   raccoon.update(dt, day.hour)

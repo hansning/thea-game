@@ -53,7 +53,11 @@ return {
 
   -- old tools.png icon number (data/tools.lua icon) -> painted icon pose.
   -- Icons not listed keep the old picture until Gemini paints them.
-  toolIcons = { [1] = "broadfork", [3] = "seeds", [4] = "can", [15] = "shovel" },
+  toolIcons = { [1] = "broadfork", [3] = "seeds", [4] = "can", [15] = "shovel", [8] = "firewood",
+                -- Claude's Canva icons (base.craft_icons, 2026-12-08)
+                [2] = "rake", [6] = "scythe", [7] = "mulch", [9] = "stone", [10] = "fibre",
+                [11] = "bee_hotel", [12] = "can", [16] = "earth", [17] = "axe",
+                [18] = "scarecrow", [19] = "chime" },
 
   sheets = {
     -- Gemini's 13 crop rows (packed from art_raw/crops_*.png, 2026-12-08)
@@ -140,6 +144,22 @@ return {
                 shovel = { row = 1, frames = { 3 } }, seeds = { row = 1, frames = { 4 } },
                 firewood = { row = 1, frames = { 5 } } },
     },
+    -- Claude's Canva icons (art_raw/icons_canva/, one row each). net and
+    -- crate are ready for when the bug net and crate get their own icon numbers.
+    ["base.craft_icons"] = {
+      file = "craft_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
+      poses = { rake = { row = 1, frames = { 1 } }, scythe = { row = 2, frames = { 1 } },
+                axe = { row = 3, frames = { 1 } }, mulch = { row = 4, frames = { 1 } },
+                stone = { row = 5, frames = { 1 } }, fibre = { row = 6, frames = { 1 } },
+                bee_hotel = { row = 7, frames = { 1 } }, scarecrow = { row = 8, frames = { 1 } },
+                chime = { row = 9, frames = { 1 } }, net = { row = 10, frames = { 1 } },
+                crate = { row = 11, frames = { 1 } }, earth = { row = 12, frames = { 1 } } },
+    },
+    -- Canva workbench (art_raw/workbench/), not placed in the game yet
+    ["base.workbench"] = {
+      file = "workbench.png", frame = { 128, 112 }, anchor = { 64, 108 },
+      poses = { still = { row = 1, frames = { 1 } } },
+    },
     -- From painted test batch 1 (docs/AI_HANDOFF.md, 2026-12-07)
     ["base.maple_summer"] = {
       file = "maple_summer.png", frame = { 96, 144 }, anchor = { 48, 142 },
@@ -186,6 +206,59 @@ return {
         hoe    = { row = 1, frames = { 1, 2 }, fps = 2 },
         sickle = { row = 2, frames = { 1, 2 }, fps = 2 },
         net    = { row = 3, frames = { 1, 2 }, fps = 2 },
+      },
+    },
+    -- Canva chibi Thea at work (Claude, 2026-12-08; art_raw/thea_canva/, packed with
+    -- tools/pack_painted.py --size 128x100 --scale 0.48 so she matches her walk).
+    -- She faces bottom-right; the game mirrors her for the left. 1 = wind-up, 2 = stroke.
+    ["base.thea_work"] = {
+      file = "thea_work.png", frame = { 128, 100 }, anchor = { 64, 98 },
+      poses = {
+        scythe    = { row = 1, frames = { 1, 2 }, fps = 2 },
+        broadfork = { row = 2, frames = { 1, 2 }, fps = 2 },
+        rake      = { row = 3, frames = { 1, 2 }, fps = 2 },
+        shovel    = { row = 4, frames = { 1, 2 }, fps = 2 },
+        axe       = { row = 5, frames = { 1, 2 }, fps = 2 },
+        net       = { row = 6, frames = { 1, 2 }, fps = 2 },
+        plant     = { row = 7, frames = { 1, 2 }, fps = 2 },
+      },
+    },
+    -- Canva chibi Thea watering: 1 = can held up, 2 = pouring; front and back
+    ["base.thea_chibi_water"] = {
+      file = "thea_chibi_water.png", frame = { 128, 100 }, anchor = { 64, 98 },
+      poses = {
+        water_front = { row = 1, frames = { 1, 2 }, fps = 2 },
+        water_back  = { row = 2, frames = { 1, 2 }, fps = 2 },
+      },
+    },
+    -- Theo, the boy hero (data/heroes.lua), made in Canva to match Thea:
+    -- same rows, poses and sizes as her three sheets above.
+    ["base.theo_walk"] = {
+      file = "theo_walk.png", frame = { 64, 96 }, anchor = { 32, 94 },
+      poses = {
+        stand_front = { row = 1, frames = { 1 } },
+        walk_front  = { row = 1, frames = { 2, 3 }, fps = 3 },
+        stand_back  = { row = 2, frames = { 1 } },
+        walk_back   = { row = 2, frames = { 2, 3 }, fps = 3 },
+      },
+    },
+    ["base.theo_work"] = {
+      file = "theo_work.png", frame = { 128, 100 }, anchor = { 64, 98 },
+      poses = {
+        scythe    = { row = 1, frames = { 1, 2 }, fps = 2 },
+        broadfork = { row = 2, frames = { 1, 2 }, fps = 2 },
+        rake      = { row = 3, frames = { 1, 2 }, fps = 2 },
+        shovel    = { row = 4, frames = { 1, 2 }, fps = 2 },
+        axe       = { row = 5, frames = { 1, 2 }, fps = 2 },
+        net       = { row = 6, frames = { 1, 2 }, fps = 2 },
+        plant     = { row = 7, frames = { 1, 2 }, fps = 2 },
+      },
+    },
+    ["base.theo_water"] = {
+      file = "theo_water.png", frame = { 128, 100 }, anchor = { 64, 98 },
+      poses = {
+        water_front = { row = 1, frames = { 1, 2 }, fps = 2 },
+        water_back  = { row = 2, frames = { 1, 2 }, fps = 2 },
       },
     },
     ["base.thea_water"] = {

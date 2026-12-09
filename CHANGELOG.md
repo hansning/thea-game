@@ -11,6 +11,15 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Draw Things animals, clean ink look (Hans): new sitting raccoon and first rabbit hop packed into raccoon.png and cottontail.png; the animal prompt asks for clean ink outlines with no ground; the fox repaints from Gemini's chibi fox; matrix rows for the rest of the raccoon and rabbit frames.
 
 ## 2026-12-08
+- Painted icons for rake, scythe, axe, mulch, wood, stone, fibre, bee hotel, bigger can, earth,
+  scarecrow and wind chime (Canva, base.craft_icons); a workbench picture is ready but not placed yet.
+- Choose who comes home at New Game: Thea or Theo (data/heroes.lua; same story, text uses {name}/{they}).
+  Theo has his own Canva walk, work and watering sheets. Shirts in five colours at the general store
+  (data/outfits.lua, src/wardrobe.lua recolours the painted sheets once per change); saved.
+- Canva chibi Thea at work: scythe, broadfork, rake, shovel, axe, net, planting (thea_work.png) and
+  watering front + back (thea_chibi_water.png); player.lua picks them over Gemini's older poses.
+  tools/pack_painted.py --scale keeps her the same size as her walk.
+- Chibi Thea's back-facing walk frames mirrored (Hans), so she faces the way she walks.
 - Thea's first spring as 12 tasks, about 2 to 3 hours of play (Hans: "a few hours worth of
   quests"). Home again, A first bed, The barn cat, Meet the Wick, The honour box, A masked
   visitor, Paloma's field guide, Quiet as a rabbit, A friend at dusk, Mum's walk in the woods,

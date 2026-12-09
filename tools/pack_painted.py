@@ -221,6 +221,10 @@ def main():
     parser.add_argument("--same-scale", action="store_true",
                         help="scale every row by the same amount (a character "
                              "stays the same size whichever way she faces)")
+    parser.add_argument("--scale", type=float, default=None,
+                        help="shrink every row by exactly this much (e.g. 0.48), so a "
+                             "character matches her other sheets; the frame size must "
+                             "be big enough to hold her")
     parser.add_argument("--corners-only", action="store_true",
                         help="only clear background that touches the picture's edge")
     args = parser.parse_args()
@@ -247,6 +251,8 @@ def main():
     except (OSError, ValueError) as error:
         parser.error(str(error))
     shared = min(row_scale(arts, fw, fh) for arts in cut) if args.same_scale else None
+    if args.scale:
+        shared = args.scale
     rows = [pack_row(arts, fw, fh, args.solid, shared) for arts in cut]
 
     sheet = Image.new("RGBA", (fw * args.frames, fh * len(rows)), (0, 0, 0, 0))
