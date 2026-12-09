@@ -938,18 +938,52 @@ end
 -- footprint's front corner. In winter the snowy picture is used if there is
 -- one. flip mirrors it (the same painting used twice looks different).
 -- Returns false if the picture isn't loaded (the caller draws boxes instead).
+local buildingBase = require("data.building_base")
+local artTransform     -- one transform, reused for every building (made when first needed)
 local function drawBuildingArt(name, flip, x1, y1, x2, y2, alpha)
   if not name or not sprites.buildings then return false end
-  local art = (day.season().key == "winter" and sprites.buildings[name .. "_winter"]) or sprites.buildings[name]
+  local winter = day.season().key == "winter" and sprites.buildings[name .. "_winter"]
+  local art = winter or sprites.buildings[name]
   if not art then return false end
   local d = art.def
   local lx = iso.point(x1, y2)                    -- the footprint's left corner
   local rx = iso.point(x2, y1)                    -- and right corner, on screen
   local fx, fy = iso.point(x2, y2)                -- its front corner
-  local s = (rx - lx) / (d.right - d.left)
+  local known = buildingBase[winter and name .. "_winter" or name]
   love.graphics.setColor(1, 1, 1, alpha or 1)
-  love.graphics.draw(art.image, math.floor(fx + 0.5), math.floor(fy + 0.5), 0, flip and -s or s, s,
-    d.front[1], d.front[2])
+  if not known then
+    -- no measured base: just fit the picture's width onto the footprint
+    local s = (rx - lx) / (d.right - d.left)
+    love.graphics.draw(art.image, math.floor(fx + 0.5), math.floor(fy + 0.5), 0, flip and -s or s, s,
+      d.front[1], d.front[2])
+    return true
+  end
+  -- The painting's base corners (data/building_base.lua), mirrored if it's
+  -- drawn flipped. a, b = how far the left and right corners are from the
+  -- front one across the picture; sl, sr = how steeply each wall's base rises.
+  local mirror = (flip and true or false) ~= (known.mirrored or false)
+  local B = known.base
+  local Lx, Ly, Fx, Fy, Rx, Ry = B[1], B[2], B[3], B[4], B[5], B[6]
+  if mirror then Lx, Ly, Fx, Rx, Ry = -B[5], B[6], -B[3], -B[1], B[2] end
+  local a, b = Fx - Lx, Rx - Fx
+  local sl, sr = (Fy - Ly) / a, (Fy - Ry) / b
+  -- In the game a wall's base rises 1 pixel for every 2 across. One simple
+  -- stretch fixes both walls of a picture drawn at another angle: widen it
+  -- to the footprint (sx), stretch it up or down (sy) and tilt it (k) so
+  -- both bases rise at 1 in 2. Upright walls stay upright.
+  local sx = (rx - lx) / (a + b)
+  local sy = sx / (sl + sr)
+  local k = 0.5 * sx - sl * sy
+  artTransform = artTransform or love.math.newTransform()
+  artTransform:setMatrix(sx, 0, 0, math.floor(fx + 0.5),
+                         k, sy, 0, math.floor(fy + 0.5),
+                         0, 0, 1, 0,
+                         0, 0, 0, 1)
+  love.graphics.push()
+  love.graphics.applyTransform(artTransform)
+  -- the picture with its base's front corner at 0, 0 (flipped if mirrored)
+  love.graphics.draw(art.image, 0, 0, 0, mirror and -1 or 1, 1, B[3], B[4])
+  love.graphics.pop()
   return true
 end
 

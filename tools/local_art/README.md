@@ -29,7 +29,7 @@ python3 tools/local_art.py "red maple tree" --backend drawthings --port 7861
 
 Draw Things requests use the SDXL Base 1.0 (8-bit) model and the LoRAs set for
 `--kind`. Character, building and plant use Ghibli `0.6` plus Ukiyo-e `0.3`; animal
-uses the copied Draw Things configuration, Ghibli `0.6` plus Ukiyo-e `0.29`. Ground,
+uses Ghibli `0.55` plus Ukiyo-e `0.29` (Hans asked for 5% less cartoony, 2026-12-09); characters Ghibli `0.75` plus Ukiyo-e `0.25`. Ground,
 tile and background use Ghibli `0.2` plus Ukiyo-e `0.7`. `--lora-override FILE=WEIGHT`
 (repeat it for more than one) replaces that request's preset. `--negative` replaces
 the default negative prompt (realistic fur, detailed, photo, 3d, scenery, background,
@@ -80,3 +80,25 @@ output is `art_raw/<kind>/<source-name>.png`. Metadata is alongside each set. Bo
 stay full-size for the packer. ComfyUI continues to write shrunk images to
 `art_raw/<name>_<number>.png` and metadata to `art_raw/<name>.json`. Check committed
 raw images against the repository's 3 MB limit. Test images should not be committed.
+
+## Whole batches without opening Draw Things (tools/draw_batch.py)
+
+`tools/local_art/sprite_matrix.csv` lists every sprite the game still needs or should
+repaint, one row each, in numbered batches (open it in Numbers or Excel to edit; keep
+the column names). `tools/draw_batch.py` sends each row to Draw Things' API server and
+saves `art_raw/<kind>/<name>.png`. Draw Things only has to be open with **API Server**
+on (HTTP, port 7860); the model, LoRAs, steps (30), guidance (5.8), clip skip (2) and
+sampler (DPM++ 2M AYS) are sent with every request.
+
+```sh
+python3 tools/draw_batch.py --list       # batches and how many are painted
+python3 tools/draw_batch.py --dry-run    # what the next batch would ask for
+python3 tools/draw_batch.py              # paint the next unfinished batch
+python3 tools/draw_batch.py --batch 02   # a chosen batch (or --batch all)
+python3 tools/draw_batch.py --only fence_gate,tool_axe --redo
+```
+
+Finished files are skipped, so stopping (Ctrl+C) and running again carries on. Rows
+with an `init` picture are repainted (img2img, strength 0.45 unless the row says
+otherwise); `crop` picks one piece of a multi-frame picture. The Moodboard and IP
+Adapter can't be set over the API, so the look comes from the model, LoRAs and prompt.

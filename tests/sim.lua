@@ -832,8 +832,8 @@ local h0, v0 = map.regions.house.first - 1, map.regions.village.first - 1
 check(map.regionAt(5, 5) == "farm" and map.regionAt(59, 47) == "farm" and map.isInside(3, h0 + 2)
   and map.regionAt(3, v0 + 6) == "village", "the farm, the house and the village are separate places")
 check(not map.isInside(3, v0 + 6), "the village isn't indoors")
-check(map.buildingAt(66, v0 + 28) ~= nil and map.buildingAt(66, v0 + 28).number == 2, "the village has its buildings")
-check(map.isSolid(65.5 * map.TILE, (v0 + 27.5) * map.TILE), "buildings are solid")
+check(map.buildingAt(44, v0 + 16) ~= nil and map.buildingAt(44, v0 + 16).number == 2, "the village has its buildings")
+check(map.isSolid(44.5 * map.TILE, (v0 + 16.5) * map.TILE), "buildings are solid")
 check(farm.plotAt(5, v0 + 11) == nil, "village lawns can't be farmed")
 check(map.farmCols == 60 and map.farmRows == 48, "the farm is 60 x 48 tiles (four times the old one)")
 check(farm.plotAt(45, 30) and farm.isTall(farm.plotAt(45, 30)), "the new land is tall grass")
@@ -961,7 +961,7 @@ for id, p in pairs(owData.places) do
   if id ~= "base.farm" then check(roadPath("base.farm", id), "a road leads from home to " .. p.name) end
 end
 check(map.isSolid(15.5 * map.TILE, (map.regions.marsh.first + 6.5) * map.TILE), "the marsh's water can't be walked on")
-check(map.buildingAt(66, map.regions.village.first + 27).def.id == "base.community_hall", "the village's buildings are its own")
+check(map.buildingAt(44, map.regions.village.first + 15).def.id == "base.community_hall", "the village's buildings are its own")
 local gh = map.regions.gull_harbour
 check(map.buildingAt(15, gh.first + 6).def.id == "base.harbour_store", "and another town's building 1 is its own")
 

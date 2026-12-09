@@ -151,82 +151,87 @@ local GREENHOUSE = {
 }
 
 -- The village, Bramblewick ("the Wick"; 96 x 64 tiles, Hans 2026-12-08): a
--- small harbour town at the head of the bay. Thea comes in along the road on
--- the left (Z). Main Street runs east past the shops; Church Lane climbs Church
--- Hill to the old stone church; the village green (lawn, shade trees, a pond,
--- the stone square with the notice board, market tables) sits in the middle;
--- Harbour Street runs along the beach, with a dock, the boathouse and the
--- lighthouse on its point. The hills are data (data/village.lua "hills").
---   l = lawn   c = cobbled street   s = the stone square and paths   N = notice board
---   1 to 9, 0 = named buildings (data/village.lua)   & = other buildings: homes,
---       the greenhouse, the boathouse, the lighthouse (data/village.lua "more")
+-- small harbour town at the head of the bay, dense in the middle and
+-- thinning out toward the edges. Thea comes in along the road on the left (Z).
+-- Downtown: Main Street and Water Street lined with shops shoulder to
+-- shoulder, crossed by Market Street, with the town square where Main and
+-- Market meet. Around it, homes with yards along Mill Lane and between Water
+-- and Harbour Streets; at the edges an old farm and hayfield, meadows, the
+-- Lookout park and pond (west), Church Hill (north-east), the greenhouse and
+-- garden, and the harbour: beach, dock, boathouse and lighthouse point.
+-- Made by a small generator (each building's footprint matches its
+-- painting's shape, data/building_base.lua). Hills: data/village.lua "hills".
+--   l = lawn   c = cobbled street   s = the stone square   N = notice board
+--   1 to 9, 0 = named buildings (data/village.lua)   & = other buildings: shops,
+--       homes, the greenhouse, the boathouse, the lighthouse (data/village.lua "more")
 --   * = a shade tree   ! = a market table   - = a bench with a signpost
---   ~ = water (the bay and the pond)   b = sand   = = the wooden dock
---   r = reeds   L = driftwood   e = a boulder   v = the community garden   k = a beehive
+--   a = meadow and hayfield   ~ = water (the bay and the pond)   b = sand
+--   = = the wooden dock   r = reeds   L = driftwood   e = a boulder
+--   v = the community garden   k = a beehive
 --   Z = the road out   G = stone gateposts either side of the road
 local VILLAGE = {
-  "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
-  "l*lllllllllllllllllllll*lllllllllllllllllll*lllllllllllllllllll*llllllllllllllllllllllllllllllll",
-  "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll7777777lllllllllllllll",
-  "llcccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllll*llll7777777lllllllllllllll",
-  "llccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllllll7777777llllll*llllllll",
-  "llllllllll&&&&&&lll&&&&&&llll&&&&&&lll&&&&&&llccll&&&&&&llllllllllllllllll7777777lllllllllllllll",
-  "llllllllll&&&&&&lll&&&&&&llll&&&&&&lll&&&&&&llccll&&&&&&llllllllllllllllll7777777lllllllllllllll",
-  "llllllllll&&&&&&lll&&&&&&llll&&&&&&lll&&&&&&llccll&&&&&&llllllllllllllllll7777777lllllllllllllll",
-  "llllllllll&&&&&&lll&&&&&&llll&&&&&&lll&&&&&&llccll&&&&&&lllllllllllllcccccllllllllllllllllllllll",
-  "lllllllllllllllllll&&&&&&lllllllllllll&&&&&&llcclllllllllllllllll*lllcccccllllllllllllllllllllll",
-  "llllllllllllllllllllllllllllllllllllllllllllllcclllllllllllllllllllllcclllllllllllllllllllllllll",
-  "lllllllllll555555lll44444lllllllllllll000000llcclllllllll8888888lllllcclllllllllllll*lllllllllll",
-  "ll1111111ll555555lll44444lllllllllllll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
-  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
-  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
-  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
-  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&l8888888lllllcclllllllllllllllllllllllll",
-  "ll1111111ll555555lll44444lll3333333lll000000llccll&&&&&&lllllllllllllcclllllllllllllllllllllllll",
-  "llllllllllllllllllllllllllllllllllllllllllllllcclllllllllllllllllllllcclllllllllllllllllllllllll",
-  "lllllllll*llllllllllllllll*lllllllll*lllllllllcclllllll*llllll*llllllccllllllllllllll*llllllllll",
-  "Glllllllllllllllllllllllllllllllllllllllllllllcclllllllllllllllllllllcclllllllllllllllllllllllll",
-  "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclll",
-  "Zcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclll",
-  "Glllllllllllllllllcclllllllllllllllllllllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
-  "llllllllllllllllllcclllllllllllllllllllllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
-  "ll9999999lllllllllcclllllllll*lllllllllllllllsllllllll*llllllll2222222lllllllllllllllllllcclllll",
-  "ll9999999lllllllllcclll*lllllllllllllllllllllsllll*llllllllllll2222222lllll&&&&&lllllllllcclllll",
-  "ll9999999lllllllllccllllllllllllllll*llllllllslllllllllllllllll2222222lllll&&&&&lllllllllcclllll",
-  "ll9999999lllllllllcclllllllllllllllllllllllllsllllllllllllll*ll2222222lllll&&&&&lllllllllcclllll",
-  "ll9999999lllllllllcclllllllllllllllllllllllllslllllllllllllllll2222222lllll&&&&&lllllllllccl*lll",
-  "ll9999999lllll*lllccllllllllllll*lllllllll!llsll!llllllllllllll2222222lllll&&&&&lllllllllcclllll",
-  "llllllllllllllllllcclllllllllllllllllllllssssssssslllllllllllll2222222lllll&&&&&lllllllllcclllll",
-  "lllllll*llllllllllcclllllllllllllllllllllssssssssslllllllllllllllllllllllll&&&&&lllllllllcclllll",
-  "lllllllll&&&&&&lllccsssssssssssssssssssssssssNsssssssssssssssssllllllllllll&&&&&lllll*lllcclllll",
-  "lllllllll&&&&&&lllccsssssssssssssssssssssssssssssssssssssssssssllllllllllllllllllllllllllcclllll",
-  "lllllllll&&&&&&lllcclllllllllllllllllllllssssssssslllllll*lllllllllllllllllllllllllllllllcclllll",
-  "lllllllll&&&&&&lllccllllll*llllllllllllllssssssssslllllllllllllllllllll*lllvvvvvvlkllllllcclllll",
-  "lll&&&&ll&&&&&&lllcclllllllllllllllllllll-lllslll-lllllllll*lllllllllllllllvvvvvvllllllllcclllll",
-  "lll&&&&ll&&&&&&lllcclllllllllllll~~~lllllllllslllllllllllllllllllllllllllllvvvvvvlkllllllcclllll",
-  "lll&&&&lllllllllllccllllllllllrl~~~~~llllllllslllllllllllllllllllllllllllllvvvvvvllllllllccl*lll",
-  "lll&&&&lllllllllllccl6666666lll~~~~~~~lllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
-  "lll&&&&lll*lllllllccl6666666llll~~~~~lrllllllslllllllllllllll*llllllllllllllllllll&&&&&&lcclllll",
-  "lll&&&&lllllllllllccl6666666lllrl~~~lllllllllsllllllllllllllllllllllllll&&&&&&llll&&&&&&lcclllll",
-  "llllllllellllll*llccl6666666lllllllrlllllllllsllllllllllllllllllllllllll&&&&&&llll&&&&&&lcclllll",
-  "llllllllllllllllllccl6666666lllllllllllllll*lsllllllllllllllllllllllllll&&&&&&llll&&&&&&lcclllll",
-  "lllll*llllll*lllllccl6666666lllllllll*lllllllslllllllll*lllllllll*llllll&&&&&&llll&&&&&&lcclllll",
-  "llllllllllllllllllcclllllllll*lllllllllllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
-  "llllllllllllllllllcclllllllllllllllllllllllllslllllllllllllllllllllllllllllllllllllllllllcclllll",
-  "llllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllll",
-  "llllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllll",
-  "llllllll*llllllllllllllllllbbbbllllll*llllllllllllllll&&&&&&&lllllllllllllllllllllllllllllllllll",
-  "llllllllllllllllllllllllbbbbbbbbbbllllllllllllllllllll&&&&&&&bbbbblllllllbbbbbllllllllbbbbblllll",
-  "llllllllllllllllllllllbbbbbbbbbbbbbbbbblllllllllllllll&&&&&&&bbbbbbbbbbbbbbbbbbbbblllbbbbbbbllll",
-  "bbbrbbbbbbbbllllllllbbbb~~r~~~~bbbLbbbbbbbb==bllllllll&&&&&&&bbbbbbbbbbbb~~~~rbbbbbblbb&&bbbbllb",
-  "bbbbrbbbbbbLbbbllbbbbb~~~r~~~~~~~~bbbbbbbbb==bbbllllllbbbbb~~~~~~~~~~L~~~~~~~~~~~bbbbbb&&bbbbbbb",
-  "bbbbbbbbbbbbbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~==~bbbbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~bbbbb&&bbbbbb~",
-  "~~~~~~~~~~~~~~~bb~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~bbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbb&&bbbb~~~",
-  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbb~~~",
-  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbb~~~",
-  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbb~~~",
+  "lll*ll*l*l*llllllllll*lllllllllllllllllllllllllllllllllllllll*lllllllllllll*lllllll*ll**lllll*ll",
+  "llllllllllllaaaaaaaaaaaa*aaaaa&&&lllllllllllllllllllll*lll**lll*lllllllllll**lllllllllllll*llll*",
+  "lll&&&&&&&llaaaaaaaaaaaaaaaaaa&&&ll**llllllllllll&&&&llllllllllllllllllllllllll7777777llllllllll",
+  "lll&&&&&&&llaaaaaaa*aaaaaaaaaa&&&llllllllllllllll&&&&ll&&&&&&llllllllll*ll*llll7777777lllllll*ll",
+  "lll&&&&&&&llaaaaaaaaaaaaaaaaaa&&&lllllllll&&&&&ll&&&&ll&&&&&&llllllllllllllll*l7777777ll*lllllll",
+  "lll&&&&&&&llllll&&&&&&ll&&&ll&&&&llllllccl&&&&&ll&&&&ll&&&&&&llllll*ll*lll*llll7777777l*l*llllll",
+  "lll&&&&&&&llllll&&&&&&ll&&&ll&&&&llllllccl&&&&&ll&&&&ll&&&&&&llllllll*llllll*ll7777777l*llllllll",
+  "l*llllllllll*llccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllll7777777llllll*l*l",
+  "lllllllllllllllcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllllll*l*lll",
+  "*llllllllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllcccccccclllllllllllla*aaaaa*l",
+  "*ll&&&&&&l**lllllllllllllllllllllllllllccllllllllllllllll*lllllllllccllllllllllllllllllaa*aaaaa*",
+  "*ll&&&&&&lllllllllllll*llllllllllllllllcclllllll*lllllllllllllll*llccllllllllllllll**llaaaaaaaal",
+  "lll&&&&&&llll*lllllllllllllllllllllllllccllllllllllllll000000llllllcclllllllll*llllllllaaaaaa**l",
+  "lll&&&&&&ll*llllllllllllllll&&&&lllllllccllllllllllllll000000llllllccllll*lllllllll**llaaa*aaaal",
+  "lll&&&&&&lllll*l111111l5555l&&&&lllllllcc2222222lllllll000000l&&&llccllllllll*lllllllllaaaaaaaal",
+  "lll&&&&&&lllllll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llcclll**llllllllll*llaaa*aaaal",
+  "lll&&&&&&lllllll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llccllllll*lll***lllllaaaaaaa*l",
+  "lllllllllllll*ll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llcclllllllllllllllllla*aaa**al",
+  "Glllllllllllllll111111l5555l&&&&l444444cc2222222l&&&&&l000000l&&&llccllllllllllllllllllaaaaaaaal",
+  "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccll**",
+  "Zcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllll",
+  "Gllllllllllllccllllllllllllllllllssssssssssssssllllllllllllllllllllcclllllllllllllllllllllllllll",
+  "lllllllllllllccllllllllllllllllllssssssssssssssllllllllllllllllllllcclllllllllllll*llllllllll*ll",
+  "aaaaa*lllllllccl66666llllllllllllss!sssssss!ssslllllllllllllll*llllccll888888lllll*lll*lllllll*l",
+  "aaaaaal*lllllccl66666llllllllllllsssssssssssssslllllll9999999llllllccll888888ll*ll*lllllll*lllll",
+  "aaaaa*lllllllccl66666llllllll&&&&sssssssssssssslllllll9999999llllllccll888888llllll*l&&&&lllllll",
+  "aaaaaallll*llccl66666l333333l&&&&-s!sssssssss-slllllll9999999llllllccll888888llllllll&&&&lll*lll",
+  "aaaaaalllllllccl66666l333333l&&&&ssssssssssssssl&&&&&l9999999llllllccll888888llllllll&&&&llll*ll",
+  "aaaaa*e*lllllccl66666l333333l&&&&llllllcclllllll&&&&&l9999999llllllcclllllllll**l*lll&&&&lllllll",
+  "aaaaaalll*lllccl66666l333333l&&&&llllllcclllllll&&&&&l9999999llllllccllllllll*lll*l*l&&&&lllllll",
+  "aaaaa*lll*lllcccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllll*llllllll&&&&lllllll",
+  "ll*llllllllllcccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllllllllllllllllll",
+  "lllll*l*-llllccllllllllllllllllllllllllccllllllllllllllllllllllllllccll**llll&&&&&&&ll*lllll*lll",
+  "*ll*lllllllllccllllllllllllllllllllllllccllllllllllllllllllllllllllccllll*lll&&&&&&&lllllll*ll*l",
+  "ll*llllllllllccl&&&lll&&&&lll&&&&&lllllccl&&&&lll&&&&&&lll&&&llllllccllllllll&&&&&&&l*llllllllll",
+  "lllllllllllllccl&&&lll&&&&lll&&&&&lllllccl&&&&lll&&&&&&lll&&&llllllccllllllll&&&&&&&ll*l*lllllll",
+  "*ll*lllllllllccl&&&lll&&&&lll&&&&&lllllccl&&&&lll&&&&&&lll&&&llllllcclllllllllllllllll*lllllllll",
+  "llrll~~~lllllccl&&&lll&&&&lllllllllllllccl&&&&lll&&&&&&lll&&&llllllcclllllllllllll*ll*llllllllll",
+  "lll~~~~~~~lllccl&&&lll&&&&lllllllllllllccl&&&&llllllllllll&&&llllllcclllll*llvvvvvvlkllllllll*ll",
+  "lll~~~~~~~l*lcclllllll&&&&lllllll*lllllccllllllllllllllllllllllllllccllllllllvvvvvvlllllllllllll",
+  "lll~~~~~~~rllccl&&&&lllllll&&&&&lllllllccl&&&&lll&&&&&&lll&&&ll*lllccllll&&&lvvvvvvlklll*ll*llll",
+  "llll*~~~lllllccl&&&&lllllll&&&&&lllllllccl&&&&lll&&&&&&lll&&&llllllccllll&&&lvvvvvvllllll*lll*l*",
+  "lllllrlllllllccl&&&&lllllll&&&&&lllllllccl&&&&lll&&&&&&lll&&&llllllccllll&&&lllll*l**llll*llllll",
+  "*lll**lllllllccl&&&&l*lllllllllllllllllccl&&&&lll&&&&&&lll&&&llllllccllll&&&l**ll*laaaa*aaaaaaal",
+  "llllllll*llllccl&&&&lllllllllllllll*lllccl&&&&llllllllllll&&&ll*lllccllll&&&lllllll*aaaaaaaaaaal",
+  "ll**lllll*lllccl&&&&lllllllllllllllllllccllllllllll**llllllllllllllccllllllllll*ll**aaaaa*aa*aal",
+  "lllllllllllllccllllllllllllllllllllllllccllllllllllllllllllllllllllccllllllllllllllaaaaaa*aaaaa*",
+  "lllllcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccca*aaaaaaa*aal",
+  "lllllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccaa*aa*aaaaaal",
+  "*llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll*llll",
+  "llllllllll*l*llllllllllllll*lll*lll*llllllllllllllllll&&&&&lllllll*lll*lllll*llllllllll*llllllll",
+  "lll*llllll*lll*ll*lll*lllllbbbll*lllllllllllllllllllll&&&&&llllllllllll*llllllll*ll*lllbbblllll*",
+  "lllllllllllllllllllllllllbbbbbbbbbllllllllllllllllllll&&&&&lbbbbbbll*lllllbbbblllll*llbbbbb*lll*",
+  "llllllllllllllllllll*lbbbbbbbbbbbbbbbbblllllllllllllll&&&&&bbbbbbbbbbbbbbbbbbbbblblllbbbbbbbllll",
+  "bbbrbbbbbbbbllllllllbbbbb~~~~~bbLbbbbbbbbbb==blllllllllbbbbbbbbbbbbbbbbbbb~~~rbbbbbbbbbbbbbbblbb",
+  "bbbbrbbbbbbLbbbbbbbbbb~~~r~~~~~~~~bbbbbbbbb==bbbl**lllbbbbbb~~~~~~~~~~L~~~~~~~~~bbbbbbb&&bbbbbbb",
+  "bbbbbbbbbbbbbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~==~bbbbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~bbbbb&&bbbbb~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~bbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbb~~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbb~~~~",
-  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbb~~~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbb~~~~~",
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbb~~~~~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
 }

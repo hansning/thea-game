@@ -1,0 +1,142 @@
+-- tests/quests.lua: plays through all of Thea's first-spring tasks
+-- (data/quests.lua) with the rules in src/quests.lua, without the game.
+-- Run from the repo folder with:  luajit tests/quests.lua
+
+package.path = "./?.lua;" .. package.path
+local quests = require("src.quests")
+local list = require("data.quests")
+
+local function check(ok, msg)
+  print((ok and "PASS " or "FAIL ") .. msg)
+  if not ok then os.exit(1) end
+end
+
+-- 0. The data makes sense: unique IDs, "after" names real tasks, steps have text
+local seen = {}
+for _, q in ipairs(list) do
+  check(not seen[q.id], q.id .. " has a unique ID")
+  seen[q.id] = true
+  for _, a in ipairs(q.after or {}) do check(quests.byId[a] ~= nil, q.id .. " comes after a real task (" .. a .. ")") end
+  check(q.intro and q.done and q.title and q.from, q.id .. " has a title, intro, done line and sender")
+  for _, s in ipairs(q.steps) do check(type(s.text) == "string" and s.kind, q.id .. ": step " .. s.text) end
+end
+
+-- A pretend game: a bag with soup and vegetables, money, friendships
+local game = { money = 0, said = {}, have = {}, friends = {} }
+quests.hooks = {
+  already = function() return 0 end,
+  skip = function(step) return step.needs == "insects" end,   -- like testing mode: no bugs
+  reward = function(q)
+    local r = q.reward or {}
+    game.money = game.money + (r.money or 0)
+    for id, n in pairs(r.friends or {}) do game.friends[id] = (game.friends[id] or 0) + n end
+  end,
+  say = function(t) table.insert(game.said, t) end,
+  have = function(what) return game.have[what] or 0 end,
+  take = function(what, n) game.have[what] = game.have[what] - n end,
+}
+
+local function state(id) return quests.status[id] and quests.status[id].state end
+local function pages() local n = #quests.inbox; quests.inbox = {}; return n end
+
+-- 1. A new farm: the note on the table and the first bed start at once
+quests.reset()
+check(state("base.q_home") == "active" and state("base.q_bed") == "active", "the first two tasks start on a new farm")
+check(pages() == 2, "two pages to read at the start")
+check(state("base.q_wick") == nil, "later tasks haven't come along yet")
+
+quests.event("sort"); quests.event("sort")
+check(state("base.q_home") == "active", "two boxes isn't enough")
+quests.event("sort")
+check(state("base.q_home") == "done", "three boxes finish Home again")
+check(state("base.q_cat") == "active", "the barn cat comes next")
+check(pages() == 2, "a page of Mum's diary, then the cat's note")
+for _ = 1, 3 do quests.event("pet", "base.barn_cat") end
+check(state("base.q_cat") == "done", "the barn cat, petted on 3 days")
+
+-- steps count in any order
+for _ = 1, 4 do quests.event("plant", "base.carrot") end
+for _, k in ipairs({ "mow", "loosen", "rake" }) do for _ = 1, 4 do quests.event(k) end end
+check(state("base.q_bed") == "active", "watering still to do")
+for _ = 1, 6 do quests.event("water") end
+check(state("base.q_bed") == "done", "a first bed is done")
+check(state("base.q_wick") == "waiting", "Meet the Wick waits for a letter in the morning")
+quests.morning(2)
+check(state("base.q_wick") == "active" and pages() == 1, "the letter comes under the door")
+
+-- 2. The Wick: visiting, then three different people
+quests.event("visit", "base.village")
+quests.talk("base.marguerite"); quests.talk("base.marguerite")
+check(state("base.q_wick") == "active", "talking to the same person twice counts once")
+quests.talk("base.owen"); quests.talk("base.paloma")
+check(state("base.q_wick") == "done" and game.money == 10, "everyone met: +$10")
+check(state("base.q_stand") == "waiting" and state("base.q_raccoon") == "waiting", "two people want a word")
+pages()
+
+check(quests.talk("base.marguerite") ~= nil and state("base.q_stand") == "active", "Marguerite asks about the stand")
+quests.event("harvest", "base.carrot", 4); quests.event("harvest", "base.tomato", 3)
+quests.event("earn", nil, 12); quests.event("earn", nil, 12)
+check(state("base.q_stand") == "done", "picked 6 and earned $20")
+check(state("base.q_woods") == "waiting", "Marguerite has another favour")
+
+quests.talk("base.owen")
+quests.event("craft", "base.scarecrow"); quests.event("place", "base.scarecrow")
+quests.event("turned"); quests.event("turned")
+check(state("base.q_raccoon") == "done", "the raccoon is kept off twice")
+
+-- 3. Bugs are skipped (no insects), so making the net is all that's left
+quests.talk("base.paloma")
+check(state("base.q_bugs") == "active", "Paloma's field guide")
+quests.event("craft", "base.bug_net")
+check(state("base.q_bugs") == "done", "skipped steps don't block a task")
+quests.talk("base.paloma"); quests.event("tame", "base.cottontail")
+check(state("base.q_rabbit") == "done", "the cottontail trusts Thea")
+quests.talk("base.owen"); quests.event("tame", "base.red_fox")
+check(state("base.q_fox") == "done", "the fox trusts Thea")
+
+quests.talk("base.marguerite")
+quests.event("look", "I", 1, "base.village")
+quests.event("visit", "base.north_woods")
+quests.event("look", "I", 1, "base.north_woods"); quests.event("look", "I", 1, "base.north_woods")
+quests.event("look", "F", 1, "base.north_woods")
+check(state("base.q_woods") == "active", "looks elsewhere, or the same spot twice, don't count")
+quests.event("look", "e", 1, "base.north_woods")
+check(state("base.q_woods") == "done", "three wildlife spots in the woods")
+
+-- 4. The soup waits for day 6
+pages()
+quests.morning(5)
+check(state("base.q_soup") == nil, "no soup letter before day 6")
+quests.morning(6)
+check(state("base.q_soup") == "active", "the soup letter comes on day 6")
+game.have["base.carrot_soup"] = 1
+check(quests.talk("base.marguerite") == quests.byId["base.q_soup"].steps[2].remind, "she can't take soup that isn't cooked yet")
+quests.event("cook", "base.carrot_soup")
+quests.talk("base.marguerite")
+check(state("base.q_soup") == "done" and game.have["base.carrot_soup"] == 0, "the soup is handed over")
+
+quests.talk("base.owen")
+game.have.veg = 4
+quests.talk("base.owen")
+check(state("base.q_supper") == "active" and game.have.veg == 4, "four vegetables aren't enough")
+game.have.veg = 7
+quests.talk("base.owen")
+check(state("base.q_supper") == "done" and game.have.veg == 1, "six vegetables for the supper")
+local _, _, done, total = quests.journal()
+check(#done == total, "all " .. total .. " tasks done")
+
+-- 5. Saving and loading by task ID, keeping tasks this version doesn't know
+local saved = quests.saveData()
+saved["addon.q_future"] = { s = "active", c = { 1 } }
+quests.loadData(saved, 12)
+check(state("base.q_supper") == "done" and #quests.inbox == 0, "a loaded save keeps every task, with no pages to reread")
+check(quests.saveData()["addon.q_future"] ~= nil, "unknown tasks are kept for newer versions")
+quests.loadData(nil, 1)
+check(state("base.q_home") == "active", "an older save without tasks starts them fresh")
+
+-- 6. Testing mode without the barn cat: her task is quietly done, no note to read
+quests.hooks.skip = function(step) return step.needs ~= nil end
+quests.reset(); pages()
+for _ = 1, 3 do quests.event("sort") end
+check(state("base.q_cat") == "done" and pages() == 1, "a task testing mode can't run is skipped without a note")
+print("All quest checks passed")

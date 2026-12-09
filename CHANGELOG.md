@@ -2,6 +2,14 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-09
+
+- Sprite matrix: new 10_world batch after the tiles (Hans: the immersive world, no icons): deep and shallow water, three fog-of-war mist bands (new "mist" kind painted on dark), rocks, log, reeds, cattails, milkweed, six grass tufts and three wildflowers, each repainted from its Gemini picture; then trees and the woods.
+
+- Sprite matrix: Thea first (32 frames matching the game sheets: walk, water, seven work poses, run, crate, pet, eat, sleep; one shared seed), then 11 ground tiles repainted from Gemini's panels (same cells as make_painted_ground.py); ground prompts are textures, not a subject on cream; per-row seeds; opaque Canva pictures lose their white box.
+
+- Draw Things animals, clean ink look (Hans): new sitting raccoon and first rabbit hop packed into raccoon.png and cottontail.png; the animal prompt asks for clean ink outlines with no ground; the fox repaints from Gemini's chibi fox; matrix rows for the rest of the raccoon and rabbit frames.
+
 ## 2026-12-08
 - Painted icons for rake, scythe, axe, mulch, wood, stone, fibre, bee hotel, bigger can, earth,
   scarecrow and wind chime (Canva, base.craft_icons); a workbench picture is ready but not placed yet.
@@ -12,6 +20,24 @@ Newest first. One line per meaningful change; see the pull requests for details.
   watering front + back (thea_chibi_water.png); player.lua picks them over Gemini's older poses.
   tools/pack_painted.py --scale keeps her the same size as her walk.
 - Chibi Thea's back-facing walk frames mirrored (Hans), so she faces the way she walks.
+- Thea's first spring as 12 tasks, about 2 to 3 hours of play (Hans: "a few hours worth of
+  quests"). Home again, A first bed, The barn cat, Meet the Wick, The honour box, A masked
+  visitor, Paloma's field guide, Quiet as a rabbit, A friend at dusk, Mum's walk in the woods,
+  Soup for Marguerite and The Spring Supper (an ending, then free play). Tasks arrive as a
+  note, a letter under the door or a chat, shown as a page of paper (src/letter.lua); the
+  journal's new first page "To do" lists the steps with ticks, what's coming up and what's
+  done. No arrows or markers. All steps of a task count at once, in any order. The list is
+  data (data/quests.lua); the rules are src/quests.lua, told what Thea does by
+  quests.event in main.lua. Steps that testing mode makes impossible (no cat, fox or bugs)
+  are skipped and say so. Saved by task ID ("quests" in the save; older saves start the
+  tasks fresh, no version bump). Two pages of Mum's diary. Checks: luajit tests/quests.lua.
+
+- Draw Things batch painting: tools/draw_batch.py paints every sprite in tools/local_art/sprite_matrix.csv (472 rows in 20 batches) through the local API with the model, LoRAs, guidance, clip skip and sampler set; dry run, resume, img2img from existing art. Characters now use Ghibli 0.8 + Ukiyo-e 0.25.
+- Bramblewick re-laid out (Hans): a dense downtown of shops shoulder to shoulder along Main
+  and Water Streets around the square, homes with bigger yards further out, and farm,
+  meadows, park and church at the edges. Buildings now sit at true isometric angles: each
+  painting's wall corners are measured (data/building_base.lua) and the drawing stretches
+  it onto its footprint, and footprints match each painting's shape.
 - Draw Things repaints stay full-size at 1024 square (or 1152x896 wide), with 25-step minimum.
 - Local art supports Draw Things img2img and PNG/WEBP batch repaints, with per-kind SDXL LoRA presets.
 - Farm reshaped (Hans): a wavy lake shore with bays, points, reeds and driftwood; ten round

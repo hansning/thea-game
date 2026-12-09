@@ -31,6 +31,8 @@ local bag = require("src.bag")
 local menus = require("src.menus")
 local backpack = require("src.backpack")
 local journal = require("src.journal")
+local quests = require("src.quests")
+local letter = require("src.letter")
 local title = require("src.title")
 local pauseMenu = require("src.pause")
 local house = require("src.house")
@@ -160,6 +162,11 @@ local function say(text)
   journal.note(text, "Day " .. day.dayOfSeason() .. ", " .. day.clockText())   -- the journal's Notes page
 end
 
+-- Lines waiting their turn: said one after another, once the last has shown
+-- for a while (a finished task's line waits behind what a villager says)
+local sayQueue = {}
+local function sayNext(text) table.insert(sayQueue, text) end
+
 -- Run fn after a short delay: used so clods fly when the fork hits the ground,
 -- not the moment the button is pressed
 local function wait(delay, fn)
@@ -222,6 +229,7 @@ local function gatherSave()
     catching = catching.saveData(),        -- what's in the crate, bugs netted
     villagers = villagers.saveData(),      -- friendships, by villager ID
     explored = chunks.saveData(),          -- where the area map's fog has lifted
+    quests = quests.saveData(),            -- tasks: by task ID (data/quests.lua)
     hero = state.hero or "thea",
     wardrobe = wardrobe.saveData(),        -- clothes owned and worn, by outfit ID
   }
@@ -258,6 +266,7 @@ local function applySave(data)
   chunks.loadData(data.explored)              -- older saves: only the county is known
   state.seed = crops[data.seed or ""] and data.seed or "base.carrot"
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
+  quests.loadData(data.quests, data.day)   -- older saves: the first tasks start now
 end
 
 -- Save, and say so (or say plainly if it didn't work)
@@ -271,6 +280,82 @@ local function saveGame()
   return "Game saved."
 end
 
+-- What src/quests.lua needs to know about the rest of the game
+local function vegCount()
+  local n = farm.carrots
+  for id in pairs(crops) do
+    if id ~= "base.carrot" then n = n + bag.count(id) end   -- carrots are counted on their own
+  end
+  return n
+end
+
+quests.hooks = {
+  -- how much of a step is done already, before the task came along
+  already = function(step)
+    local what = step.what
+    if step.kind == "sort" then return #houseData.keepsakes + #houseData.junk - house.boxesLeft() end
+    if step.kind == "tame" then
+      local a = critters.get(what)
+      return (a and a.tame) and 1 or 0
+    end
+    if step.kind == "craft" then
+      if bag.built[what] or bag.count(what) > 0 then return 1 end
+      for _, d in ipairs(deterrents.list) do if d.id == what then return 1 end end
+      return 0
+    end
+    if step.kind == "place" then
+      for _, d in ipairs(deterrents.list) do
+        if d.id == what or (type(what) == "table" and (d.id == what[1] or d.id == what[2])) then return 1 end
+      end
+      return 0
+    end
+    if step.kind == "cook" then return bag.count(what) end
+    if step.kind == "net" then
+      local n = 0
+      for _ in pairs(catching.bugs) do n = n + 1 end
+      return n
+    end
+    return 0
+  end,
+  -- testing mode (data/testing.lua) can switch off animals or bugs: skip those steps
+  skip = function(step)
+    if not step.needs then return false end
+    if step.needs == "insects" then return testing.on and testing.insects == false end
+    return critters.get(step.needs) == nil
+  end,
+  reward = function(q)
+    local r = q.reward
+    if not r then return end
+    if r.money then market.money = market.money + r.money end
+    for _, it in ipairs(r.items or {}) do bag.add(it[1], it[2]) end
+    for id, n in pairs(r.friends or {}) do
+      local v = villagers.get(id)
+      if v then v.friendship = v.friendship + n end
+    end
+  end,
+  say = sayNext,
+  have = function(what)
+    if what == "veg" then return vegCount() end
+    if what == "base.carrot" then return farm.carrots end
+    return bag.count(what)
+  end,
+  take = function(what, n)
+    if what ~= "veg" then
+      if what == "base.carrot" then farm.carrots = farm.carrots - n else bag.take(what, n) end
+      return
+    end
+    -- any vegetables: carrots first, then whatever else is in the bag
+    local c = math.min(n, farm.carrots)
+    farm.carrots, n = farm.carrots - c, n - c
+    for id in pairs(crops) do
+      if n <= 0 then break end
+      if id ~= "base.carrot" then
+        local k = math.min(n, bag.count(id))
+        if k > 0 then bag.take(id, k); n = n - k end
+      end
+    end
+  end,
+}
 local function fitScreen(w, h)
   if touch.on and love.window.getSafeArea then
     local x, y, safeW, safeH = love.window.getSafeArea()
@@ -415,7 +500,9 @@ local function findTarget()
   end
   if letter == "N" then return { kind = "notice", col = fc, row = fr, label = "Read the notice board" } end
   -- something to look at in the neighbouring farms and wild areas
-  if placesData.looks[letter] then return { kind = "look", col = fc, row = fr, label = "Look", text = lookText(placesData.looks[letter]) } end
+  if placesData.looks[letter] then
+    return { kind = "look", col = fc, row = fr, label = "Look", letter = letter, text = lookText(placesData.looks[letter]) }
+  end
 
   -- a branch or stone on the ground: any tool can pick it up
   local pickup = pickups.at(fc, fr) or pickups.at(player.feetTile())
@@ -733,6 +820,9 @@ local function wakeUp()
     ploughNews = "The neighbour's horses ploughed your new field at dawn (" .. n .. " tiles). Rake it into beds."
   end
   local earned = market.overnight()      -- the stand's takings; seed orders arrive
+  if earned > 0 then quests.event("earn", nil, earned) end
+  if scaredBy then quests.event("turned") end   -- the raccoon turned back in the night
+  quests.morning(day.number)             -- letters under the door
   player.energy = farming.energyMax
   player.x, player.y, player.facing = map.bedsideX, map.bedsideY, "down"
   player.action = nil
@@ -787,6 +877,9 @@ local function pressA()
     local v = target.villager
     player.faceToward(v.x, v.y)
     local line, closer = villagers.talk(v, day.number)
+    -- a task: they ask a favour, or Thea brings what they asked for
+    local taskLine = not v.def.townsfolk and quests.talk(v.id)
+    if taskLine then line = taskLine end
     say(v.def.name .. ": \"" .. line .. "\"")
     if closer then state.morningTip = "You and " .. v.def.name .. " are " .. villagers.levelName(v) .. " now." end
     return
@@ -822,6 +915,8 @@ local function pressA()
     return
   elseif target.kind == "look" then
     say(target.text)
+    local region = map.regions[map.regionAt(player.feetTile())]
+    quests.event("look", target.letter, 1, region and region.place)
     return
   elseif target.kind == "box" then
     -- sort through a box of junk: it's gone for good, and Thea keeps what's useful
@@ -834,6 +929,7 @@ local function pressA()
     if found.money then market.money = market.money + found.money end
     local left = house.boxesLeft()
     say(found.text .. (left > 0 and ("  (" .. left .. " boxes to go)") or "  That was the last box!"))
+    quests.event("sort")
     return
   end
   if target.kind == "raccoon" then
@@ -843,6 +939,7 @@ local function pressA()
     effects.whoosh(player.x + fx * 10, player.y - 14 + fy * 6, fx, fy)
     raccoon.startle("shoo", player.x)
     say("Shoo! The raccoon ran home. It won't be back tonight.")
+    quests.event("turned")
   elseif target.kind == "critter" and target.label then
     local a = target.animal
     player.faceToward(a.x, a.y)
@@ -874,6 +971,7 @@ local function pressA()
         a.pettedToday = true
         player.energy = math.min(farming.energyMax, player.energy + (a.def.petEnergy or 0))
         say("You scratch the " .. name .. "'s ears. +" .. (a.def.petEnergy or 0) .. " energy.")
+        quests.event("pet", a.id)      -- counts once a day
       else
         say("The " .. name .. " blinks at you slowly.")
       end
@@ -883,6 +981,7 @@ local function pressA()
       local result = critters.feed(a)
       effects.hearts(a.x, a.y - 14)
       if result == "tamed" then
+        quests.event("tame", a.id)
         say("The " .. a.def.name:lower() .. " trusts you now! It'll stay on the farm."
           .. (a.def.tameNote and (" " .. a.def.tameNote) or ""))
       elseif a.state == "resting" then
@@ -947,6 +1046,7 @@ local function pressA()
     if bag.take(id) then
       deterrents.place(id, target.col, target.row, day.number)
       applyUpgrades()
+      quests.event("place", id)
       player.startAction("pick")
       effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
       say("The " .. placingName(id) .. " is up! It guards crops " .. deterrentDefs[id].radius
@@ -989,6 +1089,8 @@ local function pressA()
       if action.type == "plant" then bag.take(market.seedItem(state.seed)) end
       if action.type == "dig" then bag.add("base.earth") end
       playActionEffect(action.type, plot, action.type ~= "harvest" and tool or nil)
+      if action.type == "harvest" then quests.event("harvest", farm.lastPickedCrop, farm.lastPicked or 1)
+      else quests.event(action.type, action.crop) end
       if action.type == "plant" then say(plantMessage({ soil = soilBefore }))
       elseif action.type == "harvest" then
         local n = farm.lastPicked or 1
@@ -1114,6 +1216,7 @@ local function pressB()
     player.startAction("sweep")
     effects.sparkle(bug.x, bug.y - 16)
     say(catching.netBug(bug))
+    quests.event("net", bug.id)
     return
   end
   if raccoon.inReach(player) then player.faceToward(raccoon.x, raccoon.y)
@@ -1125,6 +1228,7 @@ local function pressB()
     raccoon.startle("broom", player.x)
     critters.callPets()                        -- the cat comes running to help
     say("Swish! The raccoon is seeing stars. Off home it goes.")
+    quests.event("turned")
     return
   end
   -- a gentle sweep tires a wild animal out; a tired one sits down to rest
@@ -1151,6 +1255,7 @@ end
 -- Called by the crafting menu when something is made
 local function onCraft(recipe)
   applyUpgrades()
+  quests.event("craft", recipe.id)
   if recipe.id == "base.big_can" then
     state.water = state.canCapacity
     say("The bigger can holds " .. state.canCapacity .. " waterings. Filled it up!")
@@ -1196,7 +1301,8 @@ local function newFarm()
   catching.reset()
   villagers.reset()
   chunks.loadData(nil)          -- the fog comes back over the area map
-  later = {}
+  later, sayQueue = {}, {}
+  quests.reset()                -- the tasks start again from the note on the table
   say("A brand-new farm! Mow the tall grass with the scythe.")
 end
 
@@ -1293,6 +1399,7 @@ local function onCook(meal)
   state.water = state.water - (meal.water or 0)
   bag.add(meal.id)
   state.menu = nil
+  quests.event("cook", meal.id)
   say("You cooked " .. meal.name:lower() .. "! Eat it from your backpack (X) for +" .. meal.energy .. " energy.")
 end
 
@@ -1544,8 +1651,14 @@ function realUpdate(dt)
   end
 
   -- A menu is open (crafting or the calendar): the game waits
+  -- A letter or a task to read (src/quests.lua): shown as a page, one at a time
+  if not state.menu and not travel and not doorway then
+    local page = quests.nextPage()
+    if page then state.letter, state.menu = page, "letter" end
+  end
   if state.menu then
-    if state.menu == "pause" or state.menu == "options" then pauseMenu.update(state, input, pauseContext())
+    if state.menu == "letter" then letter.update(state, input)
+    elseif state.menu == "pause" or state.menu == "options" then pauseMenu.update(state, input, pauseContext())
     elseif state.menu == "backpack" then backpack.update(state, input, menuContext())
     elseif state.menu == "journal" then journal.update(state, input, menuContext())
     else menus.update(state, input, menuContext()) end
@@ -1595,6 +1708,7 @@ function realUpdate(dt)
       else
         state.scene = "place"
         local to = overworldData.places[travel.to]
+        quests.event("visit", travel.to)
         if to.region then
           -- the village, a neighbour's farm or a wild area: in along its road
           player.x, player.y = map.entryOf(to.region)
@@ -1634,6 +1748,8 @@ function realUpdate(dt)
   if state.morningTip and state.messageTimer <= 0 then
     say(state.morningTip)
     state.morningTip = nil
+  elseif #sayQueue > 0 and state.messageTimer <= 0.5 then
+    say(table.remove(sayQueue, 1))
   end
   if raccoon.justAte then
     raccoon.justAte = false
@@ -1643,6 +1759,7 @@ function realUpdate(dt)
   end
   if raccoon.justScared then
     raccoon.justScared = false
+    quests.event("turned")
     say(raccoon.scaredBy.animal and ("Your " .. placingName(raccoon.scaredBy.id) .. " chased the raccoon off!")
       or ("The " .. placingName(raccoon.scaredBy.id) .. " gave the raccoon a fright! Off it runs."))
   end
@@ -1792,7 +1909,8 @@ function realDraw()
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
   hud.draw(state, farm.carrots, player.energy)
-  if state.menu == "backpack" then backpack.draw(state, menuContext())
+  if state.menu == "letter" then letter.draw(state)
+  elseif state.menu == "backpack" then backpack.draw(state, menuContext())
   elseif state.menu == "journal" then journal.draw(state)
   elseif state.menu == "pause" or state.menu == "options" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, menuContext()) end

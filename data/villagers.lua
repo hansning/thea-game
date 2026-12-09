@@ -31,7 +31,7 @@ return {
     ["base.marguerite"] = {
       name = "Marguerite", building = 1,
       about = "Keeps the general store. Knows everyone's business, kindly.",
-      spots = { work = { 6.5, 19.6 }, square = { 45.5, 36.6 } },
+      spots = { work = { 19.5, 19.6 }, square = { 37.5, 25.5 } },
       painted = "marguerite",
       day = { { 8, 9, "square" }, { 9, 17, "work" }, { 17, 19, "square" } },
       look = { shirt = "lavender", trousers = "driftwood", skin = "skin", hair = "limestone" },
@@ -50,7 +50,7 @@ return {
     ["base.owen"] = {
       name = "Owen", building = 2,
       about = "Runs the community hall, and the potlucks, when there are any.",
-      spots = { work = { 67.5, 33.6 }, square = { 49.5, 33.5 } },
+      spots = { work = { 44.5, 19.6 }, square = { 43.5, 26.5 } },
       painted = "owen",
       day = { { 10, 12, "square" }, { 12, 18, "work" }, { 18, 20, "square" } },
       look = { shirt = "lake", trousers = "bark", skin = "soil_light", hair = "ink" },
@@ -71,7 +71,7 @@ return {
     ["base.paloma"] = {
       name = "Paloma", building = 3, was = "base.mei",
       about = "Librarian and bookbinder. Rescued two suitcases of records from the city.",
-      spots = { work = { 32.5, 19.6 }, square = { 43.5, 33.5 } },
+      spots = { work = { 25.5, 30.6 }, square = { 40.5, 23.5 } },
       painted = "paloma",
       day = { { 9, 11, "square" }, { 11, 16, "work" }, { 16, 18, "square" } },
       look = { shirt = "leaf", trousers = "ink", skin = "skin_shade", hair = "ink" },
@@ -93,7 +93,7 @@ return {
     ["base.townsfolk_fisher"] = {
       name = "Fisherman", townsfolk = true, painted = "fisher",
       look = { shirt = "wheat", trousers = "fur_dark", skin = "skin", hair = "limestone" },
-      spots = { dock = { 44.6, 61.2 }, inn = { 26.5, 47.6 }, home = { 86.5, 58.6 } },
+      spots = { dock = { 44.6, 61.2 }, inn = { 14.5, 27.6 }, home = { 86.5, 58.6 } },
       day = { { 5, 11, "dock" }, { 11, 14, "inn" }, { 14, 19, "dock" } },
       roam = 1,
       lines = { "Perch are biting off the end of the dock. Patience, that's all it takes.",
@@ -103,7 +103,7 @@ return {
     ["base.townsfolk_botanist"] = {
       name = "Botanist", townsfolk = true, painted = "botanist",
       look = { shirt = "leaf", trousers = "sand_light", skin = "skin", hair = "bark" },
-      spots = { garden = { 79.5, 41.6 }, green = { 56.5, 42.5 }, home = { 13.5, 40.6 } },
+      spots = { garden = { 79.5, 41.6 }, green = { 38.5, 27.5 }, home = { 13.5, 40.6 } },
       day = { { 7, 12, "garden" }, { 12, 15, "green" }, { 15, 18, "garden" } },
       roam = 2,
       lines = { "Look: wild bergamot, right here on the green. The bees adore it.",
@@ -113,7 +113,7 @@ return {
     ["base.townsfolk_farmer"] = {
       name = "Market farmer", townsfolk = true, painted = "farmer",
       look = { shirt = "barn_red", trousers = "bark", skin = "skin", hair = "bark" },
-      spots = { market = { 46.5, 30.6 }, inn = { 23.5, 47.6 } },
+      spots = { market = { 36.5, 24.5 }, inn = { 14.5, 26.6 } },
       day = { { 7, 13, "market" }, { 13, 16, "inn" } },
       roam = 1,
       lines = { "Market's small these days. More of us every week, though.",
@@ -123,7 +123,7 @@ return {
     ["base.townsfolk_girl"] = {
       name = "Girl on the green", townsfolk = true, painted = "girl",
       look = { shirt = "cream", trousers = "lake", skin = "skin", hair = "carrot" },
-      spots = { green = { 37.5, 35.5 }, pond = { 38.5, 39.5 }, home = { 53.5, 19.6 } },
+      spots = { green = { 41.5, 25.5 }, pond = { 11.5, 38.5 }, home = { 53.5, 19.6 } },
       day = { { 9, 12, "green" }, { 12, 15, "pond" }, { 15, 18, "green" } },
       roam = 4,
       lines = { "I'm counting frogs in the pond. I'm up to nine!",
@@ -133,7 +133,7 @@ return {
     ["base.townsfolk_grandma"] = {
       name = "Woman with a basket", townsfolk = true, painted = "grandma",
       look = { shirt = "leaf", trousers = "ink", skin = "skin", hair = "limestone" },
-      spots = { bakery = { 23.5, 19.6 }, post = { 14.5, 19.6 }, bench = { 42.5, 39.5 }, home = { 22.5, 10.5 } },
+      spots = { bakery = { 36.5, 19.6 }, post = { 25.5, 19.6 }, bench = { 45.5, 28.5 }, home = { 29.5, 19.6 } },
       day = { { 8, 10, "bakery" }, { 10, 11, "post" }, { 11, 16, "bench" } },
       lines = { "Fresh rye from the bakery. Mind you don't squash it.",
                 "The bench by the square is mine from eleven. Everyone knows.",
