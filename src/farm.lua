@@ -91,6 +91,16 @@ function farm.setup()
   end
 end
 
+-- A new field is drawn by two stakes at opposite corners (Hans, 2026-12-09).
+-- Given the first stake { col, row } and the tile Thea faces now, the field
+-- between them as { col, row, w, h }, each side cut to maxSide tiles.
+function farm.fieldBetween(a, col, row, maxSide)
+  local c1 = math.max(a.col - maxSide + 1, math.min(a.col + maxSide - 1, col))
+  local r1 = math.max(a.row - maxSide + 1, math.min(a.row + maxSide - 1, row))
+  return { col = math.min(a.col, c1), row = math.min(a.row, r1),
+           w = math.abs(c1 - a.col) + 1, h = math.abs(r1 - a.row) + 1 }
+end
+
 -- Is this plot under water (a pond)?
 function farm.isWater(plot)
   return plot ~= nil and plot.height < 0

@@ -89,6 +89,14 @@ check(not act("mow", f), "can't mow twice")
 check(not act("loosen", f), "mowed grass outside a field can't be broadforked (not farmland)")
 check(act("plough", f) and f.field and f.soil == "loose", "the neighbour's horses plough it into farmland")
 check(not act("plough", f), "can't plough a field twice")
+-- a new field is drawn between two corner stakes, any way round, sides capped
+do
+  local fb = farm.fieldBetween({ col = 10, row = 10 }, 6, 13, 12)
+  check(fb.col == 6 and fb.row == 10 and fb.w == 5 and fb.h == 4, "two corner stakes make a 5 x 4 field")
+  fb = farm.fieldBetween({ col = 10, row = 10 }, 40, 10, 12)
+  check(fb.col == 10 and fb.w == 12 and fb.h == 1, "a field's side is capped at 12 tiles")
+  check(farming.ploughCost(16) == 24 and farming.ploughCost(1) == farming.plough.minCost, "ploughing is priced per tile")
+end
 f.soil = "grass"   -- pretend it grew back short, to try the broadfork on farmland
 check(act("loosen", f) and f.soil == "loose", "on farmland the broadfork loosens it")
 check(act("rake", f) and f.soil == "bed", "and the rake makes a bed")

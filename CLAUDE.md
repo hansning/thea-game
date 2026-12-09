@@ -159,7 +159,8 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 - Canadian spelling in all text and comments.
 
 ## Testing mode
-data/testing.lua has on = true while Hans tests (fast growth, free energy, lots of money).
+data/testing.lua has on = true while Hans tests (fast growth, free energy, lots of money;
+a new game also gets every tool, every seed and a big garden of raked beds).
 The real values stay in data/; turn testing off before real play. tests/sim.lua switches it off.
 
 ## Current step
@@ -235,7 +236,7 @@ data/hardware.lua, market.buyStock) sells materials and ready-made crafts dearly
 Playtest rework (Hans, 2026-12-06): 40 s a game hour at 1x. Shy animals (data/animals.lua
 "shy": the cottontail) bolt when Thea walks close and creep up when she stands still.
 Farmland (plot.field): broadfork and rake work only on fields; the neighbour's horses
-plough a new 4x4 field overnight (hired at the mailbox, farm.apply "plough"; saved as
+plough a new field overnight (Thea stakes two opposite corners, priced per tile: data/farming.lua plough) (hired at the mailbox, farm.apply "plough"; saved as
 "plough" in the save, older saves treat worked soil as farmland). The journal (Start,
 src/journal.lua: Calendar, Wildlife, People + farm numbers, Notes) replaced the calendar
 menu. Tall-grass tufts (sprites.makeGrassTufts, stand-ins) sway, bend away from walkers

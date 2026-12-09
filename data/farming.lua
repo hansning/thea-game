@@ -50,10 +50,13 @@ local farming = {
   },
 
   -- New farmland: the broadfork and rake only work on fields. To make a new
-  -- field, hire the neighbour at the mailbox: Thea sets stakes, and next
-  -- morning the neighbour's horses have ploughed a size x size patch there
-  -- (loosened, ready for the rake). cost is in dollars.
-  plough = { cost = 25, size = 4 },
+  -- field, hire the neighbour at the mailbox: Thea sets a stake at one corner
+  -- and another at the opposite corner (Hans, 2026-12-09: drawn, not a fixed
+  -- size), and next morning the neighbour's horses have ploughed everything
+  -- between them (loosened, ready for the rake). The price is perTile dollars
+  -- for each tile that gets ploughed (the old 4x4 field was $25, about $1.50 a
+  -- tile), never less than minCost. maxSide = the longest side, in tiles.
+  plough = { perTile = 1.5, minCost = 6, maxSide = 12 },
 
   -- Trees: chops to fell one, wood it gives, days until the stump grows back
   tree = { chops = 3, wood = 3, regrowDays = 6,
@@ -71,6 +74,11 @@ local farming = {
   speeds = { 0.5, 1, 1.5, 2, 3 },
   startSpeed = 2,      -- which of the speeds to start on (2 = 1x)
 }
+
+-- What a new field of n ploughed tiles costs, in whole dollars
+function farming.ploughCost(n)
+  return math.max(farming.plough.minCost, math.ceil(n * farming.plough.perTile))
+end
 
 -- The same time in real seconds, which is what the game counts in
 farming.wetTime = farming.wetHours * farming.secondsPerHour

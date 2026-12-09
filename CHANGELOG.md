@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-09
 
+- Farm notes (Hans): a new field is drawn by two corner stakes (any size up to 12 x 12, $1.50 a tile, at least $6; farm.fieldBetween); loosened soil is painted darker and crumbly and raked beds lighter with clear rows (tools/make_painted_ground.py TONE); testing mode's new game gives every big tool at once, 20 of every seed, 20 wood, stone and fibre, and a 16 x 9 garden of raked beds by the little pond (data/testing.lua).
+
 - The minimap is hidden by default (Hans): click the right stick (N on a keyboard) to show or hide it.
 
 - Unattended Draw Things painting (Hans: keep it working while he's away): draw_batch.py --variants (name_v2.png alternates), --keep-going (skips failed rows, waits for Draw Things), and a free automatic check that repaints pictures with a busy background, a cut-off subject, an empty picture or a flat texture; tools/draw_overnight.sh runs it in the background with the Mac kept awake.

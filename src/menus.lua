@@ -304,10 +304,10 @@ local function drawList(state, ctx, title)
       love.graphics.print(row.stock.item and ("You have " .. bag.count(row.stock.item) .. ".") or made.about, nx + 48, ry + 32)
     elseif row.kind == "plough" then
       love.graphics.setColor(palette.get(ctx.money >= ctx.ploughCost and "sprout" or "apple"))
-      love.graphics.print("$" .. ctx.ploughCost, nx, ry + 32)
+      love.graphics.print(string.format("$%.2f a tile", ctx.ploughPerTile), nx, ry + 32)
       love.graphics.setColor(palette.get("sand_light"))
       love.graphics.print(ctx.ploughBooked and "Booked: the horses come at dawn."
-        or "Set stakes; the horses plough it at dawn.", nx + 40, ry + 32)
+        or "Stake two corners; horses plough at dawn.", nx + 130, ry + 32)
     elseif row.kind == "place" then
       love.graphics.print("Carry it to an empty spot, then press A", nx, ry + 32)
     elseif row.kind == "eat" then

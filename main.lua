@@ -92,7 +92,8 @@ local state = {
   beeHotel = nil,                   -- where the bee hotel stands: { col, row }, once placed
   placing = false,                  -- what Thea is carrying to a spot: "base.bee_hotel", "base.scarecrow",
                                     -- "base.field_stakes" (marking a new field) or false
-  ploughOrder = nil,                -- a new field the neighbour will plough at dawn: { col, row, size }
+  ploughOrder = nil,                -- a new field the neighbour will plough at dawn: { col, row, w, h }
+  stakeA = nil,                     -- while marking a field: the first corner stake { col, row }
 }
 
 -- Old saves (from before the bee hotel could be moved) had it here
@@ -130,6 +131,7 @@ local function handTools()
   for _, t in ipairs(tools) do
     local carried = false
     for _, id in ipairs(state.carried) do if id == t.id then carried = true end end
+    if testing.on and testing.allTools then carried = true end   -- data/testing.lua
     if t.size ~= "big" or carried then table.insert(list, t) end
   end
   return list
@@ -398,17 +400,9 @@ end
 -- on screen before the player presses anything.
 -- Order matters: a raccoon nearby comes first, then the bed and the well,
 -- then the field.
--- Where a new field would go if Thea set the stakes at this tile: a square
--- of farming.plough.size tiles ahead of her, starting at the tile she faces
--- and centred on her. Returns its top-left column and row.
-local function fieldArea(col, row)
-  local size = farming.plough.size
-  local fx, fy = player.facingVector()
-  local back = math.floor((size - 1) / 2)
-  if fx ~= 0 then
-    return fx > 0 and col or col - size + 1, row - back
-  end
-  return col - back, fy > 0 and row or row - size + 1
+-- Older saves kept a square field as { col, row, size }
+local function fieldSize(f)
+  return f.w or f.size, f.h or f.size
 end
 
 -- What Thea sees when she looks at something in a wild place. A look can be
@@ -589,19 +583,29 @@ local function findTarget()
   end
 
   if state.placing == "base.field_stakes" and not map.isInside(fc, fr) then
-    -- marking a new field: it lies ahead of Thea, starting at the tile she faces
-    local c0, r0 = fieldArea(fc, fr)
-    local t = { kind = "stakes", col = fc, row = fr, field = { col = c0, row = r0, size = farming.plough.size },
-                bHint = "Cancel" }
+    -- marking a new field: first one corner stake, then the opposite corner
+    local first = state.stakeA
+    if not first then
+      local p = farm.plotAt(fc, fr)
+      local t = { kind = "stakes", col = fc, row = fr, bHint = "Cancel",
+                  field = { col = fc, row = fr, w = 1, h = 1 } }
+      if p and farm.canApply({ type = "plough", plot = p.id }) then t.label = "Set the first corner stake"
+      else t.note = "Find open ground for the field" end
+      return t
+    end
+    local f = farm.fieldBetween(first, fc, fr, farming.plough.maxSide)
+    local t = { kind = "stakes", col = fc, row = fr, field = f, bHint = "Move first stake" }
     local n = 0
-    for c = c0, c0 + farming.plough.size - 1 do
-      for r = r0, r0 + farming.plough.size - 1 do
+    for c = f.col, f.col + f.w - 1 do
+      for r = f.row, f.row + f.h - 1 do
         local p = farm.plotAt(c, r)
         if p and farm.canApply({ type = "plough", plot = p.id }) then n = n + 1 end
       end
     end
-    if n >= 4 then t.label = "Set the stakes here ($" .. farming.plough.cost .. ")"
-    else t.note = "Find open ground for the field" end
+    t.tiles, t.cost = n, farming.ploughCost(n)
+    if n < 1 then t.note = "Nothing here to plough"
+    elseif market.money < t.cost then t.note = f.w .. " x " .. f.h .. ": $" .. t.cost .. ", more than you have"
+    else t.label = "Set the far corner: " .. f.w .. " x " .. f.h .. ", $" .. t.cost end
     return t
   end
   if state.placing and not map.isInside(fc, fr) then
@@ -811,8 +815,9 @@ local function wakeUp()
   local ploughNews
   if state.ploughOrder then
     local o, n = state.ploughOrder, 0
-    for c = o.col, o.col + o.size - 1 do
-      for r = o.row, o.row + o.size - 1 do
+    local w, h = fieldSize(o)
+    for c = o.col, o.col + w - 1 do
+      for r = o.row, o.row + h - 1 do
         local p = farm.plotAt(c, r)
         if p and farm.apply({ type = "plough", plot = p.id, by = "neighbour" }) then n = n + 1 end
       end
@@ -1029,12 +1034,18 @@ local function pressA()
         end
       end)
     end
+  elseif target.kind == "stakes" and target.label and not state.stakeA then
+    -- the first corner: the field now stretches from here to wherever Thea faces
+    state.stakeA = { col = target.col, row = target.row }
+    player.startAction("pick")
+    say("First stake in. Walk to the opposite corner and press A. B moves this stake.")
   elseif target.kind == "stakes" and target.label then
-    market.money = market.money - farming.plough.cost
-    state.ploughOrder, state.placing = target.field, false
+    market.money = market.money - target.cost
+    state.ploughOrder, state.placing, state.stakeA = target.field, false, nil
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
-    say("Stakes in, $" .. farming.plough.cost .. " paid. The neighbour will bring the horses at dawn to plough it.")
+    say("Stakes in, $" .. target.cost .. " paid for " .. target.tiles
+      .. " tiles. The neighbour will bring the horses at dawn to plough it.")
   elseif target.kind == "place" and target.label and state.placing == "base.bee_hotel" then
     state.beeHotel, state.placing = { col = target.col, row = target.row }, false
     applyUpgrades()
@@ -1182,6 +1193,11 @@ end
 local function pressB()
   if player.isBusy() then return end
   if state.placing == "base.field_stakes" then
+    if state.stakeA then          -- pull up the first stake and choose again
+      state.stakeA = nil
+      say("Stake pulled up. Set the first corner again, or B to stop.")
+      return
+    end
     say("No new field for now. Ask the neighbour again at the mailbox any time.")
     state.placing = false
     return
@@ -1274,6 +1290,32 @@ end
 -- Start a brand-new farm: wipe the save and put everything back to day 1.
 -- (Done in place rather than restarting the program, which the browser
 -- version can't do.)
+-- Testing mode's head start for a new game (data/testing.lua): every crop's
+-- seeds, materials, and a big garden of raked beds. The beds are made with the
+-- same farm actions the game uses (plough, then rake), so they're ordinary beds.
+local function testingKit()
+  if not testing.on then return end
+  if testing.seeds then
+    for id in pairs(crops) do bag.add(market.seedItem(id), testing.seeds) end
+  end
+  if testing.materials then
+    for _, id in ipairs({ "base.wood", "base.stone", "base.fibre" }) do bag.add(id, testing.materials) end
+  end
+  local g = testing.garden
+  if g then
+    local top = map.regions.farm.first
+    for c = g.col, g.col + g.w - 1 do
+      for r = top + g.row - 1, top + g.row + g.h - 2 do
+        local p = farm.plotAt(c, r)
+        if p then
+          farm.apply({ type = "plough", plot = p.id, by = "testing" })
+          farm.apply({ type = "rake", plot = p.id, by = "testing" })
+        end
+      end
+    end
+  end
+end
+
 local function newFarm()
   save.clear()
   day.number, day.hour = 1, farming.dayStartHour
@@ -1282,7 +1324,7 @@ local function newFarm()
   bag.items, bag.built = {}, {}
   market.reset()
   insects.list, insects.extraBees = {}, 0
-  state.beeHotel, state.placing, state.ploughOrder = nil, false, nil
+  state.beeHotel, state.placing, state.ploughOrder, state.stakeA = nil, false, nil, nil
   journal.notes = {}
   house.reset()
   deterrents.reset()
@@ -1304,6 +1346,7 @@ local function newFarm()
   chunks.loadData(nil)          -- the fog comes back over the area map
   later, sayQueue = {}, {}
   quests.reset()                -- the tasks start again from the note on the table
+  testingKit()
   say("A brand-new farm! Mow the tall grass with the scythe.")
 end
 
@@ -1465,15 +1508,15 @@ local function menuContext()
                  .. ". You have " .. bag.count(id) .. ".")
              end
            end,
-           ploughCost = farming.plough.cost, ploughBooked = state.ploughOrder ~= nil,
+           ploughCost = farming.plough.minCost, ploughPerTile = farming.plough.perTile, ploughBooked = state.ploughOrder ~= nil,
            onHirePlough = function()
              if state.ploughOrder then
                say("The neighbour is already booked for tomorrow morning.")
-             elseif market.money < farming.plough.cost then
-               say("Ploughing costs $" .. farming.plough.cost .. ". Sell some produce at the farm stand first.")
+             elseif market.money < farming.plough.minCost then
+               say("Ploughing costs at least $" .. farming.plough.minCost .. ". Sell some produce at the farm stand first.")
              else
-               state.menu, state.placing = nil, "base.field_stakes"
-               say("Face where the new field should start and press A to set the stakes. B: not now.")
+               state.menu, state.placing, state.stakeA = nil, "base.field_stakes", nil
+               say("Face one corner of the new field and press A for the first stake. B: not now.")
              end
            end,
            onChooseSeed = function(id)

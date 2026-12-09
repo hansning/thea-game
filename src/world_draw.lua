@@ -1793,8 +1793,9 @@ local function standingThings(ctx)
   -- the stakes for a new field (the neighbour ploughs it at dawn)
   if ctx.state.ploughOrder then
     local o = ctx.state.ploughOrder
+    local ow, oh = o.w or o.size, o.h or o.size     -- older saves: a square { size }
     for _, c in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
-      local x, y = (o.col - 1 + c[1] * o.size) * T, (o.row - 1 + c[2] * o.size) * T
+      local x, y = (o.col - 1 + c[1] * ow) * T, (o.row - 1 + c[2] * oh) * T
       x, y = x + (c[1] == 0 and 2 or -2), y + (c[2] == 0 and 2 or -2)
       local col, row = math.floor(x / T) + 1, math.floor(y / T) + 1
       add(x, y, function()
@@ -2272,12 +2273,13 @@ function world.draw(ctx)
       love.graphics.push()
       love.graphics.translate(0, -math.floor(liftOf(field.col, field.row) + 0.5))
       iso.flat(function()
-        local x, y, w = (field.col - 1) * T, (field.row - 1) * T, field.size * T
+        local x, y = (field.col - 1) * T, (field.row - 1) * T
+        local w, h = (field.w or field.size) * T, (field.h or field.size) * T
         love.graphics.setLineWidth(1.5)
         love.graphics.setColor(palette.get("ink", 0.35))
-        love.graphics.rectangle("line", x + 1, y + 1, w, w)
+        love.graphics.rectangle("line", x + 1, y + 1, w, h)
         love.graphics.setColor(palette.get("wheat_light", ctx.state.target.kind == "stakes" and pulse or 0.8))
-        love.graphics.rectangle("line", x, y, w, w)
+        love.graphics.rectangle("line", x, y, w, h)
       end)
       love.graphics.pop()
     end
