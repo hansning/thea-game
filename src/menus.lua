@@ -85,7 +85,7 @@ function menus.rows(state, ctx)
     -- the big tools: Thea carries two at a time
     local rows = {}
     for _, t in ipairs(ctx.tools) do
-      if t.size == "big" then
+      if t.size == "big" and (not ctx.owned or ctx.owned(t)) then
         local carried = false
         for _, id in ipairs(ctx.carried) do if id == t.id then carried = true end end
         table.insert(rows, { kind = "rack", tool = t, carried = carried })

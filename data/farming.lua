@@ -35,6 +35,8 @@ local farming = {
   energyCost = {
     mow = 2, loosen = 3, rake = 2, plant = 1, water = 1, sweep = 1,
     dig = 4, pile = 2, chop = 3,
+    digOver = 5,    -- loosening farmland with the shovel: more work than the broadfork
+    clearShed = 4,  -- shifting the fallen boards from the garden shed's door
   },
   -- Grass left alone grows back: mowed grass turns tall after tallAfter
   -- days, and tall grass becomes a weedy wildflower meadow after

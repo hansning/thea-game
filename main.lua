@@ -72,7 +72,8 @@ local state = {
   message = "", messageTimer = 0,   -- a short line shown above the tool bar
   target = {},                      -- what A would do right now (worked out every frame)
   toolIndex = 1,                    -- which tool in her hand list she's holding
-  carried = { "base.scythe", "base.broadfork" },   -- her two big tools (the rest are on the rack)
+  carried = { "base.shovel" },      -- her big tools in hand, two at most (the rest are on the rack)
+  learned = {},                     -- tools learned as skills (data/tools.lua from = "skill"), by ID
   manualTile = nil,                 -- the tile she picked a tool for herself (L / R)
   water = farming.canCapacity,      -- how much is in the watering can
   canCapacity = farming.canCapacity,
@@ -126,12 +127,22 @@ end
 local function toolById(id)
   for _, t in ipairs(tools) do if t.id == id then return t end end
 end
+-- Does Thea have this tool yet? (data/tools.lua "from": a new game starts
+-- with the shovel and the can; the shed holds the scythe, rake and axe)
+local SHED = "base.garden_shed"
+local function toolOwned(t)
+  if testing.on and testing.allTools then return true end   -- data/testing.lua
+  if t.from == "shed" then return farm.rebuilt[SHED] == true end
+  if t.from == "skill" then return state.learned[t.id] == true end
+  return true
+end
 local function handTools()
   local list = {}
   for _, t in ipairs(tools) do
     local carried = false
     for _, id in ipairs(state.carried) do if id == t.id then carried = true end end
     if testing.on and testing.allTools then carried = true end   -- data/testing.lua
+    if not toolOwned(t) then carried = false end
     if t.size ~= "big" or carried then table.insert(list, t) end
   end
   return list
@@ -220,6 +231,7 @@ local function gatherSave()
     water = state.water,
     toolIndex = state.toolIndex,
     carried = state.carried,
+    learned = state.learned,               -- tools learned as skills (the broadfork)
     speedIndex = state.speedIndex,
     beeHotel = state.beeHotel or false,   -- false = built but not set down yet
     plough = state.ploughOrder or false,  -- a field the neighbour will plough tomorrow
@@ -261,6 +273,13 @@ local function applySave(data)
   pickups.list = data.pickups or {}
   state.water = math.min(data.water or state.canCapacity, state.canCapacity)
   state.carried = data.carried or { "base.scythe", "base.broadfork" }
+  state.learned = data.learned
+  if not state.learned then
+    -- older saves (before the shovel-and-can start, 2026-12-09) keep every
+    -- tool: the broadfork is known, and the shed counts as cleared
+    state.learned = { ["base.broadfork"] = true }
+    farm.rebuilt[SHED] = true
+  end
   state.toolIndex = data.toolIndex or 1
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
   critters.loadData(data.animals, data.day)   -- older saves have none: the barn cat starts tame
@@ -297,6 +316,7 @@ quests.hooks = {
   already = function(step)
     local what = step.what
     if step.kind == "sort" then return #houseData.keepsakes + #houseData.junk - house.boxesLeft() end
+    if step.kind == "shed" then return farm.rebuilt[SHED] and 1 or 0 end
     if step.kind == "tame" then
       local a = critters.get(what)
       return (a and a.tame) and 1 or 0
@@ -391,6 +411,7 @@ function love.load()
 end
 
 -- How much energy an action takes (0 if it's free)
+-- (action can also be a key of its own, like "digOver" for the shovel on farmland)
 local function energyCost(action)
   if testing.on and testing.freeEnergy then return 0 end   -- testing mode (data/testing.lua)
   return farming.energyCost[action] or 0
@@ -481,8 +502,18 @@ local function findTarget()
   end
   local building = map.buildingAt(fc, fr)
   if building and building.def and map.isRuined(building.def) then
+    if building.def.ruin == "broken" then
+      -- the garden shed: shift the fallen boards from its door
+      local t = { kind = "ruin", building = building.def, col = fc, row = fr, note = building.def.name }
+      if player.energy < energyCost("clearShed") then t.note = "Too tired: rest in your bed"
+      else t.label = "Clear the door" end
+      return t
+    end
     -- a burnt-out farm building: only its foundation is left (data/places.lua "ruin")
     return { kind = "ruin", building = building.def, col = fc, row = fr, label = "Look", note = building.def.name }
+  end
+  if building and building.def and building.def.toolShed then
+    return { kind = "rack", col = fc, row = fr, label = "Swap tools", note = building.def.name }
   end
   if building then
     local def = building.def
@@ -629,6 +660,9 @@ local function findTarget()
   local underFoot = plot ~= facingPlot
   if (tool.action == "dig" or tool.action == "pile") and underFoot then
     t.note = "Face the ground you want to reshape"
+  elseif tool.action == "dig" and plot.field and (soil == "hard" or soil == "grass") and not plot.crop then
+    -- on farmland the shovel digs the soil over, like a slower broadfork
+    t.action, t.label, t.energyKey = "loosen", "Dig over", "digOver"
   elseif tool.action == "dig" then
     if plot.crop then t.note = "Something is growing here"
     elseif plot.height <= -1 then t.note = "This pond is as deep as it goes"
@@ -662,7 +696,7 @@ local function findTarget()
     elseif soil == "loose" and not plot.crop then t.action = "rake"
     elseif soil == "bed" then t.note = "Already raked"
     elseif plot.crop then t.note = "Something is growing here"
-    else t.note = "Loosen it with the broadfork first" end
+    else t.note = "Loosen it first (dig it over with the shovel)" end
   elseif tool.action == "plant" then
     if not plot.crop and market.seeds(state.seed) <= 0 then
       t.note = "No " .. crops[state.seed].name:lower() .. " seeds: order some at the mailbox"
@@ -692,7 +726,7 @@ local function findTarget()
     t.action, t.label, t.note = nil, nil, "The ground is frozen until spring"
   end
   if t.action then
-    if player.energy < energyCost(t.action) then
+    if player.energy < energyCost(t.energyKey or t.action) then
       t.action, t.label = nil, nil
       t.note = "Too tired: rest in your bed"
     else
@@ -906,6 +940,17 @@ local function pressA()
       say(target.building.closed .. hours)
     end
     return
+  elseif target.kind == "ruin" and target.building.ruin == "broken" then
+    if not target.label then return end
+    farm.apply({ type = "rebuild", id = target.building.id })
+    player.energy = player.energy - energyCost("clearShed")
+    bag.add("base.wood", 2)
+    player.startAction("pick")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    quests.event("shed")
+    say("You heave the fallen boards aside (+2 wood). Inside, on their hooks: Dad's scythe, rake and axe. "
+      .. "It's your tool shed now: face it and press A to swap tools.")
+    return
   elseif target.kind == "ruin" then
     if testing.on then
       -- testing mode only: rebuild it at once, to see the rebuilt one (the
@@ -1095,7 +1140,7 @@ local function pressA()
     local action = { type = target.action, plot = plot.id, crop = tool.action == "plant" and state.seed or nil, by = "p1" }
     local soilBefore = plot.soil
     if farm.apply(action) then
-      player.energy = player.energy - energyCost(action.type)
+      player.energy = player.energy - energyCost(target.energyKey or action.type)
       if action.type == "water" then state.water = state.water - 1 end
       if action.type == "mulch" or action.type == "pile" then bag.take(tool.item) end
       if action.type == "plant" then bag.take(market.seedItem(state.seed)) end
@@ -1150,7 +1195,12 @@ local function bestToolFor(col, row)
   if farm.isReady(plot) then return nil end                    -- any tool can pick
   if plot.crop then return plot.wet <= 0 and "base.watering_can" or nil end
   if farm.isTall(plot) then return "base.scythe" end
-  if plot.soil == "grass" or plot.soil == "hard" then return "base.broadfork" end
+  if plot.soil == "grass" or plot.soil == "hard" then
+    -- the broadfork once she knows it; until then the shovel digs farmland over
+    local knows = state.learned["base.broadfork"] or (testing.on and testing.allTools)
+    if not plot.field then return knows and "base.broadfork" or nil end   -- (it says "not farmland")
+    return knows and "base.broadfork" or "base.shovel"
+  end
   if plot.soil == "loose" then return "base.rake" end
   if plot.soil == "bed" then return "base.carrot_seeds" end
 end
@@ -1329,7 +1379,7 @@ local function newFarm()
   house.reset()
   deterrents.reset()
   toolById("base.watering_can").icon = 4   -- the small can again
-  state.carried = { "base.scythe", "base.broadfork" }
+  state.carried, state.learned = { "base.shovel" }, {}   -- the shed holds the rest
   state.canCapacity = farming.canCapacity
   state.water = state.canCapacity
   state.toolIndex, state.speedIndex, state.menu = 1, farming.startSpeed, nil
@@ -1347,7 +1397,7 @@ local function newFarm()
   later, sayQueue = {}, {}
   quests.reset()                -- the tasks start again from the note on the table
   testingKit()
-  say("A brand-new farm! Mow the tall grass with the scythe.")
+  say("A brand-new farm! You have a shovel and a watering can. Dad's other tools must be in the garden shed.")
 end
 
 local function startNewGame(choices)
@@ -1525,7 +1575,7 @@ local function menuContext()
              say(crops[id].name .. " seeds in your pouch. Plant with the seed pouch (L / R).")
            end,
            onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = newFarm,
-           tools = tools, carried = state.carried, onRack = onRack,
+           tools = tools, carried = state.carried, onRack = onRack, owned = toolOwned,
            canPlaceHotel = bag.built["base.bee_hotel"] and not state.beeHotel and not state.placing,
            onPlaceHotel = function()
              state.placing = "base.bee_hotel"
@@ -1597,7 +1647,10 @@ local function updatePlace(dt, dx, dy)
     end
   end
   if state.missingTool and not state.target.action and not state.target.label then
-    state.target.note = "Needs the " .. state.missingTool.name:lower() .. ": swap at the tool rack"
+    local m = state.missingTool
+    if toolOwned(m) then state.target.note = "Needs the " .. m.name:lower() .. ": swap at the tool shed"
+    elseif m.from == "shed" then state.target.note = "Needs the " .. m.name:lower() .. ": maybe it's in the garden shed"
+    else state.target.note = "Needs the " .. m.name:lower() .. " (a skill to learn)" end
   end
   -- the tool in her hands while she walks (how she holds it: data/tools.lua)
   player.carry = { icon = currentTool().icon, grip = currentTool().grip }

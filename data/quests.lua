@@ -54,16 +54,30 @@ return {
       .. "Thea asked why we leave the dandelions. Told her: the bees wake up hungry, "
       .. "and dandelions are breakfast.\"",
   },
+  -- (Hans, 2026-12-09: a new game starts with only the shovel and the can;
+  -- Dad's other tools are in the broken garden shed)
+  {
+    id = "base.q_shed", title = "The garden shed",
+    from = "found", sender = "Thea's own note",
+    intro = "All I've got is a shovel and Mum's old watering can.\n\n"
+      .. "Dad kept his tools in the garden shed by the yard. The roof's sagging and "
+      .. "boards have fallen across the door, but they might still be in there.",
+    steps = {
+      { kind = "shed", text = "Clear the boards from the garden shed's door" },
+    },
+    done = "Dad's scythe, rake and axe, still on their hooks. The shed is your tool shed now.",
+  },
   {
     id = "base.q_bed", title = "A first bed",
+    after = { "base.q_shed" },
     from = "found", sender = "Thea's own note",
     intro = "Dad's old map has \"good soil\" circled in pencil by the old field.\n\n"
-      .. "A first bed, then. Mow the tall grass, loosen the field with the broadfork, "
+      .. "A first bed, then. Mow the tall grass, dig the old field over with the shovel, "
       .. "rake it smooth, plant, and water.\n\n"
       .. "(The right tool comes to hand by itself. L / R switch tools.)",
     steps = {
       { kind = "mow",    count = 4, text = "Mow 4 patches of tall grass" },
-      { kind = "loosen", count = 4, text = "Loosen 4 tiles of the old field" },
+      { kind = "loosen", count = 4, text = "Dig over 4 tiles of the old field" },
       { kind = "rake",   count = 4, text = "Rake 4 tiles into beds" },
       { kind = "plant",  count = 4, text = "Plant 4 seeds" },
       { kind = "water",  count = 4, text = "Water them" },

@@ -41,7 +41,8 @@ local function pages() local n = #quests.inbox; quests.inbox = {}; return n end
 
 -- 1. A new farm: the note on the table and the first bed start at once
 quests.reset()
-check(state("base.q_home") == "active" and state("base.q_bed") == "active", "the first two tasks start on a new farm")
+check(state("base.q_home") == "active" and state("base.q_shed") == "active", "the first two tasks start on a new farm")
+check(state("base.q_bed") == nil, "the first bed waits for the shed's tools")
 check(pages() == 2, "two pages to read at the start")
 check(state("base.q_wick") == nil, "later tasks haven't come along yet")
 
@@ -54,6 +55,10 @@ check(pages() == 2, "a page of Mum's diary, then the cat's note")
 for _ = 1, 3 do quests.event("pet", "base.barn_cat") end
 check(state("base.q_cat") == "done", "the barn cat, petted on 3 days")
 
+-- clearing the shed brings the first bed along
+quests.event("shed")
+check(state("base.q_shed") == "done" and state("base.q_bed") == "active", "the shed cleared: a first bed starts")
+pages()
 -- steps count in any order
 for _ = 1, 4 do quests.event("plant", "base.carrot") end
 for _, k in ipairs({ "mow", "loosen", "rake" }) do for _ = 1, 4 do quests.event(k) end end

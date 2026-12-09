@@ -235,7 +235,9 @@ seeds at once (market.buy) while its keeper is in. Villagers: Marguerite, Owen, 
 data/hardware.lua, market.buyStock) sells materials and ready-made crafts dearly, set hours, no keeper yet.
 Playtest rework (Hans, 2026-12-06): 40 s a game hour at 1x. Shy animals (data/animals.lua
 "shy": the cottontail) bolt when Thea walks close and creep up when she stands still.
-Farmland (plot.field): broadfork and rake work only on fields; the neighbour's horses
+New games start with only the shovel and can (Hans 2026-12-09): the broken garden shed (farm building 3,
+ruin "broken") holds the scythe, rake and axe; the broadfork is a later skill (data/tools.lua from, state.learned);
+the shovel digs farmland over. Farmland (plot.field): broadfork and rake work only on fields; the neighbour's horses
 plough a new field overnight (Thea stakes two opposite corners, priced per tile: data/farming.lua plough) (hired at the mailbox, farm.apply "plough"; saved as
 "plough" in the save, older saves treat worked soil as farmland). The journal (Start,
 src/journal.lua: Calendar, Wildlife, People + farm numbers, Notes) replaced the calendar

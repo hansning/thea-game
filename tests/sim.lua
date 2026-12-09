@@ -89,6 +89,18 @@ check(not act("mow", f), "can't mow twice")
 check(not act("loosen", f), "mowed grass outside a field can't be broadforked (not farmland)")
 check(act("plough", f) and f.field and f.soil == "loose", "the neighbour's horses plough it into farmland")
 check(not act("plough", f), "can't plough a field twice")
+-- the garden shed starts broken (its door blocked); clearing it is a rebuild
+do
+  local shed
+  for _, t in ipairs(map.find("3")) do
+    local b = map.buildingAt(t.col, t.row)
+    if b and b.region == "farm" then shed = b end
+  end
+  check(shed and shed.def.id == "base.garden_shed", "the farm has a garden shed")
+  check(shed and farm.isRuined(shed.def) and #map.shapeOf(shed.col1, shed.row1) > 0, "it starts broken, and solid")
+  check(farm.apply({ type = "rebuild", id = "base.garden_shed" }) and not farm.isRuined(shed.def), "clearing the door opens it")
+  farm.rebuilt["base.garden_shed"] = nil
+end
 -- a new field is drawn between two corner stakes, any way round, sides capped
 do
   local fb = farm.fieldBetween({ col = 10, row = 10 }, 6, 13, 12)

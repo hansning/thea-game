@@ -54,8 +54,8 @@ local FARM = {
   "fgXXXXXXggddm111111mm22222mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fgXXXDXXggddm111D11mm22D22mmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmmmf",
   "fggggdggwgddmmmddmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgQgSdggggddmmmddmmmmmddmmmmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fggggdggggddmmmddmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fgQgSd33ggddmmmddmmmmmddmmmmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fggggd33ggddmmmddmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fdddddddddddddddddddddddddddddddddmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmmmmmdddddddddddddddddddddddddddddddddddddddddddddddddf",
   "fmmmmmmmmmdhhhhhhhhdmmmYmmmmdddddddddddddddddddddddddddddddf",
@@ -596,7 +596,7 @@ function map.shapeOf(col, row)
   if ch:match("%d") or ch == "&" then                    -- a building
     -- a ruin is only its low foundation walls, round the edge of its footprint
     local b = map.buildingAt(col, row)
-    if b and b.def and map.isRuined(b.def) then
+    if b and b.def and map.isRuined(b.def) and b.def.ruin == "burnt" then
       local walls = {}
       if col == b.col1 then walls[#walls + 1] = { 0, 0, 5, 24 } end
       if col == b.col2 then walls[#walls + 1] = { 19, 0, 24, 24 } end
