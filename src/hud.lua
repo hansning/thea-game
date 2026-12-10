@@ -257,12 +257,14 @@ function hud.draw(state, carrots, energy)
     love.graphics.printf(state.saveNote, screen.W / 2 - w / 2, 18, w, "center")
   end
 
-  if state.showFps then
+  if state.showFps or (state.options and state.options.showFps) then
     love.graphics.setFont(font)
     love.graphics.setColor(palette.get("wheat_light"))
-    love.graphics.print(string.format("FPS %d  cpu %.0f+%.0f ms", love.timer.getFPS(),
-      state.perfUpdate or 0, state.perfDraw or 0), 160, 14)
-    love.graphics.print(require("data.perf").name or "", 160, 40)     -- which speed test
+    love.graphics.print(string.format("FPS %d  cpu %.0f+%.0f  wait %.0f ms", love.timer.getFPS(),
+      state.perfUpdate or 0, state.perfDraw or 0, state.perfWait or 0), 160, 14)
+    -- which speed test, the real window size and the world's sharpness
+    local ww, wh = love.graphics.getDimensions()
+    love.graphics.print(string.format("%s  %dx%d  res %d", require("data.perf").name or "", ww, wh, require("src.iso").res or 0), 160, 40)
     -- on the area map: how many map chunks are loaded, and memory in use
     if state.scene == "overworld" then
       local chunks = require("src.chunks")
