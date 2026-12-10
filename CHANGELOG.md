@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-10
 
+- Painted garden shed, fallen fence span and dock, broken and mended (ComfyUI, painted over our own shape guides; tools/pack_structures.py, data/structure_art.lua, world_draw drawStructure). The garden shed moved off the house's front path to beside the barn lane, and the front yard is bigger (room for a future flower bed). Flower and seed farming are in the scope and design doc as proposed (market-garden scale; seed saving branches off the gone-bad stage, with a simple pollination rule).
+
 - Bigger, readable text everywhere (Hans: menus, the store and the story were too small on the R36 and the iPhone). One set of text sizes in data/ui.lua (smallest 26, normal 32, headings 40, up from 15 and 20). Menus and stores fill the screen and scroll; only the chosen row shows its price and details. The journal is one wide page at a time (9 pages, L/R or Left/Right; Up/Down scroll). Letters scroll (A shows more). Messages and villagers' words wrap over several lines and stay up longer when long. The HUD is bigger and hides while a menu is open. The backpack shows 3 rows of 6 slots with a bigger front pocket.
 
 - Ground squares freshen every 20 seconds instead of 3 (Hans spotted the sunlight repaints dipping the phone's fps while standing still).

@@ -67,13 +67,20 @@ class Scene:
         for colour in (False, True):
             self.render_one(name, colour)
 
-    def render_one(self, name, colour):
+    def fit(self):
+        """How the model sits in the SIZE x SIZE picture: picture pixel =
+        screen point * scale + (ox, oy). tools/pack_structures.py uses this
+        to find the world's corner in the painted picture."""
         pts = [project(p) for f, _, _, _ in self.faces for p in f]
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         w, h = max(xs) - min(xs), max(ys) - min(ys)
         scale = (SIZE * 0.8) / max(w, h)
         ox = SIZE / 2 - (min(xs) + w / 2) * scale
         oy = SIZE / 2 - (min(ys) + h / 2) * scale
+        return scale, ox, oy
+
+    def render_one(self, name, colour):
+        scale, ox, oy = self.fit()
         img = Image.new("RGB", (SIZE, SIZE), CREAM if colour else "white")
         d = ImageDraw.Draw(img)
 

@@ -80,6 +80,9 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   refit with each new real reading). Anything built from many shapes (boxes, polygons) is baked once into a picture (world_draw drawBaked / bakeArea, redrawn on farm.version), never drawn shape by shape each frame (2026-12-10). Speed (R36, 2026-12-08): the farm ground is cached in 128-unit squares painted one a frame ahead of Thea (world_draw drawGroundCached, farm.changes; 2026-12-09),
   the area map rebuilds only on a new square (overworld built); F1 / Tab cycles
   data/perf.lua tests on a keyboard.
+  Farm structures (shed, fallen fence span, dock; broken and mended) are painted over shape guides
+  (tools/make_guides.py, colour versions) and packed by tools/pack_structures.py into data/structure_art.lua
+  (anchor = the world corner of the first tile); world_draw drawStructure; places.lua "structure".
   tools/clear_checker.py clears Gemini's painted-in checkerboards. Gemini paints too now (Hans, 2026-12-07):
   its finished images are in /mnt/project-files/thea/gemini-art/ (not the repo).
 - One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
