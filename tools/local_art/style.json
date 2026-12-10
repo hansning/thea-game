@@ -59,14 +59,18 @@
     },
     "prop": {
       "file": "art_raw/prop/beehive.png",
-      "weight": 0.35
+      "weight": 0.2
     },
     "crop": {
       "file": "art_raw/crop/crop_carrot_ripe.png",
-      "weight": 0.35
+      "weight": 0.2
     },
     "plant": {
       "file": "art_raw/crop/crop_carrot_ripe.png",
+      "weight": 0.2
+    },
+    "character": {
+      "file": "art_raw/character/marguerite.png",
       "weight": 0.35
     }
   }
