@@ -505,7 +505,7 @@ end
 local vis = { c1 = -100, c2 = 1000, r1 = -100, r2 = 1000 }
 local function findVisible(ctx)
   local x0, y0 = ctx.camX - 40, ctx.camY - 40
-  local x1, y1 = ctx.camX + ctx.view + 40, ctx.camY + ctx.view + 110
+  local x1, y1 = ctx.camX + (ctx.viewW or ctx.view) + 40, ctx.camY + ctx.view + 110
   local cmin, cmax, rmin, rmax = math.huge, -math.huge, math.huge, -math.huge
   for _, p in ipairs({ { x0, y0 }, { x1, y0 }, { x0, y1 }, { x1, y1 } }) do
     local wx, wy = iso.toWorld(p[1], p[2])
@@ -526,11 +526,12 @@ local function eachVisiblePlot(fn)
   end
 end
 
-local function onScreen(sx, sy, camX, camY, view, reach)
-  return sx + reach >= camX and sx - reach <= camX + view and sy + 32 >= camY and sy - 80 <= camY + view
+-- view = how tall the view is; viewW = how wide (only given on a wide phone screen)
+local function onScreen(sx, sy, camX, camY, view, reach, viewW)
+  return sx + reach >= camX and sx - reach <= camX + (viewW or view) and sy + 32 >= camY and sy - 80 <= camY + view
 end
 
-local function drawGroundLayer(camX, camY, view, inside)
+local function drawGroundLayer(camX, camY, view, inside, viewW)
   local F = ringOf(here)
   local r1, r2, c1, c2 = here.first - F, here.last + F, 1 - F, here.cols + F
   if here.shore then   -- the lake reaches further than the woods would
@@ -547,7 +548,7 @@ local function drawGroundLayer(camX, camY, view, inside)
     for col = c1, c2 do
       local sx, sy = iso.point((col - 1) * T, (row - 1) * T)
       -- skip tiles off screen (a tile reaches 16 left and right, and 32 down)
-      if onScreen(sx, sy, camX, camY, view, 16) then
+      if onScreen(sx, sy, camX, camY, view, 16, viewW) then
         local ch = not inside and inFarm(col, row) and map.letter(col, row)
         if ch == "~" or ch == "+" or ch == "F" or ch == "=" then
           waters[#waters + 1] = { col, row, sx, sy }
@@ -627,13 +628,14 @@ local function byDepth(a, b) return a.depth < b.depth end
 -- differ the way a painted field does. One picture, repeating, drawn once
 -- over the cached ground picture: it costs nothing per frame.
 local washQuad
-local function drawWash(x, y, size)
+local function drawWash(x, y, size, sizeW)
+  sizeW = sizeW or size
   local img = sprites.groundWash
   if not img or perf.off.softGround then return end
   -- one repeat covers washTiles diamonds across (32 screen units each)
   local scale = (sprites.groundWashTiles or 16) * 32 / img:getWidth()
   if not washQuad then washQuad = love.graphics.newQuad(0, 0, 1, 1, img:getDimensions()) end
-  washQuad:setViewport(x / scale, y / scale, size / scale, size / scale, img:getDimensions())
+  washQuad:setViewport(x / scale, y / scale, sizeW / scale, size / scale, img:getDimensions())
   -- multiplied, like a see-through glaze: white leaves the ground as it is
   love.graphics.setColor(1, 1, 1)
   love.graphics.setBlendMode("multiply", "premultiplied")
@@ -685,10 +687,12 @@ local function dropSquare(key)
 end
 
 local function drawGroundCached(ctx)
-  local res = ctx.res or 1
+  -- (a phone draws the world at res 1, but its ground picture at 2: the soft
+  -- ground tiles show their diamond edges when painted at 1)
+  local res = ctx.groundRes or ctx.res or 1
   plantsBaked = false
   if ctx.inside then
-    drawGroundLayer(ctx.camX, ctx.camY, ctx.view, ctx.inside)
+    drawGroundLayer(ctx.camX, ctx.camY, ctx.view, ctx.inside, ctx.viewW)
     return
   end
   -- a new place, or other settings: start again
@@ -706,9 +710,10 @@ local function drawGroundCached(ctx)
   farm.clearChanges()
 
   local now = love.timer.getTime()
-  local i1, i2 = math.floor(ctx.camX / SQUARE), math.floor((ctx.camX + ctx.view) / SQUARE)
+  local viewW = ctx.viewW or ctx.view       -- (wider than tall on a phone held sideways)
+  local i1, i2 = math.floor(ctx.camX / SQUARE), math.floor((ctx.camX + viewW) / SQUARE)
   local j1, j2 = math.floor(ctx.camY / SQUARE), math.floor((ctx.camY + ctx.view) / SQUARE)
-  local a1, a2 = math.floor((ctx.camX - AHEAD) / SQUARE), math.floor((ctx.camX + ctx.view + AHEAD) / SQUARE)
+  local a1, a2 = math.floor((ctx.camX - AHEAD) / SQUARE), math.floor((ctx.camX + viewW + AHEAD) / SQUARE)
   local b1, b2 = math.floor((ctx.camY - AHEAD) / SQUARE), math.floor((ctx.camY + ctx.view + AHEAD) / SQUARE)
   local function make(i, j)
     local canvas = table.remove(spareCanvases)
@@ -864,7 +869,7 @@ local function forestSpots(ctx)
   for _, t in ipairs(forestTrees()) do
     if t.row >= vis.r1 and t.row <= vis.r2 and t.col >= vis.c1 and t.col <= vis.c2 then
       local sx, sy = iso.point(t.wx, t.wy)
-      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60) then
+      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60, ctx.viewW) then
         spots[#spots + 1] = { x = t.wx, y = t.wy, height = 100 * t.scale, r = 18 * t.scale }
       end
     end
@@ -875,7 +880,7 @@ local function forestSpots(ctx)
       if map.letter(col, row) == "t" then
         local wx, wy = (col - 0.5) * T, (row - 0.5) * T
         local sx, sy = iso.point(wx, wy)
-        if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60) then
+        if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60, ctx.viewW) then
           table.insert(spots, { x = wx, y = wy, height = 60, r = 12 })
         end
       end
@@ -927,12 +932,13 @@ local function addForest(add, ctx, frame)
   -- (a big tree's crown reaches far up the screen, so trees a few tiles
   -- below the view are checked too, or they'd pop in at the bottom edge)
   local bottom = ctx.camY + ctx.view
+  local right = ctx.camX + (ctx.viewW or ctx.view)
   for _, t in ipairs(forestTrees()) do
     if t.row >= vis.r1 and t.row <= vis.r2 + 6 and t.col >= vis.c1 and t.col <= vis.c2 + 6 then
       local wx, wy, n, k = t.wx, t.wy, t.n, t.scale
       local sx, sy = iso.point(wx, wy)
-      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30 * k) or
-         (sy > bottom and sy - 120 * k <= bottom and sx + 30 * k >= ctx.camX and sx - 30 * k <= ctx.camX + ctx.view) then
+      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30 * k, ctx.viewW) or
+         (sy > bottom and sy - 120 * k <= bottom and sx + 30 * k >= ctx.camX and sx - 30 * k <= right) then
         -- a mixed wood: maples, cedars, oaks and birches
         add(wx, wy, function()
           love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, wx + wy, 70 * k, 120 * k))
@@ -1419,7 +1425,7 @@ local function addGrassTufts(add, ctx, tint)
       local n = hash(plot.col, plot.row)
       local wx, wy = plot.x + (n % 7 - 3), plot.y + (math.floor(n / 7) % 5 - 2)
       local sx, sy = iso.point(wx, wy)
-      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 24) then
+      if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 24, ctx.viewW) then
         add(wx, wy, function()
           -- the wind: a slow sway, stronger on windy days
           local lean = math.sin(now * 1.7 + n) * (windy and 0.22 or 0.07)
@@ -1459,7 +1465,7 @@ local function addClumps(add, ctx, plot, n)
     local ox, oy = h % 21 - 10, math.floor(h / 21) % 21 - 10
     local wx, wy = plot.x + ox, plot.y + oy
     local sx, sy = iso.point(wx, wy)
-    if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20) then
+    if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW) then
       local pose = "tuft" .. (h % 3 + 1) .. windy
       local flip = h % 2 == 0
       add(wx, wy, function()
@@ -1512,7 +1518,7 @@ function addWildPlants(add, ctx)
           painted = { "base.tufts", "tuft" .. (n % 3 + 1) .. (weather.today.wind and "_wind" or "") }
         end
       end
-      if painted and onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20) then
+      if painted and onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW) then
         local ox, oy = n % 5 - 2, math.floor(n / 5) % 3 - 1
         local sheet, pose = painted[1], painted[2]
         add(plot.x + ox, plot.y + oy, function()
@@ -1524,7 +1530,7 @@ function addWildPlants(add, ctx)
       end
       if painted == "done" then
         -- drawn above
-      elseif onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20) then
+      elseif onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW) then
         -- nudged a little off the middle so the rows don't look planted
         local ox, oy = n % 5 - 2, math.floor(n / 5) % 3 - 1
         add(plot.x + ox, plot.y + oy, function()
@@ -2065,7 +2071,7 @@ local function standingThings(ctx)
   if ctx.region == "village" then
     for _, v in ipairs(villagers.list) do
       local vx, vy = iso.point(v.x, v.y)
-      if v.present and onScreen(vx, vy, ctx.camX, ctx.camY, ctx.view, 40) then
+      if v.present and onScreen(vx, vy, ctx.camX, ctx.camY, ctx.view, 40, ctx.viewW) then
         add(v.x, v.y, function()
           local x, y = math.floor(v.x), math.floor(v.y)
           local bob = v.moving and (math.floor(love.timer.getTime() * 4 + #v.id) % 2) or 0
@@ -2099,7 +2105,7 @@ local function standingThings(ctx)
   local useCache = plantsBaked and not ctx.inside
   local now = love.timer.getTime()
   local fits = statics.x and ctx.camX >= statics.x and ctx.camY >= statics.y
-    and ctx.camX + ctx.view <= statics.x + statics.size and ctx.camY + ctx.view <= statics.y + statics.size
+    and ctx.camX + (ctx.viewW or ctx.view) <= statics.x + statics.sizeW and ctx.camY + ctx.view <= statics.y + statics.size
   if not (useCache and fits and statics.version == squaresVersion and statics.farmVersion == farm.version
       and statics.region == ctx.region and now - statics.at < 2) then
     local target = useCache and {} or list
@@ -2110,7 +2116,8 @@ local function standingThings(ctx)
     if useCache then       -- the whole area of the ground picture, not just the view
       local margin = 64
       sctx = setmetatable({ camX = math.floor(ctx.camX - margin), camY = math.floor(ctx.camY - margin),
-                            view = math.ceil(ctx.view) + 2 * margin }, { __index = ctx })
+                            view = math.ceil(ctx.view) + 2 * margin,
+                            viewW = math.ceil(ctx.viewW or ctx.view) + 2 * margin }, { __index = ctx })
       findVisible(sctx)
     end
     if not ctx.inside and not perf.off.forest then addForest(sadd, sctx, frame) end
@@ -2184,7 +2191,7 @@ local function standingThings(ctx)
           -- trees, hives, machines and logs in the farms and wild areas
           local sx, sy = iso.point(wx, wy)
           sy = sy - liftOf(col, row)       -- standing on a hill (the North Woods)
-          if onScreen(sx, sy, sctx.camX, sctx.camY, sctx.view, 40) then
+          if onScreen(sx, sy, sctx.camX, sctx.camY, sctx.view, 40, sctx.viewW) then
             sadd(wx, wy, function() WILD_THINGS[ch](col, row, sx, sy, frame) end)
           end
         elseif ch == "R" then
@@ -2295,7 +2302,7 @@ local function standingThings(ctx)
       findVisible(ctx)
       table.sort(target, byDepth)
       statics.list, statics.region = target, ctx.region
-      statics.x, statics.y, statics.size = sctx.camX, sctx.camY, sctx.view
+      statics.x, statics.y, statics.size, statics.sizeW = sctx.camX, sctx.camY, sctx.view, sctx.viewW or sctx.view
       statics.version, statics.farmVersion, statics.at = squaresVersion, farm.version, now
     end
   end
@@ -2380,14 +2387,14 @@ function world.draw(ctx)
 
   if not ctx.inside then
     insects.draw()
-    weather.draw(ctx.camX, ctx.camY, ctx.view, ctx.view)   -- rain, snow, or a warm or grey wash
+    weather.draw(ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view)   -- rain, snow, or a warm or grey wash
   end
 
   -- Evening and night: a blue wash over the world (softer indoors, by the fire)
   local dark = day.darkness() * (ctx.inside and 0.5 or 1)
   if dark > 0 then
     love.graphics.setColor(palette.get("lake_dark", dark))
-    love.graphics.rectangle("fill", ctx.camX, ctx.camY, ctx.view, ctx.view)
+    love.graphics.rectangle("fill", ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view)
   end
   if ctx.inside and indoorName == "house" then      -- (only the house has the stove)
     -- keep the glow inside the room: clip it to a box around the room's

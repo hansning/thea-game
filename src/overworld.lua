@@ -376,7 +376,7 @@ local MIST_STEP = 3          -- squares between puffs
 local MIST_TIME = 14         -- seconds for one puff to drift across its patch
 local mistBatch, mistAt = nil, -1
 local MIST_RATE = 1 / 15     -- the puffs are moved 15 times a second (they drift slowly)
-local function drawMist(qc, qr, reach, camX, camY, view, now, force)
+local function drawMist(qc, qr, reach, camX, camY, view, now, viewW, force)
   if not sprites.mistImage then return end
   mistBatch = mistBatch or love.graphics.newSpriteBatch(sprites.mistImage, 800, "stream")
   -- working out every puff each frame was one of the map's biggest costs;
@@ -388,7 +388,7 @@ local function drawMist(qc, qr, reach, camX, camY, view, now, force)
   end
   mistAt = now
   -- (puffs a little outside the view too, since the batch is kept a few frames)
-  camX, camY, view = camX - 16, camY - 16, view + 32
+  camX, camY, view, viewW = camX - 16, camY - 16, view + 32, (viewW or view) + 32
   mistBatch:clear()
   local tint = { palette.get("fur_grey") }
   local mw, mh = sprites.MIST_W, sprites.MIST_H
@@ -404,7 +404,7 @@ local function drawMist(qc, qr, reach, camX, camY, view, now, force)
       local fc, fr = math.floor(c), math.floor(r)
       local sx, sy = iso.point((c - 1) * T, (r - 1) * T)
       -- (on screen is checked first: it's quicker than asking about the fog)
-      if sx + mw * 2 >= camX and sx - mw * 2 <= camX + view and sy + mh * 2 >= camY and sy - mh * 2 <= camY + view then
+      if sx + mw * 2 >= camX and sx - mw * 2 <= camX + (viewW or view) and sy + mh * 2 >= camY and sy - mh * 2 <= camY + view then
         local strength = 0                                  -- 1 over the fog, 0.5 just inside its edge
         if not seenAt(fc, fr) then strength = 1
         elseif not (seenAt(fc + 2, fr) and seenAt(fc - 2, fr) and seenAt(fc, fr + 2)
@@ -551,7 +551,9 @@ local WATER_STEP = 0.1     -- seconds between water colour updates
 
 -- camX, camY = the top-left of the view (in screen pixels before zooming);
 -- view = how wide the view is. world = src/world_draw.lua (for boxes and trees)
-function overworld.draw(camX, camY, view, world)
+-- view = how tall the view is; viewW = how wide (a wide phone screen; else the same)
+function overworld.draw(camX, camY, view, world, viewW)
+  viewW = viewW or view
   if not sheet then loadQuads(); setupPainted() end
   worldRef = world
   love.graphics.clear(palette.get("ink"))           -- the fog over unexplored land
@@ -581,16 +583,16 @@ function overworld.draw(camX, camY, view, world)
   local fogChanged = built.seen ~= chunks.seenVersion and now - (built.at or 0) > 0.3
   local rebuild = built.season ~= season or fogChanged
     or math.abs(camX - built.camX) > MARGIN - 8 or math.abs(camY - built.camY) > MARGIN - 8
-    or math.abs(view - (built.view or view)) > MARGIN - 8
+    or math.abs(view - (built.view or view)) > MARGIN - 8 or viewW ~= (built.viewW or viewW)
   if rebuild then
     built.season, built.seen, built.at = season, chunks.seenVersion, now
-    built.camX, built.camY, built.view = camX, camY, view
+    built.camX, built.camY, built.view, built.viewW = camX, camY, view, viewW
     built.qc, built.qr = qc, qr
     built.statics, built.fogs, built.waters = {}, {}, {}
     seenMemo = {}
     local fogs, waters = built.fogs, built.waters
     -- the view, grown by MARGIN on every side
-    local vx, vy, vw = camX - MARGIN, camY - MARGIN, view + 2 * MARGIN
+    local vx, vy, vw, vh = camX - MARGIN, camY - MARGIN, viewW + 2 * MARGIN, view + 2 * MARGIN
     -- The corner heights around Thea, worked out once per rebuild (each corner
     -- is shared by four squares, so this saves looking them up four times)
     local c0, r0 = qc - REACH, qr - REACH
@@ -633,7 +635,7 @@ function overworld.draw(camX, camY, view, world)
       for col = qc - REACH, qc + REACH do
         local x, y = (col - 1) * T, (row - 1) * T
         local sx, sy = iso.point(x, y)
-        local onScreen = sx + 16 >= vx and sx - 16 <= vx + vw and sy + 32 >= vy and sy - 60 <= vy + vw
+        local onScreen = sx + 16 >= vx and sx - 16 <= vx + vw and sy + 32 >= vy and sy - 60 <= vy + vh
         local seen = onScreen and chunks.isSeen(col, row)
         local edge = onScreen and not seen and (chunks.isSeen(col - 1, row) or chunks.isSeen(col + 1, row)
           or chunks.isSeen(col, row - 1) or chunks.isSeen(col, row + 1))
@@ -752,7 +754,7 @@ function overworld.draw(camX, camY, view, world)
   -- now the land itself fades into the fog corner by corner (clear()
   -- above) and the mist puffs drift over it.)
   qc, qr = built.qc, built.qr      -- (the area worked out is centred where Thea was then)
-  drawMist(qc, qr, REACH, camX, camY, view, now, rebuild)
+  drawMist(qc, qr, REACH, camX, camY, view, now, viewW, rebuild)
   -- the little farm, when it's near enough to be seen
   if math.abs(farmBlock.col - qc) < REACH and math.abs(farmBlock.row - qr) < REACH then
     love.graphics.push()
@@ -795,7 +797,7 @@ function overworld.draw(camX, camY, view, world)
   local dark = day.darkness()
   if dark > 0 then
     love.graphics.setColor(palette.get("lake_dark", dark))
-    love.graphics.rectangle("fill", camX, camY, view, view)
+    love.graphics.rectangle("fill", camX, camY, viewW, view)
   end
 end
 

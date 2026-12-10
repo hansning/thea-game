@@ -170,11 +170,17 @@ function title.drawOptions(state, ctx)
 end
 
 function title.draw(state, ctx)
-  drawBackdrop()
+  drawBackdrop()                -- the whole width (a phone held sideways is wide)
+  screen.beginSquare()          -- the panels in the middle square, as on the R36
   if state.titlePage == "options" then
     title.drawOptions(state, ctx)
-    return
+  else
+    title.drawMenu(state, ctx)
   end
+  screen.endSquare()
+end
+
+function title.drawMenu(state, ctx)
 
   local x, y, w, h = 154, 168, screen.W - 308, 392
   panel(x, y, w, h)
