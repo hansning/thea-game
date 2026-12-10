@@ -631,6 +631,7 @@ local plantsBaked = false
 local squaresVersion = 0      -- goes up whenever the squares are all dropped
 local addWildPlants      -- (written further down)
 local bakeTreeShadows    -- (written further down)
+local bakeBehind         -- (written further down)
 local function byDepth(a, b) return a.depth < b.depth end
 
 -- A soft watercolour wash over the ground (sprites.groundWash: ochre and
@@ -675,6 +676,7 @@ local function paintSquare(sq, res)
   local wide = { camX = x - SHADOW_REACH, camY = y - SHADOW_REACH, view = SQUARE + 2 * SHADOW_REACH, inside = false }
   findVisible(wide)
   bakeTreeShadows(wide)
+  bakeBehind(x, y)          -- the woods and fence behind the farm (see bakeBehind)
   love.graphics.pop()
   sq.at, sq.stale = love.timer.getTime(), false
 end
@@ -928,7 +930,7 @@ end
 -- so the caller draws the old picture. On windy days the crown flips between
 -- its two pictures about once a second (chunky, on purpose); n staggers them.
 local SEASON_KEYS = { "spring", "summer", "autumn", "winter" }
-local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale)
+local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still)
   local kind = forestN and treeArt.paintedForest[forestN % #treeArt.paintedForest + 1]
     or treeArt.painted[letter]
   if not kind then return false end
@@ -938,8 +940,17 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale)
   elseif key == "winter" then sheet, pose = "base.trees_winter", treeArt.evergreen[kind] and "snowy" or "bare" end
   local windy = weather.today and weather.today.wind
   -- time 0 = the still picture; on windy days a clock that steps the pose
-  local time = windy and (love.timer.getTime() + (n or 0) * 0.37) or 0
+  local time = (windy and not still) and (love.timer.getTime() + (n or 0) * 0.37) or 0
   return sprites.drawPainted(sheet, pose, time, sx, sy, false, scale)
+end
+
+-- The woods above and to the left of a place stand behind everything in it
+-- on screen, so they are painted into the cached ground picture once
+-- (bakeBehind) instead of being drawn one by one every frame. Each separate
+-- picture drawn costs phones' browsers a lot (Hans, 2026-12-10). They don't
+-- sway in the wind; the woods in front (right and below) still do.
+local function treeBehind(t)
+  return (t.row < here.first and t.col <= here.cols) or (t.col < 1 and t.row <= here.last)
 end
 
 local function addForest(add, ctx, frame)
@@ -948,7 +959,8 @@ local function addForest(add, ctx, frame)
   local bottom = ctx.camY + ctx.view
   local right = ctx.camX + (ctx.viewW or ctx.view)
   for _, t in ipairs(forestTrees()) do
-    if t.row >= vis.r1 and t.row <= vis.r2 + 6 and t.col >= vis.c1 and t.col <= vis.c2 + 6 then
+    if t.row >= vis.r1 and t.row <= vis.r2 + 6 and t.col >= vis.c1 and t.col <= vis.c2 + 6
+       and not (plantsBaked and treeBehind(t)) then
       local wx, wy, n, k = t.wx, t.wy, t.n, t.scale
       local sx, sy = iso.point(wx, wy)
       if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30 * k, ctx.viewW) or
@@ -1184,11 +1196,30 @@ local function drawFallenFence(col, row)
   bakeArea("fallen:" .. col .. "," .. row, farm.version, x, y, x + T, y + T,
     liftOf(col, row) + 12, 1, function() drawFallenFenceBoxes(col, row) end)
 end
-local function drawFence(col, row)
+-- raw = draw it straight from its parts (when painting the cached ground
+-- picture), not from the ready-made pictures below
+local function drawFence(col, row, raw)
   local function isFence(c, r) return map.letter(c, r) == "f" and r <= map.farmRows and not map.brokenAt(c, r) end
-  if map.brokenAt(col, row) then return drawFallenFence(col, row) end
+  if map.brokenAt(col, row) then
+    if raw then return drawFallenFenceBoxes(col, row) end
+    return drawFallenFence(col, row)
+  end
   local mask = (isFence(col + 1, row) and 1 or 0) + (isFence(col - 1, row) and 2 or 0)
              + (isFence(col, row + 1) and 4 or 0) + (isFence(col, row - 1) and 8 or 0)
+  if raw then
+    local cx, cy = (col - 0.5) * T, (row - 0.5) * T
+    local mx, my = iso.point(cx, cy)
+    love.graphics.setColor(1, 1, 1)
+    if sprites.fenceSpan then          -- (the same as makeFenceAtlas, in place)
+      local base = paintedData.fenceSpan.base
+      if mask % 8 >= 4 then love.graphics.draw(sprites.fenceSpan, mx, my, 0, 0.5, 0.5, base[1], base[2]) end
+      if mask % 2 == 1 then love.graphics.draw(sprites.fenceSpan, mx, my, 0, -0.5, 0.5, base[1], base[2]) end
+      if mask == 0 then drawFenceBoxes(cx, cy, 0) end
+    else
+      drawFenceBoxes(cx, cy, mask)
+    end
+    return
+  end
   if fenceRes ~= drawRes then makeFenceAtlas(drawRes) end
   local sx, sy = iso.point((col - 0.5) * T, (row - 0.5) * T)
   love.graphics.setColor(1, 1, 1)
@@ -2196,6 +2227,44 @@ local function drawBrokenShedBoxes(x1, y1, x2, y2)
   box(x2 - 10, y2 + 6, x2 + 4, y2 + 9, 2, 0, "fence", "fence_dark", "ink")
 end
 
+-- Paints the woods above and left of the place, and the farm's top and left
+-- fences, into one ground square (x, y = its top-left corner on screen),
+-- back to front. They are behind everything Thea can walk among.
+bakeBehind = function(x, y)
+  if perf.off.forest then return end
+  local season = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
+  local list = {}
+  for _, t in ipairs(forestTrees()) do
+    if treeBehind(t) then
+      local sx, sy = iso.point(t.wx, t.wy)
+      local k = t.scale
+      -- (a tree's picture: about 84 wide and 126 tall, times its size)
+      if sx + 50 * k >= x and sx - 50 * k <= x + SQUARE and sy + 10 >= y and sy - 140 * k <= y + SQUARE then
+        list[#list + 1] = { depth = t.wx + t.wy, draw = function()
+          love.graphics.setColor(1, 1, 1)
+          if not drawPaintedTree(nil, season, t.n, sx, sy + 3, t.n, k, true) then
+            local image, quad = treePicture(nil, season, t.n)
+            love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, k, k, 24, 72)
+          end
+        end }
+      end
+    end
+  end
+  if here == map.regions.farm then
+    local function fence(col, row)
+      if map.letter(col, row) ~= "f" or row > map.farmRows then return end
+      local sx, sy = iso.point((col - 0.5) * T, (row - 0.5) * T)
+      if sx + 30 >= x and sx - 30 <= x + SQUARE and sy + 20 >= y and sy - 40 <= y + SQUARE then
+        list[#list + 1] = { depth = (col + row - 1) * T, draw = function() drawFence(col, row, true) end }
+      end
+    end
+    for col = 1, here.cols do fence(col, here.first) end
+    for row = here.first + 1, here.last do fence(1, row) end
+  end
+  table.sort(list, byDepth)
+  for _, item in ipairs(list) do item.draw() end
+end
+
 -- Both are many boxes, so each is drawn once into its own picture (bakeArea)
 -- and shown as that one picture; drawn again only when the farm changes.
 drawRuin = function(b, x1, y1, x2, y2)
@@ -2693,7 +2762,10 @@ local function standingThings(ctx)
             box(x + 4, y + 10, x + 20, y + 14, 2, 20, "fence_dark", "fence_dark", "bark")
           end)
         elseif ch == "f" and row <= map.farmRows then
-          sadd(wx, wy, function() drawFence(col, row) end)
+          -- (the top and left fences are in the cached ground picture: bakeBehind)
+          if not (plantsBaked and (row == here.first or col == 1)) then
+            sadd(wx, wy, function() drawFence(col, row) end)
+          end
         elseif sctx.inside and HOUSE_THINGS[ch] then
           -- the farmhouse furniture and the boxes of junk
           sadd(wx, wy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
