@@ -84,14 +84,16 @@ function browser.draw(state)
   love.graphics.setFont(hud.smallFont)
   love.graphics.setColor(palette.get("cream"))
   local frames = pose.frames and #pose.frames or 1
+  local lh = hud.smallFont:getHeight()
+  local top = 24 + hud.font:getHeight() + 8
   love.graphics.printf(string.format("sheet %d of %d   pose %d of %d: %s", state.spriteSheet, #list,
-    state.spritePose, #entry.poses, poseName), 20, 64, screen.W - 40, "center")
+    state.spritePose, #entry.poses, poseName), 20, top, screen.W - 40, "center")
   love.graphics.printf(string.format("%s   frame %dx%d   %d frame%s at %s fps%s", entry.def.file or "",
     fw, fh, frames, frames == 1 and "" or "s", tostring(pose.fps or "-"), state.spriteFlip and "   (mirrored)" or ""),
-    20, 90, screen.W - 40, "center")
+    20, top + lh + 4, screen.W - 40, "center")
   love.graphics.setColor(palette.get("driftwood"))
-  love.graphics.printf("Up / Down sheet    Left / Right pose    A mirror    B back",
-    20, screen.H - 48, screen.W - 40, "center")
+  love.graphics.printf("Up/Down sheet   Left/Right pose   A mirror   B back",
+    10, screen.H - lh - 16, screen.W - 20, "center")
 end
 
 return browser
