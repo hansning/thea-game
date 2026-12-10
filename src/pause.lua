@@ -13,6 +13,7 @@ function pause.update(state, input, ctx)
     title.updateOptions(state, input, {
       options = ctx.options,
       onOptionsChanged = ctx.onOptionsChanged,
+      onPerf = ctx.onPerf,
       onBack = function() state.menu = "pause" end,
     })
     return
@@ -45,35 +46,35 @@ function pause.draw(state, ctx)
     return
   end
 
-  local x, y, w, h = 132, 192, screen.W - 264, 336
+  local small = hud.smallFont
+  local x, y, w, h = 90, 140, screen.W - 180, 440
   love.graphics.setColor(palette.get("cream", 0.96))
   love.graphics.rectangle("fill", x, y, w, h, 16)
   love.graphics.setColor(palette.get("wheat_dark"))
   love.graphics.setLineWidth(2)
   love.graphics.rectangle("line", x, y, w, h, 16)
-  love.graphics.setFont(hud.font)
+  love.graphics.setFont(hud.headFont)
   love.graphics.setColor(palette.get("bark"))
-  love.graphics.printf("Paused", x, y + 22, w, "center")
+  love.graphics.printf("Paused", x, y + 20, w, "center")
 
   for i, label in ipairs(ITEMS) do
-    local rowY = y + 92 + (i - 1) * 62
+    local rowY = y + 104 + (i - 1) * 70
     if i == state.menuIndex then
       love.graphics.setColor(palette.get("wheat", 0.55))
-      love.graphics.rectangle("fill", x + 24, rowY - 5, w - 48, 48, 9)
+      love.graphics.rectangle("fill", x + 20, rowY - 9, w - 40, 58, 10)
     end
     love.graphics.setFont(hud.font)
     love.graphics.setColor(palette.get("bark"))
-    love.graphics.printf(label, x + 32, rowY, w - 64, "center")
+    love.graphics.printf(label, x + 24, rowY, w - 48, "center")
   end
+  love.graphics.setFont(small)
   if state.pauseNote then
-    love.graphics.setFont(hud.smallFont)
     love.graphics.setColor(palette.get("apple"))
-    love.graphics.printf(state.pauseNote, x + 20, y + h - 38, w - 40, "center")
+    love.graphics.printf(state.pauseNote, x + 20, y + h - 2 * small:getHeight() - 16, w - 40, "center")
   else
-    love.graphics.setFont(hud.smallFont)
     love.graphics.setColor(palette.get("driftwood"))
-    love.graphics.printf("Up / Down choose    A confirm    B resume",
-      x + 10, y + h - 34, w - 20, "center")
+    love.graphics.printf("Up/Down choose   A pick   B back",
+      x + 10, y + h - small:getHeight() - 18, w - 20, "center")
   end
 end
 

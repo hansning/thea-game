@@ -192,7 +192,7 @@ end
 local function say(text)
   text = heroText(text)
   state.message = text
-  state.messageTimer = 3
+  state.messageTimer = hud.messageSeconds(text)   -- longer lines stay up longer (data/ui.lua)
   journal.note(text, "Day " .. day.dayOfSeason() .. ", " .. day.clockText())   -- the journal's Notes page
 end
 
@@ -1647,6 +1647,8 @@ local function pauseContext()
     optionsNote = state.optionsNote,
     onOptionsChanged = saveOptions,
     onSaveQuit = saveAndQuitToTitle,
+    onPerf = function() cyclePerf() end,   -- the speed tests, from Options (phones have no F1)
+    inGame = true,
   }
 end
 
@@ -1890,8 +1892,21 @@ end
 
 local updateMs, drawMs = 0, 0
 local realUpdate, realDraw   -- the game's own update and draw, below
+-- The rest of each frame, outside our own update and draw: showing the
+-- picture (where the graphics chip does its painting), the browser or system,
+-- and waiting for the screen. Shown as "wait" beside the fps.
+local lastFrameAt, waitMs = nil, 0
+local function noteFrame(started)
+  if lastFrameAt then
+    local wait = (started - lastFrameAt) * 1000 - (state.perfUpdate or 0) - (state.perfDraw or 0)
+    waitMs = waitMs * 0.9 + math.max(0, wait) * 0.1
+    state.perfWait = waitMs
+  end
+  lastFrameAt = started
+end
 function love.update(dt)
   local started = love.timer.getTime()
+  noteFrame(started)
   realUpdate(dt)
   updateMs = updateMs * 0.9 + (love.timer.getTime() - started) * 100   -- smoothed, in ms
   state.perfUpdate = updateMs
@@ -1899,6 +1914,7 @@ end
 
 touchUpdate = function(dt)
   local started = love.timer.getTime()
+  noteFrame(started)
   local x = state.scene == "overworld" and overworld.x or player.x
   local y = state.scene == "overworld" and overworld.y or player.y
   touch.update(dt, touchHold)          -- a held finger turns into a run
@@ -2126,7 +2142,7 @@ touchDraw = function()
   local started = love.timer.getTime()
   realDraw()
   if state.scene ~= "title" then touch.drawFlash(worldToLogical) end
-  touch.draw(state.menu ~= nil or state.scene == "title", hud.smallFont)
+  touch.draw(state.menu ~= nil or state.scene == "title", hud.touchFont)
   drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
   state.perfDraw = drawMs
 end
@@ -2139,7 +2155,8 @@ function realDraw()
       love.graphics.setColor(palette.get("ink", 0.6))
       love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
       love.graphics.setColor(palette.get("cream"))
-      love.graphics.printf("Paused", 0, screen.H / 2 - 10, screen.W, "center")
+      love.graphics.setFont(hud.headFont)
+      love.graphics.printf("Paused", 0, screen.H / 2 - 20, screen.W, "center")
     end
     screen.finish()
     return
@@ -2236,13 +2253,18 @@ function realDraw()
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
   -- (in the middle square on a wide phone screen, as on the R36)
   screen.beginSquare()
-  hud.draw(state, farm.carrots, player.energy)
-  minimap.draw(state, overworld, player)
+  -- (the HUD hides while a menu is open: the menus' big words need the room;
+  -- the latest message still shows on top, so the shops can say "Bought ...")
+  if not state.menu then
+    hud.draw(state, farm.carrots, player.energy)
+    minimap.draw(state, overworld, player)
+  end
   if state.menu == "letter" then letter.draw(state)
   elseif state.menu == "backpack" then backpack.draw(state, menuContext())
   elseif state.menu == "journal" then journal.draw(state)
   elseif state.menu == "pause" or state.menu == "options" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, menuContext()) end
+  if state.menu and state.menu ~= "letter" then hud.drawMessage(state, screen.H - 70) end
   screen.endSquare()
   -- a wide phone screen: dim the world beside the square too while a menu is open
   if state.menu and screen.W > screen.H then
@@ -2264,7 +2286,8 @@ function realDraw()
     love.graphics.setColor(palette.get("ink", 0.6))
     love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
     love.graphics.setColor(palette.get("cream"))
-    love.graphics.printf("Paused", 0, screen.H / 2 - 10, screen.W, "center")
+    love.graphics.setFont(hud.headFont)
+    love.graphics.printf("Paused", 0, screen.H / 2 - 20, screen.W, "center")
   end
   love.graphics.setColor(1, 1, 1)
   screen.finish()

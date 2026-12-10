@@ -77,7 +77,7 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   drawBuildingArt stretches one onto a footprint by its measured wall corners in
   data/building_base.lua; measure each new painting, and give it a footprint of the same shape; buildings pick one with "art"/"art_flip").
   R36 speed guess without the handheld: bash tools/r36/estimate.sh [commit] (tools/r36/calibration.txt;
-  refit with each new real reading). Speed (R36, 2026-12-08): the farm ground is cached in 128-unit squares painted one a frame ahead of Thea (world_draw drawGroundCached, farm.changes; 2026-12-09),
+  refit with each new real reading). Anything built from many shapes (boxes, polygons) is baked once into a picture (world_draw drawBaked / bakeArea, redrawn on farm.version), never drawn shape by shape each frame (2026-12-10). Speed (R36, 2026-12-08): the farm ground is cached in 128-unit squares painted one a frame ahead of Thea (world_draw drawGroundCached, farm.changes; 2026-12-09),
   the area map rebuilds only on a new square (overworld built); F1 / Tab cycles
   data/perf.lua tests on a keyboard.
   tools/clear_checker.py clears Gemini's painted-in checkerboards. Gemini paints too now (Hans, 2026-12-07):
@@ -88,6 +88,9 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   stay under 48). Painted sprites may use any colours, with main hues from the palette.
   Third-party packs (assets/thirdparty/) keep their own colours.
 - On-screen text is drawn at full 720x720 size after scaling, so it stays sharp.
+  Text sizes live in data/ui.lua (Hans 2026-12-10: small 26, body 32, heading 40; never smaller
+  than small). Use hud.smallFont / font / headFont / titleFont. When words don't fit, use
+  fewer words, wrap (hud.wrap) or scroll (screen.clip, hud.scrollTo, hud.scrollArrows).
 
 ## Tech
 - Engine: LÖVE 11.5 (Lua). Packaged for the handheld with PortMaster.

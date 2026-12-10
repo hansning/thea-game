@@ -10,7 +10,6 @@ local heroes = require("data.heroes")
 local HERO_ORDER = { "thea", "theo" }
 
 local title = {}
-local titleFont
 
 local function panel(x, y, w, h)
   love.graphics.setColor(palette.get("cream", 0.94))
@@ -32,7 +31,7 @@ local function drawBackdrop()
 end
 
 function title.load()
-  titleFont = love.graphics.newFont(48)
+  -- (the fonts are made in hud.load; their sizes are in data/ui.lua)
 end
 
 local function menuItems(ctx)
@@ -45,13 +44,15 @@ local function menuItems(ctx)
 end
 
 function title.updateOptions(state, input, ctx)
-  state.optionsIndex = math.max(1, math.min(state.optionsIndex or 1, 3))
+  -- in the game (not on the title) there's a fifth row: the speed tests
+  local rows = ctx.onPerf and 5 or 4
+  state.optionsIndex = math.max(1, math.min(state.optionsIndex or 1, rows))
   if input.wasPressed("back") then
     if ctx.onBack then ctx.onBack() else state.titlePage = "menu" end
     return
   end
-  if input.wasPressed("up") then state.optionsIndex = (state.optionsIndex - 2) % 3 + 1 end
-  if input.wasPressed("down") then state.optionsIndex = state.optionsIndex % 3 + 1 end
+  if input.wasPressed("up") then state.optionsIndex = (state.optionsIndex - 2) % rows + 1 end
+  if input.wasPressed("down") then state.optionsIndex = state.optionsIndex % rows + 1 end
 
   local direction = 0
   if input.wasPressed("left") then direction = -1 end
@@ -63,8 +64,13 @@ function title.updateOptions(state, input, ctx)
     options.music = math.max(0, math.min(10, options.music + direction))
   elseif state.optionsIndex == 2 then
     options.sound = math.max(0, math.min(10, options.sound + direction))
-  else
+  elseif state.optionsIndex == 3 then
     options.showHints = not options.showHints
+  elseif state.optionsIndex == 4 then
+    options.showFps = not options.showFps     -- speed in the corner (handy on a phone)
+  else
+    ctx.onPerf()        -- next speed test (data/perf.lua); not saved
+    return
   end
   if ctx.onOptionsChanged then ctx.onOptionsChanged(options) end
 end
@@ -134,39 +140,43 @@ function title.update(state, input, ctx)
 end
 
 function title.drawOptions(state, ctx)
-  local x, y, w, h = 92, 178, screen.W - 184, 364
+  local small = hud.smallFont
+  local x, y, w, h = 40, 50, screen.W - 80, 620
   panel(x, y, w, h)
-  love.graphics.setFont(hud.font)
+  love.graphics.setFont(hud.headFont)
   love.graphics.setColor(palette.get("bark"))
-  love.graphics.printf("Options", x, y + 22, w, "center")
+  love.graphics.printf("Options", x, y + 20, w, "center")
 
-  local names = { "Music volume", "Sound volume", "Show button hints" }
+  local names = { "Music volume", "Sound volume", "Show button hints", "Show speed (fps)" }
+  if ctx.inGame then names[5] = "Speed test" end
+  local ROW = 70           -- one row of the list, top to top
   for i, name in ipairs(names) do
-    local rowY = y + 92 + (i - 1) * 62
+    local rowY = y + 100 + (i - 1) * ROW
     if i == state.optionsIndex then
       love.graphics.setColor(palette.get("wheat", 0.55))
-      love.graphics.rectangle("fill", x + 24, rowY - 5, w - 48, 48, 9)
+      love.graphics.rectangle("fill", x + 20, rowY - 9, w - 40, ROW - 12, 10)
     end
     love.graphics.setFont(hud.font)
     love.graphics.setColor(palette.get("ink"))
-    love.graphics.print(name, x + 42, rowY)
+    love.graphics.print(name, x + 40, rowY)
     local value
     if i == 1 then value = state.options.music .. " / 10"
     elseif i == 2 then value = state.options.sound .. " / 10"
-    else value = state.options.showHints and "On" or "Off" end
+    elseif i == 3 then value = state.options.showHints and "On" or "Off"
+    elseif i == 4 then value = state.options.showFps and "On" or "Off"
+    else value = state.perfMode > 0 and (require("data.perf").name or "") or "Off" end
     love.graphics.setColor(palette.get("bark"))
-    love.graphics.printf(value, x + w - 170, rowY, 120, "right")
+    love.graphics.printf(value, x + w - 220, rowY, 180, "right")
   end
 
+  love.graphics.setFont(small)
   if ctx.optionsNote then
-    love.graphics.setFont(hud.smallFont)
     love.graphics.setColor(palette.get("apple"))
-    love.graphics.printf(ctx.optionsNote, x + 20, y + h - 78, w - 40, "center")
+    love.graphics.printf(ctx.optionsNote, x + 20, y + h - 2 * small:getHeight() - 70, w - 40, "center")
   end
-  love.graphics.setFont(hud.smallFont)
   love.graphics.setColor(palette.get("driftwood"))
-  love.graphics.printf("Up / Down choose    Left / Right adjust    B back",
-    x + 10, y + h - 34, w - 20, "center")
+  love.graphics.printf("Up/Down choose   Left/Right change   B back",
+    x + 10, y + h - small:getHeight() - 18, w - 20, "center")
 end
 
 function title.draw(state, ctx)
@@ -181,67 +191,67 @@ function title.draw(state, ctx)
 end
 
 function title.drawMenu(state, ctx)
-
-  local x, y, w, h = 154, 168, screen.W - 308, 392
+  local small, body = hud.smallFont, hud.font
+  local x, y, w, h = 90, 60, screen.W - 180, 600
   panel(x, y, w, h)
-  love.graphics.setFont(titleFont)
+  love.graphics.setFont(hud.titleFont)
   love.graphics.setColor(palette.get("bark"))
-  love.graphics.printf("Thea", x, y + 26, w, "center")
+  love.graphics.printf("Thea", x, y + 18, w, "center")
+  local top = y + 30 + hud.titleFont:getHeight()
 
   if state.titlePage == "hero" then
-    love.graphics.setFont(hud.font)
+    love.graphics.setFont(body)
     love.graphics.setColor(palette.get("ink"))
-    love.graphics.printf("Who is coming home to the farm?", x + 20, y + 96, w - 40, "center")
+    love.graphics.printf("Who is coming home?", x + 20, top - 6, w - 40, "center")
     for i, id in ipairs(HERO_ORDER) do
       local hero = heroes[id]
       local cx = x + w * (i == 1 and 0.3 or 0.7)
       if i == state.heroIndex then
         love.graphics.setColor(palette.get("wheat", 0.55))
-        love.graphics.rectangle("fill", cx - 70, y + 132, 140, 190, 12)
+        love.graphics.rectangle("fill", cx - 90, top + 44, 180, 270, 12)
       end
       -- their standing picture, big (the anchor is at their feet)
       love.graphics.setColor(1, 1, 1)
-      sprites.drawPainted(hero.walk, "stand_front", 0, cx, y + 290, false, 3)
+      sprites.drawPainted(hero.walk, "stand_front", 0, cx, top + 250, false, 3.5)
       love.graphics.setColor(palette.get("bark"))
-      love.graphics.printf(hero.name, cx - 70, y + 294, 140, "center")
+      love.graphics.printf(hero.name, cx - 90, top + 262, 180, "center")
     end
   elseif state.titlePage == "confirm" then
-    love.graphics.setFont(hud.font)
+    love.graphics.setFont(body)
     love.graphics.setColor(palette.get("ink"))
     love.graphics.printf("Start a new farm? Your saved farm will be replaced.",
-      x + 30, y + 130, w - 60, "center")
+      x + 30, top + 10, w - 60, "center")
     for i, label in ipairs({ "Yes", "No" }) do
-      local rowY = y + 220 + (i - 1) * 54
+      local rowY = top + 150 + (i - 1) * 66
       if i == state.confirmIndex then
         love.graphics.setColor(palette.get("wheat", 0.55))
-        love.graphics.rectangle("fill", x + 74, rowY - 6, w - 148, 42, 8)
+        love.graphics.rectangle("fill", x + 60, rowY - 9, w - 120, 54, 10)
       end
       love.graphics.setColor(palette.get("bark"))
-      love.graphics.printf(label, x + 74, rowY, w - 148, "center")
+      love.graphics.printf(label, x + 60, rowY, w - 120, "center")
     end
   else
     local items = menuItems(ctx)
     for i, label in ipairs(items) do
-      local rowY = y + 138 + (i - 1) * 58
+      local rowY = top + 20 + (i - 1) * 66
       if i == state.titleIndex then
         love.graphics.setColor(palette.get("wheat", 0.55))
-        love.graphics.rectangle("fill", x + 74, rowY - 6, w - 148, 46, 8)
+        love.graphics.rectangle("fill", x + 60, rowY - 9, w - 120, 54, 10)
       end
-      love.graphics.setFont(hud.font)
+      love.graphics.setFont(body)
       love.graphics.setColor(palette.get("bark"))
-      love.graphics.printf(label, x + 74, rowY, w - 148, "center")
+      love.graphics.printf(label, x + 60, rowY, w - 120, "center")
     end
   end
 
+  love.graphics.setFont(small)
   if ctx.titleNote then
-    love.graphics.setFont(hud.smallFont)
     love.graphics.setColor(palette.get("apple"))
-    love.graphics.printf(ctx.titleNote, x + 20, y + h - 58, w - 40, "center")
+    love.graphics.printf(ctx.titleNote, x + 20, y + h - 3 * small:getHeight() - 24, w - 40, "center")
   end
-  love.graphics.setFont(hud.smallFont)
   love.graphics.setColor(palette.get("driftwood"))
-  love.graphics.printf(state.titlePage == "hero" and "Left / Right choose    A start    B back"
-    or "Up / Down choose    A confirm", x, y + h - 30, w, "center")
+  love.graphics.printf(state.titlePage == "hero" and "Left/Right choose   A start   B back"
+    or "Up/Down choose   A confirm", x, y + h - small:getHeight() - 16, w, "center")
 end
 
 return title
