@@ -4,6 +4,10 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-09
 
+- Phone fixes (Hans: slow, and a crash leaving the farm): the crash was a lost copy of the picture used for the zoom out (also hit doors). A wide phone now draws only what's on screen (the view has its own width) and at sharpness 1 when the picture is under 480 real pixels tall, with the ground still painted at 2 so no diamond edges show. About 3x faster in the browser test.
+
+- Phone controls, landscape (Hans): the square game sits in the middle and the buttons go in the side bars, A and B under the right thumb, tools under the left, journal, pause and speed at the top; menus get arrows on the left. Tapping ground, an animal or a person walks Thea up to it and presses A; touch and hold runs (a little energy); the tapped spot glows; the game saves when it goes to the background. The world fills the whole width of a sideways phone (screen.W grows; HUD, menus and title panels stay in the middle 720 square). Clear of the iPhone notch. R36 unchanged.
+
 - The minimap is hidden by default (Hans): click the right stick (N on a keyboard) to show or hide it.
 
 - Unattended Draw Things painting (Hans: keep it working while he's away): draw_batch.py --variants (name_v2.png alternates), --keep-going (skips failed rows, waits for Draw Things), and a free automatic check that repaints pictures with a busy background, a cut-off subject, an empty picture or a flat texture; tools/draw_overnight.sh runs it in the background with the Mac kept awake.

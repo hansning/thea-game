@@ -56,6 +56,7 @@ local heroes = require("data.heroes")
 local iso = require("src.iso")
 local worldDraw = require("src.world_draw")
 local touch = require("src.touch")
+local touchButtons = require("data.touch")
 
 -- The screen shows 320x320 world units (Hans, 2026-12-08: zoomed in twice
 -- from 400), drawn on a 640x640 canvas (each unit = 2x2 pixels), then
@@ -65,7 +66,19 @@ local touch = require("src.touch")
 local BASE = 320
 local RES = 2             -- canvas pixels per world unit (the speed tests can set 1)
 local CANVAS = BASE * RES
+local CANVAS_W = CANVAS   -- the canvas's width: wider than tall on a phone held sideways
 local canvas              -- the 800x800 picture we draw the world on
+local snapshot            -- a copy of the last picture before going through a door or travelling
+
+-- Make the world's canvases, as wide as the screen's shape needs (square on
+-- the R36; wider on a phone held sideways). Again whenever that shape changes.
+local function makeCanvases()
+  CANVAS = BASE * RES
+  CANVAS_W = math.floor(CANVAS * screen.W / screen.H + 0.5)
+  canvas = love.graphics.newCanvas(CANVAS_W, CANVAS)
+  canvas:setFilter("linear", "linear")      -- smooth when shrunk to 720
+  snapshot = love.graphics.newCanvas(CANVAS_W, CANVAS)
+end
 
 -- Everything the HUD (src/hud.lua) needs to know, in one table
 local state = {
@@ -100,7 +113,6 @@ local OLD_BEE_HOTEL = { col = 10, row = 7 }
 local BEE_YARD = { x = 7 * 24, y = 8 * 24 }   -- where bees buzz about otherwise
 
 local doorway = nil       -- while walking through a door: { t = 0 to 1, ... }
-local snapshot            -- a copy of the last picture before going through a door
 local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
 -- Travelling between places: out to the area map, or in to a place.
 --   { t = 0 to 1, mode = "out" or "in", to = where she's going, ... }
@@ -115,6 +127,8 @@ local paused = false      -- true while the game is in the background (love.focu
 local hasFocus, isVisible = true, true
 local later = {}          -- little effects waiting to happen (see wait below)
 local touchUpdate, touchDraw
+local worldToLogical, touchHold   -- touch helpers, written further down
+local lastZoom = 1        -- the zoom of the last drawn frame (touch taps use it to find the spot)
 
 local function installTouchMode()
   love.update, love.draw = touchUpdate, touchDraw
@@ -361,24 +375,40 @@ local function fitScreen(w, h)
   if touch.on and love.window.getSafeArea then
     local x, y, safeW, safeH = love.window.getSafeArea()
     if x and y and safeW and safeH then
-      screen.fit(w, h, { x = x, y = y, w = safeW, h = safeH })
+      screen.fit(w, h, { x = x, y = y, w = safeW, h = safeH }, true)
       return
     end
   end
-  screen.fit(w, h)
+  screen.fit(w, h, nil, touch.on)    -- phones: the world fills a wide screen
+end
+
+-- How sharp to draw the world (canvas pixels per world unit): 2 normally.
+-- The speed tests can ask for 1 (perfRes), and so does a phone whose game
+-- picture is under 480 real pixels tall (screenRes): drawing at 2 there only
+-- makes a big picture that is shrunk straight away, which slows phones down.
+local perfRes, screenRes = 2, 2
+
+-- Fit the picture to the window, and remake the world's canvas if its shape
+-- or sharpness changed
+local function refit(w, h)
+  fitScreen(w, h)
+  screenRes = (touch.on and screen.H * screen.scale < 480) and 1 or 2
+  local changed = math.min(perfRes, screenRes) ~= RES
+  RES = math.min(perfRes, screenRes)
+  if canvas and (changed or canvas:getWidth() ~= math.floor(BASE * RES * screen.W / screen.H + 0.5)) then
+    makeCanvases()
+  end
 end
 
 function love.load()
   love.graphics.setDefaultFilter("nearest", "nearest")   -- crisp pixels, no blur
   touch.init()
-  fitScreen()                                           -- fit inside the phone's safe area when needed
+  refit()                                               -- fit inside the phone's safe area when needed
   if touch.on then installTouchMode() end
   sprites.load()
   hud.load()
   title.load()
-  canvas = love.graphics.newCanvas(CANVAS, CANVAS)
-  canvas:setFilter("linear", "linear")      -- smooth when shrunk to 720
-  snapshot = love.graphics.newCanvas(CANVAS, CANVAS)
+  makeCanvases()
   player.energy = farming.energyMax
   farm.setup()
   state.hasSave = save.load() ~= nil
@@ -1586,11 +1616,11 @@ local perf = require("data.perf")
 -- (2 = painted art at full detail, 1 = half, softer but a quarter of the
 -- pixels for the graphics chip to fill). Only the speed tests use 1.
 local function setResolution(r)
+  perfRes = r
+  r = math.min(perfRes, screenRes)
   if r == RES then return end
-  RES, CANVAS = r, BASE * r
-  canvas = love.graphics.newCanvas(CANVAS, CANVAS)
-  canvas:setFilter("linear", "linear")
-  snapshot = love.graphics.newCanvas(CANVAS, CANVAS)
+  RES = r
+  makeCanvases()
 end
 
 function cyclePerf()
@@ -1613,9 +1643,20 @@ touchUpdate = function(dt)
   local started = love.timer.getTime()
   local x = state.scene == "overworld" and overworld.x or player.x
   local y = state.scene == "overworld" and overworld.y or player.y
+  touch.update(dt, touchHold)          -- a held finger turns into a run
   touch.beforeUpdate(x, y, not state.menu and not paused
     and not sleepTimer and not player.isBusy() and not doorway and not travel)
+  -- running (touch and hold): faster, and it costs a little energy.
+  -- Too tired to run? She walks.
+  local walkSpeed = player.speed
+  local runCost = (testing.on and testing.freeEnergy) and 0 or touchButtons.runEnergy * dt
+  local running = touch.running and state.scene ~= "overworld" and player.energy >= runCost
+  if running then player.speed = walkSpeed * touchButtons.runSpeed end
   realUpdate(dt)
+  player.speed = walkSpeed
+  if running and (player.x ~= x or player.y ~= y) then
+    player.energy = math.max(0, player.energy - runCost)
+  end
   x = state.scene == "overworld" and overworld.x or player.x
   y = state.scene == "overworld" and overworld.y or player.y
   touch.afterUpdate(x, y)
@@ -1811,6 +1852,7 @@ end
 touchDraw = function()
   local started = love.timer.getTime()
   realDraw()
+  if state.scene ~= "title" then touch.drawFlash(worldToLogical) end
   touch.draw(state.menu ~= nil or state.scene == "title", hud.smallFont)
   drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
   state.perfDraw = drawMs
@@ -1843,12 +1885,14 @@ function realDraw()
     if travel.mode == "out" then zoom = far + (1 - far) * (1 - e)   -- the map: from 1x out to its own zoom
     else zoom = zoom * (far + (1 - far) * e) end                     -- a place: from the map's zoom in to 1x
   end
-  local view = BASE / zoom
+  lastZoom = zoom
+  local view = BASE / zoom                    -- how tall the view is, in picture pixels
+  local viewW = view * CANVAS_W / CANVAS      -- and how wide (wider on a phone held sideways)
   local inside = isInside()
   -- the centre of the view in the isometric picture, aimed at Thea's middle
   local icx, icy = iso.point(cx, cy)
   if not onMap then icy = icy - iso.liftAt(cx, cy) end   -- up and down the hills with her
-  camera.x, camera.y = math.floor(icx - view / 2 + 0.5), math.floor(icy - 20 - view / 2 + 0.5)
+  camera.x, camera.y = math.floor(icx - viewW / 2 + 0.5), math.floor(icy - 20 - view / 2 + 0.5)
 
   -- 2. Draw the world onto the small canvas, shifted so the camera's view shows
   love.graphics.setCanvas(canvas)
@@ -1857,11 +1901,12 @@ function realDraw()
   love.graphics.scale(zoom * RES)
   love.graphics.translate(-camera.x, -camera.y)
   if onMap then
-    overworld.draw(camera.x, camera.y, view, worldDraw)
+    overworld.draw(camera.x, camera.y, view, worldDraw, viewW)
   else
     worldDraw.draw({ state = state, tools = tools, doorway = doorway, inside = inside,
                      region = map.regionAt(player.feetTile()),
-                     camX = camera.x, camY = camera.y, view = view, zoom = zoom, res = RES })
+                     camX = camera.x, camY = camera.y, view = view, viewW = viewW, zoom = zoom, res = RES,
+                     groundRes = screenRes < 2 and 2 or nil })
   end
   love.graphics.pop()
 
@@ -1878,7 +1923,7 @@ function realDraw()
     local e = ease(math.min(1, travel.t))
     local s = travel.mode == "out" and (1 - 0.6 * e) or (1 + 2.5 * e)
     love.graphics.setColor(1, 1, 1, 1 - e)
-    love.graphics.draw(snapshot, CANVAS / 2, CANVAS / 2, 0, s, s, CANVAS / 2, CANVAS / 2)
+    love.graphics.draw(snapshot, CANVAS_W / 2, CANVAS / 2, 0, s, s, CANVAS_W / 2, CANVAS / 2)
   end
 
   if doorway and not doorway.captured then
@@ -1899,7 +1944,7 @@ function realDraw()
     local grow = 1 + 2.5 * e
     love.graphics.setColor(1, 1, 1, 1 - e)
     -- it grows around the door, and the door drifts to the middle of the view
-    local px = doorway.sx + (CANVAS / 2 - doorway.sx) * e
+    local px = doorway.sx + (CANVAS_W / 2 - doorway.sx) * e
     local py = doorway.sy + (CANVAS / 2 - doorway.sy) * e
     love.graphics.draw(snapshot, px, py, 0, grow, grow, doorway.sx, doorway.sy)
   end
@@ -1910,10 +1955,12 @@ function realDraw()
 
   -- From here on we draw the 720x720 picture, fitted into the real window
   screen.begin()
-  love.graphics.draw(canvas, 0, 0, 0, screen.W / CANVAS, screen.H / CANVAS)
+  love.graphics.draw(canvas, 0, 0, 0, screen.W / CANVAS_W, screen.H / CANVAS)
 
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
+  -- (in the middle square on a wide phone screen, as on the R36)
+  screen.beginSquare()
   hud.draw(state, farm.carrots, player.energy)
   minimap.draw(state, overworld, player)
   if state.menu == "letter" then letter.draw(state)
@@ -1921,6 +1968,14 @@ function realDraw()
   elseif state.menu == "journal" then journal.draw(state)
   elseif state.menu == "pause" or state.menu == "options" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, menuContext()) end
+  screen.endSquare()
+  -- a wide phone screen: dim the world beside the square too while a menu is open
+  if state.menu and screen.W > screen.H then
+    local side = math.floor((screen.W - screen.H) / 2)
+    love.graphics.setColor(palette.get("ink", 0.55))
+    love.graphics.rectangle("fill", 0, 0, side, screen.H)
+    love.graphics.rectangle("fill", side + screen.H, 0, screen.W - side - screen.H, screen.H)
+  end
 
   -- Falling asleep: fade to dark and back
   if sleepTimer then
@@ -1942,76 +1997,172 @@ end
 
 -- The window changed size (on a PC): fit the picture again
 function love.resize(w, h)
-  fitScreen(w, h)
+  refit(w, h)
 end
 
+-- Touch screens (src/touch.lua): turning a spot on the 720x720 picture into
+-- a world point and back. They use the zoom and camera of the last frame drawn.
+local function logicalToWorld(logicalX, logicalY)
+  local canvasX, canvasY = logicalX * CANVAS_W / screen.W, logicalY * CANVAS / screen.H
+  return iso.toWorld(canvasX / (lastZoom * RES) + camera.x, canvasY / (lastZoom * RES) + camera.y)
+end
+
+function worldToLogical(worldX, worldY)
+  local sx, sy = iso.point(worldX, worldY)
+  local k = lastZoom * RES * screen.H / CANVAS
+  return (sx - camera.x) * k, (sy - camera.y) * k
+end
+
+-- The four corners of a tile, for the glow
+local function tileCorners(col, row)
+  local T = map.TILE
+  local x0, y0 = (col - 1) * T, (row - 1) * T
+  return { { x0, y0 }, { x0 + T, y0 }, { x0 + T, y0 + T }, { x0, y0 + T } }
+end
+
+-- Can the player do anything with a tap right now?
+local function touchBlocked()
+  return state.menu or paused or sleepTimer or player.isBusy() or doorway or travel
+end
+
+-- An animal, person or the raccoon drawn under the finger, or nil. Their
+-- pictures stand up from their feet, so the finger can be on their body.
+local function subjectAt(logicalX, logicalY)
+  local k = lastZoom * RES * screen.H / CANVAS     -- logical pixels per picture pixel
+  local best, bestD
+  local function try(x, y, thing)
+    local fx, fy = worldToLogical(x, y)
+    local dx, dy = logicalX - fx, logicalY - fy
+    if math.abs(dx) <= 16 * k and dy >= -44 * k and dy <= 10 * k then
+      local d = math.abs(dx) + math.abs(dy + 16 * k)
+      if not best or d < bestD then best, bestD = thing, d end
+    end
+  end
+  for _, a in ipairs(critters.list) do
+    if a.state ~= "away" then try(a.x, a.y, a) end
+  end
+  for _, v in ipairs(villagers.list) do
+    if v.present then try(v.x, v.y, v) end
+  end
+  if raccoon.isActive() then try(raccoon.x, raccoon.y, raccoon) end
+  return best
+end
+
+-- The free spot next to a tile that's nearest Thea, to stand on while
+-- she works on that tile (or the tile itself if there's none)
+local function standingSpotFor(col, row)
+  local best, bestD
+  for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+    local c, r = col + d[1], row + d[2]
+    local x, y = (c - 0.5) * map.TILE, (r - 0.5) * map.TILE
+    if not map.isSolid(x, y) and map.heightAt(c, r) >= 0 then
+      local dist = player.distanceTo(x, y)
+      if not best or dist < bestD then best, bestD = { x = x, y = y }, dist end
+    end
+  end
+  return best or { x = (col - 0.5) * map.TILE, y = (row - 0.5) * map.TILE }
+end
+
+-- Turn to a world point and press A, as if the A button had been pressed
+local function actToward(x, y)
+  player.faceToward(x, y)
+  input.press("use")
+end
+
+-- A quick tap on the game: like pressing A there. Thea walks up to the
+-- animal, person or tile first if it's out of reach.
 local function touchTap(logicalX, logicalY)
-  if state.scene == "title" then
+  -- the title, or a letter on screen: a tap anywhere is A
+  if state.scene == "title" or state.menu == "letter" then
     input.press("confirm")
     return
   end
-  if state.menu or paused or sleepTimer
-      or player.isBusy() or doorway or travel then return end
-  local zoom
-  if state.scene == "overworld" then zoom = overworld.ZOOM
-  elseif doorway and doorway.moved then zoom = doorwayView()
-  else zoom = steadyView(isInside()) end
-  if travel and travel.moved then
-    local e = ease(math.min(1, travel.t))
-    local far = overworld.ZOOM
-    if travel.mode == "out" then zoom = far + (1 - far) * (1 - e)
-    else zoom = zoom * (far + (1 - far) * e) end
-  end
-  local canvasX, canvasY = logicalX * CANVAS / screen.W, logicalY * CANVAS / screen.H
-  local worldX, worldY = iso.toWorld(
-    canvasX / (zoom * RES) + camera.x,
-    canvasY / (zoom * RES) + camera.y)
+  if touchBlocked() then return end
+  local worldX, worldY = logicalToWorld(logicalX, logicalY)
   local col, row = map.tileOf(worldX, worldY)
   local tileX, tileY = (col - 0.5) * map.TILE, (row - 0.5) * map.TILE
 
+  -- the area map: tapping just walks there (step on a place to go in)
   if state.scene == "overworld" then
+    touch.flashAt(tileCorners(col, row))
     touch.walkTo(tileX, tileY)
     return
   end
 
+  -- an animal or a person: go up to them and press A
+  local who = subjectAt(logicalX, logicalY)
+  if who then
+    touch.flashAt({ { who.x, who.y } })
+    if player.distanceTo(who.x, who.y) <= 30 then
+      touch.cancelWalk()
+      actToward(who.x, who.y)
+    else
+      -- stop a little short of them, on her side
+      local d = player.distanceTo(who.x, who.y)
+      local stopX = who.x + (player.x - who.x) / d * 20
+      local stopY = who.y + (player.y - who.y) / d * 20
+      touch.walkTo(stopX, stopY, false, function()
+        if player.distanceTo(who.x, who.y) <= 40 then actToward(who.x, who.y) end
+      end)
+    end
+    return
+  end
+
+  -- a tile: press A on it, walking next to it first if it's out of reach
+  touch.flashAt(tileCorners(col, row))
   local playerCol, playerRow = player.feetTile()
   local facingCol, facingRow = player.facingTile()
   local adjacent = math.abs(col - playerCol) + math.abs(row - playerRow) == 1
-  local targetCol, targetRow = facingCol, facingRow
-  local targetX, targetY
-  if state.target.animal then
-    targetX, targetY = state.target.animal.x, state.target.animal.y
-  elseif state.target.villager then
-    targetX, targetY = state.target.villager.x, state.target.villager.y
-  elseif state.target.kind == "raccoon" then
-    targetX, targetY = raccoon.x, raccoon.y
-  elseif state.target.col and state.target.row then
-    targetCol, targetRow = state.target.col, state.target.row
-  end
-  if targetX then targetCol, targetRow = map.tileOf(targetX, targetY) end
-
-  if (col == facingCol and row == facingRow) or adjacent
-      or (col == targetCol and row == targetRow and state.target.label) then
+  if (col == facingCol and row == facingRow)
+      or (col == state.target.col and row == state.target.row and state.target.label) then
     touch.cancelWalk()
-    if targetX then player.faceToward(targetX, targetY)
-    elseif adjacent then player.faceToward(tileX, tileY) end
     input.press("use")
-    return
+  elseif adjacent then
+    touch.cancelWalk()
+    actToward(tileX, tileY)
+  elseif col == playerCol and row == playerRow then
+    touch.cancelWalk()
+    input.press("use")             -- tapping Thea herself: A on what she faces
+  else
+    local spot = standingSpotFor(col, row)
+    touch.walkTo(spot.x, spot.y, false, function()
+      local c, r = player.feetTile()
+      if math.abs(col - c) + math.abs(row - r) <= 1 then actToward(tileX, tileY) end
+    end)
   end
-  if col == playerCol and row == playerRow then return end
-  touch.walkTo(tileX, tileY)
+end
+
+-- Touch and hold: run toward the finger (no A at the end). Called every
+-- frame while the finger stays down; first is true on the first frame.
+function touchHold(logicalX, logicalY, first)
+  if touchBlocked() then return end
+  local worldX, worldY = logicalToWorld(logicalX, logicalY)
+  local col, row = map.tileOf(worldX, worldY)
+  if first then touch.flashAt(tileCorners(col, row)) end
+  touch.walkTo((col - 0.5) * map.TILE, (row - 0.5) * map.TILE, state.scene ~= "overworld")
 end
 
 -- The game lost or got back focus, or was hidden or shown. While it's in
 -- the background, world time stops (see love.update). On the R36 Max the
 -- game always has focus, so this never happens there.
+-- Going into the background also saves the game, so nothing is lost if a
+-- phone closes the app while it's away (phones often do).
+local function backgroundChanged()
+  local wasPaused = paused
+  paused = not (hasFocus and isVisible)
+  if paused and not wasPaused and state.scene ~= "title"
+      and not sleepTimer and not travel and not doorway then
+    local ok, err = save.write(gatherSave())
+    if ok then state.hasSave = true else print("Save failed: " .. tostring(err)) end
+  end
+end
 function love.focus(f)
   hasFocus = f
-  paused = not (hasFocus and isVisible)
+  backgroundChanged()
 end
 function love.visible(v)
   isVisible = v
-  paused = not (hasFocus and isVisible)
+  backgroundChanged()
 end
 
 -- Pass button presses to the input module
@@ -2019,7 +2170,7 @@ function love.keypressed(key)
   input.keypressed(key)
   if input.wasPressed("touchTest") and not touch.test then
     touch.enableTest()
-    fitScreen()
+    refit()
     installTouchMode()
   end
 end
@@ -2032,7 +2183,7 @@ function love.touchpressed(id, x, y)
   local wasOn = touch.on
   touch.enable()
   if not wasOn then
-    fitScreen()
+    refit()
     installTouchMode()
   end
   touch.pressed(id, x, y, state.menu ~= nil or state.scene == "title", touchTap)
@@ -2043,7 +2194,7 @@ function love.touchmoved(id, x, y)
 end
 
 function love.touchreleased(id)
-  touch.released(id)
+  touch.released(id, touchTap)
 end
 
 function love.mousepressed(x, y, button, istouch)
@@ -2052,5 +2203,5 @@ function love.mousepressed(x, y, button, istouch)
 end
 
 function love.mousereleased(_, _, _, istouch)
-  if not istouch and touch.test then touch.released("mouse") end
+  if not istouch and touch.test then touch.released("mouse", touchTap) end
 end
