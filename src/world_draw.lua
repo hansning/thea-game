@@ -32,6 +32,7 @@ local T = map.TILE
 local LEVEL = 6          -- screen pixels per level of raised ground
 local lakeAt             -- is this tile open lake beyond a shore place? (set further down)
 local drawRuin           -- a burnt-down building's foundation (written further down)
+local drawBrokenShed     -- the garden shed before Thea clears it (further down)
 local indoorName         -- the room Thea is in indoors: "house", "barn" or "greenhouse" (set by world.draw)
 
 -- Smooth ground: the rules give each tile one height, but we draw the
@@ -368,7 +369,11 @@ local function drawGround(col, row)
       -- the water on posts (the posts show at its edges)
       local x0, y0 = x, y
       local lift = 4
-      for i = 0, 5 do
+      -- Thea's old dock starts broken (data/repairs.lua): planks rotted
+      -- away, more of them the further out it goes
+      local _, far = map.brokenAt(col, row)
+      local missing = far and ({ { [2] = true }, { [1] = true, [3] = true, [4] = true }, { [0] = true, [2] = true, [3] = true, [5] = true } })[far] or {}
+      for i = 0, 5 do if not missing[i] then
         local px0, px1 = x0 + 1 + i * 4, x0 + 4 + i * 4
         local a1, b1 = iso.point(px0, y0)
         local a2, b2 = iso.point(px1, y0)
@@ -376,7 +381,7 @@ local function drawGround(col, row)
         local a4, b4 = iso.point(px0, y0 + 24)
         love.graphics.setColor(palette.get(i % 2 == 0 and "driftwood" or "fence_light"))
         love.graphics.polygon("fill", a1, b1 - lift, a2, b2 - lift, a3, b3 - lift, a4, b4 - lift)
-      end
+      end end
       love.graphics.setColor(palette.get("fence_dark"))
       for _, p in ipairs({ { 1, 23 }, { 23, 23 } }) do                  -- two posts at the front
         local px, py = iso.point(x0 + p[1], y0 + p[2])
@@ -851,7 +856,7 @@ end
 local cursor = { x = nil, y = nil, fade = 0, lift = 0 }
 local CURSOR_KINDS = { rack = true, tree = true, plot = true, well = true, bed = true, pickup = true, stove = true,
                        place = true, hotel = true, deterrent = true, mailbox = true, stand = true,
-                       stakes = true }
+                       stakes = true, repair = true }
 local function drawCursor(target, inside)
   local dt = math.min(love.timer.getDelta(), 0.05)
   if target.kind == "raccoon" or target.kind == "critter" then
@@ -1020,8 +1025,27 @@ local function makeFenceAtlas(res)
 end
 
 local drawRes = 1        -- canvas pixels per world unit this frame (set in world.draw)
+
+-- A fallen fence span (data/repairs.lua "fence_gap"): a post leaning over and
+-- two grey rails lying in the grass. Boxes until there's a painting.
+local function drawFallenFence(col, row)
+  local x, y = (col - 1) * T, (row - 1) * T
+  local lift = liftOf(col, row)
+  local along = map.letter(col - 1, row) == "f" or map.letter(col + 1, row) == "f"   -- the fence runs across
+  if along then
+    box(x + 2, y + 13, x + 22, y + 15, 2, lift, "driftwood", "fence", "fence_dark")
+    box(x + 5, y + 8, x + 20, y + 10, 2, lift, "driftwood", "fence", "fence_dark")
+  else
+    box(x + 13, y + 2, x + 15, y + 22, 2, lift, "driftwood", "fence", "fence_dark")
+    box(x + 8, y + 5, x + 10, y + 20, 2, lift, "driftwood", "fence", "fence_dark")
+  end
+  if (col + row) % 2 == 0 then
+    box(x + 10, y + 10, x + 13, y + 13, 7, lift, "fence_light", "fence", "fence_dark")   -- a snapped post
+  end
+end
 local function drawFence(col, row)
-  local function isFence(c, r) return map.letter(c, r) == "f" and r <= map.farmRows end
+  local function isFence(c, r) return map.letter(c, r) == "f" and r <= map.farmRows and not map.brokenAt(c, r) end
+  if map.brokenAt(col, row) then return drawFallenFence(col, row) end
   local mask = (isFence(col + 1, row) and 1 or 0) + (isFence(col - 1, row) and 2 or 0)
              + (isFence(col, row + 1) and 4 or 0) + (isFence(col, row - 1) and 8 or 0)
   if fenceRes ~= drawRes then makeFenceAtlas(drawRes) end
@@ -1696,6 +1720,22 @@ drawRuin = function(b, x1, y1, x2, y2)
   box(x2 - 5, y1 + 1, x2 - 1, y1 + 5, 22, H, "bark", "ink", "ink")
 end
 
+-- The garden shed as Thea finds it (Hans, 2026-12-09): weathered plank walls
+-- with a gap, a roof sagging at one end, and fallen boards across the door.
+-- Boxes until there's a painting. x1..x2, y1..y2 = its footprint in world pixels.
+drawBrokenShed = function(x1, y1, x2, y2)
+  local wood = { "fence_light", "fence", "fence_dark" }
+  box(x1, y1, x2, y2, 24, 0, wood[1], wood[2], wood[3])                         -- the walls
+  box(x2 - 14, y2 - 1, x2 - 8, y2, 12, 6, "ink", "ink", "ink")                  -- a hole in the planks
+  box(x1 + 8, y2 - 1, x1 + 18, y2, 20, 0, "fur_dark", "fur_dark", "ink")        -- the dark doorway
+  box(x1 - 3, y1 - 3, x2 + 3, (y1 + y2) / 2 + 4, 4, 24, "barn_dark", "barn_dark", "ink")   -- roof, back half
+  box(x1 - 3, (y1 + y2) / 2, x2 - 14, y2 + 3, 4, 18, "barn_dark", "barn_dark", "ink")      -- front half, sagging
+  -- fallen boards leaning across the door, and one in the grass
+  box(x1 + 4, y2 + 2, x1 + 24, y2 + 5, 3, 0, "fence", "fence_dark", "ink")
+  box(x1 + 10, y2 + 1, x1 + 13, y2 + 4, 16, 0, "fence_light", "fence", "fence_dark")
+  box(x2 - 10, y2 + 6, x2 + 4, y2 + 9, 2, 0, "fence", "fence_dark", "ink")
+end
+
 local statics = {}      -- the still things, kept between frames (see standingThings)
 local function standingThings(ctx)
   -- only things in the same place as Thea (the farm and its woods, the
@@ -1799,8 +1839,9 @@ local function standingThings(ctx)
   -- the stakes for a new field (the neighbour ploughs it at dawn)
   if ctx.state.ploughOrder then
     local o = ctx.state.ploughOrder
+    local ow, oh = o.w or o.size, o.h or o.size     -- older saves: a square { size }
     for _, c in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
-      local x, y = (o.col - 1 + c[1] * o.size) * T, (o.row - 1 + c[2] * o.size) * T
+      local x, y = (o.col - 1 + c[1] * ow) * T, (o.row - 1 + c[2] * oh) * T
       x, y = x + (c[1] == 0 and 2 or -2), y + (c[2] == 0 and 2 or -2)
       local col, row = math.floor(x / T) + 1, math.floor(y / T) + 1
       add(x, y, function()
@@ -2005,6 +2046,12 @@ local function standingThings(ctx)
           local across = ((x2 - x1) + (y2 - y1)) * 16 / 24
           boxAlpha = seeThrough(fx, fy, (x1 + x2) / 2 + (y1 + y2) / 2, across, def.art and across * 1.2 or 70)
           -- a burnt-out farm building: just its stone foundation (data/places.lua "ruin")
+          if map.isRuined(def) and def.ruin == "broken" then
+            drawBrokenShed(x1, y1, x2, y2)       -- standing, but falling apart
+            boxAlpha = 1
+            love.graphics.pop()
+            return
+          end
           if map.isRuined(def) then
             boxAlpha = 1
             drawRuin(b, x1 - 2, y1 - 2, x2 + 2, y2 + 2)
@@ -2278,12 +2325,13 @@ function world.draw(ctx)
       love.graphics.push()
       love.graphics.translate(0, -math.floor(liftOf(field.col, field.row) + 0.5))
       iso.flat(function()
-        local x, y, w = (field.col - 1) * T, (field.row - 1) * T, field.size * T
+        local x, y = (field.col - 1) * T, (field.row - 1) * T
+        local w, h = (field.w or field.size) * T, (field.h or field.size) * T
         love.graphics.setLineWidth(1.5)
         love.graphics.setColor(palette.get("ink", 0.35))
-        love.graphics.rectangle("line", x + 1, y + 1, w, w)
+        love.graphics.rectangle("line", x + 1, y + 1, w, h)
         love.graphics.setColor(palette.get("wheat_light", ctx.state.target.kind == "stakes" and pulse or 0.8))
-        love.graphics.rectangle("line", x, y, w, w)
+        love.graphics.rectangle("line", x, y, w, h)
       end)
       love.graphics.pop()
     end

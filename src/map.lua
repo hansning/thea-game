@@ -54,8 +54,8 @@ local FARM = {
   "fgXXXXXXggddm111111mm22222mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fgXXXDXXggddm111D11mm22D22mmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmmmf",
   "fggggdggwgddmmmddmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgQgSdggggddmmmddmmmmmddmmmmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fggggdggggddmmmddmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fgQgSd33ggddmmmddmmmmmddmmmmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
+  "fggggd33ggddmmmddmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fdddddddddddddddddddddddddddddddddmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmmmmmdddddddddddddddddddddddddddddddddddddddddddddddddf",
   "fmmmmmmmmmdhhhhhhhhdmmmYmmmmdddddddddddddddddddddddddddddddf",
@@ -90,9 +90,9 @@ local FARM = {
   "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmmmmmmmmmMmmmmmmmmmrmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
   "fmmmmmmmmmmmmmmmmmmmmmbbbbbmmrmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmrbmmmrmmmmmmmmmrbb~~~~~bbbmmmmrmmmmrmmmmmmmmmmmmmmrMbbbb",
-  "bbbbbbbbbbmmmmrmmmbb~~~~~~~~~~bbbbbbbbbbbbbmrmmmmrmmmbbb~~~~",
-  "b~~~~~~~~~bbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbbb~~~~~~~",
+  "fmmmrbmmmrmmmmmmmmmrbb~~=~~bbbmmmmrmmmmrmmmmmmmmmmmmmmrMbbbb",
+  "bbbbbbbbbbmmmmrmmmbb~~~~=~~~~~bbbbbbbbbbbbbmrmmmmrmmmbbb~~~~",
+  "b~~~~~~~~~bbbbbbbb~~~~~~=~~~~~~~~~~~~~~~~~~bbbbbbbbbb~~~~~~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
 }
@@ -313,6 +313,28 @@ map.regions = {
 }
 -- the farms and wild areas from data/places.lua (further down)
 for name, r in pairs(extraRegions) do map.regions[name] = r end
+
+-- Broken things on the farm at the start (data/repairs.lua): fence gaps and
+-- the old dock, found by tile. map.isMended (filled in by src/farm.lua) says
+-- which have been mended.
+map.repairs = require("data.repairs")
+local repairAt = {}                    -- "col,row" -> its entry in data/repairs.lua
+for _, rep in ipairs(map.repairs) do
+  for i, t in ipairs(rep.tiles) do
+    repairAt[t[1] .. "," .. (map.regions.farm.first + t[2] - 1)] = { rep = rep, index = i }
+  end
+end
+function map.isMended(id) return false end
+-- The repair at this tile while it's still broken: its entry and which of its
+-- tiles this is (1 = the first). nil if nothing broken is here.
+function map.brokenAt(col, row)
+  local hit = repairAt[col .. "," .. row]
+  if hit and not map.isMended(hit.rep.id) then return hit.rep, hit.index end
+end
+function map.repairAt(col, row)
+  local hit = repairAt[col .. "," .. row]
+  return hit and hit.rep, hit and hit.index
+end
 
 -- The roads out, through the woods around each place: tiles beyond the edge
 -- that are a road instead of trees (so the way out is easy to see)
@@ -539,8 +561,9 @@ local SHAPES = {
   end,
   -- a fence: a post in the middle, rails out to the fences beside it
   f = function(col, row)
+    if map.brokenAt(col, row) then return {} end      -- a fallen span: walk right through
     local boxes = { { 9, 9, 15, 15 } }
-    local function fence(c, r) return map.letter(c, r) == "f" end
+    local function fence(c, r) return map.letter(c, r) == "f" and not map.brokenAt(c, r) end
     if fence(col - 1, row) then table.insert(boxes, { 0, 10, 12, 14 }) end
     if fence(col + 1, row) then table.insert(boxes, { 12, 10, 24, 14 }) end
     if fence(col, row - 1) then table.insert(boxes, { 10, 0, 14, 12 }) end
@@ -555,6 +578,12 @@ local SHAPES = {
   _ = { { 1, 6, 23, 18 } },                 -- the feed trough
   ["#"] = { { 2, 0, 22, 12 } },             -- nesting boxes, against the back wall
   [":"] = { { 1, 1, 23, 23 } },             -- a raised bed
+  -- a dock: walk out along it, but a broken one only holds at its first plank
+  ["="] = function(col, row)
+    local rep, i = map.brokenAt(col, row)
+    if rep and i > 1 then return FULL end
+    return {}
+  end,
   [";"] = { { 0, 3, 14, 21 } },             -- the potting bench, against the left wall
 }
 
@@ -596,7 +625,7 @@ function map.shapeOf(col, row)
   if ch:match("%d") or ch == "&" then                    -- a building
     -- a ruin is only its low foundation walls, round the edge of its footprint
     local b = map.buildingAt(col, row)
-    if b and b.def and map.isRuined(b.def) then
+    if b and b.def and map.isRuined(b.def) and b.def.ruin == "burnt" then
       local walls = {}
       if col == b.col1 then walls[#walls + 1] = { 0, 0, 5, 24 } end
       if col == b.col2 then walls[#walls + 1] = { 19, 0, 24, 24 } end

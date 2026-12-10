@@ -4,6 +4,14 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-09
 
+- Run-down farm (Hans): eight fallen fence spans (walk-through gaps) and the old dock on the lake, rotted past its first plank (data/repairs.lua, map.brokenAt; mended = farm.rebuilt, like the barn). A looks at them; testing mode mends at once. Older saves start with them whole. Mending for real comes with the skills (brief 05 updated).
+
+- Stats (Hans): seven stats, with Dexterity and Observation in place of Wits; Copilot brief 05 and docs/design.md 7 updated (pace kept: levels cost 110 + 6n).
+
+- A humbler start (Hans): a new game has only the shovel and the watering can. Dad's scythe, rake and axe are in the broken garden shed by the yard (farm building 3, boxes for now); clearing its door (A) finds them, and then it's the tool shed (A = swap tools). The broadfork becomes a skill later (data/tools.lua from); on farmland the shovel digs the soil over instead (5 energy). New first task "The garden shed" before "A first bed". Older saves keep every tool.
+
+- Farm notes (Hans): a new field is drawn by two corner stakes (any size up to 12 x 12, $1.50 a tile, at least $6; farm.fieldBetween); loosened soil is painted darker and crumbly and raked beds lighter with clear rows (tools/make_painted_ground.py TONE); testing mode's new game gives every big tool at once, 20 of every seed, 20 wood, stone and fibre, and a 16 x 9 garden of raked beds by the little pond (data/testing.lua).
+
 - Phone fixes (Hans: slow, and a crash leaving the farm): the crash was a lost copy of the picture used for the zoom out (also hit doors). A wide phone now draws only what's on screen (the view has its own width) and at sharpness 1 when the picture is under 480 real pixels tall, with the ground still painted at 2 so no diamond edges show. About 3x faster in the browser test.
 
 - Phone controls, landscape (Hans): the square game sits in the middle and the buttons go in the side bars, A and B under the right thumb, tools under the left, journal, pause and speed at the top; menus get arrows on the left. Tapping ground, an animal or a person walks Thea up to it and presses A; touch and hold runs (a little energy); the tapped spot glows; the game saves when it goes to the background. The world fills the whole width of a sideways phone (screen.W grows; HUD, menus and title panels stay in the middle 720 square). Clear of the iPhone notch. R36 unchanged.
