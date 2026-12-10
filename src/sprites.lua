@@ -251,6 +251,17 @@ function sprites.loadPainted()
       sprites.buildings[name] = { image = image, def = def }
     end
   end
+  -- painted farm structures (data/structure_art.lua): the garden shed,
+  -- a fallen fence span and the dock, each broken and mended
+  sprites.structures = {}
+  for name, def in pairs(require("data.structure_art")) do
+    local path = PAINTED_DIR .. def.file
+    if love.filesystem.getInfo(path) then
+      local image = love.graphics.newImage(path)
+      image:setFilter("linear", "linear")
+      sprites.structures[name] = { image = image, def = def }
+    end
+  end
 end
 
 -- Recolour a painted sheet (src/wardrobe.lua: a new shirt colour). fn is a

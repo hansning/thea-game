@@ -427,7 +427,7 @@ return {
     -- the garden shed by the yard (Hans, 2026-12-09): it starts broken, its
     -- door blocked by fallen boards; clearing them finds Dad's scythe, rake and
     -- axe (data/tools.lua from = "shed"), and then it's Thea's tool shed.
-    [3] = { id = "base.garden_shed", name = "The garden shed", wall = "fence_light", roof = "barn_dark", trim = "fence_dark",
+    [3] = { id = "base.garden_shed", name = "The garden shed", structure = "garden_shed", wall = "fence_light", roof = "barn_dark", trim = "fence_dark",
             ruin = "broken", toolShed = true,
             ruinText = "The garden shed. Its roof sags and fallen boards block the door. Dad's tools might still be inside.",
             closed = "Your tool shed." },
