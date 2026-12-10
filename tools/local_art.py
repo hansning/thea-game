@@ -53,17 +53,19 @@ STYLE_PRESETS = {
     # Hans 2026-12-09: thinner lines, a little less cartoony -> 0.8 down to 0.75.
     "character": style_preset(0.75, 0.25),
     # Hans 2026-12-09: "thinner lines, 5% less cartoony" -> Ghibli 0.6 down to 0.55.
-    "animal": style_preset(0.55, 0.29),
+    # 2026-12-10: Ukiyo-e LoRA lowered for animals, props and crops: at ~0.3 it
+    # paints framed prints with seal stamps and scenery (batch 3 rejects).
+    "animal": style_preset(0.55, 0.15),
     "building": style_preset(0.6, 0.3),
-    "plant": style_preset(0.6, 0.3),
+    "plant": style_preset(0.6, 0.15),
     "ground": style_preset(0.2, 0.7),
     "tile": style_preset(0.2, 0.7),
     "background": style_preset(0.2, 0.7),
     # Fog-of-war mist bands, painted on dark so the packer can lift them off.
     "mist": style_preset(0.2, 0.7),
-    "crop": style_preset(0.6, 0.3),
+    "crop": style_preset(0.6, 0.15),
     "tree": style_preset(0.6, 0.3),
-    "prop": style_preset(0.6, 0.3),
+    "prop": style_preset(0.6, 0.15),
 }
 
 
