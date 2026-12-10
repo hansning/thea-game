@@ -1,0 +1,32 @@
+{
+  "name": "tree_silver_maple_summer",
+  "batch": "27_trees_more",
+  "kind": "tree",
+  "variant": 1,
+  "check": "ok",
+  "prompt": "silver maple tree, deeply cut leaves with silvery undersides that flash in the wind, summer, full tree, trunk base at the bottom centre, species-specific branches and crown, ethereal ukiyo-e woodblock style, flat watercolour pigment, fine varied ink contour, calm colours, Prince Edward County Ontario, single subject, centred, full body, (isolated on a plain flat cream background:1.3), nothing else, no scenery, no ground",
+  "negative_prompt": "(scenery, landscape, grass, ground, soil, rock, branch, room, interior, wall, floor, flowerpot, pot:1.4), (text, letters, kanji, calligraphy, signature, seal stamp, red stamp, border, frame, coloured panel:1.3), realistic fur, photo, 3d, sky, horizon, table, vase, watermark, glossy, checkerboard, multiple subjects, cropped, cut off",
+  "init": null,
+  "crop": null,
+  "strength": null,
+  "seed": -1,
+  "steps": 30,
+  "width": 1024,
+  "height": 1024,
+  "model": "sd_xl_base_1.0.safetensors",
+  "loras": [
+    {
+      "file": "ghibli_mk2_style_illustv1_lora_f16.ckpt",
+      "weight": 0.6
+    },
+    {
+      "file": "ukiyo_e_art_lora_f16.ckpt",
+      "weight": 0.3
+    }
+  ],
+  "guidance_scale": 5.8,
+  "clip_skip": 2,
+  "sampler": "dpmpp_2m karras",
+  "backend": "comfy",
+  "date": "2026-12-10T16:27:41.675655+00:00"
+}
