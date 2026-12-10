@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-10
 
+- The farm map is a Tiled file now (data/maps/farm.tmx: ground, things and hills layers, seen from the same corner as the game), so Hans can edit it in Tiled; src/tiled.lua reads it into the same letter rows as before (same farm, checked tile by tile). Guide: docs/tiled.md. Checks: luajit tests/tiled.lua. Tile pictures: tools/tiled.py.
+
 - All cached ground squares share one 2048x2048 picture (7x7 slots with 2-pixel borders), so the ground is one drawing batch instead of 12-24 (landscape iPhone: 18 fps, 14 on the big hill). Farm in landscape: 90 -> 73 batches on the hill, 67 -> 44 on flat ground.
 
 - Shadows of things that stand still (farm trees, the house, the woods) are painted into the cached ground squares; only moving things draw live shadows (Hans: "no shadows" fixed the phone dips by the greenhouse, barn and lake). Testing mode (data/testing.lua quickStart, showInfo): skips the title into the saved farm (or a new one with the testing kit), shows speed numbers, drawing batches and Thea's place and tile, and the pause menu has "Sprites (testing)": a browser of every painted sprite and pose (src/sprite_browser.lua).

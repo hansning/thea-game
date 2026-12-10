@@ -49,6 +49,9 @@ height per tile, but the ground is drawn through its corners (average of the fou
 meeting there, 6 screen pixels per level), so heights show as gentle slopes and wedges;
 ponds dip softly from the bank. Thea steps one level at a time and can't enter water.
 Keep grid, world and screen positions separate; only drawing code converts to screen.
+Maps in Tiled (Hans, 2026-12-10): the farm's letters and hills live in data/maps/farm.tmx
+(read by src/tiled.lua; guide docs/tiled.md; check with luajit tests/tiled.lua). Hans edits it in
+Tiled on his Mac; "pull my map edits" = copy it from his local clone, run the checks, rebuild.
 
 ## Art scale and palette (decided 2026-12-04)
 - Tiles are 24x24 world pixels, drawn as 32x16 diamonds on screen. Characters are about 24x48 (one tile wide, two tall).
