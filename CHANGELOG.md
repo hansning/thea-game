@@ -429,3 +429,4 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - PR 2: farm basics: fallow grass, scythe, broadfork, rake, planting, watering, weather,
   seasons, calendar, crafting, insects, speed toggle, minimal HUD.
 - PR 1: first prototype: walk, one crop, one raccoon.
+- 2026-12-10: Hints and messages are now Thea talking to herself ("I remember Dad saying something about broadforking..."); long hints wrap onto two lines. Fixed getting stuck in a fence after mending it (Thea steps out onto the farm side).

@@ -52,7 +52,7 @@ function catching.netBug(bug)
   end
   catching.bugs[bug.id] = (catching.bugs[bug.id] or 0) + 1
   local def = bug.def
-  return "You net a " .. def.one .. " for a close look. " .. (def.caught or "") .. " Off it goes."
+  return "Got a " .. def.one .. "! Let's have a close look. " .. (def.caught or "") .. " Off you go."
 end
 
 -- What B would put in the crate right now: "raccoon", an animal, or nil

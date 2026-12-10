@@ -165,6 +165,9 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 - After each step: say how to test it, what was and wasn't tested, list what's left,
   add a line to CHANGELOG.md, and commit with a clear message.
 - Canadian spelling in all text and comments.
+- Hints and help text are Thea talking to herself (Hans, 2026-12-10): first person, gentle,
+  memories of Mum and Dad ("I remember Dad saying..."); controls go in brackets at the end
+  ("(face an empty spot, A)"). Button labels stay short actions ("Pick", "Chop (3)").
 
 ## Testing mode
 data/testing.lua has on = true while Hans tests (fast growth, free energy, lots of money;
