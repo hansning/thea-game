@@ -4,6 +4,10 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-10
 
+- All cached ground squares share one 2048x2048 picture (7x7 slots with 2-pixel borders), so the ground is one drawing batch instead of 12-24 (landscape iPhone: 18 fps, 14 on the big hill). Farm in landscape: 90 -> 73 batches on the hill, 67 -> 44 on flat ground.
+
+- Shadows of things that stand still (farm trees, the house, the woods) are painted into the cached ground squares; only moving things draw live shadows (Hans: "no shadows" fixed the phone dips by the greenhouse, barn and lake). Testing mode (data/testing.lua quickStart, showInfo): skips the title into the saved farm (or a new one with the testing kit), shows speed numbers, drawing batches and Thea's place and tile, and the pause menu has "Sprites (testing)": a browser of every painted sprite and pose (src/sprite_browser.lua).
+
 - Painted garden shed, fallen fence span and dock, broken and mended (ComfyUI, painted over our own shape guides; tools/pack_structures.py, data/structure_art.lua, world_draw drawStructure). The garden shed moved off the house's front path to beside the barn lane, and the front yard is bigger (room for a future flower bed). Flower and seed farming are in the scope and design doc as proposed (market-garden scale; seed saving branches off the gone-bad stage, with a simple pollination rule).
 
 - Bigger, readable text everywhere (Hans: menus, the store and the story were too small on the R36 and the iPhone). One set of text sizes in data/ui.lua (smallest 26, normal 32, headings 40, up from 15 and 20). Menus and stores fill the screen and scroll; only the chosen row shows its price and details. The journal is one wide page at a time (9 pages, L/R or Left/Right; Up/Down scroll). Letters scroll (A shows more). Messages and villagers' words wrap over several lines and stay up longer when long. The HUD is bigger and hides while a menu is open. The backpack shows 3 rows of 6 slots with a bigger front pocket.

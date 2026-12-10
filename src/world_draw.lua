@@ -629,7 +629,19 @@ local AHEAD = 64              -- paint squares this far outside the view, ahead 
 local REFRESH = 20
 local SHADOW_REACH = 160      -- tree shadows this far outside a square can fall into it
 local squares = {}            -- "i,j" -> { canvas, i, j, at = when painted, stale }
-local spareCanvases = {}      -- canvases of squares no longer needed, to reuse
+-- All squares live side by side in ONE big picture (an atlas of 7x7 slots),
+-- so the whole ground is drawn in a single batch: each separate picture
+-- costs phones' browsers a lot (Hans, 2026-12-10: landscape iPhone drew
+-- 18-24 squares a frame). Each slot has a 2-pixel border of the neighbouring
+-- ground, so smoothing at a square's edge never picks up the next slot.
+local SLOTS, PAD = 7, 2
+local sqAtlas, sqAtlasRes     -- the atlas, and the sharpness it was made for
+local freeSlots = {}          -- slot numbers (1..49) not in use
+local slotQuads = {}          -- the part of the atlas each slot shows
+local function slotCorner(slot, res)  -- its top-left inner corner, in atlas pixels
+  local stride = SQUARE * res + 2 * PAD
+  return ((slot - 1) % SLOTS) * stride + PAD, math.floor((slot - 1) / SLOTS) * stride + PAD
+end
 local squareKey               -- the place and settings the squares were painted for
 local plantsBaked = false
 local squaresVersion = 0      -- goes up whenever the squares are all dropped
@@ -661,10 +673,19 @@ end
 
 local function paintSquare(sq, res)
   local x, y = sq.i * SQUARE, sq.j * SQUARE
+  local px, py = slotCorner(sq.slot, res)
+  local size = SQUARE * res
   love.graphics.push("all")
   love.graphics.setCanvas(sq.canvas)
-  love.graphics.clear(0, 0, 0, 0)
   love.graphics.origin()
+  -- only this slot (and its border) is touched: wipe it, then paint
+  love.graphics.setScissor(px - PAD, py - PAD, size + 2 * PAD, size + 2 * PAD)
+  love.graphics.setBlendMode("replace")
+  love.graphics.setColor(0, 0, 0, 0)
+  love.graphics.rectangle("fill", px - PAD, py - PAD, size + 2 * PAD, size + 2 * PAD)
+  love.graphics.setBlendMode("alpha")
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.translate(px, py)
   love.graphics.scale(res)
   love.graphics.translate(-x, -y)
   local area = { camX = x, camY = y, view = SQUARE }
@@ -700,7 +721,7 @@ end
 local function dropSquare(key)
   local sq = squares[key]
   squares[key] = nil
-  if #spareCanvases < 8 then table.insert(spareCanvases, sq.canvas) else sq.canvas:release() end
+  table.insert(freeSlots, sq.slot)
 end
 
 local function drawGroundCached(ctx)
@@ -719,6 +740,17 @@ local function drawGroundCached(ctx)
     squareKey = key
     squaresVersion = squaresVersion + 1
   end
+  if sqAtlasRes ~= res then       -- (first time, or another sharpness)
+    if sqAtlas then sqAtlas:release() end
+    sqAtlas = love.graphics.newCanvas(2048, 2048)    -- room for 7 x 7 slots at sharpness 2
+    sqAtlas:setFilter("linear", "linear")
+    sqAtlasRes, freeSlots, slotQuads = res, {}, {}
+    for slot = SLOTS * SLOTS, 1, -1 do
+      freeSlots[#freeSlots + 1] = slot
+      local qx, qy = slotCorner(slot, res)
+      slotQuads[slot] = love.graphics.newQuad(qx, qy, SQUARE * res, SQUARE * res, 2048, 2048)
+    end
+  end
   -- what changed on the farm since last frame
   if farm.changes.all then
     for _, sq in pairs(squares) do sq.stale = true end
@@ -733,13 +765,17 @@ local function drawGroundCached(ctx)
   local a1, a2 = math.floor((ctx.camX - AHEAD) / SQUARE), math.floor((ctx.camX + viewW + AHEAD) / SQUARE)
   local b1, b2 = math.floor((ctx.camY - AHEAD) / SQUARE), math.floor((ctx.camY + ctx.view + AHEAD) / SQUARE)
   local function make(i, j)
-    local canvas = table.remove(spareCanvases)
-    if not canvas or canvas:getWidth() ~= SQUARE * res then
-      if canvas then canvas:release() end
-      canvas = love.graphics.newCanvas(SQUARE * res, SQUARE * res)
-      canvas:setFilter("linear", "linear")
+    if #freeSlots == 0 then
+      -- all slots in use: give up the oldest square that isn't in view
+      local oldKey, oldAt
+      for k, sq in pairs(squares) do
+        local inView = sq.i >= i1 and sq.i <= i2 and sq.j >= j1 and sq.j <= j2
+        if not inView and (not oldAt or sq.at < oldAt) then oldKey, oldAt = k, sq.at end
+      end
+      if not oldKey then return nil end
+      dropSquare(oldKey)
     end
-    local sq = { canvas = canvas, i = i, j = j }
+    local sq = { canvas = sqAtlas, slot = table.remove(freeSlots), i = i, j = j }
     squares[i .. "," .. j] = sq
     return sq
   end
@@ -747,7 +783,9 @@ local function drawGroundCached(ctx)
   for j = j1, j2 do
     for i = i1, i2 do
       local sq = squares[i .. "," .. j]
-      if not sq then paintSquare(make(i, j), res)
+      if not sq then
+        sq = make(i, j)
+        if sq then paintSquare(sq, res) end
       elseif sq.urgent then sq.urgent = false; paintSquare(sq, res) end
     end
   end
@@ -767,8 +805,11 @@ local function drawGroundCached(ctx)
     end
   end
   if best then
-    if best.canvas then best.urgent = false; paintSquare(best, res)
-    else paintSquare(make(best[1], best[2]), res) end
+    if best.slot then best.urgent = false; paintSquare(best, res)
+    else
+      local sq = make(best[1], best[2])
+      if sq then paintSquare(sq, res) end
+    end
   end
   findVisible(ctx)
   -- 3. squares far from the view are let go
@@ -782,7 +823,7 @@ local function drawGroundCached(ctx)
   for j = j1, j2 do
     for i = i1, i2 do
       local sq = squares[i .. "," .. j]
-      love.graphics.draw(sq.canvas, sq.i * SQUARE, sq.j * SQUARE, 0, 1 / res, 1 / res)
+      if sq then love.graphics.draw(sqAtlas, slotQuads[sq.slot], sq.i * SQUARE, sq.j * SQUARE, 0, 1 / res, 1 / res) end
     end
   end
   love.graphics.setBlendMode("alpha")
@@ -1381,9 +1422,24 @@ local function drawShadows(ctx, objects, noHouse)
   end
   if not ctx.inside and not noHouse then love.graphics.polygon("fill", hull(pts)) end
 end
+-- The shadows of things that stand still (the woods, the farm's trees and
+-- the house) are painted into the cached ground squares, and only moving
+-- things get a live shadow each frame. Big soft see-through shadows drawn
+-- every frame were what slowed phones down most (Hans, 2026-12-10).
 bakeTreeShadows = function(c)
-  if perf.off.forest or perf.off.shadows then return end
-  drawShadows(c, forestSpots(c), true)
+  if perf.off.shadows then return end
+  local spots = perf.off.forest and {} or forestSpots(c)
+  local onFarm = here == map.regions.farm
+  if onFarm then
+    for _, tree in ipairs(map.trees) do
+      if tree.row >= vis.r1 and tree.row <= vis.r2 and tree.col >= vis.c1 and tree.col <= vis.c2 then
+        local stump = farm.isStump(tree.col, tree.row)
+        spots[#spots + 1] = { x = (tree.col - 0.5) * T, y = (tree.row - 0.5) * T,
+                              height = stump and 6 or 100, r = stump and 5 or 18 }
+      end
+    end
+  end
+  drawShadows(c, spots, not onFarm)
 end
 
 -- ------------------------------------------------------------ windows
@@ -2912,7 +2968,7 @@ function world.draw(ctx)
     for _, a in ipairs(critters.list) do
       if a.state ~= "away" then table.insert(objects, { x = a.x, y = a.y, height = 12, r = 6 }) end
     end
-    for _, tree in ipairs(map.trees) do
+    for _, tree in ipairs(plantsBaked and {} or map.trees) do   -- (baked: bakeTreeShadows)
       -- (only trees that can be on screen: the farm has many)
       if tree.row >= vis.r1 and tree.row <= vis.r2 and tree.col >= vis.c1 and tree.col <= vis.c2 then
       local stump = farm.isStump(tree.col, tree.row)
@@ -2928,7 +2984,7 @@ function world.draw(ctx)
     if not perf.off.forest and not plantsBaked then
       for _, f in ipairs(forestSpots(ctx)) do table.insert(objects, f) end
     end
-    if not perf.off.shadows then drawShadows(ctx, objects) end
+    if not perf.off.shadows then drawShadows(ctx, objects, plantsBaked) end
   end
   if ctx.inside then drawWindowLight() end
   setFadeCentre(ctx.camX, ctx.camY, (ctx.zoom or 1) * (ctx.res or 1))
