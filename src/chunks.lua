@@ -179,8 +179,23 @@ local function heightOf(col, row, land, letter)
   return math.max(1, math.min(6, h + 1))
 end
 
+-- Farmland comes in lots, like the County's own concession lots: neat
+-- rectangles LOT_W x LOT_H squares, with a strip of grass (a hedgerow or
+-- lane) between them, so fields read as plots from far above (Hans,
+-- 2026-12-09). Each lot is ploughed ("f"), hay or pasture ("h"), or left as
+-- grass. share = how many lots are farmed (more near towns and farms).
+local LOT_W, LOT_H = 5, 4
+local function fieldLot(col, row, wet, share)
+  local lc, lr = math.floor(col / LOT_W), math.floor(row / LOT_H)
+  if col % LOT_W == 0 or row % LOT_H == 0 then return "g" end     -- the hedgerow between lots
+  local h = ((lc * 92821 + lr * 68917) % 1000) / 1000              -- one dice roll per lot
+  if h > share + (0.45 - wet) then return "g" end
+  return (h * 7) % 1 < 0.5 and "f" or "h"
+end
+
 -- Make up the letter for one square.
---   ~ water   b shore   g grass   t woods   f fields   m rocky hills   r marsh
+--   ~ water   b shore   g grass   t woods   f ploughed fields   h hay and pasture
+--   m rocky hills   r marsh
 local function makeLetter(col, row)  -- returns the letter, and how much it's land
   -- the edge of the world is open water, so Thea can't walk off it
   if col < 4 or col > W.cols - 3 or row < 4 or row > W.rows - 3 then return "~", 0 end
@@ -208,12 +223,12 @@ local function makeLetter(col, row)  -- returns the letter, and how much it's la
     return n > 0.68 and "~" or (n > 0.35 and "r" or "g"), land                     -- pools and reeds
   end
   local wet = noise(col, row, 17, 3)         -- leafy and damp, or open and dry
-  if clearing[id(col, row)] then return (wet < 0.45 and "f" or "g"), land end           -- cleared land near people
+  if clearing[id(col, row)] then return fieldLot(col, row, wet, 0.8), land end         -- cleared land near people
   if woodsAround[id(col, row)] then return "t", land end                                -- the North Woods
   if kind == "T" then return wet > 0.25 and "t" or "g", land end                         -- the big woods
   if noise(col, row, 30, 2) > 0.8 then return "m", land end                              -- a few rocky hills
   if wet > 0.7 then return "t", land end
-  if wet < 0.45 and noise(col, row, 6, 4) > 0.55 then return "f", land end
+  if wet < 0.5 then return fieldLot(col, row, wet, 0.5), land end
   return "g", land
 end
 

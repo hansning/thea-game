@@ -25,7 +25,7 @@ local REFRESH = 0.5      -- seconds between checks for newly explored land
 
 -- the colour of each kind of land, from the palette
 local COLOURS = {
-  ["~"] = "lake", b = "sand_light", g = "grass", t = "leaf_dark", f = "wheat",
+  ["~"] = "lake", b = "sand_light", g = "grass", t = "leaf_dark", f = "soil", h = "wheat",
   ["="] = "driftwood", m = "limestone", r = "sprout", N = "leaf_dark",
 }
 local PLACE = "barn_red"  -- farms, towns and wild areas: a little red mark
