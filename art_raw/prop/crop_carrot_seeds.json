@@ -1,0 +1,32 @@
+{
+  "name": "crop_carrot_seeds",
+  "batch": "08_crops",
+  "kind": "prop",
+  "variant": 1,
+  "check": "ok",
+  "prompt": "a small plain brown paper seed packet standing upright, a small coloured picture of carrot on its front, packet only, no writing, single farm object, clear silhouette, practical materials, ethereal ukiyo-e woodblock style, flat watercolour pigment, fine varied ink contour, calm colours, Prince Edward County Ontario, single subject, centred, full body, isolated on a plain flat light cream background, no scenery, no ground, nothing else",
+  "negative_prompt": "realistic fur, detailed, photo, 3d, scenery, landscape, sky, horizon, room, interior, wall, floor, table, background, flowerpot, pot, vase, text, letters, writing, kanji, calligraphy, signature, seal stamp, red stamp, watermark, glossy, frame, border, checkerboard, multiple subjects, cropped",
+  "init": null,
+  "crop": null,
+  "strength": null,
+  "seed": -1,
+  "steps": 30,
+  "width": 1024,
+  "height": 1024,
+  "model": "sd_xl_base_1.0.safetensors",
+  "loras": [
+    {
+      "file": "ghibli_mk2_style_illustv1_lora_f16.ckpt",
+      "weight": 0.6
+    },
+    {
+      "file": "ukiyo_e_art_lora_f16.ckpt",
+      "weight": 0.3
+    }
+  ],
+  "guidance_scale": 5.8,
+  "clip_skip": 2,
+  "sampler": "dpmpp_2m karras",
+  "backend": "comfy",
+  "date": "2026-12-10T01:11:36.382613+00:00"
+}
