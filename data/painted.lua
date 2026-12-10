@@ -160,6 +160,14 @@ return {
                 hay = { row = 1, frames = { 3 } }, trough = { row = 1, frames = { 4 } },
                 nests = { row = 1, frames = { 5 } } },
     },
+    -- Draw Things house furniture (batch 3, 2026-12-10): fridge, kitchen chair,
+    -- dresser. Front-facing paintings standing on their tile; world_draw
+    -- HOUSE_THINGS falls back to its boxes if this sheet is missing.
+    ["base.house_props"] = {
+      file = "house_props.png", frame = { 64, 96 }, anchor = { 32, 94 },
+      poses = { fridge = { row = 1, frames = { 1 } }, chair = { row = 2, frames = { 1 } },
+                dresser = { row = 3, frames = { 1 } } },
+    },
     ["base.well"] = {
       file = "well.png", frame = { 64, 96 }, anchor = { 32, 90 },
       poses = { still = { row = 1, frames = { 1 } } },

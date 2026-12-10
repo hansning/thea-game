@@ -2,6 +2,10 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-10
+
+- Draw Things batch 3 sorted (88 of 193 kept). Stricter prompts (no text, stamps, scenery or pots; seedlings and plain seed packets), a check for painted scenes behind the subject. Painted fridge, kitchen chair and dresser in the farmhouse (data/painted.lua base.house_props); the cottontail's second front hop frame now faces the same way as the first.
+
 ## 2026-12-09
 
 - The minimap is hidden by default (Hans): click the right stick (N on a keyboard) to show or hide it.
