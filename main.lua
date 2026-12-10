@@ -1647,6 +1647,8 @@ local function pauseContext()
     optionsNote = state.optionsNote,
     onOptionsChanged = saveOptions,
     onSaveQuit = saveAndQuitToTitle,
+    onPerf = function() cyclePerf() end,   -- the speed tests, from Options (phones have no F1)
+    inGame = true,
   }
 end
 
@@ -1890,8 +1892,21 @@ end
 
 local updateMs, drawMs = 0, 0
 local realUpdate, realDraw   -- the game's own update and draw, below
+-- The rest of each frame, outside our own update and draw: showing the
+-- picture (where the graphics chip does its painting), the browser or system,
+-- and waiting for the screen. Shown as "wait" beside the fps.
+local lastFrameAt, waitMs = nil, 0
+local function noteFrame(started)
+  if lastFrameAt then
+    local wait = (started - lastFrameAt) * 1000 - (state.perfUpdate or 0) - (state.perfDraw or 0)
+    waitMs = waitMs * 0.9 + math.max(0, wait) * 0.1
+    state.perfWait = waitMs
+  end
+  lastFrameAt = started
+end
 function love.update(dt)
   local started = love.timer.getTime()
+  noteFrame(started)
   realUpdate(dt)
   updateMs = updateMs * 0.9 + (love.timer.getTime() - started) * 100   -- smoothed, in ms
   state.perfUpdate = updateMs
@@ -1899,6 +1914,7 @@ end
 
 touchUpdate = function(dt)
   local started = love.timer.getTime()
+  noteFrame(started)
   local x = state.scene == "overworld" and overworld.x or player.x
   local y = state.scene == "overworld" and overworld.y or player.y
   touch.update(dt, touchHold)          -- a held finger turns into a run

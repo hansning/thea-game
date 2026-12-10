@@ -13,6 +13,7 @@ function pause.update(state, input, ctx)
     title.updateOptions(state, input, {
       options = ctx.options,
       onOptionsChanged = ctx.onOptionsChanged,
+      onPerf = ctx.onPerf,
       onBack = function() state.menu = "pause" end,
     })
     return

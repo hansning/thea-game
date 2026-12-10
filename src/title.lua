@@ -44,13 +44,15 @@ local function menuItems(ctx)
 end
 
 function title.updateOptions(state, input, ctx)
-  state.optionsIndex = math.max(1, math.min(state.optionsIndex or 1, 3))
+  -- in the game (not on the title) there's a fifth row: the speed tests
+  local rows = ctx.onPerf and 5 or 4
+  state.optionsIndex = math.max(1, math.min(state.optionsIndex or 1, rows))
   if input.wasPressed("back") then
     if ctx.onBack then ctx.onBack() else state.titlePage = "menu" end
     return
   end
-  if input.wasPressed("up") then state.optionsIndex = (state.optionsIndex - 2) % 3 + 1 end
-  if input.wasPressed("down") then state.optionsIndex = state.optionsIndex % 3 + 1 end
+  if input.wasPressed("up") then state.optionsIndex = (state.optionsIndex - 2) % rows + 1 end
+  if input.wasPressed("down") then state.optionsIndex = state.optionsIndex % rows + 1 end
 
   local direction = 0
   if input.wasPressed("left") then direction = -1 end
@@ -62,8 +64,13 @@ function title.updateOptions(state, input, ctx)
     options.music = math.max(0, math.min(10, options.music + direction))
   elseif state.optionsIndex == 2 then
     options.sound = math.max(0, math.min(10, options.sound + direction))
-  else
+  elseif state.optionsIndex == 3 then
     options.showHints = not options.showHints
+  elseif state.optionsIndex == 4 then
+    options.showFps = not options.showFps     -- speed in the corner (handy on a phone)
+  else
+    ctx.onPerf()        -- next speed test (data/perf.lua); not saved
+    return
   end
   if ctx.onOptionsChanged then ctx.onOptionsChanged(options) end
 end
@@ -134,13 +141,14 @@ end
 
 function title.drawOptions(state, ctx)
   local small = hud.smallFont
-  local x, y, w, h = 40, 96, screen.W - 80, 528
+  local x, y, w, h = 40, 50, screen.W - 80, 620
   panel(x, y, w, h)
   love.graphics.setFont(hud.headFont)
   love.graphics.setColor(palette.get("bark"))
   love.graphics.printf("Options", x, y + 20, w, "center")
 
-  local names = { "Music volume", "Sound volume", "Show button hints" }
+  local names = { "Music volume", "Sound volume", "Show button hints", "Show speed (fps)" }
+  if ctx.inGame then names[5] = "Speed test" end
   local ROW = 70           -- one row of the list, top to top
   for i, name in ipairs(names) do
     local rowY = y + 100 + (i - 1) * ROW
@@ -154,7 +162,9 @@ function title.drawOptions(state, ctx)
     local value
     if i == 1 then value = state.options.music .. " / 10"
     elseif i == 2 then value = state.options.sound .. " / 10"
-    else value = state.options.showHints and "On" or "Off" end
+    elseif i == 3 then value = state.options.showHints and "On" or "Off"
+    elseif i == 4 then value = state.options.showFps and "On" or "Off"
+    else value = state.perfMode > 0 and (require("data.perf").name or "") or "Off" end
     love.graphics.setColor(palette.get("bark"))
     love.graphics.printf(value, x + w - 220, rowY, 180, "right")
   end
