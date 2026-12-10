@@ -135,6 +135,7 @@ local paused = false      -- true while the game is in the background (love.focu
 local hasFocus, isVisible = true, true
 local later = {}          -- little effects waiting to happen (see wait below)
 local touchUpdate, touchDraw
+local quickStart          -- testing mode: straight into the game (written further down)
 local worldToLogical, touchHold   -- touch helpers, written further down
 local lastZoom = 1        -- the zoom of the last drawn frame (touch taps use it to find the spot)
 
@@ -471,6 +472,7 @@ function love.load()
   state.options = options
   state.optionsNote = optionsErr and ("Options could not be loaded: " .. tostring(optionsErr)) or nil
   if optionsErr then print(state.optionsNote) end
+  if testing.on and testing.quickStart then quickStart() end
 end
 
 -- How much energy an action takes (0 if it's free)
@@ -1604,6 +1606,13 @@ local function continueGame()
   state.hasSave = true
 end
 
+-- Testing mode (data/testing.lua quickStart): skip the title and carry on
+-- with the saved farm, or start a new one with the testing kit
+quickStart = function()
+  if state.hasSave then continueGame() end
+  if state.scene == "title" then startNewGame() end
+end
+
 local function saveOptions(options)
   local ok, err = save.writeOptions(options)
   if not ok then
@@ -1974,7 +1983,7 @@ function realUpdate(dt)
   end
   if state.menu then
     if state.menu == "letter" then letter.update(state, input)
-    elseif state.menu == "pause" or state.menu == "options" then pauseMenu.update(state, input, pauseContext())
+    elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" then pauseMenu.update(state, input, pauseContext())
     elseif state.menu == "backpack" then backpack.update(state, input, menuContext())
     elseif state.menu == "journal" then journal.update(state, input, menuContext())
     else menus.update(state, input, menuContext()) end
@@ -2257,7 +2266,7 @@ function realDraw()
   if state.menu == "letter" then letter.draw(state)
   elseif state.menu == "backpack" then backpack.draw(state, menuContext())
   elseif state.menu == "journal" then journal.draw(state)
-  elseif state.menu == "pause" or state.menu == "options" then pauseMenu.draw(state, pauseContext())
+  elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, menuContext()) end
   screen.endSquare()
   -- a wide phone screen: dim the world beside the square too while a menu is open

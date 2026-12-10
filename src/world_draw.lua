@@ -1360,9 +1360,24 @@ local function drawShadows(ctx, objects, noHouse)
   end
   if not ctx.inside and not noHouse then love.graphics.polygon("fill", hull(pts)) end
 end
+-- The shadows of things that stand still (the woods, the farm's trees and
+-- the house) are painted into the cached ground squares, and only moving
+-- things get a live shadow each frame. Big soft see-through shadows drawn
+-- every frame were what slowed phones down most (Hans, 2026-12-10).
 bakeTreeShadows = function(c)
-  if perf.off.forest or perf.off.shadows then return end
-  drawShadows(c, forestSpots(c), true)
+  if perf.off.shadows then return end
+  local spots = perf.off.forest and {} or forestSpots(c)
+  local onFarm = here == map.regions.farm
+  if onFarm then
+    for _, tree in ipairs(map.trees) do
+      if tree.row >= vis.r1 and tree.row <= vis.r2 and tree.col >= vis.c1 and tree.col <= vis.c2 then
+        local stump = farm.isStump(tree.col, tree.row)
+        spots[#spots + 1] = { x = (tree.col - 0.5) * T, y = (tree.row - 0.5) * T,
+                              height = stump and 6 or 100, r = stump and 5 or 18 }
+      end
+    end
+  end
+  drawShadows(c, spots, not onFarm)
 end
 
 -- ------------------------------------------------------------ windows
@@ -2861,7 +2876,7 @@ function world.draw(ctx)
     for _, a in ipairs(critters.list) do
       if a.state ~= "away" then table.insert(objects, { x = a.x, y = a.y, height = 12, r = 6 }) end
     end
-    for _, tree in ipairs(map.trees) do
+    for _, tree in ipairs(plantsBaked and {} or map.trees) do   -- (baked: bakeTreeShadows)
       -- (only trees that can be on screen: the farm has many)
       if tree.row >= vis.r1 and tree.row <= vis.r2 and tree.col >= vis.c1 and tree.col <= vis.c2 then
       local stump = farm.isStump(tree.col, tree.row)
@@ -2877,7 +2892,7 @@ function world.draw(ctx)
     if not perf.off.forest and not plantsBaked then
       for _, f in ipairs(forestSpots(ctx)) do table.insert(objects, f) end
     end
-    if not perf.off.shadows then drawShadows(ctx, objects) end
+    if not perf.off.shadows then drawShadows(ctx, objects, plantsBaked) end
   end
   if ctx.inside then drawWindowLight() end
   setFadeCentre(ctx.camX, ctx.camY, (ctx.zoom or 1) * (ctx.res or 1))

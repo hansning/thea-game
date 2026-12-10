@@ -5,10 +5,19 @@ local palette = require("data.palette")
 local hud = require("src.hud")
 local title = require("src.title")
 
+local browser = require("src.sprite_browser")
+local testing = require("data.testing")
+
 local pause = {}
 local ITEMS = { "Resume", "Options", "Save and quit to title" }
+-- in testing mode a fourth row opens the sprite browser (src/sprite_browser.lua)
+if testing.on then ITEMS[4] = "Sprites (testing)" end
 
 function pause.update(state, input, ctx)
+  if state.menu == "sprites" then
+    browser.update(state, input, function() state.menu = "pause" end)
+    return
+  end
   if state.menu == "options" then
     title.updateOptions(state, input, {
       options = ctx.options,
@@ -32,6 +41,8 @@ function pause.update(state, input, ctx)
     state.menu = nil
   elseif state.menuIndex == 2 then
     state.menu, state.optionsIndex = "options", 1
+  elseif state.menuIndex == 4 then
+    browser.open(state)
   else
     ctx.onSaveQuit()
   end
@@ -45,8 +56,12 @@ function pause.draw(state, ctx)
     title.drawOptions(state, ctx)
     return
   end
+  if state.menu == "sprites" then
+    browser.draw(state)
+    return
+  end
 
-  local x, y, w, h = 132, 192, screen.W - 264, 336
+  local x, y, w, h = 132, 192 - (#ITEMS - 3) * 31, screen.W - 264, 336 + (#ITEMS - 3) * 62
   love.graphics.setColor(palette.get("cream", 0.96))
   love.graphics.rectangle("fill", x, y, w, h, 16)
   love.graphics.setColor(palette.get("wheat_dark"))

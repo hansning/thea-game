@@ -257,7 +257,8 @@ function hud.draw(state, carrots, energy)
     love.graphics.printf(state.saveNote, screen.W / 2 - w / 2, 18, w, "center")
   end
 
-  if state.showFps or (state.options and state.options.showFps) then
+  local testing = require("data.testing")
+  if state.showFps or (state.options and state.options.showFps) or (testing.on and testing.showInfo) then
     love.graphics.setFont(font)
     love.graphics.setColor(palette.get("wheat_light"))
     love.graphics.print(string.format("FPS %d  cpu %.0f+%.0f  wait %.0f ms", love.timer.getFPS(),
@@ -265,6 +266,11 @@ function hud.draw(state, carrots, energy)
     -- which speed test, the real window size and the world's sharpness
     local ww, wh = love.graphics.getDimensions()
     love.graphics.print(string.format("%s  %dx%d  res %d", require("data.perf").name or "", ww, wh, require("src.iso").res or 0), 160, 40)
+    -- drawing batches so far this frame, and where Thea is (for bug reports)
+    local player = require("src.player")
+    love.graphics.print(string.format("batches %d  %s  tile %d,%d", love.graphics.getStats().drawcalls,
+      state.scene == "overworld" and "map" or tostring(require("src.map").regionAt(player.feetTile())),
+      player.feetTile()), 160, 92)
     -- on the area map: how many map chunks are loaded, and memory in use
     if state.scene == "overworld" then
       local chunks = require("src.chunks")

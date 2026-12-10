@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-10
 
+- Shadows of things that stand still (farm trees, the house, the woods) are painted into the cached ground squares; only moving things draw live shadows (Hans: "no shadows" fixed the phone dips by the greenhouse, barn and lake). Testing mode (data/testing.lua quickStart, showInfo): skips the title into the saved farm (or a new one with the testing kit), shows speed numbers, drawing batches and Thea's place and tile, and the pause menu has "Sprites (testing)": a browser of every painted sprite and pose (src/sprite_browser.lua).
+
 - Ground squares freshen every 20 seconds instead of 3 (Hans spotted the sunlight repaints dipping the phone's fps while standing still).
 
 - Fewer drawing batches for phone browsers (iPhone: about 60 ms a frame went to the browser, not our code). The woods above and left of a place and the farm's top and left fences are painted into the cached ground squares (world_draw bakeBehind) instead of drawn one by one; they no longer sway in the wind. Farm: 121 -> 58 batches a frame (love.graphics.getStats drawcalls).
