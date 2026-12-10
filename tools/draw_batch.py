@@ -60,6 +60,10 @@ from PIL import Image, ImageChops
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import local_art  # noqa: E402  (shares the presets and the API call)
+import comfy_backend  # noqa: E402  (ComfyUI instead of Draw Things: --backend comfy)
+
+BACKEND = "drawthings"   # set from --backend in main()
+REF = (None, 0.6)        # --ref picture and --ref-weight (ComfyUI IP-Adapter only)
 
 ROOT = local_art.ROOT
 MATRIX = os.path.join(ROOT, "tools", "local_art", "sprite_matrix.csv")
@@ -141,6 +145,22 @@ def check_picture(raw, kind):
            [px[x, y] for y in range(128) for x in (0, 1, 126, 127)]
     if sum(far(c, background) for c in edge) / len(edge) > 0.12:
         return "touches the edge (cut off?)"
+    # A painted scene behind the subject (sky, field, room) shows on most sides
+    # of the picture, even when it's cream-ish. A big subject that touches the
+    # edge only reaches one or two sides. Tuned on batch 3 (2026-12-10): it
+    # with the older checks it caught 51 of 105 rejects
+    # and wrongly flagged 5 of 88 keepers (a flagged keeper just gets a retry).
+    def tinted(c):
+        return sum(abs(c[i] - background[i]) for i in range(3)) > 30
+
+    sides = (
+        [px[x, y] for y in range(10) for x in range(128)],
+        [px[x, y] for y in range(118, 128) for x in range(128)],
+        [px[x, y] for x in range(10) for y in range(128)],
+        [px[x, y] for x in range(118, 128) for y in range(128)],
+    )
+    if sum(sum(map(tinted, side)) / len(side) > 0.3 for side in sides) >= 3:
+        return "painted scene behind it"
     filled = sum(far(px[x, y], background) for y in range(0, 128, 2) for x in range(0, 128, 2)) / 4096
     if filled < 0.03:
         return "almost empty"
@@ -221,6 +241,23 @@ def prepare_init(path, crop, size, fill=False, background=CREAM):
     return base64.b64encode(out.getvalue()).decode("ascii")
 
 
+def reference_for(row, style):
+    """ComfyUI IP-Adapter reference for a row: (path, weight) or None. A row's own
+    "ref" column wins (path, or path:weight), then style.json "ip_reference" for
+    its kind; a file that isn't there is skipped. --ref overrides both."""
+    entry = row.get("ref") or ""
+    if entry:
+        path, _, weight = entry.partition(":")
+        weight = float(weight) if weight else 0.5
+    else:
+        by_kind = style.get("ip_reference", {}).get(row["kind"])
+        if not by_kind:
+            return None
+        path, weight = by_kind["file"], by_kind["weight"]
+    path = os.path.join(ROOT, path)
+    return (path, weight) if os.path.isfile(path) else None
+
+
 def plan(row, style, negative):
     """Everything about one request, without sending it."""
     wide = row.get("wide", "").lower() in ("yes", "y", "true", "1")
@@ -239,6 +276,7 @@ def plan(row, style, negative):
         "row": row, "wide": wide, "size": size, "prompt": prompt, "negative": negative,
         "init_path": init_path if use_init else "", "missing_init": missing_init,
         "strength": strength if use_init else None,
+        "ref": reference_for(row, style),
     }
 
 
@@ -280,15 +318,22 @@ def paint(job, port, seed, steps, variant=1):
         "width": job["size"][0], "height": job["size"][1],
         "model": model, "loras": preset["loras"],
         "guidance_scale": local_art.DRAWTHINGS_GUIDANCE, "clip_skip": local_art.DRAWTHINGS_CLIP_SKIP,
-        "sampler": local_art.DRAWTHINGS_SAMPLER,
+        "sampler": (f"{comfy_backend.SAMPLER} {comfy_backend.SCHEDULER}" if BACKEND == "comfy"
+                    else local_art.DRAWTHINGS_SAMPLER),
+        "backend": BACKEND,
         "date": datetime.now(timezone.utc).isoformat(),
     })
     return path
 
 
 def _generate(job, port, seed, steps, init_images):
-    """One request to Draw Things (trying once more without the sampler if refused)."""
+    """One request to Draw Things (trying once more without the sampler if refused),
+    or to ComfyUI with --backend comfy."""
     row = job["row"]
+    if BACKEND == "comfy":
+        return comfy_backend.generate(port, job["prompt"], job["negative"], seed, steps,
+                                      row["kind"], job["size"], init_images, job["strength"],
+                                      *(REF if REF[0] else (job["ref"] or (None, 0.6))))
     try:
         return local_art.drawthings_generate(
             port, job["prompt"], job["negative"], seed, steps, 1, row["kind"],
@@ -321,7 +366,13 @@ def main():
     parser.add_argument("--limit", type=int, help="stop after this many paintings")
     parser.add_argument("--seed", type=int, default=-1, help="-1 = random each time")
     parser.add_argument("--steps", type=int, default=DEFAULT_STEPS)
-    parser.add_argument("--port", type=int, default=7860)
+    parser.add_argument("--backend", choices=("drawthings", "comfy"), default="drawthings",
+                        help="the painter: Draw Things (port 7860) or ComfyUI (port 8188, "
+                             "model names in tools/local_art/comfy_models.json)")
+    parser.add_argument("--port", type=int, default=None)
+    parser.add_argument("--ref", help="ComfyUI only: a reference picture for IP-Adapter Plus "
+                                      "(keeps a character's hair, clothes and skin the same)")
+    parser.add_argument("--ref-weight", type=float, default=0.6)
     parser.add_argument("--variants", type=int, default=1,
                         help="versions of each picture (2 = also name_v2.png), painted after all the firsts")
     parser.add_argument("--keep-going", action="store_true",
@@ -329,6 +380,14 @@ def main():
                              "if it stops answering, instead of stopping")
     parser.add_argument("--matrix", default=MATRIX, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    global BACKEND, REF
+    BACKEND = args.backend
+    if args.ref:
+        if args.backend != "comfy":
+            parser.error("--ref needs --backend comfy")
+        REF = (os.path.join(ROOT, args.ref) if not os.path.isabs(args.ref) else args.ref, args.ref_weight)
+    if args.port is None:
+        args.port = 8188 if args.backend == "comfy" else 7860
 
     rows = read_matrix(args.matrix)
     order = batches_in_order(rows)

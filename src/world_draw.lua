@@ -2139,6 +2139,14 @@ end
 -- The farmhouse furniture (src/map.lua HOUSE), as simple boxes for now:
 -- stand-ins until ChatGPT draws them. Each gets its tile and the tile's
 -- top-left corner in world pixels.
+-- A painted piece of furniture (data/painted.lua "base.house_props") standing
+-- at world point (wx, wy); false if the painting isn't loaded.
+local function paintedProp(pose, wx, wy)
+  local sx, sy = iso.point(wx, wy)
+  love.graphics.setColor(1, 1, 1)
+  return sprites.drawPainted("base.house_props", pose, 0, sx, sy + 6)
+end
+
 local HOUSE_THINGS = {
   -- another bed: a frame, a faded quilt and a pillow, two tiles long
   y = function(col, row, x, y)
@@ -2158,10 +2166,12 @@ local HOUSE_THINGS = {
   end,
   -- the old fridge: tall, rounded-looking, a little yellowed
   i = function(col, row, x, y)
+    if paintedProp("fridge", x + 10, y + 12) then return end
     box(x, y + 3, x + 16, y + 21, 34, 0, "wheat_light", "sand_light", "limestone")
     box(x + 15, y + 7, x + 17, y + 9, 8, 18, "limestone", "limestone", "driftwood")   -- handle
   end,
   C = function(col, row, x, y)
+    if paintedProp("chair", x + 12, y + 12) then return end
     box(x + 8, y + 8, x + 16, y + 16, 2, 7, "fence_light", "fence", "fence_dark")     -- seat
     box(x + 8, y + 8, x + 16, y + 10, 9, 9, "fence", "fence", "fence_dark")           -- back
     box(x + 9, y + 14, x + 10, y + 15, 7, 0, "fence", "fence_dark", "fence_dark")
@@ -2181,6 +2191,7 @@ local HOUSE_THINGS = {
     end
   end,
   q = function(col, row, x, y)
+    if paintedProp("dresser", x + 12, y + 7) then return end
     box(x + 3, y + 1, x + 21, y + 11, 16, 0, "fence_dark", "fence", "bark")
     box(x + 6, y + 10, x + 18, y + 11, 1, 5, "wheat_dark", "wheat_dark", "wheat_dark")   -- drawer pulls
   end,
