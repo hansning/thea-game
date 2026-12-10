@@ -51,10 +51,11 @@ local buttons = {
   },
 }
 
--- Testing mode (data/testing.lua): a button that opens the sprite browser
--- (src/sprite_browser.lua), beside Speed at the top right
+-- Testing mode (data/testing.lua): a button that steps through the speed
+-- tests (data/perf.lua), beside Speed at the top right. (The sprite browser
+-- is in the pause menu.)
 if require("data.testing").on then
-  table.insert(buttons.game, { label = "Sprites", job = "sprites", corner = "rightTop", col = 1, row = 0 })
+  table.insert(buttons.game, { label = "Test", job = "fps", corner = "rightTop", col = 1, row = 0 })
 end
 
 return buttons
