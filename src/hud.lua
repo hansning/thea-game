@@ -257,7 +257,7 @@ function hud.draw(state, carrots, energy)
     love.graphics.printf(state.saveNote, screen.W / 2 - w / 2, 18, w, "center")
   end
 
-  if state.showFps then
+  if state.showFps or (state.options and state.options.showFps) then
     love.graphics.setFont(font)
     love.graphics.setColor(palette.get("wheat_light"))
     love.graphics.print(string.format("FPS %d  cpu %.0f+%.0f ms", love.timer.getFPS(),

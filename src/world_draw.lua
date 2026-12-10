@@ -33,6 +33,8 @@ local LEVEL = 6          -- screen pixels per level of raised ground
 local lakeAt             -- is this tile open lake beyond a shore place? (set further down)
 local drawRuin           -- a burnt-down building's foundation (written further down)
 local drawBrokenShed     -- the garden shed before Thea clears it (further down)
+local drawBaked          -- draw something once into a picture, then reuse it (further down)
+local bakeArea           -- the same, for a world rectangle (further down)
 local indoorName         -- the room Thea is in indoors: "house", "barn" or "greenhouse" (set by world.draw)
 
 -- Smooth ground: the rules give each tile one height, but we draw the
@@ -1159,7 +1161,7 @@ local drawRes = 1        -- canvas pixels per world unit this frame (set in worl
 
 -- A fallen fence span (data/repairs.lua "fence_gap"): a post leaning over and
 -- two grey rails lying in the grass. Boxes until there's a painting.
-local function drawFallenFence(col, row)
+local function drawFallenFenceBoxes(col, row)
   local x, y = (col - 1) * T, (row - 1) * T
   local lift = liftOf(col, row)
   local along = map.letter(col - 1, row) == "f" or map.letter(col + 1, row) == "f"   -- the fence runs across
@@ -1173,6 +1175,12 @@ local function drawFallenFence(col, row)
   if (col + row) % 2 == 0 then
     box(x + 10, y + 10, x + 13, y + 13, 7, lift, "fence_light", "fence", "fence_dark")   -- a snapped post
   end
+end
+-- (baked into one picture per tile: five boxes become one drawing call)
+local function drawFallenFence(col, row)
+  local x, y = (col - 1) * T, (row - 1) * T
+  bakeArea("fallen:" .. col .. "," .. row, farm.version, x, y, x + T, y + T,
+    liftOf(col, row) + 12, 1, function() drawFallenFenceBoxes(col, row) end)
 end
 local function drawFence(col, row)
   local function isFence(c, r) return map.letter(c, r) == "f" and r <= map.farmRows and not map.brokenAt(c, r) end
@@ -1775,8 +1783,62 @@ WILD_THINGS = {
 -- gable roof and the chimney, plus whatever's broken (wear). Plain shapes in
 -- palette colours for now; a painted look can be laid over the same parts later.
 -- h = the house's footprint (map.house), alpha = see-through when Thea's behind it.
+-- Baked pictures (Hans, 2026-12-10: the phone got very slow once the
+-- farmhouse was built from parts). Something drawn from many small shapes
+-- (the farmhouse is about 200 polygons, lines and boxes) is drawn once into
+-- its own picture and then shown as that one picture every frame, which is
+-- one drawing call instead of hundreds. It's drawn again only when stamp
+-- changes (something about it changed) or the sharpness (drawRes) does.
+-- id = a name for the thing; x0, y0, w, h = the screen box it fits in.
+local baked = {}
+drawBaked = function(id, stamp, x0, y0, w, h, alpha, drawFn)
+  local b = baked[id]
+  if not b or b.stamp ~= stamp or b.res ~= drawRes or b.x0 ~= x0 or b.y0 ~= y0 then
+    local cw, ch = math.ceil(w * drawRes), math.ceil(h * drawRes)
+    local canvas = b and b.canvas
+    if canvas and (canvas:getWidth() ~= cw or canvas:getHeight() ~= ch) then canvas:release(); canvas = nil end
+    if not canvas then
+      canvas = love.graphics.newCanvas(cw, ch)
+      canvas:setFilter("linear", "linear")
+    end
+    love.graphics.push("all")
+    love.graphics.setCanvas(canvas)
+    love.graphics.setShader()            -- (not the see-through circle: that's for showing it)
+    love.graphics.clear(0, 0, 0, 0)
+    love.graphics.origin()
+    love.graphics.scale(drawRes)
+    love.graphics.translate(-x0, -y0)
+    drawFn()
+    love.graphics.pop()
+    b = { canvas = canvas, stamp = stamp, res = drawRes, x0 = x0, y0 = y0 }
+    baked[id] = b
+  end
+  -- (the picture's colours are already multiplied by their see-through
+  -- amount, so it's shown with the "premultiplied" blend)
+  love.graphics.setColor(alpha, alpha, alpha, alpha)
+  love.graphics.setBlendMode("alpha", "premultiplied")
+  love.graphics.draw(b.canvas, x0, y0, 0, 1 / drawRes, 1 / drawRes)
+  love.graphics.setBlendMode("alpha")
+  love.graphics.setColor(1, 1, 1)
+end
+
+-- drawBaked for a thing standing on world rectangle x1..x2, y1..y2: works out
+-- the screen box from its corners, plus "tall" screen units above (its height
+-- and any hill lift) and a small margin for outlines.
+bakeArea = function(id, stamp, x1, y1, x2, y2, tall, alpha, drawFn)
+  local ax, ay = iso.point(x1, y1)        -- back corner (top of the diamond)
+  local bx = iso.point(x2, y1)            -- right corner
+  local cx, cy = iso.point(x2, y2)        -- front corner (bottom)
+  local dx = iso.point(x1, y2)            -- left corner
+  local x0 = math.floor(math.min(ax, bx, cx, dx)) - 4
+  local xr = math.ceil(math.max(ax, bx, cx, dx)) + 4
+  local y0 = math.floor(math.min(ay, cy) - tall) - 4
+  local yb = math.ceil(math.max(ay, cy)) + 4
+  drawBaked(id, stamp, x0, y0, xr - x0, yb - y0, alpha, drawFn)
+end
+
 local FARMHOUSE = require("data.farmhouse")
-drawFarmhouse = function(h, alpha)
+local function drawFarmhouseParts(h, alpha)
   local o = FARMHOUSE.outside
   if not o then return false end
   local wear = {}
@@ -1924,6 +1986,30 @@ drawFarmhouse = function(h, alpha)
   return true
 end
 
+-- The farmhouse as one baked picture (see drawBaked). It's drawn again when
+-- the farm changes (a repair might mend a window or the porch rail).
+drawFarmhouse = function(h, alpha)
+  local o = FARMHOUSE.outside
+  if not o then return false end
+  -- the screen box the whole house fits in: its footprint with the porch,
+  -- steps and roof overhang, from the ground up past the chimney
+  local ov, top = o.overhang, o.storey * o.storeys + o.roof + 24
+  local lift = liftOf(o.door.col, ((h.y + h.h) / T))
+  local xs, ys = {}, {}
+  for _, c in ipairs({ { h.x - ov, h.y - ov }, { h.x + h.w + ov, h.y - ov },
+                       { h.x - ov, h.y + h.h + o.porch.depth + 12 }, { h.x + h.w + ov, h.y + h.h + o.porch.depth + 12 } }) do
+    local sx, sy = iso.point(c[1], c[2])
+    xs[#xs + 1], ys[#ys + 1] = sx, sy - lift
+  end
+  local x0 = math.floor(math.min(unpack(xs))) - 8
+  local x1 = math.ceil(math.max(unpack(xs))) + 8
+  local y0 = math.floor(math.min(unpack(ys)) - top) - 8
+  local y1 = math.ceil(math.max(unpack(ys))) + 8
+  drawBaked("farmhouse", farm.version, x0, y0, x1 - x0, y1 - y0, alpha,
+    function() drawFarmhouseParts(h, 1) end)
+  return true
+end
+
 -- The farmhouse furniture (src/map.lua HOUSE), as simple boxes for now:
 -- stand-ins until ChatGPT draws them. Each gets its tile and the tile's
 -- top-left corner in world pixels.
@@ -2057,7 +2143,7 @@ local HOUSE_THINGS = {
 -- the door, two charred corner posts still standing and fallen beams.
 -- Drawn with boxes until there's a painting. x1..x2, y1..y2 = its footprint
 -- in world pixels.
-drawRuin = function(b, x1, y1, x2, y2)
+local function drawRuinBoxes(b, x1, y1, x2, y2)
   -- ash and cinders over the floor
   love.graphics.setColor(palette.get("fur_dark", 0.7))
   iso.flat(function() love.graphics.rectangle("fill", x1 + 4, y1 + 4, x2 - x1 - 8, y2 - y1 - 8) end)
@@ -2091,7 +2177,7 @@ end
 -- The garden shed as Thea finds it (Hans, 2026-12-09): weathered plank walls
 -- with a gap, a roof sagging at one end, and fallen boards across the door.
 -- Boxes until there's a painting. x1..x2, y1..y2 = its footprint in world pixels.
-drawBrokenShed = function(x1, y1, x2, y2)
+local function drawBrokenShedBoxes(x1, y1, x2, y2)
   local wood = { "fence_light", "fence", "fence_dark" }
   box(x1, y1, x2, y2, 24, 0, wood[1], wood[2], wood[3])                         -- the walls
   box(x2 - 14, y2 - 1, x2 - 8, y2, 12, 6, "ink", "ink", "ink")                  -- a hole in the planks
@@ -2102,6 +2188,19 @@ drawBrokenShed = function(x1, y1, x2, y2)
   box(x1 + 4, y2 + 2, x1 + 24, y2 + 5, 3, 0, "fence", "fence_dark", "ink")
   box(x1 + 10, y2 + 1, x1 + 13, y2 + 4, 16, 0, "fence_light", "fence", "fence_dark")
   box(x2 - 10, y2 + 6, x2 + 4, y2 + 9, 2, 0, "fence", "fence_dark", "ink")
+end
+
+-- Both are many boxes, so each is drawn once into its own picture (bakeArea)
+-- and shown as that one picture; drawn again only when the farm changes.
+drawRuin = function(b, x1, y1, x2, y2)
+  bakeArea("ruin:" .. b.col1 .. "," .. b.row1, farm.version, x1, y1, x2, y2, 54, 1,
+    function() drawRuinBoxes(b, x1, y1, x2, y2) end)
+end
+drawBrokenShed = function(b, x1, y1, x2, y2)
+  local alpha = boxAlpha      -- see-through while Thea is behind it
+  boxAlpha = 1
+  bakeArea("shed:" .. b.col1 .. "," .. b.row1, farm.version, x1 - 4, y1 - 4, x2 + 4, y2 + 10, 34, alpha,
+    function() drawBrokenShedBoxes(x1, y1, x2, y2) end)
 end
 
 local statics = {}      -- the still things, kept between frames (see standingThings)
@@ -2458,7 +2557,7 @@ local function standingThings(ctx)
           boxAlpha = seeThrough(fx, fy, (x1 + x2) / 2 + (y1 + y2) / 2, across, def.art and across * 1.2 or 70)
           -- a burnt-out farm building: just its stone foundation (data/places.lua "ruin")
           if map.isRuined(def) and def.ruin == "broken" then
-            drawBrokenShed(x1, y1, x2, y2)       -- standing, but falling apart
+            drawBrokenShed(b, x1, y1, x2, y2)    -- standing, but falling apart
             boxAlpha = 1
             love.graphics.pop()
             return
