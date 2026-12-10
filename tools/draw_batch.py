@@ -141,6 +141,22 @@ def check_picture(raw, kind):
            [px[x, y] for y in range(128) for x in (0, 1, 126, 127)]
     if sum(far(c, background) for c in edge) / len(edge) > 0.12:
         return "touches the edge (cut off?)"
+    # A painted scene behind the subject (sky, field, room) shows on most sides
+    # of the picture, even when it's cream-ish. A big subject that touches the
+    # edge only reaches one or two sides. Tuned on batch 3 (2026-12-10): it
+    # with the older checks it caught 51 of 105 rejects
+    # and wrongly flagged 5 of 88 keepers (a flagged keeper just gets a retry).
+    def tinted(c):
+        return sum(abs(c[i] - background[i]) for i in range(3)) > 30
+
+    sides = (
+        [px[x, y] for y in range(10) for x in range(128)],
+        [px[x, y] for y in range(118, 128) for x in range(128)],
+        [px[x, y] for x in range(10) for y in range(128)],
+        [px[x, y] for x in range(118, 128) for y in range(128)],
+    )
+    if sum(sum(map(tinted, side)) / len(side) > 0.3 for side in sides) >= 3:
+        return "painted scene behind it"
     filled = sum(far(px[x, y], background) for y in range(0, 128, 2) for x in range(0, 128, 2)) / 4096
     if filled < 0.03:
         return "almost empty"

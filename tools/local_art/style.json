@@ -1,27 +1,27 @@
 {
   "style": "ethereal ukiyo-e woodblock style, flat watercolour pigment, fine varied ink contour, calm colours, Prince Edward County Ontario, single subject, centred, full body",
-  "background": "plain flat light cream background, nothing else",
-  "negative": "realistic fur, detailed, photo, 3d, scenery, background, text, watermark, glossy, frame, border, checkerboard, multiple subjects, cropped",
+  "background": "isolated on a plain flat light cream background, no scenery, no ground, nothing else",
+  "negative": "realistic fur, detailed, photo, 3d, scenery, landscape, sky, horizon, room, interior, wall, floor, table, background, flowerpot, pot, vase, text, letters, writing, kanji, calligraphy, signature, seal stamp, red stamp, watermark, glossy, frame, border, checkerboard, multiple subjects, cropped",
   "presets": {
     "character": {
       "prompt": "full body, clear silhouette, feet on the ground, fine thin ink lines, soft flat watercolour washes, muted sage green, ochre and cream palette, the same girl in every picture",
       "size": "1024x1024"
     },
     "animal": {
-      "prompt": "believable natural proportions, clear silhouette, feet on the ground, muted sage green, ochre and cream palette, soft flat watercolour washes, a touch of misty air, small warm red accent, fine thin ink lines, no painted ground or grass",
+      "prompt": "believable natural proportions, clear silhouette, feet on the ground, muted sage green, ochre and cream palette, soft flat watercolour washes, small warm red accent, fine thin ink lines, no painted ground or grass",
       "size": "1024x1024",
       "negative_extra": "chibi, cute, big head, big eyes, cartoon, fat, chubby, plump, round body, stocky"
     },
     "building": {
-      "prompt": "single building, clear silhouette, front-facing",
+      "prompt": "single building, whole building, seen from a three-quarter angle above, no ground, no sky, no signs",
       "size": "1024x1024"
     },
     "plant": {
-      "prompt": "botanically accurate, harvestable plant clearly readable",
+      "prompt": "botanically accurate, harvestable plant clearly readable, growing straight from the ground, no pot, no soil",
       "size": "1024x1024"
     },
     "crop": {
-      "prompt": "botanically accurate, harvestable plant clearly readable",
+      "prompt": "botanically accurate, harvestable plant clearly readable, growing straight from the ground, no pot, no soil",
       "size": "1024x1024"
     },
     "tree": {
