@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-10
 
+- Testing mode: an on-screen "Sprites" button (top right, beside Speed; L3 / F3 on a pad or keyboard) opens the sprite browser straight from the game, and B goes back to the game. The see-through patch around Thea is a tall U instead of a circle, so more shows above her head (FADE_UP).
+
 - All cached ground squares share one 2048x2048 picture (7x7 slots with 2-pixel borders), so the ground is one drawing batch instead of 12-24 (landscape iPhone: 18 fps, 14 on the big hill). Farm in landscape: 90 -> 73 batches on the hill, 67 -> 44 on flat ground.
 
 - Shadows of things that stand still (farm trees, the house, the woods) are painted into the cached ground squares; only moving things draw live shadows (Hans: "no shadows" fixed the phone dips by the greenhouse, barn and lake). Testing mode (data/testing.lua quickStart, showInfo): skips the title into the saved farm (or a new one with the testing kit), shows speed numbers, drawing batches and Thea's place and tile, and the pause menu has "Sprites (testing)": a browser of every painted sprite and pose (src/sprite_browser.lua).

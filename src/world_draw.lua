@@ -840,15 +840,21 @@ local drawFarmhouse       -- (below, with the furniture)
 -- rest stays solid. A tiny shader does that, pixel by pixel (FADE_CODE). If a
 -- device can't run it, the old way is used: the whole thing at 0.4.
 local FADE_INNER, FADE_SOFT, FADE_MIN = 18, 30, 0.3   -- screen units; how see-through at the middle
+-- A tall U, not a circle (Hans, 2026-12-10: show more of Thea's top): above
+-- her middle the clear patch keeps its width for FADE_UP more units
+local FADE_UP = 34
 local FADE_CODE = [[
 uniform vec2 centre;      // Thea's middle, in canvas pixels
 uniform float inner;      // most see-through inside this distance...
 uniform float soft;       // ...back to solid over this much more
 uniform float least;      // how solid it is at the middle
 uniform float premul;     // 1 for baked pictures (colours already times alpha)
+uniform float up;         // the U's straight sides reach this far above the middle
 vec4 effect(vec4 colour, Image tex, vec2 tc, vec2 pc) {
   vec4 c = Texel(tex, tc) * colour;
-  float k = mix(least, 1.0, smoothstep(inner, inner + soft, distance(pc, centre)));
+  vec2 d = pc - centre;
+  if (d.y < 0.0) d.y = min(0.0, d.y + up);    // (above her: measured from a straight line up)
+  float k = mix(least, 1.0, smoothstep(inner, inner + soft, length(d)));
   c.a = c.a * k;
   c.rgb = c.rgb * mix(1.0, k, premul);
   return c;
@@ -868,6 +874,7 @@ local function setFadeCentre(camX, camY, scale)
   fadeShader:send("centre", { (px - camX) * scale, (py - camY) * scale })
   fadeShader:send("inner", FADE_INNER * scale)
   fadeShader:send("soft", FADE_SOFT * scale)
+  fadeShader:send("up", FADE_UP * scale)
   fadeShader:send("least", FADE_MIN)
 end
 
