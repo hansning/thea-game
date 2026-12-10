@@ -370,7 +370,8 @@ local function drawGround(col, row)
     end
     local sx, sy = iso.point(x, y)
     drawWater(sx, sy, dip(col, row), dip(col + 1, row), dip(col, row + 1), dip(col + 1, row + 1))
-    if name == "dock" then
+    if name == "dock" and not (sprites.structures and sprites.structures.dock_mended) then
+      -- (the painted dock is drawn standing instead: standingThings)
       -- the dock: weathered planks across the tile, standing a little above
       -- the water on posts (the posts show at its edges)
       local x0, y0 = x, y
@@ -1219,6 +1220,23 @@ local drawRes = 1        -- canvas pixels per world unit this frame (set in worl
 
 -- A fallen fence span (data/repairs.lua "fence_gap"): a post leaning over and
 -- two grey rails lying in the grass. Boxes until there's a painting.
+-- A painted farm structure (data/structure_art.lua, tools/pack_structures.py)
+-- with its anchor on world point wx, wy (the top corner of its first tile),
+-- lift screen pixels up. mirror swaps the picture left and right, which turns
+-- something running along x into the same thing running along y. Returns
+-- false when the picture isn't loaded (the caller draws boxes instead).
+local function drawStructure(name, wx, wy, lift, mirror, alpha)
+  local art = sprites.structures and sprites.structures[name]
+  if not art then return false end
+  local sx, sy = iso.point(wx, wy)
+  love.graphics.setColor(1, 1, 1, alpha or 1)
+  local k = 0.5                        -- the pictures are at 2x
+  love.graphics.draw(art.image, math.floor(sx + 0.5), math.floor(sy - (lift or 0) + 0.5), 0,
+    mirror and -k or k, k, art.def.anchor[1], art.def.anchor[2])
+  love.graphics.setColor(1, 1, 1, 1)
+  return true
+end
+
 local function drawFallenFenceBoxes(col, row)
   local x, y = (col - 1) * T, (row - 1) * T
   local lift = liftOf(col, row)
@@ -1245,6 +1263,9 @@ end
 local function drawFence(col, row, raw)
   local function isFence(c, r) return map.letter(c, r) == "f" and r <= map.farmRows and not map.brokenAt(c, r) end
   if map.brokenAt(col, row) then
+    -- the painted fallen span (it runs along x; mirrored where the fence runs along y)
+    local along = map.letter(col - 1, row) == "f" or map.letter(col + 1, row) == "f"
+    if drawStructure("fence_span_broken", (col - 1) * T, (row - 1) * T, liftOf(col, row), not along) then return end
     if raw then return drawFallenFenceBoxes(col, row) end
     return drawFallenFence(col, row)
   end
@@ -2330,11 +2351,35 @@ drawRuin = function(b, x1, y1, x2, y2)
   bakeArea("ruin:" .. b.col1 .. "," .. b.row1, farm.version, x1, y1, x2, y2, 54, 1,
     function() drawRuinBoxes(b, x1, y1, x2, y2) end)
 end
-drawBrokenShed = function(b, x1, y1, x2, y2)
+-- mended = the cleared shed: only its painting (returns false without one)
+drawBrokenShed = function(b, x1, y1, x2, y2, mended)
   local alpha = boxAlpha      -- see-through while Thea is behind it
+  if b.def.structure and drawStructure(b.def.structure .. (mended and "_mended" or "_broken"),
+      (b.col1 - 1) * T, (b.row1 - 1) * T, 0, false, alpha) then
+    boxAlpha = 1
+    return true
+  end
+  if mended then return false end
   boxAlpha = 1
   bakeArea("shed:" .. b.col1 .. "," .. b.row1, farm.version, x1 - 4, y1 - 4, x2 + 4, y2 + 10, 34, alpha,
     function() drawBrokenShedBoxes(x1, y1, x2, y2) end)
+end
+
+-- The well, and the painted dock (data/repairs.lua "dock"), added to the
+-- standing things. The dock is sorted at its landward end so Thea, walking
+-- on it, is always drawn on top. (Its own function: standingThings can't
+-- hold any more names.)
+local function addYardThings(add)
+  add((wellTile.col - 0.5) * T, (wellTile.row - 0.5) * T, function() drawWellBox(wellTile.col, wellTile.row) end)
+  if here ~= map.regions.farm or not (sprites.structures and sprites.structures.dock_mended) then return end
+  for _, rep in ipairs(map.repairs) do
+    if rep.kind == "dock" then
+      local t = rep.tiles[1]
+      local col, row = t[1], here.first + t[2] - 1
+      local state = map.isMended(rep.id) and "_mended" or "_broken"
+      add((col - 1) * T, (row - 1) * T - 1, function() drawStructure("dock" .. state, (col - 1) * T, (row - 1) * T, 0) end)
+    end
+  end
 end
 
 local statics = {}      -- the still things, kept between frames (see standingThings)
@@ -2392,7 +2437,7 @@ local function standingThings(ctx)
   -- the well, the furniture and the bee hotel
   -- the well and the furniture, as simple boxes in the isometric view
   local function at(col, row) return (col - 1) * T, (row - 1) * T end
-  add((wellTile.col - 0.5) * T, (wellTile.row - 0.5) * T, function() drawWellBox(wellTile.col, wellTile.row) end)
+  addYardThings(add)
   do
     local x, y = at(tableTile.col, tableTile.row)
     add(x + 12, y + 12, function()
@@ -2699,6 +2744,12 @@ local function standingThings(ctx)
           if map.isRuined(def) then
             boxAlpha = 1
             drawRuin(b, x1 - 2, y1 - 2, x2 + 2, y2 + 2)
+            love.graphics.pop()
+            return
+          end
+          -- a painted farm structure (the garden shed, once it's cleared)
+          if def.structure and drawBrokenShed(b, x1, y1, x2, y2, true) then
+            boxAlpha = 1
             love.graphics.pop()
             return
           end
