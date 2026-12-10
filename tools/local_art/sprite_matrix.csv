@@ -118,7 +118,7 @@ batch,name,kind,wide,init,crop,strength,seed,prompt,notes,ref
 01_farm_build,tool_scythe,prop,,,,,,"a long-handled farm scythe with a curved steel blade and two wooden grips on the snath, the tool alone lying flat, no person",,
 01_farm_build,tool_rake,prop,,,,,,a wooden-handled garden bow rake with short steel teeth,,
 01_farm_build,tool_axe,prop,,,,,,"a felling axe with a curved hickory handle and a steel head, the whole thing small in the middle of the picture",,
-01_farm_build,tool_bug_net,prop,,,,,,"(the whole bug net small in the middle of the picture:1.3), an empty bug net on its own: a long bamboo handle and a fine white mesh bag on a round wire hoop, no insects",,art_raw/prop/tool_watering_can.png:0.4
+01_farm_build,tool_bug_net,prop,,,,,,"(a bug net: a long straight bamboo pole with a round wire hoop at one end holding a soft white mesh bag:1.4), lying diagonally, the whole net small in the middle of the picture, no insects, not a cage",,
 01_farm_build,tool_crate,prop,,,,,,a wooden slatted animal crate with a hinged door and a rope handle,,
 01_farm_build,tool_rack,prop,,,,,,"a wooden wall tool rack with pegs holding a rake, a shovel and a scythe, standing on two legs",,
 01_farm_build,crafting_table,prop,,,,,,"a sturdy wooden workbench crafting table with a vice, a saw, a hammer, wood shavings and a small drawer, three-quarter view",also called the workbench,

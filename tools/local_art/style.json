@@ -55,7 +55,7 @@
     "_note": "ComfyUI only (2026-12-10): a clean keeper per kind steers paintings toward one isolated subject on plain cream (prompts alone kept painting scenes).",
     "animal": {
       "file": "art_raw/animal/cottontail_front_sit.png",
-      "weight": 0.4
+      "weight": 0.25
     },
     "prop": {
       "file": "art_raw/prop/beehive.png",
