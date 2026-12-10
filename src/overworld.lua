@@ -392,10 +392,21 @@ local function seenAt(col, row)
 end
 local MIST_STEP = 3          -- squares between puffs
 local MIST_TIME = 14         -- seconds for one puff to drift across its patch
-local mistBatch
-local function drawMist(qc, qr, reach, camX, camY, view, now, viewW)
+local mistBatch, mistAt = nil, -1
+local MIST_RATE = 1 / 15     -- the puffs are moved 15 times a second (they drift slowly)
+local function drawMist(qc, qr, reach, camX, camY, view, now, viewW, force)
   if not sprites.mistImage then return end
   mistBatch = mistBatch or love.graphics.newSpriteBatch(sprites.mistImage, 800, "stream")
+  -- working out every puff each frame was one of the map's biggest costs;
+  -- in between, the same batch is simply drawn again
+  if not force and now - mistAt < MIST_RATE then
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(mistBatch)
+    return
+  end
+  mistAt = now
+  -- (puffs a little outside the view too, since the batch is kept a few frames)
+  camX, camY, view, viewW = camX - 16, camY - 16, view + 32, (viewW or view) + 32
   mistBatch:clear()
   local tint = { palette.get("fur_grey") }
   local mw, mh = sprites.MIST_W, sprites.MIST_H
@@ -704,12 +715,19 @@ function overworld.draw(camX, camY, view, world, viewW)
   local qc, qr = squareOf(overworld.x, overworld.y)
   local REACH = 32
   local now = love.timer.getTime()
-  local key = (qc * 1024 + qr) * 8 + season
-  -- (rebuilt too when the view grows or shrinks a lot: zooming in or out)
-  local rebuild = built.key ~= key or math.abs(camX - built.camX) > MARGIN - 8 or math.abs(camY - built.camY) > MARGIN - 8
+  -- Worked out again only when the view nears the edge of what was worked
+  -- out, the season changes, or new land comes out of the fog (at most a few
+  -- times a second). It used to be every new square Thea stepped on, which
+  -- made walking on the map slow (Hans, 2026-12-09: 31 fps in the browser).
+  -- (Rebuilt too when the view grows or shrinks a lot: zooming in or out.)
+  local fogChanged = built.seen ~= chunks.seenVersion and now - (built.at or 0) > 0.3
+  local rebuild = built.season ~= season or fogChanged
+    or math.abs(camX - built.camX) > MARGIN - 8 or math.abs(camY - built.camY) > MARGIN - 8
     or math.abs(view - (built.view or view)) > MARGIN - 8 or viewW ~= (built.viewW or viewW)
   if rebuild then
-    built.key, built.camX, built.camY, built.view, built.viewW = key, camX, camY, view, viewW
+    built.season, built.seen, built.at = season, chunks.seenVersion, now
+    built.camX, built.camY, built.view, built.viewW = camX, camY, view, viewW
+    built.qc, built.qr = qc, qr
     built.statics, built.fogs, built.waters = {}, {}, {}
     seenMemo = {}
     local fogs, waters = built.fogs, built.waters
@@ -907,7 +925,8 @@ function overworld.draw(camX, camY, view, world, viewW)
   -- (The fog's edge used to be see-through diamonds over the edge squares;
   -- now the land itself fades into the fog corner by corner (clear()
   -- above) and the mist puffs drift over it.)
-  drawMist(qc, qr, REACH, camX, camY, view, now, viewW)
+  qc, qr = built.qc, built.qr      -- (the area worked out is centred where Thea was then)
+  drawMist(qc, qr, REACH, camX, camY, view, now, viewW, rebuild)
   -- the little farm, when it's near enough to be seen
   if math.abs(farmBlock.col - qc) < REACH and math.abs(farmBlock.row - qr) < REACH then
     love.graphics.push()
