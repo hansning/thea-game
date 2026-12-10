@@ -4,6 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-10
 
+- 2026-12-10: Each speed test says its name in big words when it starts, and the tests now clear the cached ground too (before, "no forest" left the baked woods behind the farm showing).
 - 2026-12-10: Testing button "Test" (phones) steps through the speed tests one at a time (no forest, no grass, hard ground edges, no shadows, no see-through, half sharpness, all off); the sprite browser stays in the pause menu.
 - Testing mode: an on-screen "Sprites" button (top right, beside Speed; L3 / F3 on a pad or keyboard) opens the sprite browser straight from the game, and B goes back to the game. The see-through patch around Thea is a tall U instead of a circle, so more shows above her head (FADE_UP).
 

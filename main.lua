@@ -1898,6 +1898,12 @@ function cyclePerf()
   state.showFps = state.perfMode > 0
   perf.apply(state.perfMode)
   setResolution(perf.off.halfRes and 1 or 2)
+  -- say which test is on in big words, so it's easy to see on a phone
+  if state.perfMode > 0 then
+    say(string.format("Speed test %d of %d: %s", state.perfMode, #perf.modes, (perf.name:gsub("^test: ", ""))))
+  else
+    say("Speed tests off: everything back on")
+  end
 end
 
 local updateMs, drawMs = 0, 0

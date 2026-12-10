@@ -734,7 +734,10 @@ local function drawGroundCached(ctx)
     return
   end
   -- a new place, or other settings: start again
-  local key = tostring(here) .. "|" .. res .. "|" .. tostring(perf.off.softGround)
+  -- (the speed tests that change what's baked into the squares count too)
+  local off = perf.off
+  local key = tostring(here) .. "|" .. res .. "|" .. tostring(off.softGround) .. tostring(off.forest)
+    .. tostring(off.shadows) .. tostring(off.plants)
   if key ~= squareKey then
     for k in pairs(squares) do dropSquare(k) end
     squareKey = key
