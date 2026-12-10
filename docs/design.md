@@ -43,7 +43,7 @@ Most of this is far off. The near-term goal is a small, finished game that's fun
   she knows: calendar, wildlife, people, the farm, notes.
 - **[Confirmed 2026-12-06]** The journal is a plain paper notebook, not the ocular
   implant (Hans). What happens to the implant idea is still open.
-- **[Built 2026-12-10, placement awaiting Hans's pick]** The field guide (Hans: "an
+- **[Confirmed 2026-12-10, built]** The field guide (in the journal, Hans chose) (Hans: "an
   encyclopedia of sorts of all the veg and creatures and tools"): journal pages Garden,
   Trees and shrubs and Tools list every entry, "? ? ?" until Thea grows, owns or walks up
   to it (src/field_guide.lua; saved as "guide"). Knowledge (data/), what's found
