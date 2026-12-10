@@ -260,6 +260,8 @@ local function peoplePage()
     "Farmland: " .. fields .. " tiles (" .. beds .. " raked into beds)",
     "Crops growing: " .. growing,
     "On the farm stand: " .. standN .. (standN > 0 and (", about " .. market.dollars(standValue) .. " tonight") or ""),
+    -- the Saturday market (src/farmers_market.lua)
+    "Market reputation: " .. math.floor(require("src.farmers_market").reputation + 0.5) .. " of 100",
   }
   for _, text in ipairs(lines) do y = para(text, RIGHT_X, y) end
   y = y + 10

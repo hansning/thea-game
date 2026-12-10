@@ -32,6 +32,11 @@
 --                needsBees = needs pollinators (the bee hotel helps)
 --   pests      wild animals that come for it (animal IDs)                   later
 --   friends    good neighbours (companion planting)                         later
+--   keeps      game days it stays sellable once picked, kept cold (a cellar).
+--              One real week of cold storage = one game day (research/crops.lua
+--              storage). Out in the bag or the wheelbarrow it keeps half as long
+--              (at least a day), unless it's cured = true (onions, squash),
+--              which keep just as well at room temperature. src/freshness.lua
 
 local farming = require("data.farming")
 
@@ -41,17 +46,20 @@ local HOURS_PER_REAL_DAY = 24 / 70
 local crops = {
   ["base.carrot"] = {
     name = "Carrot", realDays = 70, stages = 3,
+    keeps = 23,
     likes = "cool", frost = "hardy", water = "medium", harvest = "once", yield = 3,
     pests = { "base.cottontail" }, friends = { "base.onion", "base.green_onion" },
   },
   ["base.bok_choy"] = {
     name = "Bok choy", realDays = 45, stages = 3,
+    keeps = 3,
     likes = "cool", frost = "hardy", water = "high", harvest = "once", yield = 2,
     habit = { bolts = true },
     pests = { "base.cottontail" }, friends = { "base.cilantro", "base.onion" },
   },
   ["base.cauliflower"] = {
     name = "Cauliflower", realDays = 70, stages = 4,
+    keeps = 2.5,
     likes = "cool", frost = "hardy", water = "high", harvest = "once", yield = 1,
     -- fussy: it needs steady water, and its leaves are tied over the head
     -- to keep it white (a small extra step before picking)
@@ -60,6 +68,7 @@ local crops = {
   },
   ["base.gai_lan"] = {
     name = "Gai lan", realDays = 60, stages = 3,
+    keeps = 2.5,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
     regrowHours = 6, picks = 3, yield = 2,     -- cut the main stem, side shoots follow
     habit = { bolts = true },
@@ -67,6 +76,7 @@ local crops = {
   },
   ["base.tomato"] = {
     name = "Tomato", realDays = 70, stages = 4,
+    keeps = 1,
     likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
     regrowHours = 4, picks = 6, yield = 2,
     habit = { trellis = true },                -- staked or caged; sprawls without
@@ -74,6 +84,7 @@ local crops = {
   },
   ["base.green_bean"] = {
     name = "Green beans", realDays = 55, stages = 3,
+    keeps = 1.5,
     likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
     regrowHours = 3, picks = 5, yield = 2,
     habit = { feedsSoil = true },              -- bush beans: no trellis needed
@@ -81,6 +92,7 @@ local crops = {
   },
   ["base.snow_pea"] = {
     name = "Snow peas", realDays = 60, stages = 3,
+    keeps = 1.5,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
     regrowHours = 3, picks = 5, yield = 2,
     habit = { trellis = true, feedsSoil = true },
@@ -88,23 +100,27 @@ local crops = {
   },
   ["base.pepper"] = {
     name = "Pepper", realDays = 70, stages = 4,
+    keeps = 2.5,
     likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
     regrowHours = 5, picks = 5, yield = 1,
     pests = {}, friends = { "base.tomato", "base.onion" },
   },
   ["base.onion"] = {
     name = "Onion", realDays = 100, stages = 3,
+    keeps = 30, cured = true,
     likes = "cool", frost = "hardy", water = "low", harvest = "once", yield = 1,
     pests = {}, friends = { "base.carrot", "base.tomato" },   -- its smell confuses pests
   },
   ["base.green_onion"] = {
     name = "Green onions", realDays = 60, stages = 3,
+    keeps = 3.5,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
     regrowHours = 10, picks = 3, yield = 2,    -- cut and come again
     pests = {}, friends = { "base.carrot" },
   },
   ["base.cilantro"] = {
     name = "Cilantro", realDays = 50, stages = 3,
+    keeps = 2,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
     regrowHours = 6, picks = 2, yield = 2,
     habit = { bolts = true },                  -- bolted cilantro gives coriander seed
@@ -112,12 +128,14 @@ local crops = {
   },
   ["base.corn"] = {
     name = "Sweet corn", realDays = 80, stages = 4,
+    keeps = 1,
     likes = "warm", frost = "tender", water = "high", harvest = "once", yield = 2,
     habit = { tall = 2, block = 3 },           -- wind-pollinated: plant in blocks
     pests = { "base.raccoon" }, friends = { "base.green_bean", "base.squash" },
   },
   ["base.squash"] = {
     name = "Squash", realDays = 100, stages = 4,
+    keeps = 11, cured = true,
     likes = "warm", frost = "tender", water = "medium", harvest = "once", yield = 3,
     habit = { spreads = 1, needsBees = true }, -- winter squash: big vines, keeps all winter
     pests = { "base.raccoon" }, friends = { "base.corn", "base.green_bean" },

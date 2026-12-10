@@ -23,6 +23,8 @@ function market.seeds(cropId) return bag.count(market.seedItem(cropId)) end
 function market.price(cropId) return prices.crops[cropId] end
 -- Money as text: "$12" or "$12.75" (prices can be quarters)
 market.dollars = prices.dollars
+-- How it's sold, as text after the price: "each", "a bunch", "a quart (2 picked)"
+market.unitText = prices.unitText
 
 -- A new farm: starting money and a few carrot seeds
 -- Testing mode (data/testing.lua): keep plenty of money to try things with

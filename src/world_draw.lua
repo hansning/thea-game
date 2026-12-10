@@ -2229,7 +2229,15 @@ local function standingThings(ctx)
   -- a chunky little hop while they walk and their talking picture while
   -- they chat; stand-in figures made of boxes if the painting is missing
   if ctx.region == "village" then
-    for _, v in ipairs(villagers.list) do
+    -- (Saturday market customers, src/farmers_market.lua, are drawn the same way)
+    local people = villagers.list
+    local fm = require("src.farmers_market")
+    if #fm.customers > 0 then
+      people = {}
+      for _, v in ipairs(villagers.list) do people[#people + 1] = v end
+      for _, c in ipairs(fm.customers) do c.present = true; people[#people + 1] = c end
+    end
+    for _, v in ipairs(people) do
       local vx, vy = iso.point(v.x, v.y)
       if v.present and onScreen(vx, vy, ctx.camX, ctx.camY, ctx.view, 40, ctx.viewW) then
         add(v.x, v.y, function()
@@ -2251,6 +2259,28 @@ local function standingThings(ctx)
         end)
       end
     end
+  end
+
+  -- Thea's Saturday market stall (src/farmers_market.lua): what's in her
+  -- crates, laid out on her market table, a little smaller (like the farm stand)
+  local fmStall = ctx.region == "village" and require("src.farmers_market").stall
+  if fmStall then
+    local mdata = require("data.farmers_market")
+    local col, row = mdata.stall[1], map.regions.village.first - 1 + mdata.stall[2]
+    local tx, ty = (col - 0.5) * T, (row - 0.5) * T
+    add(tx, ty + 1, function()
+      local x, y = (col - 1) * T, (row - 1) * T
+      local spots = { { 7, 9 }, { 16, 9 }, { 7, 15 }, { 16, 15 } }
+      for i, c in ipairs(fmStall.crates) do
+        if c.crop and #c.units > 0 and spots[i] then
+          local px, py = iso.point(x + spots[i][1], y + spots[i][2])
+          py = py - groundLift(x + spots[i][1], y + spots[i][2])
+          love.graphics.setColor(1, 1, 1)
+          love.graphics.draw(sprites.cropsImage, sprites.crops[crops[c.crop].row][4],
+            math.floor(px) - 9, math.floor(py) - 13 - 16, 0, 0.75, 0.75)
+        end
+      end
+    end)
   end
 
   -- Things that stand still (the forest ring, fences, walls, buildings,

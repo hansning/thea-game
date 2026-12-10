@@ -20,6 +20,9 @@ local crops = require("data.crops")
 local market = require("src.market")
 local hardware = require("data.hardware")
 local wardrobe = require("src.wardrobe")
+local freshness = require("src.freshness")
+local farmersMarket = require("src.farmers_market")
+local marketData = require("data.farmers_market")
 
 -- crops in their fixed order (data/crops.lua row)
 local cropIds = {}
@@ -58,6 +61,14 @@ function menus.rows(state, ctx)
     for _, id in ipairs(cropIds) do
       local have = id == "base.carrot" and ctx.carrots or bag.count(id)
       if have > 0 then table.insert(rows, { kind = "stand", crop = id, have = have }) end
+    end
+    -- with a wheelbarrow: load it for Saturday market (src/farmers_market.lua)
+    if ctx.hasBarrow then
+      for _, id in ipairs(cropIds) do
+        local have = id == "base.carrot" and ctx.carrots or bag.count(id)
+        if have > 0 then table.insert(rows, { kind = "load", crop = id, have = have }) end
+      end
+      if #farmersMarket.barrow > 0 then table.insert(rows, { kind = "unload", label = "Unload the wheelbarrow" }) end
     end
     return rows
   end
@@ -120,6 +131,10 @@ function menus.update(state, input, ctx)
       ctx.onRack(row.tool)
     elseif row.kind == "stand" then
       ctx.onPutOut(row.crop)
+    elseif row.kind == "load" then
+      ctx.onLoad(row.crop)
+    elseif row.kind == "unload" then
+      ctx.onUnload()
     elseif row.kind == "order" then
       ctx.onOrder(row.crop)
     elseif row.kind == "plough" then
@@ -231,6 +246,8 @@ local function drawList(state, ctx, title)
     -- a small heading when the kind of row changes
     local heading = ({ place = "Build", eat = "Eat", cook = "Cook",
                        rack = "Carry two big tools", stand = "Put out to sell (A puts them all out)",
+                       load = "Load the wheelbarrow for Saturday market (A loads one)",
+                       unload = "Load the wheelbarrow for Saturday market (A loads one)",
                        order = "Seed packets by mail (they arrive tomorrow)",
                        plough = "Farm help from the neighbour",
                        buy = "Seed packets to take home today",
@@ -264,7 +281,10 @@ local function drawList(state, ctx, title)
       if makes[2] > 1 then name = name .. "  x" .. makes[2] end
       if bag.count(makes[1]) > 0 then name = name .. "  (have " .. bag.count(makes[1]) .. ")" end
     end
-    if row.kind == "stand" then name = name .. "  x" .. row.have end
+    if row.kind == "stand" or row.kind == "load" then name = name .. "  x" .. row.have end
+    if row.kind == "load" and farmersMarket.inBarrow(row.crop) > 0 then
+      name = name .. "  (" .. farmersMarket.inBarrow(row.crop) .. " loaded)"
+    end
     if row.kind == "order" or row.kind == "buy" then name = name .. " seeds" end
     if row.kind == "rack" then name = name .. (row.carried and "  (carrying)" or "") end
     if row.kind == "eat" then name = name .. "  x" .. row.have end
@@ -278,7 +298,14 @@ local function drawList(state, ctx, title)
       love.graphics.print(row.tool.about, nx, ry + 32)
     elseif row.kind == "stand" then
       local p = market.price(row.crop)
-      love.graphics.print(market.dollars(p.sell) .. " " .. market.unitText(p), nx, ry + 32)
+      local best = freshness.best(row.crop, day.number)
+      love.graphics.print(market.dollars(p.sell) .. " " .. market.unitText(p) .. (best and ("   newest: " .. best) or ""), nx, ry + 32)
+    elseif row.kind == "load" then
+      local p = market.price(row.crop)
+      love.graphics.print("$" .. farmersMarket.price(row.crop) .. " at market " .. market.unitText(p)
+        .. "   barrow " .. #farmersMarket.barrow .. "/" .. marketData.barrowHolds, nx, ry + 32)
+    elseif row.kind == "unload" then
+      love.graphics.print("Put everything in it back in your bag", nx, ry + 32)
     elseif row.kind == "outfit" then
       local o = row.outfit
       if wardrobe.worn == o.id then
@@ -341,7 +368,7 @@ local function drawList(state, ctx, title)
   end
   love.graphics.setFont(hud.smallFont)
   love.graphics.setColor(palette.get("sand_light"))
-  love.graphics.printf("Up / Down choose    A " .. (({ cook = "cook", stand = "put out", mail = "order", shop = "buy", hardware = "buy" })[state.menu] or "pick") .. "    B close",
+  love.graphics.printf("Up / Down choose    A " .. (({ cook = "cook", stand = "put out or load", mail = "order", shop = "buy", hardware = "buy" })[state.menu] or "pick") .. "    B close",
     x, y + h - 30, w, "center")
 end
 

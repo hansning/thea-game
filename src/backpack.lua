@@ -29,7 +29,7 @@ local SLOT, GAP = 72, 10
 local GRID_W = COLS * SLOT + (COLS - 1) * GAP
 local GRID_X = math.floor((screen.W - GRID_W) / 2)
 local GRID_Y = 168
-local MATERIALS = { "base.wood", "base.stone", "base.fibre", "base.earth", "base.mulch" }
+local MATERIALS = { "base.wood", "base.stone", "base.fibre", "base.earth", "base.mulch", "base.compost" }
 
 -- Crops in their fixed order (their row of pictures)
 local cropList = {}
@@ -63,7 +63,10 @@ local function bagEntries(ctx)
   end
   for _, c in ipairs(cropList) do
     if c.id ~= "base.carrot" and bag.count(c.id) > 0 then
-      table.insert(list, { name = c.def.name, count = bag.count(c.id), crop = c.id, about = items[c.id].about })
+      -- how fresh the newest ones are (src/freshness.lua), for the market
+      local best = require("src.freshness").best(c.id, require("src.day").number)
+      local fresh = best and (" Newest: " .. best .. ".") or ""
+      table.insert(list, { name = c.def.name, count = bag.count(c.id), crop = c.id, about = items[c.id].about .. fresh })
     end
   end
   for _, id in ipairs(MATERIALS) do

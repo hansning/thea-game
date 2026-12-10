@@ -40,6 +40,9 @@ local house = require("src.house")
 local houseData = require("data.house")
 local crops = require("data.crops")
 local market = require("src.market")
+local freshness = require("src.freshness")
+local farmersMarket = require("src.farmers_market")
+local marketData = require("data.farmers_market")
 local deterrents = require("src.deterrents")
 local testing = require("data.testing")
 local deterrentDefs = require("data.deterrents")
@@ -233,10 +236,30 @@ local function usedToAdvice(d)
   return "It's used to it in that spot. Try moving it."
 end
 
+-- Picked produce: carrots are counted on their own (farm.carrots), the rest in the bag
+local function picked(id) return id == "base.carrot" and farm.carrots or bag.count(id) end
+local function takePicked(id, n)
+  if id == "base.carrot" then farm.carrots = math.max(0, farm.carrots - n) else bag.take(id, n) end
+end
+local function givePicked(id, n)
+  if id == "base.carrot" then farm.carrots = farm.carrots + n else bag.add(id, n) end
+end
+-- Bring the freshness notebook in line with the bag (src/freshness.lua):
+-- anything new counts as picked today, anything gone was the oldest
+local function syncFreshness()
+  for id in pairs(crops) do freshness.sync(id, picked(id), day.number) end
+end
+-- what the Saturday market (src/farmers_market.lua) needs from the rest of the game
+farmersMarket.hooks = {
+  count = picked, take = takePicked, give = givePicked,
+  pay = function(dollars) market.money = market.money + dollars end,
+}
+
 -- Everything that makes up a saved game, as one plain table.
 -- (Weather, seasons and where branches lie come from the day number,
 -- so they don't need saving.)
 local function gatherSave()
+  syncFreshness()
   return {
     day = day.number,
     farm = farm.saveData(),
@@ -261,6 +284,8 @@ local function gatherSave()
     quests = quests.saveData(),            -- tasks: by task ID (data/quests.lua)
     hero = state.hero or "thea",
     wardrobe = wardrobe.saveData(),        -- clothes owned and worn, by outfit ID
+    freshness = freshness.saveData(),      -- the day each picked crop was picked, by crop ID
+    farmersMarket = farmersMarket.saveData(),  -- reputation and the wheelbarrow, by crop ID
   }
 end
 
@@ -304,6 +329,10 @@ local function applySave(data)
   state.seed = crops[data.seed or ""] and data.seed or "base.carrot"
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
   quests.loadData(data.quests, data.day)   -- older saves: the first tasks start now
+  freshness.loadData(data.freshness)       -- older saves: everything picked counts as picked today
+  farmersMarket.loadData(data.farmersMarket)   -- older saves: a new market-goer
+  syncFreshness()
+  villagers.marketDay = farmersMarket.isMarketDay(day.number)
 end
 
 -- Save, and say so (or say plainly if it didn't work)
@@ -470,6 +499,41 @@ local function lookText(look)
   return look.any
 end
 
+-- What A (and B) do at a market table
+local function stallTarget(col, row)
+  local t = { kind = "stall", col = col, row = row }
+  local mine = col == marketData.stall[1] and row == map.regions.village.first - 1 + marketData.stall[2]
+  if not mine then
+    t.note = villagers.marketDay and "A neighbour's market table" or "A market table. Market day is Saturday."
+    return t
+  end
+  if farmersMarket.stall then
+    local front = farmersMarket.front()
+    local onTable = math.floor(farmersMarket.fullness() * marketData.crates * marketData.crateHolds + 0.5)
+    if front then
+      t.label = "Serve: " .. farmersMarket.wantsText(front.wants)
+      t.bHint = "Fill crates"
+    elseif #farmersMarket.barrow > 0 then
+      t.label = "Fill crates"
+    end
+    t.note = "On the table " .. onTable .. ", in the barrow " .. #farmersMarket.barrow
+    return t
+  end
+  if not farmersMarket.isMarketDay(day.number) then
+    t.note = "Your market table. Market day is Saturday, 8 AM to 1 PM."
+  elseif farmersMarket.lastMarket == day.number then
+    t.note = "Market's done for today. See you next Saturday."
+  elseif day.hour < marketData.setUp then
+    t.note = "Too early. Set up from " .. marketData.setUp .. " AM."
+  elseif day.hour >= marketData.closes then
+    t.note = "The market has packed up. Next Saturday!"
+  else
+    t.label = "Set up your stall"
+    if not bag.built["base.wheelbarrow"] then t.note = "No wheelbarrow: you'll bring an armful from your bag" end
+  end
+  return t
+end
+
 local function findTarget()
   -- carrying a crate (both hands): A lets the animal go, nothing else
   if catching.crate then
@@ -538,6 +602,8 @@ local function findTarget()
              label = testing.on and "Mend (testing)" or "Look",
              note = broken.kind == "dock" and "The old dock" or "Fallen fence" }
   end
+  -- the market tables on the green: Thea's stall on Saturdays (src/farmers_market.lua)
+  if letter == "!" then return stallTarget(fc, fr) end
   local building = map.buildingAt(fc, fr)
   if building and building.def and map.isRuined(building.def) then
     if building.def.ruin == "broken" then
@@ -863,6 +929,8 @@ local function wakeUp()
   local scaredBy = raccoon.lastNight == "scared" and raccoon.scaredBy
 
   local seasonBefore = day.season()
+  syncFreshness()                        -- what was picked yesterday counts as picked yesterday
+  if farmersMarket.stall then farmersMarket.packUp(day.number) end   -- (never left up overnight)
   day.nextMorning()
   weather.setDay(day.number)
   raccoon.newDay(day.number, day.sunset(), weather.today.id, true)
@@ -898,6 +966,16 @@ local function wakeUp()
     state.ploughOrder = nil
     ploughNews = "The neighbour's horses ploughed your new field at dawn (" .. n .. " tiles). Rake it into beds."
   end
+  -- produce past its keeping time goes on the compost (src/freshness.lua)
+  local spoiled, spoiledN = {}, 0
+  for id, n in pairs(freshness.spoil(day.number)) do
+    takePicked(id, n)
+    spoiled[id], spoiledN = n, spoiledN + n
+  end
+  local barrowSpoiled = farmersMarket.spoil(day.number)
+  spoiledN = spoiledN + barrowSpoiled
+  if spoiledN > 0 then bag.add("base.compost", spoiledN) end
+  villagers.marketDay = farmersMarket.isMarketDay(day.number)
   local earned = market.overnight()      -- the stand's takings; seed orders arrive
   if earned > 0 then quests.event("earn", nil, earned) end
   if scaredBy then quests.event("turned") end   -- the raccoon turned back in the night
@@ -913,6 +991,18 @@ local function wakeUp()
   end
   if earned > 0 then tip = "The honour box at the farm stand holds " .. market.dollars(earned) .. "! " .. tip end
   if market.hasMail() then tip = tip .. " Seeds came in the mail." end
+  if farmersMarket.isMarketDay(day.number) then
+    tip = "It's Saturday: market day on Bramblewick's green, 8 AM to 1 PM! " .. tip
+  elseif farmersMarket.isMarketDay(day.number + 1) then
+    tip = tip .. " Market's tomorrow: pick today and load the wheelbarrow at the farm stand."
+  end
+  if spoiledN > 0 then
+    local names = {}
+    for id, n in pairs(spoiled) do table.insert(names, n .. " " .. crops[id].name:lower()) end
+    if barrowSpoiled > 0 then table.insert(names, barrowSpoiled .. " in the wheelbarrow") end
+    table.sort(names)
+    tip = tip .. " Some produce went off (" .. table.concat(names, ", ") .. "): it's in your bag as compost scraps."
+  end
   if frostNews then tip = frostNews .. " " .. tip end
   if ploughNews then tip = ploughNews .. " " .. tip end
   if #jobNews > 0 then tip = tip .. " " .. table.concat(jobNews, " ") end
@@ -949,6 +1039,25 @@ local function pressA()
       catching.letOut(x, y)
       effects.hearts(x, y - 14)
       say("The " .. name .. " sniffs about and settles in. It lives on the farm now. Win its trust with food.")
+    end
+    return
+  end
+  if target.kind == "stall" then
+    if not target.label then if target.note then say(target.note .. ".") end return end
+    if not farmersMarket.stall then
+      syncFreshness()
+      local ok = farmersMarket.setUp(day.number, bag.built["base.wheelbarrow"])
+      if ok then
+        say("You set out your crates. Customers come from " .. marketData.opens .. " AM. A serves, B fills the crates.")
+      else
+        say("Nothing to sell: pick some produce and load the wheelbarrow at the farm stand.")
+      end
+    elseif farmersMarket.front() then
+      local words = farmersMarket.serve(day.number)
+      say(words)
+    else
+      local n = farmersMarket.refill()
+      say(n > 0 and ("You fill the crates: " .. n .. " more on the table.") or "The crates are as full as they'll get.")
     end
     return
   end
@@ -1203,6 +1312,7 @@ local function pressA()
         local n = farm.lastPicked or 1
         local picked = farm.lastPickedCrop or "base.carrot"
         if picked ~= "base.carrot" then bag.add(picked, n) end   -- carrots are counted on their own
+        freshness.sync(picked, (picked == "base.carrot" and farm.carrots or bag.count(picked)), day.number)
         local more = (farm.picksLeft or 0) > 0
           and (" It will give " .. farm.picksLeft .. " more picking" .. (farm.picksLeft > 1 and "s" or "") .. ".") or ""
         say("You picked " .. n .. " " .. crops[picked].name:lower() .. "!" .. more .. " (X to see your bag)")
@@ -1309,6 +1419,12 @@ local function pressB()
   end
   if catching.crate then
     say("Your hands are full with the crate. A lets the " .. catching.crateName() .. " out.")
+    return
+  end
+  -- at the market stall, B fills the crates from the wheelbarrow
+  if state.target and state.target.kind == "stall" and farmersMarket.stall then
+    local n = farmersMarket.refill()
+    say(n > 0 and ("You fill the crates: " .. n .. " more on the table.") or "The crates are as full as they'll get.")
     return
   end
   -- B is the wildlife button: a tired animal goes in the crate...
@@ -1446,6 +1562,9 @@ local function newFarm()
   chunks.loadData(nil)          -- the fog comes back over the area map
   later, sayQueue = {}, {}
   quests.reset()                -- the tasks start again from the note on the table
+  freshness.loadData(nil)
+  farmersMarket.loadData(nil)
+  villagers.marketDay = farmersMarket.isMarketDay(day.number)
   testingKit()
   say("A brand-new farm! You have a shovel and a watering can. Dad's other tools must be in the garden shed.")
 end
@@ -1564,6 +1683,26 @@ local function menuContext()
                say(name:sub(1, 1):upper() .. name:sub(2) .. " on the stand: " .. b .. " at " .. market.dollars(p.sell) .. " "
                  .. market.unitText(p) .. ". They'll sell overnight." .. (rest > 0 and (" (" .. rest .. " wait for more.)") or ""))
              end
+           end,
+           hasBarrow = bag.built["base.wheelbarrow"],
+           onLoad = function(cropId)
+             syncFreshness()
+             local ok, why = farmersMarket.load(cropId, true, day.number)
+             local p = market.price(cropId)
+             if ok then
+               syncFreshness()
+               say("Loaded " .. farmersMarket.phrase(cropId, 1) .. ". The wheelbarrow holds "
+                 .. #farmersMarket.barrow .. " of " .. marketData.barrowHolds .. ".")
+             elseif why == "full" then
+               say("The wheelbarrow is full.")
+             else
+               say("It takes " .. p.per .. " " .. crops[cropId].name:lower() .. " to make one " .. p.unit .. ".")
+             end
+           end,
+           onUnload = function()
+             local n = #farmersMarket.barrow
+             farmersMarket.unloadAll()
+             say("You unload " .. n .. " back into your bag.")
            end,
            onOrder = function(cropId)
              if market.order(cropId) then
@@ -1896,6 +2035,15 @@ function realUpdate(dt)
   farm.update(gameDt, dryRate(), growRate())
   raccoon.update(dt, day.hour)
   villagers.update(dt, day.hour)
+  -- the Saturday market: customers come while the stall is up; leaving town packs it up
+  if farmersMarket.stall then
+    local inTown = state.scene == "place" and map.regionAt(player.feetTile()) == "village"
+    if not inTown then
+      say(farmersMarket.packUp(day.number))
+    else
+      farmersMarket.update(dt, { day = day.number, hour = day.hour, rainy = weather.today.rain, say = say })
+    end
+  end
   -- (on the area map, pets walk along with her: "outdoors")
   critters.update(dt, day.hour, player, state.scene == "overworld" or not isInside())
   -- bees gather round the bee hotel if there is one, or else the flowery yard
