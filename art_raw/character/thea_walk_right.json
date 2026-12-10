@@ -1,0 +1,32 @@
+{
+  "name": "thea_walk_right",
+  "batch": "02b_thea_walk",
+  "kind": "character",
+  "variant": 1,
+  "check": "ok",
+  "prompt": "Thea, a young woman farmer, whimsical storybook proportions, about five heads tall, pale-blue tunic, tan apron, dark trousers, brown boots, messy auburn ponytail, three poses of the same girl side by side in one row, character sheet, identical outfit, size and drawing style in all three: standing still, walking with left foot forward, walking with right foot forward, side view in profile facing right, all three at exactly the same angle, plain cream background, full body, clear silhouette, feet on the ground, fine thin ink lines, soft flat watercolour washes, muted sage green, ochre and cream palette, the same girl in every picture, ethereal ukiyo-e woodblock style, flat watercolour pigment, fine varied ink contour, calm colours, Prince Edward County Ontario, single subject, centred, full body, isolated on a plain flat light cream background, no scenery, no ground, nothing else",
+  "negative_prompt": "realistic fur, detailed, photo, 3d, scenery, landscape, sky, horizon, room, interior, wall, floor, table, background, flowerpot, pot, vase, text, letters, writing, kanji, calligraphy, signature, seal stamp, red stamp, watermark, glossy, frame, border, checkerboard, multiple subjects, cropped",
+  "init": "art_raw/thea_walk_comfy/walk_right.png",
+  "crop": "0,0,480,200",
+  "strength": 0.7,
+  "seed": 3751122295,
+  "steps": 30,
+  "width": 1152,
+  "height": 896,
+  "model": "sd_xl_base_1.0.safetensors",
+  "loras": [
+    {
+      "file": "ghibli_mk2_style_illustv1_lora_f16.ckpt",
+      "weight": 0.75
+    },
+    {
+      "file": "ukiyo_e_art_lora_f16.ckpt",
+      "weight": 0.25
+    }
+  ],
+  "guidance_scale": 5.8,
+  "clip_skip": 2,
+  "sampler": "dpmpp_2m karras",
+  "backend": "comfy",
+  "date": "2026-12-10T01:45:21.096407+00:00"
+}
