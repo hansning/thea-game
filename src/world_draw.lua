@@ -2388,7 +2388,22 @@ local statics = {}      -- the still things, kept between frames (see standingTh
 -- Shrub tints for the seasons without their own pictures yet
 local SHRUB_TINT = { nil, nil, { 1, 0.8, 0.6 }, { 0.8, 0.76, 0.74 } }
 local REDDENS = { sumac = true, dogwood = true }       -- these go scarlet in autumn
+-- Whether a shrub shows its fruit, worked out once a day (not every frame)
+local fruitDay, fruitOf = nil, {}
+local function shrubFruit(p)
+  if fruitDay ~= day.number or plants.version ~= fruitOf.version then
+    fruitDay, fruitOf = day.number, { version = plants.version }
+  end
+  local f = fruitOf[p]
+  if f == nil then
+    f = plants.inSeason(p, day.number) and plants.canPick(p, day.number) and true or false
+    fruitOf[p] = f
+  end
+  return f
+end
+
 local function addShrubs(add, season)
+  if perf.off.shrubs then return end
   for _, p in ipairs(map.plants) do
     if p.def.form == "shrub" and p.row >= vis.r1 - 2 and p.row <= vis.r2 + 2
        and p.col >= vis.c1 - 2 and p.col <= vis.c2 + 2 then
@@ -2399,7 +2414,7 @@ local function addShrubs(add, season)
         if season == 3 and REDDENS[p.def.art] then tint = { 1, 0.62, 0.52 } end
         local a = seeThrough(sx, sy + 4, wx + wy, 40, 50)
         if tint then love.graphics.setColor(tint[1], tint[2], tint[3], a) else love.graphics.setColor(1, 1, 1, a) end
-        local fruit = plants.inSeason(p, day.number) and plants.canPick(p, day.number)
+        local fruit = shrubFruit(p)
         sprites.drawPainted("base.shrubs", p.def.art .. (fruit and "_fruit" or ""), 0, sx, sy + 3)
       end)
     end
@@ -2413,6 +2428,22 @@ local function addShrubs(add, season)
       add(wx, wy, function()
         box(wx - 3, wy - 3, wx + 3, wy + 3, 7, groundLift(wx, wy) + 8, "limestone", "driftwood", "bark")
       end)
+    end
+  end
+end
+
+-- Branches, stones and nuts lying on the farm: they lie flat, so they're all
+-- drawn before anything standing (Thea, trees), branches first, then nuts.
+-- Drawing them together lets LÖVE send each kind in one batch instead of one
+-- drawing call per pickup between the trees (faster on the handheld).
+local function drawPickups()
+  if map.regionOfRow(vis.r1 + 1) ~= "farm" and map.regionOfRow(vis.r2 - 1) ~= "farm" then return end
+  for pass = 1, 2 do
+    for _, p in ipairs(pickups.list) do
+      if (pass == 1) == (p.item == nil) and p.row >= vis.r1 and p.row <= vis.r2
+         and p.col >= vis.c1 and p.col <= vis.c2 then
+        iso.standAt(p.x, p.y + 6, function() pickups.drawOne(p) end)
+      end
     end
   end
 end
@@ -2463,9 +2494,8 @@ local function standingThings(ctx)
       end)
     end
   end)
-  for _, p in ipairs(pickups.list) do
-    add(p.x, p.y, function() iso.standAt(p.x, p.y + 6, function() pickups.drawOne(p) end) end)
-  end
+  -- (branches, stones and nuts lying about: drawn flat before everything
+  -- standing, in drawPickups)
   if not ctx.inside and not plantsBaked then addWildPlants(add, ctx) end
 
   -- the well, the furniture and the bee hotel
@@ -2590,7 +2620,8 @@ local function standingThings(ctx)
   local frame = season    -- the maple's picture, used in the forest too
   for i, tree in ipairs(map.trees) do
     -- (only trees that can be on screen, with room for their tall crowns)
-    if tree.row >= vis.r1 - 3 and tree.row <= vis.r2 + 3 and tree.col >= vis.c1 - 3 and tree.col <= vis.c2 + 3 then
+    if tree.row >= vis.r1 - 3 and tree.row <= vis.r2 + 3 and tree.col >= vis.c1 - 3 and tree.col <= vis.c2 + 3
+       and not (tree.plant and perf.off.shrubs) then     -- (speed test: no pawpaws or nut trees)
     local wx, wy = (tree.col - 0.5) * T, (tree.row - 0.5) * T
     local key = tree.col .. "," .. tree.row
     add(wx, wy, function()
@@ -3032,6 +3063,7 @@ function world.draw(ctx)
     if not perf.off.shadows then drawShadows(ctx, objects, plantsBaked) end
   end
   if ctx.inside then drawWindowLight() end
+  if not ctx.inside then drawPickups() end
   setFadeCentre(ctx.camX, ctx.camY, (ctx.zoom or 1) * (ctx.res or 1))
   for _, thing in ipairs(standingThings(ctx)) do
     thing.draw()

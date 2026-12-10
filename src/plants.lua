@@ -11,7 +11,8 @@ local plantData = require("data.plants")
 local calendar = require("data.calendar")
 local testing = require("data.testing")
 
-local plants = { picked = {}, taps = {} }
+-- version goes up whenever something is picked or loaded (drawing caches by it)
+local plants = { picked = {}, taps = {}, version = 0 }
 
 local function key(col, row) return col .. "," .. row end
 local YEAR = calendar.daysPerSeason * #calendar.seasons
@@ -47,6 +48,7 @@ end
 function plants.pick(p, n)
   local g = p.def.gives
   plants.picked[key(p.col, p.row)] = n
+  plants.version = plants.version + 1
   return g.item, g.n
 end
 
@@ -108,6 +110,7 @@ end
 function plants.loadData(data)
   data = data or {}
   plants.picked = data.picked or {}
+  plants.version = plants.version + 1
   plants.taps = {}
   for k, t in pairs(data.taps or {}) do
     if plantData.taps[t.tree] then plants.taps[k] = { tree = t.tree, sap = t.sap or 0 } end
