@@ -4,7 +4,39 @@ This tool talks only to image generators running on your Mac at `127.0.0.1`.
 It makes raw PNG source images in `art_raw/`; the existing painted-art packer turns
 one of them into a game-size sprite sheet.
 
-## Draw Things
+## ComfyUI: the main painter (Hans, 2026-12-09)
+
+ComfyUI runs locally on Hans's Mac, in `~/ComfyUI` (installed with comfy-cli; no Comfy
+Cloud, no paid credits). Claude starts it and runs the batches through the Mac, so Hans
+doesn't need to type anything. What it uses:
+
+- **Model:** SDXL base 1.0 in `~/ComfyUI/models/checkpoints/`.
+- **LoRAs:** Ghibli and Ukiyo-e in `~/ComfyUI/models/loras/`, with the same weights per
+  `--kind` as Draw Things had (tools/local_art.py STYLE_PRESETS).
+- **IP-Adapter Plus (SDXL):** a reference picture (`--ref`, weight `--ref-weight`, 0.6 by
+  default) keeps a character's hair, clothes and skin the same from frame to frame. This
+  is what the Draw Things Moodboard did, but here it can be set per run.
+- The Mac's file names for these live in `tools/local_art/comfy_models.json`; change them
+  there, not in code.
+
+Start ComfyUI on port 8188 (`comfy launch -- --listen 127.0.0.1 --port 8188`), then:
+
+```sh
+python3 tools/draw_batch.py --backend comfy --list
+python3 tools/draw_batch.py --backend comfy --batch 02 --ref path/to/reference.png
+```
+
+Everything in "Whole batches" below works the same with `--backend comfy`. Record any
+model used for final art in `CREDITS.md`.
+
+Other routes, kept but not the default:
+
+- **Draw Things** (below): the fall-back, `--backend drawthings`.
+- **Gemini, by hand:** optional, for one-off paintings (for example a structure painted
+  from a shape guide). Its finished images go in `art_raw/<kind>/` like the others;
+  `tools/clear_checker.py` clears painted-in checkerboards.
+
+## Draw Things (fall-back)
 
 1. Install Draw Things from the Mac App Store.
 2. Open Settings, turn on **API Server**, and leave it on port `7860`.
@@ -57,7 +89,7 @@ the source filename is used. Animal prompts containing "raccoon" automatically a
 "black eye mask, ringed striped tail, grey fur". Each batch image retains its own
 source filename in the output. Repainting is Draw Things only.
 
-## ComfyUI
+### ComfyUI with tools/local_art.py (single pictures, workflow file)
 
 1. Install ComfyUI on your Mac using the official ComfyUI desktop app or repository.
 2. Put a compatible SDXL or FLUX.1 checkpoint model in ComfyUI's `models/checkpoints`
@@ -85,8 +117,10 @@ raw images against the repository's 3 MB limit. Test images should not be commit
 
 `tools/local_art/sprite_matrix.csv` lists every sprite the game still needs or should
 repaint, one row each, in numbered batches (open it in Numbers or Excel to edit; keep
-the column names). `tools/draw_batch.py` sends each row to Draw Things' API server and
-saves `art_raw/<kind>/<name>.png`. Draw Things only has to be open with **API Server**
+the column names). `tools/draw_batch.py` sends each row to the painter (ComfyUI with
+`--backend comfy`, the main route; Draw Things otherwise) and saves
+`art_raw/<kind>/<name>.png`. The notes below on ports and settings are for Draw Things;
+ComfyUI's are in the section above. Draw Things only has to be open with **API Server**
 on (HTTP, port 7860); the model, LoRAs, steps (30), guidance (5.8), clip skip (2) and
 sampler (DPM++ 2M AYS) are sent with every request.
 

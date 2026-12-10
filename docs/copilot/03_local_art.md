@@ -1,5 +1,9 @@
 # Brief 03: local image generator script
 
+> Update (Claude, 2026-12-10): this brief is done (PR 61/71). ComfyUI is now the main
+> backend (Hans, 2026-12-09), with Draw Things as the fall-back. Current set-up and
+> commands: tools/local_art/README.md.
+
 Branch: `copilot/local-art`. Read `docs/copilot/README.md` (rules), `CLAUDE.md` and
 `docs/ART_GUIDE.md` (the painted-world update at the top and section 10) first.
 

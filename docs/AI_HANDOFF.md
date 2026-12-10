@@ -1662,3 +1662,14 @@ on the secondary shoulder buttons: L2 slower, R2 faster.
 Hans: because of the lore, the parents' barn burnt down; only its strong fieldstone
 foundation stands. Its repairs (a later brief) rebuild it on that foundation. Art needed
 later: the foundation with charred beams, then the rebuilt barn on the same stones.
+
+### 2026-12-10 · Claude · ComfyUI is the main painter
+Hans (2026-12-09) moved sprite painting from Draw Things to ComfyUI, running locally on
+his Mac (~/ComfyUI, installed with comfy-cli; no Comfy Cloud). Set-up: SDXL base 1.0, the
+Ghibli and Ukiyo-e LoRAs at the same weights per kind as before, and IP-Adapter Plus with a
+reference picture so Thea and other characters keep one look across frames. Batches run
+with python3 tools/draw_batch.py --backend comfy (model names in
+tools/local_art/comfy_models.json). Draw Things stays as the fall-back. Gemini is not
+retired: it stays an optional by-hand route for one-off paintings, but it is no longer the
+main path. Docs updated: CLAUDE.md, docs/ART_GUIDE.md section 10 item 13,
+tools/local_art/README.md, docs/copilot/03_local_art.md.

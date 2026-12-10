@@ -269,7 +269,11 @@ One art pixel ends up about 0.9 screen pixels, so details thinner than 2 art pix
 12. **No ground shadows or fixed sunlight in the art.** The game draws cast shadows and
    moving sunlight. Soft shading on the object itself is fine.
 13. **How art reaches the game.** Image generation or any drawing tool can make the
-   source. The finished game-size PNG is committed to assets/sprites/ with a short guide in
+   source. The main painter is ComfyUI running locally on Hans's Mac (SDXL base, the Ghibli
+   and Ukiyo-e LoRAs and IP-Adapter Plus for a steady character look), driven by
+   tools/draw_batch.py --backend comfy from tools/local_art/sprite_matrix.csv; Draw Things
+   is the fall-back and Gemini an optional by-hand route (see tools/local_art/README.md).
+   Raw paintings go in art_raw/<kind>/. The finished game-size PNG is committed to assets/sprites/ with a short guide in
    docs/sprites/<name>.md (what each row and column is, the anchor). Big source images stay
    out of the repo. A small project-owned script checks size, margin, alpha and edge colour
    and makes a preview, so Hans only runs one command.

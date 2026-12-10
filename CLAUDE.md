@@ -72,7 +72,7 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   seamless painting per type that each tile shows its slice of (world_draw drawWorldTile), with a multiplied
   watercolour wash on top (ground_wash.png, drawWash). Tiles fade out with ragged edges where the ground
   changes (src/soft_ground.lua; also the area map's land, data/overworld.lua paintedGround). Minimap top-left: src/minimap.lua (off by default; R3 / N toggles). Screen shows 320 world units (main.lua BASE).
-  Thea: chibi work poses (thea_tools) but batch 1 walk/water until Gemini paints chibi ones.
+  Thea: chibi work poses (thea_tools) but batch 1 walk/water until the new ComfyUI walk is packed.
   Buildings: Gemini's paintings (tools/pack_buildings.py, data/building_art.lua, world_draw
   drawBuildingArt stretches one onto a footprint by its measured wall corners in
   data/building_base.lua; measure each new painting, and give it a footprint of the same shape; buildings pick one with "art"/"art_flip").
@@ -80,8 +80,11 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   refit with each new real reading). Speed (R36, 2026-12-08): the farm ground is cached in 128-unit squares painted one a frame ahead of Thea (world_draw drawGroundCached, farm.changes; 2026-12-09),
   the area map rebuilds only on a new square (overworld built); F1 / Tab cycles
   data/perf.lua tests on a keyboard.
-  tools/clear_checker.py clears Gemini's painted-in checkerboards. Gemini paints too now (Hans, 2026-12-07):
-  its finished images are in /mnt/project-files/thea/gemini-art/ (not the repo).
+  Painter (Hans, 2026-12-09): ComfyUI, local on Hans's Mac (~/ComfyUI via comfy-cli; SDXL base + Ghibli
+  and Ukiyo-e LoRAs + IP-Adapter Plus; python3 tools/draw_batch.py --backend comfy, models named in
+  tools/local_art/comfy_models.json; tools/local_art/README.md). Draw Things (--backend drawthings) is the
+  fall-back. Gemini stays an optional by-hand route; tools/clear_checker.py clears its painted-in
+  checkerboards, and its earlier images are in /mnt/project-files/thea/gemini-art/ (not the repo).
 - One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
   Always use palette.get("name"). Never type raw colour numbers into game code.
   Things the game draws itself use only palette colours (add one only if truly needed,
@@ -144,9 +147,10 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 - assets/thirdparty/ — free art packs (licences in CREDITS.md)
 
 ## How we work
-- ChatGPT is the graphics designer (Hans, 2026-12-05): it makes the sprites and writes
-  the style in docs/ART_GUIDE.md (direction: inspired by ethereal ukiyo-e; Claude keeps only
-  its technical-limits section); Claude checks them and puts them in the game, and doesn't redraw them.
+- ChatGPT wrote the style in docs/ART_GUIDE.md (Hans, 2026-12-05; direction: inspired by
+  ethereal ukiyo-e; Claude keeps only its technical-limits section). Sprites are painted by
+  ComfyUI on Hans's Mac (see Painter above), run by Claude through the Mac; Claude checks them,
+  packs them and puts them in the game. Gemini by hand is optional.
   It also helps with writing. Claude is also the researcher (Hans dropped Gemini,
   2026-12-06): real facts with sources in research/*.lua (not loaded by the game),
   following docs/DATA_GUIDE.md, then turned into game numbers in data/. Candidates for

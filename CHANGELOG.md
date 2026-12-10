@@ -2,6 +2,10 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-10
+
+- Docs: ComfyUI on Hans's Mac is now the main sprite painter (tools/draw_batch.py --backend comfy); Draw Things is the fall-back and Gemini an optional by-hand route (CLAUDE.md, ART_GUIDE 10, tools/local_art/README.md, AI_HANDOFF).
+
 ## 2026-12-09
 
 - Smoother walking (Hans: browser fps fell from 46 to 14 while walking; Thea's walk glitched). The ground picture is now kept in 128-unit squares (world_draw drawGroundCached), painted one at a time ahead of Thea instead of all at once every second (worst frame on PC 20-30 ms -> 2-7 ms; R36 guess farm 30 -> 49 fps, town 38 -> 60). Only the squares around a changed tile repaint (farm.changes). The area map no longer rebuilds on every step (only near its edge or when fog lifts), its mist moves 15 times a second, and farm plots update 10 times a second. Things in front of Thea fade in a soft circle around her (a small shader, old whole-thing fade as fallback; perf mode "+ no shadows" turns it off). Thea's walk frames are lined up on her body (tools/centre_frames.py; pack_painted.py --centre body), she keeps facing the same way on near-diagonals, steps 4 times a second with a soft rise and fall, and she and the camera land on canvas pixels instead of whole units (iso.snap), so she no longer judders against the ground.
