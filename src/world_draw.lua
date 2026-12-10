@@ -798,10 +798,12 @@ uniform vec2 centre;      // Thea's middle, in canvas pixels
 uniform float inner;      // most see-through inside this distance...
 uniform float soft;       // ...back to solid over this much more
 uniform float least;      // how solid it is at the middle
+uniform float premul;     // 1 for baked pictures (colours already times alpha)
 vec4 effect(vec4 colour, Image tex, vec2 tc, vec2 pc) {
   vec4 c = Texel(tex, tc) * colour;
   float k = mix(least, 1.0, smoothstep(inner, inner + soft, distance(pc, centre)));
   c.a = c.a * k;
+  c.rgb = c.rgb * mix(1.0, k, premul);
   return c;
 }
 ]]
@@ -1817,7 +1819,11 @@ drawBaked = function(id, stamp, x0, y0, w, h, alpha, drawFn)
   -- amount, so it's shown with the "premultiplied" blend)
   love.graphics.setColor(alpha, alpha, alpha, alpha)
   love.graphics.setBlendMode("alpha", "premultiplied")
+  -- (the see-through circle must fade the colours too, for a baked picture)
+  local fade = fadeShader and love.graphics.getShader() == fadeShader
+  if fade then fadeShader:send("premul", 1) end
   love.graphics.draw(b.canvas, x0, y0, 0, 1 / drawRes, 1 / drawRes)
+  if fade then fadeShader:send("premul", 0) end
   love.graphics.setBlendMode("alpha")
   love.graphics.setColor(1, 1, 1)
 end
