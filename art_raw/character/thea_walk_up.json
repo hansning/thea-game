@@ -4,11 +4,11 @@
   "kind": "character",
   "variant": 1,
   "check": "ok",
-  "prompt": "Thea, a young woman farmer, whimsical storybook proportions, about five heads tall, pale-blue tunic, tan apron, dark trousers, brown boots, messy auburn ponytail, three poses of the same girl side by side in one row, character sheet, identical outfit, size and drawing style in all three: standing still, walking with left foot forward, walking with right foot forward, back view facing straight away from the viewer, seen from directly behind, all three at exactly the same angle, plain cream background, full body, clear silhouette, feet on the ground, fine thin ink lines, soft flat watercolour washes, muted sage green, ochre and cream palette, the same girl in every picture, ethereal ukiyo-e woodblock style, flat watercolour pigment, fine varied ink contour, calm colours, Prince Edward County Ontario, single subject, centred, full body, isolated on a plain flat light cream background, no scenery, no ground, nothing else",
-  "negative_prompt": "realistic fur, detailed, photo, 3d, scenery, landscape, sky, horizon, room, interior, wall, floor, table, background, flowerpot, pot, vase, text, letters, writing, kanji, calligraphy, signature, seal stamp, red stamp, watermark, glossy, frame, border, checkerboard, multiple subjects, cropped",
+  "prompt": "Thea, a young woman farmer, whimsical storybook proportions, about five heads tall, pale-blue tunic, tan apron, dark trousers, brown boots, messy auburn ponytail, three poses of the same girl side by side in one row, character sheet, identical outfit, size and drawing style in all three: standing still, walking with left foot forward, walking with right foot forward, back view facing straight away from the viewer, seen from directly behind, all three at exactly the same angle, plain cream background, full body, clear silhouette, feet on the ground, fine thin ink lines, soft flat watercolour washes, muted sage green, ochre and cream palette, the same girl in every picture, ethereal ukiyo-e woodblock style, flat watercolour pigment, fine varied ink contour, calm colours, Prince Edward County Ontario, single subject, centred, full body, (isolated on a plain flat cream background:1.3), nothing else, no scenery, no ground",
+  "negative_prompt": "(scenery, landscape, grass, ground, soil, rock, branch, room, interior, wall, floor, flowerpot, pot:1.4), (text, letters, kanji, calligraphy, signature, seal stamp, red stamp, border, frame, coloured panel:1.3), realistic fur, photo, 3d, sky, horizon, table, vase, watermark, glossy, checkerboard, multiple subjects, cropped, cut off",
   "init": "art_raw/thea_walk_comfy/walk_up.png",
   "crop": "0,0,480,200",
-  "strength": 0.62,
+  "strength": 0.55,
   "seed": 3751122295,
   "steps": 30,
   "width": 1152,
@@ -28,5 +28,5 @@
   "clip_skip": 2,
   "sampler": "dpmpp_2m karras",
   "backend": "comfy",
-  "date": "2026-12-10T01:43:03.755813+00:00"
+  "date": "2026-12-10T03:15:12.616610+00:00"
 }
