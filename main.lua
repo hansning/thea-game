@@ -1163,6 +1163,9 @@ local function pressA()
     if testing.on then
       -- testing mode only: mend it at once (the real way comes with the skills)
       farm.apply({ type = "rebuild", id = rep.id })
+      -- (she may have been standing in the gap: step her out, onto the farm side)
+      local farmR = map.regions.farm
+      player.unstick(30 * map.TILE, (farmR.first + 20) * map.TILE)
       say("Testing mode: mended.")
     else
       say(rep.text or "This part of the fence has fallen down. Animals can wander in through the gap. "

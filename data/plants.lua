@@ -101,7 +101,7 @@ plants.places = {
     { "base.black_walnut", 54, 36 }, { "base.black_walnut", 12, 32 },
     -- shrubs along the fences and down by the shore
     { "base.american_hazelnut", 58, 9 }, { "base.american_hazelnut", 58, 13 }, { "base.american_hazelnut", 33, 40 },
-    { "base.serviceberry", 2, 22 }, { "base.serviceberry", 59, 27 }, { "base.serviceberry", 40, 8 },
+    { "base.serviceberry", 3, 26 }, { "base.serviceberry", 59, 27 }, { "base.serviceberry", 40, 8 },
     { "base.prickly_ash", 59, 20 }, { "base.prickly_ash", 2, 30 },
     { "base.staghorn_sumac", 47, 42 }, { "base.staghorn_sumac", 16, 41 },
     { "base.red_osier_dogwood", 12, 43 }, { "base.red_osier_dogwood", 36, 43 },
