@@ -81,6 +81,32 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
 - **[Proposed]** Later: organic matter, nutrients, compaction, soil life, crop health,
   irrigation, rotation, companion planting, pests and helpers, habitat. Plots
   remember their history. Farming is satisfying but never forced.
+- **[Proposed 2026-12-10, not scheduled]** Flower farming and seed farming, both at
+  market-garden scale (Hans): small intensive beds, not big fields. Flowers: cut-flower
+  beds (the front yard was widened for the first one), picked and sold in bunches at the
+  stand and the market. Seeds: not a new system but a branch off the existing "gone bad"
+  stage (Hans): a crop left past its best can go to seed instead of only spoiling into
+  compost (src/freshness.lua). Thea dries and cleans the seed, then keeps it for next
+  year or sells packets. One simple pollination rule (Hans): each crop is
+  self-pollinating (beans, peas, tomatoes, peppers) or cross-pollinating (squash, corn,
+  brassicas like bok choy, gai lan and cauliflower). Cross-pollinators that go to seed
+  near a relative give "mixed" seed that grows an odd plant, which teaches keeping
+  them apart; bees and the bee hotel matter here. Not planned for now: trait genetics
+  or breeding over many generations. Nothing built yet.
+
+## 5a. Saturday farmers market
+- **[Confirmed 2026-12-09, Phase 1 built]** Every Saturday, 8 AM to 1 PM (not in
+  winter), a market on Bramblewick's green. Thea loads a wheelbarrow at the farm stand
+  (or brings an armful), sets up four crates on her table, serves a line of customers
+  and refills the crates. Picked crops remember the day they were picked: just picked,
+  fresh, tired, spoiled (spoiled turns into compost scraps). Market reputation (0 to
+  100) grows with fresh produce and full crates and brings more customers. One real
+  week of cold storage = one game day (data/crops.lua keeps). Design doc:
+  https://claude.ai/artifact/TXjQ4KS18NityTovRnV6So
+- **[Proposed]** Phase 2: cold cellar and compost pile. Phase 3: packing orders, named
+  regulars, chatting with vendors, pushing the barrow, stall fee. Phase 4: horse wagon,
+  eggs, meat, dairy, bread.
+- **[Open]** Seasons are 10 days, so only about 4 markets happen in a growing year.
 
 ## 6. Wildlife and companions
 - **[Confirmed]** Wildlife is central: real Canadian animals with some whimsical
@@ -151,16 +177,21 @@ Not built yet; this is the plan to build it from.
   the backdrop layers, and one animal. More peaks plug in as data.
 
 ## 7. Character progression
-- **[Confirmed 2026-12-08, Hans]** Six stats, 0 to 10: Strength, Endurance, Charisma,
-  Wits (problem solving, fixing things), Intelligence (knowledge, books, learning) and
-  Empathy. All farm life earns experience; each level-up gives 1 stat point. Skills unlock
+- **[Confirmed 2026-12-09, Hans; "we'll workshop it later"]** Seven stats, 0 to 10:
+  Strength, Endurance, Dexterity (handiwork: building, mending), Intelligence (knowledge,
+  books, how things work), Observation (plant health, animal behaviour, tracks), Empathy
+  and Charisma. Wits (2026-12-08) is gone. Building needs Dexterity and Intelligence. All farm life earns experience; each level-up gives 1 stat point. Skills unlock
   by themselves when a stat reaches 3 or 6, and some need two stats at once (e.g. Barn
-  Raising = Strength 4 + Wits 4). Abilities, not percentage boosts. Nothing is locked out
-  for good. An average player can max all six stats by the end of year 5 (Hans).
+  Raising = Strength 4 + Dexterity 4 + Intelligence 3). Abilities, not percentage boosts.
+  Nothing is locked out for good. An average player can max all seven stats by the end of
+  year 5 (Hans).
   Replaces the earlier proposal of six skill trees.
 - **[Confirmed 2026-12-08]** At New Game, pick Thea's old city job (nurse, carpenter,
   teacher, cook, engineer, vet tech, artist): it sets her starting stats (5 points), plus
   3 free points. A head start, not a class.
+- **[Confirmed 2026-12-09, Hans]** A new game starts with only the shovel and the watering
+  can. Dad's scythe, rake and axe are in the broken garden shed (clear its door, then it's
+  the tool shed). The broadfork, cover crops and companion planting come as skills later.
 - **[Confirmed 2026-12-08]** The farm starts run-down: clutter to clear, and Dad's fix-it
   list (found in a box) of repairs that need skills (fence gaps, old pump, cold frames,
   porch steps; later the barn, greenhouse and Mum's beehives).
@@ -190,6 +221,9 @@ Not built yet; this is the plan to build it from.
 - **[Confirmed 2026-12-05]** Phone and tablet controls: tap a spot to walk there and tap
   to interact, not a virtual D-pad. Build it when a phone version is planned. Until then,
   the browser version's on-screen buttons (web/index.html) are only for play-testing.
+- **[Confirmed 2026-12-09]** On a phone held sideways: tap = walk up to it and press A,
+  touch and hold = run (costs a little energy), buttons in the bottom corners beside the
+  square game, and the game saves when the app goes to the background.
 
 ## Open questions from the scope (2026-12-05)
 - **[Open]** Is "Thea" a fixed character, or the default name with character creation

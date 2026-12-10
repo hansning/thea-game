@@ -30,7 +30,7 @@ of the same grass join without a seam.
 import os
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "art_raw", "ground")
@@ -100,6 +100,32 @@ WORLD = {
     # already painted for the game's view, repeating every 2 tiles (4x size): copied as is
     "tall_grass": ("tall_grass_iso.png", 2, "as is"),
 }
+
+
+# Tone changes for paintings that came out too alike (Hans, 2026-12-09: "raked
+# and broadforked beds look the same"). Freshly loosened soil is dark, moist
+# and crumbly; a raked bed is drier on top, lighter, with clear rows. Per source
+# file: (brightness, contrast, colour). 1 = unchanged.
+TONE = {
+    "dt/ground_loose_soil.png": (0.6, 1.25, 1.0),
+    "dt/ground_raked_bed.png": (1.0, 1.55, 1.1),
+}
+
+
+def toned(image, file):
+    """The painting with its TONE change (if any), keeping its alpha."""
+    if file not in TONE:
+        return image
+    bright, contrast, colour = TONE[file]
+    alpha = image.getchannel("A") if image.mode == "RGBA" else None
+    rgb = image.convert("RGB")
+    rgb = ImageEnhance.Contrast(rgb).enhance(contrast)
+    rgb = ImageEnhance.Brightness(rgb).enhance(bright)
+    rgb = ImageEnhance.Color(rgb).enhance(colour)
+    if alpha is None:
+        return rgb.convert(image.mode)
+    rgb.putalpha(alpha)
+    return rgb
 
 
 def tileable_soft(square):
@@ -303,7 +329,7 @@ def main():
         turn = entry[3] if len(entry) > 3 else 0
         if name not in textures:
             with Image.open(os.path.join(RAW, name)) as opened:
-                textures[name] = opened.convert("RGBA")
+                textures[name] = toned(opened.convert("RGBA"), name)
         if count == "iso":
             tile, soft_one = iso_cells(textures[name], index)
         else:
@@ -323,7 +349,7 @@ def main():
             if len(entry) > 2:
                 opened.convert("RGB").save(os.path.join(WORLD_DIR, name + ".png"))
                 continue
-            square = tileable_soft(panel(opened.convert("RGBA"), 1, 1, size=512))
+            square = tileable_soft(panel(toned(opened.convert("RGBA"), file), 1, 1, size=512))
         world_texture(square, tiles).save(os.path.join(WORLD_DIR, name + ".png"))
     wash().save(WASH_OUTPUT)
     print(f"Saved {os.path.relpath(OUTPUT, ROOT)} ({sheet.width}x{sheet.height}, "

@@ -47,9 +47,36 @@ do
   check(screen.toLogical(200, 30) == nil, "screen bars are outside the logical picture")
   local touch = require("src.touch")
   touch.enableTest()
-  check(#touch.layout(false) == #require("data.touch").game
-    and touch.layout(false)[1].size >= 64,
-    "touch actions fit in the phone bars at the required size")
+  check(#touch.layout(false) == #require("data.touch").game,
+    "every touch button shows on a phone held upright")
+  -- a phone held sideways: the game in the middle, A in the bottom-right bar
+  screen.fit(844, 390)
+  local buttonA, inBars = nil, true
+  for _, b in ipairs(touch.layout(false)) do
+    if b.job == "use" then buttonA = b end
+    if b.x + b.size > screen.x and b.x < screen.x + screen.W * screen.scale then inBars = false end
+  end
+  check(inBars and buttonA and buttonA.x > 844 - 160 and buttonA.y > 390 - 120
+    and buttonA.size >= 44,
+    "sideways phone: buttons sit beside the game, A under the right thumb")
+  local dpadFits = true
+  for _, b in ipairs(touch.layout(true)) do
+    if b.x < 0 or b.x + b.size > screen.x and b.x < screen.x + 100 then dpadFits = false end
+  end
+  check(dpadFits, "sideways phone: the menu arrows fit in the left bar")
+  -- the same phone with the wide world: the picture fills the width, and the
+  -- buttons stay beside the middle square where the HUD and menus are
+  screen.fit(844, 390, nil, true)
+  check(screen.W > screen.H and screen.x == 0 and #screen.bars == 0,
+    "wide phone: the world fills the whole width")
+  local squareX, squareW = screen.squareInWindow()
+  local besideSquare = true
+  for _, b in ipairs(touch.layout(false)) do
+    if b.x + b.size > squareX and b.x < squareX + squareW then besideSquare = false end
+  end
+  check(besideSquare, "wide phone: buttons stay clear of the HUD square")
+  screen.fit(720, 720)
+  check(screen.W == 720, "back on a square screen the picture is square again")
   touch.on, touch.test = false, false
   screen.fit(720, 720)
 end
@@ -89,6 +116,26 @@ check(not act("mow", f), "can't mow twice")
 check(not act("loosen", f), "mowed grass outside a field can't be broadforked (not farmland)")
 check(act("plough", f) and f.field and f.soil == "loose", "the neighbour's horses plough it into farmland")
 check(not act("plough", f), "can't plough a field twice")
+-- the garden shed starts broken (its door blocked); clearing it is a rebuild
+do
+  local shed
+  for _, t in ipairs(map.find("3")) do
+    local b = map.buildingAt(t.col, t.row)
+    if b and b.region == "farm" then shed = b end
+  end
+  check(shed and shed.def.id == "base.garden_shed", "the farm has a garden shed")
+  check(shed and farm.isRuined(shed.def) and #map.shapeOf(shed.col1, shed.row1) > 0, "it starts broken, and solid")
+  check(farm.apply({ type = "rebuild", id = "base.garden_shed" }) and not farm.isRuined(shed.def), "clearing the door opens it")
+  farm.rebuilt["base.garden_shed"] = nil
+end
+-- a new field is drawn between two corner stakes, any way round, sides capped
+do
+  local fb = farm.fieldBetween({ col = 10, row = 10 }, 6, 13, 12)
+  check(fb.col == 6 and fb.row == 10 and fb.w == 5 and fb.h == 4, "two corner stakes make a 5 x 4 field")
+  fb = farm.fieldBetween({ col = 10, row = 10 }, 40, 10, 12)
+  check(fb.col == 10 and fb.w == 12 and fb.h == 1, "a field's side is capped at 12 tiles")
+  check(farming.ploughCost(16) == 24 and farming.ploughCost(1) == farming.plough.minCost, "ploughing is priced per tile")
+end
 f.soil = "grass"   -- pretend it grew back short, to try the broadfork on farmland
 check(act("loosen", f) and f.soil == "loose", "on farmland the broadfork loosens it")
 check(act("rake", f) and f.soil == "bed", "and the rake makes a bed")

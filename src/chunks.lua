@@ -179,8 +179,23 @@ local function heightOf(col, row, land, letter)
   return math.max(1, math.min(6, h + 1))
 end
 
+-- Farmland comes in lots, like the County's own concession lots: neat
+-- rectangles LOT_W x LOT_H squares, with a strip of grass (a hedgerow or
+-- lane) between them, so fields read as plots from far above (Hans,
+-- 2026-12-09). Each lot is ploughed ("f"), hay or pasture ("h"), or left as
+-- grass. share = how many lots are farmed (more near towns and farms).
+local LOT_W, LOT_H = 5, 4
+local function fieldLot(col, row, wet, share)
+  local lc, lr = math.floor(col / LOT_W), math.floor(row / LOT_H)
+  if col % LOT_W == 0 or row % LOT_H == 0 then return "g" end     -- the hedgerow between lots
+  local h = ((lc * 92821 + lr * 68917) % 1000) / 1000              -- one dice roll per lot
+  if h > share + (0.45 - wet) then return "g" end
+  return (h * 7) % 1 < 0.5 and "f" or "h"
+end
+
 -- Make up the letter for one square.
---   ~ water   b shore   g grass   t woods   f fields   m rocky hills   r marsh
+--   ~ water   b shore   g grass   t woods   f ploughed fields   h hay and pasture
+--   m rocky hills   r marsh
 local function makeLetter(col, row)  -- returns the letter, and how much it's land
   -- the edge of the world is open water, so Thea can't walk off it
   if col < 4 or col > W.cols - 3 or row < 4 or row > W.rows - 3 then return "~", 0 end
@@ -208,12 +223,12 @@ local function makeLetter(col, row)  -- returns the letter, and how much it's la
     return n > 0.68 and "~" or (n > 0.35 and "r" or "g"), land                     -- pools and reeds
   end
   local wet = noise(col, row, 17, 3)         -- leafy and damp, or open and dry
-  if clearing[id(col, row)] then return (wet < 0.45 and "f" or "g"), land end           -- cleared land near people
+  if clearing[id(col, row)] then return fieldLot(col, row, wet, 0.8), land end         -- cleared land near people
   if woodsAround[id(col, row)] then return "t", land end                                -- the North Woods
   if kind == "T" then return wet > 0.25 and "t" or "g", land end                         -- the big woods
   if noise(col, row, 30, 2) > 0.8 then return "m", land end                              -- a few rocky hills
   if wet > 0.7 then return "t", land end
-  if wet < 0.45 and noise(col, row, 6, 4) > 0.55 then return "f", land end
+  if wet < 0.5 then return fieldLot(col, row, wet, 0.5), land end
   return "g", land
 end
 
@@ -337,6 +352,8 @@ function chunks.isSeen(col, row)
   return s[(row - 1 - cy * N) * N + (col - 1 - cx * N) + 1] == 1
 end
 
+-- goes up whenever a square comes out of the fog (src/overworld.lua redraws then)
+chunks.seenVersion = 0
 local function markSeen(col, row)
   if col < 1 or col > W.cols or row < 1 or row > W.rows then return end
   local cx, cy = chunkOf(col, row)
@@ -346,7 +363,11 @@ local function markSeen(col, row)
     for i = 1, N * N do s[i] = 0 end
     put(chunks.seen, cx, cy, s)
   end
-  s[(row - 1 - cy * N) * N + (col - 1 - cx * N) + 1] = 1
+  local i = (row - 1 - cy * N) * N + (col - 1 - cx * N) + 1
+  if s[i] ~= 1 then
+    s[i] = 1
+    chunks.seenVersion = chunks.seenVersion + 1   -- the map's picture needs the new land
+  end
 end
 
 -- Lift the fog in a circle around Thea's square
@@ -381,6 +402,7 @@ end
 -- Older saves have none: only the county is known
 function chunks.loadData(saved)
   chunks.seen = {}
+  chunks.seenVersion = chunks.seenVersion + 1
   for k, text in pairs(saved or {}) do
     local cx, cy = tostring(k):match("^(%-?%d+),(%-?%d+)$")
     if cx and type(text) == "string" and #text == N * N / 4 then

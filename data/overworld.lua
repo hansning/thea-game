@@ -15,10 +15,12 @@
 --              M = marsh
 -- On the finished map, one letter is one square:
 --   ~ = water (can't walk on it)   b = sandy shore   g = open country
---   t = woods   f = fields   m = rocky hills   r = marsh   = = a road
+--   t = woods   f = ploughed fields   h = hay and pasture   m = rocky hills
+--   r = marsh   = = a road
 --   F = our farm (a block of squares with a little picture of the real farm)
 --   V = Bramblewick, the main town   A = Gull Harbour   C = Cedar Crossing
---   W = Willowbend Farm   G = Greystone Acres   (the neighbours' farms)
+--   W = Willowbend Farm   G = Greystone Acres   K = Saltwind Farm
+--   Q = Applewood Orchard   (the neighbours' farms)
 --   H = Heron Marsh   P = Sandbar Point   O = Cedar Hollow   (wild areas)
 --   (step onto a place to go there)
 -- Names are suggestions (Hans's lore doc); change them in data/places.lua.
@@ -118,7 +120,10 @@ local overworld = {
     ["base.gull_harbour"]   = { letter = "A", block = { col = 132, row = 140, w = 2, h = 2 } },
     ["base.cedar_crossing"] = { letter = "C", block = { col = 420, row = 388, w = 2, h = 2 } },
     -- the woods just north of home (Hans, 2026-12-08), up a short lane from the gate
-    ["base.north_woods"]    = { letter = "N", block = { col = 237, row = 226, w = 3, h = 3 } },
+    ["base.north_woods"]    = { letter = "N", block = { col = 236, row = 224, w = 4, h = 4 } },
+    -- two nearer neighbours (Hans, 2026-12-09): west of home above the bay, and north of town
+    ["base.saltwind"]       = { letter = "K", block = { col = 219, row = 239, w = 2, h = 2 } },
+    ["base.applewood"]      = { letter = "Q", block = { col = 261, row = 220, w = 2, h = 2 } },
   },
 
   -- The roads, each a list of turning points { col, row }. Straight lines
@@ -143,7 +148,9 @@ local overworld = {
     { { 258, 249 }, { 235, 330 }, { 229, 371 } },
     { { 326, 211 }, { 316, 150 }, { 313, 120 } },
     { { 200, 200 }, { 150, 225 }, { 102, 240 } },
-    { { 238, 235 }, { 238, 229 } },          -- the lane north from home's gate to the North Woods
+    { { 238, 235 }, { 238, 227 } },          -- the lane north from home's gate to the North Woods
+    { { 228, 228 }, { 221, 238 } },          -- the lane down to Saltwind Farm, off the highway
+    { { 262, 243 }, { 262, 222 } },          -- the lane north from town to Applewood Orchard
   },
 
   -- Bays and rivers, on top of the sketch: lines of { col, row, width }.
@@ -170,15 +177,25 @@ local overworld = {
   -- one painting with soft, ragged edges between kinds. Letters not listed
   -- (the little farm and wild-area blocks) keep the old tile pictures.
   -- Listed in drawing order: later ones fade over the edges of earlier ones.
+  -- wide = how far its soft edge reaches (2.2 if not given; smaller = crisper,
+  -- so fields and roads keep their shape from far above: Hans, 2026-12-09)
+  -- tint = a colour multiplied over the painting ({ r, g, b }, 1 = as painted)
+  -- scale = the painting's size (smaller = finer: the map's squares stand
+  -- for whole fields, so furrows are drawn small)
+  -- (road squares show the land beside them; roads are drawn on top as
+  -- smooth ribbons, roadPaint below)
   paintedGround = {
-    { letters = "f", file = "raked_bed" },                     -- fields
     { letters = "b", file = "dirt_path" },                     -- the shore
     { letters = "AC", file = "cobbles" },                      -- the other towns
     { letters = "gFVm", file = "short_grass" },                -- open grass, home, the main town
     { letters = "r", file = "meadow" },                        -- marsh
     { letters = "tN", file = "forest_floor" },                 -- woods
-    { letters = "=", file = "dirt_path" },                     -- roads, on top of everything
+    { letters = "f", file = "loose_soil", wide = 0.45, scale = 0.5, tint = { 1.12, 1.05, 0.98 } },   -- ploughed lots
+    { letters = "h", file = "mowed", wide = 0.45, scale = 0.6, tint = { 1.1, 1.02, 0.72 } },      -- hay and pasture lots
   },
+  -- the roads' ribbons: painting, width in screen pixels, colour over land,
+  -- and over water (a bridge's planks)
+  roadPaint = { file = "packed_soil", width = 6, tint = { 0.95, 0.82, 0.66 }, bridge = { 0.7, 0.55, 0.42 } },
   speed = 60,          -- how fast Thea crosses the map (map pixels a second)
   roadSpeed = 1.4,     -- a little quicker on the road
 }

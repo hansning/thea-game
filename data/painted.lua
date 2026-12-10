@@ -223,14 +223,16 @@ return {
     -- top-right (away); the game mirrors them for the left-hand directions.
     -- Three frames each: standing, left foot forward, right foot forward.
     -- Standing is only for standing still; the walk is left, right, left,
-    -- right with no standing picture between (Hans, 2026-12-08), three a second.
+    -- right with no standing picture between (Hans, 2026-12-08), four a second
+    -- (three looked jerky, Hans 2026-12-09), with a soft rise and fall per step
+    -- (player.lua stepLift). Frames are lined up by tools/centre_frames.py.
     ["base.thea_chibi_walk"] = {
       file = "thea_chibi_walk.png", frame = { 64, 96 }, anchor = { 32, 94 },
       poses = {
         stand_front = { row = 1, frames = { 1 } },
-        walk_front  = { row = 1, frames = { 2, 3 }, fps = 3 },
+        walk_front  = { row = 1, frames = { 2, 3 }, fps = 4 },
         stand_back  = { row = 2, frames = { 1 } },
-        walk_back   = { row = 2, frames = { 2, 3 }, fps = 3 },
+        walk_back   = { row = 2, frames = { 2, 3 }, fps = 4 },
       },
     },
     -- Gemini's simpler chibi Thea at work (art_raw/thea_chibi/): she faces
@@ -273,9 +275,9 @@ return {
       file = "theo_walk.png", frame = { 64, 96 }, anchor = { 32, 94 },
       poses = {
         stand_front = { row = 1, frames = { 1 } },
-        walk_front  = { row = 1, frames = { 2, 3 }, fps = 3 },
+        walk_front  = { row = 1, frames = { 2, 3 }, fps = 4 },
         stand_back  = { row = 2, frames = { 1 } },
-        walk_back   = { row = 2, frames = { 2, 3 }, fps = 3 },
+        walk_back   = { row = 2, frames = { 2, 3 }, fps = 4 },
       },
     },
     ["base.theo_work"] = {

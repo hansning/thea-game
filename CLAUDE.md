@@ -43,7 +43,7 @@ and src/world_draw.lua draws the ground (scrabling's tiles), flat things (iso.fl
 standing things (iso.standAt, sorted by x + y). The D-pad moves along the grid
 (Up looks up-right on screen). The house is drawn for the angle (house_iso.png);
 fences, walls, the well and furniture are simple 3D boxes (box() in world_draw.lua).
-Thea and the raccoon still use top-down pictures. A forest ring beyond the fence is
+Thea and the raccoon still use top-down pictures. The farmhouse is built from parts (data/farmhouse.lua, Hans 2026-12-09): one plan of floors, rooms, doorways, things, outside (walls, windows, porch, roof) and wear (what starts broken); src/house_plan.lua turns floors into map rows, world_draw drawFarmhouse draws the outside, map.lua partShapes makes the porch railing solid. Stairs: "<" downstairs pairs with ">" upstairs (region house_up). A forest ring beyond the fence is
 decoration only. Ground has heights (data/terrain.lua; -1 = pond, up to 2). The rules use one
 height per tile, but the ground is drawn through its corners (average of the four tiles
 meeting there, 6 screen pixels per level), so heights show as gentle slopes and wedges;
@@ -77,9 +77,12 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   drawBuildingArt stretches one onto a footprint by its measured wall corners in
   data/building_base.lua; measure each new painting, and give it a footprint of the same shape; buildings pick one with "art"/"art_flip").
   R36 speed guess without the handheld: bash tools/r36/estimate.sh [commit] (tools/r36/calibration.txt;
-  refit with each new real reading). Speed (R36, 2026-12-08): the farm ground is cached in a canvas (world_draw drawGroundCached),
+  refit with each new real reading). Anything built from many shapes (boxes, polygons) is baked once into a picture (world_draw drawBaked / bakeArea, redrawn on farm.version), never drawn shape by shape each frame (2026-12-10). Speed (R36, 2026-12-08): the farm ground is cached in 128-unit squares painted one a frame ahead of Thea (world_draw drawGroundCached, farm.changes; 2026-12-09),
   the area map rebuilds only on a new square (overworld built); F1 / Tab cycles
   data/perf.lua tests on a keyboard.
+  Farm structures (shed, fallen fence span, dock; broken and mended) are painted over shape guides
+  (tools/make_guides.py, colour versions) and packed by tools/pack_structures.py into data/structure_art.lua
+  (anchor = the world corner of the first tile); world_draw drawStructure; places.lua "structure".
   tools/clear_checker.py clears Gemini's painted-in checkerboards. Gemini paints too now (Hans, 2026-12-07):
   its finished images are in /mnt/project-files/thea/gemini-art/ (not the repo).
 - One fixed palette of 42 warm Prince Edward County colours lives in data/palette.lua.
@@ -88,6 +91,9 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   stay under 48). Painted sprites may use any colours, with main hues from the palette.
   Third-party packs (assets/thirdparty/) keep their own colours.
 - On-screen text is drawn at full 720x720 size after scaling, so it stays sharp.
+  Text sizes live in data/ui.lua (Hans 2026-12-10: small 26, body 32, heading 40; never smaller
+  than small). Use hud.smallFont / font / headFont / titleFont. When words don't fit, use
+  fewer words, wrap (hud.wrap) or scroll (screen.clip, hud.scrollTo, hud.scrollArrows).
 
 ## Tech
 - Engine: LÖVE 11.5 (Lua). Packaged for the handheld with PortMaster.
@@ -109,6 +115,8 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
   Which button does which job lives in data/controls.lua.
 - HUD and menus draw in logical 720x720 (screen.W, screen.H from src/screen.lua);
   never type 720 into code. screen.lua letterboxes it into the real window.
+  On a phone held sideways screen.W grows and the world fills the width; the HUD,
+  menus and title panels draw in the middle square (screen.beginSquare / endSquare).
 - Files only through src/save.lua (love.filesystem); no operating-system paths in game code.
 - Images load once, in src/sprites.lua.
 - World time stops while the game is in the background (love.focus / love.visible).
@@ -159,7 +167,8 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 - Canadian spelling in all text and comments.
 
 ## Testing mode
-data/testing.lua has on = true while Hans tests (fast growth, free energy, lots of money).
+data/testing.lua has on = true while Hans tests (fast growth, free energy, lots of money;
+a new game also gets every tool, every seed and a big garden of raked beds).
 The real values stay in data/; turn testing off before real play. tests/sim.lua switches it off.
 
 ## Current step
@@ -234,8 +243,11 @@ seeds at once (market.buy) while its keeper is in. Villagers: Marguerite, Owen, 
 data/hardware.lua, market.buyStock) sells materials and ready-made crafts dearly, set hours, no keeper yet.
 Playtest rework (Hans, 2026-12-06): 40 s a game hour at 1x. Shy animals (data/animals.lua
 "shy": the cottontail) bolt when Thea walks close and creep up when she stands still.
-Farmland (plot.field): broadfork and rake work only on fields; the neighbour's horses
-plough a new 4x4 field overnight (hired at the mailbox, farm.apply "plough"; saved as
+New games start with only the shovel and can (Hans 2026-12-09): the broken garden shed (farm building 3,
+ruin "broken") holds the scythe, rake and axe; the broadfork is a later skill (data/tools.lua from, state.learned);
+the shovel digs farmland over. Fence gaps and the old dock start broken (data/repairs.lua, map.brokenAt;
+mended = farm.rebuilt). Farmland (plot.field): broadfork and rake work only on fields; the neighbour's horses
+plough a new field overnight (Thea stakes two opposite corners, priced per tile: data/farming.lua plough) (hired at the mailbox, farm.apply "plough"; saved as
 "plough" in the save, older saves treat worked soil as farmland). The journal (Start,
 src/journal.lua: Calendar, Wildlife, People + farm numbers, Notes) replaced the calendar
 menu. Tall-grass tufts (sprites.makeGrassTufts, stand-ins) sway, bend away from walkers
@@ -264,7 +276,7 @@ Tasks (Hans, 2026-12-08): the first spring as 12 tasks (data/quests.lua, src/que
 main.lua reports what Thea does with quests.event(kind, what, n, where); letters and asks show
 as a page (src/letter.lua, state.menu "letter"); the journal's first page is "To do". Saved by
 task ID ("quests"). Test: luajit tests/quests.lua.
-North Woods (Hans, 2026-12-08; data/places.lua base.north_woods): the first wild area with real
+North Woods (Hans, 2026-12-08, grown to 72x56 with hills up to 12 levels 2026-12-09; data/places.lua base.north_woods): the first wild area with real
 height, on the area map (N, a lane north from home's gate; chunks.lua draws woods round it). Its road
 out (Z) is on the west side between gateposts, with a signpost (places "sign"). Hills are data
 ({col,row,reach,height}, map.groundHeight; smooth mounds, flatten near water); "lift" draws them
@@ -279,3 +291,10 @@ regions with indoors = true (house, barn, greenhouse); each farm "D" pairs with 
 (map.doors, map.doorAt; buildings say inside = "barn"); map.rooms per room. Farm buildings can
 start as ruins (places.lua "ruin"; farm.isRuined, farm.apply "rebuild", saved "rebuilt"): the barn
 starts burnt, a stand-in foundation drawn by drawRuin until there's a painting.
+Saturday farmers market (Hans, 2026-12-09; docs/design.md 5a): days have weekday names
+(day.weekday; day 1 is a Monday). src/freshness.lua keeps the day each picked crop was
+picked beside the bag (synced, oldest used first; data/crops.lua "keeps"); spoiled
+produce becomes base.compost each morning. src/farmers_market.lua + data/farmers_market.lua:
+wheelbarrow (recipe, loaded at the farm stand), Thea's stall at the green's table (44,24),
+customers who line up (drawn like townsfolk), reputation; vendors follow data/villagers.lua
+"marketDay". Saved as "freshness" and "farmersMarket". Test: luajit tests/market.lua.

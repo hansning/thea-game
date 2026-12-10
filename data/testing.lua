@@ -15,4 +15,19 @@ return {
   -- while the painted art goes in). nil = all of them.
   creatures = { "base.raccoon", "base.cottontail" },
   insects = false,       -- bees, monarchs and fireflies (false = none for now)
+  -- Straight into the game, no title (Hans, 2026-12-10): the saved farm, or a
+  -- new one with the head start below. The speed numbers show in the corner,
+  -- and the pause menu (Select) has a sprite browser.
+  quickStart = true,
+  showInfo = true,
+
+  -- A head start for a NEW game in testing mode (Hans, 2026-12-09: "give me
+  -- all the tools, all the seeds, have a big garden well prepped"). Loading an
+  -- older save doesn't add these: start a New Game to get them.
+  allTools = true,       -- Thea carries every big tool at once (no tool rack swaps)
+  seeds = 20,            -- packets of every crop's seed in the bag
+  materials = 20,        -- wood, stone and fibre in the bag
+  -- a field of raked beds, ready to plant: its top-left tile, counted from the
+  -- farm's top-left corner (just below the old field), and its size in tiles
+  garden = { col = 8, row = 18, w = 16, h = 9 },   -- beside the little pond (fills the can)
 }

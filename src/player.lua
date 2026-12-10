@@ -207,11 +207,18 @@ function player.animate(dt, dx, dy)
     return
   end
   if dx ~= 0 or dy ~= 0 then
-    -- face the way she is mostly moving
-    if math.abs(dx) > math.abs(dy) then
-      player.facing = dx < 0 and "left" or "right"
-    else
-      player.facing = dy < 0 and "up" or "down"
+    -- Face the way she is mostly moving. Walking (nearly) diagonally on the
+    -- grid, which is straight up, down, left or right on screen, both ways
+    -- are about equal: she keeps facing whichever of the two she already
+    -- faces, so the picture doesn't flick between them with every wobble of
+    -- the stick (Hans, 2026-12-09: "it sort of glitches").
+    local h = dx < 0 and "left" or "right"
+    local v = dy < 0 and "up" or "down"
+    local ax, ay = math.abs(dx), math.abs(dy)
+    if ax > ay * 1.5 then player.facing = h
+    elseif ay > ax * 1.5 then player.facing = v
+    elseif player.facing ~= h and player.facing ~= v then
+      player.facing = ax > ay and h or v
     end
     player.animTime = player.animTime + dt
   else
@@ -230,7 +237,7 @@ local function drawBroom(x, feetY)
   local hy = feetY - 22 + fy * 4
   love.graphics.setColor(1, 1, 1)
   -- the broom image is 8x24 with the handle at the top; rotate around the handle end
-  love.graphics.draw(sprites.broomImage, math.floor(hx), math.floor(hy), angle, 1, 1, 4, 0)
+  love.graphics.draw(sprites.broomImage, hx, hy, angle, 1, 1, 4, 0)
 end
 
 -- Which way "facing" points on screen. In the isometric view the grid is
@@ -249,7 +256,7 @@ local function drawTool(x, feetY, move, t)
   local px = x + fx * along
   local py = feetY - 18 - up + fy * along * 0.6
   love.graphics.setColor(1, 1, 1)
-  sprites.drawToolIcon(player.actionIcon, math.floor(px), math.floor(py), rot * flip, flip, 1, 8, 8)
+  sprites.drawToolIcon(player.actionIcon, px, py, rot * flip, flip, 1, 8, 8)
 end
 
 -- The tool in her hands while she walks about (player.carry = { icon, grip })
@@ -261,7 +268,7 @@ local function drawCarried(x, feetY, frame, inFront)
   if front ~= inFront then return end
   local bob = (frame == 2 or frame == 3) and 1 or 0       -- bobs with her steps
   love.graphics.setColor(1, 1, 1)
-  sprites.drawToolIcon(c.icon, math.floor(x + ox), math.floor(feetY + oy + bob), rot, side, 1, 8, 8)
+  sprites.drawToolIcon(c.icon, x + ox, feetY + oy + bob, rot, side, 1, 8, 8)
 end
 
 -- Gemini's painted Thea (data/painted.lua "base.thea_walk" / "base.thea_water").
@@ -295,6 +302,14 @@ local function paintedWork()
   return pose and sprites.hasPainted("base.thea_tools") and "base.thea_tools", pose
 end
 
+-- How high she is lifted in her step: 0 as a foot lands, up to 1.5 world
+-- units mid-stride, in time with the walk pictures (their fps)
+local function stepLift(sheet, poseName)
+  local pose = sprites.painted[sheet] and sprites.painted[sheet].def.poses[poseName]
+  local fps = pose and pose.fps or 3
+  return 1.5 * math.abs(math.sin(player.animTime * fps * math.pi))
+end
+
 local function drawPaintedThea(x, feetY, move)
   local dir = PAINTED_FACING[player.facing]
   local sheet, work = paintedWork()
@@ -322,8 +337,11 @@ local function drawPaintedThea(x, feetY, move)
   if sprites.hasPainted(hero.walk) then
     local side = (player.facing == "down" or player.facing == "right") and "front" or "back"
     local flip = player.facing == "down" or player.facing == "left"
+    -- a soft rise and fall with each step (one step per picture), so the
+    -- two step pictures read as walking rather than flicking
+    local lift = walking and stepLift(hero.walk, "walk_" .. side) or 0
     return sprites.drawPainted(hero.walk, (walking and "walk_" or "stand_") .. side,
-      player.animTime, x, feetY, flip)
+      player.animTime, x, feetY - lift, flip)
   end
   -- batch 1 has one stride picture per direction: she holds it while walking
   -- and bobs a pixel three times a second, so there's no standing picture
@@ -346,8 +364,10 @@ function player.draw()
   elseif player.animTime > 0 then
     frame = WALK_CYCLE[math.floor(player.animTime / FRAME_TIME) % #WALK_CYCLE + 1]
   end
-  local feetY = math.floor(player.y + player.footH / 2 + 0.5)
-  local x = math.floor(player.x + 0.5)
+  -- (not rounded here: world_draw places her with iso.standSmooth, on the
+  -- nearest canvas pixel; rounding twice made her judder as she walked)
+  local feetY = player.y + player.footH / 2
+  local x = player.x
   local toolBehind = player.facing == "up"   -- facing away, her body hides the tool
   -- soft shadow under her feet
   love.graphics.setColor(palette.get("ink", 0.3))
@@ -359,7 +379,10 @@ function player.draw()
   if toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   drawCarried(x, feetY, frame, false)
   love.graphics.setColor(1, 1, 1)
-  if not drawPaintedThea(x, feetY, move) then
+  sprites.exact = true
+  local painted = drawPaintedThea(x, feetY, move)
+  sprites.exact = false
+  if not painted then
     -- the old sprite is 24x48; its feet are at the bottom, 2 pixels up from the edge
     love.graphics.draw(sprites.theaImage, sprites.thea[player.facing][frame], x - 12, feetY - 46)
   end

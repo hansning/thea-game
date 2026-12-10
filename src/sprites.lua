@@ -209,6 +209,10 @@ end
 -- isn't there yet is skipped, and the game keeps the old picture.
 
 local painted = require("data.painted")
+local iso = require("src.iso")
+-- true while Thea is drawn: she's already placed on a canvas pixel
+-- (iso.standSmooth), so her pictures aren't rounded again
+sprites.exact = false
 local PAINTED_DIR = "assets/sprites/painted/"
 sprites.painted = {}   -- by sheet ID: { image, quads = [row][col], def }
 
@@ -245,6 +249,17 @@ function sprites.loadPainted()
       local image = love.graphics.newImage(path)
       image:setFilter("linear", "linear")
       sprites.buildings[name] = { image = image, def = def }
+    end
+  end
+  -- painted farm structures (data/structure_art.lua): the garden shed,
+  -- a fallen fence span and the dock, each broken and mended
+  sprites.structures = {}
+  for name, def in pairs(require("data.structure_art")) do
+    local path = PAINTED_DIR .. def.file
+    if love.filesystem.getInfo(path) then
+      local image = love.graphics.newImage(path)
+      image:setFilter("linear", "linear")
+      sprites.structures[name] = { image = image, def = def }
     end
   end
 end
@@ -290,8 +305,9 @@ function sprites.drawPainted(id, poseName, time, x, y, flip, scale)
   local quad = sheet.quads[pose.row] and sheet.quads[pose.row][sprites.poseFrame(pose, time)]
   if not quad then return false end
   local s = painted.scale * (scale or 1)
-  -- positions are rounded to whole pixels; the smoothing hides the rest
-  love.graphics.draw(sheet.image, quad, math.floor(x + 0.5), math.floor(y + 0.5), 0,
+  -- positions are rounded to whole canvas pixels; the smoothing hides the rest
+  if not sprites.exact then x, y = iso.snap(x), iso.snap(y) end
+  love.graphics.draw(sheet.image, quad, x, y, 0,
     flip and -s or s, s, sheet.def.anchor[1], sheet.def.anchor[2])
   return true
 end

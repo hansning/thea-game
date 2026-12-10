@@ -1,11 +1,12 @@
 -- src/journal.lua: Thea's journal (Start). What she knows, rather than what
 -- she carries (that's the backpack, src/backpack.lua, on X).
--- It's a book with five pages, chosen with L / R:
---   To do    - Thea's tasks (src/quests.lua): what's asked of her, and what's done
---   Calendar - this season's days, the weather, and who's out and about
---   Wildlife - the animals she's met and how much they trust her, and bugs netted
---   People   - the villagers and how well she knows them, and the farm in numbers
---   Notes    - the last things that happened (the lines shown at the bottom)
+-- It's a book of pages, turned with L / R, one page at a time in big words
+-- (data/ui.lua); Up / Down scroll a long page:
+--   To do, Coming up        - Thea's tasks (src/quests.lua): asked, and done
+--   Calendar, Out and about - this season's days and weather, and who's around
+--   Animals, Insects        - animals she's met and how much they trust her; bugs netted
+--   People, The farm        - the villagers and how well she knows them; the farm in numbers
+--   Notes                   - the last things that happened (the lines shown at the bottom)
 -- B or Start closes it. On the calendar page, Y twice starts a brand-new farm.
 -- The game waits while it's open. Nothing here is saved: every page is
 -- worked out fresh from the rest of the game.
@@ -30,14 +31,14 @@ local quests = require("src.quests")
 
 local journal = {}
 
-local PAGES = { "To do", "Calendar", "Wildlife", "People", "Notes" }
 local wipeAsked = false   -- true after the first Y press on the calendar page
 
--- The book: two pages side by side, in screen pixels
-local BX, BY, BW, BH = 36, 70, screen.W - 72, 590
-local PAGE_W = BW / 2 - 40
-local LEFT_X, RIGHT_X = BX + 26, BX + BW / 2 + 14
-local TOP = BY + 30
+-- The book: one wide page, in screen pixels (the middle 720x720 square)
+local BX, BY, BW, BH = 24, 92, screen.H - 48, screen.H - 144
+local PAGE_W = BW - 64
+local LEFT_X = BX + 32
+local TOP = BY + 18
+local scroll, pageHeight = 0, 0   -- how far the open page is scrolled; how tall it was last drawn
 
 -- The notes page: the last things Thea was told (main.lua calls journal.note)
 journal.notes = {}
@@ -48,127 +49,154 @@ function journal.note(text, when)
   journal.notes[MAX_NOTES + 1] = nil
 end
 
--- ------------------------------------------------------------ buttons
--- ctx (from main.lua) has onNewFarm()
+local PAGES   -- (filled in at the bottom, once the page functions exist)
+
+-- ctx.onNewFarm() starts a brand-new farm (after Y twice on the calendar)
 function journal.update(state, input, ctx)
   if input.wasPressed("back") or input.wasPressed("journal") then
     state.menu, wipeAsked = nil, false
     return
   end
-  local page = state.journalPage or 1
-  if input.wasPressed("prevPage") then page = (page - 2) % #PAGES + 1; wipeAsked = false end
-  if input.wasPressed("nextPage") then page = page % #PAGES + 1; wipeAsked = false end
+  local page = math.max(1, math.min(state.journalPage or 1, #PAGES))
+  local turned = false
+  if input.wasPressed("prevPage") or input.wasPressed("left") then page = (page - 2) % #PAGES + 1; turned = true end
+  if input.wasPressed("nextPage") or input.wasPressed("right") then page = page % #PAGES + 1; turned = true end
+  if turned then wipeAsked, scroll = false, 0 end
   state.journalPage = page
-  if PAGES[page] == "Calendar" and input.wasPressed("newFarm") then
+  -- Up / Down scroll a page that's longer than the book
+  local view = BH - 36
+  local step = hud.font:getHeight() * 2
+  if input.wasPressed("down") then scroll = math.min(math.max(0, pageHeight - view), scroll + step) end
+  if input.wasPressed("up") then scroll = math.max(0, scroll - step) end
+  if PAGES[page].name == "Calendar" and input.wasPressed("newFarm") then
     if wipeAsked then wipeAsked = false; ctx.onNewFarm() else wipeAsked = true end
   end
 end
 
--- ------------------------------------------------------------ drawing helpers
 local function ink(name, alpha) love.graphics.setColor(palette.get(name or "ink", alpha)) end
 
+-- A page heading with a line under it; returns where the next line goes
+local pageName      -- the open page's name: it's on the ribbon, so not repeated as a heading
 local function heading(text, x, y)
-  love.graphics.setFont(hud.font)
+  if text == pageName then return y end
+  love.graphics.setFont(hud.headFont)
   ink("bark")
   love.graphics.print(text, x, y)
+  local h = hud.headFont:getHeight()
   ink("wheat_dark")
-  love.graphics.rectangle("fill", x, y + 30, hud.font:getWidth(text), 2)
-  return y + 42
+  love.graphics.rectangle("fill", x, y + h + 2, math.min(PAGE_W, hud.headFont:getWidth(text)), 3)
+  return y + h + 16
 end
 
--- A paragraph in small writing; returns the y below it
-local function para(text, x, y, colour)
-  love.graphics.setFont(hud.smallFont)
+-- A name or title line (body size); returns where the next line goes
+local function line(text, x, y, colour)
+  love.graphics.setFont(hud.font)
   ink(colour or "ink")
   love.graphics.printf(text, x, y, PAGE_W)
-  local _, lines = hud.smallFont:getWrap(text, PAGE_W)
-  return y + #lines * hud.smallFont:getHeight() + 6
+  local _, h = hud.wrap(hud.font, text, PAGE_W)
+  return y + h + 2
 end
 
--- n out of max little hearts (trust, friendship)
+-- A paragraph of small words, wrapped to the page; returns where the next line goes
+local function para(text, x, y, colour, width)
+  love.graphics.setFont(hud.smallFont)
+  ink(colour or "ink")
+  love.graphics.printf(text, x, y, width or PAGE_W)
+  local _, h = hud.wrap(hud.smallFont, text, width or PAGE_W)
+  return y + h + 8
+end
+
+-- n of max little hearts in a row (trust, friendship)
 local function hearts(n, max, x, y)
   for i = 1, max do
     ink(i <= n and "apple" or "limestone")
-    local hx = x + (i - 1) * 16
-    love.graphics.circle("fill", hx + 4, y + 4, 4)
-    love.graphics.circle("fill", hx + 10, y + 4, 4)
-    love.graphics.polygon("fill", hx, y + 5, hx + 14, y + 5, hx + 7, y + 13)
+    local hx = x + (i - 1) * 26
+    love.graphics.circle("fill", hx + 6, y + 6, 6)
+    love.graphics.circle("fill", hx + 16, y + 6, 6)
+    love.graphics.polygon("fill", hx, y + 8, hx + 22, y + 8, hx + 11, y + 20)
   end
+  return max * 26
 end
 
+-- The book itself: the cover, one cream page, and the page's name on a
+-- ribbon above it with L / R either side and a dot per page
 local function drawBook(state)
   love.graphics.setColor(palette.get("ink", 0.7))
   love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
-  -- the bookmarks (one per page) peek out above the cover
-  love.graphics.setFont(hud.smallFont)
-  local tabW = 104
-  for i, name in ipairs(PAGES) do
-    local x = BX + 60 + (i - 1) * (tabW + 12)
-    local on = i == (state.journalPage or 1)
-    ink(on and "barn_red" or "barn_dark")
-    love.graphics.rectangle("fill", x, BY - (on and 44 or 34), tabW, 60, 8)
-    ink(on and "cream" or "limestone")
-    love.graphics.printf(name, x, BY - (on and 36 or 28), tabW, "center")
-  end
-  ink("fence_light")
-  love.graphics.print("L", BX + 34, BY - 26)
-  love.graphics.print("R", BX + 60 + #PAGES * (tabW + 12), BY - 26)
-  -- the cover, then the two paper pages and the spine
+  local page = state.journalPage or 1
   ink("barn_dark")
   love.graphics.rectangle("fill", BX - 10, BY - 10, BW + 20, BH + 20, 16)
   ink("cream")
-  love.graphics.rectangle("fill", BX, BY, BW / 2 - 2, BH, 8)
-  love.graphics.rectangle("fill", BX + BW / 2 + 2, BY, BW / 2 - 2, BH, 8)
-  ink("sand_light")
-  love.graphics.rectangle("fill", BX + BW / 2 - 16, BY, 32, BH)   -- shade toward the spine
-  ink("limestone")
-  love.graphics.rectangle("fill", BX + BW / 2 - 1, BY, 2, BH)
+  love.graphics.rectangle("fill", BX, BY, BW, BH, 8)
+
+  -- the ribbon: "L   Calendar   R", and the dots underneath
+  local f = hud.headFont
+  local name = PAGES[page].name
+  local w = f:getWidth(name) + 60
+  local x = screen.W / 2 - w / 2
+  ink("barn_red")
+  love.graphics.rectangle("fill", x, 8, w, f:getHeight() + 8, 10)
+  love.graphics.setFont(f)
+  ink("cream")
+  love.graphics.printf(name, x, 12, w, "center")
+  love.graphics.setFont(hud.font)
+  ink("fence_light")
+  love.graphics.print("L", x - 40, 12 + (f:getHeight() - hud.font:getHeight()) / 2)
+  love.graphics.print("R", x + w + 18, 12 + (f:getHeight() - hud.font:getHeight()) / 2)
+  local dotsW = #PAGES * 18
+  for i = 1, #PAGES do
+    ink(i == page and "cream" or "driftwood")
+    love.graphics.circle("fill", screen.W / 2 - dotsW / 2 + (i - 0.5) * 18, BY - 18, i == page and 5 or 3.5)
+  end
 end
 
--- ------------------------------------------------------------ the pages
-local function calendarPage()
+local function calendarPage(y)
   local season = day.season()
-  local y = heading(season.name .. ", year " .. day.year(), LEFT_X, TOP)
+  y = heading(season.name .. ", year " .. day.year(), LEFT_X, y)
   local left = calendar.daysPerSeason - day.dayOfSeason()
   local nextSeason = day.seasonOf(day.number + left + 1).name
-  y = para(left == 0 and (nextSeason .. " starts tomorrow.") or (nextSeason .. " in " .. left .. " days."), LEFT_X, y, "bark")
+  y = line(left == 0 and (nextSeason .. " starts tomorrow.") or (nextSeason .. " in " .. left .. " days."), LEFT_X, y, "bark") + 4
 
-  -- the days of this season: past days show their weather, today is
-  -- circled, and the next two days show the forecast
   local first = day.number - day.dayOfSeason() + 1
-  local cell, gap = 50, 6
+  local cell, gap = 96, 14
+  local small = hud.smallFont
+  local below = small:getHeight() + 4       -- room under each day for the weather's name
   for i = 0, calendar.daysPerSeason - 1 do
     local n = first + i
     local cx = LEFT_X + (i % 5) * (cell + gap)
-    local cy = y + 6 + math.floor(i / 5) * (cell + gap + 16)
+    local cy = y + math.floor(i / 5) * (cell + gap + below)
     ink(n == day.number and "wheat_light" or "sand_light")
-    love.graphics.rectangle("fill", cx, cy, cell, cell, 6)
+    love.graphics.rectangle("fill", cx, cy, cell, cell, 8)
     ink(n == day.number and "barn_red" or "limestone")
     love.graphics.setLineWidth(n == day.number and 3 or 1)
-    love.graphics.rectangle("line", cx, cy, cell, cell, 6)
-    love.graphics.setFont(hud.smallFont)
+    love.graphics.rectangle("line", cx, cy, cell, cell, 8)
+    love.graphics.setLineWidth(1)
+    love.graphics.setFont(small)
     ink("ink", n > day.number and 0.5 or 1)
-    love.graphics.print(tostring(i + 1), cx + 4, cy + 2)
+    love.graphics.print(tostring(i + 1), cx + 6, cy + 2)
     if n <= day.number + 2 then
       local wx = weather.forDay(n)
-      hud.weatherIcon(wx.icon, cx + cell / 2 + 6, cy + cell / 2 + 6, 12)
+      hud.weatherIcon(wx.icon, cx + cell / 2 + 10, cy + cell / 2 + 10, 20)
       if n == day.number then
         ink("bark")
-        love.graphics.printf(wx.name, cx - 10, cy + cell, cell + 20, "center")
+        love.graphics.printf(wx.name, cx - 20, cy + cell + 2, cell + 40, "center")
       end
     end
   end
-  y = y + 2 * (cell + gap + 16) + 4
+  y = y + 2 * (cell + gap + below) + 4
   y = para("The next two days show the forecast.", LEFT_X, y, "driftwood")
   if season.frozen then y = para("The ground is frozen: crops rest until spring.", LEFT_X, y, "lake_dark") end
   if wipeAsked then
-    para("Start a brand-new farm? This farm will be gone. Y again: yes. B: no.", LEFT_X, BY + BH - 70, "barn_red")
+    y = para("Start a brand-new farm? This farm will be gone. Y again: yes. B: no.", LEFT_X, y + 6, "barn_red")
   else
-    para("Y twice: start a brand-new farm", LEFT_X, BY + BH - 40, "driftwood")
+    y = para("Y twice: start a brand-new farm", LEFT_X, y + 6, "driftwood")
   end
+  return y
+end
 
-  -- right page: who's about this season, and when
-  y = heading("Out and about this " .. season.name:lower(), RIGHT_X, TOP)
+local function outAndAboutPage(y)
+  local season = day.season()
+  y = heading("Out and about this " .. season.name:lower(), LEFT_X, y)
   local lines = {}
   for _, def in ipairs(insects.thisSeason()) do table.insert(lines, def.name .. ": " .. def.about .. ".") end
   local r = animals["base.raccoon"]
@@ -176,10 +204,11 @@ local function calendarPage()
   if #lines == 1 and season.frozen then
     table.insert(lines, 1, "No insects: they're sleeping through the winter.")
   end
-  for _, text in ipairs(lines) do y = para("- " .. text, RIGHT_X, y) end
+  for _, text in ipairs(lines) do y = para("- " .. text, LEFT_X, y) end
+  return y
 end
 
--- What the journal says about how an animal and Thea get on
+-- One line about where an animal stands with Thea
 local function animalStatus(a)
   if a.tame then return "Tame. " .. (a.def.tameNote or a.def.about or "") end
   if a.resident then return "Lives on the farm now, still wild." end
@@ -188,29 +217,29 @@ local function animalStatus(a)
     or "Wild. Offer food to win its trust."
 end
 
-local function wildlifePage()
-  local y = heading("Animals", LEFT_X, TOP)
+local function animalsPage(y)
+  y = heading("Animals", LEFT_X, y)
   for _, a in ipairs(critters.list) do
     love.graphics.setFont(hud.font)
     ink("ink")
     love.graphics.print(a.def.name, LEFT_X, y)
-    if not a.tame then hearts(a.trust, a.def.trustNeeded, LEFT_X + PAGE_W - a.def.trustNeeded * 16, y + 8) end
-    y = para(animalStatus(a), LEFT_X, y + 30, "bark")
+    if not a.tame then
+      hearts(a.trust, a.def.trustNeeded, LEFT_X + PAGE_W - a.def.trustNeeded * 26, y + 8)
+    end
+    y = para(animalStatus(a), LEFT_X, y + hud.font:getHeight() + 2, "bark")
     if a.tame and a.def.job and a.def.training then
       local training = a.def.training
-      local skill = a.skill or 0
-      local lessons = a.lessons or 0
-      y = para("Training: " .. skill .. " / " .. training.maxSkill
-        .. "  ·  " .. lessons .. " / " .. training.lessonsPerLevel, LEFT_X, y, "bark")
+      y = para("Training: " .. (a.skill or 0) .. " / " .. training.maxSkill
+        .. "  ·  " .. (a.lessons or 0) .. " / " .. training.lessonsPerLevel, LEFT_X, y, "bark")
     end
-    y = y + 6
+    y = y + 8
   end
-  love.graphics.setFont(hud.font)
-  ink("ink")
-  love.graphics.print("Raccoon", LEFT_X, y)
-  para("Raids crops at night. Scarecrows, a guard fox, or the crate keep it off.", LEFT_X, y + 30, "bark")
+  y = line("Raccoon", LEFT_X, y)
+  return para("Raids crops at night. Scarecrows, a guard fox, or the crate keep it off.", LEFT_X, y, "bark")
+end
 
-  y = heading("Insects netted", RIGHT_X, TOP)
+local function insectsPage(y)
+  y = heading("Insects netted", LEFT_X, y)
   local ids = {}
   for id in pairs(insectKinds) do table.insert(ids, id) end
   table.sort(ids)
@@ -218,15 +247,16 @@ local function wildlifePage()
     local def, n = insectKinds[id], catching.bugs[id] or 0
     love.graphics.setFont(hud.font)
     ink(n > 0 and "ink" or "limestone")
-    love.graphics.print(n > 0 and def.name or "? ? ?", RIGHT_X, y)
-    love.graphics.setFont(hud.smallFont)
-    love.graphics.printf(n > 0 and ("x" .. n) or "", RIGHT_X, y + 6, PAGE_W, "right")
-    y = para(n > 0 and def.caught or ("Not netted yet. Look for them: " .. def.about .. "."), RIGHT_X, y + 30, "bark") + 6
+    love.graphics.print(n > 0 and def.name or "? ? ?", LEFT_X, y)
+    love.graphics.printf(n > 0 and ("x" .. n) or "", LEFT_X, y, PAGE_W, "right")
+    y = para(n > 0 and def.caught or ("Not netted yet. Look for them: " .. def.about .. "."), LEFT_X,
+      y + hud.font:getHeight() + 2, "bark") + 8
   end
+  return y
 end
 
-local function peoplePage()
-  local y = heading("People", LEFT_X, TOP)
+local function peoplePage(y)
+  y = heading("People", LEFT_X, y)
   local anyone = false
   for _, v in ipairs(villagers.list) do
    if not v.def.townsfolk then           -- (townsfolk aren't friends to keep track of)
@@ -235,19 +265,22 @@ local function peoplePage()
     love.graphics.setFont(hud.font)
     ink(met and "ink" or "limestone")
     love.graphics.print(met and v.def.name or "Someone in the village", LEFT_X, y)
+    y = y + hud.font:getHeight() + 4
+    local heartsW = hearts(math.min(v.friendship, villagerData.friends), villagerData.friends, LEFT_X, y)
     if met then
       love.graphics.setFont(hud.smallFont)
       ink("bark")
-      love.graphics.printf(villagers.levelName(v), LEFT_X, y + 6, PAGE_W, "right")
+      love.graphics.print(villagers.levelName(v), LEFT_X + heartsW + 14, y - 3)
     end
-    hearts(math.min(v.friendship, villagerData.friends), villagerData.friends, LEFT_X, y + 32)
-    y = para(met and v.def.about or "Not met yet.", LEFT_X, y + 50, "bark") + 6
+    y = para(met and v.def.about or "Not met yet.", LEFT_X, y + 28, "bark") + 8
    end
   end
-  if not anyone then para("Say hello in the village. A chat a day makes friends.", LEFT_X, y, "driftwood") end
+  if not anyone then y = para("Say hello in the village. A chat a day makes friends.", LEFT_X, y, "driftwood") end
+  return y
+end
 
-  -- right page: the farm in numbers (a little business notebook)
-  y = heading("The farm", RIGHT_X, TOP)
+local function farmPage(y)
+  y = heading("The farm", LEFT_X, y)
   local fields, growing, beds = 0, 0, 0
   for _, p in ipairs(farm.plots) do
     if p.field then fields = fields + 1 end
@@ -260,79 +293,82 @@ local function peoplePage()
     "Farmland: " .. fields .. " tiles (" .. beds .. " raked into beds)",
     "Crops growing: " .. growing,
     "On the farm stand: " .. standN .. (standN > 0 and (", about " .. market.dollars(standValue) .. " tonight") or ""),
+    "Market reputation: " .. math.floor(require("src.farmers_market").reputation + 0.5) .. " of 100",
   }
-  for _, text in ipairs(lines) do y = para(text, RIGHT_X, y) end
+  for _, text in ipairs(lines) do y = line(text, LEFT_X, y) + 6 end
   y = y + 10
-  para("Need more farmland? The neighbour ploughs a new field with the horses: ask at the mailbox.",
-    RIGHT_X, y, "driftwood")
+  return para("Need more farmland? The neighbour ploughs a new field with the horses: ask at the mailbox.",
+    LEFT_X, y, "driftwood")
 end
 
--- Thea's tasks: the ones on the go on the left (a tick beside each step
--- done), and on the right what might come next and what's finished
-local function todoPage()
-  local active, waiting, done, total = quests.journal()
-  local y = heading("To do", LEFT_X, TOP)
+local function todoPage(y)
+  local active = quests.journal()
+  y = heading("To do", LEFT_X, y)
   if #active == 0 then y = para("Nothing on the list right now.", LEFT_X, y, "driftwood") end
+  local small = hud.smallFont
   for _, q in ipairs(active) do
-    if y > BY + BH - 60 then break end
-    love.graphics.setFont(hud.smallFont)
-    ink("barn_red")
-    love.graphics.print(q.title, LEFT_X, y)
-    y = y + hud.smallFont:getHeight() + 4
-    for _, line in ipairs(q.lines) do
-      ink(line.done and "leaf" or "limestone")
-      love.graphics.rectangle(line.done and "fill" or "line", LEFT_X + 2, y + 5, 10, 10, 2)
-      local x = LEFT_X + 20
-      love.graphics.setFont(hud.smallFont)
-      ink(line.done and "driftwood" or "ink")
-      love.graphics.printf(line.text, x, y, PAGE_W - 20)
-      local _, lines = hud.smallFont:getWrap(line.text, PAGE_W - 20)
-      y = y + #lines * hud.smallFont:getHeight() + 4
+    y = line(q.title, LEFT_X, y, "barn_red") + 2
+    for _, l in ipairs(q.lines) do
+      ink(l.done and "leaf" or "limestone")
+      love.graphics.setLineWidth(2)
+      love.graphics.rectangle(l.done and "fill" or "line", LEFT_X + 2, y + 6, 16, 16, 3)
+      love.graphics.setLineWidth(1)
+      y = para(l.text, LEFT_X + 30, y, l.done and "driftwood" or "ink", PAGE_W - 30) - 2
     end
-    y = y + 10
+    y = y + 14
   end
-
-  y = heading("Coming up", RIGHT_X, TOP)
-  if #waiting == 0 then y = para("Nothing that you know of.", RIGHT_X, y, "driftwood") end
-  for _, text in ipairs(waiting) do y = para(text, RIGHT_X, y) end
-  y = heading("Done (" .. #done .. " of " .. total .. ")", RIGHT_X, y + 14)
-  for _, title in ipairs(done) do
-    if y > BY + BH - 30 then break end
-    y = para(title, RIGHT_X, y, "driftwood")
-  end
+  return y
 end
 
-local function notesPage()
-  local y = heading("Lately", LEFT_X, TOP)
-  if #journal.notes == 0 then para("Nothing written yet.", LEFT_X, y, "driftwood") return end
-  local x = LEFT_X
+local function comingUpPage(y)
+  local _, waiting, done, total = quests.journal()
+  y = heading("Coming up", LEFT_X, y)
+  if #waiting == 0 then y = para("Nothing that you know of.", LEFT_X, y, "driftwood") end
+  for _, text in ipairs(waiting) do y = para(text, LEFT_X, y) end
+  y = heading("Done (" .. #done .. " of " .. total .. ")", LEFT_X, y + 14)
+  for _, title in ipairs(done) do y = para(title, LEFT_X, y, "driftwood") end
+  return y
+end
+
+local function notesPage(y)
+  y = heading("Lately", LEFT_X, y)
+  if #journal.notes == 0 then return para("Nothing written yet.", LEFT_X, y, "driftwood") end
   for _, n in ipairs(journal.notes) do
-    -- how tall this note is, so it can move to the right page when the left is full
-    local _, lines = hud.smallFont:getWrap(n.text, PAGE_W)
-    local h = 18 + #lines * hud.smallFont:getHeight() + 12
-    if y + h > BY + BH - 16 then
-      if x == RIGHT_X then break end
-      x, y = RIGHT_X, TOP
-    end
     love.graphics.setFont(hud.smallFont)
     ink("driftwood")
-    love.graphics.print(n.when or "", x, y)
-    para(n.text, x, y + 18)
-    y = y + h
+    love.graphics.print(n.when or "", LEFT_X, y)
+    y = para(n.text, LEFT_X, y + hud.smallFont:getHeight(), "ink") + 8
   end
+  return y
 end
+
+PAGES = {
+  { name = "To do", draw = todoPage },
+  { name = "Coming up", draw = comingUpPage },
+  { name = "Calendar", draw = calendarPage },
+  { name = "Out and about", draw = outAndAboutPage },
+  { name = "Animals", draw = animalsPage },
+  { name = "Insects", draw = insectsPage },
+  { name = "People", draw = peoplePage },
+  { name = "The farm", draw = farmPage },
+  { name = "Notes", draw = notesPage },
+}
 
 function journal.draw(state)
   drawBook(state)
-  local page = PAGES[state.journalPage or 1]
-  if page == "To do" then todoPage()
-  elseif page == "Calendar" then calendarPage()
-  elseif page == "Wildlife" then wildlifePage()
-  elseif page == "People" then peoplePage()
-  else notesPage() end
+  local page = PAGES[math.max(1, math.min(state.journalPage or 1, #PAGES))]
+  pageName = page.name
+  -- the page's words, scrolled; how tall they were decides how far Down goes
+  local view = BH - 36
+  screen.clip(BX, BY + 4, BW, view + 8)
+  local bottom = page.draw(TOP - scroll)
+  screen.clip()
+  pageHeight = bottom + scroll - TOP
+  scroll = math.max(0, math.min(scroll, pageHeight - view))
+  hud.scrollArrows(BX + BW - 22, BY + 10, BY + view, scroll > 0, scroll + view < pageHeight, "wheat_dark")
   love.graphics.setFont(hud.smallFont)
   ink("limestone")
-  love.graphics.printf("L / R turn the page     B close", BX, BY + BH + 16, BW, "center")
+  love.graphics.printf("L/R turn the page   Up/Down scroll   B close", BX, BY + BH + 14, BW, "center")
 end
 
 return journal

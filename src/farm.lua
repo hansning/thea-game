@@ -91,6 +91,16 @@ function farm.setup()
   end
 end
 
+-- A new field is drawn by two stakes at opposite corners (Hans, 2026-12-09).
+-- Given the first stake { col, row } and the tile Thea faces now, the field
+-- between them as { col, row, w, h }, each side cut to maxSide tiles.
+function farm.fieldBetween(a, col, row, maxSide)
+  local c1 = math.max(a.col - maxSide + 1, math.min(a.col + maxSide - 1, col))
+  local r1 = math.max(a.row - maxSide + 1, math.min(a.row + maxSide - 1, row))
+  return { col = math.min(a.col, c1), row = math.min(a.row, r1),
+           w = math.abs(c1 - a.col) + 1, h = math.abs(r1 - a.row) + 1 }
+end
+
 -- Is this plot under water (a pond)?
 function farm.isWater(plot)
   return plot ~= nil and plot.height < 0
@@ -108,6 +118,8 @@ function farm.isRuined(def)
   return def.ruin ~= nil and not farm.rebuilt[def.id]
 end
 map.isRuined = farm.isRuined       -- so walls and doors (src/map.lua) can ask
+-- the fence gaps and the dock (data/repairs.lua) share the "rebuilt" list
+function map.isMended(id) return farm.rebuilt[id] == true end
 
 function farm.heightAt(col, row)
   local plot = farm.plotAt(col, row)
@@ -326,9 +338,22 @@ end
 
 -- The one place farm changes happen. Returns true if the action worked.
 farm.version = 0   -- goes up with every change, so the drawing code knows to redraw the ground
+-- Which tiles changed since the drawing code last looked: { {col, row}, ... },
+-- or changes.all = true when the whole farm changed (rain, frost). The ground
+-- picture (src/world_draw.lua) repaints only around the tiles listed.
+farm.changes = {}
+local function noteChange(col, row)
+  local c = farm.changes
+  if not col or #c >= 64 then c.all = true; return end
+  c[#c + 1] = { col, row }
+end
+function farm.clearChanges() farm.changes = {} end
+
 function farm.apply(action)
   if not farm.canApply(action) then return false end
   farm.version = farm.version + 1
+  local p = action.plot and farm.plots[action.plot]
+  noteChange(p and p.col or action.col, p and p.row or action.row)
   if action.type == "rain" then
     for _, p in ipairs(farm.plots) do p.wet = farming.wetTime end
     return true

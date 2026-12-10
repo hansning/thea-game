@@ -56,7 +56,7 @@ local function serialize(value, out)
 end
 
 local function defaultOptions()
-  return { music = 7, sound = 7, showHints = true }
+  return { music = 7, sound = 7, showHints = true, showFps = false }
 end
 
 -- Options are separate from the farm, so starting a new game keeps them.
@@ -84,6 +84,8 @@ function save.loadOptions()
         return defaultOptions(), "button hints setting is invalid"
       end
       options.showHints = value == "true"
+    elseif key == "showFps" then        -- the speed (frames a second) in the corner
+      options.showFps = value == "true"
     else
       return defaultOptions(), "unknown option: " .. key
     end
@@ -104,7 +106,8 @@ function save.writeOptions(options)
   if type(options.showHints) ~= "boolean" then return false, "button hints setting must be on or off" end
 
   local text = "music=" .. options.music .. "\nsound=" .. options.sound
-    .. "\nshowHints=" .. tostring(options.showHints) .. "\n"
+    .. "\nshowHints=" .. tostring(options.showHints)
+    .. "\nshowFps=" .. tostring(options.showFps == true) .. "\n"
   local ok, err = love.filesystem.write(OPTIONS_FILE, text)
   if not ok then return false, err end
   local written, readErr = love.filesystem.read(OPTIONS_FILE)

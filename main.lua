@@ -40,6 +40,9 @@ local house = require("src.house")
 local houseData = require("data.house")
 local crops = require("data.crops")
 local market = require("src.market")
+local freshness = require("src.freshness")
+local farmersMarket = require("src.farmers_market")
+local marketData = require("data.farmers_market")
 local deterrents = require("src.deterrents")
 local testing = require("data.testing")
 local deterrentDefs = require("data.deterrents")
@@ -56,6 +59,7 @@ local heroes = require("data.heroes")
 local iso = require("src.iso")
 local worldDraw = require("src.world_draw")
 local touch = require("src.touch")
+local touchButtons = require("data.touch")
 
 -- The screen shows 320x320 world units (Hans, 2026-12-08: zoomed in twice
 -- from 400), drawn on a 640x640 canvas (each unit = 2x2 pixels), then
@@ -64,15 +68,30 @@ local touch = require("src.touch")
 -- painted art (made at 2x, docs/ART_GUIDE.md section 10) shows at full detail.
 local BASE = 320
 local RES = 2             -- canvas pixels per world unit (the speed tests can set 1)
+iso.res = RES
 local CANVAS = BASE * RES
+local CANVAS_W = CANVAS   -- the canvas's width: wider than tall on a phone held sideways
 local canvas              -- the 800x800 picture we draw the world on
+local snapshot            -- a copy of the last picture before going through a door or travelling
+
+-- Make the world's canvases, as wide as the screen's shape needs (square on
+-- the R36; wider on a phone held sideways). Again whenever that shape changes.
+local function makeCanvases()
+  iso.res = RES             -- (moving things snap to canvas pixels: src/iso.lua)
+  CANVAS = BASE * RES
+  CANVAS_W = math.floor(CANVAS * screen.W / screen.H + 0.5)
+  canvas = love.graphics.newCanvas(CANVAS_W, CANVAS)
+  canvas:setFilter("linear", "linear")      -- smooth when shrunk to 720
+  snapshot = love.graphics.newCanvas(CANVAS_W, CANVAS)
+end
 
 -- Everything the HUD (src/hud.lua) needs to know, in one table
 local state = {
   message = "", messageTimer = 0,   -- a short line shown above the tool bar
   target = {},                      -- what A would do right now (worked out every frame)
   toolIndex = 1,                    -- which tool in her hand list she's holding
-  carried = { "base.scythe", "base.broadfork" },   -- her two big tools (the rest are on the rack)
+  carried = { "base.shovel" },      -- her big tools in hand, two at most (the rest are on the rack)
+  learned = {},                     -- tools learned as skills (data/tools.lua from = "skill"), by ID
   manualTile = nil,                 -- the tile she picked a tool for herself (L / R)
   water = farming.canCapacity,      -- how much is in the watering can
   canCapacity = farming.canCapacity,
@@ -92,7 +111,8 @@ local state = {
   beeHotel = nil,                   -- where the bee hotel stands: { col, row }, once placed
   placing = false,                  -- what Thea is carrying to a spot: "base.bee_hotel", "base.scarecrow",
                                     -- "base.field_stakes" (marking a new field) or false
-  ploughOrder = nil,                -- a new field the neighbour will plough at dawn: { col, row, size }
+  ploughOrder = nil,                -- a new field the neighbour will plough at dawn: { col, row, w, h }
+  stakeA = nil,                     -- while marking a field: the first corner stake { col, row }
 }
 
 -- Old saves (from before the bee hotel could be moved) had it here
@@ -100,12 +120,12 @@ local OLD_BEE_HOTEL = { col = 10, row = 7 }
 local BEE_YARD = { x = 7 * 24, y = 8 * 24 }   -- where bees buzz about otherwise
 
 local doorway = nil       -- while walking through a door: { t = 0 to 1, ... }
-local snapshot            -- a copy of the last picture before going through a door
 local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
 -- Travelling between places: out to the area map, or in to a place.
 --   { t = 0 to 1, mode = "out" or "in", to = where she's going, ... }
 -- It works like the doorway: keep a snapshot, move, then the old picture
 -- shrinks away (out) or rushes past (in) while the new view settles.
+local farmTime = 0       -- game time since the farm was last updated (see love.update)
 local travel = nil
 local TRAVEL_TIME = 0.9
 state.scene = "title"    -- "title", "place" (farm, house or village), or "overworld"
@@ -115,6 +135,9 @@ local paused = false      -- true while the game is in the background (love.focu
 local hasFocus, isVisible = true, true
 local later = {}          -- little effects waiting to happen (see wait below)
 local touchUpdate, touchDraw
+local quickStart          -- testing mode: straight into the game (written further down)
+local worldToLogical, touchHold   -- touch helpers, written further down
+local lastZoom = 1        -- the zoom of the last drawn frame (touch taps use it to find the spot)
 
 local function installTouchMode()
   love.update, love.draw = touchUpdate, touchDraw
@@ -125,11 +148,22 @@ end
 local function toolById(id)
   for _, t in ipairs(tools) do if t.id == id then return t end end
 end
+-- Does Thea have this tool yet? (data/tools.lua "from": a new game starts
+-- with the shovel and the can; the shed holds the scythe, rake and axe)
+local SHED = "base.garden_shed"
+local function toolOwned(t)
+  if testing.on and testing.allTools then return true end   -- data/testing.lua
+  if t.from == "shed" then return farm.rebuilt[SHED] == true end
+  if t.from == "skill" then return state.learned[t.id] == true end
+  return true
+end
 local function handTools()
   local list = {}
   for _, t in ipairs(tools) do
     local carried = false
     for _, id in ipairs(state.carried) do if id == t.id then carried = true end end
+    if testing.on and testing.allTools then carried = true end   -- data/testing.lua
+    if not toolOwned(t) then carried = false end
     if t.size ~= "big" or carried then table.insert(list, t) end
   end
   return list
@@ -159,7 +193,7 @@ end
 local function say(text)
   text = heroText(text)
   state.message = text
-  state.messageTimer = 3
+  state.messageTimer = hud.messageSeconds(text)   -- longer lines stay up longer (data/ui.lua)
   journal.note(text, "Day " .. day.dayOfSeason() .. ", " .. day.clockText())   -- the journal's Notes page
 end
 
@@ -206,10 +240,30 @@ local function usedToAdvice(d)
   return "It's used to it in that spot. Try moving it."
 end
 
+-- Picked produce: carrots are counted on their own (farm.carrots), the rest in the bag
+local function picked(id) return id == "base.carrot" and farm.carrots or bag.count(id) end
+local function takePicked(id, n)
+  if id == "base.carrot" then farm.carrots = math.max(0, farm.carrots - n) else bag.take(id, n) end
+end
+local function givePicked(id, n)
+  if id == "base.carrot" then farm.carrots = farm.carrots + n else bag.add(id, n) end
+end
+-- Bring the freshness notebook in line with the bag (src/freshness.lua):
+-- anything new counts as picked today, anything gone was the oldest
+local function syncFreshness()
+  for id in pairs(crops) do freshness.sync(id, picked(id), day.number) end
+end
+-- what the Saturday market (src/farmers_market.lua) needs from the rest of the game
+farmersMarket.hooks = {
+  count = picked, take = takePicked, give = givePicked,
+  pay = function(dollars) market.money = market.money + dollars end,
+}
+
 -- Everything that makes up a saved game, as one plain table.
 -- (Weather, seasons and where branches lie come from the day number,
 -- so they don't need saving.)
 local function gatherSave()
+  syncFreshness()
   return {
     day = day.number,
     farm = farm.saveData(),
@@ -218,6 +272,7 @@ local function gatherSave()
     water = state.water,
     toolIndex = state.toolIndex,
     carried = state.carried,
+    learned = state.learned,               -- tools learned as skills (the broadfork)
     speedIndex = state.speedIndex,
     beeHotel = state.beeHotel or false,   -- false = built but not set down yet
     plough = state.ploughOrder or false,  -- a field the neighbour will plough tomorrow
@@ -233,6 +288,8 @@ local function gatherSave()
     quests = quests.saveData(),            -- tasks: by task ID (data/quests.lua)
     hero = state.hero or "thea",
     wardrobe = wardrobe.saveData(),        -- clothes owned and worn, by outfit ID
+    freshness = freshness.saveData(),      -- the day each picked crop was picked, by crop ID
+    farmersMarket = farmersMarket.saveData(),  -- reputation and the wheelbarrow, by crop ID
   }
 end
 
@@ -259,6 +316,14 @@ local function applySave(data)
   pickups.list = data.pickups or {}
   state.water = math.min(data.water or state.canCapacity, state.canCapacity)
   state.carried = data.carried or { "base.scythe", "base.broadfork" }
+  state.learned = data.learned
+  if not state.learned then
+    -- older saves (before the shovel-and-can start, 2026-12-09) keep every
+    -- tool: the broadfork is known, and the shed counts as cleared
+    state.learned = { ["base.broadfork"] = true }
+    farm.rebuilt[SHED] = true
+    for _, rep in ipairs(map.repairs) do farm.rebuilt[rep.id] = true end   -- fences and dock whole
+  end
   state.toolIndex = data.toolIndex or 1
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
   critters.loadData(data.animals, data.day)   -- older saves have none: the barn cat starts tame
@@ -268,6 +333,10 @@ local function applySave(data)
   state.seed = crops[data.seed or ""] and data.seed or "base.carrot"
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
   quests.loadData(data.quests, data.day)   -- older saves: the first tasks start now
+  freshness.loadData(data.freshness)       -- older saves: everything picked counts as picked today
+  farmersMarket.loadData(data.farmersMarket)   -- older saves: a new market-goer
+  syncFreshness()
+  villagers.marketDay = farmersMarket.isMarketDay(day.number)
 end
 
 -- Save, and say so (or say plainly if it didn't work)
@@ -295,6 +364,7 @@ quests.hooks = {
   already = function(step)
     local what = step.what
     if step.kind == "sort" then return #houseData.keepsakes + #houseData.junk - house.boxesLeft() end
+    if step.kind == "shed" then return farm.rebuilt[SHED] and 1 or 0 end
     if step.kind == "tame" then
       local a = critters.get(what)
       return (a and a.tame) and 1 or 0
@@ -361,24 +431,40 @@ local function fitScreen(w, h)
   if touch.on and love.window.getSafeArea then
     local x, y, safeW, safeH = love.window.getSafeArea()
     if x and y and safeW and safeH then
-      screen.fit(w, h, { x = x, y = y, w = safeW, h = safeH })
+      screen.fit(w, h, { x = x, y = y, w = safeW, h = safeH }, true)
       return
     end
   end
-  screen.fit(w, h)
+  screen.fit(w, h, nil, touch.on)    -- phones: the world fills a wide screen
+end
+
+-- How sharp to draw the world (canvas pixels per world unit): 2 normally.
+-- The speed tests can ask for 1 (perfRes), and so does a phone whose game
+-- picture is under 480 real pixels tall (screenRes): drawing at 2 there only
+-- makes a big picture that is shrunk straight away, which slows phones down.
+local perfRes, screenRes = 2, 2
+
+-- Fit the picture to the window, and remake the world's canvas if its shape
+-- or sharpness changed
+local function refit(w, h)
+  fitScreen(w, h)
+  screenRes = (touch.on and screen.H * screen.scale < 480) and 1 or 2
+  local changed = math.min(perfRes, screenRes) ~= RES
+  RES = math.min(perfRes, screenRes)
+  if canvas and (changed or canvas:getWidth() ~= math.floor(BASE * RES * screen.W / screen.H + 0.5)) then
+    makeCanvases()
+  end
 end
 
 function love.load()
   love.graphics.setDefaultFilter("nearest", "nearest")   -- crisp pixels, no blur
   touch.init()
-  fitScreen()                                           -- fit inside the phone's safe area when needed
+  refit()                                               -- fit inside the phone's safe area when needed
   if touch.on then installTouchMode() end
   sprites.load()
   hud.load()
   title.load()
-  canvas = love.graphics.newCanvas(CANVAS, CANVAS)
-  canvas:setFilter("linear", "linear")      -- smooth when shrunk to 720
-  snapshot = love.graphics.newCanvas(CANVAS, CANVAS)
+  makeCanvases()
   player.energy = farming.energyMax
   farm.setup()
   state.hasSave = save.load() ~= nil
@@ -386,9 +472,11 @@ function love.load()
   state.options = options
   state.optionsNote = optionsErr and ("Options could not be loaded: " .. tostring(optionsErr)) or nil
   if optionsErr then print(state.optionsNote) end
+  if testing.on and testing.quickStart then quickStart() end
 end
 
 -- How much energy an action takes (0 if it's free)
+-- (action can also be a key of its own, like "digOver" for the shovel on farmland)
 local function energyCost(action)
   if testing.on and testing.freeEnergy then return 0 end   -- testing mode (data/testing.lua)
   return farming.energyCost[action] or 0
@@ -398,17 +486,9 @@ end
 -- on screen before the player presses anything.
 -- Order matters: a raccoon nearby comes first, then the bed and the well,
 -- then the field.
--- Where a new field would go if Thea set the stakes at this tile: a square
--- of farming.plough.size tiles ahead of her, starting at the tile she faces
--- and centred on her. Returns its top-left column and row.
-local function fieldArea(col, row)
-  local size = farming.plough.size
-  local fx, fy = player.facingVector()
-  local back = math.floor((size - 1) / 2)
-  if fx ~= 0 then
-    return fx > 0 and col or col - size + 1, row - back
-  end
-  return col - back, fy > 0 and row or row - size + 1
+-- Older saves kept a square field as { col, row, size }
+local function fieldSize(f)
+  return f.w or f.size, f.h or f.size
 end
 
 -- What Thea sees when she looks at something in a wild place. A look can be
@@ -422,6 +502,41 @@ local function lookText(look)
   if h >= 18 and look.evening then return look.evening end
   if h < 10 and look.morning then return look.morning end
   return look.any
+end
+
+-- What A (and B) do at a market table
+local function stallTarget(col, row)
+  local t = { kind = "stall", col = col, row = row }
+  local mine = col == marketData.stall[1] and row == map.regions.village.first - 1 + marketData.stall[2]
+  if not mine then
+    t.note = villagers.marketDay and "A neighbour's market table" or "A market table. Market day is Saturday."
+    return t
+  end
+  if farmersMarket.stall then
+    local front = farmersMarket.front()
+    local onTable = math.floor(farmersMarket.fullness() * marketData.crates * marketData.crateHolds + 0.5)
+    if front then
+      t.label = "Serve: " .. farmersMarket.wantsText(front.wants)
+      t.bHint = "Fill crates"
+    elseif #farmersMarket.barrow > 0 then
+      t.label = "Fill crates"
+    end
+    t.note = "On the table " .. onTable .. ", in the barrow " .. #farmersMarket.barrow
+    return t
+  end
+  if not farmersMarket.isMarketDay(day.number) then
+    t.note = "Your market table. Market day is Saturday, 8 AM to 1 PM."
+  elseif farmersMarket.lastMarket == day.number then
+    t.note = "Market's done for today. See you next Saturday."
+  elseif day.hour < marketData.setUp then
+    t.note = "Too early. Set up from " .. marketData.setUp .. " AM."
+  elseif day.hour >= marketData.closes then
+    t.note = "The market has packed up. Next Saturday!"
+  else
+    t.label = "Set up your stall"
+    if not bag.built["base.wheelbarrow"] then t.note = "No wheelbarrow: you'll bring an armful from your bag" end
+  end
+  return t
 end
 
 local function findTarget()
@@ -485,10 +600,29 @@ local function findTarget()
     return { kind = "villager", villager = person, label = "Talk to " .. person.def.name,
              note = not person.def.townsfolk and villagers.levelName(person) or nil }
   end
+  -- a fallen fence span or the old dock (data/repairs.lua)
+  local broken = map.brokenAt(fc, fr)
+  if broken then
+    return { kind = "repair", repair = broken, col = fc, row = fr,
+             label = testing.on and "Mend (testing)" or "Look",
+             note = broken.kind == "dock" and "The old dock" or "Fallen fence" }
+  end
+  -- the market tables on the green: Thea's stall on Saturdays (src/farmers_market.lua)
+  if letter == "!" then return stallTarget(fc, fr) end
   local building = map.buildingAt(fc, fr)
   if building and building.def and map.isRuined(building.def) then
+    if building.def.ruin == "broken" then
+      -- the garden shed: shift the fallen boards from its door
+      local t = { kind = "ruin", building = building.def, col = fc, row = fr, note = building.def.name }
+      if player.energy < energyCost("clearShed") then t.note = "Too tired: rest in your bed"
+      else t.label = "Clear the door" end
+      return t
+    end
     -- a burnt-out farm building: only its foundation is left (data/places.lua "ruin")
     return { kind = "ruin", building = building.def, col = fc, row = fr, label = "Look", note = building.def.name }
+  end
+  if building and building.def and building.def.toolShed then
+    return { kind = "rack", col = fc, row = fr, label = "Swap tools", note = building.def.name }
   end
   if building then
     local def = building.def
@@ -570,8 +704,9 @@ local function findTarget()
     return t
   end
   -- the rest of the furniture: have a look
-  if map.isInside(fc, fr) and houseData.looks[letter] then
-    return { kind = "look", col = fc, row = fr, label = "Look", text = houseData.looks[letter] }
+  local houseLook = houseData.looks[letter] or require("data.farmhouse").looks[letter]   -- (the bathroom, stairs, rotten boards)
+  if map.isInside(fc, fr) and houseLook then
+    return { kind = "look", col = fc, row = fr, label = "Look", text = houseLook }
   end
 
   -- a pond works like the well, as long as Thea isn't holding the shovel or earth
@@ -589,19 +724,29 @@ local function findTarget()
   end
 
   if state.placing == "base.field_stakes" and not map.isInside(fc, fr) then
-    -- marking a new field: it lies ahead of Thea, starting at the tile she faces
-    local c0, r0 = fieldArea(fc, fr)
-    local t = { kind = "stakes", col = fc, row = fr, field = { col = c0, row = r0, size = farming.plough.size },
-                bHint = "Cancel" }
+    -- marking a new field: first one corner stake, then the opposite corner
+    local first = state.stakeA
+    if not first then
+      local p = farm.plotAt(fc, fr)
+      local t = { kind = "stakes", col = fc, row = fr, bHint = "Cancel",
+                  field = { col = fc, row = fr, w = 1, h = 1 } }
+      if p and farm.canApply({ type = "plough", plot = p.id }) then t.label = "Set the first corner stake"
+      else t.note = "Find open ground for the field" end
+      return t
+    end
+    local f = farm.fieldBetween(first, fc, fr, farming.plough.maxSide)
+    local t = { kind = "stakes", col = fc, row = fr, field = f, bHint = "Move first stake" }
     local n = 0
-    for c = c0, c0 + farming.plough.size - 1 do
-      for r = r0, r0 + farming.plough.size - 1 do
+    for c = f.col, f.col + f.w - 1 do
+      for r = f.row, f.row + f.h - 1 do
         local p = farm.plotAt(c, r)
         if p and farm.canApply({ type = "plough", plot = p.id }) then n = n + 1 end
       end
     end
-    if n >= 4 then t.label = "Set the stakes here ($" .. farming.plough.cost .. ")"
-    else t.note = "Find open ground for the field" end
+    t.tiles, t.cost = n, farming.ploughCost(n)
+    if n < 1 then t.note = "Nothing here to plough"
+    elseif market.money < t.cost then t.note = f.w .. " x " .. f.h .. ": $" .. t.cost .. ", more than you have"
+    else t.label = "Set the far corner: " .. f.w .. " x " .. f.h .. ", $" .. t.cost end
     return t
   end
   if state.placing and not map.isInside(fc, fr) then
@@ -625,6 +770,9 @@ local function findTarget()
   local underFoot = plot ~= facingPlot
   if (tool.action == "dig" or tool.action == "pile") and underFoot then
     t.note = "Face the ground you want to reshape"
+  elseif tool.action == "dig" and plot.field and (soil == "hard" or soil == "grass") and not plot.crop then
+    -- on farmland the shovel digs the soil over, like a slower broadfork
+    t.action, t.label, t.energyKey = "loosen", "Dig over", "digOver"
   elseif tool.action == "dig" then
     if plot.crop then t.note = "Something is growing here"
     elseif plot.height <= -1 then t.note = "This pond is as deep as it goes"
@@ -658,7 +806,7 @@ local function findTarget()
     elseif soil == "loose" and not plot.crop then t.action = "rake"
     elseif soil == "bed" then t.note = "Already raked"
     elseif plot.crop then t.note = "Something is growing here"
-    else t.note = "Loosen it with the broadfork first" end
+    else t.note = "Loosen it first (dig it over with the shovel)" end
   elseif tool.action == "plant" then
     if not plot.crop and market.seeds(state.seed) <= 0 then
       t.note = "No " .. crops[state.seed].name:lower() .. " seeds: order some at the mailbox"
@@ -688,7 +836,7 @@ local function findTarget()
     t.action, t.label, t.note = nil, nil, "The ground is frozen until spring"
   end
   if t.action then
-    if player.energy < energyCost(t.action) then
+    if player.energy < energyCost(t.energyKey or t.action) then
       t.action, t.label = nil, nil
       t.note = "Too tired: rest in your bed"
     else
@@ -786,6 +934,8 @@ local function wakeUp()
   local scaredBy = raccoon.lastNight == "scared" and raccoon.scaredBy
 
   local seasonBefore = day.season()
+  syncFreshness()                        -- what was picked yesterday counts as picked yesterday
+  if farmersMarket.stall then farmersMarket.packUp(day.number) end   -- (never left up overnight)
   day.nextMorning()
   weather.setDay(day.number)
   raccoon.newDay(day.number, day.sunset(), weather.today.id, true)
@@ -811,8 +961,9 @@ local function wakeUp()
   local ploughNews
   if state.ploughOrder then
     local o, n = state.ploughOrder, 0
-    for c = o.col, o.col + o.size - 1 do
-      for r = o.row, o.row + o.size - 1 do
+    local w, h = fieldSize(o)
+    for c = o.col, o.col + w - 1 do
+      for r = o.row, o.row + h - 1 do
         local p = farm.plotAt(c, r)
         if p and farm.apply({ type = "plough", plot = p.id, by = "neighbour" }) then n = n + 1 end
       end
@@ -820,6 +971,16 @@ local function wakeUp()
     state.ploughOrder = nil
     ploughNews = "The neighbour's horses ploughed your new field at dawn (" .. n .. " tiles). Rake it into beds."
   end
+  -- produce past its keeping time goes on the compost (src/freshness.lua)
+  local spoiled, spoiledN = {}, 0
+  for id, n in pairs(freshness.spoil(day.number)) do
+    takePicked(id, n)
+    spoiled[id], spoiledN = n, spoiledN + n
+  end
+  local barrowSpoiled = farmersMarket.spoil(day.number)
+  spoiledN = spoiledN + barrowSpoiled
+  if spoiledN > 0 then bag.add("base.compost", spoiledN) end
+  villagers.marketDay = farmersMarket.isMarketDay(day.number)
   local earned = market.overnight()      -- the stand's takings; seed orders arrive
   if earned > 0 then quests.event("earn", nil, earned) end
   if scaredBy then quests.event("turned") end   -- the raccoon turned back in the night
@@ -835,6 +996,18 @@ local function wakeUp()
   end
   if earned > 0 then tip = "The honour box at the farm stand holds " .. market.dollars(earned) .. "! " .. tip end
   if market.hasMail() then tip = tip .. " Seeds came in the mail." end
+  if farmersMarket.isMarketDay(day.number) then
+    tip = "It's Saturday: market day on Bramblewick's green, 8 AM to 1 PM! " .. tip
+  elseif farmersMarket.isMarketDay(day.number + 1) then
+    tip = tip .. " Market's tomorrow: pick today and load the wheelbarrow at the farm stand."
+  end
+  if spoiledN > 0 then
+    local names = {}
+    for id, n in pairs(spoiled) do table.insert(names, n .. " " .. crops[id].name:lower()) end
+    if barrowSpoiled > 0 then table.insert(names, barrowSpoiled .. " in the wheelbarrow") end
+    table.sort(names)
+    tip = tip .. " Some produce went off (" .. table.concat(names, ", ") .. "): it's in your bag as compost scraps."
+  end
   if frostNews then tip = frostNews .. " " .. tip end
   if ploughNews then tip = ploughNews .. " " .. tip end
   if #jobNews > 0 then tip = tip .. " " .. table.concat(jobNews, " ") end
@@ -874,6 +1047,25 @@ local function pressA()
     end
     return
   end
+  if target.kind == "stall" then
+    if not target.label then if target.note then say(target.note .. ".") end return end
+    if not farmersMarket.stall then
+      syncFreshness()
+      local ok = farmersMarket.setUp(day.number, bag.built["base.wheelbarrow"])
+      if ok then
+        say("You set out your crates. Customers come from " .. marketData.opens .. " AM. A serves, B fills the crates.")
+      else
+        say("Nothing to sell: pick some produce and load the wheelbarrow at the farm stand.")
+      end
+    elseif farmersMarket.front() then
+      local words = farmersMarket.serve(day.number)
+      say(words)
+    else
+      local n = farmersMarket.refill()
+      say(n > 0 and ("You fill the crates: " .. n .. " more on the table.") or "The crates are as full as they'll get.")
+    end
+    return
+  end
   if target.kind == "villager" then
     local v = target.villager
     player.faceToward(v.x, v.y)
@@ -900,6 +1092,28 @@ local function pressA()
       end
       say(target.building.closed .. hours)
     end
+    return
+  elseif target.kind == "repair" then
+    local rep = target.repair
+    if testing.on then
+      -- testing mode only: mend it at once (the real way comes with the skills)
+      farm.apply({ type = "rebuild", id = rep.id })
+      say("Testing mode: mended.")
+    else
+      say(rep.text or "This part of the fence has fallen down. Animals can wander in through the gap. "
+        .. "It could be mended one day.")
+    end
+    return
+  elseif target.kind == "ruin" and target.building.ruin == "broken" then
+    if not target.label then return end
+    farm.apply({ type = "rebuild", id = target.building.id })
+    player.energy = player.energy - energyCost("clearShed")
+    bag.add("base.wood", 2)
+    player.startAction("pick")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    quests.event("shed")
+    say("You heave the fallen boards aside (+2 wood). Inside, on their hooks: Dad's scythe, rake and axe. "
+      .. "It's your tool shed now: face it and press A to swap tools.")
     return
   elseif target.kind == "ruin" then
     if testing.on then
@@ -1029,12 +1243,18 @@ local function pressA()
         end
       end)
     end
+  elseif target.kind == "stakes" and target.label and not state.stakeA then
+    -- the first corner: the field now stretches from here to wherever Thea faces
+    state.stakeA = { col = target.col, row = target.row }
+    player.startAction("pick")
+    say("First stake in. Walk to the opposite corner and press A. B moves this stake.")
   elseif target.kind == "stakes" and target.label then
-    market.money = market.money - farming.plough.cost
-    state.ploughOrder, state.placing = target.field, false
+    market.money = market.money - target.cost
+    state.ploughOrder, state.placing, state.stakeA = target.field, false, nil
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
-    say("Stakes in, $" .. farming.plough.cost .. " paid. The neighbour will bring the horses at dawn to plough it.")
+    say("Stakes in, $" .. target.cost .. " paid for " .. target.tiles
+      .. " tiles. The neighbour will bring the horses at dawn to plough it.")
   elseif target.kind == "place" and target.label and state.placing == "base.bee_hotel" then
     state.beeHotel, state.placing = { col = target.col, row = target.row }, false
     applyUpgrades()
@@ -1084,7 +1304,7 @@ local function pressA()
     local action = { type = target.action, plot = plot.id, crop = tool.action == "plant" and state.seed or nil, by = "p1" }
     local soilBefore = plot.soil
     if farm.apply(action) then
-      player.energy = player.energy - energyCost(action.type)
+      player.energy = player.energy - energyCost(target.energyKey or action.type)
       if action.type == "water" then state.water = state.water - 1 end
       if action.type == "mulch" or action.type == "pile" then bag.take(tool.item) end
       if action.type == "plant" then bag.take(market.seedItem(state.seed)) end
@@ -1097,6 +1317,7 @@ local function pressA()
         local n = farm.lastPicked or 1
         local picked = farm.lastPickedCrop or "base.carrot"
         if picked ~= "base.carrot" then bag.add(picked, n) end   -- carrots are counted on their own
+        freshness.sync(picked, (picked == "base.carrot" and farm.carrots or bag.count(picked)), day.number)
         local more = (farm.picksLeft or 0) > 0
           and (" It will give " .. farm.picksLeft .. " more picking" .. (farm.picksLeft > 1 and "s" or "") .. ".") or ""
         say("You picked " .. n .. " " .. crops[picked].name:lower() .. "!" .. more .. " (X to see your bag)")
@@ -1139,7 +1360,12 @@ local function bestToolFor(col, row)
   if farm.isReady(plot) then return nil end                    -- any tool can pick
   if plot.crop then return plot.wet <= 0 and "base.watering_can" or nil end
   if farm.isTall(plot) then return "base.scythe" end
-  if plot.soil == "grass" or plot.soil == "hard" then return "base.broadfork" end
+  if plot.soil == "grass" or plot.soil == "hard" then
+    -- the broadfork once she knows it; until then the shovel digs farmland over
+    local knows = state.learned["base.broadfork"] or (testing.on and testing.allTools)
+    if not plot.field then return knows and "base.broadfork" or nil end   -- (it says "not farmland")
+    return knows and "base.broadfork" or "base.shovel"
+  end
   if plot.soil == "loose" then return "base.rake" end
   if plot.soil == "bed" then return "base.carrot_seeds" end
 end
@@ -1182,6 +1408,11 @@ end
 local function pressB()
   if player.isBusy() then return end
   if state.placing == "base.field_stakes" then
+    if state.stakeA then          -- pull up the first stake and choose again
+      state.stakeA = nil
+      say("Stake pulled up. Set the first corner again, or B to stop.")
+      return
+    end
     say("No new field for now. Ask the neighbour again at the mailbox any time.")
     state.placing = false
     return
@@ -1193,6 +1424,12 @@ local function pressB()
   end
   if catching.crate then
     say("Your hands are full with the crate. A lets the " .. catching.crateName() .. " out.")
+    return
+  end
+  -- at the market stall, B fills the crates from the wheelbarrow
+  if state.target and state.target.kind == "stall" and farmersMarket.stall then
+    local n = farmersMarket.refill()
+    say(n > 0 and ("You fill the crates: " .. n .. " more on the table.") or "The crates are as full as they'll get.")
     return
   end
   -- B is the wildlife button: a tired animal goes in the crate...
@@ -1274,6 +1511,32 @@ end
 -- Start a brand-new farm: wipe the save and put everything back to day 1.
 -- (Done in place rather than restarting the program, which the browser
 -- version can't do.)
+-- Testing mode's head start for a new game (data/testing.lua): every crop's
+-- seeds, materials, and a big garden of raked beds. The beds are made with the
+-- same farm actions the game uses (plough, then rake), so they're ordinary beds.
+local function testingKit()
+  if not testing.on then return end
+  if testing.seeds then
+    for id in pairs(crops) do bag.add(market.seedItem(id), testing.seeds) end
+  end
+  if testing.materials then
+    for _, id in ipairs({ "base.wood", "base.stone", "base.fibre" }) do bag.add(id, testing.materials) end
+  end
+  local g = testing.garden
+  if g then
+    local top = map.regions.farm.first
+    for c = g.col, g.col + g.w - 1 do
+      for r = top + g.row - 1, top + g.row + g.h - 2 do
+        local p = farm.plotAt(c, r)
+        if p then
+          farm.apply({ type = "plough", plot = p.id, by = "testing" })
+          farm.apply({ type = "rake", plot = p.id, by = "testing" })
+        end
+      end
+    end
+  end
+end
+
 local function newFarm()
   save.clear()
   day.number, day.hour = 1, farming.dayStartHour
@@ -1282,12 +1545,12 @@ local function newFarm()
   bag.items, bag.built = {}, {}
   market.reset()
   insects.list, insects.extraBees = {}, 0
-  state.beeHotel, state.placing, state.ploughOrder = nil, false, nil
+  state.beeHotel, state.placing, state.ploughOrder, state.stakeA = nil, false, nil, nil
   journal.notes = {}
   house.reset()
   deterrents.reset()
   toolById("base.watering_can").icon = 4   -- the small can again
-  state.carried = { "base.scythe", "base.broadfork" }
+  state.carried, state.learned = { "base.shovel" }, {}   -- the shed holds the rest
   state.canCapacity = farming.canCapacity
   state.water = state.canCapacity
   state.toolIndex, state.speedIndex, state.menu = 1, farming.startSpeed, nil
@@ -1304,7 +1567,11 @@ local function newFarm()
   chunks.loadData(nil)          -- the fog comes back over the area map
   later, sayQueue = {}, {}
   quests.reset()                -- the tasks start again from the note on the table
-  say("A brand-new farm! Mow the tall grass with the scythe.")
+  freshness.loadData(nil)
+  farmersMarket.loadData(nil)
+  villagers.marketDay = farmersMarket.isMarketDay(day.number)
+  testingKit()
+  say("A brand-new farm! You have a shovel and a watering can. Dad's other tools must be in the garden shed.")
 end
 
 local function startNewGame(choices)
@@ -1337,6 +1604,13 @@ local function continueGame()
   say("Welcome back! " .. day.dateText() .. ". " .. (weather.today.tip or "A mild day for farming."))
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
   state.hasSave = true
+end
+
+-- Testing mode (data/testing.lua quickStart): skip the title and carry on
+-- with the saved farm, or start a new one with the testing kit
+quickStart = function()
+  if state.hasSave then continueGame() end
+  if state.scene == "title" then startNewGame() end
 end
 
 local function saveOptions(options)
@@ -1382,6 +1656,8 @@ local function pauseContext()
     optionsNote = state.optionsNote,
     onOptionsChanged = saveOptions,
     onSaveQuit = saveAndQuitToTitle,
+    onPerf = function() cyclePerf() end,   -- the speed tests, from Options (phones have no F1)
+    inGame = true,
   }
 end
 
@@ -1421,6 +1697,26 @@ local function menuContext()
                say(name:sub(1, 1):upper() .. name:sub(2) .. " on the stand: " .. b .. " at " .. market.dollars(p.sell) .. " "
                  .. market.unitText(p) .. ". They'll sell overnight." .. (rest > 0 and (" (" .. rest .. " wait for more.)") or ""))
              end
+           end,
+           hasBarrow = bag.built["base.wheelbarrow"],
+           onLoad = function(cropId)
+             syncFreshness()
+             local ok, why = farmersMarket.load(cropId, true, day.number)
+             local p = market.price(cropId)
+             if ok then
+               syncFreshness()
+               say("Loaded " .. farmersMarket.phrase(cropId, 1) .. ". The wheelbarrow holds "
+                 .. #farmersMarket.barrow .. " of " .. marketData.barrowHolds .. ".")
+             elseif why == "full" then
+               say("The wheelbarrow is full.")
+             else
+               say("It takes " .. p.per .. " " .. crops[cropId].name:lower() .. " to make one " .. p.unit .. ".")
+             end
+           end,
+           onUnload = function()
+             local n = #farmersMarket.barrow
+             farmersMarket.unloadAll()
+             say("You unload " .. n .. " back into your bag.")
            end,
            onOrder = function(cropId)
              if market.order(cropId) then
@@ -1465,15 +1761,15 @@ local function menuContext()
                  .. ". You have " .. bag.count(id) .. ".")
              end
            end,
-           ploughCost = farming.plough.cost, ploughBooked = state.ploughOrder ~= nil,
+           ploughCost = farming.plough.minCost, ploughPerTile = farming.plough.perTile, ploughBooked = state.ploughOrder ~= nil,
            onHirePlough = function()
              if state.ploughOrder then
                say("The neighbour is already booked for tomorrow morning.")
-             elseif market.money < farming.plough.cost then
-               say("Ploughing costs $" .. farming.plough.cost .. ". Sell some produce at the farm stand first.")
+             elseif market.money < farming.plough.minCost then
+               say("Ploughing costs at least $" .. farming.plough.minCost .. ". Sell some produce at the farm stand first.")
              else
-               state.menu, state.placing = nil, "base.field_stakes"
-               say("Face where the new field should start and press A to set the stakes. B: not now.")
+               state.menu, state.placing, state.stakeA = nil, "base.field_stakes", nil
+               say("Face one corner of the new field and press A for the first stake. B: not now.")
              end
            end,
            onChooseSeed = function(id)
@@ -1482,7 +1778,7 @@ local function menuContext()
              say(crops[id].name .. " seeds in your pouch. Plant with the seed pouch (L / R).")
            end,
            onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = newFarm,
-           tools = tools, carried = state.carried, onRack = onRack,
+           tools = tools, carried = state.carried, onRack = onRack, owned = toolOwned,
            canPlaceHotel = bag.built["base.bee_hotel"] and not state.beeHotel and not state.placing,
            onPlaceHotel = function()
              state.placing = "base.bee_hotel"
@@ -1554,7 +1850,10 @@ local function updatePlace(dt, dx, dy)
     end
   end
   if state.missingTool and not state.target.action and not state.target.label then
-    state.target.note = "Needs the " .. state.missingTool.name:lower() .. ": swap at the tool rack"
+    local m = state.missingTool
+    if toolOwned(m) then state.target.note = "Needs the " .. m.name:lower() .. ": swap at the tool shed"
+    elseif m.from == "shed" then state.target.note = "Needs the " .. m.name:lower() .. ": maybe it's in the garden shed"
+    else state.target.note = "Needs the " .. m.name:lower() .. " (a skill to learn)" end
   end
   -- the tool in her hands while she walks (how she holds it: data/tools.lua)
   player.carry = { icon = currentTool().icon, grip = currentTool().grip }
@@ -1586,11 +1885,11 @@ local perf = require("data.perf")
 -- (2 = painted art at full detail, 1 = half, softer but a quarter of the
 -- pixels for the graphics chip to fill). Only the speed tests use 1.
 local function setResolution(r)
+  perfRes = r
+  r = math.min(perfRes, screenRes)
   if r == RES then return end
-  RES, CANVAS = r, BASE * r
-  canvas = love.graphics.newCanvas(CANVAS, CANVAS)
-  canvas:setFilter("linear", "linear")
-  snapshot = love.graphics.newCanvas(CANVAS, CANVAS)
+  RES = r
+  makeCanvases()
 end
 
 function cyclePerf()
@@ -1602,8 +1901,21 @@ end
 
 local updateMs, drawMs = 0, 0
 local realUpdate, realDraw   -- the game's own update and draw, below
+-- The rest of each frame, outside our own update and draw: showing the
+-- picture (where the graphics chip does its painting), the browser or system,
+-- and waiting for the screen. Shown as "wait" beside the fps.
+local lastFrameAt, waitMs = nil, 0
+local function noteFrame(started)
+  if lastFrameAt then
+    local wait = (started - lastFrameAt) * 1000 - (state.perfUpdate or 0) - (state.perfDraw or 0)
+    waitMs = waitMs * 0.9 + math.max(0, wait) * 0.1
+    state.perfWait = waitMs
+  end
+  lastFrameAt = started
+end
 function love.update(dt)
   local started = love.timer.getTime()
+  noteFrame(started)
   realUpdate(dt)
   updateMs = updateMs * 0.9 + (love.timer.getTime() - started) * 100   -- smoothed, in ms
   state.perfUpdate = updateMs
@@ -1611,11 +1923,23 @@ end
 
 touchUpdate = function(dt)
   local started = love.timer.getTime()
+  noteFrame(started)
   local x = state.scene == "overworld" and overworld.x or player.x
   local y = state.scene == "overworld" and overworld.y or player.y
+  touch.update(dt, touchHold)          -- a held finger turns into a run
   touch.beforeUpdate(x, y, not state.menu and not paused
     and not sleepTimer and not player.isBusy() and not doorway and not travel)
+  -- running (touch and hold): faster, and it costs a little energy.
+  -- Too tired to run? She walks.
+  local walkSpeed = player.speed
+  local runCost = (testing.on and testing.freeEnergy) and 0 or touchButtons.runEnergy * dt
+  local running = touch.running and state.scene ~= "overworld" and player.energy >= runCost
+  if running then player.speed = walkSpeed * touchButtons.runSpeed end
   realUpdate(dt)
+  player.speed = walkSpeed
+  if running and (player.x ~= x or player.y ~= y) then
+    player.energy = math.max(0, player.energy - runCost)
+  end
   x = state.scene == "overworld" and overworld.x or player.x
   y = state.scene == "overworld" and overworld.y or player.y
   touch.afterUpdate(x, y)
@@ -1659,7 +1983,7 @@ function realUpdate(dt)
   end
   if state.menu then
     if state.menu == "letter" then letter.update(state, input)
-    elseif state.menu == "pause" or state.menu == "options" then pauseMenu.update(state, input, pauseContext())
+    elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" then pauseMenu.update(state, input, pauseContext())
     elseif state.menu == "backpack" then backpack.update(state, input, menuContext())
     elseif state.menu == "journal" then journal.update(state, input, menuContext())
     else menus.update(state, input, menuContext()) end
@@ -1736,9 +2060,24 @@ function realUpdate(dt)
 
   if day.update(gameDt) then goToSleep("It's late. {name} yawns and heads to bed.") end
   farm.season = day.season().key          -- warm and cool crops grow at their own pace
-  farm.update(gameDt, dryRate(), growRate())
+  -- (the farm's 2,880 plots are looked over ten times a second, not every
+  -- frame: drying and growing are slow, and it was a steady cost everywhere)
+  farmTime = farmTime + gameDt
+  if farmTime >= 0.1 then
+    farm.update(farmTime, dryRate(), growRate())
+    farmTime = 0
+  end
   raccoon.update(dt, day.hour)
   villagers.update(dt, day.hour)
+  -- the Saturday market: customers come while the stall is up; leaving town packs it up
+  if farmersMarket.stall then
+    local inTown = state.scene == "place" and map.regionAt(player.feetTile()) == "village"
+    if not inTown then
+      say(farmersMarket.packUp(day.number))
+    else
+      farmersMarket.update(dt, { day = day.number, hour = day.hour, rainy = weather.today.rain, say = say })
+    end
+  end
   -- (on the area map, pets walk along with her: "outdoors")
   critters.update(dt, day.hour, player, state.scene == "overworld" or not isInside())
   -- bees gather round the bee hotel if there is one, or else the flowery yard
@@ -1811,7 +2150,8 @@ end
 touchDraw = function()
   local started = love.timer.getTime()
   realDraw()
-  touch.draw(state.menu ~= nil or state.scene == "title", hud.smallFont)
+  if state.scene ~= "title" then touch.drawFlash(worldToLogical) end
+  touch.draw(state.menu ~= nil or state.scene == "title", hud.touchFont)
   drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
   state.perfDraw = drawMs
 end
@@ -1824,7 +2164,8 @@ function realDraw()
       love.graphics.setColor(palette.get("ink", 0.6))
       love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
       love.graphics.setColor(palette.get("cream"))
-      love.graphics.printf("Paused", 0, screen.H / 2 - 10, screen.W, "center")
+      love.graphics.setFont(hud.headFont)
+      love.graphics.printf("Paused", 0, screen.H / 2 - 20, screen.W, "center")
     end
     screen.finish()
     return
@@ -1843,12 +2184,16 @@ function realDraw()
     if travel.mode == "out" then zoom = far + (1 - far) * (1 - e)   -- the map: from 1x out to its own zoom
     else zoom = zoom * (far + (1 - far) * e) end                     -- a place: from the map's zoom in to 1x
   end
-  local view = BASE / zoom
+  lastZoom = zoom
+  local view = BASE / zoom                    -- how tall the view is, in picture pixels
+  local viewW = view * CANVAS_W / CANVAS      -- and how wide (wider on a phone held sideways)
   local inside = isInside()
   -- the centre of the view in the isometric picture, aimed at Thea's middle
   local icx, icy = iso.point(cx, cy)
   if not onMap then icy = icy - iso.liftAt(cx, cy) end   -- up and down the hills with her
-  camera.x, camera.y = math.floor(icx - view / 2 + 0.5), math.floor(icy - 20 - view / 2 + 0.5)
+  -- (to the nearest canvas pixel, like Thea: see iso.snap)
+  local px = RES * zoom
+  camera.x, camera.y = math.floor((icx - viewW / 2) * px + 0.5) / px, math.floor((icy - 20 - view / 2) * px + 0.5) / px
 
   -- 2. Draw the world onto the small canvas, shifted so the camera's view shows
   love.graphics.setCanvas(canvas)
@@ -1857,11 +2202,12 @@ function realDraw()
   love.graphics.scale(zoom * RES)
   love.graphics.translate(-camera.x, -camera.y)
   if onMap then
-    overworld.draw(camera.x, camera.y, view, worldDraw)
+    overworld.draw(camera.x, camera.y, view, worldDraw, viewW)
   else
     worldDraw.draw({ state = state, tools = tools, doorway = doorway, inside = inside,
                      region = map.regionAt(player.feetTile()),
-                     camX = camera.x, camY = camera.y, view = view, zoom = zoom, res = RES })
+                     camX = camera.x, camY = camera.y, view = view, viewW = viewW, zoom = zoom, res = RES,
+                     groundRes = screenRes < 2 and 2 or nil })
   end
   love.graphics.pop()
 
@@ -1878,7 +2224,7 @@ function realDraw()
     local e = ease(math.min(1, travel.t))
     local s = travel.mode == "out" and (1 - 0.6 * e) or (1 + 2.5 * e)
     love.graphics.setColor(1, 1, 1, 1 - e)
-    love.graphics.draw(snapshot, CANVAS / 2, CANVAS / 2, 0, s, s, CANVAS / 2, CANVAS / 2)
+    love.graphics.draw(snapshot, CANVAS_W / 2, CANVAS / 2, 0, s, s, CANVAS_W / 2, CANVAS / 2)
   end
 
   if doorway and not doorway.captured then
@@ -1899,7 +2245,7 @@ function realDraw()
     local grow = 1 + 2.5 * e
     love.graphics.setColor(1, 1, 1, 1 - e)
     -- it grows around the door, and the door drifts to the middle of the view
-    local px = doorway.sx + (CANVAS / 2 - doorway.sx) * e
+    local px = doorway.sx + (CANVAS_W / 2 - doorway.sx) * e
     local py = doorway.sy + (CANVAS / 2 - doorway.sy) * e
     love.graphics.draw(snapshot, px, py, 0, grow, grow, doorway.sx, doorway.sy)
   end
@@ -1910,17 +2256,32 @@ function realDraw()
 
   -- From here on we draw the 720x720 picture, fitted into the real window
   screen.begin()
-  love.graphics.draw(canvas, 0, 0, 0, screen.W / CANVAS, screen.H / CANVAS)
+  love.graphics.draw(canvas, 0, 0, 0, screen.W / CANVAS_W, screen.H / CANVAS)
 
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
-  hud.draw(state, farm.carrots, player.energy)
-  minimap.draw(state, overworld, player)
+  -- (in the middle square on a wide phone screen, as on the R36)
+  screen.beginSquare()
+  -- (the HUD hides while a menu is open: the menus' big words need the room;
+  -- the latest message still shows on top, so the shops can say "Bought ...")
+  if not state.menu then
+    hud.draw(state, farm.carrots, player.energy)
+    minimap.draw(state, overworld, player)
+  end
   if state.menu == "letter" then letter.draw(state)
   elseif state.menu == "backpack" then backpack.draw(state, menuContext())
   elseif state.menu == "journal" then journal.draw(state)
-  elseif state.menu == "pause" or state.menu == "options" then pauseMenu.draw(state, pauseContext())
+  elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, menuContext()) end
+  if state.menu and state.menu ~= "letter" then hud.drawMessage(state, screen.H - 70) end
+  screen.endSquare()
+  -- a wide phone screen: dim the world beside the square too while a menu is open
+  if state.menu and screen.W > screen.H then
+    local side = math.floor((screen.W - screen.H) / 2)
+    love.graphics.setColor(palette.get("ink", 0.55))
+    love.graphics.rectangle("fill", 0, 0, side, screen.H)
+    love.graphics.rectangle("fill", side + screen.H, 0, screen.W - side - screen.H, screen.H)
+  end
 
   -- Falling asleep: fade to dark and back
   if sleepTimer then
@@ -1934,7 +2295,8 @@ function realDraw()
     love.graphics.setColor(palette.get("ink", 0.6))
     love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
     love.graphics.setColor(palette.get("cream"))
-    love.graphics.printf("Paused", 0, screen.H / 2 - 10, screen.W, "center")
+    love.graphics.setFont(hud.headFont)
+    love.graphics.printf("Paused", 0, screen.H / 2 - 20, screen.W, "center")
   end
   love.graphics.setColor(1, 1, 1)
   screen.finish()
@@ -1942,76 +2304,172 @@ end
 
 -- The window changed size (on a PC): fit the picture again
 function love.resize(w, h)
-  fitScreen(w, h)
+  refit(w, h)
 end
 
+-- Touch screens (src/touch.lua): turning a spot on the 720x720 picture into
+-- a world point and back. They use the zoom and camera of the last frame drawn.
+local function logicalToWorld(logicalX, logicalY)
+  local canvasX, canvasY = logicalX * CANVAS_W / screen.W, logicalY * CANVAS / screen.H
+  return iso.toWorld(canvasX / (lastZoom * RES) + camera.x, canvasY / (lastZoom * RES) + camera.y)
+end
+
+function worldToLogical(worldX, worldY)
+  local sx, sy = iso.point(worldX, worldY)
+  local k = lastZoom * RES * screen.H / CANVAS
+  return (sx - camera.x) * k, (sy - camera.y) * k
+end
+
+-- The four corners of a tile, for the glow
+local function tileCorners(col, row)
+  local T = map.TILE
+  local x0, y0 = (col - 1) * T, (row - 1) * T
+  return { { x0, y0 }, { x0 + T, y0 }, { x0 + T, y0 + T }, { x0, y0 + T } }
+end
+
+-- Can the player do anything with a tap right now?
+local function touchBlocked()
+  return state.menu or paused or sleepTimer or player.isBusy() or doorway or travel
+end
+
+-- An animal, person or the raccoon drawn under the finger, or nil. Their
+-- pictures stand up from their feet, so the finger can be on their body.
+local function subjectAt(logicalX, logicalY)
+  local k = lastZoom * RES * screen.H / CANVAS     -- logical pixels per picture pixel
+  local best, bestD
+  local function try(x, y, thing)
+    local fx, fy = worldToLogical(x, y)
+    local dx, dy = logicalX - fx, logicalY - fy
+    if math.abs(dx) <= 16 * k and dy >= -44 * k and dy <= 10 * k then
+      local d = math.abs(dx) + math.abs(dy + 16 * k)
+      if not best or d < bestD then best, bestD = thing, d end
+    end
+  end
+  for _, a in ipairs(critters.list) do
+    if a.state ~= "away" then try(a.x, a.y, a) end
+  end
+  for _, v in ipairs(villagers.list) do
+    if v.present then try(v.x, v.y, v) end
+  end
+  if raccoon.isActive() then try(raccoon.x, raccoon.y, raccoon) end
+  return best
+end
+
+-- The free spot next to a tile that's nearest Thea, to stand on while
+-- she works on that tile (or the tile itself if there's none)
+local function standingSpotFor(col, row)
+  local best, bestD
+  for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+    local c, r = col + d[1], row + d[2]
+    local x, y = (c - 0.5) * map.TILE, (r - 0.5) * map.TILE
+    if not map.isSolid(x, y) and map.heightAt(c, r) >= 0 then
+      local dist = player.distanceTo(x, y)
+      if not best or dist < bestD then best, bestD = { x = x, y = y }, dist end
+    end
+  end
+  return best or { x = (col - 0.5) * map.TILE, y = (row - 0.5) * map.TILE }
+end
+
+-- Turn to a world point and press A, as if the A button had been pressed
+local function actToward(x, y)
+  player.faceToward(x, y)
+  input.press("use")
+end
+
+-- A quick tap on the game: like pressing A there. Thea walks up to the
+-- animal, person or tile first if it's out of reach.
 local function touchTap(logicalX, logicalY)
-  if state.scene == "title" then
+  -- the title, or a letter on screen: a tap anywhere is A
+  if state.scene == "title" or state.menu == "letter" then
     input.press("confirm")
     return
   end
-  if state.menu or paused or sleepTimer
-      or player.isBusy() or doorway or travel then return end
-  local zoom
-  if state.scene == "overworld" then zoom = overworld.ZOOM
-  elseif doorway and doorway.moved then zoom = doorwayView()
-  else zoom = steadyView(isInside()) end
-  if travel and travel.moved then
-    local e = ease(math.min(1, travel.t))
-    local far = overworld.ZOOM
-    if travel.mode == "out" then zoom = far + (1 - far) * (1 - e)
-    else zoom = zoom * (far + (1 - far) * e) end
-  end
-  local canvasX, canvasY = logicalX * CANVAS / screen.W, logicalY * CANVAS / screen.H
-  local worldX, worldY = iso.toWorld(
-    canvasX / (zoom * RES) + camera.x,
-    canvasY / (zoom * RES) + camera.y)
+  if touchBlocked() then return end
+  local worldX, worldY = logicalToWorld(logicalX, logicalY)
   local col, row = map.tileOf(worldX, worldY)
   local tileX, tileY = (col - 0.5) * map.TILE, (row - 0.5) * map.TILE
 
+  -- the area map: tapping just walks there (step on a place to go in)
   if state.scene == "overworld" then
+    touch.flashAt(tileCorners(col, row))
     touch.walkTo(tileX, tileY)
     return
   end
 
+  -- an animal or a person: go up to them and press A
+  local who = subjectAt(logicalX, logicalY)
+  if who then
+    touch.flashAt({ { who.x, who.y } })
+    if player.distanceTo(who.x, who.y) <= 30 then
+      touch.cancelWalk()
+      actToward(who.x, who.y)
+    else
+      -- stop a little short of them, on her side
+      local d = player.distanceTo(who.x, who.y)
+      local stopX = who.x + (player.x - who.x) / d * 20
+      local stopY = who.y + (player.y - who.y) / d * 20
+      touch.walkTo(stopX, stopY, false, function()
+        if player.distanceTo(who.x, who.y) <= 40 then actToward(who.x, who.y) end
+      end)
+    end
+    return
+  end
+
+  -- a tile: press A on it, walking next to it first if it's out of reach
+  touch.flashAt(tileCorners(col, row))
   local playerCol, playerRow = player.feetTile()
   local facingCol, facingRow = player.facingTile()
   local adjacent = math.abs(col - playerCol) + math.abs(row - playerRow) == 1
-  local targetCol, targetRow = facingCol, facingRow
-  local targetX, targetY
-  if state.target.animal then
-    targetX, targetY = state.target.animal.x, state.target.animal.y
-  elseif state.target.villager then
-    targetX, targetY = state.target.villager.x, state.target.villager.y
-  elseif state.target.kind == "raccoon" then
-    targetX, targetY = raccoon.x, raccoon.y
-  elseif state.target.col and state.target.row then
-    targetCol, targetRow = state.target.col, state.target.row
-  end
-  if targetX then targetCol, targetRow = map.tileOf(targetX, targetY) end
-
-  if (col == facingCol and row == facingRow) or adjacent
-      or (col == targetCol and row == targetRow and state.target.label) then
+  if (col == facingCol and row == facingRow)
+      or (col == state.target.col and row == state.target.row and state.target.label) then
     touch.cancelWalk()
-    if targetX then player.faceToward(targetX, targetY)
-    elseif adjacent then player.faceToward(tileX, tileY) end
     input.press("use")
-    return
+  elseif adjacent then
+    touch.cancelWalk()
+    actToward(tileX, tileY)
+  elseif col == playerCol and row == playerRow then
+    touch.cancelWalk()
+    input.press("use")             -- tapping Thea herself: A on what she faces
+  else
+    local spot = standingSpotFor(col, row)
+    touch.walkTo(spot.x, spot.y, false, function()
+      local c, r = player.feetTile()
+      if math.abs(col - c) + math.abs(row - r) <= 1 then actToward(tileX, tileY) end
+    end)
   end
-  if col == playerCol and row == playerRow then return end
-  touch.walkTo(tileX, tileY)
+end
+
+-- Touch and hold: run toward the finger (no A at the end). Called every
+-- frame while the finger stays down; first is true on the first frame.
+function touchHold(logicalX, logicalY, first)
+  if touchBlocked() then return end
+  local worldX, worldY = logicalToWorld(logicalX, logicalY)
+  local col, row = map.tileOf(worldX, worldY)
+  if first then touch.flashAt(tileCorners(col, row)) end
+  touch.walkTo((col - 0.5) * map.TILE, (row - 0.5) * map.TILE, state.scene ~= "overworld")
 end
 
 -- The game lost or got back focus, or was hidden or shown. While it's in
 -- the background, world time stops (see love.update). On the R36 Max the
 -- game always has focus, so this never happens there.
+-- Going into the background also saves the game, so nothing is lost if a
+-- phone closes the app while it's away (phones often do).
+local function backgroundChanged()
+  local wasPaused = paused
+  paused = not (hasFocus and isVisible)
+  if paused and not wasPaused and state.scene ~= "title"
+      and not sleepTimer and not travel and not doorway then
+    local ok, err = save.write(gatherSave())
+    if ok then state.hasSave = true else print("Save failed: " .. tostring(err)) end
+  end
+end
 function love.focus(f)
   hasFocus = f
-  paused = not (hasFocus and isVisible)
+  backgroundChanged()
 end
 function love.visible(v)
   isVisible = v
-  paused = not (hasFocus and isVisible)
+  backgroundChanged()
 end
 
 -- Pass button presses to the input module
@@ -2019,7 +2477,7 @@ function love.keypressed(key)
   input.keypressed(key)
   if input.wasPressed("touchTest") and not touch.test then
     touch.enableTest()
-    fitScreen()
+    refit()
     installTouchMode()
   end
 end
@@ -2032,7 +2490,7 @@ function love.touchpressed(id, x, y)
   local wasOn = touch.on
   touch.enable()
   if not wasOn then
-    fitScreen()
+    refit()
     installTouchMode()
   end
   touch.pressed(id, x, y, state.menu ~= nil or state.scene == "title", touchTap)
@@ -2043,7 +2501,7 @@ function love.touchmoved(id, x, y)
 end
 
 function love.touchreleased(id)
-  touch.released(id)
+  touch.released(id, touchTap)
 end
 
 function love.mousepressed(x, y, button, istouch)
@@ -2052,5 +2510,5 @@ function love.mousepressed(x, y, button, istouch)
 end
 
 function love.mousereleased(_, _, _, istouch)
-  if not istouch and touch.test then touch.released("mouse") end
+  if not istouch and touch.test then touch.released("mouse", touchTap) end
 end
