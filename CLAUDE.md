@@ -88,6 +88,9 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   stay under 48). Painted sprites may use any colours, with main hues from the palette.
   Third-party packs (assets/thirdparty/) keep their own colours.
 - On-screen text is drawn at full 720x720 size after scaling, so it stays sharp.
+  Text sizes live in data/ui.lua (Hans 2026-12-10: small 26, body 32, heading 40; never smaller
+  than small). Use hud.smallFont / font / headFont / titleFont. When words don't fit, use
+  fewer words, wrap (hud.wrap) or scroll (screen.clip, hud.scrollTo, hud.scrollArrows).
 
 ## Tech
 - Engine: LÖVE 11.5 (Lua). Packaged for the handheld with PortMaster.

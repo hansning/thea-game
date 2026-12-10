@@ -2,6 +2,10 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-10
+
+- Bigger, readable text everywhere (Hans: menus, the store and the story were too small on the R36 and the iPhone). One set of text sizes in data/ui.lua (smallest 26, normal 32, headings 40, up from 15 and 20). Menus and stores fill the screen and scroll; only the chosen row shows its price and details. The journal is one wide page at a time (9 pages, L/R or Left/Right; Up/Down scroll). Letters scroll (A shows more). Messages and villagers' words wrap over several lines and stay up longer when long. The HUD is bigger and hides while a menu is open. The backpack shows 3 rows of 6 slots with a bigger front pocket.
+
 ## 2026-12-09
 
 - Smoother walking (Hans: browser fps fell from 46 to 14 while walking; Thea's walk glitched). The ground picture is now kept in 128-unit squares (world_draw drawGroundCached), painted one at a time ahead of Thea instead of all at once every second (worst frame on PC 20-30 ms -> 2-7 ms; R36 guess farm 30 -> 49 fps, town 38 -> 60). Only the squares around a changed tile repaint (farm.changes). The area map no longer rebuilds on every step (only near its edge or when fog lifts), its mist moves 15 times a second, and farm plots update 10 times a second. Things in front of Thea fade in a soft circle around her (a small shader, old whole-thing fade as fallback; perf mode "+ no shadows" turns it off). Thea's walk frames are lined up on her body (tools/centre_frames.py; pack_painted.py --centre body), she keeps facing the same way on near-diagonals, steps 4 times a second with a soft rise and fall, and she and the camera land on canvas pixels instead of whole units (iso.snap), so she no longer judders against the ground.
