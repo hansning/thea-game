@@ -50,5 +50,24 @@
       "background": "plain flat dark ink-grey background, nothing else"
     }
   },
-  "texture_style": "seen from directly above, fills the whole picture edge to edge, even soft light, no horizon, no objects, soft flat watercolour washes, muted sage green, ochre and cream palette, gentle ukiyo-e woodblock texture, calm colours"
+  "texture_style": "seen from directly above, fills the whole picture edge to edge, even soft light, no horizon, no objects, soft flat watercolour washes, muted sage green, ochre and cream palette, gentle ukiyo-e woodblock texture, calm colours",
+  "ip_reference": {
+    "_note": "ComfyUI only (2026-12-10): a clean keeper per kind steers paintings toward one isolated subject on plain cream (prompts alone kept painting scenes).",
+    "animal": {
+      "file": "art_raw/animal/cottontail_front_sit.png",
+      "weight": 0.4
+    },
+    "prop": {
+      "file": "art_raw/prop/beehive.png",
+      "weight": 0.35
+    },
+    "crop": {
+      "file": "art_raw/crop/crop_carrot_ripe.png",
+      "weight": 0.35
+    },
+    "plant": {
+      "file": "art_raw/crop/crop_carrot_ripe.png",
+      "weight": 0.35
+    }
+  }
 }

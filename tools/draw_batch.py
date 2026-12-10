@@ -241,6 +241,23 @@ def prepare_init(path, crop, size, fill=False, background=CREAM):
     return base64.b64encode(out.getvalue()).decode("ascii")
 
 
+def reference_for(row, style):
+    """ComfyUI IP-Adapter reference for a row: (path, weight) or None. A row's own
+    "ref" column wins (path, or path:weight), then style.json "ip_reference" for
+    its kind; a file that isn't there is skipped. --ref overrides both."""
+    entry = row.get("ref") or ""
+    if entry:
+        path, _, weight = entry.partition(":")
+        weight = float(weight) if weight else 0.5
+    else:
+        by_kind = style.get("ip_reference", {}).get(row["kind"])
+        if not by_kind:
+            return None
+        path, weight = by_kind["file"], by_kind["weight"]
+    path = os.path.join(ROOT, path)
+    return (path, weight) if os.path.isfile(path) else None
+
+
 def plan(row, style, negative):
     """Everything about one request, without sending it."""
     wide = row.get("wide", "").lower() in ("yes", "y", "true", "1")
@@ -259,6 +276,7 @@ def plan(row, style, negative):
         "row": row, "wide": wide, "size": size, "prompt": prompt, "negative": negative,
         "init_path": init_path if use_init else "", "missing_init": missing_init,
         "strength": strength if use_init else None,
+        "ref": reference_for(row, style),
     }
 
 
@@ -315,7 +333,7 @@ def _generate(job, port, seed, steps, init_images):
     if BACKEND == "comfy":
         return comfy_backend.generate(port, job["prompt"], job["negative"], seed, steps,
                                       row["kind"], job["size"], init_images, job["strength"],
-                                      REF[0], REF[1])
+                                      *(REF if REF[0] else (job["ref"] or (None, 0.6))))
     try:
         return local_art.drawthings_generate(
             port, job["prompt"], job["negative"], seed, steps, 1, row["kind"],
