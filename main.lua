@@ -1986,6 +1986,7 @@ local function updatePlace(dt, dx, dy)
   if input.wasPressed("prevTool") then switchTool(-1) end
   if input.wasPressed("nextTool") then switchTool(1) end
   if input.wasPressed("fps") then cyclePerf() end
+  if testing.on and input.wasPressed("sprites") then require("src.sprite_browser").open(state, true) end
 
   -- Leaving: through the gap in the farm fence, or along the road out of
   -- the village. The view zooms out to the area map.
@@ -2143,6 +2144,7 @@ function realUpdate(dt)
     if not travel and overworld.arrived then travel = { t = 0, mode = "in", to = overworld.arrived } end
     state.target = { note = overworld.placeName() or "Where to?" }
     if input.wasPressed("fps") then cyclePerf() end
+    if testing.on and input.wasPressed("sprites") then require("src.sprite_browser").open(state, true) end
     player.carry = nil
   else
     updatePlace(dt, dx, dy)   -- on the farm, in the house or in the village

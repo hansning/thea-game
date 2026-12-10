@@ -31,8 +31,11 @@ end
 
 local opened = 0   -- when the current pose started showing (so animations start at frame 1)
 
-function browser.open(state)
+-- fromGame = opened by its own button (B then goes back to the game, not
+-- to the pause menu)
+function browser.open(state, fromGame)
   if not list then build() end
+  state.spritesFromGame = fromGame
   state.menu = "sprites"
   state.spriteSheet = state.spriteSheet or 1
   state.spritePose = state.spritePose or 1
