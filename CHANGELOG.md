@@ -13,6 +13,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - ComfyUI as the painter (Hans: move off Draw Things): draw_batch.py --backend comfy builds the same request as a ComfyUI graph (SDXL, the two LoRAs at the same weights, clip skip 2, DPM++ 2M Karras, starting pictures at the same strength); the Mac's model file names are in tools/local_art/comfy_models.json.
 
 - Draw Things batch 3 sorted (88 of 193 kept). Stricter prompts (no text, stamps, scenery or pots; seedlings and plain seed packets), a check for painted scenes behind the subject. Painted fridge, kitchen chair and dresser in the farmhouse (data/painted.lua base.house_props); the cottontail's second front hop frame now faces the same way as the first.
+- The farm map is a Tiled file now (data/maps/farm.tmx: ground, things and hills layers, seen from the same corner as the game), so Hans can edit it in Tiled; src/tiled.lua reads it into the same letter rows as before (same farm, checked tile by tile). Guide: docs/tiled.md. Checks: luajit tests/tiled.lua. Tile pictures: tools/tiled.py.
 
 - All cached ground squares share one 2048x2048 picture (7x7 slots with 2-pixel borders), so the ground is one drawing batch instead of 12-24 (landscape iPhone: 18 fps, 14 on the big hill). Farm in landscape: 90 -> 73 batches on the hill, 67 -> 44 on flat ground.
 

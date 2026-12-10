@@ -46,56 +46,14 @@ map.TILE = 24
 -- wavy with bays and points (Hans, 2026-12-08: "not perfectly straight"),
 -- with reeds (r) and driftwood (L) here and there. Beside the burnt barn (1)
 -- stands the greenhouse (2); each has a door (D) on its front row.
-local FARM = {
-  "ffffffffffddffffffffffffffffffffffffffffffffffffffffffffffff",
-  "fgXXXXXXggddm111111mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXgRddm111111mm22222PmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXggddm111111mm22222mmmmmmmmMmmmmmmmmmmmmmmmmmmmmYmmmf",
-  "fgXXXXXXggddm111111mm22222mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgXXXDXXggddm111D11mm22D22mmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmmmf",
-  "fggggdggwgddmmmddmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgQgSdggggdd33mddmmmmmddmmmmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fggggdggggdd33mddmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fdddddddddddddddddddddddddddddddddmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgggggggggdddddddddddddddddddddddddddddddddddddddddddddddddf",
-  "fgggggggggdhhhhhhhhdmmmYmmmmdddddddddddddddddddddddddddddddf",
-  "fgggggggggdhhhhhhhhdmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgggggMgggdhhhhhhhhdmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmdhhhhhhhhdmmmmmmmPmmmmmmmmmmmmmmmmmmmmmmmmmmYmmmmf",
-  "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmmmmmf",
-  "fYmmmmYmmmddddddddddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmMmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmPmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmOmmmmmmmmmmmmmmmmmmmmmmmmOmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmYmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmMmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmPmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmOmmmmmmmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmPmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmMmmmmmmmmmrmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmbbbbbmmrmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmrbmmmrmmmmmmmmmrbb~~=~~bbbmmmmrmmmmrmmmmmmmmmmmmmmrMbbbb",
-  "bbbbbbbbbbmmmmrmmmbb~~~~=~~~~~bbbbbbbbbbbbbmrmmmmrmmmbbb~~~~",
-  "b~~~~~~~~~bbbbbbbb~~~~~~=~~~~~~~~~~~~~~~~~~bbbbbbbbbb~~~~~~~",
-  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-}
+-- Since 2026-12-10 the farm is drawn in Tiled (the free map editor):
+-- data/maps/farm.tmx, read by src/tiled.lua into the same letter rows as
+-- before. How to edit it: docs/tiled.md. It must stay 60 x 48 (saves
+-- remember plots by column and row).
+local farmMap = require("src.tiled").load("data/maps/farm.tmx")
+assert(farmMap.width == 60 and farmMap.height == 48,
+  "data/maps/farm.tmx must stay 60 x 48 tiles (see docs/tiled.md)")
+local FARM = farmMap.rows
 
 -- Inside the house: built from its plan of parts (data/farmhouse.lua, Hans
 -- 2026-12-09) by src/house_plan.lua. Along the back: Thea's room (left), her
@@ -486,7 +444,7 @@ for _, r in pairs(extraRegions) do
   if def.hills then addHills(r, def.hills, nil, def.maxHeight) end
 end
 addHills(map.regions.village, require("data.village").hills or {})
--- the farm's rolling hills (data/terrain.lua); its ponds are plot heights,
+-- the farm's rolling hills (the "hills" circles in data/maps/farm.tmx); its ponds are plot heights,
 -- not letters, so they're passed in as water too
 do
   local terrain = require("data.terrain")
@@ -494,7 +452,7 @@ do
   for _, t in ipairs(terrain.start) do
     if t[3] < 0 then ponds[t[2] * 4096 + t[1]] = true end
   end
-  addHills(map.regions.farm, terrain.hills or {}, ponds)
+  addHills(map.regions.farm, farmMap.hills or {}, ponds)
   map.regions.farm.lift = terrain.lift
   map.regions.farm.shade = terrain.shade
 end
