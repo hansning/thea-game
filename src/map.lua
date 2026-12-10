@@ -511,6 +511,9 @@ function map.heightAt(col, row) return map.groundHeight(col, row) end
 -- tile's top-left corner: { left, top, right, bottom }. A box may reach
 -- past its own tile (below 0 or past 24), like the bed tucked into the corner.
 local FULL = { { 0, 0, 24, 24 } }
+local PLANT_TRUNK = { { 8, 8, 16, 16 } }   -- a tree from data/plants.lua
+local PLANT_SHRUB = { { 5, 6, 19, 18 } }   -- a shrub: most of its tile
+local plantOfTile = {}                     -- (row * 4096 + col) -> its plant (filled in further down)
 local partShapes = {}     -- (row * 4096 + col) -> extra boxes from building parts (the porch railing, below)
 local SHAPES = {
   X = FULL, n = FULL,                       -- the house from outside; nothing
@@ -648,6 +651,9 @@ function map.shapeOf(col, row)
   end
   local shape = SHAPES[ch]
   if type(shape) == "function" then shape = shape(col, row) end
+  -- a tree or shrub from data/plants.lua: a trunk, or the shrub's stems
+  local plant = plantOfTile[row * 4096 + col]
+  if plant then shape = plant.def.form == "tree" and PLANT_TRUNK or PLANT_SHRUB end
   local extra = partShapes[row * 4096 + col]
   if extra then                                 -- a building part on this tile (the porch railing)
     local all = {}
@@ -754,9 +760,46 @@ for _, letter in ipairs({ "M", "P", "Y", "O" }) do   -- a fixed order, so branch
     table.insert(map.trees, t)
   end
 end
+-- The trees and shrubs of data/plants.lua (nut trees, pawpaws, shrubs):
+-- not letters in the rows, but a list of spots per region, put on the map
+-- here. map.plants is every one of them, { col, row, id, def }; the trees
+-- among them join map.trees too (so they're drawn, chopped and drop branches
+-- like the others). The regions go in a fixed order, so both players agree.
+local plantData = require("data.plants")
+map.plants = {}
+do
+  local names = {}
+  for name in pairs(plantData.places) do names[#names + 1] = name end
+  table.sort(names)
+  for _, name in ipairs(names) do
+    local region = map.regions[name]
+    for _, spot in ipairs(region and plantData.places[name] or {}) do
+      local def = plantData.kinds[spot[1]]
+      local p = { col = spot[2], row = region.first + spot[3] - 1, id = spot[1], def = def, region = name }
+      table.insert(map.plants, p)
+      plantOfTile[p.row * 4096 + p.col] = p
+      if def.form == "tree" then
+        -- (a tree def like data/trees.lua's: its id and name)
+        table.insert(map.trees, { col = p.col, row = p.row, letter = p.id, plant = p,
+                                  def = { id = p.id, name = def.name } })
+      end
+    end
+  end
+end
+-- The plant (data/plants.lua) standing on this tile, if any
+function map.plantAt(col, row) return plantOfTile[row * 4096 + col] end
+
 -- Is there a tree at this tile? (stumps count: they're still a tree's place)
-function map.isTree(col, row) return treeKinds[map.letter(col, row)] ~= nil end
-function map.treeDef(col, row) return treeKinds[map.letter(col, row)] end
+function map.isTree(col, row)
+  local p = plantOfTile[row * 4096 + col]
+  if p then return p.def.form == "tree" end
+  return treeKinds[map.letter(col, row)] ~= nil
+end
+function map.treeDef(col, row)
+  local p = plantOfTile[row * 4096 + col]
+  if p then return p.def.form == "tree" and { id = p.id, name = p.def.name } or nil end
+  return treeKinds[map.letter(col, row)]
+end
 
 -- The buildings (digits 1 to 9, and 0 for a tenth, in the layout): each one's outline in
 -- tiles, and what it is. The digit is counted within each place, so the

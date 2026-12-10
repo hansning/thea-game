@@ -513,3 +513,50 @@ batch,name,kind,wide,init,crop,strength,seed,prompt,notes
 13_theo,theo_pet,character,,,,,,"a teenage farm boy named Theo, pale-blue tunic, tan apron, dark trousers, brown boots, short messy hair, crouching to pet an animal at his feet, facing bottom-right",
 13_theo,theo_eat,character,,,,,,"a teenage farm boy named Theo, pale-blue tunic, tan apron, dark trousers, brown boots, short messy hair, eating a bowl of soup with a spoon, facing bottom-right",
 13_theo,theo_sleep,character,,,,,,"a teenage farm boy named Theo, pale-blue tunic, tan apron, dark trousers, brown boots, short messy hair, asleep, curled up, eyes closed, facing bottom-right",
+28_plants,tree_shagbark_hickory_autumn,tree,,,,,,"shagbark hickory tree, grey bark peeling in long shaggy strips, tall open crown, autumn colours, golden",data/tree_art.lua painted stand-in until this exists
+28_plants,tree_shagbark_hickory_winter,tree,,,,,,"shagbark hickory tree, winter, bare branches with a little snow",
+28_plants,tree_black_walnut_autumn,tree,,,,,,"black walnut tree, long feathery compound leaves, high open crown, round green husked nuts, autumn colours, golden",data/tree_art.lua painted stand-in until this exists
+28_plants,tree_black_walnut_winter,tree,,,,,,"black walnut tree, winter, bare branches with a little snow",
+28_plants,tree_pawpaw_summer,tree,,,,,,"small pawpaw tree, huge drooping tropical-looking leaves, slender grey trunk, summer",data/plants.lua base.pawpaw (about half a maple's height)
+28_plants,tree_pawpaw_fruit,tree,,,,,,"small pawpaw tree, huge drooping leaves, clusters of green potato-shaped fruit hanging, early autumn",in season pose
+28_plants,tree_pawpaw_autumn,tree,,,,,,"small pawpaw tree, huge drooping leaves turned butter yellow, autumn",
+28_plants,tree_pawpaw_winter,tree,,,,,,"small pawpaw tree, winter, bare branches with fuzzy brown buds, a little snow",
+28_plants,shrub_serviceberry_plain,plant,,,,,,"serviceberry shrub, many slim grey stems, small oval leaves, summer, no flowers or fruit",shrubs.png row 1 plain pose (tools/make_shrub_standins.py stand-in now)
+28_plants,shrub_serviceberry_fruit,plant,,,,,,"serviceberry shrub, many slim grey stems, small oval leaves, sweet purple-red berries hanging in clusters",shrubs.png row 1 serviceberry_fruit pose
+28_plants,shrub_serviceberry_autumn,plant,,,,,,"serviceberry shrub, many slim grey stems, small oval leaves, orange-red autumn leaves",not used yet: autumn is a tint (world_draw addShrubs)
+28_plants,shrub_serviceberry_winter,plant,,,,,,"serviceberry shrub, bare grey stems, winter, a little snow",not used yet: winter is a tint
+28_plants,shrub_hazelnut_plain,plant,,,,,,"american hazelnut shrub, many stems, round toothed leaves, summer, no flowers or fruit",shrubs.png row 2 plain pose (tools/make_shrub_standins.py stand-in now)
+28_plants,shrub_hazelnut_fruit,plant,,,,,,"american hazelnut shrub, many stems, round toothed leaves, small nuts in ragged green leafy husks",shrubs.png row 2 hazelnut_fruit pose
+28_plants,shrub_hazelnut_autumn,plant,,,,,,"american hazelnut shrub, many stems, round toothed leaves, orange and red autumn leaves",not used yet: autumn is a tint (world_draw addShrubs)
+28_plants,shrub_hazelnut_winter,plant,,,,,,"hazelnut shrub, bare stems with dangling catkins, winter, a little snow",not used yet: winter is a tint
+28_plants,shrub_prickly_ash_plain,plant,,,,,,"prickly ash shrub, thorny stems, ash-like leaflets, thicket, summer, no flowers or fruit",shrubs.png row 3 plain pose (tools/make_shrub_standins.py stand-in now)
+28_plants,shrub_prickly_ash_fruit,plant,,,,,,"prickly ash shrub, thorny stems, ash-like leaflets, thicket, clusters of small bright red husks split open showing shiny black seeds",shrubs.png row 3 prickly_ash_fruit pose
+28_plants,shrub_prickly_ash_autumn,plant,,,,,,"prickly ash shrub, thorny stems, ash-like leaflets, thicket, yellow autumn leaves",not used yet: autumn is a tint (world_draw addShrubs)
+28_plants,shrub_prickly_ash_winter,plant,,,,,,"prickly ash shrub, bare thorny stems, winter, a little snow",not used yet: winter is a tint
+28_plants,shrub_sumac_plain,plant,,,,,,"staghorn sumac shrub, fuzzy antler-like branches, long feathery leaves, summer, no flowers or fruit",shrubs.png row 4 plain pose (tools/make_shrub_standins.py stand-in now)
+28_plants,shrub_sumac_fruit,plant,,,,,,"staghorn sumac shrub, fuzzy antler-like branches, long feathery leaves, upright fuzzy dark red fruit cones",shrubs.png row 4 sumac_fruit pose
+28_plants,shrub_sumac_autumn,plant,,,,,,"staghorn sumac shrub, fuzzy antler-like branches, long feathery leaves, blazing scarlet autumn leaves, red cones",not used yet: autumn is a tint (world_draw addShrubs)
+28_plants,shrub_sumac_winter,plant,,,,,,"sumac shrub, bare antler-like branches with dark red cones, winter, a little snow",not used yet: winter is a tint
+28_plants,shrub_dogwood_plain,plant,,,,,,"red osier dogwood shrub, bright red stems, oval leaves, summer, no flowers or fruit",shrubs.png row 5 plain pose (tools/make_shrub_standins.py stand-in now)
+28_plants,shrub_dogwood_fruit,plant,,,,,,"red osier dogwood shrub, bright red stems, oval leaves, flat clusters of white berries",shrubs.png row 5 dogwood_fruit pose
+28_plants,shrub_dogwood_autumn,plant,,,,,,"red osier dogwood shrub, bright red stems, oval leaves, purple-red autumn leaves, white berries",not used yet: autumn is a tint (world_draw addShrubs)
+28_plants,shrub_dogwood_winter,plant,,,,,,"dogwood shrub, bare bright red stems glowing against snow, winter",not used yet: winter is a tint
+28_plants,shrub_lilac_plain,plant,,,,,,"common lilac shrub, tall leafy clump, heart-shaped leaves, summer, no flowers or fruit",shrubs.png row 6 plain pose (tools/make_shrub_standins.py stand-in now)
+28_plants,shrub_lilac_fruit,plant,,,,,,"common lilac shrub, tall leafy clump, heart-shaped leaves, cone-shaped clusters of fragrant purple flowers",shrubs.png row 6 lilac_fruit pose
+28_plants,shrub_lilac_autumn,plant,,,,,,"common lilac shrub, tall leafy clump, heart-shaped leaves, leaves still green, a little yellow, autumn",not used yet: autumn is a tint (world_draw addShrubs)
+28_plants,shrub_lilac_winter,plant,,,,,,"lilac shrub, bare grey stems with fat buds, winter, a little snow",not used yet: winter is a tint
+28_plants,icon_forage_101,prop,,,,,,"an item icon: a small pile of pale hickory nuts, centred, plain background",forage_icons.png icon 101 (tools/make_forage_icons.py stand-in now)
+28_plants,icon_forage_102,prop,,,,,,"an item icon: three round green black walnut husks, centred, plain background",forage_icons.png icon 102 (tools/make_forage_icons.py stand-in now)
+28_plants,icon_forage_103,prop,,,,,,"an item icon: small brown hazelnuts in leafy husks, centred, plain background",forage_icons.png icon 103 (tools/make_forage_icons.py stand-in now)
+28_plants,icon_forage_104,prop,,,,,,"an item icon: a green potato-shaped pawpaw fruit, centred, plain background",forage_icons.png icon 104 (tools/make_forage_icons.py stand-in now)
+28_plants,icon_forage_105,prop,,,,,,"an item icon: a cluster of purple serviceberries, centred, plain background",forage_icons.png icon 105 (tools/make_forage_icons.py stand-in now)
+28_plants,icon_forage_106,prop,,,,,,"an item icon: a cluster of red prickly ash husks with black seeds, centred, plain background",forage_icons.png icon 106 (tools/make_forage_icons.py stand-in now)
+28_plants,icon_forage_107,prop,,,,,,"an item icon: a fuzzy red staghorn sumac fruit cone, centred, plain background",forage_icons.png icon 107 (tools/make_forage_icons.py stand-in now)
+28_plants,icon_forage_108,prop,,,,,,"an item icon: a sprig of purple lilac flowers, centred, plain background",forage_icons.png icon 108 (tools/make_forage_icons.py stand-in now)
+28_plants,icon_forage_109,prop,,,,,,"an item icon: a tin pail of clear maple sap, centred, plain background",forage_icons.png icon 109 (tools/make_forage_icons.py stand-in now)
+28_plants,icon_forage_110,prop,,,,,,"an item icon: a tin pail of clear birch sap, centred, plain background",forage_icons.png icon 110 (tools/make_forage_icons.py stand-in now)
+28_plants,icon_forage_111,prop,,,,,,"an item icon: a small glass bottle of amber maple syrup, centred, plain background",forage_icons.png icon 111 (tools/make_forage_icons.py stand-in now)
+28_plants,icon_forage_112,prop,,,,,,"an item icon: a small glass bottle of dark birch syrup, centred, plain background",forage_icons.png icon 112 (tools/make_forage_icons.py stand-in now)
+28_plants,icon_forage_113,prop,,,,,,"an item icon: a wooden sap spout with a hook, centred, plain background",forage_icons.png icon 113 (tools/make_forage_icons.py stand-in now)
+28_plants,icon_forage_114,prop,,,,,,"an item icon: a glass of pink sumac lemonade, centred, plain background",forage_icons.png icon 114 (tools/make_forage_icons.py stand-in now)
+28_plants,icon_forage_115,prop,,,,,,"an item icon: a dish of roasted carrots sprinkled with red spice, centred, plain background",forage_icons.png icon 115 (tools/make_forage_icons.py stand-in now)

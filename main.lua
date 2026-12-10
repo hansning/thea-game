@@ -28,6 +28,9 @@ local hud = require("src.hud")
 local weather = require("src.weather")
 local insects = require("src.insects")
 local pickups = require("src.pickups")
+local plants = require("src.plants")          -- picking from shrubs and nut trees; sap taps
+local plantData = require("data.plants")
+local guide = require("src.field_guide")      -- the journal's field guide: what Thea has found
 local bag = require("src.bag")
 local menus = require("src.menus")
 local backpack = require("src.backpack")
@@ -251,8 +254,23 @@ end
 -- Bring the freshness notebook in line with the bag (src/freshness.lua):
 -- anything new counts as picked today, anything gone was the oldest
 local function syncFreshness()
-  for id in pairs(crops) do freshness.sync(id, picked(id), day.number) end
+  for _, id in ipairs(freshness.kinds) do freshness.sync(id, picked(id), day.number) end
 end
+-- What the field guide (src/field_guide.lua) looks at to see what Thea has found
+local function guideContext()
+  return {
+    cropKnown = function(id)
+      if picked(id) > 0 or market.seeds(id) > 0 then return true end
+      for _, p in ipairs(farm.plots) do if p.crop == id then return true end end
+      return false
+    end,
+    toolOwned = toolOwned,
+    hasGear = function(id) return bag.built[id] ~= nil or bag.count(id) > 0 end,
+    animals = critters.list,
+    bugs = catching.bugs,
+  }
+end
+
 -- what the Saturday market (src/farmers_market.lua) needs from the rest of the game
 farmersMarket.hooks = {
   count = picked, take = takePicked, give = givePicked,
@@ -290,6 +308,8 @@ local function gatherSave()
     wardrobe = wardrobe.saveData(),        -- clothes owned and worn, by outfit ID
     freshness = freshness.saveData(),      -- the day each picked crop was picked, by crop ID
     farmersMarket = farmersMarket.saveData(),  -- reputation and the wheelbarrow, by crop ID
+    plants = plants.saveData(),            -- picked shrubs and sap taps, by "col,row"
+    guide = guide.saveData(),              -- the field guide: IDs of everything found
   }
 end
 
@@ -335,6 +355,8 @@ local function applySave(data)
   quests.loadData(data.quests, data.day)   -- older saves: the first tasks start now
   freshness.loadData(data.freshness)       -- older saves: everything picked counts as picked today
   farmersMarket.loadData(data.farmersMarket)   -- older saves: a new market-goer
+  plants.loadData(data.plants)             -- older saves: nothing picked or tapped yet
+  guide.loadData(data.guide)               -- older saves: found again as Thea looks around
   syncFreshness()
   villagers.marketDay = farmersMarket.isMarketDay(day.number)
 end
@@ -643,7 +665,7 @@ local function findTarget()
   local pickup = pickups.at(fc, fr) or pickups.at(player.feetTile())
   if pickup then
     return { kind = "pickup", pickup = pickup, col = pickup.col, row = pickup.row,
-             label = pickups.KINDS[pickup.kind].label }
+             label = pickups.label(pickup) }
   end
 
   -- the bee hotel: set it down on a free spot, or pick it up to move it
@@ -677,11 +699,52 @@ local function findTarget()
     return { kind = "rack", col = fc, row = fr, label = "Swap tools" }
   end
 
-  -- a tree: the axe chops it; a stump grows back by itself
+  -- a shrub (data/plants.lua): pick what's in season, or have a look.
+  -- Facing one writes it into the field guide.
+  local plant = map.plantAt(fc, fr)
+  if plant and plant.def.form == "shrub" then
+    guide.see(plant.id)
+    local t = { kind = "plant", plant = plant, col = fc, row = fr }
+    local g, name = plant.def.gives, plant.def.name
+    local ok, why = plants.canPick(plant, day.number)
+    if ok then t.label = "Pick " .. items[g.item].name:lower()
+    elseif why == "picked" then t.note = "You picked this " .. name .. " lately. More soon"
+    elseif g then t.note = "A " .. name .. ". " .. items[g.item].name .. ": " .. plants.whenText(g)
+    else t.note = "A " .. name .. ". It's in your journal's field guide (Start)" end
+    return t
+  end
+
+  -- a tree: tap it for sap, gather its nuts or fruit, or chop it with the
+  -- axe; a stump grows back by itself
   if map.isTree(fc, fr) then
     local t = { kind = "tree", col = fc, row = fr }
-    local name = map.treeDef(fc, fr).name
-    if farm.isStump(fc, fr) then t.note = "A " .. name .. " stump. It will sprout again."
+    local def = map.treeDef(fc, fr)
+    local name = def.name
+    guide.see(def.id)
+    local stump = farm.isStump(fc, fr)
+    local tap = not stump and plants.tapAt(fc, fr)
+    local running = not stump and plants.sapRunning(def.id, day.number)
+    local pickOk = plant and not stump and plants.canPick(plant, day.number)
+    if tap then
+      -- a tap and pail on it: empty the pail, or take the tap down when the sap's stopped
+      if tap.sap > 0 then t.label, t.tapAction = "Collect sap (" .. tap.sap .. " pails)", "collect"
+      elseif plants.sapRunning(tap.tree, day.number) then t.note = "Sap drips into the pail. Come back tomorrow"
+      else t.label, t.tapAction = "Take the tap down", "remove" end
+      return t
+    end
+    if running and bag.count("base.sap_tap") > 0 then
+      t.label, t.tapAction = "Tap the " .. name, "set"
+      return t
+    end
+    if pickOk then
+      t.label, t.pick = "Gather " .. items[plant.def.gives.item].name:lower(), plant
+      return t
+    end
+    if stump then t.note = "A " .. name .. " stump. It will sprout again."
+    elseif running and tool.action ~= "chop" then
+      t.note = "The " .. name .. "'s sap is running! Craft a sap tap and pail (X)"
+    elseif plant and plant.def.gives and tool.action ~= "chop" then
+      t.note = "A " .. name .. ". " .. items[plant.def.gives.item].name .. ": " .. plants.whenText(plant.def.gives)
     elseif tool.action ~= "chop" then t.note = "A " .. name .. ". Chop it with the axe (L / R)"
     elseif player.energy < energyCost("chop") then t.note = "Too tired: rest in your bed"
     else
@@ -940,6 +1003,7 @@ local function wakeUp()
   weather.setDay(day.number)
   raccoon.newDay(day.number, day.sunset(), weather.today.id, true)
   farm.regrowTrees(day.number)
+  plants.newDay(day.number, weather.today)      -- sap drips into the pails on tapped trees
   farm.growWild(day.season().frozen)
   critters.newDay(day.number)
   local jobNews = critters.morningJobs(day.season().frozen, day.number)   -- tame animals help out
@@ -985,6 +1049,7 @@ local function wakeUp()
   if earned > 0 then quests.event("earn", nil, earned) end
   if scaredBy then quests.event("turned") end   -- the raccoon turned back in the night
   quests.morning(day.number)             -- letters under the door
+  guide.scan(guideContext())
   player.energy = farming.energyMax
   player.x, player.y, player.facing = map.bedsideX, map.bedsideY, "down"
   player.action = nil
@@ -1003,7 +1068,7 @@ local function wakeUp()
   end
   if spoiledN > 0 then
     local names = {}
-    for id, n in pairs(spoiled) do table.insert(names, n .. " " .. crops[id].name:lower()) end
+    for id, n in pairs(spoiled) do table.insert(names, n .. " " .. items[id].name:lower()) end
     if barrowSpoiled > 0 then table.insert(names, barrowSpoiled .. " in the wheelbarrow") end
     table.sort(names)
     tip = tip .. " Some produce went off (" .. table.concat(names, ", ") .. "): it's in your bag as compost scraps."
@@ -1222,6 +1287,43 @@ local function pressA()
     end
   elseif target.kind == "stand" then
     state.menu, state.menuIndex = "stand", 1
+  elseif target.kind == "plant" and target.label then
+    -- pick from a shrub (data/plants.lua)
+    local item, n = plants.pick(target.plant, day.number)
+    bag.add(item, n)
+    player.startAction("pick")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    say("+" .. n .. " " .. items[item].name:lower() .. ". " .. items[item].about)
+  elseif target.kind == "tree" and target.pick then
+    -- gather nuts or fruit from a tree (data/plants.lua)
+    local item, n = plants.pick(target.pick, day.number)
+    bag.add(item, n)
+    player.startAction("pick")
+    worldDraw.shakeTree(target.col, target.row, false)
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    say("+" .. n .. " " .. items[item].name:lower() .. ". " .. items[item].about)
+  elseif target.kind == "tree" and target.tapAction == "set" then
+    -- a spout into the trunk and a pail on it: sap drips in each morning
+    if bag.take("base.sap_tap") then
+      local def = map.treeDef(target.col, target.row)
+      plants.setTap(target.col, target.row, def.id)
+      player.startAction("pick")
+      local tap = plantData.taps[def.id]
+      say("Tapped! Sap will drip into the pail overnight: about " .. tap.perDay
+        .. " pails a day while it runs (" .. plants.whenText(tap) .. "). Boil it into syrup at the stove.")
+    end
+  elseif target.kind == "tree" and target.tapAction == "collect" then
+    local item, n = plants.collect(target.col, target.row)
+    bag.add(item, n)
+    player.startAction("pick")
+    effects.splash((target.col - 0.5) * map.TILE, (target.row - 0.8) * map.TILE)
+    say("+" .. n .. " pails of " .. items[item].name:lower() .. ". You have " .. bag.count(item)
+      .. ". Boil it into syrup at the stove (it keeps a few days).")
+  elseif target.kind == "tree" and target.tapAction == "remove" then
+    plants.removeTap(target.col, target.row)
+    bag.add("base.sap_tap")
+    player.startAction("pick")
+    say("The sap has stopped for this year. The tap and pail are back in your bag.")
   elseif target.kind == "tree" and target.label then
     local col, row = target.col, target.row
     if farm.apply({ type = "chop", col = col, row = row, day = day.number, by = "p1" }) then
@@ -1292,7 +1394,8 @@ local function pressA()
     bag.add(item)
     player.startAction("pick")
     effects.sparkle(target.pickup.x, target.pickup.y - 6)
-    say("+1 " .. require("data.items")[item].name:lower() .. ". Press X to craft.")
+    if target.pickup.item then say("+1 " .. items[item].name:lower() .. ". " .. items[item].about)
+    else say("+1 " .. items[item].name:lower() .. ". Press X to craft.") end
   elseif target.kind == "well" and target.label then
     state.water = state.canCapacity
     player.startAction("fill", currentTool().icon)
@@ -1352,7 +1455,15 @@ end
 -- Returns a tool id, or nil if any tool will do.
 local function bestToolFor(col, row)
   local letter = map.letter(col, row)
-  if map.isTree(col, row) then return not farm.isStump(col, row) and "base.axe" or nil end
+  if map.isTree(col, row) then
+    if farm.isStump(col, row) then return nil end
+    -- (no axe when there's sap to tap or collect, or nuts or fruit to gather)
+    local def, plant = map.treeDef(col, row), map.plantAt(col, row)
+    if plants.tapAt(col, row) then return nil end
+    if plants.sapRunning(def.id, day.number) and bag.count("base.sap_tap") > 0 then return nil end
+    if plant and plants.canPick(plant, day.number) then return nil end
+    return "base.axe"
+  end
   if letter == "w" then return "base.watering_can" end
   local plot = farm.plotAt(col, row)
   if not plot or plot.blocked then return nil end
@@ -1569,6 +1680,8 @@ local function newFarm()
   quests.reset()                -- the tasks start again from the note on the table
   freshness.loadData(nil)
   farmersMarket.loadData(nil)
+  plants.loadData(nil)
+  guide.loadData(nil)
   villagers.marketDay = farmersMarket.isMarketDay(day.number)
   testingKit()
   say("A brand-new farm! You have a shovel and a watering can. Dad's other tools must be in the garden shed.")
@@ -1672,7 +1785,8 @@ end
 
 -- Cook a meal at the stove: it goes in the bag to eat later
 local function onCook(meal)
-  farm.carrots = farm.carrots - meal.carrots
+  farm.carrots = farm.carrots - (meal.carrots or 0)
+  for _, need in ipairs(meal.needs or {}) do bag.take(need[1], need[2]) end
   state.water = state.water - (meal.water or 0)
   bag.add(meal.id)
   state.menu = nil
@@ -1997,7 +2111,7 @@ function realUpdate(dt)
     return
   end
   if input.wasPressed("menu") then state.menu, state.menuIndex = "backpack", 1 end
-  if input.wasPressed("journal") then state.menu = "journal" end
+  if input.wasPressed("journal") then state.menu = "journal"; guide.scan(guideContext()) end
   -- the little map in the corner: hidden until the player wants it (Hans, 2026-12-09)
   if input.wasPressed("minimap") then
     state.showMinimap = not state.showMinimap

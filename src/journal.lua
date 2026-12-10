@@ -6,6 +6,8 @@
 --   Calendar, Out and about - this season's days and weather, and who's around
 --   Animals, Insects        - animals she's met and how much they trust her; bugs netted
 --   People, The farm        - the villagers and how well she knows them; the farm in numbers
+--   Garden, Trees and shrubs, Tools - the field guide (src/field_guide.lua):
+--                             everything there is, "? ? ?" until Thea finds it
 --   Notes                   - the last things that happened (the lines shown at the bottom)
 -- B or Start closes it. On the calendar page, Y twice starts a brand-new farm.
 -- The game waits while it's open. Nothing here is saved: every page is
@@ -28,6 +30,10 @@ local villagerData = require("data.villagers")
 local market = require("src.market")
 local farm = require("src.farm")
 local quests = require("src.quests")
+local guide = require("src.field_guide")
+local sprites = require("src.sprites")
+local crops = require("data.crops")
+local treeArt = require("data.tree_art")
 
 local journal = {}
 
@@ -330,6 +336,66 @@ local function comingUpPage(y)
   return y
 end
 
+-- ------------------------------------------------------------ field guide
+-- A small picture beside an entry, its foot at (x, y): the crop ripe, the
+-- shrub or tree, the tool's icon. Painted pictures where there are any.
+local PIC = 72        -- the picture column's width
+local function guidePicture(kind, e, x, y)
+  love.graphics.setColor(1, 1, 1)
+  sprites.exact = true                 -- (screen pixels here, not the world canvas)
+  if kind == "garden" then
+    if not sprites.drawPainted("base.crops", e.id .. "/3", 0, x, y, false, 2.4) then
+      love.graphics.draw(sprites.cropsImage, sprites.crops[crops[e.id].row][4], x - 24, y - 48, 0, 2, 2)
+    end
+  elseif kind == "plants" then
+    local p = require("data.plants").kinds[e.id]
+    if p and p.form == "shrub" then
+      sprites.drawPainted("base.shrubs", p.art .. "_fruit", 0, x, y, false, 1.3)
+    else
+      local letter = e.id
+      for l, def in pairs(require("data.trees")) do if def.id == e.id then letter = l end end
+      sprites.drawPainted("base.trees_summer", treeArt.painted[letter] or "maple", 0, x, y, false, 0.5)
+    end
+  elseif kind == "tools" then
+    sprites.drawToolIcon(e.icon, x - 24, y - 50, 0, 3, 3)
+  end
+  sprites.exact = false
+end
+
+-- One chapter of the field guide: how many found, then each entry
+local function guideChapter(kind, title, list, hint, y)
+  local n = 0
+  for _, e in ipairs(list) do if guide.has(e.id) then n = n + 1 end end
+  y = heading(title, LEFT_X, y)
+  y = para("Found " .. n .. " of " .. #list .. ". " .. hint, LEFT_X, y, "driftwood") + 6
+  for _, e in ipairs(list) do
+    local top = y
+    if guide.has(e.id) then
+      y = line(e.name, LEFT_X + PIC, y)
+      for _, text in ipairs(e.lines) do
+        if text ~= "" then y = para(text, LEFT_X + PIC, y, "bark", PAGE_W - PIC) - 4 end
+      end
+      y = math.max(y, top + PIC) + 4
+      guidePicture(kind, e, LEFT_X + PIC / 2 - 6, math.min(y - 8, top + PIC))
+    else
+      y = line("? ? ?", LEFT_X + PIC, y, "limestone") + 8
+    end
+    y = y + 6
+  end
+  return y
+end
+
+local function gardenPage(y)
+  return guideChapter("garden", "Garden", guide.garden(), "Grow, buy or pick a crop to add it.", y)
+end
+local function plantsPage(y)
+  return guideChapter("plants", "Trees and shrubs", guide.plants(),
+    "Walk up to one on the farm, in the woods or in town.", y)
+end
+local function toolsPage(y)
+  return guideChapter("tools", "Tools", guide.tools(), "Each one joins the guide once it's yours.", y)
+end
+
 local function notesPage(y)
   y = heading("Lately", LEFT_X, y)
   if #journal.notes == 0 then return para("Nothing written yet.", LEFT_X, y, "driftwood") end
@@ -349,6 +415,9 @@ PAGES = {
   { name = "Out and about", draw = outAndAboutPage },
   { name = "Animals", draw = animalsPage },
   { name = "Insects", draw = insectsPage },
+  { name = "Garden", draw = gardenPage },
+  { name = "Trees and shrubs", draw = plantsPage },
+  { name = "Tools", draw = toolsPage },
   { name = "People", draw = peoplePage },
   { name = "The farm", draw = farmPage },
   { name = "Notes", draw = notesPage },

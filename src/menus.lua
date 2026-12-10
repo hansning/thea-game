@@ -48,7 +48,7 @@ end
 local function stoveRows()
   local rows = {}
   for _, meal in ipairs(meals) do
-    if not meal.raw then table.insert(rows, { kind = "cook", meal = meal }) end
+    if not meal.raw and not meal.found then table.insert(rows, { kind = "cook", meal = meal }) end
   end
   return rows
 end
@@ -109,7 +109,10 @@ end
 
 -- Does Thea have what this meal needs? (ctx.carrots, ctx.water)
 function menus.canCook(meal, ctx)
-  return ctx.carrots >= meal.carrots and ctx.water >= (meal.water or 0)
+  for _, need in ipairs(meal.needs or {}) do
+    if bag.count(need[1]) < need[2] then return false end
+  end
+  return ctx.carrots >= (meal.carrots or 0) and ctx.water >= (meal.water or 0)
 end
 
 -- ctx has carrots and water, and these functions from main.lua:
@@ -279,8 +282,14 @@ local function rowDetails(row, ctx)
     add(soft, ". " .. row.meal.about)
   elseif row.kind == "cook" then
     local m = row.meal
-    money(ctx.carrots >= m.carrots, m.carrots .. " carrots")
-    if m.water then add(soft, ", "); money(ctx.water >= m.water, m.water .. " water") end
+    local first = true
+    local function sep() if not first then add(soft, ", ") end; first = false end
+    if (m.carrots or 0) > 0 then sep(); money(ctx.carrots >= m.carrots, m.carrots .. " carrots") end
+    for _, need in ipairs(m.needs or {}) do
+      local have = bag.count(need[1])
+      sep(); money(have >= need[2], items[need[1]].name .. " " .. have .. "/" .. need[2])
+    end
+    if m.water then sep(); money(ctx.water >= m.water, m.water .. " water") end
     add(soft, ". Gives +" .. m.energy .. " energy.")
   elseif row.recipe then
     for i, need in ipairs(row.recipe.needs) do

@@ -298,3 +298,12 @@ produce becomes base.compost each morning. src/farmers_market.lua + data/farmers
 wheelbarrow (recipe, loaded at the farm stand), Thea's stall at the green's table (44,24),
 customers who line up (drawn like townsfolk), reputation; vendors follow data/villagers.lua
 "marketDay". Saved as "freshness" and "farmersMarket". Test: luajit tests/market.lua.
+Trees and shrubs that give food (Hans, 2026-12-10): data/plants.lua lists kinds (nut trees,
+pawpaw, shrubs: what they give and when, in { season, day } windows) and where they stand
+per region (not map letters: map.plantAt; the trees join map.trees). src/plants.lua: picking
+(saved "plants": picked day by "col,row") and sap taps on sugar maples and paper birches
+(base.sap_tap; sap boils into syrup at the stove, data/meals.lua "needs"). Nut trees drop
+nuts as pickups on the farm. Foraged items use icons 101+ (assets/sprites/forage_icons.png).
+Freshness covers items with "keeps" too. The journal's field guide pages (Garden, Trees and
+shrubs, Tools; src/field_guide.lua, saved "guide") show "? ? ?" until found. Testing mode:
+allSeasons. Test: luajit tests/plants.lua.

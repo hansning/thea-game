@@ -1,0 +1,132 @@
+-- data/plants.lua: the trees and shrubs that give food or sap (Hans,
+-- 2026-12-10): nut trees, the pawpaw, native shrubs, and which trees can be
+-- tapped. Real facts and sources are in research/trees.lua.
+--
+-- They aren't letters in the map's rows (src/map.lua is running out of
+-- letters): each region lists where its plants stand, under "places" below,
+-- counting columns and rows from that region's own top-left tile. src/map.lua
+-- puts them on the map (map.plantAt) and adds the trees to map.trees, so
+-- they are drawn, chopped and drop branches like the farm's other trees.
+--
+-- Each kind:
+--   name   = what it's called (lower case, like data/trees.lua)
+--   form   = "tree" or "shrub"
+--   art    = trees: the row of ChatGPT's native tree sheet to stand in
+--            (data/tree_art.lua), and a size; shrubs: the pose in the painted
+--            shrub sheet (data/painted.lua "base.shrubs")
+--   gives  = what Thea can pick from it, and when: the item, how many each
+--            time, and the season window (from / to = { season, day }; a year
+--            has 4 seasons of 10 days, data/calendar.lua). It can be picked
+--            again after "every" days.
+--   drops  = true: on the farm, it also drops them on the ground under it
+--            each morning in season (src/pickups.lua), like branches
+--   tap    = sap: { item, pails a day, window } (data/plants.lua "taps" below)
+--   guide  = a line for the field guide (src/journal.lua), from the research
+--   native = false for the two the settlers and Thea's parents brought
+
+local plants = {}
+
+plants.kinds = {
+  -- nut trees ---------------------------------------------------------------
+  ["base.shagbark_hickory"] = {
+    name = "shagbark hickory", form = "tree", art = { row = 14, scale = 1 },
+    gives = { item = "base.hickory_nuts", n = 3, from = { "autumn", 1 }, to = { "autumn", 7 }, every = 2 },
+    drops = true,
+    guide = "Grey bark peels off in long shaggy strips. Sweet nuts fall in early autumn; squirrels race you for them.",
+  },
+  ["base.black_walnut"] = {
+    name = "black walnut", form = "tree", art = { row = 15, scale = 1 },
+    gives = { item = "base.black_walnuts", n = 2, from = { "autumn", 2 }, to = { "autumn", 8 }, every = 2 },
+    drops = true,
+    guide = "Round green husks thud down in autumn. The husks stain hands brown, and the roots keep tomatoes from thriving nearby.",
+  },
+  ["base.pawpaw"] = {
+    name = "pawpaw", form = "tree", art = { row = 7, scale = 0.7 }, native = false,
+    gives = { item = "base.pawpaw_fruit", n = 2, from = { "autumn", 1 }, to = { "autumn", 4 }, every = 1 },
+    guide = "Canada's biggest native fruit, custardy and tropical. It grows wild only in the far southwest of Ontario: Thea's parents planted these. Eat them fast: they only keep a day or two.",
+  },
+
+  -- shrubs ------------------------------------------------------------------
+  ["base.serviceberry"] = {
+    name = "serviceberry", form = "shrub", art = "serviceberry",
+    gives = { item = "base.serviceberries", n = 4, from = { "summer", 1 }, to = { "summer", 4 }, every = 2 },
+    guide = "White blossoms in early spring, sweet purple berries in June (some call it Juneberry). Birds love them too.",
+  },
+  ["base.american_hazelnut"] = {
+    name = "American hazelnut", form = "shrub", art = "hazelnut",
+    gives = { item = "base.hazelnuts", n = 3, from = { "summer", 9 }, to = { "autumn", 4 }, every = 2 },
+    guide = "A many-stemmed shrub. Small sweet nuts ripen in ragged green husks at the end of summer.",
+  },
+  ["base.prickly_ash"] = {
+    name = "prickly ash", form = "shrub", art = "prickly_ash",
+    gives = { item = "base.prickly_ash_berries", n = 2, from = { "summer", 8 }, to = { "autumn", 3 }, every = 3 },
+    guide = "Thorny! Its red husks taste lemony and make your tongue tingle, like Sichuan pepper. Giant swallowtail caterpillars eat the leaves.",
+  },
+  ["base.staghorn_sumac"] = {
+    name = "staghorn sumac", form = "shrub", art = "sumac",
+    gives = { item = "base.sumac_heads", n = 2, from = { "summer", 6 }, to = { "autumn", 5 }, every = 3 },
+    guide = "Fuzzy branches like a deer's antlers, and red fruit cones that make a lemony drink. Blazing red in autumn.",
+  },
+  ["base.red_osier_dogwood"] = {
+    name = "red osier dogwood", form = "shrub", art = "dogwood",
+    guide = "Red stems glow against winter snow. Its white berries are for the birds, not people, and its roots hold creek banks together.",
+  },
+  ["base.lilac"] = {
+    name = "lilac", form = "shrub", art = "lilac", native = false,
+    gives = { item = "base.lilac_sprig", n = 1, from = { "spring", 6 }, to = { "spring", 10 }, every = 1 },
+    guide = "Settlers brought lilacs from Europe. Old clumps still mark where farmhouses stood. Purple, sweet-smelling flowers in May.",
+  },
+}
+
+-- Tapping (src/plants.lua): the farm's sugar maples and paper birches, by
+-- their tree ID (data/trees.lua). Sap runs on thawing days after frozen
+-- nights: maples at the end of winter, birches just after, in early spring.
+-- One pail is about 2 litres, so 20 maple pails (40 litres) boil down to a
+-- litre of syrup, and birch needs 50 pails (100 litres): data/meals.lua.
+plants.taps = {
+  ["base.sugar_maple"] = { item = "base.maple_sap", perDay = 4, from = { "winter", 7 }, to = { "spring", 2 } },
+  ["base.paper_birch"] = { item = "base.birch_sap", perDay = 8, from = { "spring", 2 }, to = { "spring", 6 } },
+}
+plants.pailHolds = 12   -- a pail on the tree holds this many pails' worth before it spills over
+
+-- Where they stand. Each: { kind ID, column, row }, counted from the
+-- region's top-left tile (tests/plants.lua checks each is on open ground).
+plants.places = {
+  farm = {
+    -- the old pawpaw patch behind the front yard, and lilacs by the house
+    { "base.pawpaw", 2, 15 }, { "base.pawpaw", 4, 16 },
+    { "base.lilac", 9, 2 }, { "base.lilac", 9, 5 },
+    -- nut trees out in the old fields
+    { "base.shagbark_hickory", 44, 24 }, { "base.shagbark_hickory", 20, 27 },
+    { "base.black_walnut", 54, 36 }, { "base.black_walnut", 12, 32 },
+    -- shrubs along the fences and down by the shore
+    { "base.american_hazelnut", 58, 9 }, { "base.american_hazelnut", 58, 13 }, { "base.american_hazelnut", 33, 40 },
+    { "base.serviceberry", 2, 22 }, { "base.serviceberry", 59, 27 }, { "base.serviceberry", 40, 8 },
+    { "base.prickly_ash", 59, 20 }, { "base.prickly_ash", 2, 30 },
+    { "base.staghorn_sumac", 47, 42 }, { "base.staghorn_sumac", 16, 41 },
+    { "base.red_osier_dogwood", 12, 43 }, { "base.red_osier_dogwood", 36, 43 },
+  },
+  north_woods = {
+    { "base.shagbark_hickory", 30, 8 }, { "base.shagbark_hickory", 46, 21 },
+    { "base.black_walnut", 8, 30 }, { "base.black_walnut", 50, 24 },
+    { "base.american_hazelnut", 20, 5 }, { "base.american_hazelnut", 52, 33 },
+    { "base.serviceberry", 40, 4 }, { "base.serviceberry", 24, 48 },
+    { "base.red_osier_dogwood", 18, 6 }, { "base.red_osier_dogwood", 23, 22 },
+    { "base.staghorn_sumac", 58, 13 },
+    { "base.prickly_ash", 36, 30 }, { "base.prickly_ash", 12, 36 },
+  },
+  village = {
+    { "base.lilac", 11, 5 }, { "base.lilac", 2, 12 }, { "base.lilac", 63, 12 },
+    { "base.serviceberry", 88, 13 }, { "base.serviceberry", 90, 48 },
+    { "base.staghorn_sumac", 3, 55 }, { "base.staghorn_sumac", 50, 56 },
+    { "base.red_osier_dogwood", 11, 42 },
+  },
+}
+
+-- The season windows as days of the year (1 to 40 with 10-day seasons), for src/plants.lua
+local SEASON_INDEX = { spring = 0, summer = 1, autumn = 2, winter = 3 }
+function plants.yearDay(at)
+  return SEASON_INDEX[at[1]] * require("data.calendar").daysPerSeason + at[2]
+end
+
+return plants

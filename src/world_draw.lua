@@ -23,6 +23,7 @@ local weather = require("src.weather")
 local paintedData = require("data.painted")   -- painted-art switches
 local perf = require("data.perf")             -- handheld speed tests (Select)
 local day = require("src.day")
+local plants = require("src.plants")
 local sprites = require("src.sprites")
 local softGround = require("src.soft_ground")
 local palette = require("data.palette")
@@ -979,6 +980,7 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still)
   local kind = forestN and treeArt.paintedForest[forestN % #treeArt.paintedForest + 1]
     or treeArt.painted[letter]
   if not kind then return false end
+  if not forestN then scale = scale or treeArt.plantScale[letter] end   -- (data/plants.lua trees' sizes)
   local key = SEASON_KEYS[season]
   local sheet, pose = "base.trees_summer", kind
   if key == "autumn" and not treeArt.evergreen[kind] then sheet = "base.trees_autumn"
@@ -1048,7 +1050,7 @@ end
 local cursor = { x = nil, y = nil, fade = 0, lift = 0 }
 local CURSOR_KINDS = { rack = true, tree = true, plot = true, well = true, bed = true, pickup = true, stove = true,
                        place = true, hotel = true, deterrent = true, mailbox = true, stand = true,
-                       stakes = true, repair = true }
+                       stakes = true, repair = true, plant = true }
 local function drawCursor(target, inside)
   local dt = math.min(love.timer.getDelta(), 0.05)
   if target.kind == "raccoon" or target.kind == "critter" then
@@ -2383,6 +2385,38 @@ local function addYardThings(add)
 end
 
 local statics = {}      -- the still things, kept between frames (see standingThings)
+-- Shrub tints for the seasons without their own pictures yet
+local SHRUB_TINT = { nil, nil, { 1, 0.8, 0.6 }, { 0.8, 0.76, 0.74 } }
+local REDDENS = { sumac = true, dogwood = true }       -- these go scarlet in autumn
+local function addShrubs(add, season)
+  for _, p in ipairs(map.plants) do
+    if p.def.form == "shrub" and p.row >= vis.r1 - 2 and p.row <= vis.r2 + 2
+       and p.col >= vis.c1 - 2 and p.col <= vis.c2 + 2 then
+      local wx, wy = (p.col - 0.5) * T, (p.row - 0.5) * T
+      add(wx, wy, function()
+        local sx, sy = iso.point(wx, wy)
+        local tint = SHRUB_TINT[season]
+        if season == 3 and REDDENS[p.def.art] then tint = { 1, 0.62, 0.52 } end
+        local a = seeThrough(sx, sy + 4, wx + wy, 40, 50)
+        if tint then love.graphics.setColor(tint[1], tint[2], tint[3], a) else love.graphics.setColor(1, 1, 1, a) end
+        local fruit = plants.inSeason(p, day.number) and plants.canPick(p, day.number)
+        sprites.drawPainted("base.shrubs", p.def.art .. (fruit and "_fruit" or ""), 0, sx, sy + 3)
+      end)
+    end
+  end
+  -- a pail hanging on each tapped tree (a small grey box on the trunk)
+  for k, tap in pairs(plants.taps) do
+    local col, row = k:match("(%-?%d+),(%-?%d+)")
+    col, row = tonumber(col), tonumber(row)
+    if row >= vis.r1 - 1 and row <= vis.r2 + 1 and col >= vis.c1 - 1 and col <= vis.c2 + 1 then
+      local wx, wy = (col - 0.5) * T + 5, (row - 0.5) * T + 5
+      add(wx, wy, function()
+        box(wx - 3, wy - 3, wx + 3, wy + 3, 7, groundLift(wx, wy) + 8, "limestone", "driftwood", "bark")
+      end)
+    end
+  end
+end
+
 local function standingThings(ctx)
   -- only things in the same place as Thea (the farm and its woods, the
   -- house, or the village and its woods)
@@ -2578,9 +2612,15 @@ local function standingThings(ctx)
       -- painted: only a chop shakes it smoothly; the wind steps its pictures
       local shook = shake and shake > 0
       if shook then love.graphics.push(); love.graphics.translate(math.sin((shake or 0) * 60) * shake * 4, 0) end
+      -- (the nut trees and pawpaws of data/plants.lua have no painting yet:
+      -- another painted tree stands in at their own size, data/tree_art.lua)
       local painted = drawPaintedTree(tree.letter, season, nil, sx, sy + 3, i)
       if shook then love.graphics.pop() end
-      if not painted then
+      if tree.plant and not painted then
+        local art = tree.plant.def.art
+        love.graphics.draw(sprites.nativeTreesImage, sprites.nativeTrees[art.row][season],
+          math.floor(sx), math.floor(sy) + 4, 0, art.scale, art.scale, 24, 72, lean, 0)
+      elseif not painted then
         local image, quad = treePicture(tree.letter, season)
         love.graphics.draw(image, quad,
           math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72, lean, 0)
@@ -2588,6 +2628,11 @@ local function standingThings(ctx)
     end)
     end
   end
+
+  -- shrubs (data/plants.lua): the painted shrub sheet, showing its berries,
+  -- nuts or flowers while they're in season; tinted for autumn and winter
+  -- until they have seasonal pictures. A tapped tree shows its pail.
+  addShrubs(add, season)
 
   -- the house from outside (drawn for the isometric view by the sprite
   -- script; HOUSE_ISO_ORIGIN is where world point 0, 0 sits in its picture).
