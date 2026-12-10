@@ -13,7 +13,7 @@
 -- (bottom corners) are under the thumbs.
 -- big = true makes a button a bit larger (the A button).
 
-return {
+local buttons = {
   buttonSize = 60,     -- in window pixels (on a phone: about the size of a thumb tip)
   bigSize = 76,
   gap = 8,             -- space between buttons
@@ -50,3 +50,12 @@ return {
     { label = "L", job = "prevPage", corner = "rightBottom", col = 1, row = 1 },
   },
 }
+
+-- Testing mode (data/testing.lua): a button that steps through the speed
+-- tests (data/perf.lua), beside Speed at the top right. (The sprite browser
+-- is in the pause menu.)
+if require("data.testing").on then
+  table.insert(buttons.game, { label = "Test", job = "fps", corner = "rightTop", col = 1, row = 0 })
+end
+
+return buttons

@@ -58,7 +58,8 @@ local farming = {
   -- between them (loosened, ready for the rake). The price is perTile dollars
   -- for each tile that gets ploughed (the old 4x4 field was $25, about $1.50 a
   -- tile), never less than minCost. maxSide = the longest side, in tiles.
-  plough = { perTile = 1.5, minCost = 6, maxSide = 12 },
+  -- who = the neighbour whose horses plough (Hans, 2026-12-10; names may change)
+  plough = { perTile = 1.5, minCost = 6, maxSide = 12, who = "Ms. Akres" },
 
   -- Trees: chops to fell one, wood it gives, days until the stump grows back
   tree = { chops = 3, wood = 3, regrowDays = 6,

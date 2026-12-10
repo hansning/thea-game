@@ -33,6 +33,18 @@ local GRID_Y = 142
 local PACK_X, PACK_Y, PACK_W, PACK_H = 16, 34, screen.H - 32, screen.H - 50
 local MATERIALS = { "base.wood", "base.stone", "base.fibre", "base.earth", "base.mulch", "base.compost" }
 
+-- Foraged items (data/items.lua forage = true) that aren't food you eat as
+-- found (those are listed with the meals), in a fixed order by icon
+local FORAGED = {}
+do
+  local food = {}
+  for _, meal in ipairs(meals) do food[meal.id] = true end
+  for id, def in pairs(items) do
+    if def.forage and not food[id] then table.insert(FORAGED, id) end
+  end
+  table.sort(FORAGED, function(a, b) return items[a].icon < items[b].icon end)
+end
+
 -- Crops in their fixed order (their row of pictures)
 local cropList = {}
 for id, def in pairs(crops) do table.insert(cropList, { id = id, def = def }) end
@@ -72,6 +84,12 @@ local function bagEntries(ctx)
     end
   end
   for _, id in ipairs(MATERIALS) do
+    if bag.count(id) > 0 then
+      table.insert(list, { name = items[id].name, count = bag.count(id), icon = items[id].icon, about = items[id].about })
+    end
+  end
+  -- foraged things that aren't eaten as they are: sap, spice, sprigs, taps
+  for _, id in ipairs(FORAGED) do
     if bag.count(id) > 0 then
       table.insert(list, { name = items[id].name, count = bag.count(id), icon = items[id].icon, about = items[id].about })
     end

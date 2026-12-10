@@ -13,6 +13,37 @@ local items = {
   ["base.compost"] = { name = "Compost scraps", icon = 16, about = "Produce that went off. Saved for a compost pile." },
   ["base.roast_carrots"] = { name = "Roasted carrots", icon = 13, about = "Eat for energy." },
   ["base.carrot_soup"] = { name = "Carrot soup", icon = 14, about = "Eat for energy." },
+
+  -- Foraged from trees and shrubs (data/plants.lua, 2026-12-10). forage =
+  -- true puts them on the backpack's Bag page. keeps = days it stays good
+  -- in the cold (src/freshness.lua; half that out in the bag), like crops.
+  -- Icons 101 and up are tools/make_forage_icons.py's stand-ins.
+  ["base.hickory_nuts"] = { name = "Hickory nuts", icon = 101, forage = true,
+    about = "Sweet nuts from the shagbark hickory. Eat a handful for energy." },
+  ["base.black_walnuts"] = { name = "Black walnuts", icon = 102, forage = true,
+    about = "Rich, strong nuts. The husks stain your hands brown." },
+  ["base.hazelnuts"] = { name = "Hazelnuts", icon = 103, forage = true,
+    about = "Small sweet nuts from the hazel shrubs." },
+  ["base.pawpaw_fruit"] = { name = "Pawpaws", icon = 104, forage = true, keeps = 3,
+    about = "Soft, custardy fruit that tastes of banana and mango. Eat them quickly!" },
+  ["base.serviceberries"] = { name = "Serviceberries", icon = 105, forage = true, keeps = 3,
+    about = "Sweet purple berries, ripe in early summer." },
+  ["base.prickly_ash_berries"] = { name = "Prickly ash berries", icon = 106, forage = true,
+    about = "A lemony, tingly spice. Cook it with carrots at the stove." },
+  ["base.sumac_heads"] = { name = "Sumac heads", icon = 107, forage = true,
+    about = "Fuzzy red fruit cones. Steep them for a lemony drink at the stove." },
+  ["base.lilac_sprig"] = { name = "Lilac sprig", icon = 108, forage = true, keeps = 3,
+    about = "It smells like spring. It won't last long in a pocket." },
+  ["base.maple_sap"] = { name = "Maple sap", icon = 109, forage = true, keeps = 6,
+    about = "A pail (2 litres) of sap, clear as water and faintly sweet. Boil 20 pails into syrup at the stove." },
+  ["base.birch_sap"] = { name = "Birch sap", icon = 110, forage = true, keeps = 6,
+    about = "A pail (2 litres) of birch sap. Birch needs 50 pails for one bottle of syrup." },
+  ["base.maple_syrup"] = { name = "Maple syrup", icon = 111, about = "Boiled down from 40 litres of sap." },
+  ["base.birch_syrup"] = { name = "Birch syrup", icon = 112, about = "Dark and tangy, and rarer than maple." },
+  ["base.sap_tap"] = { name = "Sap tap and pail", icon = 113, forage = true,
+    about = "Face a sugar maple (end of winter) or a paper birch (early spring) and press A to tap it." },
+  ["base.sumac_ade"] = { name = "Sumac-ade", icon = 114, about = "Pink, lemony and cool." },
+  ["base.peppery_carrots"] = { name = "Peppery carrots", icon = 115, about = "Roasted carrots with a tingle." },
 }
 
 -- Every crop is an item too, once it's picked (same ID as the crop).

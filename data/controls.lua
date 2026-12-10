@@ -25,6 +25,7 @@ return {
   fps      = { pad = {},                  keys = { "f1", "tab" } }, -- speed tests are keyboard-only
   pause    = { pad = { "back" },          keys = { "escape" } },
   touchTest = { pad = {},                 keys = { "f2" } },
+  sprites  = { pad = { "leftstick" },     keys = { "f3" } },   -- testing mode: the sprite browser (click the left stick)
 
   -- in menus
   confirm  = { pad = { "a" },             keys = { "z", "space", "return" } },

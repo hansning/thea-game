@@ -46,56 +46,14 @@ map.TILE = 24
 -- wavy with bays and points (Hans, 2026-12-08: "not perfectly straight"),
 -- with reeds (r) and driftwood (L) here and there. Beside the burnt barn (1)
 -- stands the greenhouse (2); each has a door (D) on its front row.
-local FARM = {
-  "ffffffffffddffffffffffffffffffffffffffffffffffffffffffffffff",
-  "fgXXXXXXggddm111111mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXgRddm111111mm22222PmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmf",
-  "fgXXXXXXggddm111111mm22222mmmmmmmmMmmmmmmmmmmmmmmmmmmmmYmmmf",
-  "fgXXXXXXggddm111111mm22222mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgXXXDXXggddm111D11mm22D22mmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmmmf",
-  "fggggdggwgddmmmddmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgQgSdggggdd33mddmmmmmddmmmmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fggggdggggdd33mddmmmmmddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fdddddddddddddddddddddddddddddddddmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgggggggggdddddddddddddddddddddddddddddddddddddddddddddddddf",
-  "fgggggggggdhhhhhhhhdmmmYmmmmdddddddddddddddddddddddddddddddf",
-  "fgggggggggdhhhhhhhhdmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fgggggMgggdhhhhhhhhdmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmdhhhhhhhhdmmmmmmmPmmmmmmmmmmmmmmmmmmmmmmmmmmYmmmmf",
-  "fmmmmmmmmmdhhhhhhhhdmmmmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmmmmmf",
-  "fYmmmmYmmmddddddddddmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmMmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmPmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmOmmmmmmmmmmmmmmmmmmmmmmmmOmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmYmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmMmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmPmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmOmmmmmmmmmmmmmmmmmmmMmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmPmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmOmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmYmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmPmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmMmmmmmmmmmrmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmmmmmmmmmmmmmmmmmmmbbbbbmmrmmmmmmmmmmmmmmmmmmmmmmmmmmmmmf",
-  "fmmmrbmmmrmmmmmmmmmrbb~~=~~bbbmmmmrmmmmrmmmmmmmmmmmmmmrMbbbb",
-  "bbbbbbbbbbmmmmrmmmbb~~~~=~~~~~bbbbbbbbbbbbbmrmmmmrmmmbbb~~~~",
-  "b~~~~~~~~~bbbbbbbb~~~~~~=~~~~~~~~~~~~~~~~~~bbbbbbbbbb~~~~~~~",
-  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-}
+-- Since 2026-12-10 the farm is drawn in Tiled (the free map editor):
+-- data/maps/farm.tmx, read by src/tiled.lua into the same letter rows as
+-- before. How to edit it: docs/tiled.md. It must stay 60 x 48 (saves
+-- remember plots by column and row).
+local farmMap = require("src.tiled").load("data/maps/farm.tmx")
+assert(farmMap.width == 60 and farmMap.height == 48,
+  "data/maps/farm.tmx must stay 60 x 48 tiles (see docs/tiled.md)")
+local FARM = farmMap.rows
 
 -- Inside the house: built from its plan of parts (data/farmhouse.lua, Hans
 -- 2026-12-09) by src/house_plan.lua. Along the back: Thea's room (left), her
@@ -486,7 +444,7 @@ for _, r in pairs(extraRegions) do
   if def.hills then addHills(r, def.hills, nil, def.maxHeight) end
 end
 addHills(map.regions.village, require("data.village").hills or {})
--- the farm's rolling hills (data/terrain.lua); its ponds are plot heights,
+-- the farm's rolling hills (the "hills" circles in data/maps/farm.tmx); its ponds are plot heights,
 -- not letters, so they're passed in as water too
 do
   local terrain = require("data.terrain")
@@ -494,7 +452,7 @@ do
   for _, t in ipairs(terrain.start) do
     if t[3] < 0 then ponds[t[2] * 4096 + t[1]] = true end
   end
-  addHills(map.regions.farm, terrain.hills or {}, ponds)
+  addHills(map.regions.farm, farmMap.hills or {}, ponds)
   map.regions.farm.lift = terrain.lift
   map.regions.farm.shade = terrain.shade
 end
@@ -511,6 +469,9 @@ function map.heightAt(col, row) return map.groundHeight(col, row) end
 -- tile's top-left corner: { left, top, right, bottom }. A box may reach
 -- past its own tile (below 0 or past 24), like the bed tucked into the corner.
 local FULL = { { 0, 0, 24, 24 } }
+local PLANT_TRUNK = { { 8, 8, 16, 16 } }   -- a tree from data/plants.lua
+local PLANT_SHRUB = { { 5, 6, 19, 18 } }   -- a shrub: most of its tile
+local plantOfTile = {}                     -- (row * 4096 + col) -> its plant (filled in further down)
 local partShapes = {}     -- (row * 4096 + col) -> extra boxes from building parts (the porch railing, below)
 local SHAPES = {
   X = FULL, n = FULL,                       -- the house from outside; nothing
@@ -648,6 +609,9 @@ function map.shapeOf(col, row)
   end
   local shape = SHAPES[ch]
   if type(shape) == "function" then shape = shape(col, row) end
+  -- a tree or shrub from data/plants.lua: a trunk, or the shrub's stems
+  local plant = plantOfTile[row * 4096 + col]
+  if plant then shape = plant.def.form == "tree" and PLANT_TRUNK or PLANT_SHRUB end
   local extra = partShapes[row * 4096 + col]
   if extra then                                 -- a building part on this tile (the porch railing)
     local all = {}
@@ -754,9 +718,46 @@ for _, letter in ipairs({ "M", "P", "Y", "O" }) do   -- a fixed order, so branch
     table.insert(map.trees, t)
   end
 end
+-- The trees and shrubs of data/plants.lua (nut trees, pawpaws, shrubs):
+-- not letters in the rows, but a list of spots per region, put on the map
+-- here. map.plants is every one of them, { col, row, id, def }; the trees
+-- among them join map.trees too (so they're drawn, chopped and drop branches
+-- like the others). The regions go in a fixed order, so both players agree.
+local plantData = require("data.plants")
+map.plants = {}
+do
+  local names = {}
+  for name in pairs(plantData.places) do names[#names + 1] = name end
+  table.sort(names)
+  for _, name in ipairs(names) do
+    local region = map.regions[name]
+    for _, spot in ipairs(region and plantData.places[name] or {}) do
+      local def = plantData.kinds[spot[1]]
+      local p = { col = spot[2], row = region.first + spot[3] - 1, id = spot[1], def = def, region = name }
+      table.insert(map.plants, p)
+      plantOfTile[p.row * 4096 + p.col] = p
+      if def.form == "tree" then
+        -- (a tree def like data/trees.lua's: its id and name)
+        table.insert(map.trees, { col = p.col, row = p.row, letter = p.id, plant = p,
+                                  def = { id = p.id, name = def.name } })
+      end
+    end
+  end
+end
+-- The plant (data/plants.lua) standing on this tile, if any
+function map.plantAt(col, row) return plantOfTile[row * 4096 + col] end
+
 -- Is there a tree at this tile? (stumps count: they're still a tree's place)
-function map.isTree(col, row) return treeKinds[map.letter(col, row)] ~= nil end
-function map.treeDef(col, row) return treeKinds[map.letter(col, row)] end
+function map.isTree(col, row)
+  local p = plantOfTile[row * 4096 + col]
+  if p then return p.def.form == "tree" end
+  return treeKinds[map.letter(col, row)] ~= nil
+end
+function map.treeDef(col, row)
+  local p = plantOfTile[row * 4096 + col]
+  if p then return p.def.form == "tree" and { id = p.id, name = p.def.name } or nil end
+  return treeKinds[map.letter(col, row)]
+end
 
 -- The buildings (digits 1 to 9, and 0 for a tenth, in the layout): each one's outline in
 -- tiles, and what it is. The digit is counted within each place, so the

@@ -81,7 +81,7 @@ return {
     -- grazing rabbit really does. It leaves wildflower meadows for the bees.
     job = { kind = "graze", tiles = { 2, 3, 4, 5 } },
     training = { lessonsPerLevel = 3, maxSkill = 3, treat = "carrot", skipChance = 0.1 },
-    tameNote = "It'll keep some tall grass nibbled short for you.",
+    tameNote = "It'll keep some of the tall grass nibbled short for me.",
     about = "Shy, quick and always hungry. Nibbles clover at the field edge.",
   },
   ["base.red_fox"] = {

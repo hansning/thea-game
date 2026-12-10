@@ -201,10 +201,10 @@ function fm.packUp(today)
   fm.unloadAll()
   fm.stall, fm.customers, fm.lastMarket = nil, {}, today
   local rep = math.floor(fm.reputation + 0.5) - math.floor(stall.repBefore + 0.5)
-  local text = "Market's over. You served " .. stall.served .. " customer" .. (stall.served == 1 and "" or "s")
+  local text = "Market's over! I served " .. stall.served .. " customer" .. (stall.served == 1 and "" or "s")
     .. " and took $" .. stall.earned .. "."
   if rep ~= 0 then text = text .. " Reputation " .. (rep > 0 and "+" or "") .. rep .. "." end
-  if left > 0 then text = text .. " " .. left .. " left over went back in your bag." end
+  if left > 0 then text = text .. " " .. left .. " left over went back in my bag." end
   return text
 end
 

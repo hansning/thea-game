@@ -20,7 +20,11 @@ return {
   -- Map letter -> which painted tree. Pine (P) uses the cedar for now, bur oak
   -- (O) the red oak. evergreen = keeps its needles (summer picture in autumn,
   -- snowy in winter).
-  painted = { M = "maple", O = "oak", Y = "birch", P = "cedar" },
+  painted = { M = "maple", O = "oak", Y = "birch", P = "cedar",
+              -- stand-ins for data/plants.lua's trees until ComfyUI paints
+              -- them (sprite matrix batch 10_shrubs); sizes in plantScale
+              ["base.shagbark_hickory"] = "oak", ["base.black_walnut"] = "maple", ["base.pawpaw"] = "oak" },
+  plantScale = { ["base.shagbark_hickory"] = 0.95, ["base.black_walnut"] = 0.9, ["base.pawpaw"] = 0.55 },
   evergreen = { cedar = true },
   -- the woods: a mix, maples and cedars most often
   paintedForest = { "maple", "maple", "cedar", "cedar", "oak", "birch" },

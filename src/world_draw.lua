@@ -23,6 +23,7 @@ local weather = require("src.weather")
 local paintedData = require("data.painted")   -- painted-art switches
 local perf = require("data.perf")             -- handheld speed tests (Select)
 local day = require("src.day")
+local plants = require("src.plants")
 local sprites = require("src.sprites")
 local softGround = require("src.soft_ground")
 local palette = require("data.palette")
@@ -840,15 +841,21 @@ local drawFarmhouse       -- (below, with the furniture)
 -- rest stays solid. A tiny shader does that, pixel by pixel (FADE_CODE). If a
 -- device can't run it, the old way is used: the whole thing at 0.4.
 local FADE_INNER, FADE_SOFT, FADE_MIN = 18, 30, 0.3   -- screen units; how see-through at the middle
+-- A tall U, not a circle (Hans, 2026-12-10: show more of Thea's top): above
+-- her middle the clear patch keeps its width for FADE_UP more units
+local FADE_UP = 34
 local FADE_CODE = [[
 uniform vec2 centre;      // Thea's middle, in canvas pixels
 uniform float inner;      // most see-through inside this distance...
 uniform float soft;       // ...back to solid over this much more
 uniform float least;      // how solid it is at the middle
 uniform float premul;     // 1 for baked pictures (colours already times alpha)
+uniform float up;         // the U's straight sides reach this far above the middle
 vec4 effect(vec4 colour, Image tex, vec2 tc, vec2 pc) {
   vec4 c = Texel(tex, tc) * colour;
-  float k = mix(least, 1.0, smoothstep(inner, inner + soft, distance(pc, centre)));
+  vec2 d = pc - centre;
+  if (d.y < 0.0) d.y = min(0.0, d.y + up);    // (above her: measured from a straight line up)
+  float k = mix(least, 1.0, smoothstep(inner, inner + soft, length(d)));
   c.a = c.a * k;
   c.rgb = c.rgb * mix(1.0, k, premul);
   return c;
@@ -868,6 +875,7 @@ local function setFadeCentre(camX, camY, scale)
   fadeShader:send("centre", { (px - camX) * scale, (py - camY) * scale })
   fadeShader:send("inner", FADE_INNER * scale)
   fadeShader:send("soft", FADE_SOFT * scale)
+  fadeShader:send("up", FADE_UP * scale)
   fadeShader:send("least", FADE_MIN)
 end
 
@@ -979,6 +987,7 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still)
   local kind = forestN and treeArt.paintedForest[forestN % #treeArt.paintedForest + 1]
     or treeArt.painted[letter]
   if not kind then return false end
+  if not forestN then scale = scale or treeArt.plantScale[letter] end   -- (data/plants.lua trees' sizes)
   local key = SEASON_KEYS[season]
   local sheet, pose = "base.trees_summer", kind
   if key == "autumn" and not treeArt.evergreen[kind] then sheet = "base.trees_autumn"
@@ -1048,7 +1057,7 @@ end
 local cursor = { x = nil, y = nil, fade = 0, lift = 0 }
 local CURSOR_KINDS = { rack = true, tree = true, plot = true, well = true, bed = true, pickup = true, stove = true,
                        place = true, hotel = true, deterrent = true, mailbox = true, stand = true,
-                       stakes = true, repair = true }
+                       stakes = true, repair = true, plant = true }
 local function drawCursor(target, inside)
   local dt = math.min(love.timer.getDelta(), 0.05)
   if target.kind == "raccoon" or target.kind == "critter" then
@@ -2130,6 +2139,14 @@ end
 -- The farmhouse furniture (src/map.lua HOUSE), as simple boxes for now:
 -- stand-ins until ChatGPT draws them. Each gets its tile and the tile's
 -- top-left corner in world pixels.
+-- A painted piece of furniture (data/painted.lua "base.house_props") standing
+-- at world point (wx, wy); false if the painting isn't loaded.
+local function paintedProp(pose, wx, wy)
+  local sx, sy = iso.point(wx, wy)
+  love.graphics.setColor(1, 1, 1)
+  return sprites.drawPainted("base.house_props", pose, 0, sx, sy + 6)
+end
+
 local HOUSE_THINGS = {
   -- another bed: a frame, a faded quilt and a pillow, two tiles long
   y = function(col, row, x, y)
@@ -2149,10 +2166,12 @@ local HOUSE_THINGS = {
   end,
   -- the old fridge: tall, rounded-looking, a little yellowed
   i = function(col, row, x, y)
+    if paintedProp("fridge", x + 10, y + 12) then return end
     box(x, y + 3, x + 16, y + 21, 34, 0, "wheat_light", "sand_light", "limestone")
     box(x + 15, y + 7, x + 17, y + 9, 8, 18, "limestone", "limestone", "driftwood")   -- handle
   end,
   C = function(col, row, x, y)
+    if paintedProp("chair", x + 12, y + 12) then return end
     box(x + 8, y + 8, x + 16, y + 16, 2, 7, "fence_light", "fence", "fence_dark")     -- seat
     box(x + 8, y + 8, x + 16, y + 10, 9, 9, "fence", "fence", "fence_dark")           -- back
     box(x + 9, y + 14, x + 10, y + 15, 7, 0, "fence", "fence_dark", "fence_dark")
@@ -2172,6 +2191,7 @@ local HOUSE_THINGS = {
     end
   end,
   q = function(col, row, x, y)
+    if paintedProp("dresser", x + 12, y + 7) then return end
     box(x + 3, y + 1, x + 21, y + 11, 16, 0, "fence_dark", "fence", "bark")
     box(x + 6, y + 10, x + 18, y + 11, 1, 5, "wheat_dark", "wheat_dark", "wheat_dark")   -- drawer pulls
   end,
@@ -2383,6 +2403,73 @@ local function addYardThings(add)
 end
 
 local statics = {}      -- the still things, kept between frames (see standingThings)
+-- Shrub tints for the seasons without their own pictures yet
+-- Shrubs and things lying on the ground, kept in one table (this file is near
+-- Lua's limit of 200 names at its top level)
+local shrubs = {}
+shrubs.TINT = { nil, nil, { 1, 0.8, 0.6 }, { 0.8, 0.76, 0.74 } }
+shrubs.REDDENS = { sumac = true, dogwood = true }       -- these go scarlet in autumn
+-- Whether a shrub shows its fruit, worked out once a day (not every frame)
+shrubs.fruitCache = { day = nil, of = {} }
+function shrubs.fruit(p)
+  local self = shrubs.fruitCache
+  if self.day ~= day.number or plants.version ~= self.of.version then
+    self.day, self.of = day.number, { version = plants.version }
+  end
+  local f = self.of[p]
+  if f == nil then
+    f = plants.inSeason(p, day.number) and plants.canPick(p, day.number) and true or false
+    self.of[p] = f
+  end
+  return f
+end
+
+function shrubs.add(add, season)
+  if perf.off.shrubs then return end
+  for _, p in ipairs(map.plants) do
+    if p.def.form == "shrub" and p.row >= vis.r1 - 2 and p.row <= vis.r2 + 2
+       and p.col >= vis.c1 - 2 and p.col <= vis.c2 + 2 then
+      local wx, wy = (p.col - 0.5) * T, (p.row - 0.5) * T
+      add(wx, wy, function()
+        local sx, sy = iso.point(wx, wy)
+        local tint = shrubs.TINT[season]
+        if season == 3 and shrubs.REDDENS[p.def.art] then tint = { 1, 0.62, 0.52 } end
+        local a = seeThrough(sx, sy + 4, wx + wy, 40, 50)
+        if tint then love.graphics.setColor(tint[1], tint[2], tint[3], a) else love.graphics.setColor(1, 1, 1, a) end
+        local fruit = shrubs.fruit(p)
+        sprites.drawPainted("base.shrubs", p.def.art .. (fruit and "_fruit" or ""), 0, sx, sy + 3)
+      end)
+    end
+  end
+  -- a pail hanging on each tapped tree (a small grey box on the trunk)
+  for k, tap in pairs(plants.taps) do
+    local col, row = k:match("(%-?%d+),(%-?%d+)")
+    col, row = tonumber(col), tonumber(row)
+    if row >= vis.r1 - 1 and row <= vis.r2 + 1 and col >= vis.c1 - 1 and col <= vis.c2 + 1 then
+      local wx, wy = (col - 0.5) * T + 5, (row - 0.5) * T + 5
+      add(wx, wy, function()
+        box(wx - 3, wy - 3, wx + 3, wy + 3, 7, groundLift(wx, wy) + 8, "limestone", "driftwood", "bark")
+      end)
+    end
+  end
+end
+
+-- Branches, stones and nuts lying on the farm: they lie flat, so they're all
+-- drawn before anything standing (Thea, trees), branches first, then nuts.
+-- Drawing them together lets LÖVE send each kind in one batch instead of one
+-- drawing call per pickup between the trees (faster on the handheld).
+function shrubs.drawPickups()
+  if map.regionOfRow(vis.r1 + 1) ~= "farm" and map.regionOfRow(vis.r2 - 1) ~= "farm" then return end
+  for pass = 1, 2 do
+    for _, p in ipairs(pickups.list) do
+      if (pass == 1) == (p.item == nil) and p.row >= vis.r1 and p.row <= vis.r2
+         and p.col >= vis.c1 and p.col <= vis.c2 then
+        iso.standAt(p.x, p.y + 6, function() pickups.drawOne(p) end)
+      end
+    end
+  end
+end
+
 local function standingThings(ctx)
   -- only things in the same place as Thea (the farm and its woods, the
   -- house, or the village and its woods)
@@ -2429,9 +2516,8 @@ local function standingThings(ctx)
       end)
     end
   end)
-  for _, p in ipairs(pickups.list) do
-    add(p.x, p.y, function() iso.standAt(p.x, p.y + 6, function() pickups.drawOne(p) end) end)
-  end
+  -- (branches, stones and nuts lying about: drawn flat before everything
+  -- standing, in drawPickups)
   if not ctx.inside and not plantsBaked then addWildPlants(add, ctx) end
 
   -- the well, the furniture and the bee hotel
@@ -2556,7 +2642,8 @@ local function standingThings(ctx)
   local frame = season    -- the maple's picture, used in the forest too
   for i, tree in ipairs(map.trees) do
     -- (only trees that can be on screen, with room for their tall crowns)
-    if tree.row >= vis.r1 - 3 and tree.row <= vis.r2 + 3 and tree.col >= vis.c1 - 3 and tree.col <= vis.c2 + 3 then
+    if tree.row >= vis.r1 - 3 and tree.row <= vis.r2 + 3 and tree.col >= vis.c1 - 3 and tree.col <= vis.c2 + 3
+       and not (tree.plant and perf.off.shrubs) then     -- (speed test: no pawpaws or nut trees)
     local wx, wy = (tree.col - 0.5) * T, (tree.row - 0.5) * T
     local key = tree.col .. "," .. tree.row
     add(wx, wy, function()
@@ -2578,9 +2665,15 @@ local function standingThings(ctx)
       -- painted: only a chop shakes it smoothly; the wind steps its pictures
       local shook = shake and shake > 0
       if shook then love.graphics.push(); love.graphics.translate(math.sin((shake or 0) * 60) * shake * 4, 0) end
+      -- (the nut trees and pawpaws of data/plants.lua have no painting yet:
+      -- another painted tree stands in at their own size, data/tree_art.lua)
       local painted = drawPaintedTree(tree.letter, season, nil, sx, sy + 3, i)
       if shook then love.graphics.pop() end
-      if not painted then
+      if tree.plant and not painted then
+        local art = tree.plant.def.art
+        love.graphics.draw(sprites.nativeTreesImage, sprites.nativeTrees[art.row][season],
+          math.floor(sx), math.floor(sy) + 4, 0, art.scale, art.scale, 24, 72, lean, 0)
+      elseif not painted then
         local image, quad = treePicture(tree.letter, season)
         love.graphics.draw(image, quad,
           math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72, lean, 0)
@@ -2588,6 +2681,11 @@ local function standingThings(ctx)
     end)
     end
   end
+
+  -- shrubs (data/plants.lua): the painted shrub sheet, showing its berries,
+  -- nuts or flowers while they're in season; tinted for autumn and winter
+  -- until they have seasonal pictures. A tapped tree shows its pail.
+  shrubs.add(add, season)
 
   -- the house from outside (drawn for the isometric view by the sprite
   -- script; HOUSE_ISO_ORIGIN is where world point 0, 0 sits in its picture).
@@ -2987,6 +3085,7 @@ function world.draw(ctx)
     if not perf.off.shadows then drawShadows(ctx, objects, plantsBaked) end
   end
   if ctx.inside then drawWindowLight() end
+  if not ctx.inside then shrubs.drawPickups() end
   setFadeCentre(ctx.camX, ctx.camY, (ctx.zoom or 1) * (ctx.res or 1))
   for _, thing in ipairs(standingThings(ctx)) do
     thing.draw()

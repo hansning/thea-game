@@ -16,7 +16,9 @@
 return {
   { id = "base.scythe", size = "big", from = "shed", name = "Scythe", icon = 6, verb = "Mow", action = "mow", grip = "shoulder",
     about = "Cuts tall fallow grass so you can work the ground." },
-  { id = "base.broadfork", size = "big", from = "skill", name = "Broadfork", icon = 1, verb = "Loosen", action = "loosen", grip = "shoulder",
+  { id = "base.broadfork", size = "big", from = "skill", name = "Broadfork",
+    -- what Thea thinks when she needs it but hasn't learned it yet
+    missing = "I remember Dad saying something about broadforking helping the soil structure... I'll have to learn how", icon = 1, verb = "Loosen", action = "loosen", grip = "shoulder",
     about = "Opens the ground without turning it over, so the soil life stays put." },
   { id = "base.rake", size = "big", from = "shed", name = "Rake", icon = 2, verb = "Rake", action = "rake", grip = "shoulder",
     about = "Levels loosened soil into a smooth bed for seeds." },

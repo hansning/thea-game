@@ -1,4 +1,4 @@
--- src/pickups.lua: fallen branches and loose stones lying around the farm.
+-- src/pickups.lua: fallen branches, loose stones and nuts lying around the farm.
 -- A few new ones turn up every morning. Where they land comes from the day
 -- number (not a random roll), so both players in a two-player game agree.
 
@@ -6,7 +6,13 @@ local farm = require("src.farm")
 local map = require("src.map")
 local sprites = require("src.sprites")
 
+local plants = require("src.plants")
+local items = require("data.items")
+
 local pickups = { list = {} }
+
+-- the tiles under a nut tree's crown, where its nuts land
+local NEAR = { {0,1}, {-1,1}, {1,1}, {-1,0}, {1,0}, {0,-1}, {-1,-1}, {1,-1} }
 
 -- what each kind gives, and its picture in assets/sprites/items.png
 local KINDS = {
@@ -51,6 +57,23 @@ function pickups.newDay(dayNumber, frozen, windy)
       end
     end
   end
+  -- nut trees (data/plants.lua "drops") let their nuts fall in season: one
+  -- or two under each tree each morning, like the branches
+  for t, tree in ipairs(map.trees) do
+    local g = tree.plant and tree.plant.def.drops and plants.inSeason(tree.plant, dayNumber)
+    if g and not farm.isStump(tree.col, tree.row) then
+      local wanted, dropped = 1 + (dayNumber + t) % 2, 0
+      for try = 0, #NEAR - 1 do
+        if dropped >= wanted then break end
+        local spot = NEAR[(dayNumber * 3 + t * 7 + try) % #NEAR + 1]
+        local p = farm.plotAt(tree.col + spot[1], tree.row + spot[2])
+        if free(p) then
+          table.insert(pickups.list, { kind = "nut", item = g.item, col = p.col, row = p.row, x = p.x, y = p.y })
+          dropped = dropped + 1
+        end
+      end
+    end
+  end
   if not frozen then
     for i = 1, 2 do
       for try = 0, 20 do
@@ -70,13 +93,23 @@ end
 -- Take it off the ground. Returns the item id it gives.
 function pickups.take(pickup)
   for i, p in ipairs(pickups.list) do
-    if p == pickup then table.remove(pickups.list, i); return KINDS[p.kind].item end
+    if p == pickup then table.remove(pickups.list, i); return p.item or KINDS[p.kind].item end
   end
 end
 
 -- One branch or stone, drawn at its spot
+-- What A says for it ("Pick up branch", "Pick up hickory nuts")
+function pickups.label(p)
+  if p.item then return "Pick up " .. items[p.item].name:lower() end
+  return KINDS[p.kind].label
+end
+
 function pickups.drawOne(p)
   love.graphics.setColor(1, 1, 1)
+  if p.item then        -- fallen nuts: their little icon, lying on the ground
+    sprites.drawToolIcon(items[p.item].icon, math.floor(p.x - 8), math.floor(p.y - 10))
+    return
+  end
   love.graphics.draw(sprites.itemsImage, sprites.items[KINDS[p.kind].frame],
     math.floor(p.x - 12), math.floor(p.y - 12))
 end

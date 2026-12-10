@@ -20,24 +20,13 @@ return {
   },
 
   -- The farm's rolling ground (Hans, 2026-12-08: "lots more height"): round
-  -- hills that rise smoothly from their edge to their top, like the North
-  -- Woods' (src/map.lua addHills). { col, row, reach in tiles, height }.
-  -- Overlapping hills add up. The ground flattens out toward the lake and
-  -- the ponds. Kept clear of the yard, the house and the fences (fences
-  -- and the house picture stand on level ground). Digging and piling earth
-  -- change a plot's height on top of this.
-  hills = {
-    { 15, 21, 5, 2 },          -- the old rise in the middle, rounder now
-    { 30, 23, 9, 3.5 },        -- the big hill in the middle of the meadow
-    { 41, 16, 7, 2.5 },        -- a knoll beyond the old field
-    { 51, 7, 6, 2 },           -- the north-east corner
-    { 22, 33, 8, 3 },          -- a long hill toward the lake
-    { 27, 37, 6, 1.5 },
-    { 10, 31, 6, 2 },          -- west of the old pond
-    { 53, 25, 6, 2.5 },        -- the east side
-    { 40, 29, 6, 2 },
-    { 45, 40, 5, 1.5 },        -- a bluff above the beach
-  },
+  -- hills that rise smoothly from their edge to their top (src/map.lua
+  -- addHills). Since 2026-12-10 they're circles in the "hills" layer of
+  -- data/maps/farm.tmx, drawn in Tiled, each with a "height"; overlapping
+  -- hills add up. Keep them clear of the yard, the house and the fences
+  -- (those stand on level ground). Digging and piling earth change a plot's
+  -- height on top of this.
+
   -- Hills are drawn this many times taller than their level (the walking
   -- rules still count plain levels), so the rolling ground shows
   lift = 2.4,

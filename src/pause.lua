@@ -15,7 +15,7 @@ if testing.on then ITEMS[4] = "Sprites (testing)" end
 
 function pause.update(state, input, ctx)
   if state.menu == "sprites" then
-    browser.update(state, input, function() state.menu = "pause" end)
+    browser.update(state, input, function() state.menu = not state.spritesFromGame and "pause" or nil end)
     return
   end
   if state.menu == "options" then

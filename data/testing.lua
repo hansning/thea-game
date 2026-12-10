@@ -18,6 +18,9 @@ return {
   -- Straight into the game, no title (Hans, 2026-12-10): the saved farm, or a
   -- new one with the head start below. The speed numbers show in the corner,
   -- and the pause menu (Select) has a sprite browser.
+  -- Trees and shrubs give their nuts, berries and sap in every season, so
+  -- picking and tapping can be tried without waiting a year (2026-12-10)
+  allSeasons = true,
   quickStart = true,
   showInfo = true,
 

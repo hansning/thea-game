@@ -200,10 +200,29 @@ local function drawHints(target, y, right)
   local w = smallFont:getWidth(target.note) + 24
   local h = smallFont:getHeight() + 8
   local top = y + (HINT_H - h) / 2
-  if x + w > right then x, top = 10, y - h - 8 end
-  pill(x, top, w, h)
+  local lines = { target.note }
+  if x + w > right then
+    -- Not enough room beside the hints: go on the row above, and wrap a long
+    -- thought onto more lines (Thea's notes are little sentences)
+    local maxW = screen.W - 20 - 24
+    lines = hud.wrap(smallFont, target.note, maxW)
+    w = 0
+    for _, line in ipairs(lines) do w = math.max(w, smallFont:getWidth(line)) end
+    w = w + 24
+    h = #lines * smallFont:getHeight() + 8
+    x, top = 10, y - h - 8
+  end
+  if #lines > 1 then
+    -- a soft box with gentle corners (a full pill would clip the words)
+    love.graphics.setColor(palette.get("ink", 0.55))
+    love.graphics.rectangle("fill", x, top, w, h, 16)
+  else
+    pill(x, top, w, h)
+  end
   love.graphics.setColor(palette.get("sand_light"))
-  love.graphics.print(target.note, x + 12, top + 4)
+  for i, line in ipairs(lines) do
+    love.graphics.print(line, x + 12, top + 4 + (i - 1) * smallFont:getHeight())
+  end
   return math.min(y, top)
 end
 

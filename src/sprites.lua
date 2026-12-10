@@ -181,6 +181,10 @@ function sprites.load()
   -- broadfork, rake, seeds, can, broom, scythe, mulch, wood, stone, fibre, bee hotel, big can
   sprites.tools = cut(sprites.toolsImage, 16, 16)[1]
   sprites.items = cut(sprites.itemsImage, 24, 24)[1]       -- branch, stone, mulch (on a plot)
+  -- foraged food, sap and syrup (tools/make_forage_icons.py): icons 101 and up
+  sprites.forageImage = love.graphics.newImage("assets/sprites/forage_icons.png")
+  sprites.forageImage:setFilter("linear", "linear")
+  sprites.forage = cut(sprites.forageImage, 32, 32)[1]
   -- maple in spring, summer, autumn, winter; then the white pine
   sprites.trees = cut(sprites.treesImage, 48, 72)[1]
   -- ChatGPT's 20 native trees: [species row][season] (data/tree_art.lua)
@@ -317,6 +321,10 @@ end
 -- 16x16 picture. Returns image, quad and f: multiply the scale by f and
 -- divide the origin by f, so callers keep sizes as if it were 16x16.
 function sprites.toolIcon(n)
+  -- 101 and up: the foraging icons (32x32, so half the scale)
+  if n >= 101 and sprites.forage and sprites.forage[n - 100] then
+    return sprites.forageImage, sprites.forage[n - 100], 0.5
+  end
   local pose = painted.toolIcons and painted.toolIcons[n]
   -- look in Gemini's tool icons first, then Claude's craft icons
   local sheet, p
