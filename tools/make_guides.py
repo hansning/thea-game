@@ -11,6 +11,9 @@ Shading: tops light, sides facing the viewer's left darker, right sides
 darkest, with dark outlines, so a depth or lineart guide reads clearly.
 
 Run: python3 tools/make_guides.py   ->  art_raw/guides/<name>.png (1024 x 1024)
+     and art_raw/guides/colour/<name>.png: the same shapes in flat palette
+     colours on cream. Hans, 2026-12-10: painting from the grey guides at
+     strength 0.65 kept them grey, so the colour ones are the better start.
 Needs: Pillow.
 """
 
@@ -23,6 +26,11 @@ SIZE = 1024
 
 KX, KY = 16 / 24, 8 / 24          # src/iso.lua: half a diamond per world pixel
 SHADE = {"top": 222, "south": 160, "east": 110}
+TONE = {"top": 1.0, "south": 0.78, "east": 0.58}     # colour guides: light per side
+# materials, from data/palette.lua (shed: wall fence_light, roof barn_dark)
+MATS = {"wood": "c9a274", "dark": "6e4a2e", "roof": "7c2a22", "hole": "4a3428",
+        "glass": "8fa3a3"}
+CREAM = (238, 230, 214)
 INK = (40, 36, 32)
 
 
@@ -38,45 +46,63 @@ class Scene:
     def __init__(self):
         self.faces = []
 
-    def face(self, pts, kind, bias=0):
-        self.faces.append((pts, kind, bias))
+    def face(self, pts, kind, bias=0, mat="wood"):
+        self.faces.append((pts, kind, bias, mat))
 
-    def box(self, x0, y0, x1, y1, h, lift=0, bias=0):
+    def box(self, x0, y0, x1, y1, h, lift=0, bias=0, mat="wood"):
         """A box over world rectangle x0..x1, y0..y1, from lift up to lift + h
         (like box() in src/world_draw.lua). Only the three faces we can see."""
         z0, z1 = lift, lift + h
-        self.face([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], "south", bias)
-        self.face([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], "east", bias)
-        self.face([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], "top", bias)
+        self.face([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], "south", bias, mat)
+        self.face([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], "east", bias, mat)
+        self.face([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], "top", bias, mat)
 
-    def slab(self, corners, thick):
+    def slab(self, corners, thick, mat="wood"):
         """A thin tilted board: corners = 4 world points (x, y, z) of its top."""
         self.face([(x, y, z - thick) for x, y, z in corners[1:3]] +
-                  [corners[2], corners[1]], "east")
-        self.face(corners, "top")
+                  [corners[2], corners[1]], "east", 0, mat)
+        self.face(corners, "top", 0, mat)
 
-    def render(self, path):
-        pts = [project(p) for f, _, _ in self.faces for p in f]
+    def render(self, name):
+        for colour in (False, True):
+            self.render_one(name, colour)
+
+    def fit(self):
+        """How the model sits in the SIZE x SIZE picture: picture pixel =
+        screen point * scale + (ox, oy). tools/pack_structures.py uses this
+        to find the world's corner in the painted picture."""
+        pts = [project(p) for f, _, _, _ in self.faces for p in f]
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         w, h = max(xs) - min(xs), max(ys) - min(ys)
         scale = (SIZE * 0.8) / max(w, h)
         ox = SIZE / 2 - (min(xs) + w / 2) * scale
         oy = SIZE / 2 - (min(ys) + h / 2) * scale
-        img = Image.new("RGB", (SIZE, SIZE), "white")
+        return scale, ox, oy
+
+    def render_one(self, name, colour):
+        scale, ox, oy = self.fit()
+        img = Image.new("RGB", (SIZE, SIZE), CREAM if colour else "white")
         d = ImageDraw.Draw(img)
 
         def depth(face):
-            pts3, kind, bias = face
+            pts3, kind, bias, _ = face
             cx = sum(p[0] for p in pts3) / len(pts3)
             cy = sum(p[1] for p in pts3) / len(pts3)
             cz = sum(p[2] for p in pts3) / len(pts3)
             return cx + cy + cz * 0.01 + bias
-        for pts3, kind, _ in sorted(self.faces, key=depth):
+        for pts3, kind, _, mat in sorted(self.faces, key=depth):
             poly = [(px * scale + ox, py * scale + oy) for px, py in map(project, pts3)]
-            g = SHADE[kind]
-            d.polygon(poly, fill=(g, g, g))
+            if colour:
+                hx = MATS[mat]
+                fill = tuple(int(int(hx[i:i + 2], 16) * TONE[kind]) for i in (0, 2, 4))
+            else:
+                g = SHADE[kind]
+                fill = (g, g, g)
+            d.polygon(poly, fill=fill)
             d.line(poly + [poly[0]], fill=INK, width=max(2, int(scale * 0.35)))
-        os.makedirs(OUT, exist_ok=True)
+        out = os.path.join(OUT, "colour") if colour else OUT
+        os.makedirs(out, exist_ok=True)
+        path = os.path.join(out, name + ".png")
         img.save(path)
         print("saved", os.path.relpath(path, ROOT))
 
@@ -97,20 +123,22 @@ def shed(broken):
     if broken:
         right = [(mid, y0 - 3, peak - 4), (x1 + 3, y0 - 3, eave - 2),
                  (x1 + 3, y1 + 3, eave - 10), (mid, y1 + 3, peak - 9)]   # sagging
-    s.face(left, "south")
-    s.face(right, "top")
+    s.face(left, "south", 0, "roof")
+    s.face(right, "top", 0, "roof")
     # the gable end facing the front
     s.face([(x0, y1, eave), (x1, y1, eave), (mid, y1, peak)], "south")
     # the door on the front wall
     # (bias: things on the wall are drawn after the wall they sit on)
-    s.box(x0 + 8, y1, x0 + 22, y1 + 1, 24, 0, 60)
-    s.box(x1 - 16, y1, x1 - 6, y1 + 1, 9, 13, 60)    # a window
+    s.box(x0 + 8, y1, x0 + 22, y1 + 1, 24, 0, 60, "dark")
+    s.box(x1 - 16, y1, x1 - 6, y1 + 1, 9, 13, 60, "hole" if broken else "glass")    # a window
     if broken:
         # boards fallen across the door and one in the grass
         s.slab([(x0 + 2, y1 + 3, 2), (x0 + 26, y1 + 3, 16), (x0 + 26, y1 + 6, 16), (x0 + 2, y1 + 6, 2)], 2)
         s.box(x0 + 6, y1 + 8, x0 + 30, y1 + 11, 2)
         s.box(x1 - 10, y1 + 6, x1 + 8, y1 + 9, 2)
-    s.render(os.path.join(OUT, "shed_%s.png" % ("broken" if broken else "mended")))
+        # loose shingles in the grass
+        s.box(x1 + 4, y0 + 6, x1 + 12, y0 + 12, 1, 0, 0, "roof")
+    s.render("shed_%s" % ("broken" if broken else "mended"))
 
 
 def fence(broken):
@@ -126,7 +154,7 @@ def fence(broken):
         s.box(24, 10, 28, 14, 20)
         s.box(4, 11, 24, 13, 3, 7)
         s.box(4, 11, 24, 13, 3, 14)
-    s.render(os.path.join(OUT, "fence_span_%s.png" % ("broken" if broken else "mended")))
+    s.render("fence_span_%s" % ("broken" if broken else "mended"))
 
 
 def dock(broken):
@@ -142,7 +170,7 @@ def dock(broken):
                 continue
             y = i * T + k * 4
             s.box(1, y + 1, T - 1, y + 4, 2, 4)
-    s.render(os.path.join(OUT, "dock_%s.png" % ("broken" if broken else "mended")))
+    s.render("dock_%s" % ("broken" if broken else "mended"))
 
 
 if __name__ == "__main__":

@@ -49,6 +49,9 @@ height per tile, but the ground is drawn through its corners (average of the fou
 meeting there, 6 screen pixels per level), so heights show as gentle slopes and wedges;
 ponds dip softly from the bank. Thea steps one level at a time and can't enter water.
 Keep grid, world and screen positions separate; only drawing code converts to screen.
+Maps in Tiled (Hans, 2026-12-10): the farm's letters and hills live in data/maps/farm.tmx
+(read by src/tiled.lua; guide docs/tiled.md; check with luajit tests/tiled.lua). Hans edits it in
+Tiled on his Mac; "pull my map edits" = copy it from his local clone, run the checks, rebuild.
 
 ## Art scale and palette (decided 2026-12-04)
 - Tiles are 24x24 world pixels, drawn as 32x16 diamonds on screen. Characters are about 24x48 (one tile wide, two tall).
@@ -77,9 +80,12 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   drawBuildingArt stretches one onto a footprint by its measured wall corners in
   data/building_base.lua; measure each new painting, and give it a footprint of the same shape; buildings pick one with "art"/"art_flip").
   R36 speed guess without the handheld: bash tools/r36/estimate.sh [commit] (tools/r36/calibration.txt;
-  refit with each new real reading). Speed (R36, 2026-12-08): the farm ground is cached in 128-unit squares painted one a frame ahead of Thea (world_draw drawGroundCached, farm.changes; 2026-12-09),
+  refit with each new real reading). Anything built from many shapes (boxes, polygons) is baked once into a picture (world_draw drawBaked / bakeArea, redrawn on farm.version), never drawn shape by shape each frame (2026-12-10). Speed (R36, 2026-12-08): the farm ground is cached in 128-unit squares painted one a frame ahead of Thea (world_draw drawGroundCached, farm.changes; 2026-12-09),
   the area map rebuilds only on a new square (overworld built); F1 / Tab cycles
   data/perf.lua tests on a keyboard.
+  Farm structures (shed, fallen fence span, dock; broken and mended) are painted over shape guides
+  (tools/make_guides.py, colour versions) and packed by tools/pack_structures.py into data/structure_art.lua
+  (anchor = the world corner of the first tile); world_draw drawStructure; places.lua "structure".
   Painter (Hans, 2026-12-09): ComfyUI, local on Hans's Mac (~/ComfyUI via comfy-cli; SDXL base + Ghibli
   and Ukiyo-e LoRAs + IP-Adapter Plus; python3 tools/draw_batch.py --backend comfy, models named in
   tools/local_art/comfy_models.json; tools/local_art/README.md). Draw Things (--backend drawthings) is the
@@ -91,6 +97,9 @@ Keep grid, world and screen positions separate; only drawing code converts to sc
   stay under 48). Painted sprites may use any colours, with main hues from the palette.
   Third-party packs (assets/thirdparty/) keep their own colours.
 - On-screen text is drawn at full 720x720 size after scaling, so it stays sharp.
+  Text sizes live in data/ui.lua (Hans 2026-12-10: small 26, body 32, heading 40; never smaller
+  than small). Use hud.smallFont / font / headFont / titleFont. When words don't fit, use
+  fewer words, wrap (hud.wrap) or scroll (screen.clip, hud.scrollTo, hud.scrollArrows).
 
 ## Tech
 - Engine: LÖVE 11.5 (Lua). Packaged for the handheld with PortMaster.
@@ -163,6 +172,9 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 - After each step: say how to test it, what was and wasn't tested, list what's left,
   add a line to CHANGELOG.md, and commit with a clear message.
 - Canadian spelling in all text and comments.
+- Hints and help text are Thea talking to herself (Hans, 2026-12-10): first person, gentle,
+  memories of Mum and Dad ("I remember Dad saying..."); controls go in brackets at the end
+  ("(face an empty spot, A)"). Button labels stay short actions ("Pick", "Chop (3)").
 
 ## Testing mode
 data/testing.lua has on = true while Hans tests (fast growth, free energy, lots of money;
@@ -296,3 +308,12 @@ produce becomes base.compost each morning. src/farmers_market.lua + data/farmers
 wheelbarrow (recipe, loaded at the farm stand), Thea's stall at the green's table (44,24),
 customers who line up (drawn like townsfolk), reputation; vendors follow data/villagers.lua
 "marketDay". Saved as "freshness" and "farmersMarket". Test: luajit tests/market.lua.
+Trees and shrubs that give food (Hans, 2026-12-10): data/plants.lua lists kinds (nut trees,
+pawpaw, shrubs: what they give and when, in { season, day } windows) and where they stand
+per region (not map letters: map.plantAt; the trees join map.trees). src/plants.lua: picking
+(saved "plants": picked day by "col,row") and sap taps on sugar maples and paper birches
+(base.sap_tap; sap boils into syrup at the stove, data/meals.lua "needs"). Nut trees drop
+nuts as pickups on the farm. Foraged items use icons 101+ (assets/sprites/forage_icons.png).
+Freshness covers items with "keeps" too. The journal's field guide pages (Garden, Trees and
+shrubs, Tools; src/field_guide.lua, saved "guide") show "? ? ?" until found. Testing mode:
+allSeasons. Test: luajit tests/plants.lua.

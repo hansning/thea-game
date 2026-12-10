@@ -270,7 +270,7 @@ check(map.room.w > map.house.w, "the room is wider than the house looks from out
 check(#map.find("K") == 1, "there's a stove to cook on")
 local meals = require("data.meals")
 for _, m in ipairs(meals) do
-  if not m.raw then check(m.energy / m.carrots > 6, m.name .. " gives more energy per carrot than eating carrots raw") end
+  if not m.raw and (m.carrots or 0) > 0 and not m.needs then check(m.energy / m.carrots > 6, m.name .. " gives more energy per carrot than eating carrots raw") end
 end
 
 -- 10. The clock

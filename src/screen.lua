@@ -88,4 +88,16 @@ function screen.squareInWindow()
   return screen.x + (screen.W * screen.scale - w) / 2, w
 end
 
+-- Only let drawing show inside a box (x, y, w, h in the coordinates being
+-- drawn in right now), for lists and pages that scroll. screen.clip() with
+-- nothing turns it off again. (LÖVE's scissor works in real window pixels,
+-- so the box's corners are turned into window pixels first.)
+function screen.clip(x, y, w, h)
+  if not x then love.graphics.setScissor() return end
+  local x1, y1 = love.graphics.transformPoint(x, y)
+  local x2, y2 = love.graphics.transformPoint(x + w, y + h)
+  love.graphics.setScissor(math.floor(x1), math.floor(y1),
+    math.max(0, math.ceil(x2 - x1)), math.max(0, math.ceil(y2 - y1)))
+end
+
 return screen

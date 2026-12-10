@@ -422,18 +422,18 @@ return {
             -- down, but its stone foundation stands strong. Rebuilding it comes later
             -- (a skill: farm.apply "rebuild"); only the rebuilt barn can be walked into.
             ruin = "burnt",
-            ruinText = "The barn burned down years ago. Only the stone foundation still stands, strong as ever. It could be rebuilt one day.",
-            closed = "Your parents' old barn. Swallows nest in the rafters; it's empty, waiting for animals." },
+            ruinText = "The barn burned down years ago. Only the stone foundation still stands, strong as ever. Dad always talked about rebuilding it... maybe one day I will.",
+            closed = "Mum and Dad's old barn. Swallows nest in the rafters; it's empty, waiting for animals." },
     -- the garden shed by the yard (Hans, 2026-12-09): it starts broken, its
     -- door blocked by fallen boards; clearing them finds Dad's scythe, rake and
     -- axe (data/tools.lua from = "shed"), and then it's Thea's tool shed.
-    [3] = { id = "base.garden_shed", name = "The garden shed", wall = "fence_light", roof = "barn_dark", trim = "fence_dark",
+    [3] = { id = "base.garden_shed", name = "The garden shed", structure = "garden_shed", wall = "fence_light", roof = "barn_dark", trim = "fence_dark",
             ruin = "broken", toolShed = true,
-            ruinText = "The garden shed. Its roof sags and fallen boards block the door. Dad's tools might still be inside.",
-            closed = "Your tool shed." },
+            ruinText = "The garden shed. Its roof sags and fallen boards block the door. I bet Dad's tools are still inside.",
+            closed = "My tool shed. Dad's tools, right where he kept them." },
     [2] = { id = "base.farm_greenhouse", name = "The greenhouse", art = "greenhouse", wall = "cream", roof = "sky", trim = "fence_dark",
             inside = "greenhouse",
-            closed = "Your parents' greenhouse. A few panes are cracked, but the beds inside are still good." },
+            closed = "Mum's greenhouse. A few panes are cracked, but the beds inside are still good." },
   },
 
   buildings = {

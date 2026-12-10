@@ -396,7 +396,7 @@ function critters.morningJobs(frozen, dayNumber)
     local job = a.def.job
     if a.tame and job and job.kind == "graze" then
       if shouldSkip(a, dayNumber) then
-        table.insert(news, "Your " .. a.def.name:lower() .. " lazed in the sun today.")
+        table.insert(news, "My " .. a.def.name:lower() .. " lazed in the sun all day.")
       else
       local trimmed = 0
       local tiles = critters.jobValue(a, "tiles") or 0
@@ -415,7 +415,7 @@ function critters.morningJobs(frozen, dayNumber)
         trimmed = trimmed + 1
       end
       if trimmed > 0 then
-        table.insert(news, "Your " .. a.def.name:lower() .. " nibbled " .. trimmed
+        table.insert(news, "My " .. a.def.name:lower() .. " nibbled " .. trimmed
           .. (trimmed == 1 and " patch" or " patches") .. " of tall grass short.")
       end
       end

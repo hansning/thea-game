@@ -28,6 +28,9 @@ local hud = require("src.hud")
 local weather = require("src.weather")
 local insects = require("src.insects")
 local pickups = require("src.pickups")
+local plants = require("src.plants")          -- picking from shrubs and nut trees; sap taps
+local plantData = require("data.plants")
+local guide = require("src.field_guide")      -- the journal's field guide: what Thea has found
 local bag = require("src.bag")
 local menus = require("src.menus")
 local backpack = require("src.backpack")
@@ -135,6 +138,7 @@ local paused = false      -- true while the game is in the background (love.focu
 local hasFocus, isVisible = true, true
 local later = {}          -- little effects waiting to happen (see wait below)
 local touchUpdate, touchDraw
+local quickStart          -- testing mode: straight into the game (written further down)
 local worldToLogical, touchHold   -- touch helpers, written further down
 local lastZoom = 1        -- the zoom of the last drawn frame (touch taps use it to find the spot)
 
@@ -192,7 +196,7 @@ end
 local function say(text)
   text = heroText(text)
   state.message = text
-  state.messageTimer = 3
+  state.messageTimer = hud.messageSeconds(text)   -- longer lines stay up longer (data/ui.lua)
   journal.note(text, "Day " .. day.dayOfSeason() .. ", " .. day.clockText())   -- the journal's Notes page
 end
 
@@ -234,9 +238,9 @@ end
 -- (try another kind for a while). See src/deterrents.lua.
 local function usedToAdvice(d)
   if deterrents.wariness(raccoon.id, deterrentDefs[d.id].kind) < 1 then
-    return "It's getting used to that kind of thing. Try a different deterrent for a while."
+    return "It's getting used to that sort of thing. Maybe I should try a different kind of deterrent for a while."
   end
-  return "It's used to it in that spot. Try moving it."
+  return "It knows that spot by now. I should move it somewhere new."
 end
 
 -- Picked produce: carrots are counted on their own (farm.carrots), the rest in the bag
@@ -250,8 +254,23 @@ end
 -- Bring the freshness notebook in line with the bag (src/freshness.lua):
 -- anything new counts as picked today, anything gone was the oldest
 local function syncFreshness()
-  for id in pairs(crops) do freshness.sync(id, picked(id), day.number) end
+  for _, id in ipairs(freshness.kinds) do freshness.sync(id, picked(id), day.number) end
 end
+-- What the field guide (src/field_guide.lua) looks at to see what Thea has found
+local function guideContext()
+  return {
+    cropKnown = function(id)
+      if picked(id) > 0 or market.seeds(id) > 0 then return true end
+      for _, p in ipairs(farm.plots) do if p.crop == id then return true end end
+      return false
+    end,
+    toolOwned = toolOwned,
+    hasGear = function(id) return bag.built[id] ~= nil or bag.count(id) > 0 end,
+    animals = critters.list,
+    bugs = catching.bugs,
+  }
+end
+
 -- what the Saturday market (src/farmers_market.lua) needs from the rest of the game
 farmersMarket.hooks = {
   count = picked, take = takePicked, give = givePicked,
@@ -289,6 +308,8 @@ local function gatherSave()
     wardrobe = wardrobe.saveData(),        -- clothes owned and worn, by outfit ID
     freshness = freshness.saveData(),      -- the day each picked crop was picked, by crop ID
     farmersMarket = farmersMarket.saveData(),  -- reputation and the wheelbarrow, by crop ID
+    plants = plants.saveData(),            -- picked shrubs and sap taps, by "col,row"
+    guide = guide.saveData(),              -- the field guide: IDs of everything found
   }
 end
 
@@ -334,6 +355,8 @@ local function applySave(data)
   quests.loadData(data.quests, data.day)   -- older saves: the first tasks start now
   freshness.loadData(data.freshness)       -- older saves: everything picked counts as picked today
   farmersMarket.loadData(data.farmersMarket)   -- older saves: a new market-goer
+  plants.loadData(data.plants)             -- older saves: nothing picked or tapped yet
+  guide.loadData(data.guide)               -- older saves: found again as Thea looks around
   syncFreshness()
   villagers.marketDay = farmersMarket.isMarketDay(day.number)
 end
@@ -471,6 +494,7 @@ function love.load()
   state.options = options
   state.optionsNote = optionsErr and ("Options could not be loaded: " .. tostring(optionsErr)) or nil
   if optionsErr then print(state.optionsNote) end
+  if testing.on and testing.quickStart then quickStart() end
 end
 
 -- How much energy an action takes (0 if it's free)
@@ -507,7 +531,7 @@ local function stallTarget(col, row)
   local t = { kind = "stall", col = col, row = row }
   local mine = col == marketData.stall[1] and row == map.regions.village.first - 1 + marketData.stall[2]
   if not mine then
-    t.note = villagers.marketDay and "A neighbour's market table" or "A market table. Market day is Saturday."
+    t.note = villagers.marketDay and "Someone's market table" or "A market table. They fill up on Saturdays."
     return t
   end
   if farmersMarket.stall then
@@ -523,16 +547,16 @@ local function stallTarget(col, row)
     return t
   end
   if not farmersMarket.isMarketDay(day.number) then
-    t.note = "Your market table. Market day is Saturday, 8 AM to 1 PM."
+    t.note = "My market table. Saturdays, 8 AM to 1 PM... I hope people stop by."
   elseif farmersMarket.lastMarket == day.number then
-    t.note = "Market's done for today. See you next Saturday."
+    t.note = "Market's done for today. Next Saturday, then."
   elseif day.hour < marketData.setUp then
-    t.note = "Too early. Set up from " .. marketData.setUp .. " AM."
+    t.note = "Bit early. I can set up from " .. marketData.setUp .. " AM."
   elseif day.hour >= marketData.closes then
-    t.note = "The market has packed up. Next Saturday!"
+    t.note = "Everyone's packed up. Next Saturday!"
   else
     t.label = "Set up your stall"
-    if not bag.built["base.wheelbarrow"] then t.note = "No wheelbarrow: you'll bring an armful from your bag" end
+    if not bag.built["base.wheelbarrow"] then t.note = "No wheelbarrow... I'll just bring what I can carry" end
   end
   return t
 end
@@ -546,13 +570,13 @@ local function findTarget()
     if catching.atGate(player) then
       t.label = "Let the " .. name .. " go"
     elseif map.isInside(player.feetTile()) then
-      t.note = "The " .. name .. " is in the crate. Take it outside"
+      t.note = "The " .. name .. " is grumbling in the crate. Better take it outside"
     elseif catching.crate == raccoon.id then
-      t.note = "Take the raccoon to the gate in the fence"
+      t.note = "I should carry this raccoon to the gate in the fence"
     elseif not map.isSolid((fc - 0.5) * map.TILE, (fr - 0.5) * map.TILE)
         and map.heightAt(fc, fr) >= 0 and fr <= map.farmRows then
       t.label = "Let it live here"
-      t.note = "Or take it to the gate to let it go"
+      t.note = "Or I could take it to the gate and let it go"
     end
     return t
   end
@@ -573,7 +597,7 @@ local function findTarget()
           t.label = "Practise (carrot)"
         else
           t.label = "Need a carrot"
-          t.note = "Bring a carrot to practise"
+          t.note = "It'd practise better with a carrot as a treat"
         end
       else
         t.label = "Pet the " .. animal.def.name:lower()
@@ -581,10 +605,10 @@ local function findTarget()
     elseif farm.carrots > 0 then
       t.label = "Offer a carrot"
       t.bHint = "Tire out"
-      if animal.state == "resting" then t.note = "Tired: food means more now" end
+      if animal.state == "resting" then t.note = "It looks worn out. Food would mean a lot right now" end
     else
       t.bHint = "Tire out"
-      t.note = "Bring a carrot to win its trust"
+      t.note = "Maybe a carrot would win it over?"
     end
     return t
   end
@@ -612,7 +636,7 @@ local function findTarget()
     if building.def.ruin == "broken" then
       -- the garden shed: shift the fallen boards from its door
       local t = { kind = "ruin", building = building.def, col = fc, row = fr, note = building.def.name }
-      if player.energy < energyCost("clearShed") then t.note = "Too tired: rest in your bed"
+      if player.energy < energyCost("clearShed") then t.note = "I'm too tired. I need a rest in bed"
       else t.label = "Clear the door" end
       return t
     end
@@ -641,7 +665,7 @@ local function findTarget()
   local pickup = pickups.at(fc, fr) or pickups.at(player.feetTile())
   if pickup then
     return { kind = "pickup", pickup = pickup, col = pickup.col, row = pickup.row,
-             label = pickups.KINDS[pickup.kind].label }
+             label = pickups.label(pickup) }
   end
 
   -- the bee hotel: set it down on a free spot, or pick it up to move it
@@ -675,13 +699,54 @@ local function findTarget()
     return { kind = "rack", col = fc, row = fr, label = "Swap tools" }
   end
 
-  -- a tree: the axe chops it; a stump grows back by itself
+  -- a shrub (data/plants.lua): pick what's in season, or have a look.
+  -- Facing one writes it into the field guide.
+  local plant = map.plantAt(fc, fr)
+  if plant and plant.def.form == "shrub" then
+    guide.see(plant.id)
+    local t = { kind = "plant", plant = plant, col = fc, row = fr }
+    local g, name = plant.def.gives, plant.def.name
+    local ok, why = plants.canPick(plant, day.number)
+    if ok then t.label = "Pick " .. items[g.item].name:lower()
+    elseif why == "picked" then t.note = "I picked this " .. name .. " not long ago. Give it a few days"
+    elseif g then t.note = "A " .. name .. ". " .. items[g.item].name .. ": " .. plants.whenText(g)
+    else t.note = "A " .. name .. ". I'll jot it in my field guide (Start)" end
+    return t
+  end
+
+  -- a tree: tap it for sap, gather its nuts or fruit, or chop it with the
+  -- axe; a stump grows back by itself
   if map.isTree(fc, fr) then
     local t = { kind = "tree", col = fc, row = fr }
-    local name = map.treeDef(fc, fr).name
-    if farm.isStump(fc, fr) then t.note = "A " .. name .. " stump. It will sprout again."
-    elseif tool.action ~= "chop" then t.note = "A " .. name .. ". Chop it with the axe (L / R)"
-    elseif player.energy < energyCost("chop") then t.note = "Too tired: rest in your bed"
+    local def = map.treeDef(fc, fr)
+    local name = def.name
+    guide.see(def.id)
+    local stump = farm.isStump(fc, fr)
+    local tap = not stump and plants.tapAt(fc, fr)
+    local running = not stump and plants.sapRunning(def.id, day.number)
+    local pickOk = plant and not stump and plants.canPick(plant, day.number)
+    if tap then
+      -- a tap and pail on it: empty the pail, or take the tap down when the sap's stopped
+      if tap.sap > 0 then t.label, t.tapAction = "Collect sap (" .. tap.sap .. " pails)", "collect"
+      elseif plants.sapRunning(tap.tree, day.number) then t.note = "Drip... drip. The pail will fill by tomorrow"
+      else t.label, t.tapAction = "Take the tap down", "remove" end
+      return t
+    end
+    if running and bag.count("base.sap_tap") > 0 then
+      t.label, t.tapAction = "Tap the " .. name, "set"
+      return t
+    end
+    if pickOk then
+      t.label, t.pick = "Gather " .. items[plant.def.gives.item].name:lower(), plant
+      return t
+    end
+    if stump then t.note = "A " .. name .. " stump. It'll sprout again, given time"
+    elseif running and tool.action ~= "chop" then
+      t.note = "The " .. name .. "'s sap is running! Dad always tapped them... I could make a tap and pail (X)"
+    elseif plant and plant.def.gives and tool.action ~= "chop" then
+      t.note = "A " .. name .. ". " .. items[plant.def.gives.item].name .. ": " .. plants.whenText(plant.def.gives)
+    elseif tool.action ~= "chop" then t.note = "A " .. name .. ". I'd need the axe to bring it down (L / R)"
+    elseif player.energy < energyCost("chop") then t.note = "I'm too tired. I need a rest in bed"
     else
       local done = (farm.treeState(fc, fr) or { chops = 0 }).chops or 0
       t.label = "Chop (" .. (farming.tree.chops - done) .. ")"
@@ -698,7 +763,7 @@ local function findTarget()
   -- a box of junk in the house: sort through it
   if house.boxAt(fc, fr) then
     local t = { kind = "box", col = fc, row = fr, label = "Sort the box" }
-    if player.energy < houseData.energy then t.label, t.note = nil, "Too tired: rest in your bed" end
+    if player.energy < houseData.energy then t.label, t.note = nil, "I'm too tired. I need a rest in bed" end
     return t
   end
   -- the rest of the furniture: have a look
@@ -713,10 +778,10 @@ local function findTarget()
   if letter == "w" or letter == "u" or pond then
     local t = { kind = "well", col = fc, row = fr }
     if tool.id ~= "base.watering_can" then
-      t.note = pond and "The pond: fill the can here, or reshape it with the shovel"
-        or (letter == "u" and "The kitchen sink: switch to the can to fill it")
-        or "The well: switch to the can to fill it"
-    elseif state.water >= state.canCapacity then t.note = "The can is full"
+      t.note = pond and "The pond. I could fill the can here, or reshape it with the shovel"
+        or (letter == "u" and "The kitchen sink. I could fill the can here")
+        or "The well. I could fill the can here"
+    elseif state.water >= state.canCapacity then t.note = "The can's already full"
     else t.label = "Fill" end
     return t
   end
@@ -729,7 +794,7 @@ local function findTarget()
       local t = { kind = "stakes", col = fc, row = fr, bHint = "Cancel",
                   field = { col = fc, row = fr, w = 1, h = 1 } }
       if p and farm.canApply({ type = "plough", plot = p.id }) then t.label = "Set the first corner stake"
-      else t.note = "Find open ground for the field" end
+      else t.note = "The field needs open ground" end
       return t
     end
     local f = farm.fieldBetween(first, fc, fr, farming.plough.maxSide)
@@ -743,7 +808,7 @@ local function findTarget()
     end
     t.tiles, t.cost = n, farming.ploughCost(n)
     if n < 1 then t.note = "Nothing here to plough"
-    elseif market.money < t.cost then t.note = f.w .. " x " .. f.h .. ": $" .. t.cost .. ", more than you have"
+    elseif market.money < t.cost then t.note = f.w .. " x " .. f.h .. " would cost $" .. t.cost .. ". More than I have"
     else t.label = "Set the far corner: " .. f.w .. " x " .. f.h .. ", $" .. t.cost end
     return t
   end
@@ -751,7 +816,7 @@ local function findTarget()
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
     if spot and not spot.crop and not spot.blocked and not spot.vineOf and not farm.isWater(spot) then t.label = "Set " .. placingName(state.placing) .. " here"
-    else t.note = "Find an empty patch of ground" end
+    else t.note = "I need an empty patch of ground for this" end
     return t
   end
 
@@ -767,21 +832,21 @@ local function findTarget()
   end
   local underFoot = plot ~= facingPlot
   if (tool.action == "dig" or tool.action == "pile") and underFoot then
-    t.note = "Face the ground you want to reshape"
+    t.note = "Which bit of ground should I reshape?"
   elseif tool.action == "dig" and plot.field and (soil == "hard" or soil == "grass") and not plot.crop then
     -- on farmland the shovel digs the soil over, like a slower broadfork
     t.action, t.label, t.energyKey = "loosen", "Dig over", "digOver"
   elseif tool.action == "dig" then
     if plot.crop then t.note = "Something is growing here"
-    elseif plot.height <= -1 then t.note = "This pond is as deep as it goes"
+    elseif plot.height <= -1 then t.note = "This pond can't get any deeper"
     else
       t.action = "dig"
       t.label = plot.height == 0 and "Dig a pond" or "Dig down"
     end
   elseif tool.action == "pile" then
-    if bag.count(tool.item) <= 0 then t.note = "No earth: dig some with the shovel"
+    if bag.count(tool.item) <= 0 then t.note = "I'm out of earth. I'll have to dig some up with the shovel"
     elseif plot.crop then t.note = "Something is growing here"
-    elseif plot.height >= 2 then t.note = "That's as high as it goes"
+    elseif plot.height >= 2 then t.note = "That's as high as I can pile it"
     else
       t.action = "pile"
       t.label = (plot.height < 0 and "Fill in" or "Pile up") .. " (" .. bag.count(tool.item) .. " earth)"
@@ -790,53 +855,53 @@ local function findTarget()
     t.note = "That's the pond"
   elseif tool.action == "mow" then
     if farm.isTall(plot) and not plot.crop then t.action = "mow"
-    elseif plot.crop then t.note = "Don't mow your crop!"
-    else t.note = "Already short" end
+    elseif plot.crop then t.note = "Whoa, not my crop!"
+    else t.note = "Already nice and short" end
   elseif tool.action == "loosen" then
-    if not plot.field and not plot.crop then t.note = "Not farmland: hire the neighbour's horses at the mailbox"
+    if not plot.field and not plot.crop then t.note = "Never been ploughed. I wonder if " .. farming.plough.who .. " still keeps horses... I could write to her (mailbox)"
     elseif (soil == "hard" or soil == "grass") and not plot.crop then t.action = "loosen"
-    elseif farm.isTall(plot) then t.note = "Too tall: mow it first"
-    elseif soil == "loose" then t.note = "Loosened! Now the rake"
+    elseif farm.isTall(plot) then t.note = "Too tall to work. I should mow it first"
+    elseif soil == "loose" then t.note = "Nicely loosened. Now the rake"
     elseif plot.crop then t.note = "Something is growing here"
-    else t.note = "Already a bed" end
+    else t.note = "That's a bed already" end
   elseif tool.action == "rake" then
-    if not plot.field and not plot.crop then t.note = "Not farmland: hire the neighbour's horses at the mailbox"
+    if not plot.field and not plot.crop then t.note = "Never been ploughed. I wonder if " .. farming.plough.who .. " still keeps horses... I could write to her (mailbox)"
     elseif soil == "loose" and not plot.crop then t.action = "rake"
-    elseif soil == "bed" then t.note = "Already raked"
+    elseif soil == "bed" then t.note = "Already raked smooth"
     elseif plot.crop then t.note = "Something is growing here"
-    else t.note = "Loosen it first (dig it over with the shovel)" end
+    else t.note = "Dad always loosened the soil first. I could dig it over with the shovel" end
   elseif tool.action == "plant" then
     if not plot.crop and market.seeds(state.seed) <= 0 then
-      t.note = "No " .. crops[state.seed].name:lower() .. " seeds: order some at the mailbox"
+      t.note = "I'm out of " .. crops[state.seed].name:lower() .. " seeds. I could order more at the mailbox"
     elseif plot.vineOf then
       t.note = "Squash vines are growing here"
     elseif not plot.crop then
       t.action = "plant"
       t.label = "Plant " .. crops[state.seed].name:lower() .. " (" .. market.seeds(state.seed) .. ")"
-    else t.note = plot.wet > 0 and "Growing..." or "Thirsty! Use the can" end
+    else t.note = plot.wet > 0 and "Growing nicely..." or "Looks thirsty. Time for the can" end
   elseif tool.action == "water" then
-    if not (plot.crop or soil == "bed") then t.note = "Water a crop or a raked bed"
-    elseif state.water <= 0 then t.note = "The can is empty: fill it at the well"
+    if not (plot.crop or soil == "bed") then t.note = "Only crops and raked beds need water"
+    elseif state.water <= 0 then t.note = "The can's empty. Off to the well"
     else t.action = "water" end
   elseif tool.action == "mulch" then
-    if bag.count(tool.item) <= 0 then t.note = "No mulch: craft some with X"
-    elseif farm.isTall(plot) then t.note = "Mow it first"
+    if bag.count(tool.item) <= 0 then t.note = "I'm out of mulch. I could make some (X)"
+    elseif farm.isTall(plot) then t.note = "I should mow it first"
     elseif plot.mulched then t.note = "Already mulched"
     else t.action = "mulch"; t.label = "Mulch (" .. bag.count(tool.item) .. " left)" end
   end
-  if plot.blocked then t.action, t.label, t.note = nil, nil, "Something stands here" end
+  if plot.blocked then t.action, t.label, t.note = nil, nil, "Something's in the way" end
   if plot.vineOf and t.action ~= "water" and t.action ~= "mulch" then
     t.action, t.label, t.note = nil, nil, "Squash vines are growing here"
   end
   -- winter: the ground is frozen solid
   if day.season().frozen and (t.action == "loosen" or t.action == "rake" or t.action == "plant"
       or t.action == "dig" or t.action == "pile") then
-    t.action, t.label, t.note = nil, nil, "The ground is frozen until spring"
+    t.action, t.label, t.note = nil, nil, "Frozen solid. It'll have to wait for spring"
   end
   if t.action then
     if player.energy < energyCost(t.energyKey or t.action) then
       t.action, t.label = nil, nil
-      t.note = "Too tired: rest in your bed"
+      t.note = "I'm too tired. I need a rest in bed"
     else
       t.label = t.label or tool.verb
     end
@@ -888,15 +953,15 @@ local MESSAGES = {
 
 local function plantMessage(plot)
   local soilName = farming.soils[plot.soil].name
-  return "Planted in " .. soilName .. ". Water it so it can grow."
+  return "In it goes, into " .. soilName .. ". Now a good drink of water, or it won't grow."
 end
 
 -- What Thea notices on the first morning of each season
 local SEASON_NEWS = {
-  spring = "Spring! The ground has thawed.",
-  summer = "Summer is here: long, warm days.",
-  autumn = "Autumn: the days are getting shorter.",
-  winter = "Winter: the ground is frozen until spring.",
+  spring = "Spring! I can smell the ground thawing.",
+  summer = "Summer already. Long, warm days ahead.",
+  autumn = "Autumn. The days are getting shorter... better make the most of them.",
+  winter = "Winter. The ground's frozen solid until spring.",
 }
 
 -- Sleep: fade out, start a new morning, fade back in
@@ -938,6 +1003,7 @@ local function wakeUp()
   weather.setDay(day.number)
   raccoon.newDay(day.number, day.sunset(), weather.today.id, true)
   farm.regrowTrees(day.number)
+  plants.newDay(day.number, weather.today)      -- sap drips into the pails on tapped trees
   farm.growWild(day.season().frozen)
   critters.newDay(day.number)
   local jobNews = critters.morningJobs(day.season().frozen, day.number)   -- tame animals help out
@@ -952,7 +1018,7 @@ local function wakeUp()
     for id, n in pairs(farm.lastFrosted) do table.insert(lost, n .. " " .. crops[id].name:lower()) end
     if #lost > 0 then
       table.sort(lost)
-      frostNews = "Frost in the night! Lost: " .. table.concat(lost, ", ") .. ". Warm crops can't take frost."
+      frostNews = "Frost in the night... I lost " .. table.concat(lost, ", ") .. ". Warm crops just can't take it."
     end
   end
   -- the neighbour's horses plough the new field at dawn (one action per tile)
@@ -967,7 +1033,7 @@ local function wakeUp()
       end
     end
     state.ploughOrder = nil
-    ploughNews = "The neighbour's horses ploughed your new field at dawn (" .. n .. " tiles). Rake it into beds."
+    ploughNews = farming.plough.who .. "'s horses ploughed my new field at dawn (" .. n .. " tiles)! Time to rake it into beds."
   end
   -- produce past its keeping time goes on the compost (src/freshness.lua)
   local spoiled, spoiledN = {}, 0
@@ -983,47 +1049,54 @@ local function wakeUp()
   if earned > 0 then quests.event("earn", nil, earned) end
   if scaredBy then quests.event("turned") end   -- the raccoon turned back in the night
   quests.morning(day.number)             -- letters under the door
+  guide.scan(guideContext())
   player.energy = farming.energyMax
   player.x, player.y, player.facing = map.bedsideX, map.bedsideY, "down"
   player.action = nil
   -- Every morning the game saves (a small note shows at the top)
   state.saveNote, state.saveNoteTimer = saveGame(), 4
-  local tip = weather.today.tip or "A mild day for farming."
+  local tip = weather.today.tip or "A mild day. Good for farming."
   if day.season() ~= seasonBefore then
     tip = SEASON_NEWS[day.season().key] .. " " .. (weather.today.tip or "")
   end
-  if earned > 0 then tip = "The honour box at the farm stand holds " .. market.dollars(earned) .. "! " .. tip end
-  if market.hasMail() then tip = tip .. " Seeds came in the mail." end
+  if earned > 0 then tip = "The honour box at the stand has " .. market.dollars(earned) .. " in it! " .. tip end
+  if market.hasMail() then tip = tip .. " And the mail's come... seeds!" end
   if farmersMarket.isMarketDay(day.number) then
-    tip = "It's Saturday: market day on Bramblewick's green, 8 AM to 1 PM! " .. tip
+    tip = "Saturday! Market day on Bramblewick's green, 8 AM to 1 PM. " .. tip
   elseif farmersMarket.isMarketDay(day.number + 1) then
-    tip = tip .. " Market's tomorrow: pick today and load the wheelbarrow at the farm stand."
+    tip = tip .. " Market's tomorrow. I should pick today and load the wheelbarrow at the stand."
   end
   if spoiledN > 0 then
     local names = {}
-    for id, n in pairs(spoiled) do table.insert(names, n .. " " .. crops[id].name:lower()) end
+    for id, n in pairs(spoiled) do table.insert(names, n .. " " .. items[id].name:lower()) end
     if barrowSpoiled > 0 then table.insert(names, barrowSpoiled .. " in the wheelbarrow") end
     table.sort(names)
-    tip = tip .. " Some produce went off (" .. table.concat(names, ", ") .. "): it's in your bag as compost scraps."
+    tip = tip .. " Ugh, some produce went off (" .. table.concat(names, ", ") .. "). Into the compost scraps it goes."
   end
   if frostNews then tip = frostNews .. " " .. tip end
   if ploughNews then tip = ploughNews .. " " .. tip end
   if #jobNews > 0 then tip = tip .. " " .. table.concat(jobNews, " ") end
   if passedBy then
-    say("Raccoon tracks, right past the " .. placingName(passedBy.id) .. "! " .. usedToAdvice(passedBy))
+    say("Raccoon tracks, right past my " .. placingName(passedBy.id) .. "! " .. usedToAdvice(passedBy))
     state.morningTip = tip
   elseif raided then
-    say("Raccoon tracks! It ate a crop in the night.")
+    say("Raccoon tracks! It ate one of my crops in the night.")
     state.morningTip = tip
   elseif scaredBy and scaredBy.animal then
-    say("Your " .. placingName(scaredBy.id) .. " chased the raccoon off in the night. Your crops are safe!")
+    say("My " .. placingName(scaredBy.id) .. " chased the raccoon off in the night. Good job!")
     state.morningTip = tip
   elseif scaredBy then
-    say("Raccoon tracks by the " .. placingName(scaredBy.id) .. ", but it turned back. Your crops are safe!")
+    say("Raccoon tracks by the " .. placingName(scaredBy.id) .. ", but it turned back. Phew, the crops are safe.")
     state.morningTip = tip
   else
-    say("Good morning! " .. tip)
+    say("Morning! " .. tip)
   end
+end
+
+-- A note said aloud: add a full stop unless it already ends in . ! or ?
+local function sentence(text)
+  if text:match("[%.!%?]$") then return text end
+  return text .. "."
 end
 
 -- A button: shoo, sleep, fill, or use the current tool on the field
@@ -1031,29 +1104,29 @@ local function pressA()
   if player.isBusy() then return end
   local target = state.target
   if target.kind == "crate" then
-    if not target.label then say((target.note or "") .. ".") return end
+    if not target.label then say(sentence(target.note or "")) return end
     local name = catching.crateName()
     player.startAction("pick")
     if catching.atGate(player) then
       catching.release(day.number)
-      say("You open the crate and the " .. name .. " dashes off into the woods. It'll stay away a few nights.")
+      say("Off you go! The " .. name .. " dashes into the woods. That should keep it away a few nights.")
     else
       local x, y = (target.col - 0.5) * map.TILE, (target.row - 0.5) * map.TILE
       catching.letOut(x, y)
       effects.hearts(x, y - 14)
-      say("The " .. name .. " sniffs about and settles in. It lives on the farm now. Win its trust with food.")
+      say("The " .. name .. " sniffs about and settles in. I guess it lives here now. Maybe food will win it over.")
     end
     return
   end
   if target.kind == "stall" then
-    if not target.label then if target.note then say(target.note .. ".") end return end
+    if not target.label then if target.note then say(sentence(target.note)) end return end
     if not farmersMarket.stall then
       syncFreshness()
       local ok = farmersMarket.setUp(day.number, bag.built["base.wheelbarrow"])
       if ok then
-        say("You set out your crates. Customers come from " .. marketData.opens .. " AM. A serves, B fills the crates.")
+        say("Crates out. People should come by from " .. marketData.opens .. " AM. (A serves, B fills the crates)")
       else
-        say("Nothing to sell: pick some produce and load the wheelbarrow at the farm stand.")
+        say("Hmm, nothing to sell. I need to pick produce and load the wheelbarrow at the farm stand.")
       end
     elseif farmersMarket.front() then
       local words = farmersMarket.serve(day.number)
@@ -1072,7 +1145,7 @@ local function pressA()
     local taskLine = not v.def.townsfolk and quests.talk(v.id)
     if taskLine then line = taskLine end
     say(v.def.name .. ": \"" .. line .. "\"")
-    if closer then state.morningTip = "You and " .. v.def.name .. " are " .. villagers.levelName(v) .. " now." end
+    if closer then state.morningTip = "I think " .. v.def.name .. " and I are " .. villagers.levelName(v) .. " now." end
     return
   elseif target.kind == "building" then
     if target.open and target.building.shop == "seeds" then
@@ -1080,7 +1153,7 @@ local function pressA()
     elseif target.open and target.building.shop == "hardware" then
       state.menu, state.menuIndex = "hardware", 1      -- the hardware store: buy instead of crafting
     elseif target.open then
-      say(target.keeper.def.name .. " is right outside. Say hello!")
+      say(target.keeper.def.name .. " is right outside. I should say hello!")
     else
       local hours = ""
       if target.keeper then
@@ -1096,10 +1169,13 @@ local function pressA()
     if testing.on then
       -- testing mode only: mend it at once (the real way comes with the skills)
       farm.apply({ type = "rebuild", id = rep.id })
+      -- (she may have been standing in the gap: step her out, onto the farm side)
+      local farmR = map.regions.farm
+      player.unstick(30 * map.TILE, (farmR.first + 20) * map.TILE)
       say("Testing mode: mended.")
     else
-      say(rep.text or "This part of the fence has fallen down. Animals can wander in through the gap. "
-        .. "It could be mended one day.")
+      say(rep.text or "This bit of fence has fallen down. Animals can wander right in... "
+        .. "I'll have to mend it one day.")
     end
     return
   elseif target.kind == "ruin" and target.building.ruin == "broken" then
@@ -1110,14 +1186,15 @@ local function pressA()
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     quests.event("shed")
-    say("You heave the fallen boards aside (+2 wood). Inside, on their hooks: Dad's scythe, rake and axe. "
-      .. "It's your tool shed now: face it and press A to swap tools.")
+    say("I heave the fallen boards aside (+2 wood). And there, on their hooks: Dad's scythe, rake and axe. "
+      .. "Just where he left them. It's my tool shed now (face it, A to swap tools).")
     return
   elseif target.kind == "ruin" then
     if testing.on then
       -- testing mode only: rebuild it at once, to see the rebuilt one (the
       -- real way to rebuild comes with the skills)
       farm.apply({ type = "rebuild", id = target.building.id })
+      player.unstick(player.x, player.y + 2 * map.TILE)
       say("Testing mode: " .. target.building.name:lower() .. " is rebuilt.")
     else
       say(target.building.ruinText)
@@ -1151,7 +1228,7 @@ local function pressA()
     local fx, fy = player.facingVector()
     effects.whoosh(player.x + fx * 10, player.y - 14 + fy * 6, fx, fy)
     raccoon.startle("shoo", player.x)
-    say("Shoo! The raccoon ran home. It won't be back tonight.")
+    say("Shoo! Off home with you. It won't be back tonight.")
     quests.event("turned")
   elseif target.kind == "critter" and target.label then
     local a = target.animal
@@ -1163,7 +1240,7 @@ local function pressA()
         if a.lastLesson ~= day.number
             and (a.skill or 0) < (a.def.training.maxSkill or 0)
             and farm.carrots < 1 then
-          say("Bring it a carrot to practise.")
+          say("It'd practise better with a carrot as a treat.")
           return
         elseif a.lastLesson ~= day.number
             and (a.skill or 0) < (a.def.training.maxSkill or 0) then
@@ -1173,7 +1250,7 @@ local function pressA()
           if result == "level" then
             say("Your " .. name .. " has got the hang of it!")
           else
-            say("You practise with the " .. name .. ". "
+            say("We practise together, me and the " .. name .. ". "
               .. (a.lessons or 0) .. " / " .. a.def.training.lessonsPerLevel .. " to the next skill level.")
           end
           return
@@ -1183,7 +1260,7 @@ local function pressA()
       if not a.pettedToday then
         a.pettedToday = true
         player.energy = math.min(farming.energyMax, player.energy + (a.def.petEnergy or 0))
-        say("You scratch the " .. name .. "'s ears. +" .. (a.def.petEnergy or 0) .. " energy.")
+        say("I scratch the " .. name .. "'s ears. +" .. (a.def.petEnergy or 0) .. " energy.")
         quests.event("pet", a.id)      -- counts once a day
       else
         say("The " .. name .. " blinks at you slowly.")
@@ -1195,12 +1272,12 @@ local function pressA()
       effects.hearts(a.x, a.y - 14)
       if result == "tamed" then
         quests.event("tame", a.id)
-        say("The " .. a.def.name:lower() .. " trusts you now! It'll stay on the farm."
+        say("The " .. a.def.name:lower() .. " trusts me now! I think it'll stay on the farm."
           .. (a.def.tameNote and (" " .. a.def.tameNote) or ""))
       elseif a.state == "resting" then
-        say("The tired " .. a.def.name:lower() .. " eats from your hand. Much more trust!")
+        say("The tired " .. a.def.name:lower() .. " eats right from my hand. That means a lot to it.")
       else
-        say("The " .. a.def.name:lower() .. " grabs the carrot, watching you.")
+        say("The " .. a.def.name:lower() .. " grabs the carrot, watching me.")
       end
     end
   elseif target.kind == "bed" then
@@ -1214,12 +1291,49 @@ local function pressA()
       local n = market.collectMail()
       player.startAction("pick")
       effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
-      say(n .. " seed packet" .. (n > 1 and "s" or "") .. " from the mail! They're in your backpack (X).")
+      say(n .. " seed packet" .. (n > 1 and "s" or "") .. " in the mail! Into my backpack they go (X).")
     else
       state.menu, state.menuIndex = "mail", 1
     end
   elseif target.kind == "stand" then
     state.menu, state.menuIndex = "stand", 1
+  elseif target.kind == "plant" and target.label then
+    -- pick from a shrub (data/plants.lua)
+    local item, n = plants.pick(target.plant, day.number)
+    bag.add(item, n)
+    player.startAction("pick")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    say("+" .. n .. " " .. items[item].name:lower() .. ". " .. items[item].about)
+  elseif target.kind == "tree" and target.pick then
+    -- gather nuts or fruit from a tree (data/plants.lua)
+    local item, n = plants.pick(target.pick, day.number)
+    bag.add(item, n)
+    player.startAction("pick")
+    worldDraw.shakeTree(target.col, target.row, false)
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    say("+" .. n .. " " .. items[item].name:lower() .. ". " .. items[item].about)
+  elseif target.kind == "tree" and target.tapAction == "set" then
+    -- a spout into the trunk and a pail on it: sap drips in each morning
+    if bag.take("base.sap_tap") then
+      local def = map.treeDef(target.col, target.row)
+      plants.setTap(target.col, target.row, def.id)
+      player.startAction("pick")
+      local tap = plantData.taps[def.id]
+      say("Tapped! Just like Dad showed me. The pail should catch about " .. tap.perDay
+        .. " pails a day while it runs (" .. plants.whenText(tap) .. "). Then boil it down to syrup on the stove.")
+    end
+  elseif target.kind == "tree" and target.tapAction == "collect" then
+    local item, n = plants.collect(target.col, target.row)
+    bag.add(item, n)
+    player.startAction("pick")
+    effects.splash((target.col - 0.5) * map.TILE, (target.row - 0.8) * map.TILE)
+    say("+" .. n .. " pails of " .. items[item].name:lower() .. ". You have " .. bag.count(item)
+      .. ". I should boil it into syrup at the stove before it turns (it keeps a few days).")
+  elseif target.kind == "tree" and target.tapAction == "remove" then
+    plants.removeTap(target.col, target.row)
+    bag.add("base.sap_tap")
+    player.startAction("pick")
+    say("The sap's done for this year. Tap and pail back in the bag.")
   elseif target.kind == "tree" and target.label then
     local col, row = target.col, target.row
     if farm.apply({ type = "chop", col = col, row = row, day = day.number, by = "p1" }) then
@@ -1234,10 +1348,10 @@ local function pressA()
         if felled then
           bag.add("base.wood", farming.tree.wood)
           effects.sparkle(x, y - 20)
-          say("Timber! +" .. farming.tree.wood .. " wood. The stump will sprout again in "
+          say("Timber! +" .. farming.tree.wood .. " wood. The stump should sprout again in "
             .. farming.tree.regrowDays .. " days.")
         else
-          say("Thunk! A few more chops.")
+          say("Thunk! A few more chops...")
         end
       end)
     end
@@ -1245,20 +1359,20 @@ local function pressA()
     -- the first corner: the field now stretches from here to wherever Thea faces
     state.stakeA = { col = target.col, row = target.row }
     player.startAction("pick")
-    say("First stake in. Walk to the opposite corner and press A. B moves this stake.")
+    say("First stake in. Now the opposite corner. (A sets it, B moves this one)")
   elseif target.kind == "stakes" and target.label then
     market.money = market.money - target.cost
     state.ploughOrder, state.placing, state.stakeA = target.field, false, nil
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     say("Stakes in, $" .. target.cost .. " paid for " .. target.tiles
-      .. " tiles. The neighbour will bring the horses at dawn to plough it.")
+      .. " tiles. " .. farming.plough.who .. " says her horses will come at dawn to plough it.")
   elseif target.kind == "place" and target.label and state.placing == "base.bee_hotel" then
     state.beeHotel, state.placing = { col = target.col, row = target.row }, false
     applyUpgrades()
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
-    say("The bee hotel is up! Wild bees will move in. Face it and press A to move it.")
+    say("The bee hotel is up! Mum always said a garden needs its wild bees. (Face it and press A to move it)")
   elseif target.kind == "place" and target.label then
     -- a scarecrow or wind chime: it comes out of the bag and starts fresh in its new spot
     local id = state.placing
@@ -1269,14 +1383,14 @@ local function pressA()
       player.startAction("pick")
       effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
       say("The " .. placingName(id) .. " is up! It guards crops " .. deterrentDefs[id].radius
-        .. " steps around it. Move it every few days, and swap kinds now and then.")
+        .. " steps around it. I should move it every few days, and swap kinds now and then.")
     end
     state.placing = false
   elseif target.kind == "hotel" then
     farm.plotAt(target.col, target.row).blocked = false
     state.beeHotel, state.placing = nil, "base.bee_hotel"
     player.startAction("pick")
-    say("Carrying the bee hotel. Face an empty spot and press A.")
+    say("Where should the bee hotel go? (face an empty spot, A)")
   elseif target.kind == "deterrent" then
     local d = target.deterrent
     farm.plotAt(d.col, d.row).blocked = false
@@ -1284,18 +1398,19 @@ local function pressA()
     bag.add(d.id)
     state.placing = d.id
     player.startAction("pick")
-    say("Carrying the " .. placingName(d.id) .. ". Face an empty spot and press A. A new spot will surprise the raccoon again.")
+    say("Carrying the " .. placingName(d.id) .. ". A new spot should surprise the raccoon again. (face an empty spot, A)")
   elseif target.kind == "pickup" then
     local item = pickups.take(target.pickup)
     bag.add(item)
     player.startAction("pick")
     effects.sparkle(target.pickup.x, target.pickup.y - 6)
-    say("+1 " .. require("data.items")[item].name:lower() .. ". Press X to craft.")
+    if target.pickup.item then say("+1 " .. items[item].name:lower() .. ". " .. items[item].about)
+    else say("+1 " .. items[item].name:lower() .. ". I could make something with this (X).") end
   elseif target.kind == "well" and target.label then
     state.water = state.canCapacity
     player.startAction("fill", currentTool().icon)
     wait(0.2, function() effects.splash((target.col - 0.5) * map.TILE, (target.row - 0.8) * map.TILE) end)
-    say("The can is full of cool well water.")
+    say("The can's full of cool well water.")
   elseif target.kind == "plot" and target.action then
     local tool = currentTool()
     local plot = target.plot
@@ -1318,7 +1433,7 @@ local function pressA()
         freshness.sync(picked, (picked == "base.carrot" and farm.carrots or bag.count(picked)), day.number)
         local more = (farm.picksLeft or 0) > 0
           and (" It will give " .. farm.picksLeft .. " more picking" .. (farm.picksLeft > 1 and "s" or "") .. ".") or ""
-        say("You picked " .. n .. " " .. crops[picked].name:lower() .. "!" .. more .. " (X to see your bag)")
+        say("I picked " .. n .. " " .. crops[picked].name:lower() .. "!" .. more .. " (X: my bag)")
       else say(MESSAGES[action.type]) end
       -- materials: mowing gives fibre, and the broadfork turns up a stone now and then
       if action.type == "mow" then
@@ -1330,7 +1445,7 @@ local function pressA()
       if action.type == "loosen" and plot.id % 3 == 0 and not plot.gaveStone then
         plot.gaveStone = true
         bag.add("base.stone")
-        say("The broadfork turned up a stone! +1 stone")
+        say("The broadfork turned up a stone! That'll come in handy. +1 stone")
       end
     end
   end
@@ -1350,7 +1465,15 @@ end
 -- Returns a tool id, or nil if any tool will do.
 local function bestToolFor(col, row)
   local letter = map.letter(col, row)
-  if map.isTree(col, row) then return not farm.isStump(col, row) and "base.axe" or nil end
+  if map.isTree(col, row) then
+    if farm.isStump(col, row) then return nil end
+    -- (no axe when there's sap to tap or collect, or nuts or fruit to gather)
+    local def, plant = map.treeDef(col, row), map.plantAt(col, row)
+    if plants.tapAt(col, row) then return nil end
+    if plants.sapRunning(def.id, day.number) and bag.count("base.sap_tap") > 0 then return nil end
+    if plant and plants.canPick(plant, day.number) then return nil end
+    return "base.axe"
+  end
   if letter == "w" then return "base.watering_can" end
   local plot = farm.plotAt(col, row)
   if not plot or plot.blocked then return nil end
@@ -1387,18 +1510,18 @@ local function onRack(tool)
   for i, id in ipairs(state.carried) do
     if id == tool.id then
       table.remove(state.carried, i)
-      say("Hung the " .. tool.name:lower() .. " back on the rack.")
+      say("I hang the " .. tool.name:lower() .. " back on the rack.")
       return
     end
   end
   local note = ""
   if #state.carried >= 2 then
     local old = toolById(table.remove(state.carried, 1))
-    note = " (put back the " .. old.name:lower() .. ")"
+    note = " (and put back the " .. old.name:lower() .. ")"
   end
   table.insert(state.carried, tool.id)
   selectTool(tool.id)
-  say("Took the " .. tool.name:lower() .. note .. ".")
+  say("I take the " .. tool.name:lower() .. note .. ".")
 end
 
 -- B button: a gentle sweep with the broom. It works anywhere (it's fun),
@@ -1408,20 +1531,20 @@ local function pressB()
   if state.placing == "base.field_stakes" then
     if state.stakeA then          -- pull up the first stake and choose again
       state.stakeA = nil
-      say("Stake pulled up. Set the first corner again, or B to stop.")
+      say("Stake pulled up. Where should the first corner go? (B to stop)")
       return
     end
-    say("No new field for now. Ask the neighbour again at the mailbox any time.")
+    say("No new field for now. I can always write to " .. farming.plough.who .. " again (mailbox).")
     state.placing = false
     return
   end
   if state.placing then
-    say("The " .. placingName(state.placing) .. " is in your bag. Set it down any time from the backpack (X).")
+    say("The " .. placingName(state.placing) .. " goes back in my bag. I can set it down any time (X).")
     state.placing = false
     return
   end
   if catching.crate then
-    say("Your hands are full with the crate. A lets the " .. catching.crateName() .. " out.")
+    say("My hands are full with this crate. (A lets the " .. catching.crateName() .. " out)")
     return
   end
   -- at the market stall, B fills the crates from the wheelbarrow
@@ -1439,9 +1562,9 @@ local function pressB()
     catching.crateIt(crateWhat)
     effects.sparkle(x, y - 10)
     if crateWhat == "raccoon" then
-      say("Got it! The raccoon is in the crate, grumbling. Carry it to the gate in the fence (A).")
+      say("Got you! The raccoon grumbles in the crate. I'll carry it to the gate in the fence (A).")
     else
-      say("In the crate! Let the " .. catching.crateName() .. " go at the gate, or on the farm to live here (A).")
+      say("In the crate! I could let the " .. catching.crateName() .. " go at the gate, or let it live on the farm (A).")
     end
     return
   end
@@ -1463,7 +1586,7 @@ local function pressB()
   if raccoon.inReach(player) then
     raccoon.startle("broom", player.x)
     critters.callPets()                        -- the cat comes running to help
-    say("Swish! The raccoon is seeing stars. Off home it goes.")
+    say("Swish! The raccoon's seeing stars. Off home it goes.")
     quests.event("turned")
     return
   end
@@ -1475,7 +1598,7 @@ local function pressB()
     critters.callPets()
     local name = a.def.name:lower()
     if result == "rest" then
-      say("The " .. name .. " is tired and sits down. Offer it a carrot now"
+      say("The " .. name .. " is tired and sits down. Now might be the time for a carrot"
         .. (catching.crateTarget(player, a) and ", or crate it (B)." or "."))
     else
       say("Swish! The " .. name .. " hops away, puffing a little.")
@@ -1494,15 +1617,15 @@ local function onCraft(recipe)
   quests.event("craft", recipe.id)
   if recipe.id == "base.big_can" then
     state.water = state.canCapacity
-    say("The bigger can holds " .. state.canCapacity .. " waterings. Filled it up!")
+    say("The bigger can holds " .. state.canCapacity .. " waterings. Filled it right up!")
   elseif recipe.id == "base.bee_hotel" then
     state.placing = "base.bee_hotel"
-    say("A bee hotel! Face an empty spot and press A to set it down.")
+    say("A bee hotel! Now, where to put it? (face an empty spot, A)")
   elseif deterrentDefs[recipe.id] then
     state.placing = recipe.id
-    say("A " .. placingName(recipe.id) .. "! Face an empty spot near your crops and press A to set it down.")
+    say("A " .. placingName(recipe.id) .. "! It should go near the crops. (face an empty spot, A)")
   else
-    say("Made " .. recipe.name:lower() .. "! You have " .. bag.count(recipe.makes[1]) .. ".")
+    say("Made " .. recipe.name:lower() .. "! I have " .. bag.count(recipe.makes[1]) .. ".")
   end
 end
 
@@ -1567,9 +1690,11 @@ local function newFarm()
   quests.reset()                -- the tasks start again from the note on the table
   freshness.loadData(nil)
   farmersMarket.loadData(nil)
+  plants.loadData(nil)
+  guide.loadData(nil)
   villagers.marketDay = farmersMarket.isMarketDay(day.number)
   testingKit()
-  say("A brand-new farm! You have a shovel and a watering can. Dad's other tools must be in the garden shed.")
+  say("Home again. All I have is a shovel and a watering can... Dad's other tools must still be in the garden shed.")
 end
 
 local function startNewGame(choices)
@@ -1599,9 +1724,16 @@ local function continueGame()
   player.x, player.y = map.bedsideX, map.bedsideY
   state.scene, state.menu = "place", nil
   state.titleNote = nil
-  say("Welcome back! " .. day.dateText() .. ". " .. (weather.today.tip or "A mild day for farming."))
+  say("Back on the farm. " .. day.dateText() .. ". " .. (weather.today.tip or "A mild day. Good for farming."))
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
   state.hasSave = true
+end
+
+-- Testing mode (data/testing.lua quickStart): skip the title and carry on
+-- with the saved farm, or start a new one with the testing kit
+quickStart = function()
+  if state.hasSave then continueGame() end
+  if state.scene == "title" then startNewGame() end
 end
 
 local function saveOptions(options)
@@ -1647,6 +1779,8 @@ local function pauseContext()
     optionsNote = state.optionsNote,
     onOptionsChanged = saveOptions,
     onSaveQuit = saveAndQuitToTitle,
+    onPerf = function() cyclePerf() end,   -- the speed tests, from Options (phones have no F1)
+    inGame = true,
   }
 end
 
@@ -1661,12 +1795,13 @@ end
 
 -- Cook a meal at the stove: it goes in the bag to eat later
 local function onCook(meal)
-  farm.carrots = farm.carrots - meal.carrots
+  farm.carrots = farm.carrots - (meal.carrots or 0)
+  for _, need in ipairs(meal.needs or {}) do bag.take(need[1], need[2]) end
   state.water = state.water - (meal.water or 0)
   bag.add(meal.id)
   state.menu = nil
   quests.event("cook", meal.id)
-  say("You cooked " .. meal.name:lower() .. "! Eat it from your backpack (X) for +" .. meal.energy .. " energy.")
+  say("I cooked " .. meal.name:lower() .. "! It's in my backpack for later (X), +" .. meal.energy .. " energy.")
 end
 
 -- What the menus need to know and do
@@ -1681,10 +1816,10 @@ local function menuContext()
              local b, rest = market.bunches(cropId, market.stand[cropId])
              local name = crops[cropId].name:lower()
              if b == 0 then
-               say(n .. " " .. name .. " on the stand. It takes " .. p.per .. " to make " .. market.dollars(p.sell) .. ", so add more.")
+               say(n .. " " .. name .. " on the stand. It takes " .. p.per .. " to make " .. market.dollars(p.sell) .. ", so I'd better add more.")
              else
                say(name:sub(1, 1):upper() .. name:sub(2) .. " on the stand: " .. b .. " at " .. market.dollars(p.sell) .. " "
-                 .. market.unitText(p) .. ". They'll sell overnight." .. (rest > 0 and (" (" .. rest .. " wait for more.)") or ""))
+                 .. market.unitText(p) .. ". They should sell overnight." .. (rest > 0 and (" (" .. rest .. " wait for more)") or ""))
              end
            end,
            hasBarrow = bag.built["base.wheelbarrow"],
@@ -1697,7 +1832,7 @@ local function menuContext()
                say("Loaded " .. farmersMarket.phrase(cropId, 1) .. ". The wheelbarrow holds "
                  .. #farmersMarket.barrow .. " of " .. marketData.barrowHolds .. ".")
              elseif why == "full" then
-               say("The wheelbarrow is full.")
+               say("The wheelbarrow's full.")
              else
                say("It takes " .. p.per .. " " .. crops[cropId].name:lower() .. " to make one " .. p.unit .. ".")
              end
@@ -1705,20 +1840,20 @@ local function menuContext()
            onUnload = function()
              local n = #farmersMarket.barrow
              farmersMarket.unloadAll()
-             say("You unload " .. n .. " back into your bag.")
+             say("I unload " .. n .. " back into my bag.")
            end,
            onOrder = function(cropId)
              if market.order(cropId) then
-               say("Ordered " .. crops[cropId].name:lower() .. " seeds. They'll come in the mail tomorrow.")
+               say("Ordered " .. crops[cropId].name:lower() .. " seeds. They should come in the mail tomorrow.")
              else
-               say("Not enough money yet. Sell some produce at the farm stand.")
+               say("Not enough money yet. I should sell some produce at the farm stand.")
              end
            end,
            onBuy = function(cropId)
              if market.buy(cropId) then
-               say(villagers.keeperOf(1).def.name .. " wraps a packet of " .. crops[cropId].name:lower() .. " seeds. They're in your bag.")
+               say(villagers.keeperOf(1).def.name .. " wraps a packet of " .. crops[cropId].name:lower() .. " seeds. Into my bag.")
              else
-               say("Not enough money yet. Sell some produce at the farm stand.")
+               say("Not enough money yet. I should sell some produce at the farm stand.")
              end
            end,
            onOutfit = function(outfit)
@@ -1730,14 +1865,14 @@ local function menuContext()
              elseif result == "worn" then
                say(hero.name .. " changes into the " .. outfit.name:lower() .. ".")
              else
-               say("Not enough money yet. Sell some produce at the farm stand.")
+               say("Not enough money yet. I should sell some produce at the farm stand.")
              end
            end,
            onBuyStock = function(row)
              local ok, why = market.buyStock(row)
              if not ok then
-               say(why == "have" and "You already have one of those."
-                 or "Not enough money. Everything here is handmade and dear: crafting is cheaper.")
+               say(why == "have" and "I already have one of those."
+                 or "Too dear for me. Everything here is handmade... I'd be better off making it myself.")
                return
              end
              local r = row.recipe
@@ -1747,35 +1882,35 @@ local function menuContext()
              else
                local id = row.item or r.makes[1]
                say("Bought " .. (row.item and items[id].name:lower() or r.name:lower()) .. " for $" .. row.price
-                 .. ". You have " .. bag.count(id) .. ".")
+                 .. ". I have " .. bag.count(id) .. ".")
              end
            end,
            ploughCost = farming.plough.minCost, ploughPerTile = farming.plough.perTile, ploughBooked = state.ploughOrder ~= nil,
            onHirePlough = function()
              if state.ploughOrder then
-               say("The neighbour is already booked for tomorrow morning.")
+               say(farming.plough.who .. "'s already coming tomorrow morning.")
              elseif market.money < farming.plough.minCost then
-               say("Ploughing costs at least $" .. farming.plough.minCost .. ". Sell some produce at the farm stand first.")
+               say("Ploughing costs at least $" .. farming.plough.minCost .. ". I'll need to sell some produce first.")
              else
                state.menu, state.placing, state.stakeA = nil, "base.field_stakes", nil
-               say("Face one corner of the new field and press A for the first stake. B: not now.")
+               say("Where should the new field go? (face one corner, A for the first stake, B: not now)")
              end
            end,
            onChooseSeed = function(id)
              state.seed = id
              state.menu = nil
-             say(crops[id].name .. " seeds in your pouch. Plant with the seed pouch (L / R).")
+             say(crops[id].name .. " seeds in my pouch, ready to plant (seed pouch, L / R).")
            end,
            onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = newFarm,
            tools = tools, carried = state.carried, onRack = onRack, owned = toolOwned,
            canPlaceHotel = bag.built["base.bee_hotel"] and not state.beeHotel and not state.placing,
            onPlaceHotel = function()
              state.placing = "base.bee_hotel"
-             say("Face an empty spot and press A to set the bee hotel down.")
+             say("Where should the bee hotel go? (face an empty spot, A)")
            end,
            onPlace = function(id)
              state.placing = id
-             say("Face an empty spot near your crops and press A to set the " .. placingName(id) .. " down.")
+             say("Somewhere near the crops for the " .. placingName(id) .. ". (face an empty spot, A)")
            end }
 end
 
@@ -1840,9 +1975,9 @@ local function updatePlace(dt, dx, dy)
   end
   if state.missingTool and not state.target.action and not state.target.label then
     local m = state.missingTool
-    if toolOwned(m) then state.target.note = "Needs the " .. m.name:lower() .. ": swap at the tool shed"
-    elseif m.from == "shed" then state.target.note = "Needs the " .. m.name:lower() .. ": maybe it's in the garden shed"
-    else state.target.note = "Needs the " .. m.name:lower() .. " (a skill to learn)" end
+    if toolOwned(m) then state.target.note = "This needs the " .. m.name:lower() .. ". It's in the tool shed"
+    elseif m.from == "shed" then state.target.note = "This needs the " .. m.name:lower() .. ". Maybe Dad left it in the garden shed?"
+    else state.target.note = m.missing or ("This needs the " .. m.name:lower() .. ". I'll have to learn how first") end
   end
   -- the tool in her hands while she walks (how she holds it: data/tools.lua)
   player.carry = { icon = currentTool().icon, grip = currentTool().grip }
@@ -1851,6 +1986,7 @@ local function updatePlace(dt, dx, dy)
   if input.wasPressed("prevTool") then switchTool(-1) end
   if input.wasPressed("nextTool") then switchTool(1) end
   if input.wasPressed("fps") then cyclePerf() end
+  if testing.on and input.wasPressed("sprites") then require("src.sprite_browser").open(state, true) end
 
   -- Leaving: through the gap in the farm fence, or along the road out of
   -- the village. The view zooms out to the area map.
@@ -1886,12 +2022,31 @@ function cyclePerf()
   state.showFps = state.perfMode > 0
   perf.apply(state.perfMode)
   setResolution(perf.off.halfRes and 1 or 2)
+  -- say which test is on in big words, so it's easy to see on a phone
+  if state.perfMode > 0 then
+    say(string.format("Speed test %d of %d: %s", state.perfMode, #perf.modes, (perf.name:gsub("^test: ", ""))))
+  else
+    say("Speed tests off: everything back on")
+  end
 end
 
 local updateMs, drawMs = 0, 0
 local realUpdate, realDraw   -- the game's own update and draw, below
+-- The rest of each frame, outside our own update and draw: showing the
+-- picture (where the graphics chip does its painting), the browser or system,
+-- and waiting for the screen. Shown as "wait" beside the fps.
+local lastFrameAt, waitMs = nil, 0
+local function noteFrame(started)
+  if lastFrameAt then
+    local wait = (started - lastFrameAt) * 1000 - (state.perfUpdate or 0) - (state.perfDraw or 0)
+    waitMs = waitMs * 0.9 + math.max(0, wait) * 0.1
+    state.perfWait = waitMs
+  end
+  lastFrameAt = started
+end
 function love.update(dt)
   local started = love.timer.getTime()
+  noteFrame(started)
   realUpdate(dt)
   updateMs = updateMs * 0.9 + (love.timer.getTime() - started) * 100   -- smoothed, in ms
   state.perfUpdate = updateMs
@@ -1899,6 +2054,7 @@ end
 
 touchUpdate = function(dt)
   local started = love.timer.getTime()
+  noteFrame(started)
   local x = state.scene == "overworld" and overworld.x or player.x
   local y = state.scene == "overworld" and overworld.y or player.y
   touch.update(dt, touchHold)          -- a held finger turns into a run
@@ -1958,7 +2114,7 @@ function realUpdate(dt)
   end
   if state.menu then
     if state.menu == "letter" then letter.update(state, input)
-    elseif state.menu == "pause" or state.menu == "options" then pauseMenu.update(state, input, pauseContext())
+    elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" then pauseMenu.update(state, input, pauseContext())
     elseif state.menu == "backpack" then backpack.update(state, input, menuContext())
     elseif state.menu == "journal" then journal.update(state, input, menuContext())
     else menus.update(state, input, menuContext()) end
@@ -1972,7 +2128,7 @@ function realUpdate(dt)
     return
   end
   if input.wasPressed("menu") then state.menu, state.menuIndex = "backpack", 1 end
-  if input.wasPressed("journal") then state.menu = "journal" end
+  if input.wasPressed("journal") then state.menu = "journal"; guide.scan(guideContext()) end
   -- the little map in the corner: hidden until the player wants it (Hans, 2026-12-09)
   if input.wasPressed("minimap") then
     state.showMinimap = not state.showMinimap
@@ -1992,8 +2148,9 @@ function realUpdate(dt)
     overworld.update(dt, dx, dy)
     player.animate(dt, dx, dy)
     if not travel and overworld.arrived then travel = { t = 0, mode = "in", to = overworld.arrived } end
-    state.target = { note = overworld.placeName() or "Walk onto a place to go there" }
+    state.target = { note = overworld.placeName() or "Where to?" }
     if input.wasPressed("fps") then cyclePerf() end
+    if testing.on and input.wasPressed("sprites") then require("src.sprite_browser").open(state, true) end
     player.carry = nil
   else
     updatePlace(dt, dx, dy)   -- on the farm, in the house or in the village
@@ -2075,12 +2232,12 @@ function realUpdate(dt)
     raccoon.justAte = false
     say(raccoon.passedBy and ("The raccoon walked right past the " .. placingName(raccoon.passedBy.id)
       .. " and ate a crop. " .. usedToAdvice(raccoon.passedBy))
-      or "Oh no, the raccoon ate a crop. Plant another!")
+      or "Oh no, the raccoon ate a crop! I'll plant another.")
   end
   if raccoon.justScared then
     raccoon.justScared = false
     quests.event("turned")
-    say(raccoon.scaredBy.animal and ("Your " .. placingName(raccoon.scaredBy.id) .. " chased the raccoon off!")
+    say(raccoon.scaredBy.animal and ("My " .. placingName(raccoon.scaredBy.id) .. " chased the raccoon off!")
       or ("The " .. placingName(raccoon.scaredBy.id) .. " gave the raccoon a fright! Off it runs."))
   end
 
@@ -2126,7 +2283,7 @@ touchDraw = function()
   local started = love.timer.getTime()
   realDraw()
   if state.scene ~= "title" then touch.drawFlash(worldToLogical) end
-  touch.draw(state.menu ~= nil or state.scene == "title", hud.smallFont)
+  touch.draw(state.menu ~= nil or state.scene == "title", hud.touchFont)
   drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
   state.perfDraw = drawMs
 end
@@ -2139,7 +2296,8 @@ function realDraw()
       love.graphics.setColor(palette.get("ink", 0.6))
       love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
       love.graphics.setColor(palette.get("cream"))
-      love.graphics.printf("Paused", 0, screen.H / 2 - 10, screen.W, "center")
+      love.graphics.setFont(hud.headFont)
+      love.graphics.printf("Paused", 0, screen.H / 2 - 20, screen.W, "center")
     end
     screen.finish()
     return
@@ -2236,13 +2394,18 @@ function realDraw()
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
   -- (in the middle square on a wide phone screen, as on the R36)
   screen.beginSquare()
-  hud.draw(state, farm.carrots, player.energy)
-  minimap.draw(state, overworld, player)
+  -- (the HUD hides while a menu is open: the menus' big words need the room;
+  -- the latest message still shows on top, so the shops can say "Bought ...")
+  if not state.menu then
+    hud.draw(state, farm.carrots, player.energy)
+    minimap.draw(state, overworld, player)
+  end
   if state.menu == "letter" then letter.draw(state)
   elseif state.menu == "backpack" then backpack.draw(state, menuContext())
   elseif state.menu == "journal" then journal.draw(state)
-  elseif state.menu == "pause" or state.menu == "options" then pauseMenu.draw(state, pauseContext())
+  elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, menuContext()) end
+  if state.menu and state.menu ~= "letter" then hud.drawMessage(state, screen.H - 70) end
   screen.endSquare()
   -- a wide phone screen: dim the world beside the square too while a menu is open
   if state.menu and screen.W > screen.H then
@@ -2264,7 +2427,8 @@ function realDraw()
     love.graphics.setColor(palette.get("ink", 0.6))
     love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
     love.graphics.setColor(palette.get("cream"))
-    love.graphics.printf("Paused", 0, screen.H / 2 - 10, screen.W, "center")
+    love.graphics.setFont(hud.headFont)
+    love.graphics.printf("Paused", 0, screen.H / 2 - 20, screen.W, "center")
   end
   love.graphics.setColor(1, 1, 1)
   screen.finish()

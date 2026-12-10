@@ -25,6 +25,8 @@ do
       -- (past the title screen, which came after this tool: straight into the farm)
       if state.scene == "title" then state.scene, state.menu = "place", nil end
       require("src.day").hour = 12
+      -- R36_PERF = a speed-test mode number (data/perf.lua), to see what one costs
+      if os.getenv("R36_PERF") then require("data.perf").apply(tonumber(os.getenv("R36_PERF"))) end
       local player = require("src.player")
       local map = require("src.map")
       if scene == "map" then

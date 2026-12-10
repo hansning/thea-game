@@ -1,0 +1,8 @@
+{
+  "_note": "File names in ~/ComfyUI/models (checkpoints/ and loras/). The loras keys are Draw Things' names from tools/local_art.py, so the same weights per kind apply. Change the values to match the Mac.",
+  "checkpoint": "sd_xl_base_1.0.safetensors",
+  "loras": {
+    "ghibli_mk2_style_illustv1_lora_f16.ckpt": "ghibli_mk2_style_illustv1.safetensors",
+    "ukiyo_e_art_lora_f16.ckpt": "ukiyo_e_art.safetensors"
+  }
+}

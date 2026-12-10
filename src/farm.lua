@@ -58,6 +58,8 @@ function farm.setup()
   farm.rebuilt = {}                                     -- the barn starts as a ruin
   for letter, soil in pairs(START_SOIL) do
     for _, t in ipairs(map.find(letter)) do
+     -- (no plot under a tree or shrub from data/plants.lua: it isn't ground to work)
+     if not map.plantAt(t.col, t.row) then
       local plot = {
         col = t.col, row = t.row,
         x = (t.col - 0.5) * map.TILE, y = (t.row - 0.5) * map.TILE,  -- centre, in pixels
@@ -69,6 +71,7 @@ function farm.setup()
       table.insert(farm.plots, plot)
       farm.byTile[t.row] = farm.byTile[t.row] or {}
       farm.byTile[t.row][t.col] = plot
+     end
     end
   end
   -- Number the plots in a fixed order (top to bottom, left to right),

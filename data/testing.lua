@@ -15,6 +15,14 @@ return {
   -- while the painted art goes in). nil = all of them.
   creatures = { "base.raccoon", "base.cottontail" },
   insects = false,       -- bees, monarchs and fireflies (false = none for now)
+  -- Straight into the game, no title (Hans, 2026-12-10): the saved farm, or a
+  -- new one with the head start below. The speed numbers show in the corner,
+  -- and the pause menu (Select) has a sprite browser.
+  -- Trees and shrubs give their nuts, berries and sap in every season, so
+  -- picking and tapping can be tried without waiting a year (2026-12-10)
+  allSeasons = true,
+  quickStart = true,
+  showInfo = true,
 
   -- A head start for a NEW game in testing mode (Hans, 2026-12-09: "give me
   -- all the tools, all the seeds, have a big garden well prepped"). Loading an

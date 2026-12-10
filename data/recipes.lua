@@ -28,6 +28,10 @@ return {
   { id = "base.crate", name = "Crate", icon = 8, once = true,
     needs = { { "base.wood", 4 } },
     about = "Tire a small or medium animal out, then crate it (B). Let it go at the gate, or on the farm." },
+  -- tapping maples and birches for sap (data/plants.lua, 2026-12-10). Stand-in icon.
+  { id = "base.sap_tap", name = "Sap tap and pail", icon = 113,
+    needs = { { "base.wood", 2 }, { "base.stone", 1 } }, makes = { "base.sap_tap", 1 },
+    about = "A spout and a pail for a sugar maple (end of winter) or a paper birch (early spring)." },
   -- the Saturday farmers market (data/farmers_market.lua). Stand-in icon.
   { id = "base.wheelbarrow", name = "Wheelbarrow", icon = 8, once = true,
     needs = { { "base.wood", 6 }, { "base.stone", 2 } },

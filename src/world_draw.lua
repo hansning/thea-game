@@ -23,6 +23,7 @@ local weather = require("src.weather")
 local paintedData = require("data.painted")   -- painted-art switches
 local perf = require("data.perf")             -- handheld speed tests (Select)
 local day = require("src.day")
+local plants = require("src.plants")
 local sprites = require("src.sprites")
 local softGround = require("src.soft_ground")
 local palette = require("data.palette")
@@ -33,6 +34,8 @@ local LEVEL = 6          -- screen pixels per level of raised ground
 local lakeAt             -- is this tile open lake beyond a shore place? (set further down)
 local drawRuin           -- a burnt-down building's foundation (written further down)
 local drawBrokenShed     -- the garden shed before Thea clears it (further down)
+local drawBaked          -- draw something once into a picture, then reuse it (further down)
+local bakeArea           -- the same, for a world rectangle (further down)
 local indoorName         -- the room Thea is in indoors: "house", "barn" or "greenhouse" (set by world.draw)
 
 -- Smooth ground: the rules give each tile one height, but we draw the
@@ -368,7 +371,8 @@ local function drawGround(col, row)
     end
     local sx, sy = iso.point(x, y)
     drawWater(sx, sy, dip(col, row), dip(col + 1, row), dip(col, row + 1), dip(col + 1, row + 1))
-    if name == "dock" then
+    if name == "dock" and not (sprites.structures and sprites.structures.dock_mended) then
+      -- (the painted dock is drawn standing instead: standingThings)
       -- the dock: weathered planks across the tile, standing a little above
       -- the water on posts (the posts show at its edges)
       local x0, y0 = x, y
@@ -620,15 +624,31 @@ end
 -- Only at normal zoom outdoors; indoors the room is drawn directly.
 local SQUARE = 128            -- world units per square (256 canvas pixels at RES 2)
 local AHEAD = 64              -- paint squares this far outside the view, ahead of time
-local REFRESH = 3             -- seconds between repaints of each square
+-- seconds between repaints of each square (was 3: with ~25 squares kept that
+-- was 8 repaints a second, which phones felt even standing still; Hans
+-- 2026-12-10). The sun's shadows move slowly, so a lag of 20 s doesn't show.
+local REFRESH = 20
 local SHADOW_REACH = 160      -- tree shadows this far outside a square can fall into it
 local squares = {}            -- "i,j" -> { canvas, i, j, at = when painted, stale }
-local spareCanvases = {}      -- canvases of squares no longer needed, to reuse
+-- All squares live side by side in ONE big picture (an atlas of 7x7 slots),
+-- so the whole ground is drawn in a single batch: each separate picture
+-- costs phones' browsers a lot (Hans, 2026-12-10: landscape iPhone drew
+-- 18-24 squares a frame). Each slot has a 2-pixel border of the neighbouring
+-- ground, so smoothing at a square's edge never picks up the next slot.
+local SLOTS, PAD = 7, 2
+local sqAtlas, sqAtlasRes     -- the atlas, and the sharpness it was made for
+local freeSlots = {}          -- slot numbers (1..49) not in use
+local slotQuads = {}          -- the part of the atlas each slot shows
+local function slotCorner(slot, res)  -- its top-left inner corner, in atlas pixels
+  local stride = SQUARE * res + 2 * PAD
+  return ((slot - 1) % SLOTS) * stride + PAD, math.floor((slot - 1) / SLOTS) * stride + PAD
+end
 local squareKey               -- the place and settings the squares were painted for
 local plantsBaked = false
 local squaresVersion = 0      -- goes up whenever the squares are all dropped
 local addWildPlants      -- (written further down)
 local bakeTreeShadows    -- (written further down)
+local bakeBehind         -- (written further down)
 local function byDepth(a, b) return a.depth < b.depth end
 
 -- A soft watercolour wash over the ground (sprites.groundWash: ochre and
@@ -654,10 +674,19 @@ end
 
 local function paintSquare(sq, res)
   local x, y = sq.i * SQUARE, sq.j * SQUARE
+  local px, py = slotCorner(sq.slot, res)
+  local size = SQUARE * res
   love.graphics.push("all")
   love.graphics.setCanvas(sq.canvas)
-  love.graphics.clear(0, 0, 0, 0)
   love.graphics.origin()
+  -- only this slot (and its border) is touched: wipe it, then paint
+  love.graphics.setScissor(px - PAD, py - PAD, size + 2 * PAD, size + 2 * PAD)
+  love.graphics.setBlendMode("replace")
+  love.graphics.setColor(0, 0, 0, 0)
+  love.graphics.rectangle("fill", px - PAD, py - PAD, size + 2 * PAD, size + 2 * PAD)
+  love.graphics.setBlendMode("alpha")
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.translate(px, py)
   love.graphics.scale(res)
   love.graphics.translate(-x, -y)
   local area = { camX = x, camY = y, view = SQUARE }
@@ -673,6 +702,7 @@ local function paintSquare(sq, res)
   local wide = { camX = x - SHADOW_REACH, camY = y - SHADOW_REACH, view = SQUARE + 2 * SHADOW_REACH, inside = false }
   findVisible(wide)
   bakeTreeShadows(wide)
+  bakeBehind(x, y)          -- the woods and fence behind the farm (see bakeBehind)
   love.graphics.pop()
   sq.at, sq.stale = love.timer.getTime(), false
 end
@@ -692,7 +722,7 @@ end
 local function dropSquare(key)
   local sq = squares[key]
   squares[key] = nil
-  if #spareCanvases < 8 then table.insert(spareCanvases, sq.canvas) else sq.canvas:release() end
+  table.insert(freeSlots, sq.slot)
 end
 
 local function drawGroundCached(ctx)
@@ -705,11 +735,25 @@ local function drawGroundCached(ctx)
     return
   end
   -- a new place, or other settings: start again
-  local key = tostring(here) .. "|" .. res .. "|" .. tostring(perf.off.softGround)
+  -- (the speed tests that change what's baked into the squares count too)
+  local off = perf.off
+  local key = tostring(here) .. "|" .. res .. "|" .. tostring(off.softGround) .. tostring(off.forest)
+    .. tostring(off.shadows) .. tostring(off.plants) .. tostring(off.shrubs)
   if key ~= squareKey then
     for k in pairs(squares) do dropSquare(k) end
     squareKey = key
     squaresVersion = squaresVersion + 1
+  end
+  if sqAtlasRes ~= res then       -- (first time, or another sharpness)
+    if sqAtlas then sqAtlas:release() end
+    sqAtlas = love.graphics.newCanvas(2048, 2048)    -- room for 7 x 7 slots at sharpness 2
+    sqAtlas:setFilter("linear", "linear")
+    sqAtlasRes, freeSlots, slotQuads = res, {}, {}
+    for slot = SLOTS * SLOTS, 1, -1 do
+      freeSlots[#freeSlots + 1] = slot
+      local qx, qy = slotCorner(slot, res)
+      slotQuads[slot] = love.graphics.newQuad(qx, qy, SQUARE * res, SQUARE * res, 2048, 2048)
+    end
   end
   -- what changed on the farm since last frame
   if farm.changes.all then
@@ -725,13 +769,17 @@ local function drawGroundCached(ctx)
   local a1, a2 = math.floor((ctx.camX - AHEAD) / SQUARE), math.floor((ctx.camX + viewW + AHEAD) / SQUARE)
   local b1, b2 = math.floor((ctx.camY - AHEAD) / SQUARE), math.floor((ctx.camY + ctx.view + AHEAD) / SQUARE)
   local function make(i, j)
-    local canvas = table.remove(spareCanvases)
-    if not canvas or canvas:getWidth() ~= SQUARE * res then
-      if canvas then canvas:release() end
-      canvas = love.graphics.newCanvas(SQUARE * res, SQUARE * res)
-      canvas:setFilter("linear", "linear")
+    if #freeSlots == 0 then
+      -- all slots in use: give up the oldest square that isn't in view
+      local oldKey, oldAt
+      for k, sq in pairs(squares) do
+        local inView = sq.i >= i1 and sq.i <= i2 and sq.j >= j1 and sq.j <= j2
+        if not inView and (not oldAt or sq.at < oldAt) then oldKey, oldAt = k, sq.at end
+      end
+      if not oldKey then return nil end
+      dropSquare(oldKey)
     end
-    local sq = { canvas = canvas, i = i, j = j }
+    local sq = { canvas = sqAtlas, slot = table.remove(freeSlots), i = i, j = j }
     squares[i .. "," .. j] = sq
     return sq
   end
@@ -739,7 +787,9 @@ local function drawGroundCached(ctx)
   for j = j1, j2 do
     for i = i1, i2 do
       local sq = squares[i .. "," .. j]
-      if not sq then paintSquare(make(i, j), res)
+      if not sq then
+        sq = make(i, j)
+        if sq then paintSquare(sq, res) end
       elseif sq.urgent then sq.urgent = false; paintSquare(sq, res) end
     end
   end
@@ -759,8 +809,11 @@ local function drawGroundCached(ctx)
     end
   end
   if best then
-    if best.canvas then best.urgent = false; paintSquare(best, res)
-    else paintSquare(make(best[1], best[2]), res) end
+    if best.slot then best.urgent = false; paintSquare(best, res)
+    else
+      local sq = make(best[1], best[2])
+      if sq then paintSquare(sq, res) end
+    end
   end
   findVisible(ctx)
   -- 3. squares far from the view are let go
@@ -774,7 +827,7 @@ local function drawGroundCached(ctx)
   for j = j1, j2 do
     for i = i1, i2 do
       local sq = squares[i .. "," .. j]
-      love.graphics.draw(sq.canvas, sq.i * SQUARE, sq.j * SQUARE, 0, 1 / res, 1 / res)
+      if sq then love.graphics.draw(sqAtlas, slotQuads[sq.slot], sq.i * SQUARE, sq.j * SQUARE, 0, 1 / res, 1 / res) end
     end
   end
   love.graphics.setBlendMode("alpha")
@@ -791,15 +844,23 @@ local drawFarmhouse       -- (below, with the furniture)
 -- rest stays solid. A tiny shader does that, pixel by pixel (FADE_CODE). If a
 -- device can't run it, the old way is used: the whole thing at 0.4.
 local FADE_INNER, FADE_SOFT, FADE_MIN = 18, 30, 0.3   -- screen units; how see-through at the middle
+-- A tall U, not a circle (Hans, 2026-12-10: show more of Thea's top): above
+-- her middle the clear patch keeps its width for FADE_UP more units
+local FADE_UP = 34
 local FADE_CODE = [[
 uniform vec2 centre;      // Thea's middle, in canvas pixels
 uniform float inner;      // most see-through inside this distance...
 uniform float soft;       // ...back to solid over this much more
 uniform float least;      // how solid it is at the middle
+uniform float premul;     // 1 for baked pictures (colours already times alpha)
+uniform float up;         // the U's straight sides reach this far above the middle
 vec4 effect(vec4 colour, Image tex, vec2 tc, vec2 pc) {
   vec4 c = Texel(tex, tc) * colour;
-  float k = mix(least, 1.0, smoothstep(inner, inner + soft, distance(pc, centre)));
+  vec2 d = pc - centre;
+  if (d.y < 0.0) d.y = min(0.0, d.y + up);    // (above her: measured from a straight line up)
+  float k = mix(least, 1.0, smoothstep(inner, inner + soft, length(d)));
   c.a = c.a * k;
+  c.rgb = c.rgb * mix(1.0, k, premul);
   return c;
 }
 ]]
@@ -817,6 +878,7 @@ local function setFadeCentre(camX, camY, scale)
   fadeShader:send("centre", { (px - camX) * scale, (py - camY) * scale })
   fadeShader:send("inner", FADE_INNER * scale)
   fadeShader:send("soft", FADE_SOFT * scale)
+  fadeShader:send("up", FADE_UP * scale)
   fadeShader:send("least", FADE_MIN)
 end
 
@@ -924,18 +986,28 @@ end
 -- so the caller draws the old picture. On windy days the crown flips between
 -- its two pictures about once a second (chunky, on purpose); n staggers them.
 local SEASON_KEYS = { "spring", "summer", "autumn", "winter" }
-local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale)
+local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still)
   local kind = forestN and treeArt.paintedForest[forestN % #treeArt.paintedForest + 1]
     or treeArt.painted[letter]
   if not kind then return false end
+  if not forestN then scale = scale or treeArt.plantScale[letter] end   -- (data/plants.lua trees' sizes)
   local key = SEASON_KEYS[season]
   local sheet, pose = "base.trees_summer", kind
   if key == "autumn" and not treeArt.evergreen[kind] then sheet = "base.trees_autumn"
   elseif key == "winter" then sheet, pose = "base.trees_winter", treeArt.evergreen[kind] and "snowy" or "bare" end
   local windy = weather.today and weather.today.wind
   -- time 0 = the still picture; on windy days a clock that steps the pose
-  local time = windy and (love.timer.getTime() + (n or 0) * 0.37) or 0
+  local time = (windy and not still) and (love.timer.getTime() + (n or 0) * 0.37) or 0
   return sprites.drawPainted(sheet, pose, time, sx, sy, false, scale)
+end
+
+-- The woods above and to the left of a place stand behind everything in it
+-- on screen, so they are painted into the cached ground picture once
+-- (bakeBehind) instead of being drawn one by one every frame. Each separate
+-- picture drawn costs phones' browsers a lot (Hans, 2026-12-10). They don't
+-- sway in the wind; the woods in front (right and below) still do.
+local function treeBehind(t)
+  return (t.row < here.first and t.col <= here.cols) or (t.col < 1 and t.row <= here.last)
 end
 
 local function addForest(add, ctx, frame)
@@ -944,7 +1016,8 @@ local function addForest(add, ctx, frame)
   local bottom = ctx.camY + ctx.view
   local right = ctx.camX + (ctx.viewW or ctx.view)
   for _, t in ipairs(forestTrees()) do
-    if t.row >= vis.r1 and t.row <= vis.r2 + 6 and t.col >= vis.c1 and t.col <= vis.c2 + 6 then
+    if t.row >= vis.r1 and t.row <= vis.r2 + 6 and t.col >= vis.c1 and t.col <= vis.c2 + 6
+       and not (plantsBaked and treeBehind(t)) then
       local wx, wy, n, k = t.wx, t.wy, t.n, t.scale
       local sx, sy = iso.point(wx, wy)
       if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 30 * k, ctx.viewW) or
@@ -987,7 +1060,7 @@ end
 local cursor = { x = nil, y = nil, fade = 0, lift = 0 }
 local CURSOR_KINDS = { rack = true, tree = true, plot = true, well = true, bed = true, pickup = true, stove = true,
                        place = true, hotel = true, deterrent = true, mailbox = true, stand = true,
-                       stakes = true, repair = true }
+                       stakes = true, repair = true, plant = true }
 local function drawCursor(target, inside)
   local dt = math.min(love.timer.getDelta(), 0.05)
   if target.kind == "raccoon" or target.kind == "critter" then
@@ -1159,7 +1232,24 @@ local drawRes = 1        -- canvas pixels per world unit this frame (set in worl
 
 -- A fallen fence span (data/repairs.lua "fence_gap"): a post leaning over and
 -- two grey rails lying in the grass. Boxes until there's a painting.
-local function drawFallenFence(col, row)
+-- A painted farm structure (data/structure_art.lua, tools/pack_structures.py)
+-- with its anchor on world point wx, wy (the top corner of its first tile),
+-- lift screen pixels up. mirror swaps the picture left and right, which turns
+-- something running along x into the same thing running along y. Returns
+-- false when the picture isn't loaded (the caller draws boxes instead).
+local function drawStructure(name, wx, wy, lift, mirror, alpha)
+  local art = sprites.structures and sprites.structures[name]
+  if not art then return false end
+  local sx, sy = iso.point(wx, wy)
+  love.graphics.setColor(1, 1, 1, alpha or 1)
+  local k = 0.5                        -- the pictures are at 2x
+  love.graphics.draw(art.image, math.floor(sx + 0.5), math.floor(sy - (lift or 0) + 0.5), 0,
+    mirror and -k or k, k, art.def.anchor[1], art.def.anchor[2])
+  love.graphics.setColor(1, 1, 1, 1)
+  return true
+end
+
+local function drawFallenFenceBoxes(col, row)
   local x, y = (col - 1) * T, (row - 1) * T
   local lift = liftOf(col, row)
   local along = map.letter(col - 1, row) == "f" or map.letter(col + 1, row) == "f"   -- the fence runs across
@@ -1174,11 +1264,39 @@ local function drawFallenFence(col, row)
     box(x + 10, y + 10, x + 13, y + 13, 7, lift, "fence_light", "fence", "fence_dark")   -- a snapped post
   end
 end
-local function drawFence(col, row)
+-- (baked into one picture per tile: five boxes become one drawing call)
+local function drawFallenFence(col, row)
+  local x, y = (col - 1) * T, (row - 1) * T
+  bakeArea("fallen:" .. col .. "," .. row, farm.version, x, y, x + T, y + T,
+    liftOf(col, row) + 12, 1, function() drawFallenFenceBoxes(col, row) end)
+end
+-- raw = draw it straight from its parts (when painting the cached ground
+-- picture), not from the ready-made pictures below
+local function drawFence(col, row, raw)
   local function isFence(c, r) return map.letter(c, r) == "f" and r <= map.farmRows and not map.brokenAt(c, r) end
-  if map.brokenAt(col, row) then return drawFallenFence(col, row) end
+  if map.brokenAt(col, row) then
+    -- the painted fallen span (it runs along x; mirrored where the fence runs along y)
+    local along = map.letter(col - 1, row) == "f" or map.letter(col + 1, row) == "f"
+    if drawStructure("fence_span_broken", (col - 1) * T, (row - 1) * T, liftOf(col, row), not along) then return end
+    if raw then return drawFallenFenceBoxes(col, row) end
+    return drawFallenFence(col, row)
+  end
   local mask = (isFence(col + 1, row) and 1 or 0) + (isFence(col - 1, row) and 2 or 0)
              + (isFence(col, row + 1) and 4 or 0) + (isFence(col, row - 1) and 8 or 0)
+  if raw then
+    local cx, cy = (col - 0.5) * T, (row - 0.5) * T
+    local mx, my = iso.point(cx, cy)
+    love.graphics.setColor(1, 1, 1)
+    if sprites.fenceSpan then          -- (the same as makeFenceAtlas, in place)
+      local base = paintedData.fenceSpan.base
+      if mask % 8 >= 4 then love.graphics.draw(sprites.fenceSpan, mx, my, 0, 0.5, 0.5, base[1], base[2]) end
+      if mask % 2 == 1 then love.graphics.draw(sprites.fenceSpan, mx, my, 0, -0.5, 0.5, base[1], base[2]) end
+      if mask == 0 then drawFenceBoxes(cx, cy, 0) end
+    else
+      drawFenceBoxes(cx, cy, mask)
+    end
+    return
+  end
   if fenceRes ~= drawRes then makeFenceAtlas(drawRes) end
   local sx, sy = iso.point((col - 0.5) * T, (row - 0.5) * T)
   love.graphics.setColor(1, 1, 1)
@@ -1316,9 +1434,24 @@ local function drawShadows(ctx, objects, noHouse)
   end
   if not ctx.inside and not noHouse then love.graphics.polygon("fill", hull(pts)) end
 end
+-- The shadows of things that stand still (the woods, the farm's trees and
+-- the house) are painted into the cached ground squares, and only moving
+-- things get a live shadow each frame. Big soft see-through shadows drawn
+-- every frame were what slowed phones down most (Hans, 2026-12-10).
 bakeTreeShadows = function(c)
-  if perf.off.forest or perf.off.shadows then return end
-  drawShadows(c, forestSpots(c), true)
+  if perf.off.shadows then return end
+  local spots = perf.off.forest and {} or forestSpots(c)
+  local onFarm = here == map.regions.farm
+  if onFarm then
+    for _, tree in ipairs(map.trees) do
+      if tree.row >= vis.r1 and tree.row <= vis.r2 and tree.col >= vis.c1 and tree.col <= vis.c2 then
+        local stump = farm.isStump(tree.col, tree.row)
+        spots[#spots + 1] = { x = (tree.col - 0.5) * T, y = (tree.row - 0.5) * T,
+                              height = stump and 6 or 100, r = stump and 5 or 18 }
+      end
+    end
+  end
+  drawShadows(c, spots, not onFarm)
 end
 
 -- ------------------------------------------------------------ windows
@@ -1775,8 +1908,66 @@ WILD_THINGS = {
 -- gable roof and the chimney, plus whatever's broken (wear). Plain shapes in
 -- palette colours for now; a painted look can be laid over the same parts later.
 -- h = the house's footprint (map.house), alpha = see-through when Thea's behind it.
+-- Baked pictures (Hans, 2026-12-10: the phone got very slow once the
+-- farmhouse was built from parts). Something drawn from many small shapes
+-- (the farmhouse is about 200 polygons, lines and boxes) is drawn once into
+-- its own picture and then shown as that one picture every frame, which is
+-- one drawing call instead of hundreds. It's drawn again only when stamp
+-- changes (something about it changed) or the sharpness (drawRes) does.
+-- id = a name for the thing; x0, y0, w, h = the screen box it fits in.
+local baked = {}
+drawBaked = function(id, stamp, x0, y0, w, h, alpha, drawFn)
+  local b = baked[id]
+  if not b or b.stamp ~= stamp or b.res ~= drawRes or b.x0 ~= x0 or b.y0 ~= y0 then
+    local cw, ch = math.ceil(w * drawRes), math.ceil(h * drawRes)
+    local canvas = b and b.canvas
+    if canvas and (canvas:getWidth() ~= cw or canvas:getHeight() ~= ch) then canvas:release(); canvas = nil end
+    if not canvas then
+      canvas = love.graphics.newCanvas(cw, ch)
+      canvas:setFilter("linear", "linear")
+    end
+    love.graphics.push("all")
+    love.graphics.setCanvas(canvas)
+    love.graphics.setShader()            -- (not the see-through circle: that's for showing it)
+    love.graphics.clear(0, 0, 0, 0)
+    love.graphics.origin()
+    love.graphics.scale(drawRes)
+    love.graphics.translate(-x0, -y0)
+    drawFn()
+    love.graphics.pop()
+    b = { canvas = canvas, stamp = stamp, res = drawRes, x0 = x0, y0 = y0 }
+    baked[id] = b
+  end
+  -- (the picture's colours are already multiplied by their see-through
+  -- amount, so it's shown with the "premultiplied" blend)
+  love.graphics.setColor(alpha, alpha, alpha, alpha)
+  love.graphics.setBlendMode("alpha", "premultiplied")
+  -- (the see-through circle must fade the colours too, for a baked picture)
+  local fade = fadeShader and love.graphics.getShader() == fadeShader
+  if fade then fadeShader:send("premul", 1) end
+  love.graphics.draw(b.canvas, x0, y0, 0, 1 / drawRes, 1 / drawRes)
+  if fade then fadeShader:send("premul", 0) end
+  love.graphics.setBlendMode("alpha")
+  love.graphics.setColor(1, 1, 1)
+end
+
+-- drawBaked for a thing standing on world rectangle x1..x2, y1..y2: works out
+-- the screen box from its corners, plus "tall" screen units above (its height
+-- and any hill lift) and a small margin for outlines.
+bakeArea = function(id, stamp, x1, y1, x2, y2, tall, alpha, drawFn)
+  local ax, ay = iso.point(x1, y1)        -- back corner (top of the diamond)
+  local bx = iso.point(x2, y1)            -- right corner
+  local cx, cy = iso.point(x2, y2)        -- front corner (bottom)
+  local dx = iso.point(x1, y2)            -- left corner
+  local x0 = math.floor(math.min(ax, bx, cx, dx)) - 4
+  local xr = math.ceil(math.max(ax, bx, cx, dx)) + 4
+  local y0 = math.floor(math.min(ay, cy) - tall) - 4
+  local yb = math.ceil(math.max(ay, cy)) + 4
+  drawBaked(id, stamp, x0, y0, xr - x0, yb - y0, alpha, drawFn)
+end
+
 local FARMHOUSE = require("data.farmhouse")
-drawFarmhouse = function(h, alpha)
+local function drawFarmhouseParts(h, alpha)
   local o = FARMHOUSE.outside
   if not o then return false end
   local wear = {}
@@ -1924,9 +2115,41 @@ drawFarmhouse = function(h, alpha)
   return true
 end
 
+-- The farmhouse as one baked picture (see drawBaked). It's drawn again when
+-- the farm changes (a repair might mend a window or the porch rail).
+drawFarmhouse = function(h, alpha)
+  local o = FARMHOUSE.outside
+  if not o then return false end
+  -- the screen box the whole house fits in: its footprint with the porch,
+  -- steps and roof overhang, from the ground up past the chimney
+  local ov, top = o.overhang, o.storey * o.storeys + o.roof + 24
+  local lift = liftOf(o.door.col, ((h.y + h.h) / T))
+  local xs, ys = {}, {}
+  for _, c in ipairs({ { h.x - ov, h.y - ov }, { h.x + h.w + ov, h.y - ov },
+                       { h.x - ov, h.y + h.h + o.porch.depth + 12 }, { h.x + h.w + ov, h.y + h.h + o.porch.depth + 12 } }) do
+    local sx, sy = iso.point(c[1], c[2])
+    xs[#xs + 1], ys[#ys + 1] = sx, sy - lift
+  end
+  local x0 = math.floor(math.min(unpack(xs))) - 8
+  local x1 = math.ceil(math.max(unpack(xs))) + 8
+  local y0 = math.floor(math.min(unpack(ys)) - top) - 8
+  local y1 = math.ceil(math.max(unpack(ys))) + 8
+  drawBaked("farmhouse", farm.version, x0, y0, x1 - x0, y1 - y0, alpha,
+    function() drawFarmhouseParts(h, 1) end)
+  return true
+end
+
 -- The farmhouse furniture (src/map.lua HOUSE), as simple boxes for now:
 -- stand-ins until ChatGPT draws them. Each gets its tile and the tile's
 -- top-left corner in world pixels.
+-- A painted piece of furniture (data/painted.lua "base.house_props") standing
+-- at world point (wx, wy); false if the painting isn't loaded.
+local function paintedProp(pose, wx, wy)
+  local sx, sy = iso.point(wx, wy)
+  love.graphics.setColor(1, 1, 1)
+  return sprites.drawPainted("base.house_props", pose, 0, sx, sy + 6)
+end
+
 local HOUSE_THINGS = {
   -- another bed: a frame, a faded quilt and a pillow, two tiles long
   y = function(col, row, x, y)
@@ -1946,10 +2169,12 @@ local HOUSE_THINGS = {
   end,
   -- the old fridge: tall, rounded-looking, a little yellowed
   i = function(col, row, x, y)
+    if paintedProp("fridge", x + 10, y + 12) then return end
     box(x, y + 3, x + 16, y + 21, 34, 0, "wheat_light", "sand_light", "limestone")
     box(x + 15, y + 7, x + 17, y + 9, 8, 18, "limestone", "limestone", "driftwood")   -- handle
   end,
   C = function(col, row, x, y)
+    if paintedProp("chair", x + 12, y + 12) then return end
     box(x + 8, y + 8, x + 16, y + 16, 2, 7, "fence_light", "fence", "fence_dark")     -- seat
     box(x + 8, y + 8, x + 16, y + 10, 9, 9, "fence", "fence", "fence_dark")           -- back
     box(x + 9, y + 14, x + 10, y + 15, 7, 0, "fence", "fence_dark", "fence_dark")
@@ -1969,6 +2194,7 @@ local HOUSE_THINGS = {
     end
   end,
   q = function(col, row, x, y)
+    if paintedProp("dresser", x + 12, y + 7) then return end
     box(x + 3, y + 1, x + 21, y + 11, 16, 0, "fence_dark", "fence", "bark")
     box(x + 6, y + 10, x + 18, y + 11, 1, 5, "wheat_dark", "wheat_dark", "wheat_dark")   -- drawer pulls
   end,
@@ -2057,7 +2283,7 @@ local HOUSE_THINGS = {
 -- the door, two charred corner posts still standing and fallen beams.
 -- Drawn with boxes until there's a painting. x1..x2, y1..y2 = its footprint
 -- in world pixels.
-drawRuin = function(b, x1, y1, x2, y2)
+local function drawRuinBoxes(b, x1, y1, x2, y2)
   -- ash and cinders over the floor
   love.graphics.setColor(palette.get("fur_dark", 0.7))
   iso.flat(function() love.graphics.rectangle("fill", x1 + 4, y1 + 4, x2 - x1 - 8, y2 - y1 - 8) end)
@@ -2091,7 +2317,7 @@ end
 -- The garden shed as Thea finds it (Hans, 2026-12-09): weathered plank walls
 -- with a gap, a roof sagging at one end, and fallen boards across the door.
 -- Boxes until there's a painting. x1..x2, y1..y2 = its footprint in world pixels.
-drawBrokenShed = function(x1, y1, x2, y2)
+local function drawBrokenShedBoxes(x1, y1, x2, y2)
   local wood = { "fence_light", "fence", "fence_dark" }
   box(x1, y1, x2, y2, 24, 0, wood[1], wood[2], wood[3])                         -- the walls
   box(x2 - 14, y2 - 1, x2 - 8, y2, 12, 6, "ink", "ink", "ink")                  -- a hole in the planks
@@ -2104,7 +2330,149 @@ drawBrokenShed = function(x1, y1, x2, y2)
   box(x2 - 10, y2 + 6, x2 + 4, y2 + 9, 2, 0, "fence", "fence_dark", "ink")
 end
 
+-- Paints the woods above and left of the place, and the farm's top and left
+-- fences, into one ground square (x, y = its top-left corner on screen),
+-- back to front. They are behind everything Thea can walk among.
+bakeBehind = function(x, y)
+  if perf.off.forest then return end
+  local season = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
+  local list = {}
+  for _, t in ipairs(forestTrees()) do
+    if treeBehind(t) then
+      local sx, sy = iso.point(t.wx, t.wy)
+      local k = t.scale
+      -- (a tree's picture: about 84 wide and 126 tall, times its size)
+      if sx + 50 * k >= x and sx - 50 * k <= x + SQUARE and sy + 10 >= y and sy - 140 * k <= y + SQUARE then
+        list[#list + 1] = { depth = t.wx + t.wy, draw = function()
+          love.graphics.setColor(1, 1, 1)
+          if not drawPaintedTree(nil, season, t.n, sx, sy + 3, t.n, k, true) then
+            local image, quad = treePicture(nil, season, t.n)
+            love.graphics.draw(image, quad, math.floor(sx), math.floor(sy) + 4, 0, k, k, 24, 72)
+          end
+        end }
+      end
+    end
+  end
+  if here == map.regions.farm then
+    local function fence(col, row)
+      if map.letter(col, row) ~= "f" or row > map.farmRows then return end
+      local sx, sy = iso.point((col - 0.5) * T, (row - 0.5) * T)
+      if sx + 30 >= x and sx - 30 <= x + SQUARE and sy + 20 >= y and sy - 40 <= y + SQUARE then
+        list[#list + 1] = { depth = (col + row - 1) * T, draw = function() drawFence(col, row, true) end }
+      end
+    end
+    for col = 1, here.cols do fence(col, here.first) end
+    for row = here.first + 1, here.last do fence(1, row) end
+  end
+  table.sort(list, byDepth)
+  for _, item in ipairs(list) do item.draw() end
+end
+
+-- Both are many boxes, so each is drawn once into its own picture (bakeArea)
+-- and shown as that one picture; drawn again only when the farm changes.
+drawRuin = function(b, x1, y1, x2, y2)
+  bakeArea("ruin:" .. b.col1 .. "," .. b.row1, farm.version, x1, y1, x2, y2, 54, 1,
+    function() drawRuinBoxes(b, x1, y1, x2, y2) end)
+end
+-- mended = the cleared shed: only its painting (returns false without one)
+drawBrokenShed = function(b, x1, y1, x2, y2, mended)
+  local alpha = boxAlpha      -- see-through while Thea is behind it
+  if b.def.structure and drawStructure(b.def.structure .. (mended and "_mended" or "_broken"),
+      (b.col1 - 1) * T, (b.row1 - 1) * T, 0, false, alpha) then
+    boxAlpha = 1
+    return true
+  end
+  if mended then return false end
+  boxAlpha = 1
+  bakeArea("shed:" .. b.col1 .. "," .. b.row1, farm.version, x1 - 4, y1 - 4, x2 + 4, y2 + 10, 34, alpha,
+    function() drawBrokenShedBoxes(x1, y1, x2, y2) end)
+end
+
+-- The well, and the painted dock (data/repairs.lua "dock"), added to the
+-- standing things. The dock is sorted at its landward end so Thea, walking
+-- on it, is always drawn on top. (Its own function: standingThings can't
+-- hold any more names.)
+local function addYardThings(add)
+  add((wellTile.col - 0.5) * T, (wellTile.row - 0.5) * T, function() drawWellBox(wellTile.col, wellTile.row) end)
+  if here ~= map.regions.farm or not (sprites.structures and sprites.structures.dock_mended) then return end
+  for _, rep in ipairs(map.repairs) do
+    if rep.kind == "dock" then
+      local t = rep.tiles[1]
+      local col, row = t[1], here.first + t[2] - 1
+      local state = map.isMended(rep.id) and "_mended" or "_broken"
+      add((col - 1) * T, (row - 1) * T - 1, function() drawStructure("dock" .. state, (col - 1) * T, (row - 1) * T, 0) end)
+    end
+  end
+end
+
 local statics = {}      -- the still things, kept between frames (see standingThings)
+-- Shrub tints for the seasons without their own pictures yet
+-- Shrubs and things lying on the ground, kept in one table (this file is near
+-- Lua's limit of 200 names at its top level)
+local shrubs = {}
+shrubs.TINT = { nil, nil, { 1, 0.8, 0.6 }, { 0.8, 0.76, 0.74 } }
+shrubs.REDDENS = { sumac = true, dogwood = true }       -- these go scarlet in autumn
+-- Whether a shrub shows its fruit, worked out once a day (not every frame)
+shrubs.fruitCache = { day = nil, of = {} }
+function shrubs.fruit(p)
+  local self = shrubs.fruitCache
+  if self.day ~= day.number or plants.version ~= self.of.version then
+    self.day, self.of = day.number, { version = plants.version }
+  end
+  local f = self.of[p]
+  if f == nil then
+    f = plants.inSeason(p, day.number) and plants.canPick(p, day.number) and true or false
+    self.of[p] = f
+  end
+  return f
+end
+
+function shrubs.add(add, season)
+  if perf.off.shrubs then return end
+  for _, p in ipairs(map.plants) do
+    if p.def.form == "shrub" and p.row >= vis.r1 - 2 and p.row <= vis.r2 + 2
+       and p.col >= vis.c1 - 2 and p.col <= vis.c2 + 2 then
+      local wx, wy = (p.col - 0.5) * T, (p.row - 0.5) * T
+      add(wx, wy, function()
+        local sx, sy = iso.point(wx, wy)
+        local tint = shrubs.TINT[season]
+        if season == 3 and shrubs.REDDENS[p.def.art] then tint = { 1, 0.62, 0.52 } end
+        local a = seeThrough(sx, sy + 4, wx + wy, 40, 50)
+        if tint then love.graphics.setColor(tint[1], tint[2], tint[3], a) else love.graphics.setColor(1, 1, 1, a) end
+        local fruit = shrubs.fruit(p)
+        sprites.drawPainted("base.shrubs", p.def.art .. (fruit and "_fruit" or ""), 0, sx, sy + 3)
+      end)
+    end
+  end
+  -- a pail hanging on each tapped tree (a small grey box on the trunk)
+  for k, tap in pairs(plants.taps) do
+    local col, row = k:match("(%-?%d+),(%-?%d+)")
+    col, row = tonumber(col), tonumber(row)
+    if row >= vis.r1 - 1 and row <= vis.r2 + 1 and col >= vis.c1 - 1 and col <= vis.c2 + 1 then
+      local wx, wy = (col - 0.5) * T + 5, (row - 0.5) * T + 5
+      add(wx, wy, function()
+        box(wx - 3, wy - 3, wx + 3, wy + 3, 7, groundLift(wx, wy) + 8, "limestone", "driftwood", "bark")
+      end)
+    end
+  end
+end
+
+-- Branches, stones and nuts lying on the farm: they lie flat, so they're all
+-- drawn before anything standing (Thea, trees), branches first, then nuts.
+-- Drawing them together lets LÖVE send each kind in one batch instead of one
+-- drawing call per pickup between the trees (faster on the handheld).
+function shrubs.drawPickups()
+  if map.regionOfRow(vis.r1 + 1) ~= "farm" and map.regionOfRow(vis.r2 - 1) ~= "farm" then return end
+  for pass = 1, 2 do
+    for _, p in ipairs(pickups.list) do
+      if (pass == 1) == (p.item == nil) and p.row >= vis.r1 and p.row <= vis.r2
+         and p.col >= vis.c1 and p.col <= vis.c2 then
+        iso.standAt(p.x, p.y + 6, function() pickups.drawOne(p) end)
+      end
+    end
+  end
+end
+
 local function standingThings(ctx)
   -- only things in the same place as Thea (the farm and its woods, the
   -- house, or the village and its woods)
@@ -2151,15 +2519,14 @@ local function standingThings(ctx)
       end)
     end
   end)
-  for _, p in ipairs(pickups.list) do
-    add(p.x, p.y, function() iso.standAt(p.x, p.y + 6, function() pickups.drawOne(p) end) end)
-  end
+  -- (branches, stones and nuts lying about: drawn flat before everything
+  -- standing, in drawPickups)
   if not ctx.inside and not plantsBaked then addWildPlants(add, ctx) end
 
   -- the well, the furniture and the bee hotel
   -- the well and the furniture, as simple boxes in the isometric view
   local function at(col, row) return (col - 1) * T, (row - 1) * T end
-  add((wellTile.col - 0.5) * T, (wellTile.row - 0.5) * T, function() drawWellBox(wellTile.col, wellTile.row) end)
+  addYardThings(add)
   do
     local x, y = at(tableTile.col, tableTile.row)
     add(x + 12, y + 12, function()
@@ -2278,7 +2645,8 @@ local function standingThings(ctx)
   local frame = season    -- the maple's picture, used in the forest too
   for i, tree in ipairs(map.trees) do
     -- (only trees that can be on screen, with room for their tall crowns)
-    if tree.row >= vis.r1 - 3 and tree.row <= vis.r2 + 3 and tree.col >= vis.c1 - 3 and tree.col <= vis.c2 + 3 then
+    if tree.row >= vis.r1 - 3 and tree.row <= vis.r2 + 3 and tree.col >= vis.c1 - 3 and tree.col <= vis.c2 + 3
+       and not (tree.plant and perf.off.shrubs) then     -- (speed test: no pawpaws or nut trees)
     local wx, wy = (tree.col - 0.5) * T, (tree.row - 0.5) * T
     local key = tree.col .. "," .. tree.row
     add(wx, wy, function()
@@ -2300,9 +2668,15 @@ local function standingThings(ctx)
       -- painted: only a chop shakes it smoothly; the wind steps its pictures
       local shook = shake and shake > 0
       if shook then love.graphics.push(); love.graphics.translate(math.sin((shake or 0) * 60) * shake * 4, 0) end
+      -- (the nut trees and pawpaws of data/plants.lua have no painting yet:
+      -- another painted tree stands in at their own size, data/tree_art.lua)
       local painted = drawPaintedTree(tree.letter, season, nil, sx, sy + 3, i)
       if shook then love.graphics.pop() end
-      if not painted then
+      if tree.plant and not painted then
+        local art = tree.plant.def.art
+        love.graphics.draw(sprites.nativeTreesImage, sprites.nativeTrees[art.row][season],
+          math.floor(sx), math.floor(sy) + 4, 0, art.scale, art.scale, 24, 72, lean, 0)
+      elseif not painted then
         local image, quad = treePicture(tree.letter, season)
         love.graphics.draw(image, quad,
           math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72, lean, 0)
@@ -2310,6 +2684,11 @@ local function standingThings(ctx)
     end)
     end
   end
+
+  -- shrubs (data/plants.lua): the painted shrub sheet, showing its berries,
+  -- nuts or flowers while they're in season; tinted for autumn and winter
+  -- until they have seasonal pictures. A tapped tree shows its pail.
+  shrubs.add(add, season)
 
   -- the house from outside (drawn for the isometric view by the sprite
   -- script; HOUSE_ISO_ORIGIN is where world point 0, 0 sits in its picture).
@@ -2458,7 +2837,7 @@ local function standingThings(ctx)
           boxAlpha = seeThrough(fx, fy, (x1 + x2) / 2 + (y1 + y2) / 2, across, def.art and across * 1.2 or 70)
           -- a burnt-out farm building: just its stone foundation (data/places.lua "ruin")
           if map.isRuined(def) and def.ruin == "broken" then
-            drawBrokenShed(x1, y1, x2, y2)       -- standing, but falling apart
+            drawBrokenShed(b, x1, y1, x2, y2)    -- standing, but falling apart
             boxAlpha = 1
             love.graphics.pop()
             return
@@ -2466,6 +2845,12 @@ local function standingThings(ctx)
           if map.isRuined(def) then
             boxAlpha = 1
             drawRuin(b, x1 - 2, y1 - 2, x2 + 2, y2 + 2)
+            love.graphics.pop()
+            return
+          end
+          -- a painted farm structure (the garden shed, once it's cleared)
+          if def.structure and drawBrokenShed(b, x1, y1, x2, y2, true) then
+            boxAlpha = 1
             love.graphics.pop()
             return
           end
@@ -2588,7 +2973,10 @@ local function standingThings(ctx)
             box(x + 4, y + 10, x + 20, y + 14, 2, 20, "fence_dark", "fence_dark", "bark")
           end)
         elseif ch == "f" and row <= map.farmRows then
-          sadd(wx, wy, function() drawFence(col, row) end)
+          -- (the top and left fences are in the cached ground picture: bakeBehind)
+          if not (plantsBaked and (row == here.first or col == 1)) then
+            sadd(wx, wy, function() drawFence(col, row) end)
+          end
         elseif sctx.inside and HOUSE_THINGS[ch] then
           -- the farmhouse furniture and the boxes of junk
           sadd(wx, wy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
@@ -2681,7 +3069,7 @@ function world.draw(ctx)
     for _, a in ipairs(critters.list) do
       if a.state ~= "away" then table.insert(objects, { x = a.x, y = a.y, height = 12, r = 6 }) end
     end
-    for _, tree in ipairs(map.trees) do
+    for _, tree in ipairs(plantsBaked and {} or map.trees) do   -- (baked: bakeTreeShadows)
       -- (only trees that can be on screen: the farm has many)
       if tree.row >= vis.r1 and tree.row <= vis.r2 and tree.col >= vis.c1 and tree.col <= vis.c2 then
       local stump = farm.isStump(tree.col, tree.row)
@@ -2697,9 +3085,10 @@ function world.draw(ctx)
     if not perf.off.forest and not plantsBaked then
       for _, f in ipairs(forestSpots(ctx)) do table.insert(objects, f) end
     end
-    if not perf.off.shadows then drawShadows(ctx, objects) end
+    if not perf.off.shadows then drawShadows(ctx, objects, plantsBaked) end
   end
   if ctx.inside then drawWindowLight() end
+  if not ctx.inside then shrubs.drawPickups() end
   setFadeCentre(ctx.camX, ctx.camY, (ctx.zoom or 1) * (ctx.res or 1))
   for _, thing in ipairs(standingThings(ctx)) do
     thing.draw()

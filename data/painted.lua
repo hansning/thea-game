@@ -88,6 +88,23 @@ return {
                 [18] = "scarecrow", [19] = "chime" },
 
   sheets = {
+    -- Shrubs (data/plants.lua, 2026-12-10). Rows: serviceberry, hazelnut,
+    -- prickly ash, sumac, dogwood, lilac. Gemini painted the serviceberry,
+    -- sumac and dogwood; the other three are recoloured stand-ins
+    -- (tools/make_shrub_standins.py) until ComfyUI paints them (batch
+    -- 10_shrubs in tools/local_art/sprite_matrix.csv). Each kind has a plain
+    -- pose and "<kind>_fruit" (berries, nuts or flowers in season).
+    ["base.shrubs"] = {
+      file = "shrubs.png", frame = { 96, 96 }, anchor = { 48, 94 },
+      poses = {
+        serviceberry = { row = 1, frames = { 2 } }, serviceberry_fruit = { row = 1, frames = { 1 } },
+        hazelnut = { row = 2, frames = { 1 } },     hazelnut_fruit = { row = 2, frames = { 2 } },
+        prickly_ash = { row = 3, frames = { 2 } },  prickly_ash_fruit = { row = 3, frames = { 1 } },
+        sumac = { row = 4, frames = { 1 } },        sumac_fruit = { row = 4, frames = { 1 } },
+        dogwood = { row = 5, frames = { 1 } },      dogwood_fruit = { row = 5, frames = { 1 } },
+        lilac = { row = 6, frames = { 1 } },        lilac_fruit = { row = 6, frames = { 2 } },
+      },
+    },
     -- Gemini's 13 crop rows (packed from art_raw/crops_*.png, 2026-12-08)
     ["base.crops"] = {
       file = "crops.png", frame = { 48, 48 }, anchor = { 24, 46 },
@@ -159,6 +176,14 @@ return {
                 -- the barn's insides
                 hay = { row = 1, frames = { 3 } }, trough = { row = 1, frames = { 4 } },
                 nests = { row = 1, frames = { 5 } } },
+    },
+    -- Draw Things house furniture (batch 3, 2026-12-10): fridge, kitchen chair,
+    -- dresser. Front-facing paintings standing on their tile; world_draw
+    -- HOUSE_THINGS falls back to its boxes if this sheet is missing.
+    ["base.house_props"] = {
+      file = "house_props.png", frame = { 64, 96 }, anchor = { 32, 94 },
+      poses = { fridge = { row = 1, frames = { 1 } }, chair = { row = 2, frames = { 1 } },
+                dresser = { row = 3, frames = { 1 } } },
     },
     ["base.well"] = {
       file = "well.png", frame = { 64, 96 }, anchor = { 32, 90 },

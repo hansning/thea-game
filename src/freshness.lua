@@ -18,14 +18,25 @@
 --          spoiled     (past it)
 
 local crops = require("data.crops")
+local items = require("data.items")
+
+-- Crops, and foraged things that spoil (data/items.lua "keeps": pawpaws,
+-- berries, sap). freshness.kinds lists every ID that's tracked.
+local function def(id) return crops[id] or (items[id] and items[id].keeps and items[id]) end
 
 local freshness = {
   batches = {},   -- crop id -> list of { day = n, n = how many }, oldest first
+  kinds = {},     -- every ID tracked: the crops and the foraged things that spoil
 }
+for id in pairs(crops) do freshness.kinds[#freshness.kinds + 1] = id end
+for id, item in pairs(items) do
+  if item.keeps and not crops[id] then freshness.kinds[#freshness.kinds + 1] = id end
+end
+table.sort(freshness.kinds)
 
 -- How many days a crop keeps out of the cold (the bag, the wheelbarrow, the stall)
 function freshness.keepsOut(cropId)
-  local c = crops[cropId]
+  local c = def(cropId)
   if c.cured then return c.keeps end
   return math.max(1, c.keeps / 2)
 end
@@ -129,7 +140,7 @@ end
 function freshness.loadData(data)
   freshness.batches = {}
   for id, list in pairs(data or {}) do
-    if crops[id] then
+    if def(id) then
       freshness.batches[id] = {}
       for _, b in ipairs(list) do table.insert(freshness.batches[id], { day = b[1], n = b[2] }) end
     end

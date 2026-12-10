@@ -37,6 +37,40 @@ local function fits(x, y)
     or map.isSolid(x - hw, y + hh - 1) or map.isSolid(x + hw - 1, y + hh - 1))
 end
 
+-- If something has just been built around her feet (a mended fence span she
+-- was standing in), step her out to the nearest spot she fits, leaning
+-- toward (towardX, towardY) (the farm's middle), so she's never stuck.
+-- (walking only checks the corners of her feet, which is quick; here points
+-- all over her feet are checked, so a thin fence rail running between
+-- the corners counts as well: that's how she got stuck inside a mended fence)
+local function fitsFully(x, y)
+  if not fits(x, y) then return false end
+  local hw, hh = player.footW / 2, player.footH / 2
+  for px = -hw, hw - 1, 3 do          -- (every 3 pixels: rails are 4 wide)
+    for py = -hh, hh - 1, 3 do
+      if map.isSolid(x + px, y + py) then return false end
+    end
+  end
+  return true
+end
+
+function player.unstick(towardX, towardY)
+  local fits = fitsFully
+  if fits(player.x, player.y) then return end
+  for r = 4, 72, 4 do
+    local best, bestScore
+    for a = 0, 15 do
+      local angle = a * math.pi / 8
+      local x, y = player.x + math.cos(angle) * r, player.y + math.sin(angle) * r
+      if fits(x, y) then
+        local score = (towardX - x) ^ 2 + (towardY - y) ^ 2
+        if not best or score < bestScore then best, bestScore = { x, y }, score end
+      end
+    end
+    if best then player.x, player.y = best[1], best[2]; return end
+  end
+end
+
 -- Slide a little toward a gap: if walking straight into a wall that has an
 -- opening (like a doorway) just beside her, ease her into line with it.
 -- Without this, little hands have to line Thea up exactly with a door.
