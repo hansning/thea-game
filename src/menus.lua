@@ -4,6 +4,7 @@
 -- journal, src/journal.lua. The old "craft" list here is no longer opened.)
 -- Up/down choose, A picks, B closes.
 
+local farming = require("data.farming")
 local screen = require("src.screen")
 local palette = require("data.palette")
 local items = require("data.items")
@@ -203,7 +204,7 @@ end
 local HEADINGS = { place = "Build", eat = "Eat", cook = "Cook",
                    rack = "Carry two big tools", stand = "Put out to sell",
                    load = "Load for Saturday market", unload = "Load for Saturday market",
-                   order = "Seeds by mail", plough = "Help from the neighbour",
+                   order = "Seeds by mail", plough = "Help from " .. farming.plough.who,
                    buy = "Seeds to take home", outfit = "Clothes",
                    material = "Materials", readymade = "Ready-made" }
 

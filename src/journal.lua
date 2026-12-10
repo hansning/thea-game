@@ -14,6 +14,7 @@
 -- worked out fresh from the rest of the game.
 -- (Drawn from plain shapes for now; ChatGPT may paint a proper book later.)
 
+local farming = require("data.farming")
 local screen = require("src.screen")
 local palette = require("data.palette")
 local calendar = require("data.calendar")
@@ -303,7 +304,7 @@ local function farmPage(y)
   }
   for _, text in ipairs(lines) do y = line(text, LEFT_X, y) + 6 end
   y = y + 10
-  return para("Need more farmland? The neighbour ploughs a new field with the horses: ask at the mailbox.",
+  return para("Need more farmland? " .. farming.plough.who .. " ploughs new fields with her horses: write to her at the mailbox.",
     LEFT_X, y, "driftwood")
 end
 

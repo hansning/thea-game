@@ -858,14 +858,14 @@ local function findTarget()
     elseif plot.crop then t.note = "Whoa, not my crop!"
     else t.note = "Already nice and short" end
   elseif tool.action == "loosen" then
-    if not plot.field and not plot.crop then t.note = "Never been ploughed. I wonder if the neighbour still keeps horses... I could ask by letter (mailbox)"
+    if not plot.field and not plot.crop then t.note = "Never been ploughed. I wonder if " .. farming.plough.who .. " still keeps horses... I could write to her (mailbox)"
     elseif (soil == "hard" or soil == "grass") and not plot.crop then t.action = "loosen"
     elseif farm.isTall(plot) then t.note = "Too tall to work. I should mow it first"
     elseif soil == "loose" then t.note = "Nicely loosened. Now the rake"
     elseif plot.crop then t.note = "Something is growing here"
     else t.note = "That's a bed already" end
   elseif tool.action == "rake" then
-    if not plot.field and not plot.crop then t.note = "Never been ploughed. I wonder if the neighbour still keeps horses... I could ask by letter (mailbox)"
+    if not plot.field and not plot.crop then t.note = "Never been ploughed. I wonder if " .. farming.plough.who .. " still keeps horses... I could write to her (mailbox)"
     elseif soil == "loose" and not plot.crop then t.action = "rake"
     elseif soil == "bed" then t.note = "Already raked smooth"
     elseif plot.crop then t.note = "Something is growing here"
@@ -1033,7 +1033,7 @@ local function wakeUp()
       end
     end
     state.ploughOrder = nil
-    ploughNews = "The neighbour's horses ploughed my new field at dawn (" .. n .. " tiles)! Time to rake it into beds."
+    ploughNews = farming.plough.who .. "'s horses ploughed my new field at dawn (" .. n .. " tiles)! Time to rake it into beds."
   end
   -- produce past its keeping time goes on the compost (src/freshness.lua)
   local spoiled, spoiledN = {}, 0
@@ -1366,7 +1366,7 @@ local function pressA()
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     say("Stakes in, $" .. target.cost .. " paid for " .. target.tiles
-      .. " tiles. The neighbour said the horses will come at dawn to plough it.")
+      .. " tiles. " .. farming.plough.who .. " says her horses will come at dawn to plough it.")
   elseif target.kind == "place" and target.label and state.placing == "base.bee_hotel" then
     state.beeHotel, state.placing = { col = target.col, row = target.row }, false
     applyUpgrades()
@@ -1534,7 +1534,7 @@ local function pressB()
       say("Stake pulled up. Where should the first corner go? (B to stop)")
       return
     end
-    say("No new field for now. I can always ask the neighbour again at the mailbox.")
+    say("No new field for now. I can always write to " .. farming.plough.who .. " again (mailbox).")
     state.placing = false
     return
   end
@@ -1888,7 +1888,7 @@ local function menuContext()
            ploughCost = farming.plough.minCost, ploughPerTile = farming.plough.perTile, ploughBooked = state.ploughOrder ~= nil,
            onHirePlough = function()
              if state.ploughOrder then
-               say("The neighbour's already coming tomorrow morning.")
+               say(farming.plough.who .. "'s already coming tomorrow morning.")
              elseif market.money < farming.plough.minCost then
                say("Ploughing costs at least $" .. farming.plough.minCost .. ". I'll need to sell some produce first.")
              else
