@@ -2393,23 +2393,27 @@ end
 
 local statics = {}      -- the still things, kept between frames (see standingThings)
 -- Shrub tints for the seasons without their own pictures yet
-local SHRUB_TINT = { nil, nil, { 1, 0.8, 0.6 }, { 0.8, 0.76, 0.74 } }
-local REDDENS = { sumac = true, dogwood = true }       -- these go scarlet in autumn
+-- Shrubs and things lying on the ground, kept in one table (this file is near
+-- Lua's limit of 200 names at its top level)
+local shrubs = {}
+shrubs.TINT = { nil, nil, { 1, 0.8, 0.6 }, { 0.8, 0.76, 0.74 } }
+shrubs.REDDENS = { sumac = true, dogwood = true }       -- these go scarlet in autumn
 -- Whether a shrub shows its fruit, worked out once a day (not every frame)
-local fruitDay, fruitOf = nil, {}
-local function shrubFruit(p)
-  if fruitDay ~= day.number or plants.version ~= fruitOf.version then
-    fruitDay, fruitOf = day.number, { version = plants.version }
+shrubs.fruitCache = { day = nil, of = {} }
+function shrubs.fruit(p)
+  local self = shrubs.fruitCache
+  if self.day ~= day.number or plants.version ~= self.of.version then
+    self.day, self.of = day.number, { version = plants.version }
   end
-  local f = fruitOf[p]
+  local f = self.of[p]
   if f == nil then
     f = plants.inSeason(p, day.number) and plants.canPick(p, day.number) and true or false
-    fruitOf[p] = f
+    self.of[p] = f
   end
   return f
 end
 
-local function addShrubs(add, season)
+function shrubs.add(add, season)
   if perf.off.shrubs then return end
   for _, p in ipairs(map.plants) do
     if p.def.form == "shrub" and p.row >= vis.r1 - 2 and p.row <= vis.r2 + 2
@@ -2417,11 +2421,11 @@ local function addShrubs(add, season)
       local wx, wy = (p.col - 0.5) * T, (p.row - 0.5) * T
       add(wx, wy, function()
         local sx, sy = iso.point(wx, wy)
-        local tint = SHRUB_TINT[season]
-        if season == 3 and REDDENS[p.def.art] then tint = { 1, 0.62, 0.52 } end
+        local tint = shrubs.TINT[season]
+        if season == 3 and shrubs.REDDENS[p.def.art] then tint = { 1, 0.62, 0.52 } end
         local a = seeThrough(sx, sy + 4, wx + wy, 40, 50)
         if tint then love.graphics.setColor(tint[1], tint[2], tint[3], a) else love.graphics.setColor(1, 1, 1, a) end
-        local fruit = shrubFruit(p)
+        local fruit = shrubs.fruit(p)
         sprites.drawPainted("base.shrubs", p.def.art .. (fruit and "_fruit" or ""), 0, sx, sy + 3)
       end)
     end
@@ -2443,7 +2447,7 @@ end
 -- drawn before anything standing (Thea, trees), branches first, then nuts.
 -- Drawing them together lets LÖVE send each kind in one batch instead of one
 -- drawing call per pickup between the trees (faster on the handheld).
-local function drawPickups()
+function shrubs.drawPickups()
   if map.regionOfRow(vis.r1 + 1) ~= "farm" and map.regionOfRow(vis.r2 - 1) ~= "farm" then return end
   for pass = 1, 2 do
     for _, p in ipairs(pickups.list) do
@@ -2670,7 +2674,7 @@ local function standingThings(ctx)
   -- shrubs (data/plants.lua): the painted shrub sheet, showing its berries,
   -- nuts or flowers while they're in season; tinted for autumn and winter
   -- until they have seasonal pictures. A tapped tree shows its pail.
-  addShrubs(add, season)
+  shrubs.add(add, season)
 
   -- the house from outside (drawn for the isometric view by the sprite
   -- script; HOUSE_ISO_ORIGIN is where world point 0, 0 sits in its picture).
@@ -3070,7 +3074,7 @@ function world.draw(ctx)
     if not perf.off.shadows then drawShadows(ctx, objects, plantsBaked) end
   end
   if ctx.inside then drawWindowLight() end
-  if not ctx.inside then drawPickups() end
+  if not ctx.inside then shrubs.drawPickups() end
   setFadeCentre(ctx.camX, ctx.camY, (ctx.zoom or 1) * (ctx.res or 1))
   for _, thing in ipairs(standingThings(ctx)) do
     thing.draw()
