@@ -45,13 +45,15 @@ local function menuItems(ctx)
 end
 
 function title.updateOptions(state, input, ctx)
-  state.optionsIndex = math.max(1, math.min(state.optionsIndex or 1, 4))
+  -- in the game (not on the title) there's a fifth row: the speed tests
+  local rows = ctx.onPerf and 5 or 4
+  state.optionsIndex = math.max(1, math.min(state.optionsIndex or 1, rows))
   if input.wasPressed("back") then
     if ctx.onBack then ctx.onBack() else state.titlePage = "menu" end
     return
   end
-  if input.wasPressed("up") then state.optionsIndex = (state.optionsIndex - 2) % 4 + 1 end
-  if input.wasPressed("down") then state.optionsIndex = state.optionsIndex % 4 + 1 end
+  if input.wasPressed("up") then state.optionsIndex = (state.optionsIndex - 2) % rows + 1 end
+  if input.wasPressed("down") then state.optionsIndex = state.optionsIndex % rows + 1 end
 
   local direction = 0
   if input.wasPressed("left") then direction = -1 end
@@ -65,8 +67,11 @@ function title.updateOptions(state, input, ctx)
     options.sound = math.max(0, math.min(10, options.sound + direction))
   elseif state.optionsIndex == 3 then
     options.showHints = not options.showHints
-  else
+  elseif state.optionsIndex == 4 then
     options.showFps = not options.showFps     -- speed in the corner (handy on a phone)
+  else
+    ctx.onPerf()        -- next speed test (data/perf.lua); not saved
+    return
   end
   if ctx.onOptionsChanged then ctx.onOptionsChanged(options) end
 end
@@ -136,13 +141,14 @@ function title.update(state, input, ctx)
 end
 
 function title.drawOptions(state, ctx)
-  local x, y, w, h = 92, 150, screen.W - 184, 420
+  local x, y, w, h = 92, 120, screen.W - 184, 480
   panel(x, y, w, h)
   love.graphics.setFont(hud.font)
   love.graphics.setColor(palette.get("bark"))
   love.graphics.printf("Options", x, y + 22, w, "center")
 
   local names = { "Music volume", "Sound volume", "Show button hints", "Show speed (fps)" }
+  if ctx.inGame then names[5] = "Speed test" end
   for i, name in ipairs(names) do
     local rowY = y + 92 + (i - 1) * 62
     if i == state.optionsIndex then
@@ -156,7 +162,8 @@ function title.drawOptions(state, ctx)
     if i == 1 then value = state.options.music .. " / 10"
     elseif i == 2 then value = state.options.sound .. " / 10"
     elseif i == 3 then value = state.options.showHints and "On" or "Off"
-    else value = state.options.showFps and "On" or "Off" end
+    elseif i == 4 then value = state.options.showFps and "On" or "Off"
+    else value = state.perfMode > 0 and (require("data.perf").name or "") or "Off" end
     love.graphics.setColor(palette.get("bark"))
     love.graphics.printf(value, x + w - 170, rowY, 120, "right")
   end

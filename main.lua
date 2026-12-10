@@ -1647,6 +1647,8 @@ local function pauseContext()
     optionsNote = state.optionsNote,
     onOptionsChanged = saveOptions,
     onSaveQuit = saveAndQuitToTitle,
+    onPerf = function() cyclePerf() end,   -- the speed tests, from Options (phones have no F1)
+    inGame = true,
   }
 end
 
