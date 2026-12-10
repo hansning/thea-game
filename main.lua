@@ -192,7 +192,7 @@ end
 local function say(text)
   text = heroText(text)
   state.message = text
-  state.messageTimer = 3
+  state.messageTimer = hud.messageSeconds(text)   -- longer lines stay up longer (data/ui.lua)
   journal.note(text, "Day " .. day.dayOfSeason() .. ", " .. day.clockText())   -- the journal's Notes page
 end
 
@@ -2142,7 +2142,7 @@ touchDraw = function()
   local started = love.timer.getTime()
   realDraw()
   if state.scene ~= "title" then touch.drawFlash(worldToLogical) end
-  touch.draw(state.menu ~= nil or state.scene == "title", hud.smallFont)
+  touch.draw(state.menu ~= nil or state.scene == "title", hud.touchFont)
   drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
   state.perfDraw = drawMs
 end
@@ -2155,7 +2155,8 @@ function realDraw()
       love.graphics.setColor(palette.get("ink", 0.6))
       love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
       love.graphics.setColor(palette.get("cream"))
-      love.graphics.printf("Paused", 0, screen.H / 2 - 10, screen.W, "center")
+      love.graphics.setFont(hud.headFont)
+      love.graphics.printf("Paused", 0, screen.H / 2 - 20, screen.W, "center")
     end
     screen.finish()
     return
@@ -2252,13 +2253,18 @@ function realDraw()
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
   -- (in the middle square on a wide phone screen, as on the R36)
   screen.beginSquare()
-  hud.draw(state, farm.carrots, player.energy)
-  minimap.draw(state, overworld, player)
+  -- (the HUD hides while a menu is open: the menus' big words need the room;
+  -- the latest message still shows on top, so the shops can say "Bought ...")
+  if not state.menu then
+    hud.draw(state, farm.carrots, player.energy)
+    minimap.draw(state, overworld, player)
+  end
   if state.menu == "letter" then letter.draw(state)
   elseif state.menu == "backpack" then backpack.draw(state, menuContext())
   elseif state.menu == "journal" then journal.draw(state)
   elseif state.menu == "pause" or state.menu == "options" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, menuContext()) end
+  if state.menu and state.menu ~= "letter" then hud.drawMessage(state, screen.H - 70) end
   screen.endSquare()
   -- a wide phone screen: dim the world beside the square too while a menu is open
   if state.menu and screen.W > screen.H then
@@ -2280,7 +2286,8 @@ function realDraw()
     love.graphics.setColor(palette.get("ink", 0.6))
     love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
     love.graphics.setColor(palette.get("cream"))
-    love.graphics.printf("Paused", 0, screen.H / 2 - 10, screen.W, "center")
+    love.graphics.setFont(hud.headFont)
+    love.graphics.printf("Paused", 0, screen.H / 2 - 20, screen.W, "center")
   end
   love.graphics.setColor(1, 1, 1)
   screen.finish()
