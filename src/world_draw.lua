@@ -622,7 +622,10 @@ end
 -- Only at normal zoom outdoors; indoors the room is drawn directly.
 local SQUARE = 128            -- world units per square (256 canvas pixels at RES 2)
 local AHEAD = 64              -- paint squares this far outside the view, ahead of time
-local REFRESH = 3             -- seconds between repaints of each square
+-- seconds between repaints of each square (was 3: with ~25 squares kept that
+-- was 8 repaints a second, which phones felt even standing still; Hans
+-- 2026-12-10). The sun's shadows move slowly, so a lag of 20 s doesn't show.
+local REFRESH = 20
 local SHADOW_REACH = 160      -- tree shadows this far outside a square can fall into it
 local squares = {}            -- "i,j" -> { canvas, i, j, at = when painted, stale }
 local spareCanvases = {}      -- canvases of squares no longer needed, to reuse

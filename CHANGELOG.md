@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-10
 
+- Ground squares freshen every 20 seconds instead of 3 (Hans spotted the sunlight repaints dipping the phone's fps while standing still).
+
 - Fewer drawing batches for phone browsers (iPhone: about 60 ms a frame went to the browser, not our code). The woods above and left of a place and the farm's top and left fences are painted into the cached ground squares (world_draw bakeBehind) instead of drawn one by one; they no longer sway in the wind. Farm: 121 -> 58 batches a frame (love.graphics.getStats drawcalls).
 
 - Thea's walk (front-right and back-right rows) repainted in ComfyUI with a reference picture so she looks the same in every frame (art_raw/character/thea_walk_*.png, packed with --centre body). Straight up/down/side rows are being painted again. Also: Options has a "Speed test" row (steps through data/perf.lua on a phone), the fps line shows the window size, sharpness and "wait" (time outside our code), and the see-through circle fades baked pictures properly.
