@@ -4,6 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-10
 
+- Hints and messages are now Thea talking to herself ("I remember Dad saying something about broadforking..."); long hints wrap onto two lines. Fixed getting stuck in a fence after mending it (Thea steps out onto the farm side).
 - Trees, shrubs and a field guide (Hans). Shagbark hickories and black walnuts drop nuts in autumn; two pawpaws by the house fruit in early autumn (and spoil fast); serviceberry, hazelnut, prickly ash, sumac, red osier dogwood and lilac stand on the farm, in the North Woods and in town, and A picks what's in season (data/plants.lua, src/plants.lua). Craft a sap tap and pail (X) to tap a sugar maple (late winter) or a paper birch (early spring); boil the sap at the stove (20 maple pails or 50 birch pails make a bottle of syrup). Sumac-ade and peppery carrots at the stove too. The journal's field guide pages (Garden, Trees and shrubs, Tools) fill in as Thea finds things (src/field_guide.lua, saved as "guide"). Testing mode: everything is in season (data/testing.lua allSeasons). Stand-in pictures: Gemini's serviceberry, sumac and dogwood, recoloured ones for the rest, and painted oaks and maples for the new trees; ComfyUI rows in the sprite matrix (batch 28_plants). Test: luajit tests/plants.lua.
 
 - All cached ground squares share one 2048x2048 picture (7x7 slots with 2-pixel borders), so the ground is one drawing batch instead of 12-24 (landscape iPhone: 18 fps, 14 on the big hill). Farm in landscape: 90 -> 73 batches on the hill, 67 -> 44 on flat ground.
@@ -429,4 +430,3 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - PR 2: farm basics: fallow grass, scythe, broadfork, rake, planting, watering, weather,
   seasons, calendar, crafting, insects, speed toggle, minimal HUD.
 - PR 1: first prototype: walk, one crop, one raccoon.
-- 2026-12-10: Hints and messages are now Thea talking to herself ("I remember Dad saying something about broadforking..."); long hints wrap onto two lines. Fixed getting stuck in a fence after mending it (Thea steps out onto the farm side).
