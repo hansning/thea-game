@@ -84,8 +84,10 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
 - **[Proposed 2026-12-10, not scheduled]** Flower farming and seed farming, both at
   market-garden scale (Hans): small intensive beds, not big fields. Flowers: cut-flower
   beds (the front yard was widened for the first one), picked and sold in bunches at the
-  stand and the market. Seeds: leave a few plants of a crop to bolt and set seed, dry and
-  clean it, then keep it for next year or sell packets. Nothing built yet.
+  stand and the market. Seeds: not a new system but a branch off the existing "gone bad"
+  stage (Hans): a crop left past its best can go to seed instead of only spoiling into
+  compost (src/freshness.lua). Thea dries and cleans the seed, then keeps it for next
+  year or sells packets. Nothing built yet.
 
 ## 5a. Saturday farmers market
 - **[Confirmed 2026-12-09, Phase 1 built]** Every Saturday, 8 AM to 1 PM (not in

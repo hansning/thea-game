@@ -88,8 +88,8 @@ Farming is one of the central pillars, but it should be more than planting seeds
 - Seed saving and propagation.
 - Flower farming at market-garden scale: small intensive beds of cut flowers (the front yard
   first), sold in bunches at the farm stand and the Saturday market.
-- Seed farming at market-garden scale: let a few plants of a crop go to seed, dry and clean
-  the seed, keep it for next year or sell packets.
+- Seed farming at market-garden scale: a crop left past its best goes to seed instead of
+  only going bad; dry and clean the seed, keep it for next year or sell packets.
 - Greenhouses and season extension.
 - Orchards, perennial crops and food forests.
 - Irrigation, water storage and drainage.
