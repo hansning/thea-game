@@ -52,7 +52,11 @@ def _upload(port, png_bytes):
         return json.load(response)["name"]
 
 
-def build_graph(prompt, negative, seed, steps, kind, size, init_name=None, strength=None):
+REF_PRESET = "PLUS (high strength)"   # IPAdapterUnifiedLoader preset (ComfyUI_IPAdapter_plus)
+
+
+def build_graph(prompt, negative, seed, steps, kind, size, init_name=None, strength=None,
+                ref_name=None, ref_weight=0.6):
     models = load_models()
     preset = local_art.STYLE_PRESETS[kind]
     graph = {
@@ -68,6 +72,16 @@ def build_graph(prompt, negative, seed, steps, kind, size, init_name=None, stren
             "model": model, "clip": clip, "lora_name": file,
             "strength_model": lora["weight"], "strength_clip": lora["weight"]}}
         model, clip = [f"lora{i}", 0], [f"lora{i}", 1]
+    if ref_name:
+        # IP-Adapter Plus: steer the look (hair, clothes, skin) toward a reference picture
+        graph["ref"] = {"class_type": "LoadImage", "inputs": {"image": ref_name}}
+        graph["ipload"] = {"class_type": "IPAdapterUnifiedLoader",
+                           "inputs": {"model": model, "preset": REF_PRESET}}
+        graph["ipa"] = {"class_type": "IPAdapterAdvanced", "inputs": {
+            "model": ["ipload", 0], "ipadapter": ["ipload", 1], "image": ["ref", 0],
+            "weight": ref_weight, "weight_type": "linear", "combine_embeds": "concat",
+            "start_at": 0.0, "end_at": 1.0, "embeds_scaling": "V only"}}
+        model = ["ipa", 0]
     graph["skip"] = {"class_type": "CLIPSetLastLayer",
                      "inputs": {"clip": clip, "stop_at_clip_layer": -local_art.DRAWTHINGS_CLIP_SKIP}}
     graph["pos"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": ["skip", 0], "text": prompt}}
@@ -93,7 +107,8 @@ def build_graph(prompt, negative, seed, steps, kind, size, init_name=None, stren
     return graph, models["checkpoint"]
 
 
-def generate(port, prompt, negative, seed, steps, kind, size, init_images=None, strength=None):
+def generate(port, prompt, negative, seed, steps, kind, size, init_images=None, strength=None,
+             ref_path=None, ref_weight=0.6):
     """One painting. Same answer shape as local_art.drawthings_generate:
     ([png bytes], model name). init_images = [base64 PNG] or None."""
     if seed is None or seed < 0:
@@ -101,7 +116,12 @@ def generate(port, prompt, negative, seed, steps, kind, size, init_images=None, 
     init_name = None
     if init_images:
         init_name = _upload(port, base64.b64decode(init_images[0]))
-    graph, model = build_graph(prompt, negative, seed, steps, kind, size, init_name, strength)
+    ref_name = None
+    if ref_path:
+        with open(ref_path, "rb") as handle:
+            ref_name = _upload(port, handle.read())
+    graph, model = build_graph(prompt, negative, seed, steps, kind, size, init_name, strength,
+                               ref_name, ref_weight)
     queued = local_art.post_json(_url(port, "/prompt"),
                                  {"prompt": graph, "client_id": "thea"}, timeout=60)
     prompt_id = queued["prompt_id"]

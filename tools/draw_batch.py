@@ -63,6 +63,7 @@ import local_art  # noqa: E402  (shares the presets and the API call)
 import comfy_backend  # noqa: E402  (ComfyUI instead of Draw Things: --backend comfy)
 
 BACKEND = "drawthings"   # set from --backend in main()
+REF = (None, 0.6)        # --ref picture and --ref-weight (ComfyUI IP-Adapter only)
 
 ROOT = local_art.ROOT
 MATRIX = os.path.join(ROOT, "tools", "local_art", "sprite_matrix.csv")
@@ -313,7 +314,8 @@ def _generate(job, port, seed, steps, init_images):
     row = job["row"]
     if BACKEND == "comfy":
         return comfy_backend.generate(port, job["prompt"], job["negative"], seed, steps,
-                                      row["kind"], job["size"], init_images, job["strength"])
+                                      row["kind"], job["size"], init_images, job["strength"],
+                                      REF[0], REF[1])
     try:
         return local_art.drawthings_generate(
             port, job["prompt"], job["negative"], seed, steps, 1, row["kind"],
@@ -350,6 +352,9 @@ def main():
                         help="the painter: Draw Things (port 7860) or ComfyUI (port 8188, "
                              "model names in tools/local_art/comfy_models.json)")
     parser.add_argument("--port", type=int, default=None)
+    parser.add_argument("--ref", help="ComfyUI only: a reference picture for IP-Adapter Plus "
+                                      "(keeps a character's hair, clothes and skin the same)")
+    parser.add_argument("--ref-weight", type=float, default=0.6)
     parser.add_argument("--variants", type=int, default=1,
                         help="versions of each picture (2 = also name_v2.png), painted after all the firsts")
     parser.add_argument("--keep-going", action="store_true",
@@ -357,8 +362,12 @@ def main():
                              "if it stops answering, instead of stopping")
     parser.add_argument("--matrix", default=MATRIX, help=argparse.SUPPRESS)
     args = parser.parse_args()
-    global BACKEND
+    global BACKEND, REF
     BACKEND = args.backend
+    if args.ref:
+        if args.backend != "comfy":
+            parser.error("--ref needs --backend comfy")
+        REF = (os.path.join(ROOT, args.ref) if not os.path.isabs(args.ref) else args.ref, args.ref_weight)
     if args.port is None:
         args.port = 8188 if args.backend == "comfy" else 7860
 
