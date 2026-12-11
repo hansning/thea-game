@@ -46,6 +46,14 @@ plants.kinds = {
     guide = "Canada's biggest native fruit, custardy and tropical. It grows wild only in the far southwest of Ontario: Thea's parents planted these. Eat them fast: they only keep a day or two.",
   },
 
+  -- by the water --------------------------------------------------------------
+  -- (Hans, 2026-12-11: willows by the ponds and the river mouth.) Nothing to
+  -- pick yet; it chops and drops branches like the other trees.
+  ["base.black_willow"] = {
+    name = "black willow", form = "tree", art = { row = 13, scale = 1 },
+    guide = "Ontario's biggest native willow, leaning over creeks and shores with drooping, finger-long leaves. Its roots hold the banks together.",
+  },
+
   -- shrubs ------------------------------------------------------------------
   ["base.serviceberry"] = {
     name = "serviceberry", form = "shrub", art = "serviceberry",
@@ -105,6 +113,9 @@ plants.places = {
     { "base.prickly_ash", 59, 20 }, { "base.prickly_ash", 2, 30 },
     { "base.staghorn_sumac", 47, 42 }, { "base.staghorn_sumac", 16, 41 },
     { "base.red_osier_dogwood", 12, 43 }, { "base.red_osier_dogwood", 36, 43 },
+    -- willows by the ponds and at the river mouth (2026-12-11)
+    { "base.black_willow", 2, 19 }, { "base.black_willow", 48, 32 }, { "base.black_willow", 46, 33 },
+    { "base.black_willow", 55, 41 },
   },
   north_woods = {
     { "base.shagbark_hickory", 30, 8 }, { "base.shagbark_hickory", 46, 21 },

@@ -2,6 +2,10 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-11
+
+- Natural water (Hans): the farm's ponds are drawn like the wild ponds now (rounded pools that melt together, deep blue that fades in smoothly, a wobbly band of wet earth along the bank) and grass no longer grows on the water. Cattails stand along sheltered banks and lily pads float on calm water (painted into the cached ground, so no cost per frame; src/world_draw.lua waterside). A river runs through the woods just outside the east fence (data/terrain.lua "river") into the lake, with a marshy mouth on the farm's south-east corner (sand, reeds, driftwood; data/maps/farm.tmx). Black willows by the ponds and the mouth (data/plants.lua). Stand-in art: Gemini's cattails and lily pads, a drawn willow (tools/make_waterside_standins.py); ComfyUI rows in the sprite matrix (batch 29_waterside).
+
 ## 2026-12-10
 
 - Hints and messages are now Thea talking to herself ("I remember Dad saying something about broadforking..."); long hints wrap onto two lines. Fixed getting stuck in a fence after mending it (Thea steps out onto the farm side).

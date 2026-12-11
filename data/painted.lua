@@ -144,6 +144,22 @@ return {
         tuft3 = { row = 1, frames = { 5 } }, tuft3_wind = { row = 1, frames = { 5, 6 }, fps = 1 },
       },
     },
+    -- The water's edge (Hans, 2026-12-11): stand-ins until ComfyUI paints
+    -- them (tools/make_waterside_standins.py; batch 29_waterside). Two big
+    -- cattail clumps for pond banks, lily pads lying flat on the water
+    -- (with and without a flower), and a drooping willow, still and windy.
+    ["base.waterside"] = {
+      file = "waterside_cattails.png", frame = { 64, 96 }, anchor = { 32, 94 },
+      poses = { cattails1 = { row = 1, frames = { 1 } }, cattails2 = { row = 1, frames = { 2 } } },
+    },
+    ["base.lily"] = {
+      file = "waterside_lily.png", frame = { 64, 40 }, anchor = { 32, 20 },
+      poses = { flower = { row = 1, frames = { 1 } }, pads = { row = 1, frames = { 2 } } },
+    },
+    ["base.willow"] = {
+      file = "willow.png", frame = { 192, 240 }, anchor = { 96, 238 },
+      poses = { willow = { row = 1, frames = { 1, 2 }, fps = 1 } },
+    },
     -- small rock, mossy boulder, hollow log, cattails, reeds, milkweed
     ["base.scenery"] = {
       file = "scenery.png", frame = { 48, 48 }, anchor = { 24, 46 },

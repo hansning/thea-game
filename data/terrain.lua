@@ -27,6 +27,17 @@ return {
   -- (those stand on level ground). Digging and piling earth change a plot's
   -- height on top of this.
 
+  -- The river (Hans, 2026-12-11): it runs down through the woods just
+  -- outside the east fence and meets the lake at the farm's south-east
+  -- corner, where its marshy mouth (sand, reeds, willows) is on the farm's
+  -- own map (data/maps/farm.tmx). Points along its middle, counted like the
+  -- farm's tiles (columns past 60 are in the woods), and how wide it is
+  -- there in tiles. Only drawn: Thea can't go outside the fence yet.
+  river = {
+    { 70, 16, 2.0 }, { 67, 22, 2.2 }, { 64, 27, 2.4 }, { 65, 33, 2.6 },
+    { 63, 38, 2.8 }, { 62, 42, 3.4 }, { 61, 45, 4.5 }, { 60, 48, 6 },
+  },
+
   -- Hills are drawn this many times taller than their level (the walking
   -- rules still count plain levels), so the rolling ground shows
   lift = 2.4,
