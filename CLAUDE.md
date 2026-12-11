@@ -48,6 +48,9 @@ decoration only. Ground has heights (data/terrain.lua; -1 = pond, up to 2). The 
 height per tile, but the ground is drawn through its corners (average of the four tiles
 meeting there, 6 screen pixels per level), so heights show as gentle slopes and wedges;
 ponds dip softly from the bank. Thea steps one level at a time and can't enter water.
+Water (2026-12-11): all ponds, creeks and the river use rounded pools + a mud band, cattails and lily pads
+on sheltered water (world_draw "waterside", baked into ground squares); the farm river runs outside the east
+fence (data/terrain.lua "river"), its mouth is in farm.tmx; willows are data/plants.lua base.black_willow.
 Keep grid, world and screen positions separate; only drawing code converts to screen.
 Maps in Tiled (Hans, 2026-12-10): the farm's letters and hills live in data/maps/farm.tmx
 (read by src/tiled.lua; guide docs/tiled.md; check with luajit tests/tiled.lua). Hans edits it in

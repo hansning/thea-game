@@ -93,6 +93,7 @@ return {
       { "base.shrubs", 672, 0 },          -- 192 x 576
       { "base.wildflowers", 864, 0 },     -- 144 x 48
       { "base.scenery", 672, 976 },       -- 288 x 48 (reeds and cattails)
+      { "base.willow", 864, 48 },         -- 160 x 400 (the black willow, 2026-12-11)
     },
     spare = { 672, 576, 352, 400 },
   },
@@ -162,6 +163,24 @@ return {
         tuft2 = { row = 1, frames = { 3 } }, tuft2_wind = { row = 1, frames = { 3, 4 }, fps = 1 },
         tuft3 = { row = 1, frames = { 5 } }, tuft3_wind = { row = 1, frames = { 5, 6 }, fps = 1 },
       },
+    },
+    -- The water's edge (Hans, 2026-12-11): stand-ins until ComfyUI paints
+    -- them (tools/make_waterside_standins.py; batch 29_waterside). Two big
+    -- cattail clumps for pond banks, lily pads lying flat on the water
+    -- (with and without a flower), and a drooping willow, still and windy.
+    ["base.waterside"] = {
+      file = "waterside_cattails.png", frame = { 64, 96 }, anchor = { 32, 94 },
+      poses = { cattails1 = { row = 1, frames = { 1 } }, cattails2 = { row = 1, frames = { 2 } } },
+    },
+    ["base.lily"] = {
+      file = "waterside_lily.png", frame = { 64, 40 }, anchor = { 32, 20 },
+      poses = { flower = { row = 1, frames = { 1 } }, pads = { row = 1, frames = { 2 } } },
+    },
+    -- (one frame wide, so it fits the shared picture: row 1 still, row 2 windy;
+    -- drawn at 1.2x so it stands as big as the other trees)
+    ["base.willow"] = {
+      file = "willow.png", frame = { 160, 200 }, anchor = { 80, 198 },
+      poses = { willow = { row = 1, frames = { 1 } }, willow_wind = { row = 2, frames = { 1 } } },
     },
     -- small rock, mossy boulder, hollow log, cattails, reeds, milkweed
     ["base.scenery"] = {

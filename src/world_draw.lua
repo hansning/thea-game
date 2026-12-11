@@ -327,6 +327,62 @@ local function drawWater(sx, sy, a, b, c, d)
   love.graphics.draw(waterMesh)
 end
 
+-- Water's edge helpers (Hans, 2026-12-11: "less tiley" ponds), kept in one
+-- table because this file is near Lua's limit of local names.
+local waterside = {}
+-- Is this tile water? Open water letters, the lake beyond a shore, or a farm
+-- pond (a plot dug below the water line)
+function waterside.wet(c, r)
+  local ch = map.letter(c, r)
+  if ch == "~" or ch == "+" or ch == "F" or ch == "=" then return true end
+  if lakeAt(c, r) then return true end
+  local plot = here == map.regions.farm and farm.plotAt(c, r)
+  return plot and plot.height < 0 or false
+end
+-- The farm's river in the woods past the east fence (data/terrain.lua
+-- "river"): worked out once into a set of tiles. Its banks wobble a little
+-- so it doesn't look ruled. Only tiles outside the farm itself: the mouth
+-- on the farm is drawn in the map.
+function waterside.river(c, r)
+  if here ~= map.regions.farm or (c >= 1 and c <= here.cols and r >= here.first and r <= here.last) then return false end
+  local set = waterside.riverSet
+  if not set then
+    set = {}
+    local pts = require("data.terrain").river or {}
+    for i = 1, #pts - 1 do
+      local a, b = pts[i], pts[i + 1]
+      for rr = math.min(a[2], b[2]) - 4, math.max(a[2], b[2]) + 4 do
+        for cc = math.min(a[1], b[1]) - 4, math.max(a[1], b[1]) + 4 do
+          -- distance from the tile's middle to this stretch of the river
+          local dx, dy = b[1] - a[1], b[2] - a[2]
+          local t = math.max(0, math.min(1, ((cc - a[1]) * dx + (rr - a[2]) * dy) / (dx * dx + dy * dy)))
+          local px, py = a[1] + dx * t - cc, a[2] + dy * t - rr
+          local width = a[3] + (b[3] - a[3]) * t
+          local wobble = 0.35 * math.sin(rr * 0.9 + cc * 0.4)
+          if math.sqrt(px * px + py * py) <= width / 2 + wobble then set[rr * 4096 + cc] = true end
+        end
+      end
+    end
+    waterside.riverSet = set
+  end
+  return set[(r - here.first + 1) * 4096 + c] or false     -- (farm rows count from its top)
+end
+
+-- How deep a grid corner sits: the share of water in the 4 x 4 tiles
+-- around it, so the deep blue fades in over two tiles from the bank and
+-- follows its curves, instead of stepping tile by tile. 0 on the bank.
+function waterside.dip(c, r)
+  local wet = waterside.wet
+  if not (wet(c - 1, r - 1) and wet(c, r - 1) and wet(c - 1, r) and wet(c, r)) then return 0 end
+  local n = 0
+  for rr = r - 2, r + 1 do
+    for cc = c - 2, c + 1 do
+      if wet(cc, rr) then n = n + 1 end
+    end
+  end
+  return -0.7 * ((n - 4) / 12) ^ 1.5
+end
+
 -- Draw one grid square's ground
 local function drawGround(col, row)
   curCol, curRow = col, row
@@ -353,22 +409,7 @@ local function drawGround(col, row)
     -- (how deep a corner is: the share of water in the 4 x 4 tiles around
     -- it, so the deep blue fades in over two tiles from the bank and follows
     -- its curves, instead of stepping tile by tile)
-    local function wet(ch) return ch == "~" or ch == "+" or ch == "F" or ch == "=" end
-    local function dip(c, r)
-      local n = 0
-      for rr = r - 2, r + 1 do
-        for cc = c - 2, c + 1 do
-          if wet(map.letter(cc, rr)) or lakeAt(cc, rr) then n = n + 1 end
-        end
-      end
-      local inner = 0                      -- the four tiles touching the corner
-      for _, d in ipairs({ { -1, -1 }, { 0, -1 }, { -1, 0 }, { 0, 0 } }) do
-        local cc, rr = c + d[1], r + d[2]
-        if wet(map.letter(cc, rr)) or lakeAt(cc, rr) then inner = inner + 1 end
-      end
-      if inner < 4 then return 0 end       -- on the bank itself
-      return -0.7 * ((n - 4) / 12) ^ 1.5
-    end
+    local dip = waterside.dip
     local sx, sy = iso.point(x, y)
     drawWater(sx, sy, dip(col, row), dip(col + 1, row), dip(col, row + 1), dip(col + 1, row + 1))
     if name == "dock" and not (sprites.structures and sprites.structures.dock_mended) then
@@ -424,14 +465,9 @@ local function drawGround(col, row)
     local plot = farm.plotAt(col, row)
     local h = plot and plot.height or 0
     if h < 0 then
-      -- a pond: the water dips gently from the shore. A corner sits low
-      -- only where water lies all around it, so the banks slope in softly.
-      local function dip(c, r)
-        for _, d in ipairs({ { -1, -1 }, { 0, -1 }, { -1, 0 }, { 0, 0 } }) do
-          if map.heightAt(c + d[1], r + d[2]) >= 0 then return 0 end
-        end
-        return -0.7
-      end
+      -- a pond: the water dips gently from the shore, the same way as the
+      -- wild places' ponds (waterside.dip: smooth, following its curves)
+      local dip = waterside.dip
       drawWater(sx, sy, dip(col, row), dip(col + 1, row), dip(col, row + 1), dip(col + 1, row + 1))
       return
     end
@@ -504,6 +540,7 @@ local function inFarm(col, row) return col >= 1 and col <= here.cols and row >= 
 -- past the edges instead of stopping at the woods
 lakeAt = function(col, row)
   if not here.shore then return false end
+  if waterside.river(col, row) then return true end
   if row > here.last then return true end
   if col < 1 or col > here.cols then
     return map.letter(math.max(1, math.min(here.cols, col)), row) == "~"
@@ -565,8 +602,13 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
         local ch = not inside and inFarm(col, row) and map.letter(col, row)
         if ch == "~" or ch == "+" or ch == "F" or ch == "=" then
           waters[#waters + 1] = { col, row, sx, sy }
+        elseif ch and here == map.regions.farm and farm.isWater(farm.plotAt(col, row)) then
+          -- a farm pond: drawn with the creeks and ponds (rounded, below)
+          waters[#waters + 1] = { col, row, sx, sy }
         elseif inside or inFarm(col, row) then
           drawGround(col, row)
+        elseif waterside.river(col, row) then
+          waters[#waters + 1] = { col, row, sx, sy, river = true }   -- (rounded, below)
         elseif lakeAt(col, row) then
           -- beyond the beach: the open lake
           drawWater(sx, sy, -0.7, -0.7, -0.7, -0.7)
@@ -593,12 +635,36 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
   -- instead of a staircase of diamonds (Hans doesn't like square shapes).
   -- (This all goes into the cached ground picture, so it costs nothing per frame.)
   if #waters > 0 then
+    -- First a wobbly band of wet earth along the bank (Hans, 2026-12-11:
+    -- the waterside needs undulation): a bigger, faint blob under each water
+    -- tile that touches land, set a little off its middle so the band
+    -- swells and narrows along the shore
+    for _, w in ipairs(waters) do
+      local c, r = w[1], w[2]
+      local wet = waterside.wet
+      if not (wet(c - 1, r) and wet(c + 1, r) and wet(c, r - 1) and wet(c, r + 1)) then
+        local h = hash(c, r)
+        local ox, oy = h % 7 - 3, (h / 7) % 5 - 2
+        love.graphics.setColor(palette.get("soil", 0.45))
+        love.graphics.ellipse("fill", w[3] + ox, w[4] + 8 + oy * 0.5, 22 + h % 6, 12 + h % 4)
+        love.graphics.setColor(palette.get("soil_dark", 0.35))
+        love.graphics.ellipse("fill", w[3] - ox * 0.5, w[4] + 8, 19 + h % 4, 10.5 + h % 3)
+      end
+    end
     love.graphics.setColor(palette.get("lake"))
     for _, w in ipairs(waters) do
       local wob = (hash(w[1], w[2]) % 5) * 0.6        -- each pool a slightly different size
       love.graphics.ellipse("fill", w[3], w[4] + 8, 17 + wob, 9.5 + wob / 2)
     end
-    for _, w in ipairs(waters) do drawGround(w[1], w[2]) end
+    for _, w in ipairs(waters) do
+      if w.river then
+        -- the river in the woods has no map letter: just its water
+        local c, r, dip = w[1], w[2], waterside.dip
+        drawWater(w[3], w[4], dip(c, r), dip(c + 1, r), dip(c, r + 1), dip(c + 1, r + 1))
+      else
+        drawGround(w[1], w[2])
+      end
+    end
   end
 end
 
@@ -695,7 +761,9 @@ local function paintSquare(sq, res)
   drawWash(x, y, SQUARE)
   -- the clumps and flowers, back to front, on top of the ground
   local plants = {}
-  addWildPlants(function(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end, area)
+  local function addPlant(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end
+  addWildPlants(addPlant, area)
+  waterside.addPlants(addPlant, area)
   table.sort(plants, byDepth)
   for _, p in ipairs(plants) do p.draw() end
   -- the woods' tree shadows (long ones reach in from trees outside the square)
@@ -915,6 +983,11 @@ local function forestTrees()
       -- (no trees on the road out, or right beside it)
       local onRoad = map.clearOfTrees(col, row)
       local lake = (here.shore and row > here.last - 1) or lakeAt(col, row) or lakeAt(col, row + 1)
+      -- a tree just in front of the river (below or right of it) would hide
+      -- it under its crown: leave its near bank open
+      for _, d in ipairs({ { 1, 0 }, { 2, 0 }, { 0, 1 }, { 0, 2 }, { 1, 1 }, { 2, 1 }, { 1, 2 } }) do
+        if waterside.river(col - d[1], row - d[2]) then lake = true end
+      end
       -- Sizes vary (Hans, 2026-12-08: "much larger, of varied sizes"):
       -- younger trees at the wood's edge, old giants deeper in. out = how
       -- many tiles from the place's edge. The big ones stand further apart.
@@ -992,6 +1065,13 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still)
   if not kind then return false end
   if not forestN then scale = scale or treeArt.plantScale[letter] end   -- (data/plants.lua trees' sizes)
   local key = SEASON_KEYS[season]
+  if kind == "willow" then
+    -- one stand-in picture for every season until ComfyUI paints the others
+    -- (on windy days it flips between its still and windy rows about once a second)
+    local windy = weather.today and weather.today.wind and not still
+    local swing = windy and math.floor(love.timer.getTime() + (n or 0) * 0.37) % 2 == 1
+    return sprites.drawPainted("base.willow", swing and "willow_wind" or "willow", 0, sx, sy, false, (scale or 1) * 1.2)
+  end
   local sheet, pose = "base.trees_summer", kind
   if key == "autumn" and not treeArt.evergreen[kind] then sheet = "base.trees_autumn"
   elseif key == "winter" then sheet, pose = "base.trees_winter", treeArt.evergreen[kind] and "snowy" or "bare" end
@@ -1652,7 +1732,9 @@ local function addClumps(add, ctx, plot, n)
     local ox, oy = h % 21 - 10, math.floor(h / 21) % 21 - 10
     local wx, wy = plot.x + ox, plot.y + oy
     local sx, sy = iso.point(wx, wy)
-    if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW) then
+    -- (a clump that would spill onto a pond stays on the bank)
+    if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW)
+        and not waterside.wet(map.tileOf(wx, wy)) then
       local pose = "tuft" .. (h % 3 + 1) .. windy
       local flip = h % 2 == 0
       add(wx, wy, function()
@@ -1673,6 +1755,7 @@ function addWildPlants(add, ctx)
   local tint = SEASON_TINT[season]
   if paintedData.grassTufts ~= false then addGrassTufts(add, ctx, tint) end
   eachVisiblePlot(function(plot)
+    if farm.isWater(plot) then return end          -- nothing grows on a pond (water plants: addWaterPlants)
     local n = hash(plot.col, plot.row)
     local plant, clump
     if not plot.crop and not plot.blocked then
@@ -1736,6 +1819,58 @@ function addWildPlants(add, ctx)
       end
     end
   end)
+end
+
+-- Cattails along the banks and lily pads out on the water (Hans, 2026-12-11),
+-- only where the water is sheltered (ponds, the river and its mouth), not
+-- along the open lake. Painted into the ground pictures with the grass
+-- clumps (paintSquare), so they cost nothing per frame.
+function waterside.addPlants(add, ctx)
+  if perf.off.plants or not sprites.hasPainted("base.waterside") then return end
+  local wet = waterside.wet
+  local winter = day.season().key == "winter"
+  local F = ringOf(here)
+  for row = math.max(here.first - F, vis.r1), math.min(here.last + F, vis.r2) do
+    for col = math.max(1 - F, vis.c1), math.min(here.cols + F, vis.c2) do
+      if wet(col, row) and map.letter(col, row) ~= "=" then
+        local n = hash(col, row)
+        -- which way the land is (for nudging cattails onto the bank)
+        local lx, ly, edge = 0, 0, false
+        for _, d in ipairs({ { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }) do
+          if not wet(col + d[1], row + d[2]) then lx, ly, edge = lx + d[1], ly + d[2], true end
+        end
+        -- sheltered: a fair share of land within two tiles
+        local land = 0
+        for rr = row - 2, row + 2 do
+          for cc = col - 2, col + 2 do
+            if not wet(cc, rr) then land = land + 1 end
+          end
+        end
+        local wx, wy = (col - 0.5) * T, (row - 0.5) * T
+        if land >= 8 and edge and n % 3 ~= 0 then
+          wx, wy = wx + lx * 7 + n % 5 - 2, wy + ly * 7 + n % 3 - 1
+          local sx, sy = iso.point(wx, wy)
+          if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW) then
+            add(wx, wy, function()
+              love.graphics.setColor(1, 1, 1)
+              sprites.drawPainted("base.waterside", n % 2 == 0 and "cattails1" or "cattails2", 0,
+                sx, sy + 3, n % 4 < 2, 0.75 + (n % 4) * 0.08)
+            end)
+          end
+        elseif land >= 6 and not edge and not winter and n % 4 == 1 then
+          wx, wy = wx + n % 9 - 4, wy + n % 7 - 3
+          local sx, sy = iso.point(wx, wy)
+          if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW) then
+            add(wx - 30, wy - 30, function()      -- (flat on the water: drawn first)
+              love.graphics.setColor(1, 1, 1)
+              sprites.drawPainted("base.lily", n % 3 == 0 and "flower" or "pads", 0, sx, sy + 4, n % 2 == 0,
+                0.7 + (n % 3) * 0.1)
+            end)
+          end
+        end
+      end
+    end
+  end
 end
 
 -- Things standing in the neighbours' farms and the wild areas
@@ -2544,7 +2679,7 @@ local function standingThings(ctx)
   end)
   -- (branches, stones and nuts lying about: drawn flat before everything
   -- standing, in drawPickups)
-  if not ctx.inside and not plantsBaked then addWildPlants(add, ctx) end
+  if not ctx.inside and not plantsBaked then addWildPlants(add, ctx); waterside.addPlants(add, ctx) end
 
   -- the well, the furniture and the bee hotel
   -- the well and the furniture, as simple boxes in the isometric view

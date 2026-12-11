@@ -97,6 +97,6 @@ guide.loadData(nil)
 check(not guide.has("base.lilac"), "a new farm's guide is empty")
 guide.loadData(g)
 check(guide.has("base.lilac"), "the guide comes back from a save")
-check(#guide.plants() == 4 + 9, "the guide lists the 4 farm trees and 9 kinds of plant")
+check(#guide.plants() == 4 + 10, "the guide lists the 4 farm trees and 10 kinds of plant (the willow too)")
 
 print("All plant checks passed.")
