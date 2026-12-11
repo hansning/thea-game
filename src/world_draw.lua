@@ -1226,6 +1226,29 @@ local function makeFenceAtlas(res)
   end)
   fenceAtlas = love.graphics.newImage(data)
   fenceAtlas:setFilter("linear", "linear")
+  -- Move the 16 pictures into the shared picture's spare room (sprites.shareSpare),
+  -- in a little grid, so fences between trees and shrubs don't start new
+  -- batches. At full sharpness they're too big for the room: then they stay.
+  local fw, fh = FENCE_W * res, FENCE_H * res
+  local spare = paintedData.shared and paintedData.shared.spare
+  if not spare then return end
+  local cols = math.floor(spare[3] / fw)
+  if cols < 1 then return end
+  local rows = math.ceil(16 / cols)
+  if rows * fh > spare[4] then return end
+  local grid = love.image.newImageData(cols * fw, rows * fh)
+  for mask = 0, 15 do
+    grid:paste(data, (mask % cols) * fw, math.floor(mask / cols) * fh, mask * fw, 0, fw, fh)
+  end
+  local shared, ox, oy = sprites.shareSpare(grid)
+  if not shared then return end
+  fenceAtlas:release()
+  fenceAtlas = shared
+  local sw, sh = shared:getDimensions()
+  for mask = 0, 15 do
+    fenceQuads[mask] = love.graphics.newQuad(ox + (mask % cols) * fw, oy + math.floor(mask / cols) * fh,
+      fw, fh, sw, sh)
+  end
 end
 
 local drawRes = 1        -- canvas pixels per world unit this frame (set in world.draw)

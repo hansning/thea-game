@@ -4,6 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-11
 
+- 2026-12-11: Speed: trees, shrubs, wildflowers, reeds and (on phones) fences share one picture (data/painted.lua "shared", sprites.makeShared / shareSpare), so they draw in one batch. South of the greenhouse in landscape: 99 batches down to 59.
 - Beekeeping (Hans): craft a beehive (6 wood, 2 stone; or buy one dearly at the hardware store) and set it down near flowers. Order a colony of honeybees at the mailbox in spring or early summer ($30, comes by post the next morning). Each dry day the bees bring in honey for every flowering tile within 6 tiles (the wildflower meadow, crops in flower, and flowering shrubs in their season); summer is the big flow, winter none. A on the hive takes the jars above the bees' winter share of 10 (they never starve), with a block of beeswax per 8 jars. Honey and wax sell at the farm stand and the Saturday market ($12 a jar, $6 a block) and never spoil; honey-glazed carrots at the stove. Squash near the hive's bees (6 tiles) or the bee hotel's wild bees (3 tiles) gives one more. Honeybees fly round the hive; the field guide lists the hive and says which crops need bees. Stand-in hive box and icons. Saved as "bees" (older saves: no hive). Numbers in data/bees.lua; test: luajit tests/bees.lua.
 
 ## 2026-12-10
