@@ -21,6 +21,10 @@ return {
   { id = "base.wind_chime", name = "Wind chime", icon = 19,
     needs = { { "base.wood", 2 }, { "base.fibre", 1 }, { "base.stone", 1 } }, makes = { "base.wind_chime", 1 },
     about = "Startles the raccoon with a clatter. Swap it with the scarecrow so it doesn't get used to either." },
+  -- beekeeping (data/bees.lua, 2026-12-11). Stand-in icon.
+  { id = "base.beehive", name = "Beehive", icon = 118, once = true,
+    needs = { { "base.wood", 6 }, { "base.stone", 2 } },
+    about = "Stacked boxes for honeybees. Set it down near flowers, then order a colony at the mailbox in spring." },
   -- catching gear (data/catching.lua). Stand-in icons until ChatGPT draws them.
   { id = "base.bug_net", name = "Bug net", icon = 10, once = true,
     needs = { { "base.wood", 1 }, { "base.fibre", 3 } },

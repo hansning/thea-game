@@ -11,6 +11,7 @@ local sprites = require("src.sprites")
 local iso = require("src.iso")
 local insects = { list = {} }
 insects.extraBees = 0   -- more bees visit once there's a bee hotel
+insects.hive = nil      -- where the beehive is, in pixels, once its bees have moved in (main.lua)
 
 -- Is this kind of insect out right now?
 function insects.isOut(def)
@@ -31,7 +32,7 @@ end
 function insects.thisSeason()
   local names = {}
   for _, def in pairs(kinds) do
-    if def.seasons[day.season().key] then table.insert(names, def) end
+    if def.seasons[day.season().key] and (not def.hive or insects.hive) then table.insert(names, def) end
   end
   table.sort(names, function(a, b) return a.name < b.name end)
   return names
@@ -60,10 +61,11 @@ function insects.update(dt, home, near)
   for id, def in pairs(kinds) do
     local want = insects.isOut(def) and def.count or 0
     if id == "base.bumblebee" and want > 0 then want = want + insects.extraBees end
+    if def.hive and not insects.hive then want = 0 end   -- honeybees need the hive
     local have = 0
     for _, b in ipairs(insects.list) do if b.id == id then have = have + 1 end end
     if have < want then
-      local spot = def.flight == "bee" and home or near
+      local spot = def.hive and insects.hive or (def.flight == "bee" and home or near)
       if spot then   -- somewhere around that spot, not right on it
         spot = { x = spot.x + math.random(-150, 150), y = spot.y + math.random(-150, 150) }
         spot.x = math.max(12, math.min(map.farmWidth - 12, spot.x))
@@ -82,7 +84,7 @@ function insects.update(dt, home, near)
     local dx, dy = bug.tx - bug.x, bug.ty - bug.y
     local dist = math.sqrt(dx * dx + dy * dy)
     local speed = bug.def.flight == "drift" and 8 or (bug.def.flight == "bee" and 30 or 22)
-    if dist < 2 then newTarget(bug, home)
+    if dist < 2 then newTarget(bug, bug.def.hive and insects.hive or home)
     else
       bug.x = bug.x + dx / dist * speed * dt
       bug.y = bug.y + dy / dist * speed * dt

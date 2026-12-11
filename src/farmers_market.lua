@@ -407,7 +407,7 @@ function fm.loadData(saved)
   fm.lastMarket = saved.lastMarket or 0
   fm.barrow, fm.stall, fm.customers = {}, nil, {}
   for _, u in ipairs(saved.barrow or {}) do
-    if crops[u[1]] then table.insert(fm.barrow, { crop = u[1], day = u[2] }) end
+    if prices.crops[u[1]] then table.insert(fm.barrow, { crop = u[1], day = u[2] }) end
   end
 end
 

@@ -6,12 +6,12 @@ three source rows in art_raw/waterside/ (see-through background):
   cattails.png  Gemini's two cattail clumps (overworld_wetland_plants.webp)
   lilypad.png   Gemini's lily pads, squashed flat for the isometric view:
                 with its pink flower, and a second patch without one
-  willow.png    a drooping willow drawn by this script: a calm picture and a
-                windy one (the strands swing sideways), like the other trees
+  willow.png    a drooping willow drawn by this script, and willow_wind.png
+                the same in the wind (the strands swing sideways)
 Then pack them with:
   python3 tools/pack_painted.py art_raw/waterside/cattails.png waterside_cattails --size 64x96
   python3 tools/pack_painted.py art_raw/waterside/lilypad.png waterside_lily --size 64x40
-  python3 tools/pack_painted.py art_raw/waterside/willow.png willow --size 192x240
+  python3 tools/pack_painted.py art_raw/waterside/willow.png art_raw/waterside/willow_wind.png willow --frames 1 --size 160x200
 The real paintings are rows in tools/local_art/sprite_matrix.csv (batch 29_waterside).
 Needs Pillow.
 """
@@ -120,7 +120,10 @@ def main():
     tall, lilies = gemini_parts()
     row(list(tall)).save(os.path.join(OUT, "cattails.png"))
     row(list(lilies)).save(os.path.join(OUT, "lilypad.png"))
-    row([willow(0), willow(1)]).save(os.path.join(OUT, "willow.png"))
+    # two files, one row each (calm, windy), so the sheet is one frame wide
+    # and fits the shared tree picture's free column (data/painted.lua shared)
+    row([willow(0)]).save(os.path.join(OUT, "willow.png"))
+    row([willow(1)]).save(os.path.join(OUT, "willow_wind.png"))
     print("wrote", OUT)
 
 

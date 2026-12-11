@@ -18,6 +18,17 @@ return {
     from = 8, to = 18,
     restsIn = { ["base.rain"] = true, ["base.snow"] = true, ["base.frost"] = true },
   },
+  -- honeybees fly only from Thea's own hive (hive = true; src/bees.lua).
+  -- Stand-in: the bumblebee's picture until a painted one comes.
+  ["base.honeybee"] = {
+    size = "tiny", one = "honeybee", hive = true,
+    caught = "Slimmer than a bumblebee, with golden stripes. Pollen packed on its back legs like saddlebags.",
+    name = "Honeybees", frames = { 1, 2 }, count = 5, flight = "bee",
+    about = "from my hive: out on warm, dry days, spring to mid-autumn",
+    seasons = { spring = true, summer = true, autumn = { 1, 7 } },
+    from = 9, to = 18,
+    restsIn = { ["base.rain"] = true, ["base.snow"] = true, ["base.frost"] = true, ["base.cloudy"] = true },
+  },
   ["base.monarch"] = {
     size = "tiny", one = "monarch",
     caught = "Orange and black wings: a warning to birds that it tastes bad. Its caterpillars eat only milkweed.",

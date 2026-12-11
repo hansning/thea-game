@@ -1067,8 +1067,10 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still)
   local key = SEASON_KEYS[season]
   if kind == "willow" then
     -- one stand-in picture for every season until ComfyUI paints the others
+    -- (on windy days it flips between its still and windy rows about once a second)
     local windy = weather.today and weather.today.wind and not still
-    return sprites.drawPainted("base.willow", "willow", windy and (love.timer.getTime() + (n or 0) * 0.37) or 0, sx, sy, false, scale)
+    local swing = windy and math.floor(love.timer.getTime() + (n or 0) * 0.37) % 2 == 1
+    return sprites.drawPainted("base.willow", swing and "willow_wind" or "willow", 0, sx, sy, false, (scale or 1) * 1.2)
   end
   local sheet, pose = "base.trees_summer", kind
   if key == "autumn" and not treeArt.evergreen[kind] then sheet = "base.trees_autumn"
@@ -1304,6 +1306,29 @@ local function makeFenceAtlas(res)
   end)
   fenceAtlas = love.graphics.newImage(data)
   fenceAtlas:setFilter("linear", "linear")
+  -- Move the 16 pictures into the shared picture's spare room (sprites.shareSpare),
+  -- in a little grid, so fences between trees and shrubs don't start new
+  -- batches. At full sharpness they're too big for the room: then they stay.
+  local fw, fh = FENCE_W * res, FENCE_H * res
+  local spare = paintedData.shared and paintedData.shared.spare
+  if not spare then return end
+  local cols = math.floor(spare[3] / fw)
+  if cols < 1 then return end
+  local rows = math.ceil(16 / cols)
+  if rows * fh > spare[4] then return end
+  local grid = love.image.newImageData(cols * fw, rows * fh)
+  for mask = 0, 15 do
+    grid:paste(data, (mask % cols) * fw, math.floor(mask / cols) * fh, mask * fw, 0, fw, fh)
+  end
+  local shared, ox, oy = sprites.shareSpare(grid)
+  if not shared then return end
+  fenceAtlas:release()
+  fenceAtlas = shared
+  local sw, sh = shared:getDimensions()
+  for mask = 0, 15 do
+    fenceQuads[mask] = love.graphics.newQuad(ox + (mask % cols) * fw, oy + math.floor(mask / cols) * fh,
+      fw, fh, sw, sh)
+  end
 end
 
 local drawRes = 1        -- canvas pixels per world unit this frame (set in world.draw)
@@ -2723,6 +2748,24 @@ local function standingThings(ctx)
     local h = ctx.state.beeHotel
     add((h.col - 0.5) * T, (h.row - 0.5) * T, function() hotel(h.col, h.row) end)
   end
+  -- Thea's beehive (src/bees.lua): white boxes on a wooden stand, with a
+  -- tin lid and a dark entrance slot. It lives in the deterrents' drawing
+  -- table (made here, earlier than before) rather than a new local: this
+  -- function is close to Lua's limit on locals.
+  local drawDeterrent = { ["base.beehive"] = function(col, row)
+    local x, y = at(col, row)
+    local lift = liftOf(col, row)
+    box(x + 6, y + 8, x + 18, y + 16, 3, lift, "fence", "fence_dark", "bark")
+    box(x + 6, y + 8, x + 18, y + 16, 14, lift + 3, "cream", "sand_light", "limestone")
+    box(x + 5, y + 7, x + 19, y + 17, 2, lift + 17, "limestone", "limestone", "driftwood")
+    local ex, ey = iso.point(x + 12, y + 16)
+    love.graphics.setColor(palette.get("ink"))
+    love.graphics.rectangle("fill", math.floor(ex - 3), math.floor(ey - lift - 5), 6, 1)
+  end }
+  if require("src.bees").hive then
+    local h = require("src.bees").hive
+    add((h.col - 0.5) * T, (h.row - 0.5) * T, function() drawDeterrent["base.beehive"](h.col, h.row) end)
+  end
   -- a scarecrow: a post with cross-stick arms, an old red shirt, a sack
   -- head and a straw hat, all simple boxes. Its arms sway on windy days.
   local function scarecrow(col, row)
@@ -2756,7 +2799,7 @@ local function standingThings(ctx)
         "sand_light", "sand_light", "limestone")                                                       -- tubes
     end
   end
-  local drawDeterrent = { ["base.wind_chime"] = windChime }
+  drawDeterrent["base.wind_chime"] = windChime
   for _, d in ipairs(deterrents.list) do
     local draw = drawDeterrent[d.id] or scarecrow
     add((d.col - 0.5) * T, (d.row - 0.5) * T, function() draw(d.col, d.row) end)
@@ -2914,8 +2957,7 @@ local function standingThings(ctx)
           local px, py = iso.point(x + spots[i][1], y + spots[i][2])
           py = py - groundLift(x + spots[i][1], y + spots[i][2])
           love.graphics.setColor(1, 1, 1)
-          love.graphics.draw(sprites.cropsImage, sprites.crops[crops[c.crop].row][4],
-            math.floor(px) - 9, math.floor(py) - 13 - 16, 0, 0.75, 0.75)
+          sprites.drawProduce(c.crop, math.floor(px) - 9, math.floor(py) - 13 - 16, 0.75)
         end
       end
     end)
@@ -3081,8 +3123,7 @@ local function standingThings(ctx)
             for i = 1, math.min(3, #ids) do
               local px, py = iso.point(x + spots[i][1], y + spots[i][2])
               love.graphics.setColor(1, 1, 1)
-              love.graphics.draw(sprites.cropsImage, sprites.crops[crops[ids[i]].row][4],
-                math.floor(px) - 9, math.floor(py) - 13 - 13, 0, 0.75, 0.75)
+              sprites.drawProduce(ids[i], math.floor(px) - 9, math.floor(py) - 13 - 13, 0.75)
             end
             box(x + 17, y + 14, x + 21, y + 18, 5, 13, "barn_red", "barn_dark", "barn_dark")    -- honour box
             -- a little sign on a post at the back
@@ -3213,6 +3254,10 @@ function world.draw(ctx)
     if ctx.state.beeHotel then
       local h = ctx.state.beeHotel
       table.insert(objects, { x = (h.col - 0.5) * T, y = (h.row - 0.5) * T, height = 30, r = 6 })
+    end
+    if require("src.bees").hive then
+      local h = require("src.bees").hive
+      table.insert(objects, { x = (h.col - 0.5) * T, y = (h.row - 0.5) * T, height = 20, r = 7 })
     end
     -- (the woods' shadows are already in the cached ground picture)
     if not perf.off.forest and not plantsBaked then
