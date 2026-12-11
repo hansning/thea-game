@@ -239,6 +239,7 @@ function sprites.loadPainted()
       end
     end
   end
+  sprites.makeShared()
   -- Gemini's rail fence: one span, drawn many times (data/painted.lua fenceSpan)
   local span = painted.fenceSpan and PAINTED_DIR .. painted.fenceSpan.file
   if span and love.filesystem.getInfo(span) then
@@ -266,6 +267,62 @@ function sprites.loadPainted()
       sprites.structures[name] = { image = image, def = def }
     end
   end
+end
+
+-- The shared picture (data/painted.lua "shared"): copy the listed sheets
+-- into one picture and point their quads at it. Sheets that are missing or
+-- don't fit keep their own picture, so nothing breaks; it's only slower.
+local sharedData, sharedImage, sharedUsers
+local function rebuildShared()
+  local old = sharedImage
+  sharedImage = love.graphics.newImage(sharedData)
+  sharedImage:setFilter("linear", "linear")
+  for _, sheet in ipairs(sharedUsers) do sheet.image = sharedImage end
+  if old then old:release() end
+end
+
+function sprites.makeShared()
+  local def = painted.shared
+  sharedData, sharedImage, sharedUsers = nil, nil, {}
+  if not def then return end
+  local size = def.size
+  sharedData = love.image.newImageData(size, size)
+  for _, entry in ipairs(def.sheets) do
+    local id, x, y = entry[1], entry[2], entry[3]
+    local sheet = sprites.painted[id]
+    if sheet then
+      local data = love.image.newImageData(PAINTED_DIR .. sheet.def.file)
+      local w, h = data:getDimensions()
+      if x + w <= size and y + h <= size then
+        sharedData:paste(data, x, y, 0, 0, w, h)
+        sheet.image:release()
+        -- the same frames, cut from where the sheet now sits
+        local fw, fh = sheet.def.frame[1], sheet.def.frame[2]
+        for row = 1, h / fh do
+          for col = 1, w / fw do
+            sheet.quads[row][col] = love.graphics.newQuad(x + (col - 1) * fw, y + (row - 1) * fh, fw, fh, size, size)
+          end
+        end
+        sharedUsers[#sharedUsers + 1] = sheet
+      else
+        print("shared picture: " .. id .. " doesn't fit at " .. x .. "," .. y)
+      end
+    end
+  end
+  rebuildShared()
+end
+
+-- Put a picture made while playing (world_draw's fence pictures) into the
+-- shared picture's spare room. Returns the shared picture and where the
+-- picture went (x, y), or nil if it doesn't fit (then keep your own).
+function sprites.shareSpare(data)
+  local spare = painted.shared and painted.shared.spare
+  if not (sharedData and spare) then return nil end
+  local w, h = data:getDimensions()
+  if w > spare[3] or h > spare[4] then return nil end
+  sharedData:paste(data, spare[1], spare[2], 0, 0, w, h)
+  rebuildShared()
+  return sharedImage, spare[1], spare[2]
 end
 
 -- Recolour a painted sheet (src/wardrobe.lua: a new shirt colour). fn is a

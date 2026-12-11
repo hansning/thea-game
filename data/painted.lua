@@ -77,6 +77,25 @@ return {
   -- One span of Gemini's rail fence (post, rails, post), running up and to the
   -- right like the tile grid, made by tools/pack_fence.py. base = where its
   -- upper-right post stands in the picture; the lower-left post is one tile away.
+  -- One shared picture (2026-12-11): sheets that are drawn mixed together
+  -- (trees, shrubs, fences) are copied side by side into one 1024 x 1024
+  -- picture when the game starts. The graphics chip can then draw a tree, a
+  -- shrub and a fence one after another in a single batch, instead of a new
+  -- batch each time the picture changes (iPhone: 99 batches, 17 fps south of
+  -- the greenhouse). x, y = where each sheet's top-left corner goes; spare =
+  -- the room left over (the fence pictures go there when they fit).
+  shared = {
+    size = 1024,
+    sheets = {
+      { "base.trees_summer", 0, 0 },      -- 336 x 1008
+      { "base.trees_autumn", 336, 0 },    -- 336 x 756
+      { "base.trees_winter", 336, 756 },  -- 336 x 252
+      { "base.shrubs", 672, 0 },          -- 192 x 576
+      { "base.wildflowers", 864, 0 },     -- 144 x 48
+      { "base.scenery", 672, 976 },       -- 288 x 48 (reeds and cattails)
+    },
+    spare = { 672, 576, 352, 400 },
+  },
   fenceSpan = { file = "fence_span.png", base = { 35.6, 38.4 } },
 
   -- old tools.png icon number (data/tools.lua icon) -> painted icon pose.
