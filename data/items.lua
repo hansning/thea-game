@@ -43,6 +43,14 @@ local items = {
   ["base.sap_tap"] = { name = "Sap tap and pail", icon = 113, forage = true,
     about = "Face a sugar maple (end of winter) or a paper birch (early spring) and press A to tap it." },
   ["base.sumac_ade"] = { name = "Sumac-ade", icon = 114, about = "Pink, lemony and cool." },
+  -- beekeeping (src/bees.lua, 2026-12-11). Honey never spoils, so its keeps
+  -- is ten years; cured = it keeps as well out of the cold.
+  -- (forage = true only puts them on the backpack's Bag page)
+  ["base.honey"] = { name = "Honey", icon = 116, keeps = 3650, cured = true, forage = true,
+    about = "A 500 g jar of wildflower honey from my own hive. It never goes off." },
+  ["base.beeswax"] = { name = "Beeswax", icon = 117, keeps = 3650, cured = true, forage = true,
+    about = "A golden block of wax from the honeycomb. It smells sweet." },
+  ["base.honey_carrots"] = { name = "Honey-glazed carrots", icon = 119, about = "Eat for energy." },
   ["base.peppery_carrots"] = { name = "Peppery carrots", icon = 115, about = "Roasted carrots with a tingle." },
 }
 

@@ -290,7 +290,7 @@ local function drawStall(top)
     love.graphics.rectangle("fill", cx, y + 8, size, size, 6)
     if c.crop and #c.units > 0 then
       love.graphics.setColor(1, 1, 1)
-      love.graphics.draw(sprites.cropsImage, sprites.crops[crops[c.crop].row][4], cx + 4, y + 2, 0, 2.3, 2.3)
+      sprites.drawProduce(c.crop, cx + 4, y + 2, 2.3)
       love.graphics.setColor(palette.get(DOT[fresh.label(c.crop, c.units[1], day.number)] or "cream"))
       love.graphics.circle("fill", cx + size - 9, y + 17, 6)
       love.graphics.setColor(palette.get("cream"))

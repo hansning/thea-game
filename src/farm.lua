@@ -298,8 +298,16 @@ function farm.yield(plot)
   local def = plot.crop and crops[plot.crop]
   local spreads = def and def.habit and def.habit.spreads
   if spreads and (plot.vines or 0) < spreads then n = math.max(1, n - 1) end
+  -- a crop that needs bees (squash) sets more fruit with bees close by: the
+  -- hive's honeybees or the bee hotel's wild bees (src/bees.lua, set by main.lua)
+  if def and def.habit and def.habit.needsBees and farm.pollinated and farm.pollinated(plot.col, plot.row) then
+    n = n + require("data.bees").pollinated
+  end
   return n
 end
+
+-- main.lua sets this: function(col, row) -> true when bees reach that tile
+farm.pollinated = nil
 
 function farm.isReady(plot)
   return plot.crop ~= nil and plot.growth >= crops[plot.crop].growTime

@@ -29,6 +29,7 @@ local weather = require("src.weather")
 local insects = require("src.insects")
 local pickups = require("src.pickups")
 local plants = require("src.plants")          -- picking from shrubs and nut trees; sap taps
+local bees = require("src.bees")              -- the beehive: honey, wax, pollination
 local plantData = require("data.plants")
 local guide = require("src.field_guide")      -- the journal's field guide: what Thea has found
 local bag = require("src.bag")
@@ -42,6 +43,13 @@ local pauseMenu = require("src.pause")
 local house = require("src.house")
 local houseData = require("data.house")
 local crops = require("data.crops")
+local beeData = require("data.bees")
+-- what the hive (src/bees.lua) looks at to count the flowers round it
+local beeContext = {
+  plotAt = function(col, row) return farm.plotAt(col, row) end,
+  plantAt = function(col, row) return map.plantAt(col, row) end,
+  growth = function(plot) return plot.growth / crops[plot.crop].growTime end,
+}
 local market = require("src.market")
 local freshness = require("src.freshness")
 local farmersMarket = require("src.farmers_market")
@@ -223,11 +231,19 @@ local function applyUpgrades()
   end
   -- scarecrows stand on their tiles: nothing can be planted there
   for _, d in ipairs(deterrents.list) do farm.plotAt(d.col, d.row).blocked = true end
+  if bees.hive then farm.plotAt(bees.hive.col, bees.hive.row).blocked = true end
+end
+
+-- Bees reach a tile: the hive's honeybees or the bee hotel's wild bees.
+-- (src/farm.lua asks this when a crop that needs bees is picked)
+farm.pollinated = function(col, row)
+  return bees.pollinates(col, row, state.beeHotel)
 end
 
 -- The plain name of something Thea can carry and set down
 local function placingName(id)
   if id == "base.bee_hotel" then return "bee hotel" end
+  if id == "base.beehive" then return "beehive" end
   if id == "base.field_stakes" then return "field stakes" end
   if animalDefs[id] then return animalDefs[id].name:lower() end   -- a tame fox on guard
   return deterrentDefs[id].name:lower()
@@ -310,6 +326,7 @@ local function gatherSave()
     farmersMarket = farmersMarket.saveData(),  -- reputation and the wheelbarrow, by crop ID
     plants = plants.saveData(),            -- picked shrubs and sap taps, by "col,row"
     guide = guide.saveData(),              -- the field guide: IDs of everything found
+    bees = bees.saveData(),                -- the beehive: where, its bees, its honey
   }
 end
 
@@ -331,6 +348,7 @@ local function applySave(data)
   state.ploughOrder = data.plough or nil      -- older saves: none booked
   house.loadData(data.boxes)                  -- older saves: every box still full
   deterrents.loadData(data.deterrents)   -- older saves have none
+  bees.loadData(data.bees)               -- older saves: no hive yet
   deterrents.loadUsed(data.usedTo)       -- older saves: the raccoon isn't used to anything yet
   applyUpgrades()
   pickups.list = data.pickups or {}
@@ -673,6 +691,18 @@ local function findTarget()
   if hotel and hotel.col == fc and hotel.row == fr then
     return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
   end
+  -- the beehive: take the spare honey, or pick it up to move it. The label
+  -- says how the bees are doing.
+  local hive = bees.hive
+  if hive and hive.col == fc and hive.row == fr then
+    local jars = bees.ready()
+    if jars >= 1 then return { kind = "hive", col = fc, row = fr, label = "Take honey (" .. jars .. ")" } end
+    local how
+    if not bees.colony then how = bees.ordered and "bees coming tomorrow" or "no bees yet"
+    elseif day.season().frozen then how = "bees wintering"
+    else how = "honey " .. math.floor(bees.honey) .. ", bees keep " .. beeData.share end
+    return { kind = "hive", col = fc, row = fr, label = "Move hive (" .. how .. ")" }
+  end
   -- a scarecrow or wind chime: pick it up to move it. Its label says when
   -- the raccoon is getting used to it (see data/deterrents.lua)
   local scarecrow = deterrents.at(fc, fr)
@@ -1004,6 +1034,7 @@ local function wakeUp()
   raccoon.newDay(day.number, day.sunset(), weather.today.id, true)
   farm.regrowTrees(day.number)
   plants.newDay(day.number, weather.today)      -- sap drips into the pails on tapped trees
+  local beeNews = bees.newDay(beeContext, day.season().key, weather.today.rain)   -- honey from the flowers
   farm.growWild(day.season().frozen)
   critters.newDay(day.number)
   local jobNews = critters.morningJobs(day.season().frozen, day.number)   -- tame animals help out
@@ -1076,6 +1107,7 @@ local function wakeUp()
   if frostNews then tip = frostNews .. " " .. tip end
   if ploughNews then tip = ploughNews .. " " .. tip end
   if #jobNews > 0 then tip = tip .. " " .. table.concat(jobNews, " ") end
+  if beeNews then tip = tip .. " " .. beeNews end
   if passedBy then
     say("Raccoon tracks, right past my " .. placingName(passedBy.id) .. "! " .. usedToAdvice(passedBy))
     state.morningTip = tip
@@ -1373,6 +1405,16 @@ local function pressA()
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     say("The bee hotel is up! Mum always said a garden needs its wild bees. (Face it and press A to move it)")
+  elseif target.kind == "place" and target.label and state.placing == "base.beehive" then
+    bees.hive, state.placing = { col = target.col, row = target.row }, false
+    applyUpgrades()
+    player.startAction("pick")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    if bees.colony then
+      say("The hive's in its new spot. The bees are buzzing, but they'll soon find their way home.")
+    else
+      say("The beehive is up! Now it needs bees. I can order a colony by mail in spring or early summer (mailbox).")
+    end
   elseif target.kind == "place" and target.label then
     -- a scarecrow or wind chime: it comes out of the bag and starts fresh in its new spot
     local id = state.placing
@@ -1386,6 +1428,20 @@ local function pressA()
         .. " steps around it. I should move it every few days, and swap kinds now and then.")
     end
     state.placing = false
+  elseif target.kind == "hive" and bees.ready() >= 1 then
+    local jars, wax = bees.take()
+    bag.add("base.honey", jars)
+    if wax > 0 then bag.add("base.beeswax", wax) end
+    player.startAction("pick")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    say("Slowly, gently... " .. jars .. " jar" .. (jars == 1 and "" or "s") .. " of honey"
+      .. (wax > 0 and (" and " .. wax .. " block" .. (wax == 1 and "" or "s") .. " of beeswax") or "")
+      .. ". I left the bees their winter share, like Mum always did. (X: my bag)")
+  elseif target.kind == "hive" then
+    farm.plotAt(target.col, target.row).blocked = false
+    bees.hive, state.placing = nil, "base.beehive"
+    player.startAction("pick")
+    say("Where should the hive go? Somewhere with flowers close by. (face an empty spot, A)")
   elseif target.kind == "hotel" then
     farm.plotAt(target.col, target.row).blocked = false
     state.beeHotel, state.placing = nil, "base.bee_hotel"
@@ -1621,6 +1677,9 @@ local function onCraft(recipe)
   elseif recipe.id == "base.bee_hotel" then
     state.placing = "base.bee_hotel"
     say("A bee hotel! Now, where to put it? (face an empty spot, A)")
+  elseif recipe.id == "base.beehive" then
+    state.placing = "base.beehive"
+    say("A beehive! It should go near flowers: the meadow, the garden, the shrubs. (face an empty spot, A)")
   elseif deterrentDefs[recipe.id] then
     state.placing = recipe.id
     say("A " .. placingName(recipe.id) .. "! It should go near the crops. (face an empty spot, A)")
@@ -1666,6 +1725,7 @@ local function newFarm()
   bag.items, bag.built = {}, {}
   market.reset()
   insects.list, insects.extraBees = {}, 0
+  bees.reset()
   state.beeHotel, state.placing, state.ploughOrder, state.stakeA = nil, false, nil, nil
   journal.notes = {}
   house.reset()
@@ -1814,7 +1874,7 @@ local function menuContext()
              market.putOut(cropId, n)
              local p = market.price(cropId)
              local b, rest = market.bunches(cropId, market.stand[cropId])
-             local name = crops[cropId].name:lower()
+             local name = (crops[cropId] or items[cropId]).name:lower()   -- a crop, or honey
              if b == 0 then
                say(n .. " " .. name .. " on the stand. It takes " .. p.per .. " to make " .. market.dollars(p.sell) .. ", so I'd better add more.")
              else
@@ -1834,7 +1894,7 @@ local function menuContext()
              elseif why == "full" then
                say("The wheelbarrow's full.")
              else
-               say("It takes " .. p.per .. " " .. crops[cropId].name:lower() .. " to make one " .. p.unit .. ".")
+               say("It takes " .. p.per .. " " .. (crops[cropId] or items[cropId]).name:lower() .. " to make one " .. p.unit .. ".")
              end
            end,
            onUnload = function()
@@ -1907,6 +1967,18 @@ local function menuContext()
            onPlaceHotel = function()
              state.placing = "base.bee_hotel"
              say("Where should the bee hotel go? (face an empty spot, A)")
+           end,
+           canPlaceHive = bag.built["base.beehive"] and not bees.hive and not state.placing,
+           canOrderBees = bees.canOrder(day.season().key, day.dayOfSeason()),
+           onOrderBees = function()
+             if market.money < beeData.colony.price then
+               say("A colony costs $" .. beeData.colony.price .. ". I'll need to sell some produce first.")
+               return
+             end
+             market.money = market.money - beeData.colony.price
+             bees.ordered = true
+             state.menu = nil
+             say("Ordered a colony of honeybees. They come by post, would you believe it. Tomorrow morning!")
            end,
            onPlace = function(id)
              state.placing = id
@@ -2214,6 +2286,9 @@ function realUpdate(dt)
   critters.update(dt, day.hour, player, state.scene == "overworld" or not isInside())
   -- bees gather round the bee hotel if there is one, or else the flowery yard
   if not (testing.on and testing.insects == false) then          -- data/testing.lua
+    -- honeybees fly from the hive once the bees have moved in
+    local h = bees.colony and bees.hive
+    insects.hive = h and { x = (h.col - 0.5) * map.TILE, y = (h.row - 0.5) * map.TILE } or nil
     insects.update(dt, state.beeHotel and beeHotelSpot() or BEE_YARD, player)
   end
   effects.update(dt)

@@ -100,6 +100,14 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
   them apart; bees and the bee hotel matter here. Not planned for now: trait genetics
   or breeding over many generations. Nothing built yet.
 
+- **[Confirmed 2026-12-11, built]** Beekeeping, smallest version (Hans): Thea crafts or
+  buys a hive (Hans chose crafted over mending Mum's old hives), orders a colony by mail in
+  spring or early summer, the bees make honey from flowers within reach, and she takes only
+  what's above the bees' winter share (no way to fail). Honey and beeswax sell at the stand
+  and market; bees near crops that need them (squash) give more. **[Proposed, later]**:
+  Beekeeper skill perks, smoker and veil, swarms, mites and disease, queens, more hives,
+  bears or skunks raiding hives (an organic-deterrent hook), mixed seed from
+  cross-pollination, bees working orchards.
 - **[Confirmed 2026-12-10, built]** Trees and shrubs that feed people (Hans): nut trees
   (shagbark hickory, black walnut) drop nuts under them in autumn; pawpaws by the house
   (not native here: Thea's parents planted them) give fruit that keeps a day or two;

@@ -64,7 +64,7 @@ return {
   looks = { "fisher", "girl", "grandma" },
 
   -- How people say a crop when they ask for it (the rest: its name in small letters)
-  say = { ["base.carrot"] = "carrots", ["base.tomato"] = "tomatoes", ["base.green_bean"] = "green beans",
+  say = { ["base.honey"] = "honey", ["base.beeswax"] = "beeswax", ["base.carrot"] = "carrots", ["base.tomato"] = "tomatoes", ["base.green_bean"] = "green beans",
           ["base.snow_pea"] = "snow peas", ["base.pepper"] = "peppers", ["base.onion"] = "onions",
           ["base.green_onion"] = "green onions" },
   plural = { bunch = "bunches", head = "heads", quart = "quarts", pint = "pints", basket = "baskets" },

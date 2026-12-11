@@ -182,6 +182,8 @@ return {
     looks = "Stacked white or pale wooden boxes; small golden-brown striped bees at the entrance.",
     sources = {
       "OMAFRA, 2025 Provincial Apiarist Report: https://www.ontario.ca/document/annual-provincial-apiarist-reports/2025-provincial-apiarist-report",
+      "OMAFRA, 2023 Provincial Apiarist Report (average 31.7 kg, 69.9 lb, per colony): https://ontario.ca/document/annual-provincial-apiarist-reports/2023-provincial-apiarist-report",
+      "OMAFRA, Best management and biosecurity practices for beekeeping (a single-box colony should weigh at least 32 kg going into winter): https://www.ontario.ca/page/best-management-and-biosecurity-practices-beekeeping-ontario",
       "Penn State Extension, Skunks (raise hives 90 cm): https://extension.psu.edu/skunks-solutions-to-common-problems",
       "Hinterland Who's Who, Black bear: https://www.hww.ca/wildlife/mammals/black-bear/",
     },

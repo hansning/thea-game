@@ -40,6 +40,16 @@ local market = {
     ["base.corn"]        = { unit = "basket", packet = 4, seeds = 10 },
     ["base.squash"]      = { unit = "each", packet = 4, seeds = 6 },
   },
+
+  -- Things that aren't crops but sell at the stand and the market, with a
+  -- set price (no formula). They join market.crops below, so the stand and
+  -- the market treat them like produce (customers name them by
+  -- data/farmers_market.lua "say").
+  goods = {
+    -- beekeeping (2026-12-11): County honey goes for about $12 to $15 a 500 g jar
+    ["base.honey"]   = { unit = "jar", per = 1, sell = 12 },
+    ["base.beeswax"] = { unit = "block", per = 1, sell = 6 },
+  },
 }
 
 -- The price formula: a crop earns money for the TIME it takes up a tile, for
@@ -89,6 +99,9 @@ for id, p in pairs(market.crops) do
     p.sell = p.sell or market.bunchPrice
   end
 end
+
+-- The goods (honey...) sell like produce from here on
+for id, g in pairs(market.goods) do market.crops[id] = g end
 
 -- How it's sold, as text after the price: "$18 each", "$8 a bunch",
 -- "$5 a quart (2 picked)"

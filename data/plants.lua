@@ -49,6 +49,7 @@ plants.kinds = {
   -- shrubs ------------------------------------------------------------------
   ["base.serviceberry"] = {
     name = "serviceberry", form = "shrub", art = "serviceberry",
+    blooms = { spring = true },   -- bees visit its flowers (data/bees.lua)
     gives = { item = "base.serviceberries", n = 4, from = { "summer", 1 }, to = { "summer", 4 }, every = 2 },
     guide = "White blossoms in early spring, sweet purple berries in June (some call it Juneberry). Birds love them too.",
   },
@@ -59,20 +60,24 @@ plants.kinds = {
   },
   ["base.prickly_ash"] = {
     name = "prickly ash", form = "shrub", art = "prickly_ash",
+    blooms = { spring = true },   -- bees visit its flowers (data/bees.lua)
     gives = { item = "base.prickly_ash_berries", n = 2, from = { "summer", 8 }, to = { "autumn", 3 }, every = 3 },
     guide = "Thorny! Its red husks taste lemony and make your tongue tingle, like Sichuan pepper. Giant swallowtail caterpillars eat the leaves.",
   },
   ["base.staghorn_sumac"] = {
     name = "staghorn sumac", form = "shrub", art = "sumac",
+    blooms = { summer = true },   -- bees visit its flowers (data/bees.lua)
     gives = { item = "base.sumac_heads", n = 2, from = { "summer", 6 }, to = { "autumn", 5 }, every = 3 },
     guide = "Fuzzy branches like a deer's antlers, and red fruit cones that make a lemony drink. Blazing red in autumn.",
   },
   ["base.red_osier_dogwood"] = {
     name = "red osier dogwood", form = "shrub", art = "dogwood",
+    blooms = { spring = true, summer = true },   -- bees visit its flowers (data/bees.lua)
     guide = "Red stems glow against winter snow. Its white berries are for the birds, not people, and its roots hold creek banks together.",
   },
   ["base.lilac"] = {
     name = "lilac", form = "shrub", art = "lilac", native = false,
+    blooms = { spring = true },   -- bees visit its flowers (data/bees.lua)
     gives = { item = "base.lilac_sprig", n = 1, from = { "spring", 6 }, to = { "spring", 10 }, every = 1 },
     guide = "Settlers brought lilacs from Europe. Old clumps still mark where farmhouses stood. Purple, sweet-smelling flowers in May.",
   },

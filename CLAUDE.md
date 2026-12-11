@@ -308,6 +308,11 @@ produce becomes base.compost each morning. src/farmers_market.lua + data/farmers
 wheelbarrow (recipe, loaded at the farm stand), Thea's stall at the green's table (44,24),
 customers who line up (drawn like townsfolk), reputation; vendors follow data/villagers.lua
 "marketDay". Saved as "freshness" and "farmersMarket". Test: luajit tests/market.lua.
+Beekeeping (Hans, 2026-12-11; src/bees.lua, data/bees.lua): one crafted hive (recipe base.beehive, placed like
+the bee hotel), a colony ordered at the mailbox in spring/early summer, honey from flowers in reach each morning,
+A takes jars above the bees' winter share (+ beeswax). Honey and wax are "goods" (data/market.lua goods join
+market.crops, so the stand and market sell them; sprites.drawProduce draws crops or item icons). Bees near a
+needsBees crop add yield (farm.pollinated, set by main.lua). Saved "bees". Test: luajit tests/bees.lua.
 Trees and shrubs that give food (Hans, 2026-12-10): data/plants.lua lists kinds (nut trees,
 pawpaw, shrubs: what they give and when, in { season, day } windows) and where they stand
 per region (not map letters: map.plantAt; the trees join map.trees). src/plants.lua: picking

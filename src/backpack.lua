@@ -60,6 +60,10 @@ local function bagEntries(ctx)
     table.insert(list, { name = "Bee hotel", icon = 11, about = "Ready to set down: carry it to an empty spot.",
       action = "Set down", kind = "place" })
   end
+  if ctx.canPlaceHive then
+    table.insert(list, { name = "Beehive", icon = 118, about = "Ready to set down: near flowers is best.",
+      action = "Set down", kind = "placeDeterrent", placeId = "base.beehive" })
+  end
   -- scarecrows (and other deterrents) waiting in the bag
   for id, def in pairs(require("data.deterrents")) do
     if bag.count(id) > 0 then
