@@ -345,6 +345,20 @@ function sprites.drawToolIcon(n, x, y, r, sx, sy, ox, oy)
   love.graphics.draw(image, quad, x, y, r or 0, sx * f, (sy or sx) * f, (ox or 0) / f, (oy or 0) / f)
 end
 
+-- Draw something sold like produce: a crop's ripe picture (24x24), or, for
+-- goods that aren't crops (honey, beeswax: data/market.lua goods), its item
+-- icon at the same size. Same arguments as drawing the crop picture.
+function sprites.drawProduce(id, x, y, s)
+  local crop = require("data.crops")[id]
+  if crop then
+    love.graphics.draw(sprites.cropsImage, sprites.crops[crop.row][4], x, y, 0, s, s)
+  else
+    local item = require("data.items")[id]
+    -- a 16x16 icon drawn 1.5x bigger fills the same 24x24 square, a little in
+    sprites.drawToolIcon(item and item.icon or 11, x + 2 * s, y + 2 * s, 0, s * 1.25, s * 1.25)
+  end
+end
+
 -- Draw a tile with its top-left corner at (x, y)
 function sprites.drawTile(name, x, y)
   love.graphics.draw(sprites.tilesImage, sprites.tiles[name], x, y)

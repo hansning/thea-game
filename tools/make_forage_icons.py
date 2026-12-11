@@ -95,6 +95,27 @@ ICONS = [
                [d.polygon([(x, 66), (x + 34, 76), (x + 4, 84)], fill=(226, 120, 40, 255), outline=INK)
                 for x in (28, 44, 60)],
                [d.ellipse((x - 4, y - 4, x + 4, y + 4), fill=(178, 52, 40, 255)) for x, y in ((40, 92), (70, 94), (88, 84))]),
+    # 116 honey: a squat jar of gold with a cloth lid (beekeeping, 2026-12-11)
+    lambda d: (d.rounded_rectangle((28, 36, 100, 116), 16, fill=(222, 160, 44, 255), outline=INK, width=4),
+               d.ellipse((24, 20, 104, 44), fill=(196, 72, 56, 255), outline=INK, width=4),
+               d.rectangle((40, 66, 88, 92), fill=(240, 226, 196, 255), outline=INK, width=3),
+               d.ellipse((38, 48, 52, 80), fill=(250, 214, 120, 255))),
+    # 117 beeswax: a pale yellow block with a honeycomb mark
+    lambda d: (d.polygon([(20, 56), (64, 36), (108, 56), (108, 92), (64, 112), (20, 92)],
+                         fill=(236, 210, 120, 255), outline=INK),
+               d.line((20, 56, 64, 76, 108, 56), fill=INK, width=4), d.line((64, 76, 64, 112), fill=INK, width=4),
+               d.regular_polygon((64, 56, 10), 6, fill=(250, 232, 160, 255), outline=INK)),
+    # 118 beehive: white stacked boxes with a lid, on a stand
+    lambda d: (d.rectangle((30, 104, 98, 112), fill=(140, 100, 64, 255), outline=INK, width=3),
+               d.rectangle((34, 64, 94, 104), fill=(236, 232, 220, 255), outline=INK, width=4),
+               d.rectangle((34, 32, 94, 64), fill=(244, 240, 228, 255), outline=INK, width=4),
+               d.rectangle((28, 20, 100, 34), fill=(150, 156, 160, 255), outline=INK, width=4),
+               d.rectangle((54, 96, 74, 104), fill=INK)),
+    # 119 honey-glazed carrots: a dish of shiny orange
+    lambda d: (d.ellipse((14, 60, 114, 112), fill=(220, 210, 190, 255), outline=INK, width=4),
+               [d.polygon([(x, 66), (x + 34, 76), (x + 4, 84)], fill=(232, 138, 40, 255), outline=INK)
+                for x in (28, 44, 60)],
+               d.arc((30, 70, 100, 104), 20, 160, fill=(250, 210, 100, 255), width=5)),
 ]
 
 

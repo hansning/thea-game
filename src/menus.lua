@@ -29,6 +29,15 @@ local marketData = require("data.farmers_market")
 local cropIds = {}
 for id in pairs(crops) do table.insert(cropIds, id) end
 table.sort(cropIds, function(a, b) return crops[a].row < crops[b].row end)
+-- what can go on the stand or in the wheelbarrow: the crops, then goods that
+-- aren't crops (honey, beeswax: data/market.lua goods)
+local sellIds = {}
+for _, id in ipairs(cropIds) do table.insert(sellIds, id) end
+local goodsIds = {}
+for id in pairs(require("data.market").goods) do table.insert(goodsIds, id) end
+table.sort(goodsIds)
+for _, id in ipairs(goodsIds) do table.insert(sellIds, id) end
+local function sellName(id) return crops[id] and crops[id].name or items[id].name end
 
 local menus = {}
 
@@ -59,13 +68,13 @@ function menus.rows(state, ctx)
   if state.menu == "stand" then
     -- produce Thea has picked: carrots are counted on their own
     local rows = {}
-    for _, id in ipairs(cropIds) do
+    for _, id in ipairs(sellIds) do
       local have = id == "base.carrot" and ctx.carrots or bag.count(id)
       if have > 0 then table.insert(rows, { kind = "stand", crop = id, have = have }) end
     end
     -- with a wheelbarrow: load it for Saturday market (src/farmers_market.lua)
     if ctx.hasBarrow then
-      for _, id in ipairs(cropIds) do
+      for _, id in ipairs(sellIds) do
         local have = id == "base.carrot" and ctx.carrots or bag.count(id)
         if have > 0 then table.insert(rows, { kind = "load", crop = id, have = have }) end
       end
@@ -78,6 +87,10 @@ function menus.rows(state, ctx)
     local kind = state.menu == "shop" and "buy" or "order"
     -- by mail you can also hire the neighbour to plough a new field
     if state.menu == "mail" then table.insert(rows, { kind = "plough", label = "Plough a new field" }) end
+    -- and order a colony of honeybees for the hive (src/bees.lua)
+    if state.menu == "mail" and ctx.canOrderBees then
+      table.insert(rows, { kind = "bees", label = "A colony of honeybees" })
+    end
     for _, id in ipairs(cropIds) do table.insert(rows, { kind = kind, crop = id }) end
     -- the general store also sells clothes (data/outfits.lua, src/wardrobe.lua)
     if state.menu == "shop" then
@@ -143,6 +156,8 @@ function menus.update(state, input, ctx)
       ctx.onOrder(row.crop)
     elseif row.kind == "plough" then
       ctx.onHirePlough()
+    elseif row.kind == "bees" then
+      ctx.onOrderBees()
     elseif row.kind == "buy" then
       ctx.onBuy(row.crop)
     elseif row.kind == "outfit" then
@@ -186,7 +201,7 @@ local function rowIcon(row, x, y)
     love.graphics.rectangle("line", x + 2, y + 4, 34, 30, 6)
   elseif row.crop then
     love.graphics.setColor(1, 1, 1)
-    love.graphics.draw(sprites.cropsImage, sprites.crops[crops[row.crop].row][4], x - 6, y - 10, 0, 1.75, 1.75)
+    sprites.drawProduce(row.crop, x - 6, y - 10, 1.75)
   elseif row.meal and row.meal.raw then
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(sprites.carrotImage, sprites.carrot[3], x - 4, y - 6, 0, 1.75, 1.75)
@@ -195,7 +210,7 @@ local function rowIcon(row, x, y)
       icon(row.stock.item and items[row.stock.item].icon or row.stock.recipe.icon, x, y, 2.5)
       return
     end
-    icon(row.kind == "plough" and 1 or row.tool and row.tool.icon or row.meal and row.meal.icon or (row.recipe and row.recipe.icon or 11), x, y, 2.5)
+    icon(row.kind == "plough" and 1 or row.kind == "bees" and 118 or row.tool and row.tool.icon or row.meal and row.meal.icon or (row.recipe and row.recipe.icon or 11), x, y, 2.5)
   end
 end
 
@@ -204,7 +219,7 @@ end
 local HEADINGS = { place = "Build", eat = "Eat", cook = "Cook",
                    rack = "Carry two big tools", stand = "Put out to sell",
                    load = "Load for Saturday market", unload = "Load for Saturday market",
-                   order = "Seeds by mail", plough = "Help from " .. farming.plough.who,
+                   order = "Seeds by mail", bees = "Bees by mail", plough = "Help from " .. farming.plough.who,
                    buy = "Seeds to take home", outfit = "Clothes",
                    material = "Materials", readymade = "Ready-made" }
 
@@ -212,7 +227,7 @@ local HEADINGS = { place = "Build", eat = "Eat", cook = "Cook",
 local function rowName(row)
   local made = row.recipe or (row.stock and row.stock.recipe)
   local done = made and made.once and bag.built[made.id]
-  local name = row.label or (row.outfit and row.outfit.name) or (row.tool and row.tool.name) or (row.crop and crops[row.crop].name)
+  local name = row.label or (row.outfit and row.outfit.name) or (row.tool and row.tool.name) or (row.crop and sellName(row.crop))
     or (row.stock and (row.stock.item and items[row.stock.item].name or row.stock.recipe.name))
     or (row.meal and row.meal.name or row.recipe.name)
   if row.stock and row.stock.recipe and row.stock.recipe.makes then
@@ -272,6 +287,10 @@ local function rowDetails(row, ctx)
       if made.makes and bag.count(made.makes[1]) > 0 then add(soft, " You have " .. bag.count(made.makes[1]) .. ".") end
       if row.kind == "readymade" then add(soft, " (Crafting it is cheaper.)") end
     end
+  elseif row.kind == "bees" then
+    local price = require("data.bees").colony.price
+    money(ctx.money >= price, "$" .. price)
+    add(soft, ". A queen and her workers in a screened box. Arrives tomorrow, ready for the hive.")
   elseif row.kind == "plough" then
     money(ctx.money >= ctx.ploughCost, string.format("$%.2f a tile", ctx.ploughPerTile))
     add(soft, ctx.ploughBooked and ". Booked: the horses come at dawn."

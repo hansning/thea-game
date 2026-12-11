@@ -21,7 +21,7 @@ local tools = require("data.tools")
 local guide = { found = {} }
 
 -- The made things that count as tools in the guide (data/recipes.lua)
-local GEAR = { "base.bug_net", "base.crate", "base.sap_tap", "base.scarecrow", "base.wind_chime", "base.wheelbarrow" }
+local GEAR = { "base.bug_net", "base.crate", "base.sap_tap", "base.scarecrow", "base.wind_chime", "base.wheelbarrow", "base.beehive" }
 
 function guide.see(id)
   if id then guide.found[id] = true end
@@ -73,6 +73,7 @@ function guide.garden()
     if h.spreads then lines[#lines + 1] = "Its vines spread into the ground beside it." end
     if h.tall then lines[#lines + 1] = "Grows tall: plant it in a block." end
     if h.trellis then lines[#lines + 1] = "A climber: it likes something to climb." end
+    if h.needsBees then lines[#lines + 1] = "Needs bees to carry its pollen: a hive or bee hotel close by gives more." end
     if c.harvest == "repeat" then lines[#lines + 1] = "Keeps giving: pick it again and again." end
     list[#list + 1] = { id = id, name = c.name, lines = lines, order = c.row or 0 }
   end

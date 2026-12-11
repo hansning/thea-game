@@ -39,4 +39,8 @@ return {
   { id = "base.peppery_carrots", name = "Peppery carrots", icon = 115, carrots = 2,
     needs = { { "base.prickly_ash_berries", 1 } }, energy = 40,
     about = "Roast carrots with crushed prickly ash." },
+  -- from the beehive (src/bees.lua, 2026-12-11)
+  { id = "base.honey_carrots", name = "Honey-glazed carrots", icon = 119, carrots = 2,
+    needs = { { "base.honey", 1 } }, energy = 45,
+    about = "Roast carrots with a spoon of honey." },
 }

@@ -29,7 +29,7 @@
 --                bolts   = in summer heat it flowers and turns bitter if not picked
 --                block   = grows better with this many of its own kind next to it
 --                feedsSoil = leaves the ground better for the next crop (beans, peas)
---                needsBees = needs pollinators (the bee hotel helps)
+--                needsBees = needs pollinators (a beehive or bee hotel nearby gives more; src/bees.lua)
 --   pests      wild animals that come for it (animal IDs)                   later
 --   friends    good neighbours (companion planting)                         later
 --   keeps      game days it stays sellable once picked, kept cold (a cellar).
