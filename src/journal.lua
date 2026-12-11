@@ -224,20 +224,43 @@ local function animalStatus(a)
     or "Wild. Offer food to win its trust."
 end
 
+-- An animal's or insect's painted portrait (data/painted.lua
+-- "base.wildlife_portraits"), its foot at (x, y); false if there isn't one.
+local PORTRAIT = 84   -- the picture column's width
+local function hasPortrait(id)
+  local sheet = sprites.painted["base.wildlife_portraits"]
+  return sheet ~= nil and sheet.def.poses[(id:gsub("^base%.", ""))] ~= nil
+end
+local function portrait(id, x, y)
+  local pose = id:gsub("^base%.", "")
+  if not hasPortrait(id) then return false end
+  love.graphics.setColor(1, 1, 1)
+  sprites.exact = true                 -- (screen pixels here, not the world canvas)
+  sprites.drawPainted("base.wildlife_portraits", pose, 0, x, y, false, 1.7)
+  sprites.exact = false
+  return true
+end
+
 local function animalsPage(y)
   y = heading("Animals", LEFT_X, y)
   for _, a in ipairs(critters.list) do
+    local top, pic = y, hasPortrait(a.id) and PORTRAIT or 0
     love.graphics.setFont(hud.font)
     ink("ink")
-    love.graphics.print(a.def.name, LEFT_X, y)
+    love.graphics.print(a.def.name, LEFT_X + pic, y)
     if not a.tame then
       hearts(a.trust, a.def.trustNeeded, LEFT_X + PAGE_W - a.def.trustNeeded * 26, y + 8)
     end
-    y = para(animalStatus(a), LEFT_X, y + hud.font:getHeight() + 2, "bark")
+    y = para(animalStatus(a), LEFT_X + pic, y + hud.font:getHeight() + 2, "bark", PAGE_W - pic)
     if a.tame and a.def.job and a.def.training then
       local training = a.def.training
       y = para("Training: " .. (a.skill or 0) .. " / " .. training.maxSkill
-        .. "  ·  " .. (a.lessons or 0) .. " / " .. training.lessonsPerLevel, LEFT_X, y, "bark")
+        .. "  ·  " .. (a.lessons or 0) .. " / " .. training.lessonsPerLevel, LEFT_X + pic, y, "bark",
+        PAGE_W - pic)
+    end
+    if pic > 0 then
+      y = math.max(y, top + PORTRAIT)
+      portrait(a.id, LEFT_X + PORTRAIT / 2 - 6, y - 8)
     end
     y = y + 8
   end
@@ -252,12 +275,19 @@ local function insectsPage(y)
   table.sort(ids)
   for _, id in ipairs(ids) do
     local def, n = insectKinds[id], catching.bugs[id] or 0
+    -- the picture shows once netted (before that it's a mystery)
+    local top, pic = y, (n > 0 and hasPortrait(id)) and PORTRAIT or 0
     love.graphics.setFont(hud.font)
     ink(n > 0 and "ink" or "limestone")
-    love.graphics.print(n > 0 and def.name or "? ? ?", LEFT_X, y)
+    love.graphics.print(n > 0 and def.name or "? ? ?", LEFT_X + pic, y)
     love.graphics.printf(n > 0 and ("x" .. n) or "", LEFT_X, y, PAGE_W, "right")
-    y = para(n > 0 and def.caught or ("Not netted yet. Look for them: " .. def.about .. "."), LEFT_X,
-      y + hud.font:getHeight() + 2, "bark") + 8
+    y = para(n > 0 and def.caught or ("Not netted yet. Look for them: " .. def.about .. "."), LEFT_X + pic,
+      y + hud.font:getHeight() + 2, "bark", PAGE_W - pic)
+    if pic > 0 then
+      y = math.max(y, top + PORTRAIT)
+      portrait(id, LEFT_X + PORTRAIT / 2 - 6, y - 8)
+    end
+    y = y + 8
   end
   return y
 end

@@ -218,6 +218,16 @@ return {
     -- Draw Things house furniture (batch 3, 2026-12-10): fridge, kitchen chair,
     -- dresser. Front-facing paintings standing on their tile; world_draw
     -- HOUSE_THINGS falls back to its boxes if this sheet is missing.
+    -- Wildlife portraits for the journal (ComfyUI / Draw Things, 2026-12-11; made by
+    -- tools/pack_painted.py from art_raw/portraits/, one row each). Pose = the
+    -- animal's or insect's ID without "base.". Not in the shared picture: only
+    -- the journal draws them.
+    ["base.wildlife_portraits"] = {
+      file = "wildlife_portraits.png", frame = { 96, 96 }, anchor = { 48, 94 },
+      poses = { bumblebee = { row = 1, frames = { 1 } }, monarch = { row = 2, frames = { 1 } },
+                raccoon = { row = 3, frames = { 1 } }, barn_cat = { row = 4, frames = { 1 } },
+                cottontail = { row = 5, frames = { 1 } }, red_fox = { row = 6, frames = { 1 } } },
+    },
     ["base.house_props"] = {
       file = "house_props.png", frame = { 64, 96 }, anchor = { 32, 94 },
       poses = { fridge = { row = 1, frames = { 1 } }, chair = { row = 2, frames = { 1 } },
