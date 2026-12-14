@@ -400,7 +400,12 @@ function player.draw()
   end
   -- (not rounded here: world_draw places her with iso.standSmooth, on the
   -- nearest canvas pixel; rounding twice made her judder as she walked)
-  local feetY = player.y + player.footH / 2
+  -- Her feet are drawn at (player.x, player.y), the middle of the box that
+  -- bumps into things. (They used to be drawn at the bottom edge of that box,
+  -- which on screen put her about half a tile in front of where the game
+  -- thought she was: she looked clear of the porch railing but bumped into
+  -- it. Hans, 2026-12-14.)
+  local feetY = player.y
   local x = player.x
   local toolBehind = player.facing == "up"   -- facing away, her body hides the tool
   -- soft shadow under her feet
