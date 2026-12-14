@@ -2,6 +2,10 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-14
+
+- Whimsical fonts (Hans): titles and headings use Cherry Swash (a storybook face with little curls) and all other text uses Itim (a soft, rounded hand that stays easy to read at the smallest size). Both are free under the SIL Open Font License (assets/fonts/, CREDITS.md). The files are named in data/ui.lua "fonts"; hud.makeFont falls back to LÖVE's own font if one is missing. The browser page's title and key labels use the same two fonts. Fixed three out-of-date checks in tests/sim.lua (New Game now picks the hero first; the fisherman's dock moved when the town grew), so the whole sim passes again.
+
 ## 2026-12-11
 
 - Natural water (Hans): the farm's ponds are drawn like the wild ponds now (rounded pools that melt together, deep blue that fades in smoothly, a wobbly band of wet earth along the bank) and grass no longer grows on the water. Cattails stand along sheltered banks and lily pads float on calm water (painted into the cached ground, so no cost per frame; src/world_draw.lua waterside). A river runs through the woods just outside the east fence (data/terrain.lua "river") into the lake, with a marshy mouth on the farm's south-east corner (sand, reeds, driftwood; data/maps/farm.tmx). Black willows by the ponds and the mouth (data/plants.lua). Stand-in art: Gemini's cattails and lily pads, a drawn willow (tools/make_waterside_standins.py); ComfyUI rows in the sprite matrix (batch 29_waterside). The willow joins the shared tree picture (two 160 x 200 rows).

@@ -22,15 +22,26 @@ local font, smallFont
 -- menu stays readable on the handheld and on a phone:
 --   hud.smallFont  hints, second lines        hud.font       rows, names, messages
 --   hud.headFont   page and panel titles      hud.titleFont  the game's name
+-- Make a font from one of data/ui.lua's typefaces ("body" or "heading"),
+-- or LÖVE's built-in font if the file isn't there
+local function makeFont(kind, size)
+  local file = ui.fonts and ui.fonts[kind]
+  if file and love.filesystem.getInfo(file) then
+    return love.graphics.newFont(file, size)
+  end
+  return love.graphics.newFont(size)
+end
+hud.makeFont = makeFont
+
 function hud.load()
-  font = love.graphics.newFont(ui.text.body)
-  smallFont = love.graphics.newFont(ui.text.small)
+  font = makeFont("body", ui.text.body)
+  smallFont = makeFont("body", ui.text.small)
   hud.font, hud.smallFont = font, smallFont
-  hud.headFont = love.graphics.newFont(ui.text.heading)
-  hud.titleFont = love.graphics.newFont(ui.text.title)
+  hud.headFont = makeFont("heading", ui.text.heading)
+  hud.titleFont = makeFont("heading", ui.text.title)
   -- the phone's on-screen buttons are drawn in real window pixels, sized to
   -- fit a 60-pixel button (data/touch.lua), so they keep their own size
-  hud.touchFont = love.graphics.newFont(ui.text.touch)
+  hud.touchFont = makeFont("body", ui.text.touch)
 end
 
 -- How many seconds a message stays up: longer lines stay longer

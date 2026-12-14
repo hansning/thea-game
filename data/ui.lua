@@ -12,6 +12,17 @@
 -- don't fit, use fewer words, wrap them, or let the list scroll.
 
 return {
+  -- The game's typefaces (Hans 2026-12-14: "something whimsical"). Both are
+  -- free under the SIL Open Font License (assets/fonts/OFL-*.txt, CREDITS.md).
+  --   heading: Cherry Swash Bold, a storybook face with little curls, for
+  --            page titles and the game's name
+  --   body:    Itim, a soft rounded hand that stays easy to read even at the
+  --            smallest size, for everything else
+  -- If a file is missing the game falls back to LÖVE's built-in font.
+  fonts = {
+    heading = "assets/fonts/CherrySwash-Bold.ttf",
+    body = "assets/fonts/Itim-Regular.ttf",
+  },
   text = {
     small = 26,     -- the smallest text anywhere: button hints, second lines, notes
     body = 32,      -- menu rows, names, messages, dialogue
