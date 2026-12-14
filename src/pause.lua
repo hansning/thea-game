@@ -9,9 +9,9 @@ local browser = require("src.sprite_browser")
 local testing = require("data.testing")
 
 local pause = {}
-local ITEMS = { "Resume", "Options", "Save and quit to title" }
--- in testing mode a fourth row opens the sprite browser (src/sprite_browser.lua)
-if testing.on then ITEMS[4] = "Sprites (testing)" end
+local ITEMS = { "Resume", "Options", "Watch the intro", "Save and quit to title" }
+-- in testing mode one more row opens the sprite browser (src/sprite_browser.lua)
+if testing.on then ITEMS[#ITEMS + 1] = "Sprites (testing)" end
 
 function pause.update(state, input, ctx)
   if state.menu == "sprites" then
@@ -37,11 +37,16 @@ function pause.update(state, input, ctx)
   if input.wasPressed("down") then state.menuIndex = state.menuIndex % #ITEMS + 1 end
   if not input.wasPressed("confirm") then return end
 
-  if state.menuIndex == 1 then
+  -- (picked by name, so rows can be added without renumbering)
+  local item = ITEMS[state.menuIndex]
+  if item == "Resume" then
     state.menu = nil
-  elseif state.menuIndex == 2 then
+  elseif item == "Options" then
     state.menu, state.optionsIndex = "options", 1
-  elseif state.menuIndex == 4 then
+  elseif item == "Watch the intro" then
+    state.menu = nil
+    if ctx.onIntro then ctx.onIntro() end
+  elseif item == "Sprites (testing)" then
     browser.open(state)
   else
     ctx.onSaveQuit()

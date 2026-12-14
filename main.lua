@@ -38,6 +38,7 @@ local backpack = require("src.backpack")
 local journal = require("src.journal")
 local quests = require("src.quests")
 local letter = require("src.letter")
+local cutscene = require("src.cutscene")
 local title = require("src.title")
 local pauseMenu = require("src.pause")
 local house = require("src.house")
@@ -1778,6 +1779,27 @@ local function newFarm()
   say("Home again. All I have is a shovel and a watering can... Dad's other tools must still be in the garden shed.")
 end
 
+-- The intro (src/cutscene.lua, data/cutscenes.lua): Thea comes home. It plays
+-- on every new farm; the pause menu can play it again (replay = true), and
+-- then Thea goes back to wherever she was.
+local function playIntro(replay)
+  if travel or doorway then return end
+  local back = { x = player.x, y = player.y, facing = player.facing, scene = state.scene }
+  state.scene, state.menu = "place", nil
+  local hero = heroes[state.hero or "thea"] or heroes.thea
+  cutscene.start("intro", {
+    player = player, map = map, name = hero.name, words = heroText,
+    onDone = function()
+      if replay then
+        player.x, player.y, player.facing, state.scene = back.x, back.y, back.facing, back.scene
+      else
+        player.x, player.y, player.facing = map.startX, map.startY, "down"
+      end
+      player.animTime = 0
+    end,
+  })
+end
+
 local function startNewGame(choices)
   state.hero = choices and heroes[choices.hero or ""] and choices.hero or "thea"
   player.hero = state.hero
@@ -1786,6 +1808,7 @@ local function startNewGame(choices)
   newFarm()
   state.scene, state.menu = "place", nil
   state.titleNote = nil
+  playIntro()
 end
 
 local function continueGame()
@@ -1861,6 +1884,7 @@ local function pauseContext()
     onOptionsChanged = saveOptions,
     onSaveQuit = saveAndQuitToTitle,
     onPerf = function() cyclePerf() end,   -- the speed tests, from Options (phones have no F1)
+    onIntro = function() playIntro(true) end,
     inGame = true,
   }
 end
@@ -1982,7 +2006,7 @@ local function menuContext()
              state.menu = nil
              say(crops[id].name .. " seeds in my pouch, ready to plant (seed pouch, L / R).")
            end,
-           onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = newFarm,
+           onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = function() newFarm(); playIntro() end,
            tools = tools, carried = state.carried, onRack = onRack, owned = toolOwned,
            canPlaceHotel = bag.built["base.bee_hotel"] and not state.beeHotel and not state.placing,
            onPlaceHotel = function()
@@ -2199,6 +2223,16 @@ function realUpdate(dt)
     return
   end
 
+  -- The intro (or another little scene) is playing: it moves Thea and the
+  -- camera itself, and world time waits
+  -- (the frame it ends in, too: the B that skipped it shouldn't also sweep)
+  local playing = cutscene.active
+  cutscene.update(dt, input)
+  if playing then
+    input.endFrame()
+    return
+  end
+
   -- A menu is open (crafting or the calendar): the game waits
   -- A letter or a task to read (src/quests.lua): shown as a page, one at a time
   if not state.menu and not travel and not doorway then
@@ -2351,6 +2385,8 @@ local function ease(x) return x * x * (3 - 2 * x) end
 -- returns the zoom and the centre of the view.
 local INSIDE_ZOOM = 1.25   -- inside, everything is drawn a little bigger
 local function steadyView(inside)
+  local sx, sy = cutscene.view()
+  if sx then return 1, sx, sy end           -- a scene aims the camera itself
   if inside then
     -- the farmhouse has several rooms now, so the camera follows Thea
     return INSIDE_ZOOM, player.x, player.y
@@ -2379,7 +2415,7 @@ touchDraw = function()
   local started = love.timer.getTime()
   realDraw()
   if state.scene ~= "title" then touch.drawFlash(worldToLogical) end
-  touch.draw(state.menu ~= nil or state.scene == "title", hud.touchFont)
+  touch.draw(state.menu ~= nil or state.scene == "title" or cutscene.active, hud.touchFont)
   drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
   state.perfDraw = drawMs
 end
@@ -2433,7 +2469,8 @@ function realDraw()
     overworld.draw(camera.x, camera.y, view, worldDraw, viewW)
   else
     worldDraw.draw({ state = state, tools = tools, doorway = doorway, inside = inside,
-                     region = map.regionAt(player.feetTile()),
+                     -- (or the farm: the intro walks her in from the lane beyond the fence)
+                     region = map.regionAt(player.feetTile()) or "farm",
                      camX = camera.x, camY = camera.y, view = view, viewW = viewW, zoom = zoom, res = RES,
                      groundRes = screenRes < 2 and 2 or nil })
   end
@@ -2492,7 +2529,7 @@ function realDraw()
   screen.beginSquare()
   -- (the HUD hides while a menu is open: the menus' big words need the room;
   -- the latest message still shows on top, so the shops can say "Bought ...")
-  if not state.menu then
+  if not state.menu and not cutscene.active then
     hud.draw(state, farm.carrots, player.energy)
     minimap.draw(state, overworld, player)
   end
@@ -2510,6 +2547,9 @@ function realDraw()
     love.graphics.rectangle("fill", 0, 0, side, screen.H)
     love.graphics.rectangle("fill", side + screen.H, 0, screen.W - side - screen.H, screen.H)
   end
+
+  -- A scene playing: black bars, fades, words (src/cutscene.lua)
+  cutscene.draw()
 
   -- Falling asleep: fade to dark and back
   if sleepTimer then
@@ -2608,7 +2648,7 @@ end
 -- animal, person or tile first if it's out of reach.
 local function touchTap(logicalX, logicalY)
   -- the title, or a letter on screen: a tap anywhere is A
-  if state.scene == "title" or state.menu == "letter" then
+  if state.scene == "title" or state.menu == "letter" or cutscene.active then
     input.press("confirm")
     return
   end
@@ -2721,7 +2761,7 @@ function love.touchpressed(id, x, y)
     refit()
     installTouchMode()
   end
-  touch.pressed(id, x, y, state.menu ~= nil or state.scene == "title", touchTap)
+  touch.pressed(id, x, y, state.menu ~= nil or state.scene == "title" or cutscene.active, touchTap)
 end
 
 function love.touchmoved(id, x, y)
@@ -2734,7 +2774,7 @@ end
 
 function love.mousepressed(x, y, button, istouch)
   if istouch or button ~= 1 or not touch.test then return end
-  touch.mousepressed(x, y, state.menu ~= nil or state.scene == "title", touchTap)
+  touch.mousepressed(x, y, state.menu ~= nil or state.scene == "title" or cutscene.active, touchTap)
 end
 
 function love.mousereleased(_, _, _, istouch)
