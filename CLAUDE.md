@@ -77,7 +77,7 @@ Tiled on his Mac; "pull my map edits" = copy it from his local clone, run the ch
   neighbours (ground_soft.png, GROW 1.3). Most ground (data/painted.lua groundWorld, 2026-12-09) is one big
   seamless painting per type that each tile shows its slice of (world_draw drawWorldTile), with a multiplied
   watercolour wash on top (ground_wash.png, drawWash). Tiles fade out with ragged edges where the ground
-  changes (src/soft_ground.lua; also the area map's land, data/overworld.lua paintedGround). Minimap top-left: src/minimap.lua (off by default; R3 / N toggles). Screen shows 320 world units (main.lua BASE).
+  changes (src/soft_ground.lua; also the area map's land, data/overworld.lua paintedGround). Watercolour paper finish over the world (Hans 2026-12-14): src/paper.lua, strengths in data/look.lua (edge mist halved by Hans), pictures from tools/make_paper.py. Minimap top-left: src/minimap.lua (off by default; R3 / N toggles). Screen shows 320 world units (main.lua BASE).
   Thea: chibi work poses (thea_tools) but batch 1 walk/water until the new ComfyUI walk is packed.
   Buildings: Gemini's paintings (tools/pack_buildings.py, data/building_art.lua, world_draw
   drawBuildingArt stretches one onto a footprint by its measured wall corners in

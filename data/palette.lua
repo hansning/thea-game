@@ -52,9 +52,9 @@ local hex = {
   lavender_light = "c3add3",
 
   -- Lake and sky
-  lake_dark    = "2f5566",
-  lake         = "4a7a8c",  -- Lake Ontario
-  lake_light   = "7fa9b5",
+  lake_dark    = "5a8aa3",  -- (paler for the watercolour look, Hans 2026-12-14)
+  lake         = "88b4c6",  -- Lake Ontario
+  lake_light   = "bcd7df",
   sky          = "b9d4d6",
 
   -- Creatures and people

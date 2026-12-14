@@ -23,8 +23,10 @@ local perf = {
     -- the whole world drawn at half sharpness: if this mode is much faster,
     -- the graphics chip (filling pixels), not the game's code, is the limit
     { name = "test: half sharpness", halfRes = true },
+    -- the watercolour paper over the world (src/paper.lua, data/look.lua)
+    { name = "test: no paper look", paper = true },
     { name = "test: all of these off", forest = true, plants = true, softGround = true,
-      shadows = true, fade = true, halfRes = true, shrubs = true },
+      shadows = true, fade = true, halfRes = true, shrubs = true, paper = true },
   },
 }
 

@@ -450,7 +450,7 @@ local pauseState = { menu = "pause", menuIndex = 1 }
 pause.update(pauseState, pressed("confirm"), {})
 check(pauseState.menu == nil, "Resume closes the pause menu")
 local quitSelected = false
-pauseState = { menu = "pause", menuIndex = 3 }
+pauseState = { menu = "pause", menuIndex = 4 }  -- (after "Watch the intro")
 pause.update(pauseState, pressed("confirm"), {
   onSaveQuit = function() quitSelected = true end,
 })
