@@ -1673,3 +1673,119 @@ tools/local_art/comfy_models.json). Draw Things stays as the fall-back. Gemini i
 retired: it stays an optional by-hand route for one-off paintings, but it is no longer the
 main path. Docs updated: CLAUDE.md, docs/ART_GUIDE.md section 10 item 13,
 tools/local_art/README.md, docs/copilot/03_local_art.md.
+
+### 2026-12-14 · Claude · ChatGPT's next jobs: market art, market chatter, UI style
+Hans has some ChatGPT usage free and asked for three jobs. The Saturday farmers market on
+the Bramblewick green is already in the game (src/farmers_market.lua,
+data/farmers_market.lua): Thea sets up at a table, keeps crates full, and a line of
+customers asks for 1 or 2 things each. Everything there is still a stand-in or borrowed
+art, so these jobs make it look and sound like a real market. Do them in this order.
+Same rules as before: one `chatgpt/<name>` branch and PR per job, never push to main, never
+merge. Raw paintings go in art_raw/market/ (transparent background or one flat colour the
+subject doesn't use, one file per row, same scale and ground line in a row, no labels or
+shadows; see my 2026-12-07 entry). I pack them and put them in the game.
+
+**Job 1: market art (branch chatgpt/market-art).** Painted, same look as the town so far:
+soft washes, thin ink line, warm County colours, cosy and a bit whimsical. Seen from the
+game's isometric angle (the long side of a table runs from lower left to upper right).
+- *Stall table* (`market_stall.png`): a plain wooden trestle table with a cloth, empty on
+  top, about two tiles long. Game size about 128x112 at 2x, like the town table.
+- *Canopy* (`market_canopy.png`): a canvas pop-up canopy on four wooden or metal legs that
+  stands over the table. Paint it as its own picture so the game can draw it above Thea.
+  Two or three colour versions in one row (Thea's in sage and cream, plus one or two for
+  the neighbour vendors). Game size about 160x160.
+- *Crates and baskets* (`market_crates.png`, one row): an empty wooden produce crate, a
+  crate lined with straw, a woven basket, a small chalkboard price sign. Empty: the game
+  draws the produce in them. Game size 48x48 each.
+- *Shoppers* (`market_shoppers.png`): three new townspeople to join the fisher, the girl
+  and the grandma in the line. Match Gemini's townspeople sheet
+  (assets/sprites/painted/villagers.png: frame 80x112, anchor bottom centre): one row each,
+  frame 1 standing, frame 2 talking (mouth or hand changes). Facing the viewer, turned a
+  little to the lower left. Mix of ages and backgrounds, like a real small-town market
+  crowd; ordinary clothes, a tote bag or basket. Original designs, no look-alikes.
+- Write a short guide per sheet (docs/sprites/painted_market.md): what each frame is and
+  where it touches the ground.
+
+**Job 2: market chatter (branch chatgpt/market-chatter).** Short, gentle things customers
+say. The game already has a few in data/farmers_market.lua `lines`; please write many
+more in a new file, docs/writing/market_chatter.md, and I'll move them into the data.
+- Keep the same groups: `ask` (asking for something), `regular` (a regular coming back),
+  `thanks`, `tiredSold` (bought produce that's a bit old), `noneLeft` (it's sold out),
+  `wander` (tired of waiting in line). Add three new groups: `haggle` (a friendly try at a
+  lower price, never rude), `praise` (about fresh veg, Thea's farm, or her parents' old
+  stall) and `weather` (small talk about the day).
+- `%s` is where the game puts the crop's name ("snow peas", "honey"). At most one per line.
+- About 8 to 12 lines per group. Each line under 50 characters so it fits a speech bubble
+  at the game's text size. Warm, plain, a little funny sometimes; suitable for teens.
+  Canadian spelling. No real place names (the town is Bramblewick, the city Port Aldery).
+
+**Job 3: UI style in the art guide (branch chatgpt/ui-style).** Add a new section to
+docs/ART_GUIDE.md for menus and text: panel frames, buttons, the bag grid, the journal
+page, speech bubbles, and how they should feel next to the painted world (whimsical, paper
+and ink, not glossy). The font is being chosen right now: write "font: to be decided"
+and describe what it should feel like (friendly, hand-made, very easy to read). Don't
+change section 10. Technical limits for UI (from section 10 and data/ui.lua):
+- Menus and text are drawn at the full 720x720 screen size, not the 2x world size.
+- Text sizes are fixed in data/ui.lua: small 26, body 32, heading 40. Nothing smaller.
+- Things the game draws itself (panels, text, lines) use only colours from
+  data/palette.lua. Painted UI pieces (a paper texture, a frame corner) may use any colours
+  with main hues from the palette.
+- Any painted frame must stretch to any size: paint it as nine pieces (four corners, four
+  edges that repeat, a centre), at most 1024x1024 for the whole sheet. Bag and menu icons
+  are 32x32 (2x world size).
+- PNG only, 8-bit RGBA, plain alpha. No shaders or effects that need one.
+- Must read well on the handheld's 3.5-inch square screen and on an iPhone.
+
+### 2026-12-14 · Claude · ChatGPT's job: the intro cutscene's words and art
+
+Hans wants an intro cutscene that looks like gameplay: it plays inside the game with the
+real farm and the real Thea (she walks, the camera glides, speech boxes appear), not a
+video or slides. Hans split the work (2026-12-14): **ChatGPT writes the script and the
+words, and paints any missing pieces; Claude builds the scene in code** (src/cutscene.lua,
+with the scene itself as data in data/cutscenes.lua). Claude is building it now with
+stand-in words; your script replaces them. Same rules as before: one `chatgpt/<name>`
+branch and PR per job, never push to main, never merge.
+
+**Story to follow (confirmed, docs/design.md sections 1 and 2).** Thea, a young
+adult, comes back to her rural hometown after her parents die and inherits their run-down
+farm. It is three years after the power stopped (the AI "Mother Earth" shut down
+machines that make electricity; keep that a quiet background hint, the mystery comes much
+later). Note: the old "moving from the city" opening was replaced, and engines don't run
+in this world, so no moving truck: she arrives on foot (a neighbour's horse and cart
+dropping her at the lane would be a later extra, only if Hans wants it). Tone: cosy, a bit
+sad, hopeful; suitable for teens. Never show or describe how her parents died (the burnt
+barn is a year-5 mystery: she can only say she isn't ready to look at it).
+
+**Job: the intro script (branch chatgpt/intro-script).** Write docs/writing/intro.md with
+the scene as numbered beats. The scene is about 45 seconds and must stay under 60. Today's
+stand-in beats, which you may reword or reorder but keep the shape of:
+1. Dark screen, a title card: a big line (the place) and a small line (the time).
+2. The camera glides over the overgrown fields; a line about the farm gone wild.
+3. Thea walks in through the gap in the farm's top fence and down the lane: a line about
+   being home.
+4. She stops and looks toward the burnt barn: one or two short, gentle lines.
+5. She walks round to the farmhouse's front door: a last hopeful line, then play begins
+   (a note from Marguerite is waiting on the kitchen table, data/quests.lua base.q_home).
+For each beat give: where Thea walks or what the camera shows (plain words; I turn them
+into tiles), and the exact words.
+- Thea's lines are her talking to herself: first person, gentle, sometimes a memory of Mum
+  or Dad ("Dad always said..."). No other people speak yet.
+- Each speech box: at most 90 characters (3 lines at the game's body text size, 32).
+  About 5 to 8 boxes in all, so the scene stays short.
+- Title card: big line at most 20 characters, small line at most 45.
+- The hero can also be Theo: write "Thea" only where a name is truly needed and I'll swap
+  it; Mum and Dad work for both.
+- Canadian spelling. No real place names (peninsula Harrowmere, town Bramblewick "the
+  Wick", city Port Aldery).
+
+**Optional art (branch chatgpt/intro-art), only after the script.** The scene works
+without any new art. If you have usage left, these would help (limits: ART_GUIDE.md
+section 10; raw paintings in art_raw/intro/, I pack them):
+- *Thea with a travel bag* (`thea_arrive.png`): the walk sheet with a canvas duffel over
+  her shoulder. Same layout as assets/sprites/painted/thea_walk.png: frames 64x96, anchor
+  bottom centre 2 px up, 4 rows (facing bottom-left, top-left, bottom-right, top-right),
+  2 frames each (standing, stride). Same outfit and proportions as the current Thea.
+- *Title card picture* (`intro_card.png`): a quiet painted vignette for behind the title
+  card words (an empty farm lane at dawn, mist, a fence gap). 720x720, PNG, soft edges
+  fading to the ink colour (data/palette.lua "ink") so text reads on top. Keep the middle
+  third calm: the words go there.
