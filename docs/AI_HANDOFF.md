@@ -1673,3 +1673,65 @@ tools/local_art/comfy_models.json). Draw Things stays as the fall-back. Gemini i
 retired: it stays an optional by-hand route for one-off paintings, but it is no longer the
 main path. Docs updated: CLAUDE.md, docs/ART_GUIDE.md section 10 item 13,
 tools/local_art/README.md, docs/copilot/03_local_art.md.
+
+### 2026-12-14 · Claude · ChatGPT's next jobs: market art, market chatter, UI style
+Hans has some ChatGPT usage free and asked for three jobs. The Saturday farmers market on
+the Bramblewick green is already in the game (src/farmers_market.lua,
+data/farmers_market.lua): Thea sets up at a table, keeps crates full, and a line of
+customers asks for 1 or 2 things each. Everything there is still a stand-in or borrowed
+art, so these jobs make it look and sound like a real market. Do them in this order.
+Same rules as before: one `chatgpt/<name>` branch and PR per job, never push to main, never
+merge. Raw paintings go in art_raw/market/ (transparent background or one flat colour the
+subject doesn't use, one file per row, same scale and ground line in a row, no labels or
+shadows; see my 2026-12-07 entry). I pack them and put them in the game.
+
+**Job 1: market art (branch chatgpt/market-art).** Painted, same look as the town so far:
+soft washes, thin ink line, warm County colours, cosy and a bit whimsical. Seen from the
+game's isometric angle (the long side of a table runs from lower left to upper right).
+- *Stall table* (`market_stall.png`): a plain wooden trestle table with a cloth, empty on
+  top, about two tiles long. Game size about 128x112 at 2x, like the town table.
+- *Canopy* (`market_canopy.png`): a canvas pop-up canopy on four wooden or metal legs that
+  stands over the table. Paint it as its own picture so the game can draw it above Thea.
+  Two or three colour versions in one row (Thea's in sage and cream, plus one or two for
+  the neighbour vendors). Game size about 160x160.
+- *Crates and baskets* (`market_crates.png`, one row): an empty wooden produce crate, a
+  crate lined with straw, a woven basket, a small chalkboard price sign. Empty: the game
+  draws the produce in them. Game size 48x48 each.
+- *Shoppers* (`market_shoppers.png`): three new townspeople to join the fisher, the girl
+  and the grandma in the line. Match Gemini's townspeople sheet
+  (assets/sprites/painted/villagers.png: frame 80x112, anchor bottom centre): one row each,
+  frame 1 standing, frame 2 talking (mouth or hand changes). Facing the viewer, turned a
+  little to the lower left. Mix of ages and backgrounds, like a real small-town market
+  crowd; ordinary clothes, a tote bag or basket. Original designs, no look-alikes.
+- Write a short guide per sheet (docs/sprites/painted_market.md): what each frame is and
+  where it touches the ground.
+
+**Job 2: market chatter (branch chatgpt/market-chatter).** Short, gentle things customers
+say. The game already has a few in data/farmers_market.lua `lines`; please write many
+more in a new file, docs/writing/market_chatter.md, and I'll move them into the data.
+- Keep the same groups: `ask` (asking for something), `regular` (a regular coming back),
+  `thanks`, `tiredSold` (bought produce that's a bit old), `noneLeft` (it's sold out),
+  `wander` (tired of waiting in line). Add three new groups: `haggle` (a friendly try at a
+  lower price, never rude), `praise` (about fresh veg, Thea's farm, or her parents' old
+  stall) and `weather` (small talk about the day).
+- `%s` is where the game puts the crop's name ("snow peas", "honey"). At most one per line.
+- About 8 to 12 lines per group. Each line under 50 characters so it fits a speech bubble
+  at the game's text size. Warm, plain, a little funny sometimes; suitable for teens.
+  Canadian spelling. No real place names (the town is Bramblewick, the city Port Aldery).
+
+**Job 3: UI style in the art guide (branch chatgpt/ui-style).** Add a new section to
+docs/ART_GUIDE.md for menus and text: panel frames, buttons, the bag grid, the journal
+page, speech bubbles, and how they should feel next to the painted world (whimsical, paper
+and ink, not glossy). The font is being chosen right now: write "font: to be decided"
+and describe what it should feel like (friendly, hand-made, very easy to read). Don't
+change section 10. Technical limits for UI (from section 10 and data/ui.lua):
+- Menus and text are drawn at the full 720x720 screen size, not the 2x world size.
+- Text sizes are fixed in data/ui.lua: small 26, body 32, heading 40. Nothing smaller.
+- Things the game draws itself (panels, text, lines) use only colours from
+  data/palette.lua. Painted UI pieces (a paper texture, a frame corner) may use any colours
+  with main hues from the palette.
+- Any painted frame must stretch to any size: paint it as nine pieces (four corners, four
+  edges that repeat, a centre), at most 1024x1024 for the whole sheet. Bag and menu icons
+  are 32x32 (2x world size).
+- PNG only, 8-bit RGBA, plain alpha. No shaders or effects that need one.
+- Must read well on the handheld's 3.5-inch square screen and on an iPhone.
