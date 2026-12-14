@@ -21,3 +21,12 @@ These third-party packs are also used.
 - Left out on purpose: the wolf's "death" animation (the game stays gentle), the
   single-frame copies of the boar (the strips hold the same frames), and the
   Aseprite source files.
+
+## Fonts (SIL Open Font License 1.1)
+Both came from the Google Fonts repository (https://github.com/google/fonts), downloaded
+2026-12-14. The OFL lets us ship them inside the game, changed or not, as long as the
+licence travels with them and we don't sell the fonts on their own.
+- **Cherry Swash** (Bold) by Natalia Kasatkina: titles and headings.
+  `assets/fonts/CherrySwash-Bold.ttf`, licence `assets/fonts/OFL-CherrySwash.txt`.
+- **Itim** (Regular) by Cadson Demak: all other text.
+  `assets/fonts/Itim-Regular.ttf`, licence `assets/fonts/OFL-Itim.txt`.

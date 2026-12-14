@@ -399,12 +399,18 @@ local title = require("src.title")
 local function pressed(action)
   return { wasPressed = function(name) return name == action end }
 end
-local startedFresh = false
-title.update({}, pressed("confirm"), {
+-- with no save, New Game skips the "replace your farm?" question and goes
+-- straight to choosing who comes home (Thea is first), then starts
+do
+local startedFresh, freshMenu = false, {}
+local freshContext = {
   hasSave = false, options = defaultOptions,
   onNewGame = function(choices) startedFresh = choices.hero == "thea" end,
-})
+}
+title.update(freshMenu, pressed("confirm"), freshContext)
+title.update(freshMenu, pressed("confirm"), freshContext)
 check(startedFresh, "New Game starts directly when no save exists")
+end
 local quitCalled = false
 title.update({ titleIndex = 3 }, pressed("confirm"), {
   hasSave = false, showQuit = true, options = defaultOptions,
@@ -430,6 +436,7 @@ check(savedMenu.titlePage == "confirm" and not startedAfterConfirm,
   "New Game asks before replacing a saved farm")
 title.update(savedMenu, pressed("up"), savedContext)
 title.update(savedMenu, pressed("confirm"), savedContext)
+title.update(savedMenu, pressed("confirm"), savedContext) -- then pick the hero (Thea)
 check(startedAfterConfirm, "confirming Yes starts the selected new-game hook")
 local optionState = { optionsIndex = 1 }
 local adjustable = { music = 10, sound = 0, showHints = true }
@@ -1106,7 +1113,8 @@ do
   fisher.x, fisher.y = (map.find("Z")[1].col - 0.5) * map.TILE, (map.find("Z")[1].row - 0.5) * map.TILE
   fisher.present = true
   for _ = 1, 30 * 120 do villagers.update(1 / 30, 8) end
-  local dx, dy = (44.6 * map.TILE) - fisher.x, ((61.2 + vreg.first - 1) * map.TILE) - fisher.y
+  local dock = fisher.def.spots.dock -- read from data/villagers.lua, so moving the dock can't break this
+  local dx, dy = (dock[1] * map.TILE) - fisher.x, ((dock[2] + vreg.first - 1) * map.TILE) - fisher.y
   check(math.abs(dx) < 30 and math.abs(dy) < 30, "the fisherman walks the streets down to the end of the dock")
   -- Thea's own rule: one level up or down a step. Every building has a
   -- tile beside it she can reach from the road.

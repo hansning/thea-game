@@ -101,7 +101,8 @@ Tiled on his Mac; "pull my map edits" = copy it from his local clone, run the ch
   Third-party packs (assets/thirdparty/) keep their own colours.
 - On-screen text is drawn at full 720x720 size after scaling, so it stays sharp.
   Text sizes live in data/ui.lua (Hans 2026-12-10: small 26, body 32, heading 40; never smaller
-  than small). Use hud.smallFont / font / headFont / titleFont. When words don't fit, use
+  than small). Use hud.smallFont / font / headFont / titleFont. Fonts (Hans 2026-12-14, data/ui.lua "fonts"):
+  Cherry Swash Bold for headings and the title, Itim for everything else (both OFL, CREDITS.md). When words don't fit, use
   fewer words, wrap (hud.wrap) or scroll (screen.clip, hud.scrollTo, hud.scrollArrows).
 
 ## Tech
