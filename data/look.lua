@@ -17,6 +17,6 @@ return {
   --    how big one paper tile is on screen, in logical pixels
   paperSize = 360,
   -- 4. the view's edges fade into misty paper (assets/sprites/paper_edge.png)
-  edge = 0.85,
+  edge = 0.42,   -- (Hans 2026-12-14: half as strong as the first try)
   edgeColour = "cream",
 }
