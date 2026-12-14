@@ -1735,3 +1735,57 @@ change section 10. Technical limits for UI (from section 10 and data/ui.lua):
   are 32x32 (2x world size).
 - PNG only, 8-bit RGBA, plain alpha. No shaders or effects that need one.
 - Must read well on the handheld's 3.5-inch square screen and on an iPhone.
+
+### 2026-12-14 · Claude · ChatGPT's job: the intro cutscene's words and art
+
+Hans wants an intro cutscene that looks like gameplay: it plays inside the game with the
+real farm and the real Thea (she walks, the camera glides, speech boxes appear), not a
+video or slides. Hans split the work (2026-12-14): **ChatGPT writes the script and the
+words, and paints any missing pieces; Claude builds the scene in code** (src/cutscene.lua,
+with the scene itself as data in data/cutscenes.lua). Claude is building it now with
+stand-in words; your script replaces them. Same rules as before: one `chatgpt/<name>`
+branch and PR per job, never push to main, never merge.
+
+**Story to follow (confirmed, docs/design.md sections 1 and 2).** Thea, a young
+adult, comes back to her rural hometown after her parents die and inherits their run-down
+farm. It is three years after the power stopped (the AI "Mother Earth" shut down
+machines that make electricity; keep that a quiet background hint, the mystery comes much
+later). Note: the old "moving from the city" opening was replaced, and engines don't run
+in this world, so no moving truck: she arrives on foot (a neighbour's horse and cart
+dropping her at the lane would be a later extra, only if Hans wants it). Tone: cosy, a bit
+sad, hopeful; suitable for teens. Never show or describe how her parents died (the burnt
+barn is a year-5 mystery: she can only say she isn't ready to look at it).
+
+**Job: the intro script (branch chatgpt/intro-script).** Write docs/writing/intro.md with
+the scene as numbered beats. The scene is about 45 seconds and must stay under 60. Today's
+stand-in beats, which you may reword or reorder but keep the shape of:
+1. Dark screen, a title card: a big line (the place) and a small line (the time).
+2. The camera glides over the overgrown fields; a line about the farm gone wild.
+3. Thea walks in through the gap in the farm's top fence and down the lane: a line about
+   being home.
+4. She stops and looks toward the burnt barn: one or two short, gentle lines.
+5. She walks round to the farmhouse's front door: a last hopeful line, then play begins
+   (a note from Marguerite is waiting on the kitchen table, data/quests.lua base.q_home).
+For each beat give: where Thea walks or what the camera shows (plain words; I turn them
+into tiles), and the exact words.
+- Thea's lines are her talking to herself: first person, gentle, sometimes a memory of Mum
+  or Dad ("Dad always said..."). No other people speak yet.
+- Each speech box: at most 90 characters (3 lines at the game's body text size, 32).
+  About 5 to 8 boxes in all, so the scene stays short.
+- Title card: big line at most 20 characters, small line at most 45.
+- The hero can also be Theo: write "Thea" only where a name is truly needed and I'll swap
+  it; Mum and Dad work for both.
+- Canadian spelling. No real place names (peninsula Harrowmere, town Bramblewick "the
+  Wick", city Port Aldery).
+
+**Optional art (branch chatgpt/intro-art), only after the script.** The scene works
+without any new art. If you have usage left, these would help (limits: ART_GUIDE.md
+section 10; raw paintings in art_raw/intro/, I pack them):
+- *Thea with a travel bag* (`thea_arrive.png`): the walk sheet with a canvas duffel over
+  her shoulder. Same layout as assets/sprites/painted/thea_walk.png: frames 64x96, anchor
+  bottom centre 2 px up, 4 rows (facing bottom-left, top-left, bottom-right, top-right),
+  2 frames each (standing, stride). Same outfit and proportions as the current Thea.
+- *Title card picture* (`intro_card.png`): a quiet painted vignette for behind the title
+  card words (an empty farm lane at dawn, mist, a fence gap). 720x720, PNG, soft edges
+  fading to the ink colour (data/palette.lua "ink") so text reads on top. Keep the middle
+  third calm: the words go there.
