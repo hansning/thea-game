@@ -106,9 +106,17 @@ WORLD = {
 # and broadforked beds look the same"). Freshly loosened soil is dark, moist
 # and crumbly; a raked bed is drier on top, lighter, with clear rows. Per source
 # file: (brightness, contrast, colour). 1 = unchanged.
+# Hans, 2026-12-14 (the watercolour target look): greens a little paler, softer
+# and warmer, and the raked bed's rows much gentler (they read as big dark
+# stripes); the loose soil a touch lighter so it isn't a black patch.
 TONE = {
-    "dt/ground_loose_soil.png": (0.6, 1.25, 1.0),
-    "dt/ground_raked_bed.png": (1.0, 1.55, 1.1),
+    "dt/ground_loose_soil.png": (0.72, 1.1, 0.95),
+    "dt/ground_raked_bed.png": (1.08, 1.0, 0.95),
+    "dt/ground_short_grass.png": (1.06, 0.88, 0.85),
+    "dt/ground_mowed.png": (1.06, 0.88, 0.85),
+    "dt/ground_meadow.png": (1.05, 0.9, 0.88),
+    "dt/ground_forest_floor.png": (1.06, 0.9, 0.88),
+    "dt/ground_dry_field.png": (1.04, 0.9, 0.9),
 }
 
 

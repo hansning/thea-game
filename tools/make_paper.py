@@ -2,9 +2,9 @@
 """tools/make_paper.py: paints the two small pictures behind the game's
 "watercolour paper" look (src/paper.lua, data/look.lua).
 
-  assets/sprites/paper.png   256x256, tiles seamlessly. Mostly white with soft
-                             blotches and fine grain: multiplied over the world
-                             so it looks painted on rough paper.
+  assets/sprites/paper.png   256x256, tiles seamlessly. A warm brown, mostly
+                             see-through, with soft blotches and fine grain:
+                             drawn over the world so it looks painted on paper.
   assets/sprites/paper_edge.png  128x128 white, see-through in the middle and
                              misty at the rim: the edges of the view fade
                              into the paper like the target paintings.
@@ -42,14 +42,17 @@ def paper():
          + tileable_noise(size, 32) * 0.15 + tileable_noise(size, 64) * 0.1)
     n = (n - n.min()) / (n.max() - n.min())       # 0..1
     grain = rng.random((size, size))
-    # mostly white (no change when multiplied); blotches darken a little
-    v = 1.0 - 0.10 * n - 0.05 * grain
-    # a warm paper tint: blue drops a bit more than red
-    r = v
-    g = v - 0.012
-    b = v - 0.04
-    img = np.stack([r, g, b], axis=-1).clip(0, 1)
-    Image.fromarray((img * 255).round().astype(np.uint8), "RGB").save(os.path.join(OUT, "paper.png"))
+    # A warm brown that is mostly see-through: drawn normally over the world
+    # it darkens a little where the paper has blotches and grain. (Drawn the
+    # plain way, not "multiplied", so the graphics chip never has to switch
+    # how it blends: on phones each switch costs a batch.)
+    a = 0.03 + 0.10 * n + 0.05 * grain
+    img = np.zeros((size, size, 4))
+    img[..., 0] = 0.42
+    img[..., 1] = 0.33
+    img[..., 2] = 0.22
+    img[..., 3] = a
+    Image.fromarray((img.clip(0, 1) * 255).round().astype(np.uint8), "RGBA").save(os.path.join(OUT, "paper.png"))
 
 
 def edge():

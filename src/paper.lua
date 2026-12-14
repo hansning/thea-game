@@ -1,8 +1,8 @@
 -- src/paper.lua: the watercolour-on-paper finish (data/look.lua).
 --
 -- Drawn once a frame over the finished world picture, before the HUD, in
--- four cheap layers: a cream veil, a warm tint with paper grain (one tiled
--- picture, multiplied), and misty edges. No shader, so it works the same on
+-- three cheap layers: a warm cream veil, paper grain (one tiled, mostly
+-- see-through picture) and misty edges. No shader, so it works the same on
 -- the handheld, phones and the browser. The speed test can switch it off
 -- (data/perf.lua "no paper look").
 
@@ -21,23 +21,23 @@ function paper.draw(x, y, w, h)
   local g = love.graphics
   local r0, g0, b0, a0 = g.getColor()
 
-  -- 1. cream veil
+  -- 1 + 2. cream veil, warmed a little toward gold (data/look.lua tint)
   if look.wash > 0 then
-    g.setColor(palette.get(look.washColour, look.wash))
+    local r, gg, b = palette.get(look.washColour)
+    g.setColor(r * look.tint[1], gg * look.tint[2], b * look.tint[3], look.wash)
     g.rectangle("fill", x, y, w, h)
   end
 
-  -- 2 + 3. warm tint and paper grain, multiplied (white = no change)
+  -- 3. paper grain and blotches: a see-through warm brown, tiled. Drawn the
+  -- ordinary way (no "multiply"), so it needs no blend switch.
   local img = sprites.paperImage
   local s = look.paperSize / img:getWidth()
   if quadW ~= w or quadH ~= h then
     quad = g.newQuad(0, 0, w / s, h / s, img:getWidth(), img:getHeight())
     quadW, quadH = w, h
   end
-  g.setBlendMode("multiply", "premultiplied")
-  g.setColor(look.tint[1], look.tint[2], look.tint[3], 1)
+  g.setColor(1, 1, 1, look.grain)
   g.draw(img, quad, x, y, 0, s, s)
-  g.setBlendMode("alpha")
 
   -- 4. misty edges
   if look.edge > 0 and sprites.paperEdgeImage then

@@ -325,6 +325,19 @@ local function drawWater(sx, sy, a, b, c, d)
   waterMesh:setVertices({ v(sx, sy, a), v(sx + 16, sy + 8, b), v(sx, sy + 16, d), v(sx - 16, sy + 8, c) })
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(waterMesh)
+  -- A few pale ripple strokes, like white paper left showing in a
+  -- watercolour stream (Hans 2026-12-14). Picked by where the tile is, so
+  -- they stay put; the ground squares are cached, so they cost nothing later.
+  local pick = (math.floor(sx) * 7 + math.floor(sy) * 13) % 5
+  if pick < 3 then
+    local y0 = sy + 8 - (a + b + c + d) / 4 * LEVEL
+    local x0 = sx - 6 + pick * 4
+    love.graphics.setColor(palette.get("cream", 0.55))
+    love.graphics.setLineWidth(1)
+    love.graphics.line(x0 - 5, y0 - 1, x0 - 1, y0 - 2, x0 + 4, y0 - 1)
+    if pick == 1 then love.graphics.line(x0 + 2, y0 + 3, x0 + 6, y0 + 2, x0 + 9, y0 + 3) end
+    love.graphics.setColor(1, 1, 1)
+  end
 end
 
 -- Water's edge helpers (Hans, 2026-12-11: "less tiley" ponds), kept in one
