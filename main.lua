@@ -39,6 +39,7 @@ local journal = require("src.journal")
 local quests = require("src.quests")
 local letter = require("src.letter")
 local cutscene = require("src.cutscene")
+local paper = require("src.paper")
 local title = require("src.title")
 local pauseMenu = require("src.pause")
 local house = require("src.house")
@@ -2522,6 +2523,8 @@ function realDraw()
   -- From here on we draw the 720x720 picture, fitted into the real window
   screen.begin()
   love.graphics.draw(canvas, 0, 0, 0, screen.W / CANVAS_W, screen.H / CANVAS)
+  -- the watercolour-on-paper finish over the world (src/paper.lua, data/look.lua)
+  paper.draw(0, 0, screen.W, screen.H)
 
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
