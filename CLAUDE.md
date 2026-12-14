@@ -326,3 +326,6 @@ nuts as pickups on the farm. Foraged items use icons 101+ (assets/sprites/forage
 Freshness covers items with "keeps" too. The journal's field guide pages (Garden, Trees and
 shrubs, Tools; src/field_guide.lua, saved "guide") show "? ? ?" until found. Testing mode:
 allSeasons. Test: luajit tests/plants.lua.
+Intro cutscene (Hans, 2026-12-14): a new farm plays data/cutscenes.lua "intro" through src/cutscene.lua
+(steps: card, look, pan, follow, place, walk, face, say, wait, fades; go = true runs the next step alongside), in the
+real game with black bars; B skips, pause menu "Watch the intro" replays it. Stand-in words until ChatGPT's script.
