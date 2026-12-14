@@ -10,6 +10,9 @@
 --   title  = its name in the journal
 --   after  = tasks that must be done before this one can come along
 --   fromDay = optional: not before this day number (day 1 = Spring 1)
+--   needs  = optional: { tally = name, count = n }: not before a running total
+--            reaches n (main.lua quests.hooks.tally; "standSold" = bunches sold
+--            at the farm stand, all time). Checked each morning.
 --   from   = how it arrives:
 --              "found"  - straight away (Thea's own idea, or a note she finds)
 --              "door"   - a letter under the door the next morning
@@ -237,5 +240,35 @@ return {
       .. "Walking home under the stars, you notice you stopped thinking about selling the farm "
       .. "a while ago. One year, then. You'll give it one whole year, and see.",
     reward = { money = 50, friends = { ["base.marguerite"] = 1, ["base.owen"] = 1, ["base.paloma"] = 1 } },
+  },
+  -- ------------------------------------------------ midyear: the Saturday market
+  -- (Hans, 2026-12-14: the market is already there with its own vendors;
+  -- joining it is a midyear goal, offered once Thea's stand has sold well.)
+  -- Until this task starts, Thea can't set up at the market (main.lua).
+  {
+    id = "base.q_market", title = "A table at the market",
+    after = { "base.q_stand" },
+    needs = { tally = "standSold", count = 30 },
+    from = "base.townsfolk_farmer", sender = "The market farmer",
+    greet = "Thea! Just who I wanted to see.",
+    intro = "Folks keep talking about the vegetables from your stand. Thirty bunches out of an "
+      .. "honour box, I hear!\n\n"
+      .. "The Saturday market on the green could use a grower like you. The east table "
+      .. "on the north side is free.\n\n"
+      .. "Bring a wheelbarrow of your best. Set up from 7 and sell till 1. "
+      .. "And come say hello to the rest of us. We don't bite.",
+    steps = {
+      { kind = "craft", what = "base.wheelbarrow", text = "Craft a wheelbarrow (X, Craft)" },
+      { kind = "talk", what = { "base.townsfolk_botanist", "base.townsfolk_fisher", "base.townsfolk_girl",
+                                "base.townsfolk_grandma" }, count = 3, distinct = true,
+        text = "Say hello to 3 of the other vendors" },
+      { kind = "stall", text = "On a Saturday, set up at the free table (from 7 AM)" },
+      { kind = "serve", count = 5, text = "Serve 5 customers at the market" },
+    },
+    done = "My first market! The market farmer says the east table is mine every Saturday.",
+    page = "\"Saturday market. Sold out of beans by nine, and a neighbour traded us a dozen "
+      .. "eggs for the last of the peas. Thea fell asleep under the table on the sacks. "
+      .. "Best morning of the summer.\"",
+    reward = { money = 40 },
   },
 }

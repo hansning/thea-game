@@ -2963,6 +2963,38 @@ local function standingThings(ctx)
     end)
   end
 
+  -- The other vendors' wares (data/villagers.lua "wares"): laid on the
+  -- table in front of them while they're behind it on a Saturday. Their
+  -- table is the tile just south of where they stand.
+  if ctx.region == "village" and villagers.marketDay then
+    for _, v in ipairs(villagers.list) do
+      local wares = v.def.wares
+      if wares and v.present and v.arrived and v.spot == "stall" then
+        local s = v.def.spots.stall
+        local col, row = math.floor(s[1]) + 1, map.regions.village.first - 1 + math.floor(s[2]) + 2
+        local tx, ty = (col - 0.5) * T, (row - 0.5) * T
+        local vx, vy = iso.point(tx, ty)
+        if onScreen(vx, vy, ctx.camX, ctx.camY, ctx.view, 40, ctx.viewW) then
+          add(tx, ty + 1, function()
+            local x, y = (col - 1) * T, (row - 1) * T
+            local spots = { { 6, 9 }, { 13, 13 }, { 18, 9 } }
+            love.graphics.setColor(1, 1, 1)
+            for i, w in ipairs(wares) do
+              local sp = spots[i]
+              if sp then
+                local px, py = iso.point(x + sp[1], y + sp[2])
+                py = py - groundLift(x + sp[1], y + sp[2])
+                px, py = math.floor(px) - 9, math.floor(py) - 13 - 16
+                if w.crop then sprites.drawProduce(w.crop, px, py, 0.75)
+                else sprites.drawToolIcon(w.icon, px + 1.5, py + 1.5, 0, 0.94, 0.94) end
+              end
+            end
+          end)
+        end
+      end
+    end
+  end
+
   -- Things that stand still (the forest ring, fences, walls, buildings,
   -- the mailbox and stand) are worked out together with the ground picture
   -- and kept until it's redrawn: looking at every tile on screen each frame

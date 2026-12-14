@@ -422,6 +422,7 @@ quests.hooks = {
       return 0
     end
     if step.kind == "cook" then return bag.count(what) end
+    if step.kind == "stall" then return farmersMarket.lastMarket > 0 and 1 or 0 end
     if step.kind == "net" then
       local n = 0
       for _ in pairs(catching.bugs) do n = n + 1 end
@@ -450,6 +451,11 @@ quests.hooks = {
     if what == "veg" then return vegCount() end
     if what == "base.carrot" then return farm.carrots end
     return bag.count(what)
+  end,
+  -- running totals some tasks wait for (data/quests.lua "needs")
+  tally = function(name)
+    if name == "standSold" then return market.sold end
+    return 0
   end,
   take = function(what, n)
     if what ~= "veg" then
@@ -545,10 +551,22 @@ local function lookText(look)
   return look.any
 end
 
+-- Has Thea been asked to join the Saturday market? (the task
+-- base.q_market in data/quests.lua; older saves that already sold there count)
+local function marketInvited()
+  local st = quests.status["base.q_market"]
+  return (st and st.state ~= "waiting") or farmersMarket.lastMarket > 0
+end
+
 -- What A (and B) do at a market table
 local function stallTarget(col, row)
   local t = { kind = "stall", col = col, row = row }
   local mine = col == marketData.stall[1] and row == map.regions.village.first - 1 + marketData.stall[2]
+  if mine and not marketInvited() then
+    t.note = villagers.marketDay and "An empty table. It's kept for growers the market asks to join... one day, maybe."
+      or "A market table. They fill up on Saturdays."
+    return t
+  end
   if not mine then
     t.note = villagers.marketDay and "Someone's market table" or "A market table. They fill up on Saturdays."
     return t
@@ -1157,12 +1175,14 @@ local function pressA()
       syncFreshness()
       local ok = farmersMarket.setUp(day.number, bag.built["base.wheelbarrow"])
       if ok then
+        quests.event("stall")
         say("Crates out. People should come by from " .. marketData.opens .. " AM. (A serves, B fills the crates)")
       else
         say("Hmm, nothing to sell. I need to pick produce and load the wheelbarrow at the farm stand.")
       end
     elseif farmersMarket.front() then
-      local words = farmersMarket.serve(day.number)
+      local words, paid = farmersMarket.serve(day.number)
+      if paid and paid > 0 then quests.event("serve") end
       say(words)
     else
       local n = farmersMarket.refill()
@@ -1175,7 +1195,8 @@ local function pressA()
     player.faceToward(v.x, v.y)
     local line, closer = villagers.talk(v, day.number)
     -- a task: they ask a favour, or Thea brings what they asked for
-    local taskLine = not v.def.townsfolk and quests.talk(v.id)
+    -- (townsfolk too: the market farmer asks Thea to join the market)
+    local taskLine = quests.talk(v.id)
     if taskLine then line = taskLine end
     say(v.def.name .. ": \"" .. line .. "\"")
     if closer then state.morningTip = "I think " .. v.def.name .. " and I are " .. villagers.levelName(v) .. " now." end

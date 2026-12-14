@@ -116,6 +116,32 @@ ICONS = [
                [d.polygon([(x, 66), (x + 34, 76), (x + 4, 84)], fill=(232, 138, 40, 255), outline=INK)
                 for x in (28, 44, 60)],
                d.arc((30, 70, 100, 104), 20, 160, fill=(250, 210, 100, 255), width=5)),
+    # 120-123: what the other vendors sell at the Saturday market (2026-12-14;
+    # only drawn on their tables, nothing Thea carries)
+    # 120 rhubarb pie: a golden crust with a lattice and a pink glint
+    lambda d: (d.ellipse((14, 52, 114, 112), fill=(212, 160, 92, 255), outline=INK, width=4),
+               d.ellipse((24, 58, 104, 100), fill=(226, 180, 110, 255)),
+               [d.line((x, 60, x + 20, 100), fill=(190, 130, 70, 255), width=6) for x in (34, 56, 78)],
+               [d.line((x + 20, 60, x, 100), fill=(190, 130, 70, 255), width=6) for x in (34, 56, 78)],
+               d.ellipse((58, 74, 70, 84), fill=(200, 80, 90, 255))),
+    # 121 jam: a jar of red berry jam with a checked cloth lid
+    lambda d: (d.rounded_rectangle((32, 40, 96, 116), 14, fill=(170, 40, 56, 255), outline=INK, width=4),
+               d.polygon([(22, 40), (64, 22), (106, 40), (64, 50)], fill=(240, 226, 196, 255), outline=INK),
+               d.line((40, 33, 88, 46), fill=(196, 72, 56, 255), width=4),
+               d.rectangle((42, 70, 86, 94), fill=(240, 226, 196, 255), outline=INK, width=3),
+               d.ellipse((40, 50, 52, 76), fill=(220, 100, 110, 255))),
+    # 122 eggs: brown and blue eggs in a small basket
+    lambda d: (d.ellipse((24, 40, 58, 84), fill=(196, 140, 96, 255), outline=INK, width=4),
+               d.ellipse((50, 34, 84, 80), fill=(180, 210, 204, 255), outline=INK, width=4),
+               d.ellipse((74, 42, 106, 84), fill=(214, 166, 120, 255), outline=INK, width=4),
+               d.chord((14, 40, 114, 118), 0, 180, fill=(170, 120, 70, 255), outline=INK, width=4),
+               [d.line((x, 84, x + 6, 112), fill=(130, 90, 50, 255), width=3) for x in (36, 56, 76, 92)]),
+    # 123 perch: a green-gold fish with dark bars, on a bed of ice
+    lambda d: (d.rounded_rectangle((10, 86, 118, 112), 10, fill=(214, 232, 236, 255), outline=INK, width=3),
+               d.ellipse((22, 48, 96, 90), fill=(170, 170, 80, 255), outline=INK, width=4),
+               d.polygon([(92, 69), (118, 50), (114, 88)], fill=(200, 110, 60, 255), outline=INK),
+               [d.line((x, 52, x - 4, 86), fill=(80, 90, 50, 255), width=6) for x in (46, 60, 74)],
+               d.ellipse((30, 60, 38, 68), fill=INK)),
 ]
 
 

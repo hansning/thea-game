@@ -312,6 +312,9 @@ produce becomes base.compost each morning. src/farmers_market.lua + data/farmers
 wheelbarrow (recipe, loaded at the farm stand), Thea's stall at the green's table (44,24),
 customers who line up (drawn like townsfolk), reputation; vendors follow data/villagers.lua
 "marketDay". Saved as "freshness" and "farmersMarket". Test: luajit tests/market.lua.
+The market already runs without Thea (Hans, 2026-12-14): five townsfolk vendors with "wares" (data/villagers.lua,
+drawn on their tables by world_draw). Joining is the midyear task base.q_market (quests "needs" a running total:
+market.sold bunches from the stand, 30); Thea's table is locked until it starts (main.lua marketInvited).
 Beekeeping (Hans, 2026-12-11; src/bees.lua, data/bees.lua): one crafted hive (recipe base.beehive, placed like
 the bee hotel), a colony ordered at the mailbox in spring/early summer, honey from flowers in reach each morning,
 A takes jars above the bees' winter share (+ beeswax). Honey and wax are "goods" (data/market.lua goods join
