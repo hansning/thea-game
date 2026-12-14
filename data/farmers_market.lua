@@ -16,6 +16,8 @@ return {
   -- Thea's table: the east one of the two on the north side of the green
   -- (village tile, counting rows from the village's top row). The others
   -- belong to the neighbour vendors (data/villagers.lua "marketDay").
+  -- Thea can only set up here once she's been asked to join the market
+  -- (the task base.q_market in data/quests.lua).
   stall = { 44, 27 },
   -- where customers stand in line (tiles from the table): first in front of
   -- it, then one tile left and one down each time, which is a straight line

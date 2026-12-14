@@ -33,8 +33,11 @@ local function topUp()
   if testing.on then market.money = math.max(market.money, testing.money) end
 end
 
+market.sold = 0     -- bunches sold at the stand, all time (the market task waits for 30)
+
 function market.reset()
   market.money, market.stand, market.ordered, market.mail = prices.startMoney, {}, {}, {}
+  market.sold = 0
   for id, n in pairs(prices.startSeeds) do bag.add(market.seedItem(id), n) end
   topUp()
 end
@@ -103,8 +106,9 @@ function market.orderedCount(cropId) return market.ordered[cropId] or 0 end
 -- orders arrive in the mailbox. Odd ones that don't make a full bunch stay
 -- on the stand for next time. Returns the money earned overnight.
 function market.overnight()
-  local _, earned = market.standTotal()
+  local count, earned = market.standTotal()
   market.money = market.money + earned
+  market.sold = market.sold + count
   local left = {}
   for id, n in pairs(market.stand) do
     local _, rest = market.bunches(id, n)
@@ -131,7 +135,8 @@ function market.collectMail()
 end
 
 function market.saveData()
-  return { money = market.money, stand = market.stand, ordered = market.ordered, mail = market.mail }
+  return { money = market.money, stand = market.stand, ordered = market.ordered, mail = market.mail,
+           sold = market.sold }
 end
 
 -- data is nil for saves made before selling and buying (version 3 and older):
@@ -140,6 +145,7 @@ function market.loadData(data)
   if not data then market.reset(); return end
   market.money = data.money or 0
   market.stand, market.ordered, market.mail = data.stand or {}, data.ordered or {}, data.mail or {}
+  market.sold = data.sold or 0    -- (older saves: counting starts now)
   topUp()
 end
 

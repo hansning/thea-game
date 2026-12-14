@@ -127,6 +127,24 @@ check(state("base.q_supper") == "active" and game.have.veg == 4, "four vegetable
 game.have.veg = 7
 quests.talk("base.owen")
 check(state("base.q_supper") == "done" and game.have.veg == 1, "six vegetables for the supper")
+
+-- The Saturday market (midyear): asked only once the stand has sold 30 bunches
+local sold = 0
+quests.hooks.tally = function(name) return name == "standSold" and sold or 0 end
+quests.morning(20)
+check(state("base.q_market") == nil, "no market invitation before 30 bunches are sold")
+sold = 30
+quests.morning(21)
+check(state("base.q_market") == "waiting", "30 bunches sold: the market farmer wants a word")
+check(quests.talk("base.townsfolk_farmer") ~= nil and state("base.q_market") == "active", "he asks Thea to join")
+quests.event("craft", "base.wheelbarrow")
+quests.event("talk", "base.townsfolk_fisher"); quests.event("talk", "base.townsfolk_fisher")
+quests.event("talk", "base.townsfolk_girl")
+quests.event("stall")
+for _ = 1, 5 do quests.event("serve") end
+check(state("base.q_market") == "active", "saying hello to the same vendor twice counts once")
+quests.event("talk", "base.townsfolk_grandma")
+check(state("base.q_market") == "done", "a first market morning finishes the task")
 local _, _, done, total = quests.journal()
 check(#done == total, "all " .. total .. " tasks done")
 

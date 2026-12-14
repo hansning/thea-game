@@ -18,7 +18,8 @@
 --   pet (animal ID), tame (animal ID), turned (the raccoon turned back),
 --   visit (place ID), talk (villager ID), earn (n = dollars), craft (recipe ID),
 --   place (deterrent ID), net (insect ID), look (map letter; where = place ID),
---   cook (meal ID), give (handled in quests.talk: bring something to someone).
+--   cook (meal ID), give (handled in quests.talk: bring something to someone),
+--   stall (set up at the Saturday market), serve (n customers served there).
 --
 -- main.lua fills in quests.hooks, so this file doesn't need the rest of the
 -- game: that keeps it small and easy to test (tests/quests.lua).
@@ -37,6 +38,7 @@ quests.hooks = {
   say = function(text) end,                   -- a line at the bottom of the screen
   have = function(what) return 0 end,         -- how many of an item (or "veg") Thea has
   take = function(what, n) end,               -- take them from her bag
+  tally = function(name) return 0 end,        -- a running total for "needs" ("standSold": bunches sold at the stand)
 }
 
 quests.byId = {}
@@ -114,6 +116,9 @@ function unlock(today)
         local b = quests.status[before]
         if not (b and b.state == "done") then ready = false end
       end
+      -- some tasks also wait for a running total (sold 30 bunches...)
+      local tally = quests.hooks.tally
+      if q.needs and not (tally and tally(q.needs.tally) >= q.needs.count) then ready = false end
       if ready then
         local counts = {}
         for i = 1, #q.steps do counts[i] = 0 end

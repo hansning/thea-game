@@ -2,6 +2,10 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-14
+
+- The Saturday market is already going when Thea arrives (Hans): the market farmer (vegetables), the botanist (seedlings), the fisherman (perch), the girl from the green (her gran's eggs) and the woman with the basket (pies and jam) sell at tables on the green, with their wares laid out; Marguerite and Paloma browse it on Saturday mornings. Two new tables on the green. Joining it is a midyear task, "A table at the market" (data/quests.lua base.q_market): once the farm stand has sold 30 bunches (market.sold, saved; older saves start counting now), the market farmer asks Thea to join. Craft a wheelbarrow, say hello to 3 other vendors, set up on a Saturday, serve 5 customers; a page from Mum's diary and $40. Thea's table stays empty until she's asked (older saves that already sold there are in). Townsfolk can now give tasks. Stand-in icons for pie, jam, eggs and perch (tools/make_forage_icons.py, icons 120-123). Test: luajit tests/quests.lua.
+
 ## 2026-12-11
 
 - Natural water (Hans): the farm's ponds are drawn like the wild ponds now (rounded pools that melt together, deep blue that fades in smoothly, a wobbly band of wet earth along the bank) and grass no longer grows on the water. Cattails stand along sheltered banks and lily pads float on calm water (painted into the cached ground, so no cost per frame; src/world_draw.lua waterside). A river runs through the woods just outside the east fence (data/terrain.lua "river") into the lake, with a marshy mouth on the farm's south-east corner (sand, reeds, driftwood; data/maps/farm.tmx). Black willows by the ponds and the mouth (data/plants.lua). Stand-in art: Gemini's cattails and lily pads, a drawn willow (tools/make_waterside_standins.py); ComfyUI rows in the sprite matrix (batch 29_waterside). The willow joins the shared tree picture (two 160 x 200 rows).
