@@ -473,3 +473,4 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Bramblewick's buildings shrunk to the mockups' scale, footprints shaped like their paintings (tools/shrink_town.py).
 - Bramblewick: 16 infill cottages (tools/infill_town.py), 30 garden shrubs, ChatGPT's market stalls on the green.
 - Bramblewick's general store, community hall, apothecary, two cottages and Gull Harbour's bait shop use Gemini's seasonal paintings (a picture per season; building pictures now load when first drawn, one season at a time).
+- Bramblewick's buildings share one scale: tools/scale_town.py resizes each footprint so every front door is drawn the same height (door sizes measured per painting).
