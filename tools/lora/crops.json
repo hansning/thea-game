@@ -1,0 +1,446 @@
+[
+{
+"id": "g01_farm_a",
+"src": "g1",
+"pos": "A",
+"cap": "isometric farm, small wooden farmhouse, greenhouse, fenced paddock, sheep, trees"
+},
+{
+"id": "g01_farm_b",
+"src": "g1",
+"pos": "B",
+"cap": "isometric farm, pine trees, greenhouse, vegetable beds, dirt paths"
+},
+{
+"id": "g01_farm_c",
+"src": "g1",
+"pos": "C",
+"cap": "isometric farm, fenced animal pens, red chicken coop, chickens, garden beds, trees"
+},
+{
+"id": "g01_farm_d",
+"src": "g1",
+"pos": "D",
+"cap": "isometric farm, rows of vegetable beds, stone well, tall pine trees"
+},
+{
+"id": "g01_farm_e",
+"src": "g1",
+"pos": "E",
+"cap": "isometric farm, vegetable beds, small pond, wooden bench, pine trees"
+},
+{
+"id": "g02_yard",
+"src": "g2",
+"pos": "D",
+"cap": "isometric farmyard, greenhouse, open woodshed with stacked firewood, wooden fence, wildflowers, dirt path"
+},
+{
+"id": "g06_house",
+"src": "g6",
+"pos": "F",
+"cap": "isometric cutaway of a wooden farmhouse, stone fireplace, kitchen, girl with black hair in a white apron, porch"
+},
+{
+"id": "g09_yard",
+"src": "g9",
+"pos": "E",
+"cap": "isometric farmhouse porch deck with table, wooden cart, barrels, flower beds, fence"
+},
+{
+"id": "g11_house",
+"src": "g11",
+"pos": "F",
+"cap": "isometric cutaway of a cosy cabin room, wood stove, bed, table, girl with black hair, porch"
+},
+{
+"id": "g04_wild_a",
+"src": "g4",
+"pos": "A",
+"cap": "isometric meadow, wooden rail fence, deer, wild turkeys, red-tailed hawk, rolling hills"
+},
+{
+"id": "g04_wild_b",
+"src": "g4",
+"pos": "B",
+"cap": "isometric meadow, wild turkeys, crows, blue jay, raccoon, groundhog, rocks, dirt path"
+},
+{
+"id": "g04_wild_c",
+"src": "g4",
+"pos": "C",
+"cap": "isometric meadow, white-tailed deer and fawn, heron, skunk, porcupine, squirrels, log"
+},
+{
+"id": "g04_wild_d",
+"src": "g4",
+"pos": "D",
+"cap": "isometric meadow, red fox, canada geese, ducks, raccoon, wildflowers, dirt path"
+},
+{
+"id": "g04_wild_e",
+"src": "g4",
+"pos": "E",
+"cap": "isometric meadow, rabbit, mallard ducks, skunk, wildflowers, rail fence"
+},
+{
+"id": "g05_farm_a",
+"src": "g5",
+"pos": "A",
+"cap": "isometric pasture, horse, donkey, cows, pigs, wooden fence, water trough"
+},
+{
+"id": "g05_farm_b",
+"src": "g5",
+"pos": "B",
+"cap": "isometric pasture, cows, sheep, rail fence, shrubs, dirt path"
+},
+{
+"id": "g05_farm_c",
+"src": "g5",
+"pos": "C",
+"cap": "isometric pasture, pigs, deer, goats, log, wildflowers"
+},
+{
+"id": "g05_farm_d",
+"src": "g5",
+"pos": "D",
+"cap": "isometric pasture, red fox, sheep, border collie dog, hens, ducks, dirt path"
+},
+{
+"id": "g05_farm_e",
+"src": "g5",
+"pos": "E",
+"cap": "isometric pasture, goat, rooster, hens, rabbit, wildflowers, rail fence"
+},
+{
+"id": "g07_creek_a",
+"src": "g7",
+"pos": "A",
+"cap": "isometric autumn woods, waterfall, mossy boulders, red maple, yellow birch, deer, girl with black hair"
+},
+{
+"id": "g07_creek_b",
+"src": "g7",
+"pos": "B",
+"cap": "isometric autumn woods, waterfall, creek, arched wooden footbridge, pine, girl with black hair"
+},
+{
+"id": "g07_creek_c",
+"src": "g7",
+"pos": "C",
+"cap": "isometric autumn woods, red maple, pines, girl with black hair walking, deer, log"
+},
+{
+"id": "g07_creek_d",
+"src": "g7",
+"pos": "D",
+"cap": "isometric autumn woods, red fox, creek, wooden footbridge, autumn shrubs"
+},
+{
+"id": "g07_creek_e",
+"src": "g7",
+"pos": "E",
+"cap": "isometric autumn woods, creek, pine tree, red maple, girl with black hair"
+},
+{
+"id": "g12_thea_a",
+"src": "g12",
+"pos": "A",
+"cap": "isometric meadow, girl with black hair in grey tunic walking, rail fence, deer, rolling hills"
+},
+{
+"id": "g12_thea_b",
+"src": "g12",
+"pos": "B",
+"cap": "isometric meadow, several poses of a girl with black hair in a grey tunic walking and running, dirt path"
+},
+{
+"id": "g12_thea_c",
+"src": "g12",
+"pos": "C",
+"cap": "isometric meadow, girl with black hair running, rabbit, log, rocks"
+},
+{
+"id": "g12_thea_d",
+"src": "g12",
+"pos": "D",
+"cap": "isometric meadow, girl with black hair running, red fox, wildflowers, dirt path"
+},
+{
+"id": "r_farmstead_a",
+"src": "/home/user/Thea-game/art_raw/refs/farmstead_target.png",
+"box": [
+150,
+90,
+1010,
+950
+],
+"size": [
+1024,
+1024
+],
+"cap": "isometric farmstead, wooden farmhouse, greenhouse, garden beds, red maple, pines, girl with black hair"
+},
+{
+"id": "r_farmstead_b",
+"src": "/home/user/Thea-game/art_raw/refs/farmstead_target.png",
+"box": [
+0,
+400,
+820,
+1220
+],
+"size": [
+1024,
+1024
+],
+"cap": "isometric farmstead, vegetable garden rows, stone well, pine trees, red maple, dirt paths"
+},
+{
+"id": "r_farmstead_c",
+"src": "/home/user/Thea-game/art_raw/refs/farmstead_target.png",
+"box": [
+394,
+300,
+1254,
+1160
+],
+"size": [
+1024,
+1024
+],
+"cap": "isometric farmstead, fenced paddock, red coop, sheep, garden beds, small pond, autumn trees"
+},
+{
+"id": "r_woods",
+"src": "/mnt/project-files/thea/gemini-art/handoff/style_reference_from_hans.png",
+"box": [
+0,
+80,
+360,
+440
+],
+"size": [
+1024,
+1024
+],
+"cap": "isometric autumn woods, waterfall, creek, arched wooden footbridge, red fox, red maple, pines"
+},
+{
+"id": "r_town1_sprites",
+"src": "/home/user/Thea-game/art_raw/refs/town_sheet_1.png",
+"box": [
+0,
+0,
+768,
+1024
+],
+"cap": "isometric game sprites of village buildings on a plain light grey background, market stall, shop with awning, cafe, boathouse, lighthouse"
+},
+{
+"id": "r_town1_scene",
+"src": "/home/user/Thea-game/art_raw/refs/town_sheet_1.png",
+"box": [
+768,
+0,
+1536,
+1024
+],
+"cap": "isometric harbour village, autumn trees, market stalls, boathouse, dock, lighthouse, blue water"
+},
+{
+"id": "r_town2_sprites",
+"src": "/home/user/Thea-game/art_raw/refs/town_sheet_2.png",
+"box": [
+0,
+0,
+768,
+1024
+],
+"cap": "isometric game sprites of village buildings on a plain light grey background, market stall, houses, boathouse, lighthouse, church, water tower, gazebo"
+},
+{
+"id": "r_town2_scene",
+"src": "/home/user/Thea-game/art_raw/refs/town_sheet_2.png",
+"box": [
+768,
+0,
+1536,
+700
+],
+"cap": "isometric harbour village surrounded by autumn forest, church, gardens, dock, boat"
+},
+{
+"id": "r_town3_sprites",
+"src": "/home/user/Thea-game/art_raw/refs/town_sheet_3.png",
+"box": [
+0,
+0,
+768,
+1024
+],
+"cap": "isometric game sprites on a plain light grey background, market stall, houses, boathouse, lighthouse, arched footbridge, notice board, gazebo"
+},
+{
+"id": "r_town3_scene",
+"src": "/home/user/Thea-game/art_raw/refs/town_sheet_3.png",
+"box": [
+768,
+0,
+1536,
+1024
+],
+"cap": "isometric harbour village, autumn forest, church, market square, dock, sailboat"
+},
+{
+"id": "g00_village",
+"src": "g0",
+"box": [
+1120,
+1000,
+1760,
+1640
+],
+"size": [
+1024,
+1024
+],
+"cap": "isometric village, wooden houses, town hall with clock tower, square with fountain, lamp posts, trees"
+},
+{
+"id": "g00_fields",
+"src": "g0",
+"box": [
+60,
+820,
+700,
+1460
+],
+"size": [
+1024,
+1024
+],
+"cap": "isometric farm fields with crop rows, small farmhouse, creek, pine and leafy trees, dirt paths"
+},
+{
+"id": "g00_falls",
+"src": "g0",
+"box": [
+260,
+130,
+900,
+770
+],
+"size": [
+1024,
+1024
+],
+"cap": "isometric woods, waterfall over grey rock ledges, creek, wooden footbridge, red fox, log, pine trees, dirt path"
+},
+{
+"id": "g03_bridges",
+"src": "g3",
+"box": [
+300,
+1040,
+940,
+1680
+],
+"size": [
+1024,
+1024
+],
+"cap": "isometric woods, winding blue creek, small wooden footbridges, pines, birches, meadow paths"
+},
+{
+"id": "g03_falls",
+"src": "g3",
+"box": [
+300,
+150,
+940,
+790
+],
+"size": [
+1024,
+1024
+],
+"cap": "isometric woods, waterfall, grey rock ledges, creek, pine forest"
+},
+{
+"id": "g10_lake",
+"src": "g10",
+"box": [
+1360,
+900,
+2000,
+1540
+],
+"size": [
+1024,
+1024
+],
+"cap": "isometric lake shore, ducks in a pond, grey rock ledges, reeds, pine and leafy trees, paths"
+},
+{
+"id": "g10_creek",
+"src": "g10",
+"box": [
+760,
+960,
+1400,
+1600
+],
+"size": [
+1024,
+1024
+],
+"cap": "isometric woods, creek, pond with ducks, wooden footbridge, deer, girl with black hair, trees, paths"
+},
+{
+"id": "g02_room",
+"src": "g2",
+"box": [
+700,
+380,
+1500,
+1180
+],
+"size": [
+1024,
+1024
+],
+"cap": "isometric cutaway of a farmhouse, bedroom with bed and dresser, bathroom with clawfoot bathtub, girl with black hair in a white apron"
+},
+{
+"id": "g08_room",
+"src": "g8",
+"box": [
+640,
+420,
+1440,
+1220
+],
+"size": [
+1024,
+1024
+],
+"cap": "isometric cutaway of a farmhouse attic, bed with quilt, clawfoot bathtub, dried herbs hanging, girl with black hair"
+},
+{
+"id": "g09_room",
+"src": "g9",
+"box": [
+600,
+380,
+1400,
+1180
+],
+"size": [
+1024,
+1024
+],
+"cap": "isometric cutaway of a farmhouse, stone fireplace, wooden staircase, kitchen shelves, table and chairs, girl with black hair"
+}
+]
