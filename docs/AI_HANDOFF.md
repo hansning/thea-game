@@ -1997,45 +1997,65 @@ Thank you: PRs 100, 102, 103 and 111 are merged. What changed on the way in:
   starts it.
 - **Market art (art_raw/market/):** not received yet; still welcome.
 
-### 2026-12-15 7:15 AM · Claude · New job for ChatGPT: sprite sheets in the target style (Hans)
+### 2026-12-15 7:30 AM · Claude · New job for ChatGPT: game-size mockups and sprite sheets (Hans)
 
-Hans's decision (2026-12-15): game sprites now come from **ChatGPT sprite sheets**, and
-Claude cuts each piece out automatically. We tried having ComfyUI copy pieces of the
-target pictures. Cutting the pieces straight out of ChatGPT's own pictures looked better,
-so ComfyUI is now only for variants (seasons, broken/mended, extra frames).
+Hans's decision (2026-12-15): game sprites now come from **ChatGPT pictures that Claude
+cuts up**. Cutting pieces straight out of ChatGPT's pictures looked better than having
+ComfyUI copy them, so ComfyUI is now only for variants. Style authority: ChatGPT's
+"Watercolor Farmstead" (repo: `art_raw/refs/farmstead_target.png`). Attach it every time.
 
-**Style authority:** ChatGPT's "Watercolor Farmstead" picture, in the repo at
-`art_raw/refs/farmstead_target.png`. Attach it to every request.
+Two kinds of picture, both **at the game's exact size**, so cut-outs drop straight in:
 
-**Why sheets, not scenes:** in a scene things overlap and animals are tiny, so cut-outs
-get flat edges and go soft. On a sheet every piece is whole and bigger.
+**The game's size (please keep to these numbers)**
+- Picture: 1440 x 1440 px. If that size isn't possible, use the nearest larger square,
+  keep every size below, and say what size you used.
+- Thea: **90 px tall** from boots to the top of her hair (about 45 px wide).
+- Ground grid: 2:1 isometric, one tile = a diamond **64 px wide, 32 px tall**. So the
+  picture is about 22 tiles across.
+- Buildings to Thea's scale: a door is about 1.4 x Thea (~125 px tall); a one-storey wall
+  is about 1.7 x Thea; a two-storey farmhouse is about 5.5 x Thea overall (the game's own
+  house painting is 442 x 514 px).
+- Light from the upper left. No drop shadows on the ground (the game draws its own).
+- No HUD, portrait, hearts, minimap, text, labels, borders or grid lines.
 
-**Prompt (paste with the farmstead picture attached; fill in the list):**
+**1. Mockups (scenes):** a cosy farmstead scene like the target, with as many of the
+pieces below as fit, at the sizes above. So each piece can be cut out whole: leave a
+little grass between things, don't let trees or animals cover buildings, fences or
+each other, and keep animals in the open.
+- **Same layout, more versions:** once a mockup is good, repaint the **identical** layout
+  (a) in summer, autumn and winter, and (b) run-down (Thea's farm starts neglected:
+  broken fence spans, weedy beds, a sagging shed, a burnt barn). That gives every
+  season and every broken/mended piece lined up for free.
 
-> Using the exact art style, colours, line weight and camera angle of the attached
-> picture, make a sprite sheet for a 2D isometric game. Square image, the largest size
-> you can. Plain flat light grey background (#D0D0D0), with no scenery, ground, grass,
-> shadows, text, labels, borders or grid lines. 9 separate objects in a 3 by 3 layout,
-> each one whole, with wide empty space around it and nothing touching or overlapping.
-> Light from the upper left. Objects: [list]
+**2. Sprite sheets:** 9 separate objects in a 3 x 3 layout on a plain flat light grey
+background (#D0D0D0), each whole, nothing touching, no ground under them, same sizes as
+above. Animals side view facing right (the game mirrors them).
 
-**Rules**
-- One sheet per request, 9 objects, nothing touching. Sizes don't need to match
-  between objects; Claude scales each one to the game.
-- Animals: side view facing right (the game mirrors them). Front view as a second
-  sheet only if asked.
-- No characters' walk frames yet. Faces and clothes drift between frames, so Thea keeps
-  her current walk pictures.
-- Hand the sheets to Hans (or commit them to `art_raw/sheets/<name>.png` on a
-  `chatgpt/` branch). Claude cuts them out, packs them and checks them in the game.
+**Roof lift-off (houses):** for each building Thea can enter, a sheet with three
+pieces of the **same** building at the same size: (1) whole, (2) the roof alone,
+(3) the walls with the roof gone, showing the floor and furniture inside from above.
+One-storey buildings work best for this.
 
-**Sheets, in order (start with 1; Claude checks it cuts cleanly before the rest):**
-1. Trees: red maple, yellow birch, spruce, white pine, oak, bare winter tree, round
-   bush, flowering bush, stump.
-2. Farm props: bean trellis, barrel, crate, wheelbarrow, rain barrel, compost bin,
-   scarecrow, boulder, small rocks.
-3. Animals (side view, facing right): sheep, goat, white hen, brown hen, duck, rabbit,
-   fox, deer, raccoon.
-4. Buildings: farmhouse, barn, hoop greenhouse, open shed, hen house, well, each also
-   run-down (two sheets if needed).
-5. Fences: straight span, corner, gate, broken span (two angles each).
+**Pieces to include (from the sprite matrix, tools/local_art/sprite_matrix.csv):**
+- Buildings: farmhouse, barn (and barn ruin), hoop greenhouse, open shed, hen house,
+  machine shed, well, farm stand with honour box, mailbox.
+- Fences: straight span, corner, gate, gateposts, broken span.
+- Farm props: bean trellis, cold frame, compost bin, beehive, bee hotel, scarecrow, wind
+  chime, hay bale, feed trough, wheelbarrow, rain barrel, crates, firewood, earth pile,
+  branches, boulder, small rocks, log.
+- Beds and crops: raked beds with carrot, bok choy, cauliflower, gai lan, tomato, green
+  bean, snow pea, pepper, onion, green onion, cilantro, corn and squash (growing and ripe).
+- Trees: sugar maple, red maple, paper birch, bur oak, red oak, white pine, white cedar,
+  black willow, a stump. Shrubs: serviceberry, staghorn sumac, red osier dogwood, lilac,
+  hazelnut. Plants: reeds, cattails, lily pads, milkweed, wildflowers, fern.
+- Animals: barn cat, cottontail, red fox, raccoon, white-tailed deer, sheep, goat, hens,
+  duck, a farm dog.
+- Thea once, standing, for scale (not walk frames: faces and clothes drift between
+  frames, so she keeps her current walk pictures).
+
+**Order:** one mockup first. Claude cuts it up and checks the sizes in the game before
+asking for more. Then the season and run-down versions, then roof lift-off sheets, then
+sheets for whatever the mockups miss.
+
+Hand pictures to Hans, or commit them to `art_raw/sheets/<name>.png` on a `chatgpt/`
+branch. Claude cuts them out, packs them and checks them in the game.
