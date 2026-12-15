@@ -4,6 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-14
 
+- Thea is smaller (Hans: she was taller than the doors): she and Theo are drawn at three quarters size (data/heroes.lua size), so her head comes to the top of the door frame, and the tool she carries shrinks with her. Her work and watering pictures are back to the Canva set, which match her walk; the Draw Things ones changed her face and clothes.
 - Up on the farmhouse porch, Thea now stands on the boards (lifted to the porch floor, part way up on the steps) and behind the railing: the railing is drawn again over her while she's on the porch (world_draw drawPorchRail, baked once like the house; map.onPorch). Animals on the porch are lifted too.
 - Paper finish: the misty edges now only reach in at the corners; the sides and top stay clear (Hans).
 - Thea no longer gets stuck in front of the porch railing (Hans): her feet were drawn at the bottom of the box that bumps into things instead of its middle, so on screen she stood about half a tile in front of where the game thought she was. She looked clear of the railing (and of fences, tables and walls) but was already touching it. Her feet are now drawn where the game keeps them (src/player.lua), so she stops right at the porch's edge. Everything she bumps into now lines up with the picture.
