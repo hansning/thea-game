@@ -40,5 +40,7 @@ return {
   g_apothecary         = { base = { 58, 345, 224, 420, 392, 336 } },
   g_stone_houses       = { base = { 88, 290, 228, 345, 392, 246 } },
   g_fish_shed          = { base = { 95, 300, 292, 340, 402, 272 } },
+  g_red_cottage        = { base = { 20, 350, 270, 435, 430, 330 } },   -- filled in by the Mac's edit model
+  g_shop_row           = { base = { 8, 330, 130, 390, 442, 272 } },
   g_porch_cottage      = { base = { 12, 282, 182, 382, 396, 300 } },
 }
