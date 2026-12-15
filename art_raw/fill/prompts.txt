@@ -1,0 +1,9 @@
+red_cottage_summer	a small red wooden cottage with a grey tin roof
+porch_cottage_summer	a small yellow wooden cottage with a porch
+yellow_house_spring	a two-storey yellow clapboard house
+yellow_house_summer	a two-storey yellow clapboard house
+yellow_house_autumn	a two-storey yellow clapboard house
+yellow_house_winter	a two-storey yellow clapboard house with a snowy roof
+w_rabbit_spring	a brown cottontail rabbit sitting
+w_rabbit_summer	a brown cottontail rabbit sitting
+w_rabbit_autumn	a brown cottontail rabbit sitting
