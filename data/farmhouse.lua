@@ -19,60 +19,56 @@
 --   B = Thea's bed   y = another bed   q = a dresser   z = a bookshelf
 --   K = the stove   u = the counter and sink   i = the fridge
 --   T = the table   C = a chair   o = the sofa (one letter a tile)
---   A = a box of the parents' things (sorted with A; saved by position, so
---       never move the ground floor's boxes)
+--   A = a box of the parents' things (sorted with A; saved by position:
+--       src/house.lua carries old saves over if boxes move)
 --   { = the bathtub (two tiles)   } = the toilet   | = the bathroom sink
---   < = the stairs up   > = the stairs down (in the upper floor's front wall)
+--   " = the shower   @ = the fireplace
+--   ` = the flight of stairs (walked up)   < = the top of the stairs up
+--   > = the stairwell upstairs (step in to go down)
 --   $ = broken floorboards: a hole you can't walk over (until it's fixed)
 -- Floors: H = wooden boards, j = old lino (kitchen and bathroom)
 
 return {
   floors = {
-    -- The ground floor. The left 18 columns are the house as it always was
-    -- (so the boxes of junk in old saves stay where they were); the bathroom
-    -- and the stair hall are on the right.
+    -- Hans, 2026-12-15: a small two-storey farmhouse, 6 x 6 tiles (walls
+    -- included), about the scale of the town's houses, so the roof can lift
+    -- off and show each floor in place (src/liftoff.lua lines the way out (E)
+    -- up with the farm's D). Downstairs is one great room: the kitchen along
+    -- the back, the fireplace, a sofa and table, and the stairs. Upstairs, the
+    -- den at the top of the stairs leads to the bedroom and a four-piece
+    -- bathroom (tub, shower, toilet, sink), all open under the roof.
+    -- Later the house can be renovated and grow (Hans): add rooms here and
+    -- the house outside grows with the plan.
     ground = {
-      region = "house", w = 24, h = 14,
+      region = "house", w = 6, h = 6,
       rooms = {
-        { id = "thea",    x = 2,  y = 2, w = 4,  h = 4, floor = "H" },   -- Thea's old room
-        { id = "parents", x = 7,  y = 2, w = 5,  h = 4, floor = "H" },
-        { id = "spare",   x = 13, y = 2, w = 5,  h = 4, floor = "H" },
-        { id = "bathroom", x = 19, y = 2, w = 5, h = 4, floor = "j" },
-        { id = "kitchen", x = 2,  y = 7, w = 6,  h = 7, floor = "j" },   -- open to the living room
-        { id = "living",  x = 8,  y = 7, w = 10, h = 7, floor = "H" },
-        { id = "hall",    x = 19, y = 7, w = 5,  h = 7, floor = "H" },   -- the stairs go up from here
+        { id = "great", x = 2, y = 2, w = 4, h = 4, floor = "H" },
       },
-      -- gaps in the walls between rooms
-      doorways = { { 3, 6 }, { 9, 6 }, { 15, 6 }, { 21, 6 }, { 18, 10 }, { 18, 11 } },
-      exit = { 10, 14 },          -- the front door (E)
-      stairs = { 22, 7 },         -- the foot of the stairs (<)
+      exit = { 4, 6 },            -- the front door (E)
+      -- the stairs: Thea walks up the flight (`) and steps onto the top (<),
+      -- where the upstairs takes over
+      flight = { 5, 4 },
+      stairs = { 5, 3 },
       things = {
-        B = { { 2, 2 }, { 2, 3 } },
-        y = { { 7, 2 }, { 7, 3 }, { 13, 2 }, { 13, 3 } },
-        q = { { 5, 2 }, { 11, 2 }, { 17, 2 } },
-        K = { { 2, 8 } }, u = { { 2, 9 }, { 2, 10 } }, i = { { 2, 11 } },
-        T = { { 5, 10 } }, C = { { 5, 11 } },
-        z = { { 15, 8 } }, o = { { 11, 9 }, { 12, 9 }, { 13, 9 } },
-        A = { { 4, 3 }, { 5, 3 }, { 10, 3 }, { 11, 3 }, { 14, 3 }, { 15, 3 }, { 16, 3 }, { 17, 3 },
-              { 5, 4 }, { 11, 4 }, { 14, 4 }, { 15, 4 }, { 16, 4 }, { 7, 5 }, { 13, 5 }, { 14, 5 },
-              { 17, 9 }, { 16, 10 }, { 17, 10 }, { 11, 12 }, { 15, 12 } },
-        ["{"] = { { 19, 2 }, { 20, 2 } }, ["}"] = { { 23, 2 } }, ["|"] = { { 23, 4 } },
+        K = { { 2, 2 } }, u = { { 3, 2 } }, i = { { 4, 2 } },     -- the kitchen along the back
+        T = { { 4, 3 } },
+        ["@"] = { { 2, 4 } },                                     -- the fireplace
+        o = { { 2, 5 } },
+        A = { { 5, 2 } },
       },
     },
-    -- Upstairs (Hans: "home needs ... upstairs"): a landing under the eaves,
-    -- the attic room and a sewing room, and a patch of rotten boards.
     upstairs = {
-      region = "house_up", w = 17, h = 10,
+      region = "house_up", w = 6, h = 6,
       rooms = {
-        { id = "attic",   x = 2,  y = 2, w = 8,  h = 3, floor = "H" },
-        { id = "sewing",  x = 11, y = 2, w = 6,  h = 3, floor = "H" },
-        { id = "landing", x = 2,  y = 6, w = 15, h = 4, floor = "H" },
+        { id = "bedroom",  x = 2, y = 2, w = 3, h = 2, floor = "H" },
+        { id = "bathroom", x = 2, y = 4, w = 3, h = 2, floor = "j" },
+        { id = "den",      x = 5, y = 2, w = 1, h = 4, floor = "H" },   -- the top of the stairs
       },
-      doorways = { { 5, 5 }, { 13, 5 } },
-      down = { 9, 10 },           -- the top of the stairs (>), in the front wall
+      down = { 5, 4 },            -- the stairwell (>), right over the flight: step in to go down
       things = {
-        q = { { 2, 2 } }, z = { { 7, 2 }, { 16, 2 } }, T = { { 13, 3 } }, C = { { 13, 4 } },
-        ["$"] = { { 14, 7 }, { 15, 7 }, { 14, 8 } },
+        B = { { 2, 2 }, { 2, 3 } }, q = { { 4, 2 } },
+        ["{"] = { { 2, 4 }, { 3, 4 } }, ['"'] = { { 4, 5 } }, ["}"] = { { 2, 5 } }, ["|"] = { { 3, 5 } },
+        A = { { 5, 2 } }, C = { { 5, 5 } },
       },
     },
   },
@@ -87,20 +83,20 @@ return {
     -- size in screen units (the picture is twice that). If the plan changes
     -- and the box no longer matches, the game draws the parts instead.
     painted = { file = "assets/sprites/painted/farmhouse.png", x0 = -95, y0 = -125, w = 221, h = 257 },
-    storey = 40,                  -- one floor's height
+    storey = 32,                  -- one floor's height (doors about the town's height)
     storeys = 2,
     roof = 34,                    -- the roof's rise from the eaves to the ridge
     overhang = 4,                 -- how far the eaves stick out
     walls = { "cream", "sand_light", "limestone" },        -- siding: top, south face, east face
     roofColour = { "fur_dark", "fur_grey", "bark" },       -- shingles: south slope, north slope, edges
     trim = "fence_dark",
-    chimney = { col = 5, row = 2 },                       -- (farm tile, inside the house's footprint)
+    chimney = { col = 3, row = 5 },                       -- over the fireplace                       -- (farm tile, inside the house's footprint)
     -- windows on the south (front) and east walls: tile along the wall, and which storeys
-    windows = { south = { 1, 3, 5, 6 }, east = { 2, 4 } },
-    door = { col = 6 },           -- the front door: the farm's D
+    windows = { south = { 2, 6 }, east = { 2, 5 } },
+    door = { col = 5 },           -- the front door: the farm's D
     -- the porch along the front: how deep (pixels), its railing posts, and
     -- the steps (a gap in the railing) in front of the door
-    porch = { depth = 18, from = 3, to = 8, steps = 6, height = 5, roofAt = 38 },
+    porch = { depth = 16, from = 2, to = 7, steps = 5, height = 5, roofAt = 30 },
   },
 
   -- What's broken when Thea arrives. kind says how it shows:
@@ -108,8 +104,8 @@ return {
   --   boards upstairs ($ in the plan), window = a boarded-up window,
   --   shingles = a patch of missing shingles, tub = the bathtub's dry pipes
   wear = {
-    { id = "base.porch_rail_west", kind = "rail", col = 4 },
-    { id = "base.window_east_up",  kind = "window", wall = "east", at = 4, storey = 2 },
+    { id = "base.porch_rail_west", kind = "rail", col = 3 },
+    { id = "base.window_east_up",  kind = "window", wall = "east", at = 2, storey = 2 },
     { id = "base.roof_patch",      kind = "shingles", at = 0.3 },
     { id = "base.attic_boards",    kind = "hole" },
     { id = "base.bath_pipes",      kind = "tub" },
@@ -120,7 +116,9 @@ return {
     ["{"] = "The old clawfoot tub. The taps cough and spit rust, then nothing. The pipes need work.",
     ["}"] = "The toilet works, at least. Small mercies.",
     ["|"] = "A little sink with a cracked mirror over it. Mum's hairpins are still in the dish.",
-    ["<"] = "The stairs up to the attic. The third step creaks, like always.",
+    ["<"] = "The stairs up. The third step creaks, like always.",
+    ["@"] = "The old stone fireplace. Dad built a fire here every Christmas Eve.",
+    ['"'] = "The shower. Mum hung a fern in here so it felt like rain.",
     ["$"] = "Rotten floorboards, soft as cake. Someone has strung a rope across. Better not.",
   },
 }

@@ -1,6 +1,6 @@
 -- tools/r36/estimate.lua: appended to a copy of main.lua by estimate.sh (never
 -- loaded by the game itself). It puts Thea in one scene (R36_SCENE = farm,
--- map or town), lets the game run, and prints how long the game's own work
+-- map, town or house), lets the game run, and prints how long the game's own work
 -- (update + draw, in Lua) takes per frame. Drawing calls are skipped, because
 -- this cloud machine has no graphics chip and would paint the pixels with
 -- its main processor, which the handheld doesn't do.
@@ -33,6 +33,9 @@ do
         state.scene = "overworld"; require("src.overworld").enter("base.farm")
       elseif scene == "town" then
         player.x, player.y = map.villageEntryX + 24 * 12, map.villageEntryY
+      elseif scene == "house" then
+        -- inside the farmhouse, roof lifted off (src/liftoff.lua)
+        player.x, player.y = map.entryX, map.entryY
       end
     end
     local s = love.timer.getTime()

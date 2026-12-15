@@ -522,6 +522,12 @@ local SHAPES = {
   ["}"] = { { 5, 3, 19, 19 } },             -- the toilet
   ["|"] = { { 6, 2, 20, 14 } },             -- the bathroom sink
   ["$"] = FULL,                             -- broken floorboards: roped off
+  ["`"] = { { 0, 0, 3, 24 } },              -- the flight of stairs: a rail on its left side
+  ["<"] = function(col, row)                 -- the top of the stairs: railed on the left too
+    if map.letter(col, row + 1) == "`" then return { { 0, 0, 3, 24 } } end
+  end,
+  ['"'] = { { 2, 2, 22, 22 } },             -- the shower
+  ["@"] = { { 0, 1, 14, 23 } },             -- the fireplace, against the wall
   k = { { 5, 7, 19, 17 } },                 -- a beehive
   J = { { 1, 3, 23, 21 } },                 -- a stopped tractor
   U = { { 3, 3, 21, 21 } },                 -- a grain bin
@@ -934,17 +940,29 @@ do
     end
   end
 end
--- The farmhouse's stairs work like a door: walking onto the foot of the
--- stairs (<) goes up and comes out just above the top of the stairs (>),
--- which sits in the upstairs' front wall; walking onto > comes back down,
--- just below the foot of the stairs.
+-- The farmhouse's stairs work like a door. Thea walks up the flight (`)
+-- and onto the top step (<): the attic takes over and she comes out just
+-- above the stairwell (>). Stepping into the stairwell brings her back down,
+-- onto the top of the flight, to walk down (src/world_draw.lua lifts her
+-- as she goes, so the view doesn't jump).
 do
   local up, down = map.find("<")[1], map.find(">")[1]
   if up and down then
+    local flight = map.letter(up.col, up.row + 1) == "`"
     table.insert(map.doors, { col = up.col, row = up.row, region = "house_up", exit = down, stairs = true,
       inX = (down.col - 0.5) * map.TILE, inY = (down.row - 1.4) * map.TILE,
-      outX = (up.col - 0.5) * map.TILE, outY = (up.row + 0.6) * map.TILE })
+      outX = (up.col - 0.5) * map.TILE, outY = (up.row + (flight and 0.15 or 0.6)) * map.TILE })
   end
+end
+
+-- How far up the flight of stairs a point is: 0 at the bottom to 1 at the
+-- top, or nil off the stairs
+function map.stairRise(x, y)
+  local col, row = map.tileOf(x, y)
+  local ch = map.letter(col, row)
+  if ch == "<" then return 1 end
+  if ch ~= "`" then return nil end
+  return math.max(0, math.min(1, 1 - (y / map.TILE - (row - 1))))
 end
 
 -- Is there a door at this tile? Returns the door and whether walking onto

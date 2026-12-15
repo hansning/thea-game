@@ -71,6 +71,7 @@ local wardrobe = require("src.wardrobe")
 local heroes = require("data.heroes")
 local iso = require("src.iso")
 local worldDraw = require("src.world_draw")
+local liftoff = require("src.liftoff")       -- roofs that lift off indoors
 local touch = require("src.touch")
 local touchButtons = require("data.touch")
 
@@ -405,7 +406,7 @@ quests.hooks = {
   -- how much of a step is done already, before the task came along
   already = function(step)
     local what = step.what
-    if step.kind == "sort" then return #houseData.keepsakes + #houseData.junk - house.boxesLeft() end
+    if step.kind == "sort" then return house.sortedCount() end
     if step.kind == "shed" then return farm.rebuilt[SHED] and 1 or 0 end
     if step.kind == "tame" then
       local a = critters.get(what)
@@ -2063,6 +2064,7 @@ end
 local function updatePlace(dt, dx, dy)
   player.update(dt, dx, dy)
   player.animate(dt, dx, dy)
+  liftoff.update(dt, map.regionAt(player.feetTile()))
 
   -- Walking into tall grass: it rustles, and a few seeds fly up
   local fc, fr = player.feetTile()
@@ -2096,7 +2098,18 @@ local function updatePlace(dt, dx, dy)
   else
     -- the house's, the barn's or the greenhouse's door
     local door, goingIn = map.doorAt(player.feetTile())
-    if door then doorway = { t = 0, goingIn = goingIn, door = door } end
+    if door and liftoff.handles(door) then
+      -- a building whose roof lifts off (src/liftoff.lua): no zoom, she just
+      -- steps in and the roof fades away around her
+      local fromX, fromY = liftoff.toFarm(player.x, player.y, map.regionAt(player.feetTile()))
+      if goingIn then
+        player.x, player.y, player.facing = door.inX, door.inY, "up"
+      else
+        player.x, player.y, player.facing = door.outX, door.outY, "down"
+      end
+      local toX, toY = liftoff.toFarm(player.x, player.y, map.regionAt(player.feetTile()))
+      liftoff.walkedThrough(fromX, fromY, toX, toY)
+    elseif door then doorway = { t = 0, goingIn = goingIn, door = door } end
   end
 
   autoPickTool()
@@ -2451,6 +2464,99 @@ touchDraw = function()
   state.perfDraw = drawMs
 end
 
+-- The paper haze round a building with its roof lifted off: clear in the
+-- middle, fading to paper toward the edges (made once, stretched to fit)
+local hazeImage
+local function liftHaze()
+  if hazeImage then return hazeImage end
+  local size = 64
+  local data = love.image.newImageData(size, size)
+  local r, g, b = palette.get("cream")
+  for y = 0, size - 1 do
+    for x = 0, size - 1 do
+      local dx, dy = (x + 0.5) / size * 2 - 1, (y + 0.5) / size * 2 - 1
+      local d = math.sqrt(dx * dx + dy * dy)          -- 0 in the middle, 1 at the edge
+      local a = math.min(1, math.max(0, (d - 0.75) / 0.25))
+      data:setPixel(x, y, r, g, b, a * a * (3 - 2 * a))
+    end
+  end
+  hazeImage = love.graphics.newImage(data)
+  hazeImage:setFilter("linear", "linear")
+  return hazeImage
+end
+
+-- Draw the world with a building's roof lifted off (src/liftoff.lua): the
+-- farm, a paper haze beyond a ring round the building, the rooms in place,
+-- then the house picture fading out (or back in). zoom stays 1: the rooms
+-- are the same size as the farm.
+local function drawLifted(view, viewW)
+  local door = liftoff.door
+  local lift = worldDraw.liftAt(door.col, door.row)     -- the rooms sit on the farm's ground
+  local region = map.regionAt(player.feetTile()) or "farm"
+  local inside = liftoff.floor ~= nil
+  local fade = liftoff.eased()
+  local base = { state = state, tools = tools, view = view, viewW = viewW, zoom = 1, res = RES,
+                 groundRes = screenRes < 2 and 2 or nil }
+  local function ctxWith(t) for k, v in pairs(base) do t[k] = v end; return t end
+  love.graphics.push()
+  love.graphics.scale(RES)
+  -- 1. the farm, without the house (and without Thea while she's inside)
+  love.graphics.push()
+  love.graphics.translate(-camera.x, -camera.y)
+  worldDraw.draw(ctxWith({ region = "farm", inside = false, hideHouse = true, noCursor = inside,
+                           camX = camera.x, camY = camera.y }))
+  -- 2. the paper haze, centred on the building, a ring of tiles clear around it
+  if fade > 0 then
+    local h = map.house
+    local cx, cy = iso.point(h.x + h.w / 2, h.y + h.h / 2)
+    -- (the house's diamond is (w + h) tiles x 16 wide; the haze reaches a ring beyond)
+    local rx = ((h.w + h.h) / map.TILE * 8 + liftoff.data.ring * 16) * 1.15
+    local img = liftHaze()
+    love.graphics.setColor(1, 1, 1, fade * liftoff.data.paper)
+    love.graphics.draw(img, cx - rx, cy - lift - rx * 0.6, 0, rx * 2 / img:getWidth(), rx * 1.2 / img:getHeight())
+    -- beyond the haze picture's edges: plain paper
+    local x1, y1, x2, y2 = cx - rx, cy - lift - rx * 0.6, cx + rx, cy - lift + rx * 0.6
+    local vx1, vy1, vx2, vy2 = camera.x - 2, camera.y - 2, camera.x + viewW + 2, camera.y + view + 2
+    love.graphics.setColor(palette.get("cream", fade * liftoff.data.paper))
+    love.graphics.rectangle("fill", vx1, vy1, vx2 - vx1, math.max(0, y1 - vy1))
+    love.graphics.rectangle("fill", vx1, y2, vx2 - vx1, math.max(0, vy2 - y2))
+    love.graphics.rectangle("fill", vx1, y1, math.max(0, x1 - vx1), y2 - y1)
+    love.graphics.rectangle("fill", x2, y1, math.max(0, vx2 - x2), y2 - y1)
+  end
+  love.graphics.pop()
+  -- 3. the rooms, shifted onto the house's spot: the ground floor, and the
+  --    floor Thea is on if she's upstairs (the one below dims). Floors above
+  --    her aren't drawn.
+  if fade > 0 then
+    local floors = { door.region }
+    if inside and liftoff.floor ~= door.region then floors[2] = liftoff.floor end
+    for i, floor in ipairs(floors) do
+      local ox, oy = liftoff.offset(floor)
+      local isx, isy = iso.point(ox, oy)                -- the rooms' shift on screen
+      local camX, camY = camera.x - isx, camera.y - isy + lift + liftoff.raise(floor)
+      love.graphics.push()
+      love.graphics.translate(-camX, -camY)
+      worldDraw.draw(ctxWith({ region = floor, inside = true, roomOnly = true,
+                               noCursor = not (inside and floor == liftoff.floor), camX = camX, camY = camY }))
+      if i < #floors then
+        -- Thea is on a floor above this one: it dims under her
+        local r = map.regions[floor]
+        love.graphics.setColor(palette.get("ink", liftoff.data.dimBelow))
+        iso.flat(function()
+          love.graphics.rectangle("fill", -map.TILE, (r.first - 2) * map.TILE, (r.cols + 2) * map.TILE, (r.last - r.first + 3) * map.TILE)
+        end)
+      end
+      love.graphics.pop()
+    end
+  end
+  -- 4. the house picture, fading away as the roof lifts off
+  love.graphics.push()
+  love.graphics.translate(-camera.x, -camera.y)
+  worldDraw.drawHouseOver(1 - fade)
+  love.graphics.pop()
+  love.graphics.pop()
+end
+
 function realDraw()
   if state.scene == "title" then
     screen.begin()
@@ -2469,7 +2575,13 @@ function realDraw()
   -- 1. Work out the zoom and where the camera looks
   local zoom, cx, cy
   local onMap = state.scene == "overworld"     -- the area map
+  local lifted = not onMap and liftoff.active() and not cutscene.view()
   if onMap then zoom, cx, cy = overworld.ZOOM, overworld.x, overworld.y
+  elseif lifted then
+    -- a roof lifted off: the camera follows Thea in the farm frame, at the
+    -- farm's own size (src/liftoff.lua)
+    cx, cy = liftoff.toFarm(player.x, player.y, map.regionAt(player.feetTile()))
+    zoom, cx, cy = 1, cx + liftoff.shiftX, cy + liftoff.shiftY
   elseif doorway and doorway.moved then zoom, cx, cy = doorwayView()
   else zoom, cx, cy = steadyView(isInside()) end
   lastZoom = zoom
@@ -2479,6 +2591,7 @@ function realDraw()
   -- the centre of the view in the isometric picture, aimed at Thea's middle
   local icx, icy = iso.point(cx, cy)
   if not onMap then icy = icy - iso.liftAt(cx, cy) end   -- up and down the hills with her
+  if lifted and liftoff.floor then icy = icy - liftoff.raise(liftoff.floor) end   -- and up to the attic
   -- (to the nearest canvas pixel, like Thea: see iso.snap)
   local px = RES * zoom
   camera.x, camera.y = math.floor((icx - viewW / 2) * px + 0.5) / px, math.floor((icy - 20 - view / 2) * px + 0.5) / px
@@ -2491,6 +2604,9 @@ function realDraw()
   love.graphics.translate(-camera.x, -camera.y)
   if onMap then
     overworld.draw(camera.x, camera.y, view, worldDraw, viewW)
+  elseif lifted then
+    love.graphics.pop(); love.graphics.push()     -- (drawLifted sets its own shift)
+    drawLifted(view, viewW)
   else
     worldDraw.draw({ state = state, tools = tools, doorway = doorway, inside = inside,
                      -- (or the farm: the intro walks her in from the lane beyond the fence)

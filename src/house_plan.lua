@@ -31,6 +31,7 @@ function plan.rows(floor)
   for _, d in ipairs(floor.doorways or {}) do set(d[1], d[2], "H") end
   if floor.exit then set(floor.exit[1], floor.exit[2], "E") end
   if floor.stairs then set(floor.stairs[1], floor.stairs[2], "<") end
+  if floor.flight then set(floor.flight[1], floor.flight[2], "`") end
   if floor.down then set(floor.down[1], floor.down[2], ">") end
   -- furniture, in a fixed order so the result never changes between runs
   local letters = {}

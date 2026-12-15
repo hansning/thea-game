@@ -263,10 +263,23 @@ check(map.letter(wallCol, wallRow) == "W" and map.isSolid((wallCol - 1) * map.TI
   and not map.isSolid((wallCol - 1) * map.TILE + 12, (wallRow - 0.5) * map.TILE), "walls are a thin strip, not a whole tile")
 check(map.thingAt((bed.col - 1) * map.TILE - 10, (bed.row - 0.5) * map.TILE) == bed.col, "the bed can reach past its own tile")
 
--- 9b. The front door leads to a room that's bigger inside than the house looks outside
-check(map.letter(5 + 1, 6) == "D" and not map.isSolid((6 - 0.5) * map.TILE, (6 - 0.5) * map.TILE), "the front door can be walked onto")
+-- 9b. The front door leads to the rooms, which are the same size as the house
+-- outside, so its roof can lift off and show them in place (src/liftoff.lua)
+local frontDoor
+for _, d in ipairs(map.doors) do if d.region == "house" then frontDoor = d end end
+check(frontDoor and map.letter(frontDoor.col, frontDoor.row) == "D"
+  and not map.isSolid((frontDoor.col - 0.5) * map.TILE, (frontDoor.row - 0.5) * map.TILE), "the front door can be walked onto")
 check(not map.isSolid(map.entryX, map.entryY) and map.isInside(map.tileOf(map.entryX, map.entryY)), "Thea lands inside the room")
-check(map.room.w > map.house.w, "the room is wider than the house looks from outside")
+local houseRows = map.regions.house.last - map.regions.house.first + 1
+check(map.house.w == map.regions.house.cols * map.TILE and map.house.h == houseRows * map.TILE,
+  "the rooms are the same size as the house outside (so the roof can lift off)")
+do
+  local liftoff = require("src.liftoff")
+  local ox, oy = liftoff.offset("house")
+  check(ox == map.house.x and oy == map.house.y - (map.regions.house.first - 1) * map.TILE,
+    "the rooms line up with the house on the farm")
+  check(liftoff.doorFor("house_up") ~= nil, "the attic shows in place too")
+end
 check(#map.find("K") == 1, "there's a stove to cook on")
 local meals = require("data.meals")
 for _, m in ipairs(meals) do

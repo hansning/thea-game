@@ -14,7 +14,7 @@ else
   cp -r "$REPO"/. "$WORK"/ && rm -rf "$WORK/.git" "$WORK/build" "$WORK/art_raw"
 fi
 cat "$REPO/tools/r36/estimate.lua" >> "$WORK/main.lua"
-for scene in farm map town; do
+for scene in farm house map town; do
   ms=$(R36_SCENE=$scene timeout 120 xvfb-run -a -s "-screen 0 800x800x24" love "$WORK" 2>/dev/null | awk '/^R36/ {print $3, $4}')
   python3 - "$scene" $ms "$REPO/tools/r36/calibration.txt" <<'PY'
 import sys

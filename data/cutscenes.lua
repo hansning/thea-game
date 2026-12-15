@@ -49,9 +49,9 @@ return {
     { "wait", 1.2 },
     { "say", "The barn can wait. I'm not ready to look at it." },
     -- round to the farmhouse's front door
-    { "walk", 10, 7.6 },
-    { "walk", 5.5, 7.6 },
-    { "walk", 5.5, 6.6 },
+    { "walk", 12, 9.5 },
+    { "walk", 5, 9.5 },
+    { "walk", 5, 8.4 },
     { "face", "up" },
     { "wait", 0.6 },
     { "say", "The house is still here. So am I. I can start with that." },

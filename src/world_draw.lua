@@ -36,6 +36,7 @@ local drawRuin           -- a burnt-down building's foundation (written further 
 local drawBrokenShed     -- the garden shed before Thea clears it (further down)
 local drawBaked          -- draw something once into a picture, then reuse it (further down)
 local bakeArea           -- the same, for a world rectangle (further down)
+local LIFT_DATA = require("data.liftoff")   -- (the storey height, for the stairs)
 local indoorName         -- the room Thea is in indoors: "house", "barn" or "greenhouse" (set by world.draw)
 
 -- Smooth ground: the rules give each tile one height, but we draw the
@@ -150,8 +151,9 @@ local function groundName(col, row)
   if ch == "j" or ch == "K" or ch == "u" or ch == "i" or ch == "T" or ch == "C" then return "lino" end
   if ch == "H" or ch == "B" or ch == "y" or ch == "o" or ch == "z" or ch == "q" or ch == "A" then return "floor" end
   -- the bathroom's tiles (lino), and the stairs and rotten boards (wood)
-  if ch == "{" or ch == "}" or ch == "|" then return "lino" end
-  if ch == "<" or ch == ">" or ch == "$" then return "floor" end
+  if ch == "{" or ch == "}" or ch == "|" or ch == '"' then return "lino" end
+  if ch == "@" then return "floor" end
+  if ch == "<" or ch == ">" or ch == "$" or ch == "`" then return "floor" end
   -- the barn: an earth floor (under its hay, trough and nesting boxes too);
   -- the greenhouse: stone flags (under its beds and bench too)
   if ch == "x" or ch == "%" or ch == "_" or ch == "#" then
@@ -1588,9 +1590,9 @@ local WINDOW_LOW, WINDOW_HIGH = 12, 26
 -- The greenhouse's walls are glass all round (seen through: glass = true).
 indoorName = "house"
 local ROOMS = {
-  house = { back = { 3, 9, 15, 21 }, left = { 3, 10 },            -- one per bedroom and the bathroom; Thea's room, the kitchen
+  house = { back = { 3 }, left = { 3 },                           -- over the kitchen; by the fireplace
             walls = { "sand_light", "limestone", "driftwood" } },
-  house_up = { back = { 4, 14 }, left = { 3, 7 },                 -- small dormer windows under the eaves
+  house_up = { back = { 3 }, left = { 2 },                        -- the bedroom
             walls = { "sand_light", "limestone", "driftwood" } },
   barn = { back = { 3, 7, 12 }, left = { 3, 8 },
            walls = { "barn_red", "barn_dark", "barn_dark" } },
@@ -2366,6 +2368,9 @@ end
 -- the ground), so Thea walks on the boards rather than sinking into them.
 iso.liftAt = function(x, y)
   local lift = groundLift(x, y)
+  -- on the flight of stairs: up to one storey (data/liftoff.lua storey)
+  local rise = map.stairRise(x, y)
+  if rise then return lift + rise * LIFT_DATA.storey end
   local p = FARMHOUSE.outside and FARMHOUSE.outside.porch
   if map.onPorch(x, y) then
     lift = lift + p.height
@@ -2506,8 +2511,44 @@ local HOUSE_THINGS = {
     box(x + 7, y + 4, x + 19, y + 12, 14, 0, "cream", "limestone", "driftwood")
     box(x + 9, y + 6, x + 17, y + 10, 1, 14, "lake_dark", "lake_dark", "lake_dark")  -- the basin
   end,
-  -- the stairs up: steps rising toward the back wall
+  -- the flight of stairs: steps rising toward the back wall, one storey
+  -- over the tile (Thea is lifted to match: iso.liftAt), with a rail
+  ["`"] = function(col, row, x, y)
+    -- six steps, each a tread with its riser, climbing toward the back
+    -- wall; open underneath, on a slim stringer along the right side
+    local top, n = LIFT_DATA.storey, 6
+    local rise, run = top / n, 24 / n
+    for i = 0, n - 1 do
+      local y1 = y + 24 - i * run
+      box(x + 19, y1 - run, x + 21, y1, rise * i, 0, "fence", "fence_dark", "fence_dark")          -- stringer
+      box(x + 3, y1 - run, x + 21, y1, rise, rise * i, "fence_light", "fence", "fence_dark")        -- the step
+    end
+  end,
+  -- the shower: a tiled tray with a glass screen and a shower head
+  ['"'] = function(col, row, x, y)
+    box(x + 2, y + 2, x + 22, y + 22, 2, 0, "cream", "limestone", "driftwood")       -- tray
+    box(x + 2, y + 21, x + 22, y + 22, 30, 2, "sky", "sky", "lake")                   -- glass at the front
+    box(x + 10, y + 2, x + 13, y + 4, 4, 28, "limestone", "limestone", "ink")          -- shower head
+  end,
+  -- the fireplace: a stone hearth and chimney breast with a small fire
+  ["@"] = function(col, row, x, y)
+    box(x, y + 1, x + 12, y + 23, 34, 0, "limestone", "sand_light", "driftwood")      -- chimney breast
+    box(x + 12, y + 4, x + 16, y + 20, 2, 0, "driftwood", "driftwood", "bark")         -- hearth stone
+    local fx, fy = iso.point(x + 12, y + 12)
+    love.graphics.setColor(palette.get("ink"))
+    love.graphics.polygon("fill", fx - 2, fy - 2, fx + 6, fy + 2, fx + 6, fy - 10, fx - 2, fy - 14)
+    local flicker = math.floor(love.timer.getTime() * 8) % 2
+    love.graphics.setColor(palette.get(flicker == 0 and "pumpkin" or "carrot"))
+    love.graphics.polygon("fill", fx, fy - 2, fx + 4, fy, fx + 4, fy - 6, fx, fy - 9)
+  end,
+  -- the top step, under the floor above
   ["<"] = function(col, row, x, y)
+    if map.letter(col, row + 1) == "`" then
+      -- a landing at the attic's height, on two posts
+      box(x + 3, y + 2, x + 21, y + 24, 3, LIFT_DATA.storey - 3, "fence_light", "fence", "fence_dark")
+      box(x + 19, y + 2, x + 21, y + 4, LIFT_DATA.storey - 3, 0, "fence", "fence", "fence_dark")      -- one slim post
+      return
+    end
     for i = 0, 4 do
       box(x + 2, y + 20 - i * 4.5, x + 22, y + 24 - i * 4.5, 6 + i * 6, 0, "fence_light", "fence", "fence_dark")
     end
@@ -2974,7 +3015,8 @@ local function standingThings(ctx)
   -- script; HOUSE_ISO_ORIGIN is where world point 0, 0 sits in its picture).
   -- It's sorted by the middle of its plot.
   local h = map.house
-  add(h.x + h.w / 2, h.y + h.h / 2, function()
+  -- (with the roof lifted off, main.lua draws the house last, fading: world.drawHouseOver)
+  if not ctx.hideHouse then add(h.x + h.w / 2, h.y + h.h / 2, function()
     local hx, hy = iso.point(h.x + h.w, h.y + h.h)
     local alpha = seeThrough(hx - 16, hy, h.x + h.w / 2 + h.y + h.h / 2, 150, 110)
     -- built from its plan of parts (data/farmhouse.lua); Gemini's painting
@@ -2985,7 +3027,7 @@ local function standingThings(ctx)
       love.graphics.setColor(1, 1, 1, alpha)
       love.graphics.draw(sprites.houseIsoImage, -HOUSE_ISO_ORIGIN[1], -HOUSE_ISO_ORIGIN[2])
     end
-  end)
+  end) end
   -- a signpost just outside the farm's gap in the top fence: the road to town
   if ctx.region == "farm" then
     local x, y = (map.farmExit.c2 + 0.5) * T, -T + 6
@@ -3299,7 +3341,10 @@ local function standingThings(ctx)
           end
         elseif sctx.inside and HOUSE_THINGS[ch] then
           -- the farmhouse furniture and the boxes of junk
-          sadd(wx, wy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
+          -- (the flight of stairs is sorted by its back corner, so Thea, who
+          -- stands on it, is always drawn after it)
+          local sy = ch == "`" and (row - 1) * T - T or wy
+          sadd(wx, sy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
         elseif ch == "W" then
           -- thin walls along the room's edge (the same strips that block
           -- walking): back walls stand tall, front walls stay low so we can see in
@@ -3429,7 +3474,16 @@ function world.draw(ctx)
   local dark = day.darkness() * (ctx.inside and 0.5 or 1)
   if dark > 0 then
     love.graphics.setColor(palette.get("lake_dark", dark))
-    love.graphics.rectangle("fill", ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view)
+    if ctx.roomOnly then
+      -- the rooms drawn in place over the farm (roof lifted off): the farm
+      -- already had its night wash, so only the rooms' own diamond gets one
+      iso.flat(function()
+        local r = map.regions[indoorName]
+        love.graphics.rectangle("fill", 0, (r.first - 1) * T, r.cols * T, (r.last - r.first + 1) * T)
+      end)
+    else
+      love.graphics.rectangle("fill", ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view)
+    end
   end
   if ctx.inside and indoorName == "house" then      -- (only the house has the stove)
     -- keep the glow inside the room: clip it to a box around the room's
@@ -3466,7 +3520,22 @@ function world.draw(ctx)
       love.graphics.pop()
     end
   end
-  if not ctx.doorway then drawCursor(ctx.state.target, ctx.inside) end
+  if not ctx.doorway and not ctx.noCursor then drawCursor(ctx.state.target, ctx.inside) end
 end
+
+-- The farmhouse on its own, see-through by alpha: drawn last while its
+-- roof lifts off or comes back (src/liftoff.lua, main.lua)
+function world.drawHouseOver(alpha)
+  if alpha <= 0 then return end
+  local h = map.house
+  if not drawFarmhouse(h, alpha) then
+    drawBuildingArt("farmhouse", false, h.x, h.y, h.x + h.w, h.y + h.h, alpha)
+  end
+  love.graphics.setColor(1, 1, 1)
+end
+
+-- How high the ground is lifted at a tile (screen units), for main.lua to
+-- set the rooms on the farm's ground
+function world.liftAt(col, row) return liftOf(col, row) end
 
 return world
