@@ -1424,21 +1424,24 @@ end
 -- A painted building (data/building_art.lua) fitted onto its footprint:
 -- world rectangle x1..x2, y1..y2. The picture is scaled so its painted width
 -- matches the footprint's width on screen, and its front corner sits on the
--- footprint's front corner. In winter the snowy picture is used if there is
+-- footprint's front corner. Each season uses its own picture if there is
 -- one. flip mirrors it (the same painting used twice looks different).
 -- Returns false if the picture isn't loaded (the caller draws boxes instead).
 local buildingBase = require("data.building_base")
 local artTransform     -- one transform, reused for every building (made when first needed)
 local function drawBuildingArt(name, flip, x1, y1, x2, y2, alpha)
   if not name or not sprites.buildings then return false end
-  local winter = day.season().key == "winter" and sprites.buildings[name .. "_winter"]
-  local art = winter or sprites.buildings[name]
+  -- this season's picture if there is one (name_spring, _autumn, _winter)
+  local key = day.season().key
+  local seasonal = key ~= "summer" and sprites.buildings[name .. "_" .. key] and name .. "_" .. key
+  local art = sprites.building(seasonal or name, key)
   if not art then return false end
   local d = art.def
   local lx = iso.point(x1, y2)                    -- the footprint's left corner
   local rx = iso.point(x2, y1)                    -- and right corner, on screen
   local fx, fy = iso.point(x2, y2)                -- its front corner
-  local known = buildingBase[winter and name .. "_winter" or name]
+  -- a season's picture has its own measured base, or shares its summer one
+  local known = seasonal and buildingBase[seasonal] or buildingBase[name]
   love.graphics.setColor(1, 1, 1, alpha or 1)
   if not known then
     -- no measured base: just fit the picture's width onto the footprint

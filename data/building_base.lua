@@ -34,4 +34,11 @@ return {
   lighthouse_rock      = { base = { 160, 430, 245, 460, 330, 430 } },
   house_red            = { base = { 25, 370, 232, 455, 392, 375 } },
   house_awning         = { base = { 44, 410, 204, 500, 394, 410 } },
+  -- Gemini's seasonal town (2026-12-15): every season shares its summer base
+  g_general_store      = { base = { 8, 300, 150, 352, 440, 262 } },
+  g_town_hall          = { base = { 10, 470, 252, 548, 396, 468 } },
+  g_apothecary         = { base = { 58, 345, 224, 420, 392, 336 } },
+  g_stone_houses       = { base = { 88, 290, 228, 345, 392, 246 } },
+  g_fish_shed          = { base = { 95, 300, 292, 340, 402, 272 } },
+  g_porch_cottage      = { base = { 12, 282, 182, 382, 396, 300 } },
 }

@@ -18,6 +18,7 @@ import os
 from PIL import Image, ImageFilter
 
 WIDTH = 448
+SEASONS = ("spring", "autumn", "winter")
 SRC = "art_raw/buildings"
 OUT = "assets/sprites/painted/buildings"
 
@@ -60,7 +61,15 @@ def main():
             continue
         name = f[:-4]
         im = Image.open(os.path.join(SRC, f)).convert("RGBA")
-        im = im.crop(im.getbbox())
+        box = im.getbbox()
+        # g_ pictures (Gemini's seasonal town, tools/town_season_cutouts.py)
+        # come as a set cut from lined-up paintings: <name>.png (summer) and
+        # <name>_spring/_autumn/_winter.png. Crop and scale every season like
+        # its summer picture, so they line up and share one measured base.
+        stem, _, season = name.rpartition("_")
+        if name.startswith("g_") and season in SEASONS:
+            box = Image.open(os.path.join(SRC, stem + ".png")).getbbox()
+        im = im.crop(box)
         im = im.resize((WIDTH, round(im.height * WIDTH / im.width)), Image.LANCZOS)
         im = bleed(im)
         im.save(os.path.join(OUT, name + ".png"), optimize=True)

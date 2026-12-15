@@ -195,7 +195,7 @@ return {
         "tttttttttttttttttttttttttttttt",
       },
       buildings = {
-        [1] = { id = "base.harbour_store", art = "bakery_cottage", art_flip = true, name = "Bait and tackle", wall = "lake_light", roof = "lake_dark", trim = "cream",
+        [1] = { id = "base.harbour_store", art = "g_fish_shed", name = "Bait and tackle", wall = "lake_light", roof = "lake_dark", trim = "cream",
                 closed = "Bait and tackle. A hand-written sign: \"Gone fishing.\"" },
         [2] = { id = "base.harbour_chapel", name = "Harbour chapel", wall = "cream", roof = "fur_dark", trim = "fence_dark",
                 closed = "A white chapel by the water. The door is locked, but the bell rope sways." },
