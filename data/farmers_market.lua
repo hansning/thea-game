@@ -52,15 +52,69 @@ return {
   },
   regularFrom = 40,         -- from this reputation, some customers are regulars
 
-  -- What people say (a crop name goes where %s is)
+  -- What people say. ChatGPT wrote most of these (docs/writing/market_chatter.md,
+  -- 2026-12-13); Claude reworded some to fit. In "ask" and "regular", %s becomes
+  -- the whole order ("a bunch of carrots and 2 quarts of tomatoes"), so those
+  -- lines must read well with "a ..." in the blank. In "noneLeft", %s is just
+  -- the crop ("carrots"). Keep each line short: it shows in a speech box.
   lines = {
-    ask = { "Morning! %s, please.", "Could I get %s?", "Ooh, %s. I'll take those.", "%s, if you've got it." },
-    regular = { "Back again for your %s. Best on the green!", "I told my sister about your %s." },
-    thanks = { "Lovely, thank you!", "Smells like a garden. Thanks!", "See you next Saturday." },
-    tiredSold = { "Hmm, a bit tired, but it'll do for soup." },
-    noneLeft = { "No %s today? Next week, then.", "Oh, all gone? No worries." },
-    wander = { "I'll come back later, dear.", "Looks like a while. I'll do a lap first." },
+    ask = {
+      "Morning! %s, please.", "Could I get %s?", "Ooh, %s. I'll take those.",
+      "%s, if you've got it.", "Have you got %s today?", "I'll try %s, please.",
+      "Just %s for me, thanks.", "Those look lovely. I'll have %s.",
+      "May I have %s, please?",
+    },
+    regular = {
+      "Back again for %s. Best on the green!", "Back for my usual: %s!",
+      "My sister loved them. I'll take %s.", "Did you save me %s?",
+      "I told the neighbours! I'll have %s.", "Same as last week: %s, please.",
+      "I was hoping you'd have %s.", "Last week's went fast. I'll take %s.",
+      "Good to see you! I'll have %s.",
+    },
+    thanks = {
+      "Lovely, thank you!", "Smells like a garden. Thanks!", "See you next Saturday.",
+      "That's just right. Thanks!", "I'll enjoy these tonight.", "Thanks kindly. See you soon!",
+      "A treat for the kitchen. Thanks!", "Much obliged!", "You've made supper easy.",
+      "Thanks! Have a good market.",
+    },
+    tiredSold = {
+      "Hmm, a bit tired, but it'll do for soup.", "A little soft, but fine for soup.",
+      "These can go in the stew.", "I'll cook them up tonight.", "A bit weary, but still tasty.",
+      "Perfect for the compost pot? Kidding!", "I'll use these before supper.",
+      "Not crisp, but still a nice find.", "They'll do nicely in a sauce.",
+    },
+    noneLeft = {
+      "No %s today? Next week, then.", "Oh, all gone? No worries.", "I came a little too late!",
+      "No %s left? I'll try another.", "The early birds got them, eh?",
+      "I'll save a spot for next week.", "Sold out already? Good for you!",
+      "I'll come earlier next Saturday.",
+    },
+    wander = {
+      "I'll come back later, dear.", "Looks like a while. I'll do a lap first.",
+      "I'll come back after a little walk.", "No rush. I'll browse the green.",
+      "I'll give my feet a stretch.", "A little lap, then back I come.",
+      "I'll look at the flowers meanwhile.", "I'll wander and be right back.",
+    },
+    -- small talk said before an order now and then (smallTalk below)
+    praise = {
+      "These look like they were just picked.", "Your farm must be lovely this time of year.",
+      "Your parents had a fine stall here.", "This table feels just like old times.",
+      "The garden's doing you proud.", "Such bright greens. What a treat!",
+      "Your folks would smile to see this.",
+    },
+    weather = {          -- dry days
+      "A fine day to be outdoors.", "Looks like the clouds might behave.",
+      "The sun found us after all.", "Good market weather, I'd say.",
+      "Wind's carrying the bakery smell over.", "Hope your hat stays on today!",
+    },
+    rainy = {            -- wet days
+      "A little drizzle won't hurt the beans.", "Wet one today, eh?",
+      "Good thing veg likes rain.",
+    },
+    -- ChatGPT's "haggle" lines wait in docs/writing/market_chatter.md until
+    -- there's a way to agree a lower price.
   },
+  smallTalk = 0.35,         -- chance a customer chats before ordering
   -- who comes to market: the painted townspeople's pictures (data/painted.lua
   -- base.villagers) as stand-ins until there are market-goers of their own
   looks = { "fisher", "girl", "grandma" },

@@ -322,7 +322,14 @@ function fm.update(dt, ctx)
         p.state, p.wants = "waiting", makeOrder(p.regular)
         p.talking = 3
         local says = p.regular and data.lines.regular or data.lines.ask
-        ctx.say(capital(string.format(pick(says), wantsText(p.wants))))
+        -- now and then a bit of small talk first: the stall, or the weather
+        local talk = ""
+        if math.random() < (data.smallTalk or 0) then
+          local topic = math.random() < 0.5 and data.lines.praise
+            or (ctx.rainy and data.lines.rainy or data.lines.weather)
+          talk = pick(topic) .. " "
+        end
+        ctx.say(talk .. capital(string.format(pick(says), wantsText(p.wants))))
       end
     elseif p.state == "waiting" then
       p.state = "coming"

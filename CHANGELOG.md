@@ -2,6 +2,11 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-15
+
+- ChatGPT's writing is in the game: the intro cutscene now uses its script (docs/writing/intro.md), and Saturday market customers have many more lines (docs/writing/market_chatter.md), reworded where the game fills in a whole order. About a third of customers now chat first, about Thea's stall or the weather (rainy days get their own lines). Haggling lines wait until there's a way to agree a price.
+- Art guide section 11 (menus and text, by ChatGPT) now names the fonts and says menus have no portraits or heart meters (Hans).
+
 ## 2026-12-14
 
 - Thea is smaller (Hans: she was taller than the doors): she and Theo are drawn at two thirds size (data/heroes.lua size, Hans's pick), a little shorter than the door, and the tool she carries shrinks with her. Her walk, work and watering pictures are all back to the Dec 8 Canva set (Hans: it looks best; the later Draw Things and ComfyUI frames changed her face and clothes).
