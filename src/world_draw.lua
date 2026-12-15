@@ -36,6 +36,7 @@ local drawRuin           -- a burnt-down building's foundation (written further 
 local drawBrokenShed     -- the garden shed before Thea clears it (further down)
 local drawBaked          -- draw something once into a picture, then reuse it (further down)
 local bakeArea           -- the same, for a world rectangle (further down)
+local LIFT_DATA = require("data.liftoff")   -- (the storey height, for the stairs)
 local indoorName         -- the room Thea is in indoors: "house", "barn" or "greenhouse" (set by world.draw)
 
 -- Smooth ground: the rules give each tile one height, but we draw the
@@ -151,7 +152,7 @@ local function groundName(col, row)
   if ch == "H" or ch == "B" or ch == "y" or ch == "o" or ch == "z" or ch == "q" or ch == "A" then return "floor" end
   -- the bathroom's tiles (lino), and the stairs and rotten boards (wood)
   if ch == "{" or ch == "}" or ch == "|" then return "lino" end
-  if ch == "<" or ch == ">" or ch == "$" then return "floor" end
+  if ch == "<" or ch == ">" or ch == "$" or ch == "`" then return "floor" end
   -- the barn: an earth floor (under its hay, trough and nesting boxes too);
   -- the greenhouse: stone flags (under its beds and bench too)
   if ch == "x" or ch == "%" or ch == "_" or ch == "#" then
@@ -2352,6 +2353,9 @@ end
 -- the ground), so Thea walks on the boards rather than sinking into them.
 iso.liftAt = function(x, y)
   local lift = groundLift(x, y)
+  -- on the flight of stairs: up to one storey (data/liftoff.lua storey)
+  local rise = map.stairRise(x, y)
+  if rise then return lift + rise * LIFT_DATA.storey end
   local p = FARMHOUSE.outside and FARMHOUSE.outside.porch
   if map.onPorch(x, y) then
     lift = lift + p.height
@@ -2492,8 +2496,24 @@ local HOUSE_THINGS = {
     box(x + 7, y + 4, x + 19, y + 12, 14, 0, "cream", "limestone", "driftwood")
     box(x + 9, y + 6, x + 17, y + 10, 1, 14, "lake_dark", "lake_dark", "lake_dark")  -- the basin
   end,
-  -- the stairs up: steps rising toward the back wall
+  -- the flight of stairs: steps rising toward the back wall, one storey
+  -- over the tile (Thea is lifted to match: iso.liftAt), with a rail
+  ["`"] = function(col, row, x, y)
+    local top = LIFT_DATA.storey
+    for i = 0, 5 do
+      box(x + 3, y + 20 - i * 4, x + 22, y + 24 - i * 4, top * (i + 1) / 6, 0, "fence_light", "fence", "fence_dark")
+    end
+    box(x, y, x + 3, y + 24, 2, top * 0.5 + 10, "fence", "fence", "fence_dark")   -- the rail
+  end,
+  -- the top step, under the attic floor
   ["<"] = function(col, row, x, y)
+    if map.letter(col, row + 1) == "`" then
+      -- a landing at the attic's height, on two posts
+      box(x + 3, y + 2, x + 22, y + 24, 4, LIFT_DATA.storey - 4, "fence_light", "fence", "fence_dark")
+      box(x + 3, y + 2, x + 6, y + 5, LIFT_DATA.storey - 4, 0, "fence", "fence", "fence_dark")
+      box(x + 19, y + 2, x + 22, y + 5, LIFT_DATA.storey - 4, 0, "fence", "fence", "fence_dark")
+      return
+    end
     for i = 0, 4 do
       box(x + 2, y + 20 - i * 4.5, x + 22, y + 24 - i * 4.5, 6 + i * 6, 0, "fence_light", "fence", "fence_dark")
     end
@@ -3276,7 +3296,10 @@ local function standingThings(ctx)
           end
         elseif sctx.inside and HOUSE_THINGS[ch] then
           -- the farmhouse furniture and the boxes of junk
-          sadd(wx, wy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
+          -- (the flight of stairs is sorted by its back corner, so Thea, who
+          -- stands on it, is always drawn after it)
+          local sy = ch == "`" and (row - 1) * T - T or wy
+          sadd(wx, sy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
         elseif ch == "W" then
           -- thin walls along the room's edge (the same strips that block
           -- walking): back walls stand tall, front walls stay low so we can see in

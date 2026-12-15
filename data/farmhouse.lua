@@ -22,7 +22,8 @@
 --   A = a box of the parents' things (sorted with A; saved by position:
 --       src/house.lua carries old saves over if boxes move)
 --   { = the bathtub (two tiles)   } = the toilet   | = the bathroom sink
---   < = the stairs up   > = the stairs down (in the upper floor's front wall)
+--   ` = the flight of stairs (walked up)   < = the top of the stairs up
+--   > = the stairwell upstairs (step in to go down)
 --   $ = broken floorboards: a hole you can't walk over (until it's fixed)
 -- Floors: H = wooden boards, j = old lino (kitchen and bathroom)
 
@@ -48,15 +49,18 @@ return {
       -- gaps in the walls between rooms
       doorways = { { 3, 4 }, { 8, 4 }, { 4, 6 } },
       exit = { 8, 8 },            -- the front door (E)
-      stairs = { 9, 5 },          -- the foot of the attic stairs (<)
+      -- the attic stairs: Thea walks up the flight (`) from the living room
+      -- and steps onto the top (<), where the attic takes over
+      flight = { 9, 6 },
+      stairs = { 9, 5 },
       things = {
         B = { { 2, 2 }, { 2, 3 } },
         y = { { 6, 2 }, { 6, 3 } },
         q = { { 4, 2 }, { 9, 2 } },
         K = { { 5, 5 } }, u = { { 6, 5 } }, i = { { 7, 5 } },
         T = { { 5, 7 } }, C = { { 6, 7 } },
-        o = { { 9, 7 } },
-        A = { { 4, 3 }, { 7, 2 }, { 9, 3 }, { 7, 7 } },
+        o = { { 7, 7 } },
+        A = { { 4, 3 }, { 7, 2 }, { 9, 3 } },
         ["{"] = { { 2, 5 }, { 3, 5 } }, ["}"] = { { 2, 7 } }, ["|"] = { { 3, 7 } },
       },
     },
@@ -68,12 +72,12 @@ return {
       rooms = {
         { id = "attic", x = 2, y = 2, w = 8, h = 6, floor = "H" },
       },
-      down = { 9, 6 },            -- the top of the stairs (>), right above the foot
+      down = { 9, 6 },            -- the stairwell (>), right over the flight: step in to go down
       things = {
         q = { { 2, 2 } }, z = { { 5, 2 }, { 6, 2 } }, T = { { 3, 5 } }, C = { { 3, 6 } },
         ["$"] = { { 6, 5 }, { 7, 5 }, { 6, 6 } },
         -- the rest of Mum and Dad's boxes, stored up here
-        A = { { 3, 2 }, { 4, 2 }, { 8, 2 }, { 9, 2 }, { 2, 4 }, { 2, 7 }, { 5, 7 }, { 8, 7 } },
+        A = { { 3, 2 }, { 4, 2 }, { 8, 2 }, { 9, 2 }, { 2, 4 }, { 2, 7 }, { 5, 7 }, { 8, 7 }, { 4, 7 } },
       },
     },
   },
