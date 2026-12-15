@@ -497,6 +497,11 @@ local SHAPES = {
   ["|"] = { { 6, 2, 20, 14 } },             -- the bathroom sink
   ["$"] = FULL,                             -- broken floorboards: roped off
   ["`"] = { { 0, 0, 3, 24 } },              -- the flight of stairs: a rail on its left side
+  ["<"] = function(col, row)                 -- the top of the stairs: railed on the left too
+    if map.letter(col, row + 1) == "`" then return { { 0, 0, 3, 24 } } end
+  end,
+  ['"'] = { { 2, 2, 22, 22 } },             -- the shower
+  ["@"] = { { 0, 1, 14, 23 } },             -- the fireplace, against the wall
   k = { { 5, 7, 19, 17 } },                 -- a beehive
   J = { { 1, 3, 23, 21 } },                 -- a stopped tractor
   U = { { 3, 3, 21, 21 } },                 -- a grain bin

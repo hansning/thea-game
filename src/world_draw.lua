@@ -151,7 +151,8 @@ local function groundName(col, row)
   if ch == "j" or ch == "K" or ch == "u" or ch == "i" or ch == "T" or ch == "C" then return "lino" end
   if ch == "H" or ch == "B" or ch == "y" or ch == "o" or ch == "z" or ch == "q" or ch == "A" then return "floor" end
   -- the bathroom's tiles (lino), and the stairs and rotten boards (wood)
-  if ch == "{" or ch == "}" or ch == "|" then return "lino" end
+  if ch == "{" or ch == "}" or ch == "|" or ch == '"' then return "lino" end
+  if ch == "@" then return "floor" end
   if ch == "<" or ch == ">" or ch == "$" or ch == "`" then return "floor" end
   -- the barn: an earth floor (under its hay, trough and nesting boxes too);
   -- the greenhouse: stone flags (under its beds and bench too)
@@ -1585,9 +1586,9 @@ local WINDOW_LOW, WINDOW_HIGH = 12, 26
 -- The greenhouse's walls are glass all round (seen through: glass = true).
 indoorName = "house"
 local ROOMS = {
-  house = { back = { 2, 7 }, left = { 2, 6 },                     -- one per bedroom; Thea's room, the bathroom
+  house = { back = { 3, 6 }, left = { 5 },                         -- powder room and kitchen; the living room
             walls = { "sand_light", "limestone", "driftwood" } },
-  house_up = { back = { 4, 7 }, left = { 4 },                     -- small dormer windows under the eaves
+  house_up = { back = { 3, 6 }, left = { 3, 6 },                  -- bedroom and bathroom; bedroom and den
             walls = { "sand_light", "limestone", "driftwood" } },
   barn = { back = { 3, 7, 12 }, left = { 3, 8 },
            walls = { "barn_red", "barn_dark", "barn_dark" } },
@@ -2509,7 +2510,24 @@ local HOUSE_THINGS = {
       box(x + 3, y1 - run, x + 21, y1, rise, rise * i, "fence_light", "fence", "fence_dark")        -- the step
     end
   end,
-  -- the top step, under the attic floor
+  -- the shower: a tiled tray with a glass screen and a shower head
+  ['"'] = function(col, row, x, y)
+    box(x + 2, y + 2, x + 22, y + 22, 2, 0, "cream", "limestone", "driftwood")       -- tray
+    box(x + 2, y + 21, x + 22, y + 22, 30, 2, "sky", "sky", "lake")                   -- glass at the front
+    box(x + 10, y + 2, x + 13, y + 4, 4, 28, "limestone", "limestone", "ink")          -- shower head
+  end,
+  -- the fireplace: a stone hearth and chimney breast with a small fire
+  ["@"] = function(col, row, x, y)
+    box(x, y + 1, x + 12, y + 23, 34, 0, "limestone", "sand_light", "driftwood")      -- chimney breast
+    box(x + 12, y + 4, x + 16, y + 20, 2, 0, "driftwood", "driftwood", "bark")         -- hearth stone
+    local fx, fy = iso.point(x + 12, y + 12)
+    love.graphics.setColor(palette.get("ink"))
+    love.graphics.polygon("fill", fx - 2, fy - 2, fx + 6, fy + 2, fx + 6, fy - 10, fx - 2, fy - 14)
+    local flicker = math.floor(love.timer.getTime() * 8) % 2
+    love.graphics.setColor(palette.get(flicker == 0 and "pumpkin" or "carrot"))
+    love.graphics.polygon("fill", fx, fy - 2, fx + 4, fy, fx + 4, fy - 6, fx, fy - 9)
+  end,
+  -- the top step, under the floor above
   ["<"] = function(col, row, x, y)
     if map.letter(col, row + 1) == "`" then
       -- a landing at the attic's height, on two posts
