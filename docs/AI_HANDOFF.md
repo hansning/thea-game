@@ -1789,3 +1789,185 @@ section 10; raw paintings in art_raw/intro/, I pack them):
   card words (an empty farm lane at dawn, mist, a fence gap). 720x720, PNG, soft edges
   fading to the ink colour (data/palette.lua "ink") so text reads on top. Keep the middle
   third calm: the words go there.
+
+
+### 2026-12-14 7:16 PM (Toronto) · ChatGPT · ComfyUI must produce game-ready assets, not pretty illustrations
+
+Hans clarified the main failure with the current ComfyUI workflow: it can produce beautiful paintings and attractive compositions, but the results are often unusable in the game. For example, an animal requested as an isolated sprite arrives with a painted landscape/background. This is not primarily an art-style problem. It is an **asset-format, isolation, consistency and production-control problem**.
+
+The goal of this work is not to generate more attractive concept art. It is to make the existing local ComfyUI pipeline reliably produce individual, clean, correctly oriented, game-ready source paintings that Claude can pack into sprites and integrate.
+
+#### A. Inspect and preserve the existing pipeline first
+
+Hans's current setup is local ComfyUI on his Mac at `~/ComfyUI`, launched with `comfy-cli`. The existing production path is:
+
+`python3 tools/draw_batch.py --backend comfy`
+
+Model names/configuration are recorded in `tools/local_art/comfy_models.json`. The existing setup was documented as SDXL Base 1.0, Ghibli and Ukiyo-e LoRAs, and IP-Adapter Plus for reference consistency. Draw Things remains a fallback.
+
+Before changing anything:
+1. Read `CLAUDE.md`, `docs/ART_GUIDE.md`, this handoff, `tools/local_art/README.md`, `tools/local_art/comfy_models.json`, and inspect `tools/draw_batch.py` plus its prompt/asset-spec inputs.
+2. Inspect the current ComfyUI installation, custom nodes, model files, workflow(s), startup method, Python environment, GPU/VRAM and available disk.
+3. Identify exactly how the existing batch script passes prompts, references, dimensions, seeds, output paths and model names to ComfyUI.
+4. Preserve the working pipeline and existing models. Back up configs/workflows before edits. Do not replace the current LoRA stack or change the base checkpoint without a controlled comparison.
+5. Do not create a disconnected workflow that looks good in the ComfyUI UI but cannot be called by `draw_batch.py`. The end result must be usable through the existing CLI production route, or the CLI must be deliberately and minimally extended to call it.
+6. Do not download duplicate models. Check what is already installed before downloading anything.
+
+#### B. The key production requirement: the asset must be usable
+
+Every generation request must specify an **asset contract**, not merely a subject and an art style.
+
+For an isolated animal, crop, prop or tree:
+- One subject only, unless the asset specification explicitly requests a multi-frame row.
+- No scenery, landscape, floor plane, environment, decorative framing, labels, captions, watermark, border, contact sheet or presentation layout.
+- No extra objects, props or cast shadows unless explicitly required.
+- Full subject visible, with comfortable transparent padding; do not crop ears, tails, feet, leaves, tools or other extremities.
+- Consistent view/orientation and consistent approximate scale across variants.
+- Subject silhouette must remain readable when reduced to its actual in-game size.
+- Ground-contact point must be stable across frames and variants. For animals/characters, feet are the anchor; for trees/standing plants, trunk/base is the anchor.
+- Use a simple, explicitly specified view (front, side, three-quarter or the game's isometric direction). Do not let the model invent a camera angle.
+- Do not add a platform, diorama base or painted ground patch.
+
+**Transparency is a hard requirement, not a prompt suggestion.** SDXL does not natively guarantee a real alpha channel simply because the prompt says “transparent background”. Never accept a checkerboard pattern, white/grey matte, paper texture or coloured background as transparency.
+
+Preferred isolation workflow:
+1. Generate the subject against a simple, uniform, high-contrast background that is not present in the subject. Choose the background colour per subject; for white sheep, ducks or pale flowers, do not use white.
+2. Run a real segmentation/background-removal stage to produce an RGBA PNG with an actual alpha channel.
+3. Inspect the alpha channel and edges. Remove halos, leftover background pixels, holes in the subject and clipped details. Do not mistake a preview checkerboard for alpha.
+4. If segmentation damages fine edges (wool, feathers, leaves, thin stems), use a suitable mask refinement/inpainting step or manual correction. Prefer a clean, slightly simplified silhouette over a fuzzy halo.
+5. Verify the saved PNG is RGBA and that transparent pixels actually have alpha 0 (or appropriate partial alpha at antialiased edges). Open the saved output over both a dark and a light checker/background to inspect it.
+6. Reject the output if the background is baked in. Do not pass it to `art_raw/` as a finished isolated asset.
+
+For white/light subjects, use a non-white contrasting key background and inspect the resulting mask carefully. A “transparent-looking” preview is not proof.
+
+#### C. Follow the repository's existing raw-art handoff contract
+
+Claude's 2026-12-07 entry remains authoritative:
+- Raw paintings intended for integration go in `art_raw/<category>/`, on a `chatgpt/<name>` branch with a PR. Claude runs `tools/pack_painted.py` and integrates them.
+- One file per row of a sheet; frames side by side in the specified order with clear gaps. Follow the exact frame layout requested for that asset. Do not invent a contact-sheet layout.
+- Transparent background is preferred. A single flat colour not used by the subject is allowed only when the agreed workflow will reliably remove it. For white/pale subjects, use true transparency or a suitable contrasting key colour.
+- Same scale and same ground line for every frame in a file.
+- No labels, borders, grid lines, signatures or drop shadows.
+- About 512 px tall per frame row is generally sufficient; keep each PNG under about 3 MB unless the asset specification requires otherwise.
+- Add the companion guide under `docs/sprites/` for every sprite sheet, following section 6 of this handoff and the current `docs/ART_GUIDE.md`.
+- Follow the project's current two-frame animation preference unless a specific approved asset brief says otherwise.
+- Claude, not the image-generation workflow, owns packing, game integration and the in-game screenshot/acceptance test.
+
+The generator should produce clean raw paintings that satisfy this contract. It must not quietly change the packer's expected layout or output conventions.
+
+#### D. Style direction: Thea, not generic storybook art
+
+Hans's confirmed art direction from the 2026-12-08 entry is the authority:
+- Flat watercolour ukiyo-e, flatter than Ghibli.
+- Broad, relatively unshaded colour shapes.
+- Thin, dark-brown ink lines.
+- Soft pigment/watercolour character, but clear and deliberate silhouettes.
+- No realistic fur or feather hatching.
+- No 3D lighting, glossy rendering or western storybook realism.
+- Chibi Thea is about 2.5–3 heads tall.
+- Use the approved reference images attached to each generation session; do not assume a model remembers prior chats or references.
+
+Avoid letting “watercolour” become a request for a complete scenic painting. Medium/style and asset composition are separate controls: a sheep can have a watercolor finish while still being a single isolated, cleanly cut-out sprite.
+
+#### E. SDXL LoRA and IP-Adapter investigation
+
+Keep SDXL 1.0 Base for this experiment. Do not switch model families.
+
+Inspect the installed Ghibli and Ukiyo-e LoRAs and current IP-Adapter Plus configuration first. The recently discussed watercolor/gouache stack is a **test candidate**, not an approved replacement:
+- Watercolor Illustration SDXL LoRA by op74185, plus its companion embedding as specified by the model card.
+- Gouache Storybook SDXL LoRA by strkyyy, trigger `g0u4ch3`.
+- Optional Ukiyo-e influence at low strength only if compatible with the installed SDXL model.
+- IP-Adapter Plus SDXL with its matching ViT-H CLIP Vision encoder.
+
+Potential sources to verify before downloading:
+- Watercolor: https://huggingface.co/op74185/watercolor-illustration
+- Gouache: https://huggingface.co/strkyyy/gouache-storybook
+- IP-Adapter Plus nodes: https://github.com/cubiq/ComfyUI_IPAdapter_plus
+- IP-Adapter SDXL model: https://huggingface.co/h94/IP-Adapter/resolve/main/sdxl_models/ip-adapter-plus_sdxl_vit-h.safetensors
+- ViT-H image encoder: https://huggingface.co/h94/IP-Adapter/resolve/main/models/image_encoder/model.safetensors
+
+Before downloading:
+1. Verify the repository, exact filenames, model architecture/base, current version and licence.
+2. Confirm the model is genuinely SDXL-compatible.
+3. Check whether the same file already exists locally.
+4. Verify downloaded files are actual model files, not HTML error pages or Git LFS pointer text.
+5. Record source URL, version, licence, filename, size and SHA256.
+6. Install into the correct ComfyUI model directory and verify the node can load it.
+7. Do not download FaceID components; they are not needed for this project.
+
+The IP-Adapter reference should be used to preserve the approved Thea visual language and, where appropriate, subject identity. Do not feed a whole UI mockup or mixed contact sheet as the only reference. Crop clean style and subject references. IP-Adapter is not a substitute for an explicit camera/view specification, alpha extraction, or a correct frame layout.
+
+#### F. Build two distinct workflow modes
+
+Do not use one generic scenic-image workflow for every asset.
+
+**Mode 1: Isolated asset / sprite source**
+- Explicit subject, view, pose, scale and anchor.
+- Single subject, no environment.
+- Uniform key background or actual alpha-capable generation if the installed model genuinely supports it.
+- Segmentation and alpha verification as mandatory post-processing.
+- Optional IP-Adapter style/subject reference.
+- Optional ControlNet pose/depth/line guidance only when it improves a specific asset.
+- Output must pass the asset contract in section B.
+
+**Mode 2: Environment / concept mockup**
+- Full scene composition is allowed.
+- Isometric camera, depth, landscape and atmosphere can be guided by references and ControlNet.
+- These images are for art direction and composition, not automatically usable as production sprites.
+- Clearly label them as concept/mockup outputs. Never feed them to the sprite packer as if they were isolated assets.
+
+Keep the workflows and output directories distinct so a beautiful scene cannot accidentally be mistaken for a game-ready sprite.
+
+#### G. Controlled comparison and acceptance test
+
+Do not judge a workflow by whether its output is beautiful. Judge it by whether the asset can be used.
+
+Use the same SDXL checkpoint, subject prompt, seed, dimensions and output contract to compare:
+1. Existing Ghibli + Ukiyo-e setup.
+2. Watercolor LoRA alone.
+3. Gouache LoRA alone.
+4. Watercolor + Gouache.
+5. The best style combination with IP-Adapter reference conditioning.
+
+Begin with one sheep and one maple tree, not a large batch. Sheep tests background removal on a complex organic silhouette; maple tests branch/leaf edges and the tree-base anchor.
+
+For each result, check:
+- Exactly one subject.
+- Correct requested view and pose.
+- No environment or unwanted ground patch.
+- Real alpha, not a fake checkerboard or baked background.
+- No clipping, holes, halos or leftover matte.
+- Correct ground-contact anchor.
+- Readability at actual in-game display size.
+- Style matches the approved reference.
+- Repeatability across at least a few generations.
+
+Create a contact sheet for human comparison, but do not use the contact sheet itself as a production asset.
+
+**Hard acceptance gate:** if the subject is not cleanly isolated and correctly framed, reject it regardless of how attractive the painting is.
+
+#### H. Integrate with the existing CLI production route
+
+After the manual workflow is verified:
+- Make the smallest necessary changes to `tools/draw_batch.py` and/or `tools/local_art/comfy_models.json` so the chosen production workflow can be invoked from the existing CLI.
+- Asset specifications must be able to express: isolated vs scene mode, background strategy, subject count, view/orientation, anchor, dimensions, style/reference image, and frame layout.
+- Make the CLI save outputs to a staging/test directory first. Do not automatically put unreviewed generations into `art_raw/`.
+- Add validation that detects missing alpha, unexpected dimensions, empty outputs and obvious multi-subject/background failures where feasible.
+- Keep a human review/approval step before any asset is considered ready for Claude's packer.
+- Document exact commands and settings so the batch can be reproduced.
+
+#### I. Deliverables and reporting
+
+Report:
+1. What was already installed and reused.
+2. What was newly downloaded, with source, licence, size and SHA256.
+3. What ComfyUI nodes/workflows were added or changed.
+4. Whether the existing `draw_batch.py --backend comfy` path can invoke the new workflow.
+5. A small comparison batch: one sheep and one maple.
+6. Saved outputs showing actual alpha, plus a visual check over contrasting backgrounds.
+7. Exact commands to reproduce the tests.
+8. Known failures and what still needs manual correction.
+
+Do not modify production game sprites, game code or approved art direction as part of this setup. Do not commit large model weights to the game repository. Do not claim success until the CLI has generated outputs and the saved PNGs have been checked for actual transparency and correct framing.
+
+**Priority:** usable, isolated, repeatable assets first; painterly polish second. A simple sheep with clean alpha and the right silhouette is more valuable to the game than a gorgeous sheep standing in a beautiful meadow.
