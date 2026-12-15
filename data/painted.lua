@@ -208,6 +208,13 @@ return {
       },
     },
     -- town props on the village green (tools/pack_town.py)
+    -- ChatGPT's market stalls (art_raw/town_sheets, 2026-12-15): the green's
+    -- market tables ("!" in the village), a different stall by column
+    ["base.market_stalls"] = {
+      file = "market_stalls.png", frame = { 160, 144 }, anchor = { 80, 136 },
+      poses = { stall1 = { row = 1, frames = { 1 } }, stall2 = { row = 1, frames = { 2 } },
+                stall3 = { row = 1, frames = { 3 } } },
+    },
     ["base.town_props"] = {
       file = "town_props.png", frame = { 128, 112 }, anchor = { 64, 104 },
       poses = { table = { row = 1, frames = { 1 } }, bench = { row = 1, frames = { 2 } },
