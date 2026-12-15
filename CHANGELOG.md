@@ -4,6 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-14
 
+- Travelling to and from the area map is now a plain fade to dark and back (0.6 s), instead of zooming and shrinking a snapshot of the old place (Hans: the area map dropped from 12 to 5 fps during it).
 - Paper finish: the misty edges now only reach in at the corners; the sides and top stay clear (Hans).
 - Thea no longer gets stuck in front of the porch railing (Hans): her feet were drawn at the bottom of the box that bumps into things instead of its middle, so on screen she stood about half a tile in front of where the game thought she was. She looked clear of the railing (and of fences, tables and walls) but was already touching it. Her feet are now drawn where the game keeps them (src/player.lua), so she stops right at the porch's edge. Everything she bumps into now lines up with the picture.
 - Colour pass toward the watercolour look (Hans, step 2): paler, bluer water everywhere (palette lake colours) with a few pale ripple strokes on ponds and creeks (cached with the ground, so free); grass, meadow, forest floor and dry field a little paler, softer and warmer; the raked bed's rows much gentler and the loosened soil less black (tools/make_painted_ground.py TONE). The paper finish now draws without a "multiply" blend switch (a see-through warm paper picture instead), which keeps it in the same batch on phones and the handheld.
