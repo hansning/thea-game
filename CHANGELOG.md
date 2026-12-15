@@ -4,6 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-15
 
+- The small clock shows itself for the last two hours before bedtime (8 PM on), so the evening doesn't sneak up (Hans). It now shows the date instead of the time speed, and each morning it opens for about 5 seconds with today's weather ("Rain, 13°C") before folding back to one line (Hans).
 - The tool bar, clock and money hide until Thea switches tools (L / R) or changes the time speed (Y) (Hans: cleaner). They show for about 2.5 seconds, then fade out; the energy bar stays. The clock is now one small line: weather icon and time (date and temperature are in the journal).
 - Message bubbles are one clean oval (Hans): long messages no longer show a darker box inside the oval; the sides widen with the lines so words stay clear of the curve. Thea's little hint thoughts hide while a message bubble is up.
 - ChatGPT's writing is in the game: the intro cutscene now uses its script (docs/writing/intro.md), and Saturday market customers have many more lines (docs/writing/market_chatter.md), reworded where the game fills in a whole order. About a third of customers now chat first, about Thea's stall or the weather (rainy days get their own lines). Haggling lines wait until there's a way to agree a price.
