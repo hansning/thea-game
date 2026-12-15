@@ -60,10 +60,12 @@ def edge():
     y, x = np.mgrid[0:size, 0:size]
     dx = (x + 0.5) / size * 2 - 1
     dy = (y + 0.5) / size * 2 - 1
-    # a rounded square: clear in the middle, misty at the rim
-    d = np.maximum(np.abs(dx), np.abs(dy)) * 0.6 + np.sqrt(dx * dx + dy * dy) * 0.4
+    # a circle: clear in the middle, misty only toward the corners. (Hans,
+    # 2026-12-14: the sides and top were still too strong, the corners fine,
+    # so the mist now starts where only the corners reach.)
+    d = np.sqrt(dx * dx + dy * dy)
     wobble = (tileable_noise(size, 6) - 0.5) * 0.12
-    a = np.clip((d + wobble - 0.72) / 0.32, 0, 1)
+    a = np.clip((d + wobble - 1.0) / 0.4, 0, 1)
     a = a * a * (3 - 2 * a)
     img = np.zeros((size, size, 4))
     img[..., :3] = 1.0
