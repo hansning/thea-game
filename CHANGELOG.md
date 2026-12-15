@@ -469,3 +469,4 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - PR 2: farm basics: fallow grass, scythe, broadfork, rake, planting, watering, weather,
   seasons, calendar, crafting, insects, speed toggle, minimal HUD.
 - PR 1: first prototype: walk, one crop, one raccoon.
+- Bramblewick uses ChatGPT's town pieces (art_raw/town_sheets via tools/cut_sheet.py; measured in data/building_base.lua).

@@ -22,4 +22,16 @@ return {
   boathouse            = { base = { 92, 217, 217, 277, 385, 195 } },   -- shape 4 x 5
   greenhouse           = { base = { 52, 250, 182, 305, 397, 207 } },   -- shape 4 x 7
   lighthouse           = { base = { 145, 576, 233, 620, 322, 576 } },  -- shape 2 x 2 (the round tower)
+  -- ChatGPT's town sheets (2026-12-15, art_raw/town_sheets; measured by eye)
+  shop_red             = { base = { 35, 320, 250, 420, 435, 330 } },
+  bakery_green         = { base = { 37, 385, 287, 470, 430, 400 } },
+  cafe_wisteria        = { base = { 69, 370, 284, 470, 434, 400 } },
+  house_deck           = { base = { 51, 320, 206, 390, 386, 300 } },
+  cottage_sign         = { base = { 30, 330, 205, 390, 345, 330 } },
+  shop_twostorey       = { base = { 37, 325, 217, 385, 382, 320 } },
+  church               = { base = { 84, 340, 204, 410, 354, 340 } },
+  boathouse_open       = { base = { 70, 220, 170, 265, 385, 200 } },
+  lighthouse_rock      = { base = { 160, 430, 245, 460, 330, 430 } },
+  house_red            = { base = { 25, 370, 232, 455, 392, 375 } },
+  house_awning         = { base = { 44, 410, 204, 500, 394, 410 } },
 }
