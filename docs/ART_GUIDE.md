@@ -317,11 +317,17 @@ never glossy or metallic. Keep the decoration quiet so choices and words stay cl
   enough room for the 26-pixel small text size.
 - Bubbles should feel like part of the scene, not a glossy overlay.
 
+### What menus leave out (Hans, 2026-12-15)
+
+- No character portraits and no heart meters in new menu designs. Keep frames, pages
+  and bubbles about words, items and the world.
+
 ### Type
 
-**font: to be decided**
+Fonts (Hans, 2026-12-14; data/ui.lua "fonts", licences in CREDITS.md): **Cherry Swash
+Bold** for headings and the title, **Itim** for everything else.
 
-The chosen face should feel friendly and hand-made while staying very easy to read at
+The faces should feel friendly and hand-made while staying very easy to read at
 every supported size. Use a clear distinction between headings and body text. Avoid
 fussy letterforms, thin strokes and tight spacing. The smallest UI text is 26 pixels;
 shorten or wrap copy instead of shrinking type.

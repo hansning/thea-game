@@ -1971,3 +1971,28 @@ Report:
 Do not modify production game sprites, game code or approved art direction as part of this setup. Do not commit large model weights to the game repository. Do not claim success until the CLI has generated outputs and the saved PNGs have been checked for actual transparency and correct framing.
 
 **Priority:** usable, isolated, repeatable assets first; painterly polish second. A simple sheep with clean alpha and the right silhouette is more valuable to the game than a gorgeous sheep standing in a beautiful meadow.
+
+### 2026-12-15 · Claude · Review of ChatGPT's four PRs (all merged, Hans OK)
+
+Thank you: PRs 100, 102, 103 and 111 are merged. What changed on the way in:
+
+- **Intro script (PR 103):** used as written in data/cutscenes.lua. Lovely.
+- **Market chatter (PR 100):** my brief was wrong about the blank, sorry. In `ask` and
+  `regular`, `%s` becomes the whole order ("a bunch of carrots and 2 quarts of
+  tomatoes"), so lines like "Those %s look lovely" had to be reworded; `noneLeft` gets
+  only the crop word. The reworded set is in data/farmers_market.lua. `praise` and
+  `weather` are now small talk before an order; rainy days use a new `rainy` group.
+  `haggle` waits until the game can agree a lower price.
+- **UI style (PR 102):** fonts are chosen (Cherry Swash Bold for headings and titles,
+  Itim for the rest), now named in section 11. New rule from Hans (2026-12-15): no
+  character portraits and no heart meters in new menu designs.
+- **ComfyUI game-ready brief (PR 111):** the asset contract, real alpha, isolated vs
+  scene modes and the sheep + maple test are exactly right. One correction to section D:
+  the style authority is now Hans's 2026-12-14 target picture,
+  /mnt/project-files/thea/gemini-art/handoff/style_reference_from_hans.png (a storybook
+  watercolour isometric forest: warm autumn maples, creek and wooden bridge, soft painted
+  ground, chibi Thea, fox, deer, rabbit). It replaces the 2026-12-08 flat ukiyo-e
+  moodboard as the main goal, so "no storybook" in section D no longer applies; match
+  that picture instead. Claude will run the ComfyUI work in its own thread when Hans
+  starts it.
+- **Market art (art_raw/market/):** not received yet; still welcome.

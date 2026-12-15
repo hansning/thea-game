@@ -2,6 +2,11 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-15
+
+- ChatGPT's writing is in the game: the intro cutscene now uses its script (docs/writing/intro.md), and Saturday market customers have many more lines (docs/writing/market_chatter.md), reworded where the game fills in a whole order. About a third of customers now chat first, about Thea's stall or the weather (rainy days get their own lines). Haggling lines wait until there's a way to agree a price.
+- Art guide section 11 (menus and text, by ChatGPT) now names the fonts and says menus have no portraits or heart meters (Hans).
+
 ## 2026-12-14
 
 - Travelling to and from the area map is now a plain fade to dark and back (0.6 s), instead of zooming and shrinking a snapshot of the old place (Hans: the area map dropped from 12 to 5 fps during it).
