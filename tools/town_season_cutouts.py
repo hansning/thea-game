@@ -28,6 +28,7 @@ OUT = os.path.join(ROOT, "art_raw", "town_seasons")
 SEASONS = {
     "square": ["spring", "summer", "autumn", "winter"],
     "harbour": ["spring", "summer", "lateSummer", "autumn", "winter"],
+    "woods": ["spring", "summer", "autumn", "winter"],   # the creek woods (wild areas)
 }
 
 # piece -> (scene, box left, top, right, bottom) in the 2048 px pictures
@@ -57,12 +58,20 @@ PIECES = {
     "rowboat": ("harbour", 1464, 1444, 1679, 1589),
     "rowboat_2": ("harbour", 1124, 1559, 1354, 1714),
     "hand_cart": ("harbour", 1285, 915, 1415, 1032),
+    # the creek woods (its trees, rocks and waterfall are too crowded to cut)
+    "w_bridge": ("woods", 345, 1135, 805, 1345),
+    "w_fox": ("woods", 155, 1470, 400, 1630),
+    "w_deer": ("woods", 1495, 525, 1700, 740),
+    "w_rabbit": ("woods", 1475, 1325, 1605, 1450),
+    "w_log": ("woods", 1380, 865, 1680, 1030),
+    "w_pine_front": ("woods", 900, 1240, 1340, 1920),
 }
 
 # rembg misses some pieces in some seasons; the layout is identical, so those
 # borrow the outline found in a season where it worked (winter also keeps its
 # own outline, for the snow on top)
-MASK_FROM = {"green_house": "autumn", "general_store": "summer", "boathouse": "summer"}
+MASK_FROM = {"green_house": "autumn", "general_store": "summer", "boathouse": "summer",
+             "w_bridge": "winter", "w_log": "summer", "w_pine_front": "spring"}
 
 
 def clean(alpha):
