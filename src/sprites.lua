@@ -264,14 +264,13 @@ function sprites.loadPainted()
     sprites.fenceSpan = love.graphics.newImage(span)
     sprites.fenceSpan:setFilter("linear", "linear")
   end
-  -- Gemini's painted buildings (data/building_art.lua): one picture each
+  -- Gemini's painted buildings (data/building_art.lua): one picture each,
+  -- loaded the first time it's drawn (sprites.building), not here: with a
+  -- picture per season there are too many to keep all in video memory.
   sprites.buildings = {}
   for name, def in pairs(require("data.building_art")) do
-    local path = PAINTED_DIR .. def.file
-    if love.filesystem.getInfo(path) then
-      local image = love.graphics.newImage(path)
-      image:setFilter("linear", "linear")
-      sprites.buildings[name] = { image = image, def = def }
+    if love.filesystem.getInfo(PAINTED_DIR .. def.file) then
+      sprites.buildings[name] = { def = def }
     end
   end
   -- painted farm structures (data/structure_art.lua): the garden shed,
@@ -437,6 +436,32 @@ end
 -- Draw a tile with its top-left corner at (x, y)
 function sprites.drawTile(name, x, y)
   love.graphics.draw(sprites.tilesImage, sprites.tiles[name], x, y)
+end
+
+-- A building's painted picture ({ image, def }), loading it if needed, or nil.
+-- Season pictures (name_spring, _autumn, _winter) of other seasons are let go
+-- when a new season's picture loads, so only one season's set is in memory.
+local SEASON_SUFFIX = { "_spring", "_autumn", "_winter" }
+local loadedSeason
+function sprites.building(name, season)
+  local art = sprites.buildings and sprites.buildings[name]
+  if not art then return nil end
+  if season and season ~= loadedSeason then      -- a new season: let the old one's pictures go
+    loadedSeason = season
+    for other, a in pairs(sprites.buildings) do
+      for _, suffix in ipairs(SEASON_SUFFIX) do
+        if a.image and suffix ~= "_" .. season and other:sub(-#suffix) == suffix then
+          a.image:release()
+          a.image = nil
+        end
+      end
+    end
+  end
+  if not art.image then
+    art.image = love.graphics.newImage(PAINTED_DIR .. art.def.file)
+    art.image:setFilter("linear", "linear")
+  end
+  return art
 end
 
 return sprites

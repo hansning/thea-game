@@ -140,12 +140,12 @@ plants.places = {
     { "base.staghorn_sumac", 21, 31 }, { "base.serviceberry", 22, 15 }, { "base.red_osier_dogwood", 24, 15 }, { "base.american_hazelnut", 37, 33 }, { "base.staghorn_sumac", 46, 34 }, { "base.serviceberry", 34, 41 }, { "base.red_osier_dogwood", 42, 40 }, { "base.american_hazelnut", 28, 14 }, { "base.staghorn_sumac", 24, 38 }, { "base.american_hazelnut", 25, 20 },
   },
   village = {
-    { "base.lilac", 11, 5 }, { "base.lilac", 2, 12 }, { "base.lilac", 63, 12 },
-    { "base.serviceberry", 88, 13 }, { "base.serviceberry", 90, 48 },
-    { "base.staghorn_sumac", 3, 55 }, { "base.staghorn_sumac", 50, 56 },
-    { "base.red_osier_dogwood", 11, 42 },
+    { "base.lilac", 15, 7 }, { "base.lilac", 3, 16 }, { "base.lilac", 86, 16 },
+    { "base.serviceberry", 120, 18 }, { "base.serviceberry", 123, 65 },
+    { "base.staghorn_sumac", 4, 75 }, { "base.staghorn_sumac", 68, 76 },
+    { "base.red_osier_dogwood", 15, 57 },
     -- garden shrubs beside the houses (2026-12-15)
-    { "base.lilac", 53, 18 }, { "base.serviceberry", 9, 16 }, { "base.red_osier_dogwood", 55, 55 }, { "base.american_hazelnut", 30, 39 }, { "base.staghorn_sumac", 27, 31 }, { "base.lilac", 17, 18 }, { "base.serviceberry", 87, 4 }, { "base.red_osier_dogwood", 29, 6 }, { "base.american_hazelnut", 73, 18 }, { "base.staghorn_sumac", 41, 3 }, { "base.lilac", 45, 18 }, { "base.serviceberry", 4, 4 }, { "base.red_osier_dogwood", 20, 30 }, { "base.american_hazelnut", 73, 46 }, { "base.staghorn_sumac", 28, 44 }, { "base.lilac", 17, 6 }, { "base.serviceberry", 45, 40 }, { "base.red_osier_dogwood", 64, 6 }, { "base.american_hazelnut", 78, 37 }, { "base.staghorn_sumac", 55, 32 }, { "base.lilac", 24, 17 }, { "base.serviceberry", 12, 17 }, { "base.red_osier_dogwood", 79, 3 }, { "base.american_hazelnut", 4, 17 }, { "base.staghorn_sumac", 46, 47 }, { "base.lilac", 54, 46 }, { "base.serviceberry", 50, 39 }, { "base.red_osier_dogwood", 82, 18 }, { "base.american_hazelnut", 76, 48 }, { "base.staghorn_sumac", 65, 17 },
+    { "base.lilac", 72, 24 }, { "base.serviceberry", 12, 22 }, { "base.red_osier_dogwood", 75, 75 }, { "base.american_hazelnut", 41, 53 }, { "base.staghorn_sumac", 37, 42 }, { "base.lilac", 23, 24 }, { "base.serviceberry", 118, 5 }, { "base.red_osier_dogwood", 39, 8 }, { "base.american_hazelnut", 99, 24 }, { "base.staghorn_sumac", 56, 4 }, { "base.lilac", 61, 24 }, { "base.serviceberry", 5, 5 }, { "base.red_osier_dogwood", 27, 41 }, { "base.american_hazelnut", 99, 63 }, { "base.staghorn_sumac", 38, 60 }, { "base.lilac", 23, 8 }, { "base.serviceberry", 61, 54 }, { "base.red_osier_dogwood", 87, 8 }, { "base.american_hazelnut", 106, 50 }, { "base.staghorn_sumac", 75, 43 }, { "base.lilac", 33, 23 }, { "base.serviceberry", 16, 23 }, { "base.red_osier_dogwood", 108, 4 }, { "base.american_hazelnut", 5, 23 }, { "base.staghorn_sumac", 63, 64 }, { "base.lilac", 73, 63 }, { "base.serviceberry", 68, 53 }, { "base.red_osier_dogwood", 112, 24 }, { "base.american_hazelnut", 103, 65 }, { "base.staghorn_sumac", 88, 23 },
   },
 }
 

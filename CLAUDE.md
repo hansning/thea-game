@@ -226,7 +226,7 @@ row numbers, use map.regions[...].first; village spots in data/villagers.lua cou
 The gap in the farm's top fence (map.farmExit, Hans 2026-12-07; moved beside the house, cols 11-12, 2026-12-08; the farm's south edge is a sandy bank on
 the lake, regions.farm.shore) and the village road (Z) zoom out to the area map (src/overworld.lua,
 data/overworld.lua, drawn at half size); stepping on F or V zooms in (main.lua "travel",
-state.scene). The village, Bramblewick ("the Wick"; data/village.lua, 96x64 tiles since 2026-12-08) is a harbour
+state.scene). The village, Bramblewick ("the Wick"; data/village.lua, 131x92 tiles since 2026-12-15, grown to Thea's scale by tools/grow_town.py) is a harbour
 town, dense downtown thinning to the edges: named buildings are digits (0 = the tenth), other buildings "&" (data/village.lua "more", found by top-left
 tile); each building is one connected patch (map.buildingAt). Village hills are data ("hills", "lift"); buildings
 stand on levelled ground (b.height). Villagers walk by flow fields (src/villagers.lua fieldTo, one new field a frame);
