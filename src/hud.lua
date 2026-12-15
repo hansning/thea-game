@@ -198,7 +198,7 @@ end
 -- Bottom left: what A (and B) will do right now. `right` is where the tool
 -- bar starts; a note that won't fit beside the hints goes on the row above.
 -- Returns the top of what it drew.
-local function drawHints(target, y, right)
+local function drawHints(target, y, right, talking)
   local x = 10
   if target.label then x = drawButtonHint(x, y, "A", target.label, "wheat_light") end
   if target.kind == "raccoon" then
@@ -206,7 +206,8 @@ local function drawHints(target, y, right)
     return y
   end
   if target.bHint then x = drawButtonHint(x, y, "B", target.bHint, "lake_light") end
-  if not target.note then return y end
+  -- (Thea's thought hides while a message bubble is up: one bit of talk at a time)
+  if not target.note or talking then return y end
   love.graphics.setFont(smallFont)
   local w = smallFont:getWidth(target.note) + 24
   local h = smallFont:getHeight() + 8
@@ -328,21 +329,27 @@ function hud.drawMessage(state, bottom)
   if state.messageTimer <= 0 then return end
   love.graphics.setFont(font)
   local maxW = screen.W - 40
-  local lines, textH = hud.wrap(font, state.message, maxW - 32)
+  -- One oval bubble only (Hans, 2026-12-15). Its round ends grow with its
+  -- height, so the more lines, the more room at the sides keeps the words
+  -- clear of the curve.
+  local lineH = font:getHeight()
+  local side = 16
+  local lines, textH = hud.wrap(font, state.message, maxW - side * 2)
+  if #lines > 1 then
+    side = math.floor((textH + 14) * 0.35)
+    lines, textH = hud.wrap(font, state.message, maxW - side * 2)
+  end
   local w = 0
   for _, l in ipairs(lines) do w = math.max(w, font:getWidth(l)) end
-  w = math.min(maxW, w + 32)
+  w = math.min(maxW, w + side * 2)
   local h = textH + 14
   local alpha = math.min(1, state.messageTimer * 2)   -- fades out at the end
   local my = bottom - h
   pill(screen.W / 2 - w / 2, my, w, h, 0.8 * alpha)
-  -- (a pill with many lines would be too round: square off its middle)
-  if #lines > 1 then
-    love.graphics.setColor(palette.get("ink", 0.8 * alpha))
-    love.graphics.rectangle("fill", screen.W / 2 - w / 2, my + 14, w, h - 28)
-  end
   love.graphics.setColor(palette.get("cream", alpha))
-  love.graphics.printf(state.message, screen.W / 2 - w / 2 + 16, my + 7, w - 32, "center")
+  for i, l in ipairs(lines) do
+    love.graphics.printf(l, screen.W / 2 - w / 2, my + 7 + (i - 1) * lineH, w, "center")
+  end
 end
 
 function hud.draw(state, carrots, energy)
@@ -354,7 +361,7 @@ function hud.draw(state, carrots, energy)
   local toolsLeft = drawToolbar(state, y)
   local top = y
   if not state.options or state.options.showHints then
-    top = drawHints(state.target, y + (TOOL - HINT_H) / 2, toolsLeft)
+    top = drawHints(state.target, y + (TOOL - HINT_H) / 2, toolsLeft, state.messageTimer > 0)
   end
 
   hud.drawMessage(state, top - 10)
