@@ -68,6 +68,17 @@ def main():
     final.putalpha(mask)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     final.save(OUT)
+    # The porch railing on its own (drawn over Thea when she's up on the
+    # porch): the painting where the model's railing is, cut by the railing
+    # picture the game baked (art_raw/guides/house/porch_rail_baked.png, same box).
+    rail_file = os.path.join(HOUSE, "porch_rail_baked.png")
+    if os.path.exists(rail_file):
+        rail_mask = Image.open(rail_file).convert("RGBA").getchannel("A").filter(ImageFilter.GaussianBlur(0.6))
+        rail = final.copy()
+        from PIL import ImageChops
+        rail.putalpha(ImageChops.darker(final.getchannel("A"), rail_mask))
+        rail.save(OUT.replace(".png", "_rail.png"))
+        print("wrote", os.path.relpath(OUT.replace(".png", "_rail.png"), ROOT))
     print("wrote", os.path.relpath(OUT, ROOT), final.size, "from", os.path.relpath(src, ROOT))
 
 
