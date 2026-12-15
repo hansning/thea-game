@@ -686,6 +686,15 @@ do
   map.porchRow = row
 end
 
+-- Is this world point up on the farmhouse porch (between the front wall and
+-- the railing)? Thea and the animals stand on its floor there.
+function map.onPorch(x, y)
+  local porch = farmhouse.outside.porch
+  local front = map.house.y + map.house.h
+  return x >= (porch.from - 1) * map.TILE and x < porch.to * map.TILE
+    and y >= front and y < front + porch.depth
+end
+
 -- Each indoor place's room, walls included (the house, the barn, the greenhouse)
 map.rooms = {}
 for name, r in pairs(map.regions) do
