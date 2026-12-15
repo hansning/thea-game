@@ -2034,34 +2034,37 @@ roof can lift off when she walks in.
 
 #### The prompt for every scene
 
+Paint a **real, natural scene**, not a chart of objects. Image tools do that far better
+(Hans), and the first farm picture proved it: nobody asked for spacing, and most of its
+pieces still cut out cleanly. Things may overlap a little, the way they do on a real farm.
+
 Attach `art_raw/refs/farmstead_target.png` every time, so each scene matches that picture
 and not the scene before it.
 
-> Using the exact art style, colours and line weight of the attached picture, paint a new
-> scene for a 2D isometric game. Square, 1440 x 1440 pixels, fixed 2:1 isometric camera,
-> no perspective. Thea, the girl in the attached picture, stands near the middle, exactly
-> 1/16 of the picture's height (90 pixels). Everything else is to her scale: doors 1.1
-> times her height, fences half her height, big trees 3 to 4 times her height. Every
-> object is whole and stands on its own with open, plain, pale ground all around it, at
-> least half of Thea's height to the next object. Nothing overlaps, nothing hides behind
-> anything else, nothing is cut off by the edge. Only a faint shadow right under each
-> object. Light from the upper left. No hearts, portrait, map, tool buttons, text, labels
-> or frame. Include each of these once: [list].
+> Using the exact art style, colours, line weight and camera angle of the attached
+> picture, paint a new scene for a cosy 2D isometric farming game: [one sentence about the
+> place and season]. Square, 1440 x 1440 pixels. Thea, the girl in the attached picture,
+> stands in the open near the middle, about 1/16 of the picture's height (90 pixels), and
+> everything is to her scale: she could walk through every door. A lived-in, natural
+> layout with open paths and grass between things. The main things sit in the open where
+> we can see all of them; bushes, flowers and trees fill in behind and around the edges.
+> The scene includes: [list]. No hearts, portrait, map, tool buttons, text or frame.
 
-Then, **in the same chat**, ask for the cutting copy:
+Claude traces the pieces out of the scene by hand, as with the first picture.
 
-> Now make the same picture again with every object in exactly the same place, size and
-> colours, but replace all the ground, water, grass, paths and shadows with one flat light
-> grey (#D0D0D0).
+**For a piece that's half hidden**, don't repaint the scene. Ask in the same chat:
 
-The first picture shows how the game could look. The grey copy is the one Claude cuts up.
+> From the picture you just made, show only the [object], exactly as it looks there, whole,
+> with the hidden parts filled in, large, on a plain light grey background.
+
+Claude will say which pieces need this after cutting. A few at a time is plenty.
 
 #### Buildings with a roof that lifts off
 
 One building per picture, two pictures from the same chat. Front door on the **lower-left**
 wall, like the game's.
 
-> [The scene prompt, with only Thea and this building in the list: the farmhouse, 12 x 8
+> [The scene prompt, with this building in the middle of its yard: the farmhouse, 12 x 8
 > floor tiles, one storey, where one tile is a diamond as wide as Thea is tall and half as
 > high. Front door on the lower-left wall, 1.1 times her height. Walls 1.5 times her height.]
 
@@ -2070,12 +2073,12 @@ wall, like the game's.
 > and upper right) at full height. Cut the two front walls (lower left and lower right)
 > down to knee height, keeping the door opening. The outside edges of the floor must line
 > up exactly with the first picture. Thea stands inside the front door at the same size.
-> Furniture to her scale, each piece apart from the next, with clear floor to walk on: [list].
+> A lived-in home with furniture to her scale and clear floor to walk on: [list].
 
 #### The scenes, in this order
 
-Names are from the sprite matrix. Keep to about 20 objects a scene; more than that and
-pieces start to go missing or overlap.
+Names are from the sprite matrix; turn them into plain words in the prompt. The lists are
+a wish list: if a few things are missing, keep a good scene and put them in the next one.
 
 1. `scene_farmyard` (summer): well, mailbox, farm_stand, compost_bin, cold_frame,
    water_pump, signpost, wheelbarrow, rain_barrel, scarecrow, trellis, raised_bed,
@@ -2093,11 +2096,11 @@ pieces start to go missing or overlap.
 5. `scene_woods_creek`: boulder, outcrop, small_rocks, mossy_log, pine_snag, fox_den,
    beaver_lodge, stepping_stones, fern_clump, berry_bush, reeds, scenery_cattails,
    lily_pads, red_fox, white_tailed_deer, raccoon, cottontail_front, beaver.
-6. `scene_crops`, one small patch of each, ripe: crop_carrot_ripe, crop_bok_choy_ripe,
+6. `scene_crops`, a market garden with a short row of each, ripe: crop_carrot_ripe, crop_bok_choy_ripe,
    crop_cauliflower_ripe, crop_gai_lan_ripe, crop_tomato_ripe, crop_green_bean_ripe,
    crop_snow_pea_ripe, crop_pepper_ripe, crop_onion_ripe, crop_green_onion_ripe,
    crop_cilantro_ripe, crop_corn_ripe, crop_squash_ripe.
-7. `scene_farm_animals` (side view, facing right): hen_brown, hen_white, hen_blue, duck,
+7. `scene_farm_animals`, a pasture and barnyard, most animals seen from the side: hen_brown, hen_white, hen_blue, duck,
    goose, heritage_turkey, rabbit, sheep, goat, pig, cow, donkey, dog_guardian,
    dog_herder, dog_ratter.
 
@@ -2107,16 +2110,16 @@ Claude checks those before you make the rest.
 
 #### Check before sending
 
-- Thea is 1/16 of the height, and would fit through every door.
-- Every object on the list is there once, whole, with a gap all round.
-- The grey copy matches the scene, and the roof-off house matches the roof-on house.
-- If one thing is wrong, ask for just that to be fixed, in the same chat.
+- It looks like a place from the same game as the attached picture.
+- Thea is about 1/16 of the height, and would fit through every door.
+- The main things aren't cut off by the edge or mostly hidden.
+- The roof-off house matches the roof-on house.
 
 #### Where it goes
 
 The untouched PNGs (not screenshots or JPEGs) in `art_raw/scenes/`, named
-`<scene>.png`, `<scene>_grey.png` and, for buildings, `<scene>_roof_off.png`, on a branch
-with a PR. In the PR, list what's in each scene, its size in pixels and Thea's height in
+`<scene>.png`, for buildings also `<scene>_roof_off.png`, and for single pieces
+`<scene>_<piece>.png`, on a branch with a PR. In the PR, list what's in each scene, its size in pixels and Thea's height in
 pixels. That's enough of a guide; Claude writes the sprite guides after cutting.
 
 #### Not for scenes
