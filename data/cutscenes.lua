@@ -31,7 +31,7 @@ return {
     { "card", "Bramblewick", "Three years after the lights went quiet", 5 },
     -- the old fields, gone back to meadow
     { "look", 26, 24 },
-    { "place", 12.5, -4, "down" },
+    { "place", 11.5, -4, "down" },
     { "fadeIn", 2, go = true },
     { "pan", 14, 8, 7, go = true },
     { "wait", 1.5 },
@@ -39,9 +39,9 @@ return {
     { "wait", 1 },
     -- in through the gap in the top fence, down the lane
     { "follow" },
-    { "walk", 12.5, 0.5 },
+    { "walk", 11.5, 0.5 },
     { "say", "I used to race Dad down this lane. I thought it went on forever." },
-    { "walk", 12.5, 3.5 },
+    { "walk", 11.5, 3.5 },
     { "say", "Home. I can say the word, at least." },
     { "walk", 13, 6.5 },
     -- a quiet look toward the burnt barn
@@ -49,9 +49,9 @@ return {
     { "wait", 1.2 },
     { "say", "The barn can wait. I'm not ready to look at it." },
     -- round to the farmhouse's front door
-    { "walk", 13, 10.5 },
-    { "walk", 9, 10.5 },
-    { "walk", 9, 10.2 },
+    { "walk", 12, 10.5 },
+    { "walk", 8, 10.5 },
+    { "walk", 8, 10.2 },
     { "face", "up" },
     { "wait", 0.6 },
     { "say", "The house is still here. So am I. I can start with that." },

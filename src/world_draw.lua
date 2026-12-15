@@ -1585,7 +1585,7 @@ local WINDOW_LOW, WINDOW_HIGH = 12, 26
 -- The greenhouse's walls are glass all round (seen through: glass = true).
 indoorName = "house"
 local ROOMS = {
-  house = { back = { 3, 7 }, left = { 2, 6 },                     -- one per bedroom; Thea's room, the bathroom
+  house = { back = { 2, 7 }, left = { 2, 6 },                     -- one per bedroom; Thea's room, the bathroom
             walls = { "sand_light", "limestone", "driftwood" } },
   house_up = { back = { 4, 7 }, left = { 4 },                     -- small dormer windows under the eaves
             walls = { "sand_light", "limestone", "driftwood" } },
@@ -2499,19 +2499,22 @@ local HOUSE_THINGS = {
   -- the flight of stairs: steps rising toward the back wall, one storey
   -- over the tile (Thea is lifted to match: iso.liftAt), with a rail
   ["`"] = function(col, row, x, y)
-    local top = LIFT_DATA.storey
-    for i = 0, 5 do
-      box(x + 3, y + 20 - i * 4, x + 22, y + 24 - i * 4, top * (i + 1) / 6, 0, "fence_light", "fence", "fence_dark")
+    -- six steps, each a tread with its riser, climbing toward the back
+    -- wall; open underneath, on a slim stringer along the right side
+    local top, n = LIFT_DATA.storey, 6
+    local rise, run = top / n, 24 / n
+    for i = 0, n - 1 do
+      local y1 = y + 24 - i * run
+      box(x + 19, y1 - run, x + 21, y1, rise * i, 0, "fence", "fence_dark", "fence_dark")          -- stringer
+      box(x + 3, y1 - run, x + 21, y1, rise, rise * i, "fence_light", "fence", "fence_dark")        -- the step
     end
-    box(x, y, x + 3, y + 24, 2, top * 0.5 + 10, "fence", "fence", "fence_dark")   -- the rail
   end,
   -- the top step, under the attic floor
   ["<"] = function(col, row, x, y)
     if map.letter(col, row + 1) == "`" then
       -- a landing at the attic's height, on two posts
-      box(x + 3, y + 2, x + 22, y + 24, 4, LIFT_DATA.storey - 4, "fence_light", "fence", "fence_dark")
-      box(x + 3, y + 2, x + 6, y + 5, LIFT_DATA.storey - 4, 0, "fence", "fence", "fence_dark")
-      box(x + 19, y + 2, x + 22, y + 5, LIFT_DATA.storey - 4, 0, "fence", "fence", "fence_dark")
+      box(x + 3, y + 2, x + 21, y + 24, 3, LIFT_DATA.storey - 3, "fence_light", "fence", "fence_dark")
+      box(x + 19, y + 2, x + 21, y + 4, LIFT_DATA.storey - 3, 0, "fence", "fence", "fence_dark")      -- one slim post
       return
     end
     for i = 0, 4 do
