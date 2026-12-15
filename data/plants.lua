@@ -136,6 +136,8 @@ plants.places = {
     { "base.serviceberry", 88, 13 }, { "base.serviceberry", 90, 48 },
     { "base.staghorn_sumac", 3, 55 }, { "base.staghorn_sumac", 50, 56 },
     { "base.red_osier_dogwood", 11, 42 },
+    -- garden shrubs beside the houses (2026-12-15)
+    { "base.lilac", 53, 18 }, { "base.serviceberry", 9, 16 }, { "base.red_osier_dogwood", 55, 55 }, { "base.american_hazelnut", 30, 39 }, { "base.staghorn_sumac", 27, 31 }, { "base.lilac", 17, 18 }, { "base.serviceberry", 87, 4 }, { "base.red_osier_dogwood", 29, 6 }, { "base.american_hazelnut", 73, 18 }, { "base.staghorn_sumac", 41, 3 }, { "base.lilac", 45, 18 }, { "base.serviceberry", 4, 4 }, { "base.red_osier_dogwood", 20, 30 }, { "base.american_hazelnut", 73, 46 }, { "base.staghorn_sumac", 28, 44 }, { "base.lilac", 17, 6 }, { "base.serviceberry", 45, 40 }, { "base.red_osier_dogwood", 64, 6 }, { "base.american_hazelnut", 78, 37 }, { "base.staghorn_sumac", 55, 32 }, { "base.lilac", 24, 17 }, { "base.serviceberry", 12, 17 }, { "base.red_osier_dogwood", 79, 3 }, { "base.american_hazelnut", 4, 17 }, { "base.staghorn_sumac", 46, 47 }, { "base.lilac", 54, 46 }, { "base.serviceberry", 50, 39 }, { "base.red_osier_dogwood", 82, 18 }, { "base.american_hazelnut", 76, 48 }, { "base.staghorn_sumac", 65, 17 },
   },
 }
 

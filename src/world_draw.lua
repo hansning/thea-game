@@ -1904,7 +1904,11 @@ WILD_THINGS = {
   -- a shade tree in the village (the same native trees as the woods)
   ["*"] = function(col, row, sx, sy, season) WILD_THINGS.t(col, row, sx, sy, season) end,
   -- a market table and a bench with a signpost, on and around the green
-  ["!"] = function(col, row, sx, sy) townProp("table", col, row, sx, sy, 9, "fence_light", "fence", "fence_dark") end,
+  ["!"] = function(col, row, sx, sy)
+    love.graphics.setColor(1, 1, 1)
+    if sprites.drawPainted("base.market_stalls", "stall" .. (col % 3 + 1), 0, sx, sy + 6) then return end
+    townProp("table", col, row, sx, sy, 9, "fence_light", "fence", "fence_dark")
+  end,
   ["-"] = function(col, row, sx, sy) townProp("bench", col, row, sx, sy, 6, "fence_light", "fence", "fence_dark") end,
   -- the playground off Main Street (Hans, 2026-12-09: "playground for kids").
   -- Simple boxes until there's a painting: swings, a slide, a climbing frame

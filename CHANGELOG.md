@@ -471,3 +471,4 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - PR 1: first prototype: walk, one crop, one raccoon.
 - Bramblewick uses ChatGPT's town pieces (art_raw/town_sheets via tools/cut_sheet.py; measured in data/building_base.lua).
 - Bramblewick's buildings shrunk to the mockups' scale, footprints shaped like their paintings (tools/shrink_town.py).
+- Bramblewick: 16 infill cottages (tools/infill_town.py), 30 garden shrubs, ChatGPT's market stalls on the green.
