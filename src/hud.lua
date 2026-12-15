@@ -175,24 +175,47 @@ local function drawStatus(carrots, energy, fade)
   love.graphics.print(money, 22, 47)
 end
 
--- Top right, small: weather icon and time (and speed if not 1x). The date
--- and temperature live in the journal. Hidden until a peek.
+-- Top right, small: weather icon, time and date. Hidden until a peek.
+-- Each morning it opens for FORECAST_SHOW seconds with today's weather on
+-- a second line ("Rain, 13°C"), then closes back to one line (Hans,
+-- 2026-12-15). The time speed isn't shown here: its message says it.
 -- Returns how far down it reaches, so other things can sit below it.
-local function drawClock(speed, fade)
+local FORECAST_SHOW, FORECAST_CLOSE = 5, 0.4
+local forecastDay, forecastLeft = nil, 0
+
+local function drawClock(fade)
+  -- a new day (or a loaded game): open the forecast. It only counts down
+  -- while the HUD is on screen, so a cutscene or menu doesn't use it up.
+  if day.number ~= forecastDay then forecastDay, forecastLeft = day.number, FORECAST_SHOW + FORECAST_CLOSE end
+  if forecastLeft > 0 then
+    forecastLeft = forecastLeft - love.timer.getDelta()
+    if forecastLeft <= 0 then hud.peek() end   -- closed: the one-line clock lingers, then hides
+  end
+  local open = math.max(0, math.min(1, forecastLeft / FORECAST_CLOSE))   -- 1 open .. 0 closed
+  if open > 0 then fade = 1 end
   if fade <= 0 then return 8 end
-  local text = day.clockText()
-  if speed ~= 1 then text = text .. "  " .. speed .. "x" end
+
+  local text = day.clockText() .. "  " .. day.dateText()
+  local forecast = weather.today.name .. ", " .. weather.today.tempC .. "°C"
   love.graphics.setFont(smallFont)
-  local h = smallFont:getHeight() + 8
-  local w = h + smallFont:getWidth(text) + 16
+  local lineH = smallFont:getHeight()
+  local h = lineH + 8 + math.floor(lineH * open)   -- the second line folds away
+  local textW = smallFont:getWidth(text)
+  if open > 0 then textW = math.max(textW, smallFont:getWidth(forecast)) end
+  local iconW = lineH + 8
+  local w = iconW + textW + 16
   local x = screen.W - 8 - w
   pill(x, 8, w, h, 0.45 * fade)
   local icon = weather.today.icon
   if day.isNight() and (icon == "sun" or icon == "hot") then icon = "moon" end
   -- (the icon's colours can't fade, so it leaves as the fade starts)
-  if fade >= 1 then hud.weatherIcon(icon, x + h / 2 + 2, 8 + h / 2, 12) end
+  if fade >= 1 then hud.weatherIcon(icon, x + iconW / 2 + 2, 8 + h / 2, 12) end
   love.graphics.setColor(palette.get("cream", fade))
-  love.graphics.print(text, x + h + 4, 12)
+  love.graphics.print(text, x + iconW + 4, 12)
+  if open > 0 then
+    love.graphics.setColor(palette.get("sand_light", open))
+    love.graphics.print(forecast, x + iconW + 4, 12 + lineH)
+  end
   return 8 + h
 end
 
@@ -379,7 +402,7 @@ function hud.draw(state, carrots, energy)
   -- (the clock also stays up for the last two hours before bedtime, so the
   -- evening doesn't sneak up on her; Hans, 2026-12-15)
   local late = day.hour >= farming.bedtimeHour - CLOCK_EVENING_HOURS
-  local clockBottom = drawClock(farming.speeds[state.speedIndex], late and 1 or fade)
+  local clockBottom = drawClock(late and 1 or fade)
   if state.scene == "place" then drawStall(clockBottom) end
 
   local y = screen.H - 12 - TOOL           -- the bottom row
