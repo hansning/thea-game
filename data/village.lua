@@ -91,7 +91,7 @@ return {
       closed = "The community greenhouse. Seedlings in rows, each pot labelled in a different hand." },
     { at = { 86, 30 }, art = "cottage_sign", art_flip = true, name = "A house on the hill",
       closed = "A house with a view of the whole bay. Binoculars hang by the door." },
-    { at = { 73, 46 }, art = "house_red", art_flip = true, name = "A cottage on East Lane",
+    { at = { 72, 46 }, art = "g_yellow_house", name = "A house on East Lane",
       closed = "A cottage with a crooked chimney. It smells of woodsmoke and apples." },
     { at = { 56, 54 }, art = "g_boathouse", art_flip = true, name = "The boathouse",
       closed = "The boathouse. Canoes and a rowboat inside, oars hung neatly on the wall." },

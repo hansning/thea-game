@@ -20,7 +20,7 @@ TARGET = 22          # door height on screen (iso units): the town size Hans app
 DOOR = {
     "bakery_green": 100, "barn": 50, "boathouse_open": 60, "cafe_wisteria": 74, "church": 67,
     "cottage_sign": 94, "farmhouse": 40, "g_apothecary": 74, "g_general_store": 87,
-    "g_porch_cottage": 80, "g_red_cottage": 95, "g_shop_row": 60, "g_boathouse": 80, "g_stone_houses": 67, "g_town_hall": 87, "greenhouse": 74,
+    "g_porch_cottage": 80, "g_red_cottage": 95, "g_shop_row": 60, "g_boathouse": 80, "g_yellow_house": 62, "g_stone_houses": 67, "g_town_hall": 87, "greenhouse": 74,
     "house_awning": 94, "house_deck": 67, "house_red": 87, "lighthouse_rock": 54, "shop_twostorey": 67,
 }
 GROW_INTO = set("lg.")   # lawn-like tiles a building may take over

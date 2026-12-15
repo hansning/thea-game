@@ -55,6 +55,7 @@ return {
   g_town_hall_autumn = { file = "buildings/g_town_hall_autumn.png", front = { 394, 595 }, left = 3, right = 447 },
   g_town_hall_spring = { file = "buildings/g_town_hall_spring.png", front = { 379, 595 }, left = 3, right = 447 },
   g_town_hall_winter = { file = "buildings/g_town_hall_winter.png", front = { 345, 595 }, left = 0, right = 447 },
+  g_yellow_house = { file = "buildings/g_yellow_house.png", front = { 280, 476 }, left = 2, right = 446 },
   general_store = { file = "buildings/general_store.png", front = { 240, 311 }, left = 60, right = 391 },
   general_store_winter = { file = "buildings/general_store_winter.png", front = { 187, 312 }, left = 54, right = 393 },
   greenhouse = { file = "buildings/greenhouse.png", front = { 185, 314 }, left = 49, right = 398 },
