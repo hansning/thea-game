@@ -142,6 +142,7 @@ end
 -- PEEK_SHOW seconds, then fade out over PEEK_FADE seconds. The energy bar
 -- always stays.
 local PEEK_SHOW, PEEK_FADE = 2.5, 0.4
+local CLOCK_EVENING_HOURS = 2   -- the clock shows itself this long before bedtime
 local toolbarKey, peekedAt = nil, -100
 
 -- Show the tool bar, clock and money for a moment (main.lua calls this for Y)
@@ -375,7 +376,10 @@ end
 function hud.draw(state, carrots, energy)
   local fade = peekAlpha(state)
   drawStatus(carrots, energy, fade)
-  local clockBottom = drawClock(farming.speeds[state.speedIndex], fade)
+  -- (the clock also stays up for the last two hours before bedtime, so the
+  -- evening doesn't sneak up on her; Hans, 2026-12-15)
+  local late = day.hour >= farming.bedtimeHour - CLOCK_EVENING_HOURS
+  local clockBottom = drawClock(farming.speeds[state.speedIndex], late and 1 or fade)
   if state.scene == "place" then drawStall(clockBottom) end
 
   local y = screen.H - 12 - TOOL           -- the bottom row
