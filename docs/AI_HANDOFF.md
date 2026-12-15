@@ -2022,10 +2022,10 @@ Two kinds of picture, both **at the game's exact size**, so cut-outs drop straig
 **1. Mockups (scenes):** a cosy farmstead scene like the target, with as many of the
 pieces below as fit, at the sizes above. Paint it naturally, as a real scene; an open,
 airy farmyard like the target is ideal, but some overlap is fine. Claude cuts out what
-comes out whole and asks for a retake of anything that ends up covered (for example
-"the same birch, standing alone at the meadow's edge").
-- **Grey copy:** after each scene, repeat it exactly with the ground swapped for flat
-  light grey (#D0D0D0). Hans judges the look from the first; Claude cuts from the second.
+comes out whole and asks for a retake of anything that ends up covered, in the same chat: "From the picture
+you just made, show only the [object], exactly as it looks there, whole, with the
+hidden parts filled in, large, on a plain light grey background." The piece list below
+is a wish list: what doesn't fit goes in the next scene.
 - **Same layout, more versions:** once a mockup is good, repaint the **identical** layout
   (a) in summer, autumn and winter, and (b) run-down (Thea's farm starts neglected:
   broken fence spans, weedy beds, a sagging shed, a burnt barn). That gives every
