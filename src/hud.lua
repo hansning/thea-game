@@ -137,42 +137,61 @@ function hud.weatherIcon(kind, x, y, r)
 end
 
 -- Top left: Thea's energy as a bar, and her money under it
-local function drawStatus(carrots, energy)
+-- The tool bar, the clock and the money hide until Thea switches tools or
+-- changes the time speed (Hans, 2026-12-15: cleaner). They show for
+-- PEEK_SHOW seconds, then fade out over PEEK_FADE seconds. The energy bar
+-- always stays.
+local PEEK_SHOW, PEEK_FADE = 2.5, 0.4
+local toolbarKey, peekedAt = nil, -100
+
+-- Show the tool bar, clock and money for a moment (main.lua calls this for Y)
+function hud.peek() peekedAt = love.timer.getTime() end
+
+-- How visible the hiding parts are now (0 hidden .. 1 shown). A change of
+-- the tool in hand (L / R, or picked for her) counts as a peek.
+local function peekAlpha(state)
+  local hand = state.hand or tools
+  local held = hand[state.toolIndex]
+  local key = tostring(state.toolIndex) .. ":" .. tostring(held and held.id) .. ":" .. #hand
+  if key ~= toolbarKey then toolbarKey = key; hud.peek() end
+  local left = PEEK_SHOW + PEEK_FADE - (love.timer.getTime() - peekedAt)
+  return math.max(0, math.min(1, left / PEEK_FADE))
+end
+
+local function drawStatus(carrots, energy, fade)
   -- (what's in the bag lives in the menus)
   pill(8, 8, 180, 30, 0.45)
   local amount = energy / farming.energyMax
   local colour = amount > 0.5 and "sprout" or (amount > 0.2 and "wheat_light" or "apple")
   bar(22, 18, 152, 10, amount, colour)
+  if fade <= 0 then return end   -- the money hides until a peek
   local market = require("src.market")
   local money = market.dollars(market.money)
   love.graphics.setFont(smallFont)
   local h = smallFont:getHeight() + 6
-  pill(8, 44, smallFont:getWidth(money) + 28, h, 0.45)
-  love.graphics.setColor(palette.get("wheat_light"))
+  pill(8, 44, smallFont:getWidth(money) + 28, h, 0.45 * fade)
+  love.graphics.setColor(palette.get("wheat_light", fade))
   love.graphics.print(money, 22, 47)
 end
 
--- Top right: weather icon, time, date (and speed if not 1x), daylight bar.
+-- Top right, small: weather icon and time (and speed if not 1x). The date
+-- and temperature live in the journal. Hidden until a peek.
 -- Returns how far down it reaches, so other things can sit below it.
-local function drawClock(speed)
-  local line = day.dateText() .. "  " .. weather.today.tempC .. "°C"
-  if speed ~= 1 then line = line .. "  " .. speed .. "x" end
-  local textW = math.max(font:getWidth(day.clockText()), smallFont:getWidth(line))
-  local w = 62 + textW + 18
+local function drawClock(speed, fade)
+  if fade <= 0 then return 8 end
+  local text = day.clockText()
+  if speed ~= 1 then text = text .. "  " .. speed .. "x" end
+  love.graphics.setFont(smallFont)
+  local h = smallFont:getHeight() + 8
+  local w = h + smallFont:getWidth(text) + 16
   local x = screen.W - 8 - w
-  local h = 10 + font:getHeight() + smallFont:getHeight() + 12
-  pill(x, 8, w, h, 0.45)
+  pill(x, 8, w, h, 0.45 * fade)
   local icon = weather.today.icon
   if day.isNight() and (icon == "sun" or icon == "hot") then icon = "moon" end
-  hud.weatherIcon(icon, x + 32, 8 + h / 2 - 2, 18)
-  love.graphics.setFont(font)
-  love.graphics.setColor(palette.get("cream"))
-  love.graphics.print(day.clockText(), x + 62, 12)
-  love.graphics.setFont(smallFont)
-  love.graphics.setColor(palette.get("sand_light"))
-  love.graphics.print(line, x + 62, 12 + font:getHeight())
-  local left = day.daylightLeft()
-  bar(x + 16, 8 + h - 9, w - 32, 4, left, left > 0.2 and "wheat_light" or "pumpkin")
+  -- (the icon's colours can't fade, so it leaves as the fade starts)
+  if fade >= 1 then hud.weatherIcon(icon, x + h / 2 + 2, 8 + h / 2, 12) end
+  love.graphics.setColor(palette.get("cream", fade))
+  love.graphics.print(text, x + h + 4, 12)
   return 8 + h
 end
 
@@ -242,24 +261,7 @@ end
 -- The can shows how much water is left; mulch shows how many you have.
 -- Returns where the bar starts on the left.
 local TOOL = 50
--- The tool bar hides until Thea switches tools (Hans, 2026-12-15: cleaner).
--- It shows for TOOLBAR_SHOW seconds after the tool in hand changes (by L / R,
--- or picked for her), then fades out over TOOLBAR_FADE seconds.
-local TOOLBAR_SHOW, TOOLBAR_FADE = 2.5, 0.4
-local toolbarKey, toolbarShownAt = nil, 0
-
-local function toolbarAlpha(state)
-  local hand = state.hand or tools
-  local held = hand[state.toolIndex]
-  local key = tostring(state.toolIndex) .. ":" .. tostring(held and held.id) .. ":" .. #hand
-  local now = love.timer.getTime()
-  if key ~= toolbarKey then toolbarKey, toolbarShownAt = key, now end
-  local left = TOOLBAR_SHOW + TOOLBAR_FADE - (now - toolbarShownAt)
-  return math.max(0, math.min(1, left / TOOLBAR_FADE))
-end
-
-local function drawToolbar(state, y)
-  local fade = toolbarAlpha(state)
+local function drawToolbar(state, y, fade)
   if fade <= 0 then return screen.W - 10 end   -- hidden: the hints can use the whole row
   local size, gap = TOOL, 5
   local hand = state.hand or tools          -- what Thea has in hand right now
@@ -371,12 +373,13 @@ function hud.drawMessage(state, bottom)
 end
 
 function hud.draw(state, carrots, energy)
-  drawStatus(carrots, energy)
-  local clockBottom = drawClock(farming.speeds[state.speedIndex])
+  local fade = peekAlpha(state)
+  drawStatus(carrots, energy, fade)
+  local clockBottom = drawClock(farming.speeds[state.speedIndex], fade)
   if state.scene == "place" then drawStall(clockBottom) end
 
   local y = screen.H - 12 - TOOL           -- the bottom row
-  local toolsLeft = drawToolbar(state, y)
+  local toolsLeft = drawToolbar(state, y, fade)
   local top = y
   if not state.options or state.options.showHints then
     top = drawHints(state.target, y + (TOOL - HINT_H) / 2, toolsLeft, state.messageTimer > 0)
