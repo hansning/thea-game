@@ -24,34 +24,37 @@
 
 return {
   -- The intro (Hans, 2026-12-14): a new game opens with Thea coming home.
-  -- About 45 seconds; B skips it. The pause menu can play it again.
+  -- Words by ChatGPT (docs/writing/intro.md, 2026-12-13). About 45 seconds;
+  -- B skips it. The pause menu can play it again.
   intro = {
     { "black" },
-    { "card", "Harrowmere", "Three springs after the lights went out", 4 },
+    { "card", "Bramblewick", "Three years after the lights went quiet", 5 },
     -- the old fields, gone back to meadow
     { "look", 26, 24 },
     { "place", 11.5, -4, "down" },
     { "fadeIn", 2, go = true },
     { "pan", 14, 8, 7, go = true },
     { "wait", 1.5 },
-    { "say", "Nobody's mowed in three years. Dad's fields have gone right back to meadow." },
-    { "wait", 1.5 },
+    { "say", "The fields have gone wild. Dad would call it a proper rest." },
+    { "wait", 1 },
     -- in through the gap in the top fence, down the lane
     { "follow" },
+    { "walk", 11.5, 0.5 },
+    { "say", "I used to race Dad down this lane. I thought it went on forever." },
     { "walk", 11.5, 3.5 },
-    { "say", "Mum and Dad's farm. I'm home." },
+    { "say", "Home. I can say the word, at least." },
     { "walk", 13, 6.5 },
+    -- a quiet look toward the burnt barn
     { "face", "right" },
-    { "wait", 0.8 },
-    { "say", "The old barn..." },
-    { "say", "I'm not ready to look at that yet." },
+    { "wait", 1.2 },
+    { "say", "The barn can wait. I'm not ready to look at it." },
     -- round to the farmhouse's front door
     { "walk", 10, 7.6 },
     { "walk", 5.5, 7.6 },
     { "walk", 5.5, 6.6 },
     { "face", "up" },
     { "wait", 0.6 },
-    { "say", "One small thing at a time. Let's see what's inside." },
+    { "say", "The house is still here. So am I. I can start with that." },
     { "wait", 0.5 },
   },
 }

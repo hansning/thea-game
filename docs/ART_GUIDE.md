@@ -280,3 +280,68 @@ One art pixel ends up about 0.9 screen pixels, so details thinner than 2 art pix
 14. **Checking.** Claude places each sprite in the game, tests it on PC, and reports in
    docs/AI_HANDOFF.md. Speed on the R36 Max is checked with tools/art_stress (results
    go in the log); until then, start with small batches.
+
+## 11. Menus and text
+
+The interface belongs in the same cosy, hand-made world as the painted village. It
+should feel like paper, ink and useful things made with care: whimsical and welcoming,
+never glossy or metallic. Keep the decoration quiet so choices and words stay clear.
+
+### Panels and pages
+
+- Use warm paper-like surfaces, thin ink outlines and small, deliberate corner details.
+  Keep the inside calm and plain enough for long lists and readable text.
+- Panel borders should feel drawn or printed, not bevelled, shiny or dimensional.
+  Reserve stronger decoration for the title screen and journal headings.
+- The journal can feel like a well-kept field notebook: a clear page, a restrained ink
+  rule, and simple tabs or page marks. Keep entries easy to scan.
+- Use the project palette for all panels, text and lines the game draws itself. A painted
+  paper texture or frame detail may use other colours, with its main hues drawn from the
+  palette.
+
+### Buttons and the bag
+
+- Buttons should look like small printed labels on paper. Make the selected choice clear
+  through a strong palette-colour outline or fill, not a glow or motion effect.
+- Keep button wording short and its contrast high. Leave enough space around each label
+  for handheld controls and touch.
+- The bag grid should stay orderly and quiet. Give each 32x32 icon a clear cell, with
+  simple separators and an obvious selected cell. The item picture should remain the
+  focus.
+
+### Speech bubbles
+
+- Give speech bubbles a light paper fill, a fine ink edge and a small tail aimed at the
+  speaker. Use a compact shape that does not cover faces or important parts of the scene.
+- Keep bubbles high contrast and brief. On narrow screens, wrap text cleanly and allow
+  enough room for the 26-pixel small text size.
+- Bubbles should feel like part of the scene, not a glossy overlay.
+
+### What menus leave out (Hans, 2026-12-15)
+
+- No character portraits and no heart meters in new menu designs. Keep frames, pages
+  and bubbles about words, items and the world.
+
+### Type
+
+Fonts (Hans, 2026-12-14; data/ui.lua "fonts", licences in CREDITS.md): **Cherry Swash
+Bold** for headings and the title, **Itim** for everything else.
+
+The faces should feel friendly and hand-made while staying very easy to read at
+every supported size. Use a clear distinction between headings and body text. Avoid
+fussy letterforms, thin strokes and tight spacing. The smallest UI text is 26 pixels;
+shorten or wrap copy instead of shrinking type.
+
+### Scale and construction
+
+- Menus and text are laid out at the full 720x720 screen size, not at the painted world's
+  2x scale.
+- Text sizes are fixed in `data/ui.lua`: small 26, body 32, heading 40. Do not use
+  smaller sizes.
+- UI pieces drawn by the game use only colours from `data/palette.lua`. Painted UI
+  pieces may use other colours, with their main hues from the palette.
+- A stretchable painted frame uses nine pieces: four corners, four repeating edges and
+  a centre. Keep the complete sheet at or below 1024x1024.
+- Bag and menu icons are 32x32 pixels. Painted UI art is PNG, 8-bit RGBA with plain
+  alpha. Avoid shaders and effects that require them.
+- Check contrast and spacing on both the R36 Max's 3.5-inch square display and an iPhone.

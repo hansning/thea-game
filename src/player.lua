@@ -301,8 +301,9 @@ local function drawCarried(x, feetY, frame, inFront)
   local ox, oy, rot, front = GRIPS[c.grip or "side"](side, player.facing)
   if front ~= inFront then return end
   local bob = (frame == 2 or frame == 3) and 1 or 0       -- bobs with her steps
+  local size = (heroes[player.hero] or heroes.thea).size or 1   -- as small as she's drawn
   love.graphics.setColor(1, 1, 1)
-  sprites.drawToolIcon(c.icon, x + ox, feetY + oy + bob, rot, side, 1, 8, 8)
+  sprites.drawToolIcon(c.icon, x + ox * size, feetY + (oy + bob) * size, rot, side * size, size, 8, 8)
 end
 
 -- Gemini's painted Thea (data/painted.lua "base.thea_walk" / "base.thea_water").
@@ -346,22 +347,23 @@ end
 
 local function drawPaintedThea(x, feetY, move)
   local dir = PAINTED_FACING[player.facing]
+  local hero = heroes[player.hero] or heroes.thea
+  local size = hero.size or 1        -- how big she's drawn (data/heroes.lua)
   local sheet, work = paintedWork()
   if sheet then
     -- the pictures face right; mirror them when she looks to the left
     local flip = player.facing == "down" or player.facing == "left"
-    return sprites.drawPainted(sheet, work, player.actionProgress(), x, feetY, flip)
+    return sprites.drawPainted(sheet, work, player.actionProgress(), x, feetY, flip, size)
   end
-  local hero = heroes[player.hero] or heroes.thea
   if (player.action == "water" or player.action == "fill") and sprites.hasPainted(hero.water) then
     -- the Canva chibi Thea: front or back, mirrored for the left-hand directions (like her walk)
     local side = (player.facing == "down" or player.facing == "right") and "front" or "back"
     local flip = player.facing == "down" or player.facing == "left"
-    return sprites.drawPainted(hero.water, "water_" .. side, player.actionTime, x, feetY, flip)
+    return sprites.drawPainted(hero.water, "water_" .. side, player.actionTime, x, feetY, flip, size)
   end
   if player.action == "water" or player.action == "fill" then
     if sprites.drawPainted("base.thea_water", "water_" .. dir, player.actionTime, x, feetY,
-        MIRRORED[player.facing]) then
+        MIRRORED[player.facing], size) then
       return true
     end
   end
@@ -375,14 +377,14 @@ local function drawPaintedThea(x, feetY, move)
     -- two step pictures read as walking rather than flicking
     local lift = walking and stepLift(hero.walk, "walk_" .. side) or 0
     return sprites.drawPainted(hero.walk, (walking and "walk_" or "stand_") .. side,
-      player.animTime, x, feetY - lift, flip)
+      player.animTime, x, feetY - lift * size, flip, size)
   end
   -- batch 1 has one stride picture per direction: she holds it while walking
   -- and bobs a pixel three times a second, so there's no standing picture
   -- between steps (Hans) until the chibi left / right steps arrive
   local bob = walking and math.floor(player.animTime * 3) % 2 or 0
   return sprites.drawPainted("base.thea_walk", (walking and "walk_" or "stand_") .. dir,
-    player.animTime, x, feetY - bob, MIRRORED[player.facing])
+    player.animTime, x, feetY - bob, MIRRORED[player.facing], size)
 end
 
 function player.draw()

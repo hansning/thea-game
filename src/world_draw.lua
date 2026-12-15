@@ -919,6 +919,8 @@ end
 -- iso depth; w, h = roughly how wide and tall it is on screen.
 -- Returns the alpha to draw it with.
 local drawFarmhouse       -- (below, with the furniture)
+local drawPorchRail      -- (below: the porch railing alone, over Thea)
+local farmhouseBox        -- the farmhouse picture's screen box { x, y, w, h } (set as it's drawn)
 --
 -- Soft circle (Hans, 2026-12-09: the whole tree going see-through looked
 -- jagged): only a round patch around Thea fades, soft at its edge, and the
@@ -2141,7 +2143,7 @@ bakeArea = function(id, stamp, x1, y1, x2, y2, tall, alpha, drawFn)
 end
 
 local FARMHOUSE = require("data.farmhouse")
-local function drawFarmhouseParts(h, alpha)
+local function drawFarmhouseParts(h, alpha, railOnly)
   local o = FARMHOUSE.outside
   if not o then return false end
   local wear = {}
@@ -2170,8 +2172,37 @@ local function drawFarmhouseParts(h, alpha)
     colour(name, k)
     love.graphics.line(p1x, p1y, p2x, p2y)
   end
+  -- the porch railing and its posts (also drawn on their own, over Thea, when
+  -- she's up on the porch: see drawPorchRail)
+  local p = o.porch
+  local px1, py1 = p.to * T, y1 + p.depth
+  local function railing()
+    local brokenRail = {}
+    for _, w in ipairs(wear.rail or {}) do brokenRail[w.col] = true end
+    for col = p.from, p.to do
+      local cx0, cx1 = (col - 1) * T, col * T
+      if col ~= p.steps then
+        if brokenRail[col] then
+          -- a broken section: one rail hanging down at an angle
+          line("fence_dark", 1, cx0 + 2, py1 - 2, p.height + 12, cx1 - 6, py1 - 2, p.height + 3)
+        else
+          box(cx0, py1 - 3, cx1, py1 - 1.5, 1.5, lift + p.height + 11, "fence_light", "fence", "fence_dark")   -- top rail
+          box(cx0, py1 - 3, cx1, py1 - 1.5, 1.5, lift + p.height + 3, "fence_light", "fence", "fence_dark")    -- bottom rail
+          for k = 4, 20, 8 do                                                                     -- spindles
+            box(cx0 + k, py1 - 3, cx0 + k + 1.5, py1 - 1.5, 8, lift + p.height + 3, "fence_light", "fence_light", "fence")
+          end
+        end
+      end
+    end
+    for col = p.from - 1, p.to, 2 do                                    -- posts, every other tile
+      local cx = math.min(col * T, px1 - 3)
+      box(cx, py1 - 3, cx + 3, py1, p.roofAt - p.height, lift + p.height, "fence_light", "fence_light", "fence")
+    end
+  end
+
   boxAlpha = alpha
   love.graphics.setLineWidth(1)
+  if railOnly then railing(); boxAlpha = 1; return true end
 
   -- the walls, and the siding's board lines on the two faces we can see
   box(x0, y0, x1, y1, H, lift, o.walls[1], o.walls[2], o.walls[3])
@@ -2219,33 +2250,12 @@ local function drawFarmhouseParts(h, alpha)
   quad("lake_dark", dx0, y1, 0, dx1, y1, 0, dx1, y1, 30, dx0, y1, 30)
 
   -- the porch: its floor, the steps by the door, posts, railings and its roof
-  local p = o.porch
-  local px0, px1, py1 = (p.from - 1) * T, p.to * T, y1 + p.depth
+  local px0 = (p.from - 1) * T
   box(px0, y1, px1, py1, p.height, lift, "fence_light", "fence", "fence_dark")
   local sx0, sx1 = (p.steps - 1) * T + 4, p.steps * T - 4
   box(sx0, py1, sx1, py1 + 4, p.height - 2, lift, "fence_light", "fence", "fence_dark")
   box(sx0, py1 + 4, sx1, py1 + 8, p.height - 4, lift, "fence_light", "fence", "fence_dark")
-  local brokenRail = {}
-  for _, w in ipairs(wear.rail or {}) do brokenRail[w.col] = true end
-  for col = p.from, p.to do
-    local cx0, cx1 = (col - 1) * T, col * T
-    if col ~= p.steps then
-      if brokenRail[col] then
-        -- a broken section: one rail hanging down at an angle
-        line("fence_dark", 1, cx0 + 2, py1 - 2, p.height + 12, cx1 - 6, py1 - 2, p.height + 3)
-      else
-        box(cx0, py1 - 3, cx1, py1 - 1.5, 1.5, lift + p.height + 11, "fence_light", "fence", "fence_dark")   -- top rail
-        box(cx0, py1 - 3, cx1, py1 - 1.5, 1.5, lift + p.height + 3, "fence_light", "fence", "fence_dark")    -- bottom rail
-        for k = 4, 20, 8 do                                                                     -- spindles
-          box(cx0 + k, py1 - 3, cx0 + k + 1.5, py1 - 1.5, 8, lift + p.height + 3, "fence_light", "fence_light", "fence")
-        end
-      end
-    end
-  end
-  for col = p.from - 1, p.to, 2 do                                    -- posts, every other tile
-    local cx = math.min(col * T, px1 - 3)
-    box(cx, py1 - 3, cx + 3, py1, p.roofAt - p.height, lift + p.height, "fence_light", "fence_light", "fence")
-  end
+  railing()
   quad(o.roofColour[1], px0 - 3, y1, p.roofAt + 5, px1 + 3, y1, p.roofAt + 5,
     px1 + 3, py1 + 3, p.roofAt, px0 - 3, py1 + 3, p.roofAt)
   line(o.roofColour[3], 1, px0 - 3, py1 + 3, p.roofAt, px1 + 3, py1 + 3, p.roofAt)
@@ -2291,9 +2301,10 @@ end
 
 -- The farmhouse as one baked picture (see drawBaked). It's drawn again when
 -- the farm changes (a repair might mend a window or the porch rail).
-drawFarmhouse = function(h, alpha)
+drawFarmhouse = function(h, alpha, railOnly)
   local o = FARMHOUSE.outside
   if not o then return false end
+  if railOnly then return drawPorchRail() end
   -- the screen box the whole house fits in: its footprint with the porch,
   -- steps and roof overhang, from the ground up past the chimney
   local ov, top = o.overhang, o.storey * o.storeys + o.roof + 24
@@ -2320,7 +2331,33 @@ drawFarmhouse = function(h, alpha)
   end
   drawBaked("farmhouse", farm.version, x0, y0, x1 - x0, y1 - y0, alpha,
     function() drawFarmhouseParts(h, 1) end)
+  farmhouseBox = { x0, y0, x1 - x0, y1 - y0 }
   return true
+end
+
+-- Things standing on the porch are lifted onto its floor (its height above
+-- the ground), so Thea walks on the boards rather than sinking into them.
+iso.liftAt = function(x, y)
+  local lift = groundLift(x, y)
+  local p = FARMHOUSE.outside and FARMHOUSE.outside.porch
+  if map.onPorch(x, y) then
+    lift = lift + p.height
+  elseif p and x >= (p.steps - 1) * T and x < p.steps * T then
+    -- on the steps in front of the door: part way up
+    local below = y - (map.house.y + map.house.h + p.depth)   -- how far in front of the porch
+    if below >= 0 and below < 8 then lift = lift + p.height * (1 - below / 8) end
+  end
+  return lift
+end
+
+-- The porch railing again, on its own, drawn over Thea while she's up on the
+-- porch, so she stands behind it (the rest of the house is one picture behind
+-- her). Baked once like the house, in the same screen box.
+drawPorchRail = function()
+  if not farmhouseBox then return end
+  local b = farmhouseBox
+  drawBaked("porch_rail", farm.version, b[1], b[2], b[3], b[4], 1,
+    function() drawFarmhouseParts(map.house, 1, true) end)
 end
 
 -- The farmhouse furniture (src/map.lua HOUSE), as simple boxes for now:
@@ -2672,6 +2709,10 @@ local function standingThings(ctx)
     if sameplace(wy) then table.insert(list, { depth = iso.depth(wx, wy), draw = fn }) end
   end
 
+  -- up on the porch, the railing is drawn again just in front of her
+  if ctx.region == "farm" and map.onPorch(player.x, player.y) then
+    add(player.x, player.y + 0.01, function() drawFarmhouse(map.house, 1, true) end)
+  end
   add(player.x, player.y, function()
     iso.standSmooth(player.x, player.y, player.draw)
     -- carrying a crate: a small wooden box held in front of her, slats and all

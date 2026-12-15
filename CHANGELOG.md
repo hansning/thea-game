@@ -2,9 +2,17 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-15
+
+- ChatGPT's writing is in the game: the intro cutscene now uses its script (docs/writing/intro.md), and Saturday market customers have many more lines (docs/writing/market_chatter.md), reworded where the game fills in a whole order. About a third of customers now chat first, about Thea's stall or the weather (rainy days get their own lines). Haggling lines wait until there's a way to agree a price.
+- Art guide section 11 (menus and text, by ChatGPT) now names the fonts and says menus have no portraits or heart meters (Hans).
+
 ## 2026-12-14
 
 - Painted farmhouse (the watercolour look, step 3): ComfyUI repainted the game's own baked farmhouse on Hans's Mac (tools/farmhouse_guide.py makes the guide from it; tools/local_art/farmhouse_rows.csv; tools/pack_farmhouse.py packs it). The game draws the painting in place of the box parts while the house keeps the same size and spot (data/farmhouse.lua outside.painted); otherwise it falls back to the parts.
+- Thea is smaller (Hans: she was taller than the doors): she and Theo are drawn at two thirds size (data/heroes.lua size, Hans's pick), a little shorter than the door, and the tool she carries shrinks with her. Her walk, work and watering pictures are all back to the Dec 8 Canva set (Hans: it looks best; the later Draw Things and ComfyUI frames changed her face and clothes).
+- Travelling to and from the area map is now a plain fade to dark and back (0.6 s), instead of zooming and shrinking a snapshot of the old place (Hans: the area map dropped from 12 to 5 fps during it).
+- Up on the farmhouse porch, Thea now stands on the boards (lifted to the porch floor, part way up on the steps) and behind the railing: the railing is drawn again over her while she's on the porch (world_draw drawPorchRail, baked once like the house; map.onPorch). Animals on the porch are lifted too.
 - Paper finish: the misty edges now only reach in at the corners; the sides and top stay clear (Hans).
 - Thea no longer gets stuck in front of the porch railing (Hans): her feet were drawn at the bottom of the box that bumps into things instead of its middle, so on screen she stood about half a tile in front of where the game thought she was. She looked clear of the railing (and of fences, tables and walls) but was already touching it. Her feet are now drawn where the game keeps them (src/player.lua), so she stops right at the porch's edge. Everything she bumps into now lines up with the picture.
 - Colour pass toward the watercolour look (Hans, step 2): paler, bluer water everywhere (palette lake colours) with a few pale ripple strokes on ponds and creeks (cached with the ground, so free); grass, meadow, forest floor and dry field a little paler, softer and warmer; the raked bed's rows much gentler and the loosened soil less black (tools/make_painted_ground.py TONE). The paper finish now draws without a "multiply" blend switch (a see-through warm paper picture instead), which keeps it in the same batch on phones and the handheld.
