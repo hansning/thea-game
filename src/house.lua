@@ -61,7 +61,26 @@ function house.boxesLeft()
 end
 
 function house.saveData() return house.sorted end
-function house.loadData(saved) house.sorted = saved or {} end   -- older saves: every box still full
+-- older saves: every box still full. Saves from before the house was
+-- reshaped (2026-12-15, the roof lift-off) remember boxes that have moved:
+-- the same number of boxes, the first ones in the house, count as sorted
+-- (so nobody gets keepsakes twice).
+function house.loadData(saved)
+  house.sorted = {}
+  local here, moved = {}, 0
+  for _, t in ipairs(map.find("A")) do here[key(t.col, t.row)] = true end
+  for k in pairs(saved or {}) do
+    if here[k] then house.sorted[k] = true else moved = moved + 1 end
+  end
+  for _, t in ipairs(map.find("A")) do
+    if moved <= 0 then break end
+    if not house.sorted[key(t.col, t.row)] then
+      house.sorted[key(t.col, t.row)] = true
+      moved = moved - 1
+    end
+  end
+end
+house.sortedCount = sortedCount
 function house.reset() house.sorted = {} end
 
 return house

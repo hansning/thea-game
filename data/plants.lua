@@ -108,7 +108,7 @@ plants.places = {
   farm = {
     -- the old pawpaw patch behind the front yard, and lilacs by the house
     { "base.pawpaw", 2, 15 }, { "base.pawpaw", 4, 16 },
-    { "base.lilac", 9, 2 }, { "base.lilac", 9, 5 },
+    { "base.lilac", 3, 11 }, { "base.lilac", 6, 12 },
     -- nut trees out in the old fields
     { "base.shagbark_hickory", 44, 24 }, { "base.shagbark_hickory", 20, 27 },
     { "base.black_walnut", 54, 36 }, { "base.black_walnut", 12, 32 },

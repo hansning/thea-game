@@ -1584,9 +1584,9 @@ local WINDOW_LOW, WINDOW_HIGH = 12, 26
 -- The greenhouse's walls are glass all round (seen through: glass = true).
 indoorName = "house"
 local ROOMS = {
-  house = { back = { 3, 9, 15, 21 }, left = { 3, 10 },            -- one per bedroom and the bathroom; Thea's room, the kitchen
+  house = { back = { 3, 7 }, left = { 2, 6 },                     -- one per bedroom; Thea's room, the bathroom
             walls = { "sand_light", "limestone", "driftwood" } },
-  house_up = { back = { 4, 14 }, left = { 3, 7 },                 -- small dormer windows under the eaves
+  house_up = { back = { 4, 7 }, left = { 4 },                     -- small dormer windows under the eaves
             walls = { "sand_light", "limestone", "driftwood" } },
   barn = { back = { 3, 7, 12 }, left = { 3, 8 },
            walls = { "barn_red", "barn_dark", "barn_dark" } },
@@ -2960,7 +2960,8 @@ local function standingThings(ctx)
   -- script; HOUSE_ISO_ORIGIN is where world point 0, 0 sits in its picture).
   -- It's sorted by the middle of its plot.
   local h = map.house
-  add(h.x + h.w / 2, h.y + h.h / 2, function()
+  -- (with the roof lifted off, main.lua draws the house last, fading: world.drawHouseOver)
+  if not ctx.hideHouse then add(h.x + h.w / 2, h.y + h.h / 2, function()
     local hx, hy = iso.point(h.x + h.w, h.y + h.h)
     local alpha = seeThrough(hx - 16, hy, h.x + h.w / 2 + h.y + h.h / 2, 150, 110)
     -- built from its plan of parts (data/farmhouse.lua); Gemini's painting
@@ -2971,7 +2972,7 @@ local function standingThings(ctx)
       love.graphics.setColor(1, 1, 1, alpha)
       love.graphics.draw(sprites.houseIsoImage, -HOUSE_ISO_ORIGIN[1], -HOUSE_ISO_ORIGIN[2])
     end
-  end)
+  end) end
   -- a signpost just outside the farm's gap in the top fence: the road to town
   if ctx.region == "farm" then
     local x, y = (map.farmExit.c2 + 0.5) * T, -T + 6
@@ -3405,7 +3406,16 @@ function world.draw(ctx)
   local dark = day.darkness() * (ctx.inside and 0.5 or 1)
   if dark > 0 then
     love.graphics.setColor(palette.get("lake_dark", dark))
-    love.graphics.rectangle("fill", ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view)
+    if ctx.roomOnly then
+      -- the rooms drawn in place over the farm (roof lifted off): the farm
+      -- already had its night wash, so only the rooms' own diamond gets one
+      iso.flat(function()
+        local r = map.regions[indoorName]
+        love.graphics.rectangle("fill", 0, (r.first - 1) * T, r.cols * T, (r.last - r.first + 1) * T)
+      end)
+    else
+      love.graphics.rectangle("fill", ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view)
+    end
   end
   if ctx.inside and indoorName == "house" then      -- (only the house has the stove)
     -- keep the glow inside the room: clip it to a box around the room's
@@ -3442,7 +3452,22 @@ function world.draw(ctx)
       love.graphics.pop()
     end
   end
-  if not ctx.doorway then drawCursor(ctx.state.target, ctx.inside) end
+  if not ctx.doorway and not ctx.noCursor then drawCursor(ctx.state.target, ctx.inside) end
 end
+
+-- The farmhouse on its own, see-through by alpha: drawn last while its
+-- roof lifts off or comes back (src/liftoff.lua, main.lua)
+function world.drawHouseOver(alpha)
+  if alpha <= 0 then return end
+  local h = map.house
+  if not drawFarmhouse(h, alpha) then
+    drawBuildingArt("farmhouse", false, h.x, h.y, h.x + h.w, h.y + h.h, alpha)
+  end
+  love.graphics.setColor(1, 1, 1)
+end
+
+-- How high the ground is lifted at a tile (screen units), for main.lua to
+-- set the rooms on the farm's ground
+function world.liftAt(col, row) return liftOf(col, row) end
 
 return world
