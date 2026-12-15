@@ -2308,6 +2308,16 @@ drawFarmhouse = function(h, alpha)
   local x1 = math.ceil(math.max(unpack(xs))) + 8
   local y0 = math.floor(math.min(unpack(ys)) - top) - 8
   local y1 = math.ceil(math.max(unpack(ys))) + 8
+  -- ComfyUI's painting of it, when it fits this exact box (data/farmhouse.lua
+  -- outside.painted); otherwise the house is drawn from its parts
+  local p = o.painted
+  if sprites.farmhousePainted and p.x0 == x0 and p.y0 == y0 and p.w == x1 - x0 and p.h == y1 - y0 then
+    love.graphics.setColor(1, 1, 1, alpha)
+    local img = sprites.farmhousePainted
+    love.graphics.draw(img, x0, y0, 0, p.w / img:getWidth(), p.h / img:getHeight())
+    love.graphics.setColor(1, 1, 1)
+    return true
+  end
   drawBaked("farmhouse", farm.version, x0, y0, x1 - x0, y1 - y0, alpha,
     function() drawFarmhouseParts(h, 1) end)
   return true
