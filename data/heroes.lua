@@ -9,12 +9,12 @@
 --           in Canva in the same style and size (art_raw/thea_*, art_raw/theo_*)
 --   size    how big the pictures are drawn (1 = as painted). Hans, 2026-12-14:
 --           she was taller than the doors (about 46 screen units to a door's 31);
---           0.75 makes her about 34, her head at the top of the door frame.
+--           0.66 (Hans's pick) makes her about 30, a little shorter than the door.
 return {
   thea = { name = "Thea", they = "she", them = "her", their = "her",
            walk = "base.thea_chibi_walk", work = "base.thea_work", water = "base.thea_chibi_water",
-           size = 0.75 },
+           size = 0.66 },
   theo = { name = "Theo", they = "he", them = "him", their = "his",
            walk = "base.theo_walk", work = "base.theo_work", water = "base.theo_water",
-           size = 0.75 },
+           size = 0.66 },
 }
