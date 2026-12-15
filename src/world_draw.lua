@@ -2122,6 +2122,9 @@ drawBaked = function(id, stamp, x0, y0, w, h, alpha, drawFn)
   love.graphics.setColor(1, 1, 1)
 end
 
+-- (tools can read the baked pictures, e.g. to make a painting guide of the farmhouse)
+world.baked = baked
+
 -- drawBaked for a thing standing on world rectangle x1..x2, y1..y2: works out
 -- the screen box from its corners, plus "tall" screen units above (its height
 -- and any hill lift) and a small margin for outlines.
