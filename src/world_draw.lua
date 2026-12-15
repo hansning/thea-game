@@ -2983,6 +2983,16 @@ local function standingThings(ctx)
     end)
   end
 
+  -- a test scene's animals, standing still (data/places.lua "props")
+  for _, pr in ipairs(def and def.props or {}) do
+    local x, y = (pr[3] - 0.5) * T, (here.first - 1 + pr[4] - 0.5) * T
+    add(x, y, function()
+      local sx, sy = iso.point(x, y)
+      love.graphics.setColor(1, 1, 1)
+      sprites.drawPainted(pr[1], pr[2], 0, sx, sy - liftOf(pr[3], here.first - 1 + pr[4]))
+    end)
+  end
+
   -- the villagers (data/villagers.lua): Gemini's painted townspeople, with
   -- a chunky little hop while they walk and their talking picture while
   -- they chat; stand-in figures made of boxes if the painting is missing

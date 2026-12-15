@@ -131,6 +131,10 @@ plants.places = {
     { "base.staghorn_sumac", 58, 13 },
     { "base.prickly_ash", 36, 30 }, { "base.prickly_ash", 12, 36 },
   },
+  -- the woods test scene (data/places.lua base.scene_woods), placed like the target painting
+  scene_woods = {
+    { "base.staghorn_sumac", 17, 19 }, { "base.serviceberry", 20, 18 }, { "base.red_osier_dogwood", 25, 22 }, { "base.american_hazelnut", 27, 20 }, { "base.staghorn_sumac", 23, 25 }, { "base.red_osier_dogwood", 24, 29 }, { "base.american_hazelnut", 30, 22 }, { "base.staghorn_sumac", 20, 29 }, { "base.serviceberry", 19, 19 }, { "base.staghorn_sumac", 18, 22 }, { "base.serviceberry", 29, 24 }, { "base.red_osier_dogwood", 25, 33 }, { "base.staghorn_sumac", 23, 20 }, { "base.serviceberry", 23, 17 },
+  },
   village = {
     { "base.lilac", 11, 5 }, { "base.lilac", 2, 12 }, { "base.lilac", 63, 12 },
     { "base.serviceberry", 88, 13 }, { "base.serviceberry", 90, 48 },

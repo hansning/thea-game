@@ -16,7 +16,14 @@ function day.seasonOf(n)
   return calendar.seasons[i]
 end
 
-function day.season() return day.seasonOf(day.number) end
+function day.season()
+  -- (a test scene can show one season whatever the date: day.forceSeason =
+  -- "autumn", set by main.lua while Thea is there)
+  if day.forceSeason then
+    for _, s in ipairs(calendar.seasons) do if s.key == day.forceSeason then return s end end
+  end
+  return day.seasonOf(day.number)
+end
 
 -- Which day of its season day n is (1 to daysPerSeason)
 function day.dayOfSeason(n)

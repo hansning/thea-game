@@ -376,6 +376,70 @@ return {
                 closed = "A root cellar dug into the bank, its roof grown over with grass. Cold air breathes out of the door." },
       },
     },
+    -- TEST SCENE (Hans, 2026-12-15): the wilderness laid out like the target
+    -- painting (/mnt/project-files/thea/gemini-art/handoff/style_reference_from_hans.png),
+    -- so the art can be judged as a whole picture. Only reached from the
+    -- pause menu in testing mode ("Test scenes"); not on the area map, no
+    -- road out. Always drawn in autumn. Made by tools/scene_layout.py.
+    --   a = meadow   d = trail   ~ = the creek   = = a plank bridge (stand-in)
+    --   e = rocks    p = a fallen log   M = maple   Y = birch   P = pine
+    ["base.scene_woods"] = {
+      region = "scene_woods", name = "Test scene: woods", test = true, season = "autumn",
+      ring = 10,
+      start = { 22, 22 },          -- where Thea stands (col, row), like the picture
+      lift = 1.6,
+      hills = { { 13, 19, 3, 3 } },  -- the rocky rise the creek tumbles down (no waterfall picture yet)
+      -- animals standing still where the picture has them: painted sheet, pose, col, row
+      props = {
+        { "base.cottontail_painted", "sit_front", 27, 23 },
+      },
+      ground = {
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaPaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaPaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaYaaaaaMaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaPaPaaadaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaPaaaaaadaPaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaYaaadaaaPaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaMaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaYaaaaadaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaMaaaaaaaaaadapaaaMaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaa~eeaaaaaadaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaP~~~aeeaaadaaaaaYaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaea~~~aaaaddaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaeaaa~~eaddddaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaPa~~adaadddaaaaeaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaa~~daaaaadaaaa~~~aaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaYaa=~~aaPaa~~~~~aaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaae~~~~~~~eaaPaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaMaeaaaaeaaaaPaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaeaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaMaaaaaYaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaMaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      },
+    },
     ["base.cedar_crossing"] = {
       region = "cedar_crossing", name = "Cedar Crossing",
       arrive = "Cedar Crossing, where the highway meets the road to the mainland.",
