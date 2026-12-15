@@ -14,7 +14,7 @@ return {
     house = true,                       -- the farmhouse's ground floor
     house_up = { above = "house" },     -- its attic: shown over the ground floor
   },
-  storey = 40,             -- how far up an upper floor is drawn (screen units)
+  storey = 32,             -- how far up an upper floor is drawn (screen units)
   dimBelow = 0.45,         -- how much the floor below dims while Thea is upstairs
   fadeTime = 0.45,         -- seconds for the roof to fade away or come back
   ring = 3,                -- tiles round the building that stay clear

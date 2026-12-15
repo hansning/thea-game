@@ -1586,9 +1586,9 @@ local WINDOW_LOW, WINDOW_HIGH = 12, 26
 -- The greenhouse's walls are glass all round (seen through: glass = true).
 indoorName = "house"
 local ROOMS = {
-  house = { back = { 3, 6 }, left = { 5 },                         -- powder room and kitchen; the living room
+  house = { back = { 3 }, left = { 3 },                           -- over the kitchen; by the fireplace
             walls = { "sand_light", "limestone", "driftwood" } },
-  house_up = { back = { 3, 6 }, left = { 3, 6 },                  -- bedroom and bathroom; bedroom and den
+  house_up = { back = { 3 }, left = { 2 },                        -- the bedroom
             walls = { "sand_light", "limestone", "driftwood" } },
   barn = { back = { 3, 7, 12 }, left = { 3, 8 },
            walls = { "barn_red", "barn_dark", "barn_dark" } },
