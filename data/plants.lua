@@ -141,11 +141,11 @@ plants.places = {
   },
   village = {
     { "base.lilac", 15, 7 }, { "base.lilac", 3, 16 }, { "base.lilac", 86, 16 },
-    { "base.serviceberry", 120, 18 }, { "base.serviceberry", 123, 65 },
+    { "base.serviceberry", 119, 17 }, { "base.serviceberry", 121, 63 },
     { "base.staghorn_sumac", 4, 75 }, { "base.staghorn_sumac", 68, 76 },
     { "base.red_osier_dogwood", 15, 57 },
     -- garden shrubs beside the houses (2026-12-15)
-    { "base.lilac", 72, 24 }, { "base.serviceberry", 12, 22 }, { "base.red_osier_dogwood", 75, 75 }, { "base.american_hazelnut", 46, 53 }, { "base.staghorn_sumac", 37, 42 }, { "base.lilac", 23, 24 }, { "base.serviceberry", 118, 5 }, { "base.red_osier_dogwood", 39, 8 }, { "base.american_hazelnut", 99, 24 }, { "base.staghorn_sumac", 56, 4 }, { "base.lilac", 61, 24 }, { "base.serviceberry", 5, 5 }, { "base.red_osier_dogwood", 27, 41 }, { "base.american_hazelnut", 99, 63 }, { "base.staghorn_sumac", 38, 60 }, { "base.lilac", 23, 8 }, { "base.serviceberry", 61, 54 }, { "base.red_osier_dogwood", 87, 8 }, { "base.american_hazelnut", 106, 50 }, { "base.staghorn_sumac", 75, 43 }, { "base.lilac", 33, 23 }, { "base.serviceberry", 16, 23 }, { "base.red_osier_dogwood", 108, 4 }, { "base.american_hazelnut", 5, 23 }, { "base.staghorn_sumac", 63, 64 }, { "base.lilac", 73, 63 }, { "base.serviceberry", 68, 53 }, { "base.red_osier_dogwood", 112, 24 }, { "base.american_hazelnut", 103, 65 }, { "base.staghorn_sumac", 88, 23 },
+    { "base.lilac", 72, 24 }, { "base.serviceberry", 12, 22 }, { "base.red_osier_dogwood", 75, 75 }, { "base.american_hazelnut", 46, 53 }, { "base.staghorn_sumac", 37, 42 }, { "base.lilac", 24, 23 }, { "base.serviceberry", 119, 4 }, { "base.red_osier_dogwood", 39, 8 }, { "base.american_hazelnut", 100, 23 }, { "base.staghorn_sumac", 56, 4 }, { "base.lilac", 60, 23 }, { "base.serviceberry", 5, 5 }, { "base.red_osier_dogwood", 27, 41 }, { "base.american_hazelnut", 97, 61 }, { "base.staghorn_sumac", 37, 59 }, { "base.lilac", 23, 8 }, { "base.serviceberry", 63, 52 }, { "base.red_osier_dogwood", 87, 8 }, { "base.american_hazelnut", 106, 50 }, { "base.staghorn_sumac", 74, 42 }, { "base.lilac", 32, 22 }, { "base.serviceberry", 17, 22 }, { "base.red_osier_dogwood", 108, 4 }, { "base.american_hazelnut", 4, 22 }, { "base.staghorn_sumac", 64, 63 }, { "base.lilac", 73, 63 }, { "base.serviceberry", 68, 53 }, { "base.red_osier_dogwood", 112, 24 }, { "base.american_hazelnut", 104, 64 }, { "base.staghorn_sumac", 88, 23 },
   },
 }
 
