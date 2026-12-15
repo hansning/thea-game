@@ -16,7 +16,7 @@ import math
 import re
 import sys
 
-TARGET = 22          # door height on screen (iso units): the town size Hans approved (PR 121); Thea is about 32
+TARGET = 30          # door height on screen (iso units): the farmhouse door (PR 124), about Thea's height (Hans 2026-12-15: "Thea scale")
 DOOR = {
     "bakery_green": 100, "barn": 50, "boathouse_open": 60, "cafe_wisteria": 74, "church": 67,
     "cottage_sign": 94, "farmhouse": 40, "g_apothecary": 74, "g_general_store": 87,

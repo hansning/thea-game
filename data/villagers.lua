@@ -35,7 +35,7 @@ return {
     ["base.marguerite"] = {
       name = "Marguerite", building = 1,
       about = "Keeps the general store. Knows everyone's business, kindly.",
-      spots = { work = { 19.5, 19.6 }, square = { 37.5, 28.5 }, market = { 41.5, 28.5 } },
+      spots = { work = { 26.6, 26.7 }, square = { 51.1, 38.9 }, market = { 56.6, 38.9 } },
       painted = "marguerite",
       day = { { 8, 9, "square" }, { 9, 17, "work" }, { 17, 19, "square" } },
       -- Saturdays: a browse round the market tables before the store opens
@@ -57,7 +57,7 @@ return {
     ["base.owen"] = {
       name = "Owen", building = 2,
       about = "Runs the community hall, and the potlucks, when there are any.",
-      spots = { work = { 44.5, 19.6 }, square = { 43.5, 29.5 } },
+      spots = { work = { 60.7, 26.7 }, square = { 59.3, 40.2 } },
       painted = "owen",
       day = { { 10, 12, "square" }, { 12, 18, "work" }, { 18, 20, "square" } },
       look = { shirt = "lake", trousers = "bark", skin = "soil_light", hair = "ink" },
@@ -78,7 +78,7 @@ return {
     ["base.paloma"] = {
       name = "Paloma", building = 3, was = "base.mei",
       about = "Librarian and bookbinder. Rescued two suitcases of records from the city.",
-      spots = { work = { 25.5, 33.6 }, square = { 40.5, 26.5 }, market = { 38.5, 28.5 } },
+      spots = { work = { 34.8, 45.8 }, square = { 55.2, 36.1 }, market = { 52.5, 38.9 } },
       painted = "paloma",
       day = { { 9, 11, "square" }, { 11, 16, "work" }, { 16, 18, "square" } },
       marketDay = { { 9, 11, "market" }, { 11, 16, "work" }, { 16, 18, "square" } },
@@ -102,8 +102,8 @@ return {
     ["base.townsfolk_fisher"] = {
       name = "Fisherman", townsfolk = true, painted = "fisher",
       look = { shirt = "wheat", trousers = "fur_dark", skin = "skin", hair = "limestone" },
-      spots = { dock = { 44.6, 64.2 }, inn = { 14.5, 30.6 }, home = { 86.5, 61.6 },
-                stall = { 39.5, 25.5 } },   -- behind the middle table, north side of the green
+      spots = { dock = { 60.8, 87.5 }, inn = { 19.8, 41.7 }, home = { 118.0, 84.0 },
+                stall = { 53.9, 34.8 } },   -- behind the middle table, north side of the green
       day = { { 5, 11, "dock" }, { 11, 14, "inn" }, { 14, 19, "dock" } },
       -- Saturdays: an early hour on the dock, then the morning's catch at the market
       marketDay = { { 5, 7, "dock" }, { 7, 13, "stall" }, { 13, 14, "inn" }, { 14, 19, "dock" } },
@@ -117,8 +117,8 @@ return {
     ["base.townsfolk_botanist"] = {
       name = "Botanist", townsfolk = true, painted = "botanist",
       look = { shirt = "leaf", trousers = "sand_light", skin = "skin", hair = "bark" },
-      spots = { garden = { 79.5, 44.6 }, green = { 38.5, 30.5 }, home = { 13.5, 43.6 },
-                stall = { 35.5, 28.5 } },   -- behind the market table south-west on the green
+      spots = { garden = { 108.4, 60.8 }, green = { 52.5, 41.6 }, home = { 18.4, 59.5 },
+                stall = { 48.4, 38.9 } },   -- behind the market table south-west on the green
       day = { { 7, 12, "garden" }, { 12, 15, "green" }, { 15, 18, "garden" } },
       -- Saturdays (data/farmers_market.lua): selling seedlings at the market
       marketDay = { { 7, 13, "stall" }, { 13, 15, "green" }, { 15, 18, "garden" } },
@@ -132,7 +132,7 @@ return {
     ["base.townsfolk_farmer"] = {
       name = "Market farmer", townsfolk = true, painted = "farmer",
       look = { shirt = "barn_red", trousers = "bark", skin = "skin", hair = "bark" },
-      spots = { market = { 36.5, 27.5 }, stall = { 35.5, 25.5 }, inn = { 14.5, 29.6 } },
+      spots = { market = { 49.8, 37.5 }, stall = { 48.4, 34.8 }, inn = { 19.8, 40.4 } },
       day = { { 7, 13, "market" }, { 13, 16, "inn" } },
       marketDay = { { 7, 13, "stall" }, { 13, 16, "inn" } },    -- behind his table on Saturdays (no wandering)
       wares = { { crop = "base.squash" }, { crop = "base.corn" }, { crop = "base.onion" } },
@@ -145,8 +145,8 @@ return {
     ["base.townsfolk_girl"] = {
       name = "Girl on the green", townsfolk = true, painted = "girl",
       look = { shirt = "cream", trousers = "lake", skin = "skin", hair = "carrot" },
-      spots = { green = { 41.5, 28.5 }, pond = { 11.5, 41.5 }, home = { 53.5, 19.6 },
-                stall = { 39.5, 28.5 } },   -- behind the middle table, south side of the green
+      spots = { green = { 56.6, 38.9 }, pond = { 15.7, 56.6 }, home = { 73.0, 26.7 },
+                stall = { 53.9, 38.9 } },   -- behind the middle table, south side of the green
       day = { { 9, 12, "green" }, { 12, 15, "pond" }, { 15, 18, "green" } },
       -- Saturdays: minding her gran's egg table, then off to the pond
       marketDay = { { 7, 13, "stall" }, { 13, 15, "pond" }, { 15, 18, "green" } },
@@ -160,8 +160,8 @@ return {
     ["base.townsfolk_grandma"] = {
       name = "Woman with a basket", townsfolk = true, painted = "grandma",
       look = { shirt = "leaf", trousers = "ink", skin = "skin", hair = "limestone" },
-      spots = { bakery = { 36.5, 19.6 }, post = { 25.5, 19.6 }, bench = { 45.5, 31.5 }, home = { 29.5, 19.6 },
-                stall = { 43.5, 28.5 } },   -- behind the east table, south side of the green
+      spots = { bakery = { 49.8, 26.7 }, post = { 34.8, 26.7 }, bench = { 62.0, 43.0 }, home = { 40.2, 26.7 },
+                stall = { 59.3, 38.9 } },   -- behind the east table, south side of the green
       day = { { 8, 10, "bakery" }, { 10, 11, "post" }, { 11, 16, "bench" } },
       -- Saturdays: her pies and jam at the market, then her bench
       marketDay = { { 7, 13, "stall" }, { 13, 16, "bench" } },

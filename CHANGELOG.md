@@ -475,3 +475,4 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Bramblewick's general store, community hall, apothecary, two cottages and Gull Harbour's bait shop use Gemini's seasonal paintings (a picture per season; building pictures now load when first drawn, one season at a time).
 - Bramblewick's buildings share one scale: tools/scale_town.py resizes each footprint so every front door is drawn the same height (door sizes measured per painting).
 - The bakery (row of shops) and two red cottages use pictures the Mac's edit model filled in (one picture all year).
+- Bramblewick grown to Thea's scale (Hans): the town map is stretched 30/22 (tools/grow_town.py, now 131 x 92) and every building sized so its door is about Thea's height, like the farmhouse (tools/scale_town.py TARGET 30).
