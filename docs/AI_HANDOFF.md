@@ -2060,6 +2060,9 @@ after seeing the pictures; start with one farmhouse pair to test it.
 - Thea once, standing, for scale (not walk frames: faces and clothes drift between
   frames, so she keeps her current walk pictures).
 
+**One picture per request (Hans):** never several scenes at once. Make one, wait for
+Hans to bring the next request.
+
 **Order:** one mockup first. Claude cuts it up and checks the sizes in the game before
 asking for more. Then the season and run-down versions, then roof lift-off sheets, then
 sheets for whatever the mockups miss.
