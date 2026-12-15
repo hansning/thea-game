@@ -140,7 +140,7 @@ local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
 -- shrinks away (out) or rushes past (in) while the new view settles.
 local farmTime = 0       -- game time since the farm was last updated (see love.update)
 local travel = nil
-local TRAVEL_TIME = 0.9
+local TRAVEL_TIME = 0.6   -- a plain fade out, then in (Hans 2026-12-14: the zoom was too much for the handheld)
 state.scene = "title"    -- "title", "place" (farm, house or village), or "overworld"
 local sleepTimer = nil    -- counts up while the screen fades out and back in for sleep
 local SLEEP_FADE = 1.6
@@ -2284,8 +2284,12 @@ function realUpdate(dt)
     updatePlace(dt, dx, dy)   -- on the farm, in the house or in the village
   end
 
-  -- Travelling: once love.draw has kept a snapshot, move Thea, then let the
-  -- zoom play out
+  -- Travelling: fade out (travel.fade 0 -> 1), move Thea, then fade back
+  -- in (travel.t 0 -> 1). Hans, 2026-12-14: a plain fade, no zoom.
+  if travel and not travel.moved and not travel.captured then
+    travel.fade = (travel.fade or 0) + dt / (TRAVEL_TIME / 2)
+    if travel.fade >= 1 then travel.captured = true end
+  end
   if travel then
     if travel.captured and not travel.moved then
       travel.moved = true
@@ -2310,7 +2314,7 @@ function realUpdate(dt)
         critters.bringPets(player.x, player.y)   -- pets at her side come along
       end
     elseif travel.moved then
-      travel.t = travel.t + dt / TRAVEL_TIME
+      travel.t = travel.t + dt / (TRAVEL_TIME / 2)
       if travel.t >= 1 then travel = nil end
     end
   end
@@ -2442,13 +2446,6 @@ function realDraw()
   if onMap then zoom, cx, cy = overworld.ZOOM, overworld.x, overworld.y
   elseif doorway and doorway.moved then zoom, cx, cy = doorwayView()
   else zoom, cx, cy = steadyView(isInside()) end
-  if travel and travel.moved then
-    -- the new view starts at the old one's zoom and eases to its own
-    local e = ease(math.min(1, travel.t))
-    local far = overworld.ZOOM
-    if travel.mode == "out" then zoom = far + (1 - far) * (1 - e)   -- the map: from 1x out to its own zoom
-    else zoom = zoom * (far + (1 - far) * e) end                     -- a place: from the map's zoom in to 1x
-  end
   lastZoom = zoom
   local view = BASE / zoom                    -- how tall the view is, in picture pixels
   local viewW = view * CANVAS_W / CANVAS      -- and how wide (wider on a phone held sideways)
@@ -2477,20 +2474,15 @@ function realDraw()
   end
   love.graphics.pop()
 
-  -- Travelling: keep a snapshot of the old place, then shrink it away (out
-  -- to the map) or let it rush past (in to a place), fading as it goes
-  if travel and not travel.captured then
-    love.graphics.setCanvas(snapshot)
-    love.graphics.clear(0, 0, 0, 0)
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.draw(canvas)
-    travel.captured = true
-  elseif travel and travel.moved then
+  -- Travelling: a plain fade to dark and back (Hans 2026-12-14; the old
+  -- zoom and snapshot were too slow on the handheld)
+  if travel then
+    local dark = travel.moved and (1 - math.min(1, travel.t)) or math.min(1, travel.fade or 0)
     love.graphics.setCanvas(canvas)
-    local e = ease(math.min(1, travel.t))
-    local s = travel.mode == "out" and (1 - 0.6 * e) or (1 + 2.5 * e)
-    love.graphics.setColor(1, 1, 1, 1 - e)
-    love.graphics.draw(snapshot, CANVAS_W / 2, CANVAS / 2, 0, s, s, CANVAS_W / 2, CANVAS / 2)
+    love.graphics.origin()
+    love.graphics.setColor(palette.get("ink", ease(dark)))
+    love.graphics.rectangle("fill", 0, 0, CANVAS_W, CANVAS)
+    love.graphics.setColor(1, 1, 1)
   end
 
   if doorway and not doorway.captured then
