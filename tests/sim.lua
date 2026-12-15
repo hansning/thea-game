@@ -887,7 +887,7 @@ check(map.regionAt(5, 5) == "farm" and map.regionAt(59, 47) == "farm" and map.is
   and map.regionAt(3, v0 + 6) == "village", "the farm, the house and the village are separate places")
 check(not map.isInside(3, v0 + 6), "the village isn't indoors")
 check(map.buildingAt(44, v0 + 16) ~= nil and map.buildingAt(44, v0 + 16).number == 2, "the village has its buildings")
-check(map.isSolid(44.5 * map.TILE, (v0 + 16.5) * map.TILE), "buildings are solid")
+check(map.isSolid(43.5 * map.TILE, (v0 + 16.5) * map.TILE), "buildings are solid")
 check(farm.plotAt(5, v0 + 11) == nil, "village lawns can't be farmed")
 check(map.farmCols == 60 and map.farmRows == 48, "the farm is 60 x 48 tiles (four times the old one)")
 check(farm.plotAt(45, 30) and farm.isTall(farm.plotAt(45, 30)), "the new land is tall grass")
