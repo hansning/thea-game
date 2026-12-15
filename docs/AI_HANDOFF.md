@@ -2009,7 +2009,8 @@ Two kinds of picture, both **at the game's exact size**, so cut-outs drop straig
 **The game's size (please keep to these numbers)**
 - Picture: 1440 x 1440 px. If that size isn't possible, use the nearest larger square,
   keep every size below, and say what size you used.
-- Thea: **90 px tall** from boots to the top of her hair (about 45 px wide).
+- Thea: **90 px tall** from boots to the top of her hair (about 45 px wide), which is
+  1/16 of the picture's height. Claude fixes the scale from Thea if a size comes out off.
 - Ground grid: 2:1 isometric, one tile = a diamond **64 px wide, 32 px tall**. So the
   picture is about 22 tiles across.
 - Buildings to Thea's scale: a door is about 1.4 x Thea (~125 px tall); a one-storey wall
@@ -2022,6 +2023,9 @@ Two kinds of picture, both **at the game's exact size**, so cut-outs drop straig
 pieces below as fit, at the sizes above. So each piece can be cut out whole: leave a
 little grass between things, don't let trees or animals cover buildings, fences or
 each other, and keep animals in the open.
+- About 20 objects a scene, with gaps between them.
+- **Grey copy:** after each scene, repeat it exactly with the ground swapped for flat
+  light grey (#D0D0D0). Hans judges the look from the first; Claude cuts from the second.
 - **Same layout, more versions:** once a mockup is good, repaint the **identical** layout
   (a) in summer, autumn and winter, and (b) run-down (Thea's farm starts neglected:
   broken fence spans, weedy beds, a sagging shed, a burnt barn). That gives every
@@ -2034,7 +2038,10 @@ above. Animals side view facing right (the game mirrors them).
 **Roof lift-off (houses):** for each building Thea can enter, a sheet with three
 pieces of the **same** building at the same size: (1) whole, (2) the roof alone,
 (3) the walls with the roof gone, showing the floor and furniture inside from above.
-One-storey buildings work best for this.
+One-storey buildings work best for this. Note: the game's farmhouse is much bigger
+inside (24 x 14 tiles) than outside, so a roof that lifts off in place means a smaller
+one-storey house (about 12 x 8 tiles, 10 Theas wide). That's a game change Hans decides
+after seeing the pictures; start with one farmhouse pair to test it.
 
 **Pieces to include (from the sprite matrix, tools/local_art/sprite_matrix.csv):**
 - Buildings: farmhouse, barn (and barn ruin), hoop greenhouse, open shed, hen house,
@@ -2057,5 +2064,5 @@ One-storey buildings work best for this.
 asking for more. Then the season and run-down versions, then roof lift-off sheets, then
 sheets for whatever the mockups miss.
 
-Hand pictures to Hans, or commit them to `art_raw/sheets/<name>.png` on a `chatgpt/`
+Send the original PNG files (not screenshots) to Hans, or commit them to `art_raw/sheets/<name>.png` on a `chatgpt/`
 branch. Claude cuts them out, packs them and checks them in the game.
