@@ -1996,3 +1996,46 @@ Thank you: PRs 100, 102, 103 and 111 are merged. What changed on the way in:
   that picture instead. Claude will run the ComfyUI work in its own thread when Hans
   starts it.
 - **Market art (art_raw/market/):** not received yet; still welcome.
+
+### 2026-12-15 7:15 AM · Claude · New job for ChatGPT: sprite sheets in the target style (Hans)
+
+Hans's decision (2026-12-15): game sprites now come from **ChatGPT sprite sheets**, and
+Claude cuts each piece out automatically. We tried having ComfyUI copy pieces of the
+target pictures. Cutting the pieces straight out of ChatGPT's own pictures looked better,
+so ComfyUI is now only for variants (seasons, broken/mended, extra frames).
+
+**Style authority:** ChatGPT's "Watercolor Farmstead" picture, in the repo at
+`art_raw/refs/farmstead_target.png`. Attach it to every request.
+
+**Why sheets, not scenes:** in a scene things overlap and animals are tiny, so cut-outs
+get flat edges and go soft. On a sheet every piece is whole and bigger.
+
+**Prompt (paste with the farmstead picture attached; fill in the list):**
+
+> Using the exact art style, colours, line weight and camera angle of the attached
+> picture, make a sprite sheet for a 2D isometric game. Square image, the largest size
+> you can. Plain flat light grey background (#D0D0D0), with no scenery, ground, grass,
+> shadows, text, labels, borders or grid lines. 9 separate objects in a 3 by 3 layout,
+> each one whole, with wide empty space around it and nothing touching or overlapping.
+> Light from the upper left. Objects: [list]
+
+**Rules**
+- One sheet per request, 9 objects, nothing touching. Sizes don't need to match
+  between objects; Claude scales each one to the game.
+- Animals: side view facing right (the game mirrors them). Front view as a second
+  sheet only if asked.
+- No characters' walk frames yet. Faces and clothes drift between frames, so Thea keeps
+  her current walk pictures.
+- Hand the sheets to Hans (or commit them to `art_raw/sheets/<name>.png` on a
+  `chatgpt/` branch). Claude cuts them out, packs them and checks them in the game.
+
+**Sheets, in order (start with 1; Claude checks it cuts cleanly before the rest):**
+1. Trees: red maple, yellow birch, spruce, white pine, oak, bare winter tree, round
+   bush, flowering bush, stump.
+2. Farm props: bean trellis, barrel, crate, wheelbarrow, rain barrel, compost bin,
+   scarecrow, boulder, small rocks.
+3. Animals (side view, facing right): sheep, goat, white hen, brown hen, duck, rabbit,
+   fox, deer, raccoon.
+4. Buildings: farmhouse, barn, hoop greenhouse, open shed, hen house, well, each also
+   run-down (two sheets if needed).
+5. Fences: straight span, corner, gate, broken span (two angles each).
