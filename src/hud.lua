@@ -81,12 +81,12 @@ function hud.scrollTo(a, b, total, view)
 end
 
 -- A thin bar that is `amount` full (0 to 1)
-local function bar(x, y, w, h, amount, colour)
-  love.graphics.setColor(palette.get("ink", 0.6))
+local function bar(x, y, w, h, amount, colour, alpha)
+  love.graphics.setColor(palette.get("ink", 0.6 * (alpha or 1)))
   love.graphics.rectangle("fill", x, y, w, h, h / 2)
   local fill = math.floor(w * math.max(0, math.min(1, amount)))
   if fill > 0 then
-    love.graphics.setColor(palette.get(colour))
+    love.graphics.setColor(palette.get(colour, alpha))
     love.graphics.rectangle("fill", x, y, fill, h, h / 2)
   end
 end
@@ -242,33 +242,51 @@ end
 -- The can shows how much water is left; mulch shows how many you have.
 -- Returns where the bar starts on the left.
 local TOOL = 50
+-- The tool bar hides until Thea switches tools (Hans, 2026-12-15: cleaner).
+-- It shows for TOOLBAR_SHOW seconds after the tool in hand changes (by L / R,
+-- or picked for her), then fades out over TOOLBAR_FADE seconds.
+local TOOLBAR_SHOW, TOOLBAR_FADE = 2.5, 0.4
+local toolbarKey, toolbarShownAt = nil, 0
+
+local function toolbarAlpha(state)
+  local hand = state.hand or tools
+  local held = hand[state.toolIndex]
+  local key = tostring(state.toolIndex) .. ":" .. tostring(held and held.id) .. ":" .. #hand
+  local now = love.timer.getTime()
+  if key ~= toolbarKey then toolbarKey, toolbarShownAt = key, now end
+  local left = TOOLBAR_SHOW + TOOLBAR_FADE - (now - toolbarShownAt)
+  return math.max(0, math.min(1, left / TOOLBAR_FADE))
+end
+
 local function drawToolbar(state, y)
+  local fade = toolbarAlpha(state)
+  if fade <= 0 then return screen.W - 10 end   -- hidden: the hints can use the whole row
   local size, gap = TOOL, 5
   local hand = state.hand or tools          -- what Thea has in hand right now
   local x0 = screen.W - 10 - #hand * (size + gap) + gap
-  pill(x0 - 8, y - 4, #hand * (size + gap) + 12, size + 8, 0.35)
+  pill(x0 - 8, y - 4, #hand * (size + gap) + 12, size + 8, 0.35 * fade)
   for i, tool in ipairs(hand) do
     local selected = i == state.toolIndex
     local x = x0 + (i - 1) * (size + gap)
     local ty = selected and y - 8 or y
     if selected then
-      love.graphics.setColor(palette.get("ink", 0.75))
+      love.graphics.setColor(palette.get("ink", 0.75 * fade))
       love.graphics.rectangle("fill", x, ty, size, size, 8)
-      love.graphics.setColor(palette.get("wheat_light"))
+      love.graphics.setColor(palette.get("wheat_light", fade))
       love.graphics.setLineWidth(3)
       love.graphics.rectangle("line", x, ty, size, size, 8)
       love.graphics.setLineWidth(1)
     end
-    love.graphics.setColor(1, 1, 1, selected and 1 or 0.6)
+    love.graphics.setColor(1, 1, 1, (selected and 1 or 0.6) * fade)
     sprites.drawToolIcon(tool.icon, x + 1, ty + 1, 0, 3, 3)
     if tool.action == "water" then
-      bar(x + 5, ty + size - 7, size - 10, 4, state.water / state.canCapacity, "lake_light")
+      bar(x + 5, ty + size - 7, size - 10, 4, state.water / state.canCapacity, "lake_light", fade)
     elseif tool.item then
       love.graphics.setFont(smallFont)
       local n = tostring(bag.count(tool.item))
-      love.graphics.setColor(palette.get("ink"))
+      love.graphics.setColor(palette.get("ink", fade))
       love.graphics.print(n, x + size - smallFont:getWidth(n) - 1, ty + size - smallFont:getHeight() + 5)
-      love.graphics.setColor(palette.get("cream"))
+      love.graphics.setColor(palette.get("cream", fade))
       love.graphics.print(n, x + size - smallFont:getWidth(n) - 2, ty + size - smallFont:getHeight() + 4)
     end
   end
