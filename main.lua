@@ -1881,7 +1881,7 @@ end
 -- Test scenes (testing mode, Hans 2026-12-15): places laid out like the
 -- target paintings (data/places.lua test = true). The pause menu's "Test
 -- scenes" row hops to the next one, then back home.
-local TEST_SCENES = { "scene_woods" }
+local TEST_SCENES = { "scene_woods", "scene_farm" }
 local function nextTestScene()
   local here = map.regionAt(player.feetTile())
   local at

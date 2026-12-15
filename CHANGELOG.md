@@ -467,3 +467,4 @@ Newest first. One line per meaningful change; see the pull requests for details.
   seasons, calendar, crafting, insects, speed toggle, minimal HUD.
 - PR 1: first prototype: walk, one crop, one raccoon.
 - Test scene "woods" (testing mode, pause > Test scenes): laid out like the watercolour target to judge art as a whole scene.
+- Test scene "farm" laid out like ChatGPT's farmstead; neighbours' vegetable rows now show painted crops.

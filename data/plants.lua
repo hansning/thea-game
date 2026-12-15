@@ -135,6 +135,10 @@ plants.places = {
   scene_woods = {
     { "base.staghorn_sumac", 17, 19 }, { "base.serviceberry", 20, 18 }, { "base.red_osier_dogwood", 25, 22 }, { "base.american_hazelnut", 27, 20 }, { "base.staghorn_sumac", 23, 25 }, { "base.red_osier_dogwood", 24, 29 }, { "base.american_hazelnut", 30, 22 }, { "base.staghorn_sumac", 20, 29 }, { "base.serviceberry", 19, 19 }, { "base.staghorn_sumac", 18, 22 }, { "base.serviceberry", 29, 24 }, { "base.red_osier_dogwood", 25, 33 }, { "base.staghorn_sumac", 23, 20 }, { "base.serviceberry", 23, 17 },
   },
+  -- the farm test scene (data/places.lua base.scene_farm)
+  scene_farm = {
+    { "base.staghorn_sumac", 21, 31 }, { "base.serviceberry", 22, 15 }, { "base.red_osier_dogwood", 24, 15 }, { "base.american_hazelnut", 37, 33 }, { "base.staghorn_sumac", 46, 34 }, { "base.serviceberry", 34, 41 }, { "base.red_osier_dogwood", 42, 40 }, { "base.american_hazelnut", 28, 14 }, { "base.staghorn_sumac", 24, 38 }, { "base.american_hazelnut", 25, 20 },
+  },
   village = {
     { "base.lilac", 11, 5 }, { "base.lilac", 2, 12 }, { "base.lilac", 63, 12 },
     { "base.serviceberry", 88, 13 }, { "base.serviceberry", 90, 48 },

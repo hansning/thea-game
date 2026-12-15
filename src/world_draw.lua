@@ -544,6 +544,7 @@ local FOREST = 8          -- how many tiles deep it reaches past the fence
 -- never runs out of woods at its edges)
 local function ringOf(r) return r.ring or FOREST end
 local function hash(col, row) return (col * 73856093 + row * 19349663) % 1000 end
+world.vegRows = { "base.corn", "base.bok_choy", "base.cauliflower", "base.tomato", "base.carrot" }   -- (the "v" letter, below)
 -- The outdoor place being drawn (the farm or the village), set by world.draw.
 -- Woods fill everything around it.
 here = map.regions.farm
@@ -1975,6 +1976,12 @@ WILD_THINGS = {
   -- someone else's vegetables: low leafy rows (bare soil in winter)
   v = function(col, row, sx, sy, season)
     if season == 4 then return end
+    -- painted crops when there are pictures: a few kinds, in bands of rows
+    -- (young in spring), else the leafy stand-in box below
+    local rows = world.vegRows
+    local kind = rows[math.floor(row / 3) % #rows + 1]
+    love.graphics.setColor(1, 1, 1)
+    if sprites.drawPainted("base.crops", kind .. (season == 1 and "/2" or "/3"), 0, sx, sy + 4) then return end
     local x, y = (col - 1) * T, (row - 1) * T
     local h = season == 1 and 2 or 5
     box(x + 4, y + 9, x + 20, y + 15, h, 0, "leaf", "leaf_dark", "grass_dark")
