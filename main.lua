@@ -2264,6 +2264,7 @@ function realUpdate(dt)
   end
   if input.wasPressed("speed") then
     state.speedIndex = state.speedIndex % #farming.speeds + 1
+    hud.peek()   -- show the clock with its new speed
     say("Time speed: " .. farming.speeds[state.speedIndex] .. "x")
   end
   -- Game time runs faster or slower than real time (Y button)
