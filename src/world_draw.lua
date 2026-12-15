@@ -2369,8 +2369,10 @@ end
 drawPorchRail = function()
   if not farmhouseBox then return end
   local b = farmhouseBox
-  -- with the painted house: the painting's own railing and posts, cut out
-  -- by tools/pack_farmhouse.py (same box as the house picture)
+  -- with the painted house: the painting's own porch roof, cut out by
+  -- tools/pack_farmhouse.py (same box as the house picture). Only the roof:
+  -- the painting's railing doesn't line up with the model's, and cutting it
+  -- out hid Thea's legs (Hans, 2026-12-14)
   if b.painted and sprites.farmhousePaintedRail then
     local img = sprites.farmhousePaintedRail
     love.graphics.setColor(1, 1, 1)

@@ -68,10 +68,13 @@ def main():
     final.putalpha(mask)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     final.save(OUT)
-    # The porch railing on its own (drawn over Thea when she's up on the
-    # porch): the painting where the model's railing is, cut by the railing
-    # picture the game baked (art_raw/guides/house/porch_rail_baked.png, same box).
-    rail_file = os.path.join(HOUSE, "porch_rail_baked.png")
+    # The porch roof on its own (drawn over Thea when she's up on the porch):
+    # the painting where the model's porch roof is, cut by the roof picture
+    # the game baked (art_raw/guides/house/porch_roof_baked.png, same box).
+    # Only the roof (Hans, 2026-12-14): the painting's railing doesn't sit
+    # where the model's does, so cutting by the railing hid her legs behind
+    # bits of wall and floor.
+    rail_file = os.path.join(HOUSE, "porch_roof_baked.png")
     if os.path.exists(rail_file):
         rail_mask = Image.open(rail_file).convert("RGBA").getchannel("A").filter(ImageFilter.GaussianBlur(0.6))
         rail = final.copy()
