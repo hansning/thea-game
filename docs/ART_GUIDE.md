@@ -319,8 +319,11 @@ never glossy or metallic. Keep the decoration quiet so choices and words stay cl
 
 ### What menus leave out (Hans, 2026-12-15)
 
-- No character portraits and no heart meters in new menu designs. Keep frames, pages
-  and bubbles about words, items and the world.
+- No character portraits in menus or speech boxes. Keep frames, pages and bubbles about
+  words, items and the world.
+- Hearts are only the journal's small rows that show relationship levels (animal trust,
+  villager friendship; src/journal.lua). Keep those (Hans, 2026-12-15); add no other
+  heart meters.
 
 ### Type
 
