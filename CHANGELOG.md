@@ -9,7 +9,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-14
 
-- The porch roof is drawn over Thea while she's up on the porch, solid (Hans; world_draw porchRoof, baked with the railing).
+- The porch roof is drawn over Thea while she's up on the porch, solid (Hans): world_draw porchRoof joins the baked railing, and the painted farmhouse's cut-out (farmhouse_rail.png, cut by a new art_raw/guides/house/porch_rail_baked.png) now includes its roof.
 - Painted farmhouse (the watercolour look, step 3): ComfyUI repainted the game's own baked farmhouse on Hans's Mac (tools/farmhouse_guide.py makes the guide from it; tools/local_art/farmhouse_rows.csv; tools/pack_farmhouse.py packs it). The game draws the painting in place of the box parts while the house keeps the same size and spot (data/farmhouse.lua outside.painted); otherwise it falls back to the parts.
 - Thea is smaller (Hans: she was taller than the doors): she and Theo are drawn at two thirds size (data/heroes.lua size, Hans's pick), a little shorter than the door, and the tool she carries shrinks with her. Her walk, work and watering pictures are all back to the Dec 8 Canva set (Hans: it looks best; the later Draw Things and ComfyUI frames changed her face and clothes).
 - Travelling to and from the area map is now a plain fade to dark and back (0.6 s), instead of zooming and shrinking a snapshot of the old place (Hans: the area map dropped from 12 to 5 fps during it).
