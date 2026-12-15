@@ -2209,9 +2209,7 @@ local function drawFarmhouseParts(h, alpha, railOnly)
   love.graphics.setLineWidth(1)
   if railOnly then
     railing()
-    -- the roof over her is a little see-through, so her face still shows
-    alpha = 0.6
-    porchRoof()
+    porchRoof()            -- solid (Hans tried it see-through and preferred solid)
     boxAlpha = 1
     return true
   end
