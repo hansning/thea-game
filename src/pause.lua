@@ -12,6 +12,8 @@ local pause = {}
 local ITEMS = { "Resume", "Options", "Watch the intro", "Save and quit to title" }
 -- in testing mode one more row opens the sprite browser (src/sprite_browser.lua)
 if testing.on then ITEMS[#ITEMS + 1] = "Sprites (testing)" end
+-- and one more hops between the test scenes (data/places.lua test = true)
+if testing.on then ITEMS[#ITEMS + 1] = "Test scenes" end
 
 function pause.update(state, input, ctx)
   if state.menu == "sprites" then
@@ -48,6 +50,8 @@ function pause.update(state, input, ctx)
     if ctx.onIntro then ctx.onIntro() end
   elseif item == "Sprites (testing)" then
     browser.open(state)
+  elseif item == "Test scenes" then
+    if ctx.onScene then ctx.onScene() end
   else
     ctx.onSaveQuit()
   end

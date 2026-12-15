@@ -220,7 +220,8 @@ addBand("village", VILLAGE, 10)
 -- (new places go at the end of this list, so older places keep their rows)
 local PLACE_ORDER = { "base.willowbend", "base.greystone", "base.heron_marsh", "base.sandbar_point",
                       "base.cedar_hollow", "base.gull_harbour", "base.cedar_crossing",
-                      "base.north_woods", "base.saltwind", "base.applewood" }
+                      "base.north_woods", "base.saltwind", "base.applewood",
+                      "base.scene_woods", "base.scene_farm" }   -- (test scenes last, Hans 2026-12-15)
 local extraRegions = {}
 for _, id in ipairs(PLACE_ORDER) do
   local place = placesData.places[id]

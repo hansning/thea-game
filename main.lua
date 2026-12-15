@@ -1878,6 +1878,26 @@ local function titleContext()
   }
 end
 
+-- Test scenes (testing mode, Hans 2026-12-15): places laid out like the
+-- target paintings (data/places.lua test = true). The pause menu's "Test
+-- scenes" row hops to the next one, then back home.
+local TEST_SCENES = { "scene_woods", "scene_farm" }
+local function nextTestScene()
+  local here = map.regionAt(player.feetTile())
+  local at
+  for i, name in ipairs(TEST_SCENES) do if name == here then at = i end end
+  local nextName = TEST_SCENES[(at or 0) + 1]       -- (after the last one: home)
+  state.menu, state.scene, travel = nil, "place", nil
+  if nextName then
+    local r = map.regions[nextName]
+    local start = placesData.places[r.place].start
+    player.x, player.y = (start[1] - 0.5) * map.TILE, (r.first - 1 + start[2] - 0.5) * map.TILE
+  else
+    player.x, player.y = map.startX, map.startY
+  end
+  player.facing = "down"
+end
+
 local function pauseContext()
   return {
     options = state.options,
@@ -1886,6 +1906,7 @@ local function pauseContext()
     onSaveQuit = saveAndQuitToTitle,
     onPerf = function() cyclePerf() end,   -- the speed tests, from Options (phones have no F1)
     onIntro = function() playIntro(true) end,
+    onScene = function() nextTestScene() end,
     inGame = true,
   }
 end
@@ -2164,6 +2185,10 @@ local function noteFrame(started)
 end
 function love.update(dt)
   local started = love.timer.getTime()
+  -- a test scene shows its own season (data/places.lua "season")
+  local r = state.scene == "place" and map.regions[map.regionAt(player.feetTile()) or ""]
+  local p = r and r.place and placesData.places[r.place]
+  day.forceSeason = p and p.season or nil
   noteFrame(started)
   realUpdate(dt)
   updateMs = updateMs * 0.9 + (love.timer.getTime() - started) * 100   -- smoothed, in ms
