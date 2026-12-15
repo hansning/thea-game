@@ -9,6 +9,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-14
 
+- The porch roof is drawn over Thea while she's up on the porch (Hans), a little see-through so her face still shows (world_draw porchRoof, baked with the railing).
 - Thea is smaller (Hans: she was taller than the doors): she and Theo are drawn at two thirds size (data/heroes.lua size, Hans's pick), a little shorter than the door, and the tool she carries shrinks with her. Her walk, work and watering pictures are all back to the Dec 8 Canva set (Hans: it looks best; the later Draw Things and ComfyUI frames changed her face and clothes).
 - Travelling to and from the area map is now a plain fade to dark and back (0.6 s), instead of zooming and shrinking a snapshot of the old place (Hans: the area map dropped from 12 to 5 fps during it).
 - Up on the farmhouse porch, Thea now stands on the boards (lifted to the porch floor, part way up on the steps) and behind the railing: the railing is drawn again over her while she's on the porch (world_draw drawPorchRail, baked once like the house; map.onPorch). Animals on the porch are lifted too.

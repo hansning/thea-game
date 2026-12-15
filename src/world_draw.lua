@@ -2197,9 +2197,24 @@ local function drawFarmhouseParts(h, alpha, railOnly)
     end
   end
 
+  -- the porch roof (the awning): also drawn over Thea while she's on the porch
+  local function porchRoof()
+    local px0 = (p.from - 1) * T
+    quad(o.roofColour[1], px0 - 3, y1, p.roofAt + 5, px1 + 3, y1, p.roofAt + 5,
+      px1 + 3, py1 + 3, p.roofAt, px0 - 3, py1 + 3, p.roofAt)
+    line(o.roofColour[3], 1, px0 - 3, py1 + 3, p.roofAt, px1 + 3, py1 + 3, p.roofAt)
+  end
+
   boxAlpha = alpha
   love.graphics.setLineWidth(1)
-  if railOnly then railing(); boxAlpha = 1; return true end
+  if railOnly then
+    railing()
+    -- the roof over her is a little see-through, so her face still shows
+    alpha = 0.6
+    porchRoof()
+    boxAlpha = 1
+    return true
+  end
 
   -- the walls, and the siding's board lines on the two faces we can see
   box(x0, y0, x1, y1, H, lift, o.walls[1], o.walls[2], o.walls[3])
@@ -2253,9 +2268,7 @@ local function drawFarmhouseParts(h, alpha, railOnly)
   box(sx0, py1, sx1, py1 + 4, p.height - 2, lift, "fence_light", "fence", "fence_dark")
   box(sx0, py1 + 4, sx1, py1 + 8, p.height - 4, lift, "fence_light", "fence", "fence_dark")
   railing()
-  quad(o.roofColour[1], px0 - 3, y1, p.roofAt + 5, px1 + 3, y1, p.roofAt + 5,
-    px1 + 3, py1 + 3, p.roofAt, px0 - 3, py1 + 3, p.roofAt)
-  line(o.roofColour[3], 1, px0 - 3, py1 + 3, p.roofAt, px1 + 3, py1 + 3, p.roofAt)
+  porchRoof()
 
   -- the roof: a gable with its ridge running along the house; the north
   -- slope first (mostly hidden), the chimney, the east gable end, then the south slope
@@ -2337,8 +2350,8 @@ iso.liftAt = function(x, y)
   return lift
 end
 
--- The porch railing again, on its own, drawn over Thea while she's up on the
--- porch, so she stands behind it (the rest of the house is one picture behind
+-- The porch railing and its roof again, on their own, drawn over Thea while
+-- she's up on the porch, so she stands behind the railing and under the roof (the rest of the house is one picture behind
 -- her). Baked once like the house, in the same screen box.
 drawPorchRail = function()
   if not farmhouseBox then return end
