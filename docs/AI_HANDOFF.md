@@ -2009,13 +2009,12 @@ Two kinds of picture, both **at the game's exact size**, so cut-outs drop straig
 **The game's size (please keep to these numbers)**
 - Picture: 1440 x 1440 px. If that size isn't possible, use the nearest larger square,
   keep every size below, and say what size you used.
-- Thea: **90 px tall** from boots to the top of her hair (about 45 px wide), which is
-  1/16 of the picture's height. Claude fixes the scale from Thea if a size comes out off.
-- Ground grid: 2:1 isometric, one tile = a diamond **64 px wide, 32 px tall**. So the
-  picture is about 22 tiles across.
-- Buildings to Thea's scale: a door is about 1.4 x Thea (~125 px tall); a one-storey wall
-  is about 1.7 x Thea; a two-storey farmhouse is about 5.5 x Thea overall (the game's own
-  house painting is 442 x 514 px).
+- Scale: **exactly the scale of the attached farmstead picture** (Hans: its Thea is the
+  right height). In that 1254 px picture Thea is 86 px tall, so in a 1440 px picture she
+  is **about 100 px tall** from boots to hair (1/14 of the picture's height), and every
+  building, tree and animal keeps the same size next to her as in the attached picture.
+  Claude fixes the scale from Thea if a size comes out off.
+- Ground grid: 2:1 isometric, as in the attached picture.
 - Light from the upper left. No drop shadows on the ground (the game draws its own).
 - No HUD, portrait, hearts, minimap, text, labels, borders or grid lines.
 
