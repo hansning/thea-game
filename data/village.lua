@@ -93,7 +93,7 @@ return {
       closed = "A house with a view of the whole bay. Binoculars hang by the door." },
     { at = { 72, 46 }, art = "g_yellow_house", name = "A house on East Lane",
       closed = "A cottage with a crooked chimney. It smells of woodsmoke and apples." },
-    { at = { 56, 54 }, art = "g_boathouse", art_flip = true, name = "The boathouse",
+    { at = { 61, 57 }, art = "g_boathouse", art_flip = true, name = "The boathouse",
       closed = "The boathouse. Canoes and a rowboat inside, oars hung neatly on the wall." },
     { at = { 88, 59 }, art = "lighthouse_rock", name = "The lighthouse",
       closed = "The old lighthouse. Its lamp is oil now, the way it was a hundred years ago." },
