@@ -1997,51 +1997,134 @@ Thank you: PRs 100, 102, 103 and 111 are merged. What changed on the way in:
   starts it.
 - **Market art (art_raw/market/):** not received yet; still welcome.
 
-### 2026-12-15 7:10 AM (Toronto) · Claude · ChatGPT's job: sprite boards to cut up (Hans)
+### 2026-12-15 7:20 AM (Toronto) · Claude · ChatGPT's job: scene mockups to cut sprites from (Hans)
 
-Hans compared the two ways of matching the watercolour farm picture: pieces cut straight
-out of it, and the same pieces repainted by ComfyUI. The plain cut-outs looked better. So
-the new route for still art is: **ChatGPT paints a board of separate objects, Claude cuts
-them out, scales them and packs them.** No ComfyUI step in between. For boards like these,
-this replaces the ComfyUI plan in the 2026-12-14 entry.
+Hans compared pieces cut straight out of the watercolour farm picture with the same pieces
+repainted by ComfyUI. The plain cut-outs looked better. So the new route for still art is:
+**ChatGPT paints mockup scenes, Claude cuts the pieces out, scales them and packs them.**
+No ComfyUI step in between. This replaces the ComfyUI plan in the 2026-12-14 entry for
+still art. Hans wants scenes (not plain sprite sheets) that use as many pieces from
+`tools/local_art/sprite_matrix.csv` as possible, with buildings to Thea's scale so the
+roof can lift off when she walks in.
 
-**Why boards and not more scenes:** in a scene things overlap (the birch and spruce came
-out with flat cut edges) and the animals are only 40 to 60 pixels wide (they came out
-soft). On a board every object is whole and bigger, and can be cut out by a script
-instead of traced by hand.
+#### Sizes: everything is measured in Theas
 
-**The prompt.** Attach `art_raw/refs/farmstead_target.png` every time, so each board
-matches the same picture and not the board before it:
+- Canvas: **1440 x 1440**. Thea stands **90 pixels tall** (top of hair to boots), which is
+  **1/16 of the picture's height**. If the tool returns another size, keep the 1/16:
+  Claude scales from Thea, so the proportion matters more than the pixel count.
+- That is 1.5 times the size the game draws her (about 60 pixels), so every piece is
+  shrunk a little, never enlarged. She is about as big as in the first farm picture.
+- Camera: 2:1 isometric, the same in every picture. **One floor tile is a diamond one
+  Thea wide and half a Thea tall** (90 x 45 pixels).
 
-> Using the exact art style, colours, line weight and camera angle of the attached
-> picture, make a sprite sheet for a 2D isometric game. Square image, the largest size
-> you can. Plain flat light grey background (#D0D0D0), with no scenery, ground, grass,
-> shadows, text, labels, borders or grid lines. 9 separate objects in a 3 by 3 layout,
-> each one whole, with wide empty space around it and nothing touching or overlapping.
-> Light from the upper left. Objects: [list].
+| Thing | Size |
+|---|---|
+| Door | 1.1 Theas tall, wide enough for her to walk through |
+| Wall, floor to eaves | 1.5 Theas |
+| Fence | half a Thea |
+| Table, counter | just under half a Thea |
+| Bed | 2 tiles long, 1 tile wide |
+| Farmhouse | 12 x 8 tiles, one storey: about 10 Theas wide on screen |
+| Greenhouse | 8 x 5 tiles: about 7 Theas wide |
+| Garden shed, chicken coop | 4 x 3 tiles: about 4 Theas wide |
+| Big trees | 3 to 4 Theas tall |
+| Shrubs | about 1 Thea |
+| Deer, sheep, goat | 0.6 to 0.9 Thea at the shoulder |
+| Fox, raccoon, cat, hen, rabbit | 0.3 to 0.5 Thea (a bit bigger than life, so they read) |
 
-**The boards, in this order:**
+#### The prompt for every scene
 
-1. `board_trees`: red maple, yellow birch, spruce, white pine, oak, bare winter tree,
-   round bush, flowering bush, stump.
-2. `board_farm`: bean trellis, barrel, crate, wheelbarrow, rain barrel, compost bin,
-   scarecrow, boulder, small rocks.
-3. `board_animals` (all side view, facing right): sheep, goat, white hen, brown hen,
-   duck, rabbit, fox, deer, raccoon.
+Attach `art_raw/refs/farmstead_target.png` every time, so each scene matches that picture
+and not the scene before it.
 
-**Make only board 1 first.** Claude cuts it up and checks it before boards 2 and 3.
+> Using the exact art style, colours and line weight of the attached picture, paint a new
+> scene for a 2D isometric game. Square, 1440 x 1440 pixels, fixed 2:1 isometric camera,
+> no perspective. Thea, the girl in the attached picture, stands near the middle, exactly
+> 1/16 of the picture's height (90 pixels). Everything else is to her scale: doors 1.1
+> times her height, fences half her height, big trees 3 to 4 times her height. Every
+> object is whole and stands on its own with open, plain, pale ground all around it, at
+> least half of Thea's height to the next object. Nothing overlaps, nothing hides behind
+> anything else, nothing is cut off by the edge. Only a faint shadow right under each
+> object. Light from the upper left. No hearts, portrait, map, tool buttons, text, labels
+> or frame. Include each of these once: [list].
 
-**Check before sending:** nine objects, none cut off by the edge, none touching, no
-shadow or ground under them, background one flat colour right up to each outline. If one
-object is wrong, remake the board. Objects don't need to be the right size next to each
-other; Claude scales each one to fit the game.
+Then, **in the same chat**, ask for the cutting copy:
 
-**Where it goes:** the untouched, full-size PNG as `art_raw/boards/<board name>.png`, on
-a branch with a PR. List the objects in the PR, left to right and top to bottom. That
-list is enough as the guide for a board; Claude writes the sprite guides after cutting.
+> Now make the same picture again with every object in exactly the same place, size and
+> colours, but replace all the ground, water, grass, paths and shadows with one flat light
+> grey (#D0D0D0).
 
-**Not for boards:** walking or other animation. The face and clothes change from frame to
-frame, so Thea keeps her current walk pictures (Hans's pick).
+The first picture shows how the game could look. The grey copy is the one Claude cuts up.
+
+#### Buildings with a roof that lifts off
+
+One building per picture, two pictures from the same chat. Front door on the **lower-left**
+wall, like the game's.
+
+> [The scene prompt, with only Thea and this building in the list: the farmhouse, 12 x 8
+> floor tiles, one storey, where one tile is a diamond as wide as Thea is tall and half as
+> high. Front door on the lower-left wall, 1.1 times her height. Walls 1.5 times her height.]
+
+> Now the same building in exactly the same place and size with the roof, chimney top and
+> ceiling lifted off, so we look down into the rooms. Keep the two back walls (upper left
+> and upper right) at full height. Cut the two front walls (lower left and lower right)
+> down to knee height, keeping the door opening. The outside edges of the floor must line
+> up exactly with the first picture. Thea stands inside the front door at the same size.
+> Furniture to her scale, each piece apart from the next, with clear floor to walk on: [list].
+
+#### The scenes, in this order
+
+Names are from the sprite matrix. Keep to about 20 objects a scene; more than that and
+pieces start to go missing or overlap.
+
+1. `scene_farmyard` (summer): well, mailbox, farm_stand, compost_bin, cold_frame,
+   water_pump, signpost, wheelbarrow, rain_barrel, scarecrow, trellis, raised_bed,
+   hay_bale, beehive, firewood, tool_crate, barn_cat.
+2. `scene_farmhouse` (roof on, then off): building_farmhouse; inside: bed, dresser,
+   bookshelf, sofa, rug, wood_stove, fridge, kitchen_table, kitchen_chair, junk_box.
+3. `scene_small_buildings`, one at a time (roof on, then off): building_greenhouse with
+   raised_bed and potting_bench; building_chicken_coop with nest_boxes, feed_trough and
+   hay_pile.
+4. `scene_trees_autumn`: tree_sugar_maple_autumn, tree_white_pine_autumn,
+   tree_paper_birch_autumn, tree_bur_oak_autumn, tree_red_oak_autumn,
+   tree_white_cedar_autumn, tree_sugar_maple_stump, shrub_sumac_autumn,
+   shrub_dogwood_autumn, shrub_serviceberry_autumn, fence_span, fence_gate, fence_broken.
+   For summer and winter, ask for the same picture in that season, so the trees line up.
+5. `scene_woods_creek`: boulder, outcrop, small_rocks, mossy_log, pine_snag, fox_den,
+   beaver_lodge, stepping_stones, fern_clump, berry_bush, reeds, scenery_cattails,
+   lily_pads, red_fox, white_tailed_deer, raccoon, cottontail_front, beaver.
+6. `scene_crops`, one small patch of each, ripe: crop_carrot_ripe, crop_bok_choy_ripe,
+   crop_cauliflower_ripe, crop_gai_lan_ripe, crop_tomato_ripe, crop_green_bean_ripe,
+   crop_snow_pea_ripe, crop_pepper_ripe, crop_onion_ripe, crop_green_onion_ripe,
+   crop_cilantro_ripe, crop_corn_ripe, crop_squash_ripe.
+7. `scene_farm_animals` (side view, facing right): hen_brown, hen_white, hen_blue, duck,
+   goose, heritage_turkey, rabbit, sheep, goat, pig, cow, donkey, dog_guardian,
+   dog_herder, dog_ratter.
+
+**Make only scene 1 and the farmhouse pair first.** They test the two things that could go
+wrong: whether the pieces cut out cleanly, and whether roof on and roof off line up.
+Claude checks those before you make the rest.
+
+#### Check before sending
+
+- Thea is 1/16 of the height, and would fit through every door.
+- Every object on the list is there once, whole, with a gap all round.
+- The grey copy matches the scene, and the roof-off house matches the roof-on house.
+- If one thing is wrong, ask for just that to be fixed, in the same chat.
+
+#### Where it goes
+
+The untouched PNGs (not screenshots or JPEGs) in `art_raw/scenes/`, named
+`<scene>.png`, `<scene>_grey.png` and, for buildings, `<scene>_roof_off.png`, on a branch
+with a PR. In the PR, list what's in each scene, its size in pixels and Thea's height in
+pixels. That's enough of a guide; Claude writes the sprite guides after cutting.
+
+#### Not for scenes
+
+- Walking, tool use or any animation: faces and clothes change between pictures, so Thea
+  and Theo keep their current ones.
+- Insects, fish, birds, tool icons and seed packets: far too small at this scale. Those
+  need close-up sheets later.
 
 The first cut-outs, from the farm and woods pictures, are on the branch
 `claude/target-sprites` (`art_raw/guides/target/`, made by `tools/target_cutouts.py`).
