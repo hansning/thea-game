@@ -95,6 +95,18 @@ function sprites.load()
   sprites.toolsImage = love.graphics.newImage("assets/sprites/tools.png")
   sprites.houseImage = love.graphics.newImage("assets/sprites/house.png")
   sprites.houseIsoImage = love.graphics.newImage("assets/sprites/house_iso.png")
+  -- the painted farmhouse (data/farmhouse.lua outside.painted), when there is one
+  local paintedHouse = require("data.farmhouse").outside.painted
+  if paintedHouse and love.filesystem.getInfo(paintedHouse.file) then
+    sprites.farmhousePainted = love.graphics.newImage(paintedHouse.file)
+    sprites.farmhousePainted:setFilter("linear", "linear")
+    -- its porch railing on its own, drawn over Thea when she's on the porch
+    local rail = paintedHouse.file:gsub("%.png$", "_rail.png")
+    if love.filesystem.getInfo(rail) then
+      sprites.farmhousePaintedRail = love.graphics.newImage(rail)
+      sprites.farmhousePaintedRail:setFilter("linear", "linear")
+    end
+  end
   sprites.bedImage = love.graphics.newImage("assets/sprites/bed.png")
   sprites.tableImage = love.graphics.newImage("assets/sprites/table.png")
   sprites.stoveImage = love.graphics.newImage("assets/sprites/stove.png")
