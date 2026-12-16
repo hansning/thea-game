@@ -133,6 +133,11 @@ function farm.heightAt(col, row)
   return map.groundHeight(col, row)
 end
 map.heightAt = farm.heightAt   -- so walking (src/player.lua) can ask the map
+-- (only the digging and piling count as steps for walking; the hills don't)
+map.stepAt = function(col, row)
+  local plot = farm.plotAt(col, row)
+  return plot and math.max(0, plot.height) or 0
+end
 
 -- For saving: everything about each plot that can change, by plot id.
 -- (Its place on the map never changes, so that isn't saved.)

@@ -490,6 +490,12 @@ function map.groundHeight(col, row) return hillHeight[row * 4096 + col] or 0 end
 -- water. src/farm.lua fills this in once the farm exists.
 function map.heightAt(col, row) return map.groundHeight(col, row) end
 
+-- How much of a tile's height is a man-made step (earth dug out or piled
+-- up), which walking treats as a real step. Natural hills don't count:
+-- they're smooth slopes anyone can walk up (src/player.lua). src/farm.lua
+-- fills this in for the farm's plots.
+function map.stepAt(col, row) return 0 end
+
 -- Fences, the well, the house, trees, walls and furniture block walking,
 -- but only the part of their tile they really fill: a tree blocks at its
 -- trunk, a fence along its rails, a wall is a thin strip at the edge of

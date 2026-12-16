@@ -483,7 +483,8 @@ check(#controls.fps.pad == 0 and controls.fps.keys[1] == "f1"
 farm.setup()
 local oldOrder = {}
 for _, letter in ipairs({ "g", "m", "h", "M", "P" }) do
-  for _, t in ipairs(map.find(letter)) do table.insert(oldOrder, t) end
+  -- (only the farm's own tiles: the village and the wild places use these letters too)
+  for _, t in ipairs(map.find(letter)) do if t.row <= map.farmRows then table.insert(oldOrder, t) end end
 end
 table.sort(oldOrder, function(a, b) return a.row < b.row or (a.row == b.row and a.col < b.col) end)
 local lastIndex = #oldOrder                     -- the bottom-right plot, after every tree
@@ -945,6 +946,8 @@ end
 
 -- 25b. Every place: its own rows, a safe way in and out, and on the area map
 for id, def in pairs(placesData.places) do
+  -- (the test scenes, data/places.lua test = true, have no road in or out)
+  if not def.test then
   local r = map.regions[def.region]
   check(r and r.outdoors and r.place == id and r.last - r.first + 1 == #def.ground, def.name .. " has its own rows")
   local ex, ey = map.entryOf(def.region)
@@ -961,6 +964,7 @@ for id, def in pairs(placesData.places) do
     for col = 1, map.cols do
       if farm.plotAt(col, row) then check(false, def.name .. " can't be farmed") end
     end
+  end
   end
 end
 
@@ -1173,6 +1177,8 @@ local seedsBefore = market.seeds("base.carrot")
 check(market.buy("base.carrot") and market.seeds("base.carrot") == seedsBefore + 10 and market.money == 7,
   "the general store sells a packet straight into the bag")
 
+-- (sections 30 to 32 in a function of their own: Lua's 200-local limit)
+;(function()
 -- 30. The farmhouse: rooms, walls between them, and boxes of junk to sort
 local house = require("src.house")
 local houseData = require("data.house")
@@ -1234,6 +1240,8 @@ bag.built["base.big_can"] = nil
 villagers.loadData({ ["base.mei"] = { friendship = 5, talkedDay = 3, chats = 5 } })
 check(villagers.get("base.paloma").friendship == 5, "Paloma keeps Mei's friendship from older saves")
 villagers.reset()
+
+end)()
 
 -- 33. The barn starts burnt down (only its foundation: no way in, and Thea
 -- can walk inside the walls); rebuilt, its door leads into the barn, and

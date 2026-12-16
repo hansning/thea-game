@@ -24,14 +24,31 @@ local player = {
 }
 
 -- Can her feet stand at (x, y) without touching a fence? She can't walk
--- into water, or step up or down more than one level of ground at a time.
+-- into water, and can't climb a step of earth she piled more than one
+-- level high (or jump down into a hole that deep).
+-- Natural hills (data/places.lua "hills", the farm's and the town's) never
+-- stop her: they're drawn as smooth slopes, so a wall there would be
+-- invisible (Hans, 2026-12-16: "I'm getting stuck everywhere" in the woods).
+-- Only the part of the height that digging and piling made counts as a step
+-- (map.stepAt), and only where the middle of her feet crosses into the next
+-- tile, so brushing a corner never snags her.
+local function stepOK(c0, r0, c1, r1)
+  return math.abs(map.stepAt(c1, r1) - map.stepAt(c0, r0)) <= 1
+end
+
 local function fits(x, y)
   local hw, hh = player.footW / 2, player.footH / 2
-  local here = map.heightAt(map.tileOf(player.x, player.y))
-  for _, corner in ipairs({ { -hw, -hh }, { hw - 1, -hh }, { -hw, hh - 1 }, { hw - 1, hh - 1 } }) do
-    local h = map.heightAt(map.tileOf(x + corner[1], y + corner[2]))
-    -- (if she's somehow standing in water already, let her walk out)
-    if here >= 0 and (h < 0 or math.abs(h - here) > 1) then return false end
+  local c0, r0 = map.tileOf(player.x, player.y)
+  local here = map.heightAt(c0, r0)
+  if here >= 0 then        -- (if she's somehow standing in water already, let her walk out)
+    for _, corner in ipairs({ { -hw, -hh }, { hw - 1, -hh }, { -hw, hh - 1 }, { hw - 1, hh - 1 } }) do
+      if map.heightAt(map.tileOf(x + corner[1], y + corner[2])) < 0 then return false end
+    end
+    local c1, r1 = map.tileOf(x, y)
+    if (c1 ~= c0 or r1 ~= r0) and not (stepOK(c0, r0, c1, r1)
+        and stepOK(c0, r0, c1, r0) and stepOK(c0, r0, c0, r1)) then
+      return false
+    end
   end
   return not (map.isSolid(x - hw, y - hh) or map.isSolid(x + hw - 1, y - hh)
     or map.isSolid(x - hw, y + hh - 1) or map.isSolid(x + hw - 1, y + hh - 1))
@@ -71,14 +88,29 @@ function player.unstick(towardX, towardY)
   end
 end
 
--- Slide a little toward a gap: if walking straight into a wall that has an
--- opening (like a doorway) just beside her, ease her into line with it.
--- Without this, little hands have to line Thea up exactly with a door.
-local function easeIntoGap(along, step, tryAt)
+-- Slide around things: walking straight into a tree trunk, a fence post or
+-- the corner of a wall, if there's room a little to one side, ease her that
+-- way so she slips past instead of stopping dead (like water round a stone).
+-- Also lines her up with doorways, so little hands don't have to aim.
+-- tryAt(offset) says whether she'd fit, moved that far sideways.
+local SLIP = 12            -- how far to the side she looks for room, in pixels
+local function slip(along, step, tryAt)
+  -- a doorway first: ease into line with the middle of the tile beside her
   local centre = (math.floor(along / map.TILE) + 0.5) * map.TILE
-  if math.abs(centre - along) < 1 or not tryAt(centre) then return along end
-  if centre > along then return math.min(centre, along + step) end
-  return math.max(centre, along - step)
+  if math.abs(centre - along) >= 1 and math.abs(centre - along) <= SLIP and tryAt(centre - along) then
+    if centre > along then return math.min(centre, along + step) end
+    return math.max(centre, along - step)
+  end
+  -- otherwise the nearest side with room
+  for o = 2, SLIP, 2 do
+    for _, side in ipairs({ o, -o }) do
+      if tryAt(side) then
+        if side > 0 then return along + math.min(step, side) end
+        return along - math.min(step, -side)
+      end
+    end
+  end
+  return along
 end
 
 function player.update(dt, dx, dy)
@@ -87,12 +119,15 @@ function player.update(dt, dx, dy)
   local nx = player.x + dx * step
   if fits(nx, player.y) and nx > 0 and nx < map.width then player.x = nx
   elseif dx ~= 0 and dy == 0 then
-    player.y = easeIntoGap(player.y, step, function(cy) return fits(nx, cy) end)
+    local y = slip(player.y, step, function(o) return fits(nx, player.y + o) end)
+    -- (only move if the new spot fits from where she is now)
+    if y ~= player.y and fits(player.x, y) then player.y = y end
   end
   local ny = player.y + dy * step
   if fits(player.x, ny) and ny > 0 and ny < map.height then player.y = ny
   elseif dy ~= 0 and dx == 0 then
-    player.x = easeIntoGap(player.x, step, function(cx) return fits(cx, ny) end)
+    local x = slip(player.x, step, function(o) return fits(player.x + o, ny) end)
+    if x ~= player.x and fits(x, player.y) then player.x = x end
   end
 end
 
@@ -430,6 +465,21 @@ function player.draw()
   if not toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
   if not toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   drawCarried(x, feetY, frame, true)
+end
+
+-- A faint copy of Thea drawn over everything, when a tree crown or a roof
+-- in front of her hides her (Hans, 2026-12-16: in the woods she vanished
+-- under the leaves, so he couldn't tell where she was or why she'd stopped).
+-- Only her picture, no shadow or tools: one extra sprite, cheap on the R36.
+function player.drawGhost(alpha)
+  love.graphics.setColor(1, 1, 1, alpha)
+  sprites.exact = true
+  local painted = drawPaintedThea(player.x, player.y, player.action and TOOL_MOVES[player.action])
+  sprites.exact = false
+  if not painted then
+    love.graphics.draw(sprites.theaImage, sprites.thea[player.facing][STAND], player.x - 12, player.y - 46)
+  end
+  love.graphics.setColor(1, 1, 1)
 end
 
 return player
