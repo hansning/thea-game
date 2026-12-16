@@ -2714,13 +2714,34 @@ end
 
 -- Touch screens (src/touch.lua): turning a spot on the 720x720 picture into
 -- a world point and back. They use the zoom and camera of the last frame drawn.
+-- (Hills are drawn lifted up the screen, so a tap on a hillside is over
+-- ground further back than the flat sum says. Hans, 2026-12-16: tapping on
+-- the farm's hill picked a spot up to two tiles off. So: look along the
+-- line of ground under the finger, from the front, and take the first spot
+-- whose drawn place reaches up to the finger, the ground you actually see.)
 local function logicalToWorld(logicalX, logicalY)
   local canvasX, canvasY = logicalX * CANVAS_W / screen.W, logicalY * CANVAS / screen.H
-  return iso.toWorld(canvasX / (lastZoom * RES) + camera.x, canvasY / (lastZoom * RES) + camera.y)
+  local sx, sy = canvasX / (lastZoom * RES) + camera.x, canvasY / (lastZoom * RES) + camera.y
+  if state.scene == "overworld" then return iso.toWorld(sx, sy) end
+  local function drawnY(x, y) return select(2, iso.point(x, y)) - iso.liftAt(x, y) end
+  local x, y = iso.toWorld(sx, sy + 160)       -- in front of anything a hill could lift (160 = the tallest)
+  for _ = 1, 160 do                            -- back in 3-pixel steps until the ground reaches the finger
+    if drawnY(x, y) <= sy then break end
+    x, y = x - 3, y - 3
+  end
+  -- then halve the last step a few times to land on it exactly
+  local lo = 0
+  local hi = 3
+  for _ = 1, 6 do
+    local mid = (lo + hi) / 2
+    if drawnY(x + mid, y + mid) <= sy then lo = mid else hi = mid end
+  end
+  return x + lo, y + lo
 end
 
 function worldToLogical(worldX, worldY)
   local sx, sy = iso.point(worldX, worldY)
+  if state.scene ~= "overworld" then sy = sy - iso.liftAt(worldX, worldY) end
   local k = lastZoom * RES * screen.H / CANVAS
   return (sx - camera.x) * k, (sy - camera.y) * k
 end

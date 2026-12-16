@@ -5,6 +5,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 ## 2026-12-16
 
 - Walking fixes (Hans: "getting stuck everywhere" in the forest). Natural hills no longer stop Thea: the old one-level-a-tile rule made invisible walls on the North Woods' slopes, worst when a corner of her feet brushed the next tile. Now only steps she makes herself (piled earth, map.stepAt) count, checked where the middle of her feet crosses into a tile. She slips sideways past tree trunks, posts and wall corners instead of stopping dead (player.lua slip, which also lines her up with doorways). When tree crowns or a roof in front hide her, a faint Thea is drawn on top (player.drawGhost), and the see-through circle round her is wider. New test: luajit tests/walking.lua. tests/sim.lua runs again past its old 200-local limit, though later sections are out of date with the bigger town.
+- Fix (Hans, phone): tapping on a hill picked the wrong spot, up to two tiles off (about 43 world pixels on the farm's hill, 64 in the North Woods), because the tap ignored how high the hill is drawn. A tap now finds the ground actually drawn under the finger (main.lua logicalToWorld), and the tap glow and tapping animals match too.
 - Fix (Hans): a new farm left Thea stuck inside the smaller farmhouse's walls after the intro, unable to move. Her starting spot is now worked out from the house plan (on the porch, in front of the door), so it follows the house if it changes again.
 
 ## 2026-12-15
