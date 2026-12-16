@@ -377,7 +377,9 @@ function map.regionOfRow(row)
 end
 function map.regionAt(col, row) return map.regionOfRow(row) end
 
--- Where Thea starts (in pixels, at her feet): just outside the front door
+-- Where Thea starts (in pixels, at her feet): just outside the front door.
+-- (A first guess here; the real spot is worked out from the farmhouse plan
+-- further down, by the porch.)
 map.startX, map.startY = 5.5 * map.TILE, 6.6 * map.TILE
 -- (Where she wakes up and where she comes in are worked out further down,
 -- from where the bed and the way out are in the layout.)
@@ -716,6 +718,12 @@ do
   partShapes[row * 4096 + porch.to] = partShapes[row * 4096 + porch.to] or {}
   table.insert(partShapes[row * 4096 + porch.to], { 22, 0, 24, edge + 3 })
   map.porchRow = row
+  -- Where Thea starts a new farm (and where the intro leaves her): on the
+  -- porch, just in front of the door. Worked out from the house plan, so it
+  -- follows the house when its size changes (it was typed in by hand, and
+  -- the smaller house of 2026-12-15 left her standing inside the walls).
+  map.startX = (farmhouse.outside.door.col - 0.5) * map.TILE
+  map.startY = map.house.y + map.house.h + porch.depth / 2
 end
 
 -- Is this world point up on the farmhouse porch (between the front wall and

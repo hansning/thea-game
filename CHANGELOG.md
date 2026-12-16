@@ -2,6 +2,10 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-16
+
+- Fix (Hans): a new farm left Thea stuck inside the smaller farmhouse's walls after the intro, unable to move. Her starting spot is now worked out from the house plan (on the porch, in front of the door), so it follows the house if it changes again.
+
 ## 2026-12-15
 
 - The stairs are walkable (Hans): Thea walks up a real flight of steps from the living room, rising a storey as she goes (map.stairRise, world_draw iso.liftAt), and steps off into the den upstairs; coming down, she steps into the stairwell and walks down the flight. No zoom or jump. The steps are drawn as separate treads on a slim stringer.
