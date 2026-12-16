@@ -4,6 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-16
 
+- Testing mode (Hans): the game opens straight into a fresh testing farm every time (data/testing.lua freshStart), with no intro and no letters popping up (skipStory; tasks still in the journal, and the pause menu still plays the intro). Thea starts in the middle of the garden (startAt), which is now twice the size (29 x 15) and already planted with rows of every crop, a little over half ready to pick. The farm stand starts with tomatoes, squash, bok choy, corn and beans out for sale.
 - Fix (Hans): a new farm left Thea stuck inside the smaller farmhouse's walls after the intro, unable to move. Her starting spot is now worked out from the house plan (on the porch, in front of the door), so it follows the house if it changes again.
 
 ## 2026-12-15

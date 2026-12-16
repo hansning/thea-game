@@ -1732,12 +1732,37 @@ local function testingKit()
     for c = g.col, g.col + g.w - 1 do
       for r = top + g.row - 1, top + g.row + g.h - 2 do
         local p = farm.plotAt(c, r)
-        if p then
+        -- (trees, rocks and ponds inside the patch are left as they are)
+        local solid = map.isSolid((c - 0.5) * map.TILE, (r - 0.5) * map.TILE)
+        if p and not solid and map.heightAt(c, r) >= 0 then
           farm.apply({ type = "plough", plot = p.id, by = "testing" })
           farm.apply({ type = "rake", plot = p.id, by = "testing" })
+          if g.planted then
+            -- every crop in turn, two rows each; a little over half ready to
+            -- pick and the rest part-grown, so there's something at every stage
+            local ids = {}
+            for id in pairs(crops) do ids[#ids + 1] = id end
+            table.sort(ids)   -- the same garden every time
+            local id = ids[math.floor((r - top) / 2) % #ids + 1]
+            farm.apply({ type = "plant", plot = p.id, crop = id, by = "testing" })
+            local ready = (c * 7 + r * 3) % 10 < 6
+            p.growth = crops[id].growTime * (ready and 1 or 0.3 + ((c + r) % 5) * 0.12)
+            p.wet = farming.wetTime
+          end
         end
       end
     end
+  end
+  -- the farm stand starts full
+  if testing.stand then
+    for _, id in ipairs(testing.stand.crops) do
+      if crops[id] then market.putOut(id, testing.stand.count) end
+    end
+  end
+  -- start in the middle of the garden instead of on the porch
+  if testing.startAt then
+    player.x = (testing.startAt.col - 0.5) * map.TILE
+    player.y = (map.regions.farm.first + testing.startAt.row - 1.5) * map.TILE
   end
 end
 
@@ -1778,7 +1803,7 @@ local function newFarm()
   guide.loadData(nil)
   villagers.marketDay = farmersMarket.isMarketDay(day.number)
   testingKit()
-  say("Home again. All I have is a shovel and a watering can... Dad's other tools must still be in the garden shed.")
+  if not (testing.on and testing.skipStory) then say("Home again. All I have is a shovel and a watering can... Dad's other tools must still be in the garden shed.") end
 end
 
 -- The intro (src/cutscene.lua, data/cutscenes.lua): Thea comes home. It plays
@@ -1810,7 +1835,7 @@ local function startNewGame(choices)
   newFarm()
   state.scene, state.menu = "place", nil
   state.titleNote = nil
-  playIntro()
+  if not (testing.on and testing.skipStory) then playIntro() end
 end
 
 local function continueGame()
@@ -1838,7 +1863,7 @@ end
 -- Testing mode (data/testing.lua quickStart): skip the title and carry on
 -- with the saved farm, or start a new one with the testing kit
 quickStart = function()
-  if state.hasSave then continueGame() end
+  if state.hasSave and not testing.freshStart then continueGame() end
   if state.scene == "title" then startNewGame() end
 end
 
@@ -2029,7 +2054,7 @@ local function menuContext()
              state.menu = nil
              say(crops[id].name .. " seeds in my pouch, ready to plant (seed pouch, L / R).")
            end,
-           onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = function() newFarm(); playIntro() end,
+           onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = function() newFarm(); if not (testing.on and testing.skipStory) then playIntro() end end,
            tools = tools, carried = state.carried, onRack = onRack, owned = toolOwned,
            canPlaceHotel = bag.built["base.bee_hotel"] and not state.beeHotel and not state.placing,
            onPlaceHotel = function()
@@ -2274,7 +2299,8 @@ function realUpdate(dt)
 
   -- A menu is open (crafting or the calendar): the game waits
   -- A letter or a task to read (src/quests.lua): shown as a page, one at a time
-  if not state.menu and not travel and not doorway then
+  -- (testing mode can keep them from popping up: data/testing.lua skipStory)
+  if not state.menu and not travel and not doorway and not (testing.on and testing.skipStory) then
     local page = quests.nextPage()
     if page then state.letter, state.menu = page, "letter" end
   end
