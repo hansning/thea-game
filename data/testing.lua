@@ -32,5 +32,20 @@ return {
   materials = 20,        -- wood, stone and fibre in the bag
   -- a field of raked beds, ready to plant: its top-left tile, counted from the
   -- farm's top-left corner (just below the old field), and its size in tiles
-  garden = { col = 8, row = 18, w = 16, h = 9 },   -- beside the little pond (fills the can)
+  -- (Hans, 2026-12-16: twice the size and already planted; rows of every crop,
+  -- some ready to pick and some still growing. Solid spots like trees are left.)
+  garden = { col = 8, row = 18, w = 29, h = 15, planted = true },   -- beside the little pond (fills the can)
+  -- Start in the middle of the garden, not on the porch (tiles from the
+  -- farm's top-left corner, like the garden)
+  startAt = { col = 22, row = 25 },
+  -- Skip the story at the start (Hans, 2026-12-16): no intro scene and no
+  -- letters popping up. The tasks still show in the journal's To do page.
+  -- ("Watch the intro" in the pause menu still plays it.)
+  skipStory = true,
+  -- Every time the game opens, start a fresh testing farm instead of
+  -- carrying on the saved one (false = carry on the saved farm)
+  freshStart = true,
+  -- The farm stand starts full: this many of each of these crops (picked
+  -- produce, before bunching), and they sell overnight as usual
+  stand = { count = 12, crops = { "base.tomato", "base.squash", "base.bok_choy", "base.corn", "base.green_bean" } },
 }

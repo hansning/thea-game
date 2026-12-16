@@ -182,7 +182,9 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 
 ## Testing mode
 data/testing.lua has on = true while Hans tests (fast growth, free energy, lots of money;
-a new game also gets every tool, every seed and a big garden of raked beds).
+a new game also gets every tool, every seed and a big garden of raked beds). Since 2026-12-16 (Hans) it also
+starts a fresh farm every launch (freshStart), skips the intro and letters (skipStory), plants the 29x15 garden,
+starts Thea in it (startAt) and fills the farm stand.
 The real values stay in data/; turn testing off before real play. tests/sim.lua switches it off.
 
 ## Current step
