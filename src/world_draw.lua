@@ -929,7 +929,7 @@ local farmhouseBox        -- the farmhouse picture's screen box { x, y, w, h } (
 -- jagged): only a round patch around Thea fades, soft at its edge, and the
 -- rest stays solid. A tiny shader does that, pixel by pixel (FADE_CODE). If a
 -- device can't run it, the old way is used: the whole thing at 0.4.
-local FADE_INNER, FADE_SOFT, FADE_MIN = 18, 30, 0.3   -- screen units; how see-through at the middle
+local FADE_INNER, FADE_SOFT, FADE_MIN = 26, 30, 0.3   -- screen units; how see-through at the middle
 -- A tall U, not a circle (Hans, 2026-12-10: show more of Thea's top): above
 -- her middle the clear patch keeps its width for FADE_UP more units
 local FADE_UP = 34
@@ -971,6 +971,9 @@ end
 local function seeThrough(sx, sy, depth, w, h)
   if depth <= iso.depth(player.x, player.y) then return 1 end   -- it's behind her
   local px, py = iso.point(player.x, player.y)
+  -- something tall in front of her, overlapping her picture: draw her ghost on top
+  -- afterwards (world.draw, player.drawGhost)
+  if math.abs(px - sx) < w / 2 and py > sy - h and py - 40 < sy then player.covered = true end
   if fadeShader and not perf.off.fade then
     -- anything the soft circle can reach (it stays solid away from her)
     local reach = FADE_INNER + FADE_SOFT
@@ -3459,9 +3462,14 @@ function world.draw(ctx)
   if ctx.inside then drawWindowLight() end
   if not ctx.inside then shrubs.drawPickups() end
   setFadeCentre(ctx.camX, ctx.camY, (ctx.zoom or 1) * (ctx.res or 1))
+  player.covered = false     -- (set by seeThrough: a tree or roof in front hides her)
   for _, thing in ipairs(standingThings(ctx)) do
     thing.draw()
     if fadeOn then love.graphics.setShader(); fadeOn = false end   -- (see seeThrough)
+  end
+  -- hidden under leaves or behind a roof: a faint Thea on top, so she's never lost
+  if player.covered and not ctx.inside then
+    iso.standSmooth(player.x, player.y, function() player.drawGhost(0.6) end)
   end
   effects.draw()
 
