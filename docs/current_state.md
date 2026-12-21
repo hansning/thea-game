@@ -165,14 +165,18 @@ The notes below keep their original wording. Checked against the code on 2026-12
 
 ### Roaming wildlife
 - North Woods has cottontails and raccoons. Heron Marsh has a territorial Canada goose
-  and a raccoon. Enter by road or use Pause > Test scenes (third and fourth stops).
-- data/wildlife.lua sets home tiles, warning times and ranges. src/wildlife.lua builds
+  and a raccoon. Cedar Hollow has a cottontail and sometimes a raccoon (75%).
+  Sandbar Point has a goose and sometimes a cottontail (60%). These are trial rates.
+  Enter by road or use Pause > Test scenes (stops three through six, in that order).
+  Daily placement uses local terrain and shoreline rules. Re-entry restores the same
+  home tiles with fresh behaviour. No extra save data or global random rolls.
+- data/wildlife.lua sets habitat patches, warning times and ranges. src/wildlife.lua builds
   short connected routes on arrival, sleeps distant visitors and drops them on exit.
   src/wildlife_draw.lua submits them to the normal depth sort.
 - Move close to startle a rabbit or raccoon. Back off during the goose warning to
   avoid pursuit. Leave its territory and it walks home. No damage, capture or saves.
   Farm raids and training still use src/raccoon.lua and src/critters.lua.
-- Run tests/wildlife.lua and tests/wildlife_draw.lua with Lua 5.1.
+- Run tests/habitats.lua, tests/wildlife.lua and tests/wildlife_draw.lua with Lua 5.1.
 
 ### Animals: pets, taming, jobs and catching
 - The cursor is thin and glides; animals are targeted only in front of Thea, and pets follow

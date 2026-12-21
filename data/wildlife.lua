@@ -6,14 +6,33 @@ return {
     ["base.canada_goose"] = { notice = 4, alert = 1.2, range = 5, territorial = true,
       walkSpeed = 28, runSpeed = 92 },
   },
-  -- Home tile relative to the top left of the place.
+  -- Eligible ground letters and optional distance from water in tiles.
+  terrain = {
+    woodland = { ground = ",a" },
+    meadow = { ground = "a" },
+    shallows = { ground = "arb", water = 3 },
+    beach = { ground = "b", water = 2 },
+  },
+  -- One visitor at most per patch. Bounds are local columns and rows, inclusive.
+  -- Chance is a daily percentage. Keep the first trail encounters dependable.
   habitats = {
     north_woods = {
-      { "base.cottontail", 7, 25 }, { "base.raccoon", 13, 27 },
-      { "base.cottontail", 23, 20 }, { "base.raccoon", 35, 24 },
+      { id="base.cottontail", terrain="woodland", bounds={7,25,9,29} },
+      { id="base.raccoon", terrain="woodland", bounds={13,24,17,30} },
+      { id="base.cottontail", terrain="woodland", bounds={19,15,24,22} },
+      { id="base.raccoon", terrain="woodland", bounds={34,21,41,28} },
     },
     marsh = {
-      { "base.canada_goose", 9, 7 }, { "base.raccoon", 15, 15 },
+      { id="base.canada_goose", terrain="shallows", bounds={9,5,10,9} },
+      { id="base.raccoon", terrain="shallows", bounds={14,13,22,15} },
+    },
+    cedar_hollow = {
+      { id="base.cottontail", terrain="meadow", bounds={7,10,13,15} },
+      { id="base.raccoon", terrain="shallows", bounds={12,4,22,8}, chance=75 },
+    },
+    sandbar = {
+      { id="base.canada_goose", terrain="beach", bounds={9,12,23,17} },
+      { id="base.cottontail", terrain="meadow", bounds={8,2,22,5}, chance=60 },
     },
   },
 }

@@ -43,18 +43,67 @@ local function territory(home, radius, region)
   end
 end
 
-local function enter(name)
-  wild.region, wild.list = name, {}
-  local region = map.regions[name]
-  for _, spot in ipairs(data.habitats[name] or {}) do
-    local id = spot[1]
-    local home = { x=(spot[2]-0.5)*T, y=(region.first+spot[3]-1.5)*T }
-    if clear(home.x, home.y, region) then
-      local spec = data.species[id]
-      territory(home, spec.range, region)
-      wild.list[#wild.list+1] = { id=id, trust=0, spec=spec, def=animals[id] or spec,
-        x=home.x, y=home.y, home=home, node=home, state="idle", timer=0.8, think=0 }
+local function suitable(habitat, col, row)
+  if not habitat.ground:find(map.letter(col,row), 1, true) then return false end
+  local radius = habitat.water
+  if not radius then return true end
+  for dy=-radius,radius do
+    for dx=-radius,radius do
+      if dx*dx+dy*dy <= radius*radius and map.letter(col+dx,row+dy) == "~" then
+        return true
+      end
     end
+  end
+  return false
+end
+
+local function spaced(home, entry, spec)
+  if distance(home, entry) < (spec.notice+1)*T then return false end
+  for _, other in ipairs(wild.list) do
+    if distance(home, other.home) < 4*T then return false end
+  end
+  return true
+end
+
+local function spawn(patch, region, entry, seed)
+  -- Independent rolls keep re-entry stable and leave the farm's RNG alone.
+  local function roll(limit)
+    seed = seed * 16807 % 2147483647
+    return math.floor(seed / 2147483647 * limit) + 1
+  end
+  if roll(100) > (patch.chance or 100) then return end
+  local spec, habitat = data.species[patch.id], data.terrain[patch.terrain]
+  local bounds, choices = patch.bounds, {}
+  for row=region.first+bounds[2]-1,region.first+bounds[4]-1 do
+    for col=bounds[1],bounds[3] do
+      if suitable(habitat,col,row) then
+        local p = { x=(col-0.5)*T, y=(row-0.5)*T }
+        if spaced(p,entry,spec) and clear(p.x,p.y,region) then
+          choices[#choices+1] = p
+        end
+      end
+    end
+  end
+  -- Reject isolated pockets. An empty patch is safer than a blocked spawn.
+  while #choices > 0 do
+    local home = table.remove(choices, roll(#choices))
+    territory(home, spec.range, region)
+    if #home.links >= 2 then
+      wild.list[#wild.list+1] = { id=patch.id, trust=0, spec=spec, def=animals[patch.id] or spec,
+        x=home.x, y=home.y, home=home, node=home, state="idle", timer=0.8, think=0 }
+      return
+    end
+  end
+end
+
+local function enter(name, day)
+  wild.region, wild.day, wild.list = name, day, {}
+  local patches = data.habitats[name]
+  if not patches then return end
+  local region, entry = map.regions[name], {}
+  entry.x, entry.y = map.entryOf(name)
+  for i, patch in ipairs(patches) do
+    spawn(patch, region, entry, day*48271 + region.first*997 + i*7919)
   end
 end
 
@@ -127,8 +176,9 @@ local function decide(a, player, gap)
   end
 end
 
-function wild.update(dt, name, player)
-  if name ~= wild.region then enter(name) end
+function wild.update(dt, name, player, day)
+  day = day or 1
+  if name ~= wild.region or day ~= wild.day then enter(name, day) end
   for _, a in ipairs(wild.list) do
     local gap = distance(a, player)
     a.moving = false

@@ -44,7 +44,7 @@ for i=1,2 do
 end
 visit("north_woods",4)
 local rabbit = wild.list[1]
-player.y = rabbit.y+170
+player.x, player.y = rabbit.x, rabbit.y+170
 tick("north_woods",18)
 assert(rabbit.state == "wander")
 tick("north_woods",40)

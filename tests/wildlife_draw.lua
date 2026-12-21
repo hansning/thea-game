@@ -9,7 +9,7 @@ for id,def in pairs(require("data.painted").sheets) do
 end
 local w=require("src.wildlife")
 local map=require("src.map")
-for _,region in ipairs({"north_woods","marsh"}) do
+for _,region in ipairs({"north_woods","marsh","cedar_hollow","sandbar"}) do
  local p={}
  p.x,p.y=map.entryOf(region)
  w.update(0,region,p)
