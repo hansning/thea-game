@@ -26,6 +26,21 @@ MODELS_PATH = os.path.join(local_art.ROOT, "tools", "local_art", "comfy_models.j
 SAMPLER, SCHEDULER = "dpmpp_2m", "karras"   # AYS isn't in ComfyUI's list
 
 
+TRAINED = None   # draw_batch.py --lora: one of comfy_models.json's "trained" LoRAs
+
+
+def trained_lora(name):
+    found = load_models().get("trained", {}).get(name)
+    return dict(found, name=name) if isinstance(found, dict) else None
+
+
+def trained_prompt(lora, subject, kind):
+    """(prompt, negative) in the short form the trained LoRA knows."""
+    extra = lora["negative_by_kind"].get(kind)
+    return (f"{lora['trigger']}, {subject}, {lora['background']}",
+            lora["negative"] + (f", {extra}" if extra else ""))
+
+
 def load_models():
     with open(MODELS_PATH, encoding="utf-8") as handle:
         return json.load(handle)
@@ -64,7 +79,11 @@ def build_graph(prompt, negative, seed, steps, kind, size, init_name=None, stren
                  "inputs": {"ckpt_name": models["checkpoint"]}},
     }
     model, clip = ["ckpt", 0], ["ckpt", 1]
-    for i, lora in enumerate(preset["loras"]):
+    if TRAINED:
+        graph["trained"] = {"class_type": "LoraLoaderModelOnly", "inputs": {
+            "model": model, "lora_name": TRAINED["file"], "strength_model": TRAINED["weight"]}}
+        model = ["trained", 0]
+    for i, lora in enumerate([] if TRAINED else preset["loras"]):
         file = models["loras"].get(lora["file"])
         if not file or not lora["weight"]:
             continue
@@ -82,10 +101,12 @@ def build_graph(prompt, negative, seed, steps, kind, size, init_name=None, stren
             "weight": ref_weight, "weight_type": "linear", "combine_embeds": "concat",
             "start_at": 0.0, "end_at": 1.0, "embeds_scaling": "V only"}}
         model = ["ipa", 0]
-    graph["skip"] = {"class_type": "CLIPSetLastLayer",
-                     "inputs": {"clip": clip, "stop_at_clip_layer": -local_art.DRAWTHINGS_CLIP_SKIP}}
-    graph["pos"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": ["skip", 0], "text": prompt}}
-    graph["neg"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": ["skip", 0], "text": negative}}
+    if not TRAINED:   # the trained LoRAs learned without clip skip
+        graph["skip"] = {"class_type": "CLIPSetLastLayer",
+                         "inputs": {"clip": clip, "stop_at_clip_layer": -local_art.DRAWTHINGS_CLIP_SKIP}}
+        clip = ["skip", 0]
+    graph["pos"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": clip, "text": prompt}}
+    graph["neg"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": clip, "text": negative}}
     if init_name:
         graph["load"] = {"class_type": "LoadImage", "inputs": {"image": init_name}}
         graph["latent"] = {"class_type": "VAEEncode",
@@ -100,6 +121,9 @@ def build_graph(prompt, negative, seed, steps, kind, size, init_name=None, stren
         "latent_image": ["latent", 0], "seed": seed, "steps": max(steps, local_art.DRAWTHINGS_MIN_STEPS),
         "cfg": local_art.DRAWTHINGS_GUIDANCE, "sampler_name": SAMPLER, "scheduler": SCHEDULER,
         "denoise": denoise}}
+    if TRAINED:
+        graph["sample"]["inputs"].update(cfg=TRAINED["guidance"], sampler_name=TRAINED["sampler"],
+                                         scheduler=TRAINED["scheduler"])
     graph["decode"] = {"class_type": "VAEDecode",
                        "inputs": {"samples": ["sample", 0], "vae": ["ckpt", 2]}}
     graph["save"] = {"class_type": "SaveImage", "inputs": {"images": ["decode", 0],

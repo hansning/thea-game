@@ -2,6 +2,10 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-21
+
+- Art tools: after each ComfyUI batch, numbered contact sheets go to the art-review branch for Codex to judge (tools/review_batch.py, AGENTS.md). The packer reads its verdicts.csv, packs the keepers and lists the repaints. draw_batch.py can paint with Thea's own LoRA (--lora thea_wc2). No game changes.
+
 ## 2026-12-16
 
 - Testing mode (Hans): the game opens straight into a fresh testing farm every time (data/testing.lua freshStart), with no intro and no letters popping up (skipStory; tasks still in the journal, and the pause menu still plays the intro). Thea starts in the middle of the garden (startAt), which is now twice the size (29 x 15) and already planted with rows of every crop, a little over half ready to pick. The farm stand starts with tomatoes, squash, bok choy, corn and beans out for sale.
