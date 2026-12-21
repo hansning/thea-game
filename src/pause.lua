@@ -9,8 +9,10 @@ local browser = require("src.sprite_browser")
 local trial = require("src.companion_trial")
 local testing = require("data.testing")
 
+local critters = require("src.critters")
+local bond = require("src.bond")
 local pause = {}
-local ITEMS = { "Resume", "Options", "Watch the intro", "Save and quit to title" }
+local ITEMS = { "Resume", "Options", "Watch the intro", "Save and quit to title", "Companion bell" }
 -- in testing mode one more row opens the sprite browser (src/sprite_browser.lua)
 if testing.on then ITEMS[#ITEMS + 1] = "Sprites (testing)" end
 -- and one more hops between the test scenes (data/places.lua test = true)
@@ -20,6 +22,19 @@ if testing.on then ITEMS[#ITEMS + 1] = "Test scenes" end
 if testing.on then ITEMS[#ITEMS + 1] = "Companion trial" end
 
 function pause.update(state, input, ctx, dt)
+  if state.bellIndex then
+    local n = #critters.list
+    if input.wasPressed("back") or input.wasPressed("pause") or n == 0 then
+      state.bellIndex = nil
+      return
+    end
+    if input.wasPressed("up") then state.bellIndex = (state.bellIndex-2)%n+1 end
+    if input.wasPressed("down") then state.bellIndex = state.bellIndex%n+1 end
+    if input.wasPressed("confirm") and critters.ring(critters.list[state.bellIndex]) then
+      state.bellIndex, state.menu = nil, nil
+    end
+    return
+  end
   if state.menu == "trial" then
     if trial.update(state.trial, input, dt) then state.trial, state.menu = nil, "pause" end
     return
@@ -51,6 +66,13 @@ function pause.update(state, input, ctx, dt)
   local item = ITEMS[state.menuIndex]
   if item == "Resume" then
     state.menu = nil
+  elseif item == "Companion bell" then
+    if #critters.list > 0 then
+      state.bellIndex = 1
+      for i,a in ipairs(critters.list) do
+        if a.state == "follow" or critters.bell == a.id then state.bellIndex = i end
+      end
+    end
   elseif item == "Options" then
     state.menu, state.optionsIndex = "options", 1
   elseif item == "Watch the intro" then
@@ -88,7 +110,7 @@ function pause.draw(state, ctx)
   end
 
   local small = hud.smallFont
-  local ROW = 62           -- one row of the list, top to top
+  local ROW = 56           -- one row of the list, top to top
   local w, h = screen.W - 180, 230 + #ITEMS * ROW
   local x, y = 90, (screen.H - h) / 2
   love.graphics.setColor(palette.get("cream", 0.96))
@@ -98,6 +120,37 @@ function pause.draw(state, ctx)
   love.graphics.rectangle("line", x, y, w, h, 16)
   love.graphics.setFont(hud.headFont)
   love.graphics.setColor(palette.get("bark"))
+  if state.bellIndex then
+    love.graphics.printf("Companion bell", x, y+32, w, "center")
+    for i,a in ipairs(critters.list) do
+      local top = y+134+(i-1)*106
+      if state.bellIndex == i then
+        love.graphics.setColor(palette.get("wheat",0.55))
+        love.graphics.rectangle("fill",x+20,top-12,w-40,82,10)
+      end
+      love.graphics.setFont(hud.font)
+      love.graphics.setColor(palette.get("ink"))
+      love.graphics.print(a.def.name,x+36,top)
+      require("src.journal").hearts(bond.hearts(a),5,x+w-176,top+6)
+      local progress = bond.points(a)%20
+      if progress > 0 then
+        love.graphics.setColor(palette.get("limestone"))
+        love.graphics.rectangle("fill",x+w-176,top+38,126,5,2)
+        love.graphics.setColor(palette.get("apple"))
+        love.graphics.rectangle("fill",x+w-176,top+38,126*progress/20,5,2)
+      end
+      local mode = critters.petMode(a)
+      local selected = mode == "follow" or mode == "come"
+      love.graphics.setFont(small)
+      love.graphics.setColor(palette.get("bark"))
+      love.graphics.print(not a.tame and "Needs two hearts" or
+        (selected and "A  Send home" or "A  Call to my side"), x+36,top+36)
+    end
+    love.graphics.setColor(palette.get("bark"))
+    love.graphics.printf("Pet, practise and walk together to grow closer.",x+32,y+h-170,w-64,"center")
+    love.graphics.printf("Up/Down choose   A ring   B back",x,y+h-62,w,"center")
+    return
+  end
   love.graphics.printf("Paused", x, y + 20, w, "center")
 
   for i, label in ipairs(ITEMS) do

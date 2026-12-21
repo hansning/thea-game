@@ -18,6 +18,7 @@ local farm = require("src.farm")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
 
+local bond = require("src.bond")
 local critters = {}
 
 local T = map.TILE
@@ -31,7 +32,7 @@ local ORDER = { "base.barn_cat", "base.cottontail", "base.red_fox" }
 critters.list = {}
 
 -- Where Thea is, for the pets (data/animals.lua "pet"): "home" on the farm,
--- "outside" in the open world (not built yet). main.lua could change it.
+-- "outside" on the county map and in other outdoor places.
 critters.place = "home"
 critters.engaged = 0        -- seconds left of "Thea is busy with a wild animal"
 
@@ -47,12 +48,18 @@ end
 -- walking with her arrive at her side
 function critters.bringPets(x, y)
   for _, a in ipairs(critters.list) do
-    if a.tame and a.def.pet and a.state == "follow" then a.x, a.y = x - 18, y + 8 end
+    if a.tame and a.state == "follow" then
+      a.x, a.y, a.sideX = x, y, nil
+    end
   end
 end
 
 -- What a pet wants to do right now: "wander", "follow" or "come" (nil = not a pet)
 function critters.petMode(a)
+  if critters.bell ~= nil then
+    if critters.bell == a.id and a.tame then return "follow" end
+    return a.tame and "wander" or nil
+  end
   local pet = a.def.pet
   if not (a.tame and pet) then return nil end
   if critters.engaged > 0 then return pet.combat end
@@ -89,6 +96,7 @@ local function allowed(id)
 end
 
 function critters.reset()
+  critters.bell, critters.engaged = nil, 0
   critters.list = {}
   for _, id in ipairs(ORDER) do
     if allowed(id) then table.insert(critters.list, newAnimal(id)) end
@@ -124,6 +132,30 @@ local function randomSpot(near)
   return 15 * T, 9 * T
 end
 
+-- nil keeps the original cat routine, false means an explicit recall.
+function critters.ring(a)
+  if not a or not a.tame or bond.hearts(a) < 2 then return false end
+  local recall = critters.petMode(a) == "follow" or critters.petMode(a) == "come"
+  for _, pet in ipairs(critters.list) do
+    if pet.state == "follow" then
+      pet.x, pet.y = randomSpot()
+      pet.state, pet.tx, pet.sideX, pet.lastScene = "wander", nil, nil, nil
+    end
+  end
+  critters.bell = false
+  if not recall then
+    critters.bell = a.id
+    a.sideX, a.lastScene = nil, nil
+  end
+  return true
+end
+
+function critters.follower()
+  for _, a in ipairs(critters.list) do
+    if a.state == "follow" then return a end
+  end
+end
+
 -- Step toward a point; returns true on arrival. Blocked? Pick a new spot.
 local function moveToward(a, tx, ty, speed, dt)
   local dx, dy = tx - a.x, ty - a.y
@@ -148,7 +180,7 @@ critters.today = 1
 function critters.newDay(dayNumber)
   critters.today = dayNumber or critters.today
   for _, a in ipairs(critters.list) do
-    a.pettedToday = false
+    a.pettedToday = a.petDay == critters.today
     a.stamina = a.def.stamina or 1
     if a.tame or a.resident then
       if a.state == "away" or a.x < 0 then a.x, a.y = randomSpot() end
@@ -222,20 +254,27 @@ function critters.update(dt, hour, player, outdoors)
 
     if a.state == "wander" then
       local mode = critters.petMode(a)
-      if (mode == "follow" or mode == "come") and outdoors then a.state = "follow" end
-      -- a pet at home roams the whole farm; it doesn't trail after Thea
-      if not a.tx then a.tx, a.ty = randomSpot() end
-      a.timer = a.timer - dt
-      if outdoors and keepDistance(a, player) then
-        -- (a shy animal bolting or creeping closer: nothing else this frame)
-      elseif a.timer <= 0 and moveToward(a, a.tx, a.ty, def.walkSpeed * 0.6, dt) then
-        a.tx, a.ty = nil, nil
-        a.timer = love.math.random(2, 6)       -- stop and sniff about for a bit
+      if (mode == "follow" or mode == "come") and outdoors then
+        a.state, a.sideX = "follow", nil
+        if math.abs(a.x-player.x)+math.abs(a.y-player.y) > 110 then
+          a.x, a.y = player.x, player.y
+        end
+      else
+        -- a pet at home roams the whole farm; it doesn't trail after Thea
+        if not a.tx then a.tx, a.ty = randomSpot() end
+        a.timer = a.timer - dt
+        if outdoors and keepDistance(a, player) then
+          -- (a shy animal bolting or creeping closer: nothing else this frame)
+        elseif a.timer <= 0 and moveToward(a, a.tx, a.ty, def.walkSpeed * 0.6, dt) then
+          a.tx, a.ty = nil, nil
+          a.timer = love.math.random(2, 6)       -- stop and sniff about for a bit
+        end
       end
     elseif a.state == "follow" then
       local mode = critters.petMode(a)
       if not outdoors or mode == "wander" then
-        a.state = "wander"                     -- back to pottering about (or waits outside the house)
+        a.state, a.lastScene = "wander", nil
+        if map.regionAt(map.tileOf(a.x,a.y)) ~= "farm" then a.x,a.y = randomSpot() end
         a.tx, a.ty, a.sideX = nil, nil, nil
       else
         -- She keeps to Thea's side, never in front of her, so she doesn't get
@@ -251,12 +290,22 @@ function critters.update(dt, hour, player, outdoors)
           a.sideX, a.sideY = -fy * side * 20 - fx * 8, fx * side * 20 - fy * 8   -- beside, a little behind
         end
         local tx, ty = player.x + a.sideX, player.y + a.sideY
-        local dx, dy = tx - a.x, ty - a.y
-        local dist = math.sqrt(dx * dx + dy * dy)
+        local function open(x,y)
+          return not map.isSolid(x,y) and map.heightAt(map.tileOf(x,y)) >= 0
+        end
+        if not open(tx,ty) then tx,ty = player.x,player.y end
+        local dx, dy = tx-a.x, ty-a.y
+        local dist = math.sqrt(dx*dx+dy*dy)
         if dist > 110 then
-          a.x, a.y = tx - dx / dist * 40, ty - dy / dist * 40   -- caught up
+          a.x, a.y = player.x, player.y
         elseif dist > 6 then
-          moveToward(a, tx, ty, def.walkSpeed * (dist > 40 and 1.3 or 1), dt)
+          local speed = dist > 36 and def.runSpeed or def.walkSpeed
+          local step = math.min(speed*dt/dist,1)
+          if open(a.x+dx*step,a.y+dy*step) then
+            moveToward(a,tx,ty,speed,dt)
+          elseif dist > 48 then
+            a.x,a.y = player.x,player.y
+          end
         end
       end
     elseif a.state == "startled" then
@@ -364,6 +413,7 @@ function critters.practise(a, dayNumber)
   local maxSkill = training.maxSkill or 0
   if (a.skill or 0) >= maxSkill then return "max" end
   a.lastLesson = dayNumber
+  bond.earn(a, 5)
   a.lessons = (a.lessons or 0) + 1
   local needed = training.lessonsPerLevel or 1
   if a.lessons >= needed then
@@ -457,6 +507,8 @@ function critters.saveData()
   local out = {}
   for _, a in ipairs(critters.list) do
     out[a.id] = {
+      bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
+      bell = critters.bell,
       trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil,
       skill = a.skill, lessons = a.lessons, lastLesson = a.lastLesson,
     }
@@ -473,6 +525,9 @@ function critters.loadData(data, dayNumber)
       a.tame = saved.tame == true or a.def.startsTame == true
       a.resident = saved.resident == true          -- older saves: nobody lives here yet
       a.awayUntil = saved.awayUntil
+      a.bond, a.petDay = saved.bond, saved.petDay
+      a.walkDay, a.walked = saved.walkDay, saved.walked or 0
+      if saved.bell == false or (saved.bell == a.id and a.tame) then critters.bell = saved.bell end
       a.skill = saved.skill or 0
       a.lessons = saved.lessons or 0
       a.lastLesson = saved.lastLesson
@@ -524,7 +579,6 @@ function critters.drawOne(a)
     -- painted: the trust hearts and sleepy "z" below still show
   elseif a.def.sheet and sprites.sheets and sprites.sheets[a.def.sheet] then
     drawFromSheet(a, x, y)
-    return
   else
     local frame
     if a.state == "resting" then
@@ -542,6 +596,12 @@ function critters.drawOne(a)
       x, y - 10 - hop, 0, sx, 1, 12, 12)
   end
 
+  if a.tame and bond.hearts(a) >= 2 then
+    local side = (a.dirX or 1) >= (a.dirY or 0) and 1 or -1
+    local neck = x+side*4
+    love.graphics.setColor(palette.get("apple"))
+    love.graphics.polygon("fill",neck-4,y-10,neck+4,y-10,neck,y-6)
+  end
   if a.state == "resting" then
     -- a sleepy "z" drifting up
     local t = love.timer.getTime() % 1.5

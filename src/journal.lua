@@ -125,6 +125,8 @@ local function hearts(n, max, x, y)
   return max * 26
 end
 
+journal.hearts = hearts
+
 -- The book itself: the cover, one cream page, and the page's name on a
 -- ribbon above it with L / R either side and a dot per page
 local function drawBook(state)
@@ -230,9 +232,7 @@ local function animalsPage(y)
     love.graphics.setFont(hud.font)
     ink("ink")
     love.graphics.print(a.def.name, LEFT_X, y)
-    if not a.tame then
-      hearts(a.trust, a.def.trustNeeded, LEFT_X + PAGE_W - a.def.trustNeeded * 26, y + 8)
-    end
+    hearts(require("src.bond").hearts(a), 5, LEFT_X + PAGE_W - 130, y + 8)
     y = para(animalStatus(a), LEFT_X, y + hud.font:getHeight() + 2, "bark")
     if a.tame and a.def.job and a.def.training then
       local training = a.def.training

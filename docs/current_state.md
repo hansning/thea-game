@@ -182,6 +182,18 @@ The notes below keep their original wording. Checked against the code on 2026-12
   Farm raids and training still use src/raccoon.lua and src/critters.lua.
 - Run tests/wildlife_senses.lua, tests/habitats.lua, tests/wildlife.lua and tests/wildlife_draw.lua with Lua 5.1.
 
+### Companion bell and bond
+- Pause > Companion bell. Choose a pet with Up/Down and press A to call or send home.
+  The barn cat starts at two hearts. The cottontail and fox qualify through existing
+  farm trust. A red scarf marks a bonded animal. The test build now includes all three.
+- One travelling companion. The cat retains its old automatic routine until the first
+  bell choice. A recall keeps everyone home. On the county map the companion follows
+  Thea's recent steps. Indoors it waits off screen. Bond never decays.
+- Twenty points per heart. Existing tame animals start at 40. A daily pet, lesson
+  and 20 tiles walked together each add five, up to 100. Farm skills stay separate.
+  Animal saves store daily credit, bond and bell choice. Testing still uses freshStart.
+- Run tests/companions.lua. Future moves are proposed in docs/companion_skills.md.
+
 ### Animals: pets, taming, jobs and catching
 - The cursor is thin and glides; animals are targeted only in front of Thea, and pets follow
   data/animals.lua "pet" (home = wander the farm, combat = come to Thea's side after a sweep

@@ -1313,8 +1313,7 @@ local function pressA()
         end
         -- Practised today or fully trained: fall through to petting below.
       end
-      if not a.pettedToday then
-        a.pettedToday = true
+      if require("src.bond").pet(a,day.number) then
         player.energy = math.min(farming.energyMax, player.energy + (a.def.petEnergy or 0))
         say("I scratch the " .. name .. "'s ears. +" .. (a.def.petEnergy or 0) .. " energy.")
         quests.event("pet", a.id)      -- counts once a day
@@ -2415,6 +2414,11 @@ function realUpdate(dt)
   end
   -- (on the area map, pets walk along with her: "outdoors")
   critters.update(dt, day.hour, player, state.scene == "overworld" or not isInside())
+  local companion = critters.follower()
+  if companion then
+    local walker = state.scene == "overworld" and overworld or player
+    require("src.bond").walk(companion, walker.x, walker.y, state.scene, day.number)
+  end
   -- bees gather round the bee hotel if there is one, or else the flowery yard
   if not (testing.on and testing.insects == false) then          -- data/testing.lua
     -- honeybees fly from the hive once the bees have moved in

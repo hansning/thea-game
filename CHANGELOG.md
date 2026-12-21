@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-21
+- Added a companion bell, five bond hearts, scarves and a travelling pet on the county map.
 - Trees hide Thea beyond hearing range. Wildlife takes detours and the goose shows a warning countdown.
 - Wildlife now chooses daily home tiles by habitat, including Cedar Hollow and Sandbar Point.
 - Added roaming wildlife in North Woods and Heron Marsh, including a goose that warns before chasing.

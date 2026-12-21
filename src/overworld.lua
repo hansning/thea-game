@@ -117,6 +117,7 @@ function overworld.enter(placeId)
   local col, row = overworld.doorstep(placeId)
   overworld.x, overworld.y = (col - 0.5) * T, (row - 0.5) * T
   overworld.lift = liftAt(overworld.x, overworld.y)
+  overworld.trail = {}
   overworld.arrived = nil
   overworld.from = placeId
   lastCol = nil
@@ -125,6 +126,13 @@ end
 
 -- dx, dy = the stick or D-pad, like on the farm
 function overworld.update(dt, dx, dy)
+  -- The county uses different coordinates. Keep a short trail on dry land
+  -- so the follower can round bends without cutting across the water.
+  local trail = overworld.trail
+  if trail and (not trail[1] or math.abs(trail[1].x-overworld.x)+math.abs(trail[1].y-overworld.y) >= 4) then
+    table.insert(trail,1,{x=overworld.x,y=overworld.y})
+    trail[6] = nil
+  end
   local speed = data.speed * (letterAt(overworld.x, overworld.y) == "=" and data.roadSpeed or 1)
   local nx, ny = overworld.x + dx * speed * dt, overworld.y + dy * speed * dt
   if walkable(nx, overworld.y) then overworld.x = nx end
@@ -942,6 +950,24 @@ function overworld.draw(camX, camY, view, world, viewW)
     love.graphics.translate(0, -lift)
     drawMiniTown(standing, world, lift)
     love.graphics.pop()
+  end
+
+  local pets = require("src.critters")
+  local companion = pets.follower()
+  local trail = overworld.trail
+  if companion and trail and trail[1] then
+    local p = trail[#trail]
+    local pose = { x=0, y=0, id=companion.id, def=companion.def, tame=true,
+      bond=companion.bond, state="follow", moving=player.animTime > 0,
+      dirX=overworld.x-p.x, dirY=overworld.y-p.y }
+    table.insert(standing, {depth=p.x+p.y, draw=function()
+      local sx,sy = iso.point(p.x,p.y)
+      love.graphics.push()
+      love.graphics.translate(sx,sy-liftAt(p.x,p.y))
+      love.graphics.scale(0.6)
+      pets.drawOne(pose)
+      love.graphics.pop()
+    end})
   end
 
   -- Thea, small, walking across the county
