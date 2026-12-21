@@ -22,7 +22,7 @@ local function frame(key,dx,dy)
 end
 local function start(button)
   result=nil
-  wild.update(0,nil,player)
+  wild.restore() -- independent test farm
   pets.reset()
   pets.newDay(1)
   pets.place="outside"
@@ -52,7 +52,61 @@ assert(raccoon.tired and s.hp==0 and not cat.combat)
 frame("x")
 assert(not fight.active)
 for i=1,165 do frame() end
-assert(not raccoon.tired)
+assert(not raccoon.tired and raccoon.escaping)
+local function weaken()
+  start()
+  for i=1,220 do
+    frame()
+    if not fight.active then break end
+  end
+  assert(raccoon.tired)
+  assert(frame().label == "Lasso")
+end
+
+weaken()
+frame("b")
+assert(raccoon.confirm and raccoon.tired)
+frame("b")
+assert(raccoon.sleeping and not raccoon.tired)
+frame("x")
+assert(not fight.active)
+
+weaken()
+local x,y=player.x,player.y
+player.x,player.y=raccoon.x-100,raccoon.y
+frame("z")
+assert(not raccoon.throw)
+player.x,player.y=x,y
+frame("z")
+assert(raccoon.throw)
+player.x,player.y=raccoon.x-100,raccoon.y
+for i=1,9 do frame() end
+assert(raccoon.tired and not raccoon.throw and not pets.get("base.rescue_raccoon"))
+player.x,player.y=x,y
+frame("a")
+for i=1,9 do frame() end
+local resident=assert(pets.get("base.rescue_raccoon"))
+assert(resident.resident and not resident.tame and not pets.ring(resident))
+assert(not pets.adoptRaccoon())
+local catching=require("src.catching")
+local saved,history=pets.saveData(),catching.saveData()
+assert(not history.crate and not require("src.raccoon").inCrate)
+pets.loadData(saved,1)
+catching.loadData(history)
+wild.update(0,region,player,1)
+for _,a in ipairs(wild.list) do assert(a.patch ~= raccoon.patch) end
+wild.update(0,region,player,2)
+assert(#wild.list==4)
+resident=pets.get("base.rescue_raccoon")
+assert(pets.feed(resident)=="closer" and pets.feed(resident)=="fed")
+pets.loadData(pets.saveData(),1)
+resident=pets.get("base.rescue_raccoon")
+assert(pets.feed(resident)=="fed" and resident.trust==1)
+pets.newDay(2)
+assert(pets.feed(resident)=="closer")
+pets.newDay(3)
+assert(pets.feed(resident)=="tamed" and pets.ring(resident))
+print("Passed escape, confirmed nap, missed throw, capture, save, care and bell")
 start()
 frame("z")
 assert(not fight.active and not raccoon.combat and not cat.combat)

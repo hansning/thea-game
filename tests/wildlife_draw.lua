@@ -17,7 +17,22 @@ for _,region in ipairs({"north_woods","marsh","cedar_hollow","sandbar"}) do
   p.x,p.y=a.x,a.y
   w.update(0.1,region,p)
   draw(function(x,y,f) f() end,p)
+  if a.id == "base.raccoon" then
+    a.tired,a.throw = 5,0.15
+    local calls=0
+    draw(function(x,y,f) calls=calls+1; f() end,p)
+    assert(calls>=2)
+    w.resolve(a,"nap")
+    draw(function(x,y,f) f() end,p)
+  end
  end
 end
 assert(count>=6)
 print("Draw calls",count)
+love.math={random=math.random}
+local pets=require("src.critters")
+assert(pets.adoptRaccoon())
+local resident=pets.get("base.rescue_raccoon")
+pets.drawOne(resident)
+resident.tame=true
+pets.drawOne(resident)

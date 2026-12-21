@@ -158,6 +158,16 @@ function critters.follower()
   end
 end
 
+-- One resident slot. Keep it close to the farmhouse while it settles in.
+function critters.adoptRaccoon()
+  if critters.get("base.rescue_raccoon") then return false end
+  local a = newAnimal("base.rescue_raccoon")
+  a.resident, a.state = true, "wander"
+  a.x, a.y = randomSpot({x=map.startX,y=map.startY})
+  critters.list[#critters.list+1] = a
+  return true
+end
+
 -- Step toward a point; returns true on arrival. Blocked? Pick a new spot.
 local function moveToward(a, tx, ty, speed, dt)
   local dx, dy = tx - a.x, ty - a.y
@@ -268,7 +278,10 @@ function critters.update(dt, hour, player, outdoors)
         end
       else
         -- a pet at home roams the whole farm; it doesn't trail after Thea
-        if not a.tx then a.tx, a.ty = randomSpot() end
+        if not a.tx then
+          local near = a.def.rescue and not a.tame and {x=map.startX,y=map.startY}
+          a.tx, a.ty = randomSpot(near)
+        end
         a.timer = a.timer - dt
         if outdoors and keepDistance(a, player) then
           -- (a shy animal bolting or creeping closer: nothing else this frame)
@@ -355,7 +368,7 @@ end
 -- A gentle sweep: the animal hops away and gets a little more tired.
 -- Returns "rest" if it's now tired enough to sit down, or "hop".
 function critters.tire(a, fromX, fromY)
-  if a.tame then return nil end
+  if a.tame or a.def.rescue then return nil end
   a.stamina = math.max(0, a.stamina - 1)
   if a.stamina == 0 then
     a.state = "resting"
@@ -372,9 +385,13 @@ function critters.tire(a, fromX, fromY)
   return "hop"
 end
 
--- Offer food. Returns "tamed", "closer" (trust went up) or nil.
+-- Offer food. Returns "tamed", "closer", "fed" (already fed today) or nil.
 function critters.feed(a)
   if a.tame then return nil end
+  if a.def.rescue then
+    if a.fedDay == critters.today then return "fed" end
+    a.fedDay = critters.today
+  end
   local gain = a.state == "resting" and TIRED_BONUS or 1
   a.trust = math.min(a.def.trustNeeded, a.trust + gain)
   if a.trust >= a.def.trustNeeded then
@@ -514,7 +531,7 @@ function critters.saveData()
   local out = {}
   for _, a in ipairs(critters.list) do
     out[a.id] = {
-      bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
+      fedDay = a.fedDay, bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
       bell = critters.bell, fightStamina = a.fightStamina,
       trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil,
       skill = a.skill, lessons = a.lessons, lastLesson = a.lastLesson,
@@ -525,9 +542,11 @@ end
 
 function critters.loadData(data, dayNumber)
   critters.reset()
+  if data and data["base.rescue_raccoon"] then critters.adoptRaccoon() end
   for _, a in ipairs(critters.list) do
     local saved = data and data[a.id]
     if saved then
+      a.fedDay = saved.fedDay
       a.trust = saved.trust or 0
       a.tame = saved.tame == true or a.def.startsTame == true
       a.resident = saved.resident == true          -- older saves: nobody lives here yet
@@ -585,7 +604,13 @@ end
 function critters.drawOne(a)
   local x, y = math.floor(a.x + 0.5), math.floor(a.y + 0.5)
   y = y - (a.jump or 0) + ((a.combat and a.combat.phase=="crouch") and 2 or 0)
-  if a.def.painted and drawPainted(a, x, y) then
+  if a.def.rescue then
+    love.graphics.setColor(1,1,1)
+    if not sprites.drawPainted("base.raccoon_painted",a.moving and "prowl" or "sit",
+        love.timer.getTime(),x,y,not a.facingRight) then
+      love.graphics.draw(sprites.raccoonImage,sprites.raccoon[1],x,y,0,a.facingRight and -1 or 1,1,12,22)
+    end
+  elseif a.def.painted and drawPainted(a, x, y) then
     -- painted: the trust hearts and sleepy "z" below still show
   elseif a.def.sheet and sprites.sheets and sprites.sheets[a.def.sheet] then
     drawFromSheet(a, x, y)

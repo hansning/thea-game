@@ -123,7 +123,7 @@ function pause.draw(state, ctx)
   if state.bellIndex then
     love.graphics.printf("Companion bell", x, y+32, w, "center")
     for i,a in ipairs(critters.list) do
-      local top = y+134+(i-1)*106
+      local top = y+100+(i-1)*86
       if state.bellIndex == i then
         love.graphics.setColor(palette.get("wheat",0.55))
         love.graphics.rectangle("fill",x+20,top-12,w-40,82,10)
@@ -147,7 +147,7 @@ function pause.draw(state, ctx)
         (selected and "A  Send home" or "A  Call to my side"), x+36,top+36)
     end
     love.graphics.setColor(palette.get("bark"))
-    love.graphics.printf("Pet, practise and walk together to grow closer.",x+32,y+h-170,w-64,"center")
+    love.graphics.printf("Pet, practise and walk together to grow closer.",x+32,y+h-130,w-64,"center")
     love.graphics.printf("Up/Down choose   A ring   B back",x,y+h-62,w,"center")
     return
   end

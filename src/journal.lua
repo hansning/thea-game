@@ -241,7 +241,7 @@ local function animalsPage(y)
     end
     y = y + 8
   end
-  y = line("Raccoon", LEFT_X, y)
+  y = line("Night raider", LEFT_X, y)
   return para("Raids crops at night. Scarecrows, a guard fox, or the crate keep it off.", LEFT_X, y, "bark")
 end
 

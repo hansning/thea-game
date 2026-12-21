@@ -41,7 +41,7 @@ The first move is available at level 1. Try the requested move at level 3 and th
 | Raccoon | Quick paw tap | Toss a leaf to distract | Spots nearby forage | Distraction also interrupts a wind-up |
 | Canada goose | Shoulder rush | Honk to turn a threat away from Thea | Holds ground against a shove | Protects a wider arc |
 
-Start with the cat. Wild raccoons and geese still need a path from capture to farm care before they can join the roster.
+Start with the cat. One captured raccoon can join the travelling roster after three days of care. Its moves and goose capture are still proposals.
 
 ## First balance pass
 

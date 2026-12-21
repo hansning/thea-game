@@ -642,6 +642,10 @@ local function findTarget()
       else
         t.label = "Pet the " .. animal.def.name:lower()
       end
+    elseif animal.def.rescue then
+      if animal.fedDay == day.number then t.note = "Another carrot tomorrow."
+      elseif farm.carrots > 0 then t.label = "Offer a carrot"
+      else t.note = "Bring a carrot for the raccoon." end
     elseif farm.carrots > 0 then
       t.label = "Offer a carrot"
       t.bHint = "Tire out"
@@ -1323,6 +1327,10 @@ local function pressA()
       end
       effects.hearts(a.x, a.y - 14)
     else
+      if a.def.rescue and (a.fedDay == day.number or farm.carrots < 1) then
+        say(target.note)
+        return
+      end
       farm.carrots = farm.carrots - 1
       local result = critters.feed(a)
       effects.hearts(a.x, a.y - 14)
@@ -1672,7 +1680,7 @@ local function pressB()
   end
   -- a gentle sweep tires a wild animal out; a tired one sits down to rest
   local a = critters.inReach(player)
-  if a and not a.tame then
+  if a and not a.tame and not a.def.rescue then
     player.faceToward(a.x, a.y)
     local result = critters.tire(a, player.x, player.y)
     critters.callPets()

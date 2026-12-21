@@ -40,6 +40,12 @@ return {
   -- food offered then counts for much more. Nobody ever gets hurt: a tired
   -- animal just has a sit. Once it trusts Thea enough, it's tame and stays.
   -- frame = which row of assets/sprites/critters.png (walk A, walk B, resting)
+  -- A wilderness catch is a separate individual from the nightly crop raider.
+  ["base.rescue_raccoon"] = {
+    id = "base.rescue_raccoon", name = "Raccoon", walkSpeed = 45, runSpeed = 135,
+    trustNeeded = 3, petEnergy = 2, rescue = true,
+    tameNote = "It wears a red scarf and comes to the bell.",
+  },
   ["base.barn_cat"] = {
     size = "small",
     name = "Barn cat", frame = 1,

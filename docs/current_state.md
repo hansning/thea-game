@@ -161,7 +161,14 @@ The notes below keep their original wording. Checked against the code on 2026-12
   cat to Thea. The bell sends it home. Walking eight tiles away ends combat.
 - The red ring marks the raccoon's aim. A rush can cost one of three footing
   points. Losing all three ends the encounter. The cat spends stamina on every
-  pounce, including misses. Three hits trigger eight seconds of rest. No lasso yet.
+  pounce, including misses. Three hits open an eight-second capture window.
+- Move within three tiles with a clear path and tap A (Z) to throw the reusable lasso.
+  Stay in range until it lands. Walk away or wait to let the raccoon escape.
+  Press B (X) twice within two seconds for a knock-out. It rests until the area unloads.
+  Resolved patches stay empty on re-entry until the next day.
+- One wilderness raccoon can live near the farmhouse. Offer one carrot on each
+  of three days for two hearts, a scarf and bell access. This resident is independent
+  of the nightly crop raider. It can follow but has no fighting moves yet.
 - Tune data/encounter.lua. Run tests/encounter.lua from the game root.
   Farm raids, farm tools and the older pause-menu trial remain separate.
 
@@ -189,7 +196,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
   The goose shows a shrinking warning bar, then pursues the last known position
   for up to 0.65 seconds after losing sight inside its territory.
 - Move close to startle a rabbit or raccoon. Back off during the goose warning to
-  avoid pursuit. Leave its territory and it walks home. No damage, capture or saves.
+  avoid pursuit. Leave its territory and it walks home. The goose cannot be captured.
   Farm raids and training still use src/raccoon.lua and src/critters.lua.
 - Run tests/wildlife_senses.lua, tests/habitats.lua, tests/wildlife.lua and tests/wildlife_draw.lua with Lua 5.1.
 

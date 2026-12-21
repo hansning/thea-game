@@ -407,7 +407,7 @@ function hud.draw(state, carrots, energy)
 
   local y = screen.H - 12 - TOOL           -- the bottom row
   local encounter = require("src.encounter").active
-  local toolsLeft = encounter and screen.W or drawToolbar(state, y, fade)
+  local toolsLeft = (encounter or state.target.outcome) and screen.W or drawToolbar(state, y, fade)
   if encounter then
     local warning = encounter.enemy == "warn" and "Rush!" or "Footing"
     local text = warning .. "  " .. encounter.resolve .. "/3"

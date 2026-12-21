@@ -4,7 +4,27 @@ local data = require("data.wildlife")
 local senses = require("src.wildlife_senses")
 local animals = require("data.animals")
 local T = map.TILE
-local wild = { list = {} }
+local wild = { list = {}, resolved = {} }
+
+-- One home patch identifies one visitor for the day, even after re-entry.
+function wild.restore(history)
+  wild.list, wild.region, wild.day = {}, nil, nil
+  wild.resolved = history or {}
+end
+
+function wild.resolve(a, outcome)
+  wild.resolved[a.patch] = wild.day
+  a.tired, a.throw, a.confirm = nil, nil, nil
+  if outcome == "caught" then
+    for i,visitor in ipairs(wild.list) do
+      if visitor == a then table.remove(wild.list,i); break end
+    end
+  elseif outcome == "nap" then
+    a.state, a.sleeping = "rest", true
+  else
+    a.state, a.escaping, a.think = "flee", 2, 0
+  end
+end
 
 local function distance(a, b)
   return ((a.x-b.x)^2 + (a.y-b.y)^2)^0.5
@@ -104,7 +124,13 @@ local function enter(name, day)
   local region, entry = map.regions[name], {}
   entry.x, entry.y = map.entryOf(name)
   for i, patch in ipairs(patches) do
+    local before = #wild.list
     spawn(patch, region, entry, day*48271 + region.first*997 + i*7919)
+    if #wild.list > before then wild.list[#wild.list].patch = name.."."..i end
+  end
+  -- Remove only after placement so the other homes keep their spacing.
+  for i=#wild.list,1,-1 do
+    if wild.resolved[wild.list[i].patch] == day then table.remove(wild.list,i) end
   end
 end
 
@@ -127,7 +153,9 @@ local function decide(a, player, gap)
     a.lost = 0
   end
   local inside = distance(player, a.home) <= spec.range*T
-  if a.state == "return" then
+  if a.escaping then
+    a.state, a.lastSeen = "flee", {x=player.x, y=player.y}
+  elseif a.state == "return" then
     if a.node == a.home and not a.goal then a.state, a.timer = "idle", 1 end
   elseif a.state == "chase" then
     if not inside or a.lost >= spec.lostAfter then
@@ -190,9 +218,13 @@ function wild.update(dt, name, player, day)
     local gap = distance(a, player)
     a.moving = false
     if a.lost then a.lost = a.lost + dt end
-    if a.tired then
+    if a.escaping then a.escaping = a.escaping-dt end
+    if a.sleeping or a.throw then
+      -- Hold still until the throw lands or the area unloads.
+    elseif a.tired then
+      a.confirm = a.confirm and math.max(0,a.confirm-dt)
       a.tired = a.tired-dt
-      if a.tired <= 0 then a.tired = nil end
+      if a.tired <= 0 or gap > require("data.encounter").retreat then wild.resolve(a,"escape") end
     elseif not a.combat and (gap < 16*T or a.state == "chase" or a.state == "return") then
       a.timer, a.think = a.timer-dt, a.think-dt
       if a.think <= 0 or (gap < 9*T and a.think > 0.1) then
@@ -212,6 +244,10 @@ function wild.update(dt, name, player, day)
         end
       end
     end
+  end
+  for i=#wild.list,1,-1 do
+    local a = wild.list[i]
+    if a.escaping and a.escaping <= 0 then table.remove(wild.list,i) end
   end
 end
 

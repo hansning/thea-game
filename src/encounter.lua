@@ -41,6 +41,38 @@ local function stop(tired)
 end
 fight.stop = stop
 
+-- The throw is a short, visible action. Check distance and cover again
+-- when the loop lands, so running away or stepping behind a tree misses.
+local function afterBattle(a,player,target,input)
+  target.outcome = true
+  local lasso = rules.lasso
+  local close = distance(a,player) <= lasso.reach and clear(player,a)
+  local full = pets.get("base.rescue_raccoon")
+  target.label,target.bHint,target.note = nil,nil,nil
+  if a.throw then
+    target.note = "Steady..."
+  elseif not close then
+    target.note = full and "No room for another raccoon. Walk away to let it go."
+      or "Move closer for a clear throw or walk away."
+  else
+    target.label = not full and "Lasso" or nil
+    target.bHint = a.confirm and a.confirm>0 and "Confirm KO" or "Knock out?"
+    target.note = full and "One raccoon lives at home. Walk away to spare this one."
+      or "Walk away to let it go."
+    if input.wasPressed("use") and not full then
+      a.throw, a.confirm = lasso.flight,nil
+    elseif input.wasPressed("sweep") then
+      if a.confirm and a.confirm>0 then
+        wild.resolve(a,"nap")
+        fight.message = "The raccoon curls up for a nap."
+      else
+        a.confirm = lasso.confirm
+      end
+    end
+  end
+  return true
+end
+
 -- Only claim the wildlife button when the cat can see an eligible animal.
 function fight.controls(player, target, input)
   if fight.active then
@@ -48,12 +80,15 @@ function fight.controls(player, target, input)
     target.label,target.bHint,target.note = "Recall","Dodge",nil
     return true
   end
+  for _,a in ipairs(wild.list) do
+    if a.tired then return afterBattle(a,player,target,input) end
+  end
   local cat = pets.follower()
   if not cat or cat.id ~= "base.barn_cat" or target.bHint then return false end
   local choice, best = nil,rules.reach
   for _,a in ipairs(wild.list) do
     local d = distance(a,player)
-    if a.id == "base.raccoon" and d <= best and not a.tired and clear(cat,a) then
+    if a.id == "base.raccoon" and d <= best and not a.sleeping and not a.escaping and clear(cat,a) then
       choice,best = a,d
     end
   end
@@ -167,13 +202,31 @@ local function defend(s,dt,player)
 end
 
 function fight.update(dt,player)
+  if fight.message then
+    local text = fight.message
+    fight.message = nil
+    return text
+  end
+  for _,a in ipairs(wild.list) do
+    if a.throw then
+      a.throw = a.throw-dt
+      if a.throw <= 0 then
+        a.throw = nil
+        if distance(a,player)<=rules.lasso.reach and clear(player,a) and pets.adoptRaccoon() then
+          wild.resolve(a,"caught")
+          return "Caught! Look near the farmhouse. Bring a carrot each day."
+        end
+        return "The loop slipped. Get closer and try again."
+      end
+    end
+  end
   local s = fight.active
   if not s then return end
   if s.cat ~= pets.follower() or s.region ~= wild.region or s.day ~= wild.day
     or distance(s.wild,player)>rules.retreat then stop(false); return end
   s.flash = math.max(0,(s.flash or 0)-dt)
   pounce(s,dt)
-  if s.hp <= 0 then stop(true); return "The raccoon needs a rest. The cat backs off." end
+  if s.hp <= 0 then stop(true); return "The raccoon is tired. Move close or let it go." end
   if s.phase == "recover" and s.cat.fightStamina < rules.cat.cost then
     stop(false)
     return "The cat needs a breather."

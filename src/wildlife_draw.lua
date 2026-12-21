@@ -22,6 +22,13 @@ local function drawVisitor(a)
     sprites.drawPainted(a.id, "stand", t, x, y-bob, a.facingRight)
   end
   if a.tired then
+    local fraction = math.max(0,a.tired/require("data.encounter").tired)
+    g.setColor(palette.get("ink"))
+    g.rectangle("fill",x-15,y-30,30,5)
+    g.setColor(palette.get("wheat_light"))
+    g.rectangle("fill",x-14,y-29,28*fraction,3)
+    g.ellipse("line",x,y,13,6)
+  elseif a.sleeping then
     g.setColor(palette.get("ink"))
     g.print("z",x+4,y-33,0,0.4,0.4)
   elseif a.combat then
@@ -53,6 +60,23 @@ end
 return function(add, player)
   for _, a in ipairs(wildlife.list) do
     if math.abs(a.x-player.x) < 16*T and math.abs(a.y-player.y) < 16*T then
+      if a.throw then
+        local ratio = 1-a.throw/require("data.encounter").lasso.flight
+        add(a.x,a.y+1,function()
+          local g = love.graphics
+          local x,y = iso.point(a.x,a.y)
+          local px,py = iso.point(player.x,player.y)
+          py = py-iso.liftAt(player.x,player.y)-16
+          y = y-iso.liftAt(a.x,a.y)-6
+          x,y = px+(x-px)*ratio,py+(y-py)*ratio-16*math.sin(math.pi*ratio)
+          g.push("all")
+          g.setLineWidth(1.5)
+          g.setColor(palette.get("wheat_light"))
+          g.line(px,py,x-10,y)
+          g.ellipse("line",x,y,10,5)
+          g.pop()
+        end)
+      end
       local s = a.combat
       if s and s.aim then
         local aim = s.aim
