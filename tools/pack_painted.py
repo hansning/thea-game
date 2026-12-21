@@ -70,13 +70,31 @@ def background_colour(image):
     return tuple(int(statistics.median(c[i] for c in corners)) for i in range(3))
 
 
-def remove_background(image, bg, corners_only):
+def fill_pockets(work, bg):
+    """Clear plain background shut inside the shape (between legs, spokes, branches).
+
+    Only smooth patches that match the background almost exactly count, so grey
+    fur or stone, which always has some texture, stays."""
+    step, near = 8, 6
+    difference = ImageChops.difference(work.convert("RGB"), Image.new("RGB", work.size, bg))
+    r, g, b = difference.split()
+    worst = ImageChops.lighter(ImageChops.lighter(r, g), b).filter(ImageFilter.MaxFilter(9)).load()
+    px = work.load()
+    for y in range(step, work.height - step, step):
+        for x in range(step, work.width - step, step):
+            if px[x, y][3] and worst[x, y] <= near:
+                ImageDraw.floodfill(work, (x, y), (*bg, 0), thresh=CLEAR_UPTO)
+
+
+def remove_background(image, bg, corners_only, pockets=False):
     """Make the background clear and un-mix it from soft edges."""
     if corners_only:
         work = image.copy()
         w, h = work.size
         for p in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
             ImageDraw.floodfill(work, p, (*bg, 0), thresh=CLEAR_UPTO)
+        if pockets:
+            fill_pockets(work, bg)
         reachable = work.getchannel("A").point(lambda a: 255 if a == 0 else 0)
         # Pixels next to the cleared area still get soft edges below.
         reachable = reachable.filter(ImageFilter.MaxFilter(5))
@@ -110,7 +128,7 @@ def remove_background(image, bg, corners_only):
                 continue
             r, g, b, a = px[x, y]
             d = dist((r, g, b))
-            if d >= SOLID_FROM:
+            if d >= SOLID_FROM or d <= CLEAR_UPTO:   # (background colour the corners didn't reach)
                 continue
             k = (d - CLEAR_UPTO) / span  # 0 = background, 1 = paint
             # observed = paint * k + background * (1 - k): solve for paint
@@ -229,13 +247,15 @@ def pack_row(arts, fw, fh, solid=1.0, scale=None, centre=base_x):
     return row
 
 
-def cut_source(source, count, corners_only):
+def cut_source(source, count, corners_only, trim=0):
     """Open one painting, clear its background and cut it into frames."""
     with Image.open(source) as opened:
         image = opened.convert("RGBA")
+    if trim:
+        image = image.crop((trim, trim, image.width - trim, image.height - trim))
     bg = background_colour(image)
     if bg is not None:
-        remove_background(image, bg, corners_only)
+        remove_background(image, bg, corners_only, pockets=bool(trim))
     # Image generators leave nearly invisible specks in "see-through"
     # areas; clear them so they don't count as part of a frame.
     image.putalpha(image.getchannel("A").point(lambda a: 0 if a <= FAINT else a))
@@ -257,7 +277,8 @@ def pack_verdicts(source, size, solid, to_game, replace):
         fw, fh = size or KIND_SIZES.get(entry["kind"], (FRAME_WIDTH, FRAME_HEIGHT))
         try:
             # Clear only from the edges in, so pale paint inside (birch bark, wool) stays.
-            arts = cut_source(os.path.join(ROOT, entry["file"]), 1, True)
+            # ComfyUI leaves a few odd-coloured pixels in the very corner, so trim those off.
+            arts = cut_source(os.path.join(ROOT, entry["file"]), 1, True, trim=8)
         except (OSError, ValueError) as error:
             print(f"  couldn't cut out {entry['name']}: {error}")
             unusable.append({**entry, "reason": "background won't cut out"})
