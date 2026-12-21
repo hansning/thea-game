@@ -190,7 +190,10 @@ function wild.update(dt, name, player, day)
     local gap = distance(a, player)
     a.moving = false
     if a.lost then a.lost = a.lost + dt end
-    if gap < 16*T or a.state == "chase" or a.state == "return" then
+    if a.tired then
+      a.tired = a.tired-dt
+      if a.tired <= 0 then a.tired = nil end
+    elseif not a.combat and (gap < 16*T or a.state == "chase" or a.state == "return") then
       a.timer, a.think = a.timer-dt, a.think-dt
       if a.think <= 0 or (gap < 9*T and a.think > 0.1) then
         decide(a, player, gap)

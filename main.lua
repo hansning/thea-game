@@ -367,6 +367,7 @@ local function applySave(data)
   end
   state.toolIndex = data.toolIndex or 1
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
+  require("src.encounter").stop(false)
   critters.loadData(data.animals, data.day)   -- older saves have none: the barn cat starts tame
   catching.loadData(data.catching)            -- older saves have none: nothing caught yet
   villagers.loadData(data.villagers)          -- older saves: nobody met yet
@@ -1789,6 +1790,7 @@ local function newFarm()
   player.energy, player.action = farming.energyMax, nil
   pickups.newDay(1, false, weather.today.wind)
   raccoon.newDay(1, day.sunset(), weather.today.id)
+  require("src.encounter").stop(false)
   critters.reset()
   critters.newDay(day.number)
   catching.reset()
@@ -2091,7 +2093,7 @@ end
 -- One frame of walking and working in a place (the farm, the house or the
 -- village): doors, what's in front of Thea, the buttons, and the ways out.
 local function updatePlace(dt, dx, dy)
-  player.update(dt, dx, dy)
+  if not require("src.encounter").dodge(dt,player,dx,dy,input) then player.update(dt,dx,dy) end
   player.animate(dt, dx, dy)
   liftoff.update(dt, map.regionAt(player.feetTile()))
 
@@ -2162,8 +2164,14 @@ local function updatePlace(dt, dx, dy)
   end
   -- the tool in her hands while she walks (how she holds it: data/tools.lua)
   player.carry = { icon = currentTool().icon, grip = currentTool().grip }
-  if input.wasPressed("use") then pressA() end
-  if input.wasPressed("sweep") then pressB() end
+  local fighting = require("src.encounter").active
+  if fighting or (not travel and not doorway and not catching.crate and not state.placing and not player.isBusy()) then
+    fighting = require("src.encounter").controls(player,state.target,input)
+  end
+  if not fighting then
+    if input.wasPressed("use") then pressA() end
+    if input.wasPressed("sweep") then pressB() end
+  end
   if input.wasPressed("prevTool") then switchTool(-1) end
   if input.wasPressed("nextTool") then switchTool(1) end
   if input.wasPressed("fps") then cyclePerf() end
@@ -2414,6 +2422,8 @@ function realUpdate(dt)
   end
   -- (on the area map, pets walk along with her: "outdoors")
   critters.update(dt, day.hour, player, state.scene == "overworld" or not isInside())
+  local result = require("src.encounter").update(dt,player)
+  if result then say(result) end
   local companion = critters.follower()
   if companion then
     local walker = state.scene == "overworld" and overworld or player

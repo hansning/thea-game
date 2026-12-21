@@ -1,6 +1,6 @@
 # Companion skills and abilities
 
-Design proposal for playtesting. The bell, five hearts and farm lessons are in the game. The battle moves and unlocks below are proposals.
+Design proposal for playtesting. The bell, five hearts and farm lessons are in the game. The first barn cat pounce and raccoon rush are playable in the wilderness. Remaining moves and unlocks are proposals.
 
 ## First encounter to build
 

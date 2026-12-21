@@ -19,6 +19,7 @@ local palette = require("data.palette")
 local sprites = require("src.sprites")
 
 local bond = require("src.bond")
+local catRules = require("data.encounter").cat
 local critters = {}
 
 local T = map.TILE
@@ -70,6 +71,7 @@ local function newAnimal(id)
   local def = animals[id]
   return {
     id = id, def = def,
+    fightStamina = id == "base.barn_cat" and catRules.stamina or nil,
     trust = 0,
     tame = def.startsTame == true,
     skill = 0,
@@ -252,7 +254,12 @@ function critters.update(dt, hour, player, outdoors)
       if a.recover >= RECOVER_TIME then a.recover = 0; a.stamina = a.stamina + 1 end
     end
 
-    if a.state == "wander" then
+    if a.fightStamina and (not a.combat or a.combat.phase == "approach") then
+      a.fightStamina = math.min(catRules.stamina,a.fightStamina+dt)
+    end
+    if a.combat then
+      -- Only the encounter moves the cat until it returns to Thea.
+    elseif a.state == "wander" then
       local mode = critters.petMode(a)
       if (mode == "follow" or mode == "come") and outdoors then
         a.state, a.sideX = "follow", nil
@@ -508,7 +515,7 @@ function critters.saveData()
   for _, a in ipairs(critters.list) do
     out[a.id] = {
       bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
-      bell = critters.bell,
+      bell = critters.bell, fightStamina = a.fightStamina,
       trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil,
       skill = a.skill, lessons = a.lessons, lastLesson = a.lastLesson,
     }
@@ -528,6 +535,7 @@ function critters.loadData(data, dayNumber)
       a.bond, a.petDay = saved.bond, saved.petDay
       a.walkDay, a.walked = saved.walkDay, saved.walked or 0
       if saved.bell == false or (saved.bell == a.id and a.tame) then critters.bell = saved.bell end
+      a.fightStamina = saved.fightStamina or a.fightStamina
       a.skill = saved.skill or 0
       a.lessons = saved.lessons or 0
       a.lastLesson = saved.lastLesson
@@ -546,7 +554,8 @@ local function drawFromSheet(a, x, y)
   local row = screenY >= 0 and 1 or 2              -- 1: toward the viewer, 2: away
   local t = love.timer.getTime()
   local col
-  if a.state == "resting" then col = 8                        -- curled up asleep
+  if a.combat and a.combat.phase == "crouch" then col = 7
+  elseif a.state == "resting" then col = 8                        -- curled up asleep
   elseif a.moving then col = 3 + math.floor(t * 8) % 4        -- walking, 8 frames a second
   elseif a.state == "follow" then col = 7                     -- sits and waits for Thea
   else col = 1 + math.floor(t * 2) % 2 end                     -- idle, breathing
@@ -575,6 +584,7 @@ end
 -- Drawn standing at its feet (world_draw puts it in the right place)
 function critters.drawOne(a)
   local x, y = math.floor(a.x + 0.5), math.floor(a.y + 0.5)
+  y = y - (a.jump or 0) + ((a.combat and a.combat.phase=="crouch") and 2 or 0)
   if a.def.painted and drawPainted(a, x, y) then
     -- painted: the trust hearts and sleepy "z" below still show
   elseif a.def.sheet and sprites.sheets and sprites.sheets[a.def.sheet] then
@@ -596,6 +606,12 @@ function critters.drawOne(a)
       x, y - 10 - hop, 0, sx, 1, 12, 12)
   end
 
+  if a.combat then
+    love.graphics.setColor(palette.get("ink"))
+    love.graphics.rectangle("fill",x-12,y-30,24,4)
+    love.graphics.setColor(palette.get("lake_light"))
+    love.graphics.rectangle("fill",x-11,y-29,22*a.fightStamina/catRules.stamina,2)
+  end
   if a.tame and bond.hearts(a) >= 2 then
     local side = (a.dirX or 1) >= (a.dirY or 0) and 1 or -1
     local neck = x+side*4

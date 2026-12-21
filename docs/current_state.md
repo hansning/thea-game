@@ -154,6 +154,17 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Grass grows back (farm.growWild, data/farming.lua wild): mowed -> tall after 4 days ->
   weedy wildflower meadow after 10; meadow flowers change with the season.
 
+### Outdoor combat
+- In North Woods, Heron Marsh or Cedar Hollow, approach a roaming raccoon with
+  the barn cat following. B (X) engages when the path is clear. Once engaged,
+  B dodges in the movement direction or backsteps at rest. A (Z) recalls the
+  cat to Thea. The bell sends it home. Walking eight tiles away ends combat.
+- The red ring marks the raccoon's aim. A rush can cost one of three footing
+  points. Losing all three ends the encounter. The cat spends stamina on every
+  pounce, including misses. Three hits trigger eight seconds of rest. No lasso yet.
+- Tune data/encounter.lua. Run tests/encounter.lua from the game root.
+  Farm raids, farm tools and the older pause-menu trial remain separate.
+
 ### Companion trial (testing only)
 - Pause menu (Select, or Escape on a keyboard), then Companion trial.
   Left rings the bell to summon or recall a scarf-wearing fox. It pounces automatically.

@@ -406,7 +406,17 @@ function hud.draw(state, carrots, energy)
   if state.scene == "place" then drawStall(clockBottom) end
 
   local y = screen.H - 12 - TOOL           -- the bottom row
-  local toolsLeft = drawToolbar(state, y, fade)
+  local encounter = require("src.encounter").active
+  local toolsLeft = encounter and screen.W or drawToolbar(state, y, fade)
+  if encounter then
+    local warning = encounter.enemy == "warn" and "Rush!" or "Footing"
+    local text = warning .. "  " .. encounter.resolve .. "/3"
+    local w = smallFont:getWidth(text)+28
+    pill(screen.W-w-12,y,w,HINT_H)
+    love.graphics.setFont(smallFont)
+    love.graphics.setColor(palette.get("cream"))
+    love.graphics.print(text,screen.W-w+2,y+5)
+  end
   local top = y
   if not state.options or state.options.showHints then
     top = drawHints(state.target, y + (TOOL - HINT_H) / 2, toolsLeft, state.messageTimer > 0)

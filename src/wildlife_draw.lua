@@ -21,7 +21,20 @@ local function drawVisitor(a)
   else
     sprites.drawPainted(a.id, "stand", t, x, y-bob, a.facingRight)
   end
-  if a.state == "alert" or a.state == "chase" then
+  if a.tired then
+    g.setColor(palette.get("ink"))
+    g.print("z",x+4,y-33,0,0.4,0.4)
+  elseif a.combat then
+    local s = a.combat
+    g.setColor(palette.get("ink"))
+    g.rectangle("fill",x-13,y-34,26,5)
+    g.setColor(palette.get(s.flash > 0 and "cream" or "apple"))
+    g.rectangle("fill",x-12,y-33,24*s.hp/require("data.encounter").raccoon.stamina,3)
+    if s.enemy == "warn" then
+      g.setColor(palette.get("wheat_light"))
+      g.rectangle("fill",x-12,y-27,24*s.clock/require("data.encounter").raccoon.warning,2)
+    end
+  elseif a.state == "alert" or a.state == "chase" then
     g.setColor(palette.get("cream"))
     g.circle("fill", x, y-35, 6)
     g.setColor(palette.get("apple"))
@@ -40,6 +53,29 @@ end
 return function(add, player)
   for _, a in ipairs(wildlife.list) do
     if math.abs(a.x-player.x) < 16*T and math.abs(a.y-player.y) < 16*T then
+      local s = a.combat
+      if s and s.aim then
+        local aim = s.aim
+        add(aim.x,aim.y,function()
+          iso.standAt(aim.x,aim.y,function()
+            love.graphics.setColor(palette.get("lake_light",0.8))
+            love.graphics.ellipse("fill",aim.x,aim.y,9,4)
+          end)
+        end)
+      end
+      if s and s.mark then
+        local p = s.mark
+        add(p.x,p.y+1,function()
+          iso.standAt(p.x,p.y,function()
+            local g = love.graphics
+            g.push("all")
+            g.setColor(palette.get("apple",0.85))
+            g.setLineWidth(1.5)
+            g.ellipse("line",p.x,p.y,14,7)
+            g.pop()
+          end)
+        end)
+      end
       add(a.x, a.y, function() iso.standAt(a.x, a.y, function() drawVisitor(a) end) end)
     end
   end
