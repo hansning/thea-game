@@ -1907,7 +1907,7 @@ end
 -- Test scenes (testing mode, Hans 2026-12-15): places laid out like the
 -- target paintings (data/places.lua test = true). The pause menu's "Test
 -- scenes" row hops to the next one, then back home.
-local TEST_SCENES = { "scene_woods", "scene_farm" }
+local TEST_SCENES = { "scene_woods", "scene_farm", "north_woods", "marsh" }
 local function nextTestScene()
   local here = map.regionAt(player.feetTile())
   local at
@@ -1917,7 +1917,12 @@ local function nextTestScene()
   if nextName then
     local r = map.regions[nextName]
     local start = placesData.places[r.place].start
-    player.x, player.y = (start[1] - 0.5) * map.TILE, (r.first - 1 + start[2] - 0.5) * map.TILE
+    if start then
+      player.x, player.y = (start[1] - 0.5) * map.TILE, (r.first - 1 + start[2] - 0.5) * map.TILE
+    else
+      player.x, player.y = map.entryOf(nextName)
+      say(placesData.places[r.place].arrive)
+    end
   else
     player.x, player.y = map.startX, map.startY
   end
@@ -2396,6 +2401,7 @@ function realUpdate(dt)
     farm.update(farmTime, dryRate(), growRate())
     farmTime = 0
   end
+  require("src.wildlife").update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player)
   raccoon.update(dt, day.hour)
   villagers.update(dt, day.hour)
   -- the Saturday market: customers come while the stall is up; leaving town packs it up
