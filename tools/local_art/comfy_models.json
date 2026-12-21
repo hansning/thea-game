@@ -4,5 +4,23 @@
   "loras": {
     "ghibli_mk2_style_illustv1_lora_f16.ckpt": "Ghibli_MK2_style_illustV1.safetensors",
     "ukiyo_e_art_lora_f16.ckpt": "Ukiyo-e Art.safetensors"
+  },
+  "trained": {
+    "_note": "LoRAs trained on Thea's own art, used with draw_batch.py --lora NAME. They replace the Ghibli and Ukiyo-e LoRAs and use the short prompts they were trained with.",
+    "thea_wc2": {
+      "file": "thea_wc/thea_wc2.safetensors",
+      "weight": 0.8,
+      "trigger": "thea_wc",
+      "background": "isolated on a flat light grey background",
+      "negative": "photo, 3d render, sticker, clip art, vector, glossy, blurry, text, watermark, UI, hearts, frame, scenery, landscape, ground, grass, path",
+      "negative_by_kind": {
+        "animal": "fat, chubby, plump, round body, chibi, big head",
+        "building": "flat front view",
+        "prop": "flat front view"
+      },
+      "sampler": "euler_ancestral",
+      "scheduler": "normal",
+      "guidance": 6.0
+    }
   }
 }

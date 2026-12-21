@@ -141,8 +141,10 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 ## How we work
 - ChatGPT wrote the style in docs/ART_GUIDE.md (Hans, 2026-12-05; direction: inspired by
   ethereal ukiyo-e; Claude keeps only its technical-limits section). Sprites are painted by
-  ComfyUI on Hans's Mac (see Painter above), run by Claude through the Mac; Claude checks them,
-  packs them and puts them in the game. Gemini by hand is optional.
+  ComfyUI on Hans's Mac (see Painter above), run by Claude through the Mac. Codex judges each batch
+  from contact sheets on the art-review branch (Hans, 2026-12-21; AGENTS.md, tools/local_art/README.md);
+  Claude doesn't open the pictures, but packs the keepers (pack_painted.py --verdicts) and puts them in
+  the game. Gemini by hand is optional.
   It also helps with writing. Claude is also the researcher (Hans dropped Gemini,
   2026-12-06): real facts with sources in research/*.lua (not loaded by the game),
   following docs/DATA_GUIDE.md, then turned into game numbers in data/. Candidates for
