@@ -21,7 +21,7 @@ return {
   -- Trees and shrubs give their nuts, berries and sap in every season, so
   -- picking and tapping can be tried without waiting a year (2026-12-10)
   allSeasons = true,
-  quickStart = false,  -- show the companion trial on the title screen
+  quickStart = true,
   showInfo = true,
 
   -- A head start for a NEW game in testing mode (Hans, 2026-12-09: "give me

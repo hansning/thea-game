@@ -3,7 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-21
-- Added a replayable fox and raccoon companion trial to the testing title menu.
+- Added a replayable fox and raccoon companion trial (ChatGPT, PR 131), opened from the pause menu in testing mode. The game still starts straight on the farm.
 
 ## 2026-12-16
 

@@ -1,4 +1,5 @@
--- A repeatable encounter outside the farm. All state belongs to the title page.
+-- A repeatable encounter outside the farm. It opens from the
+-- pause menu in testing mode (src/pause.lua) and never touches the farm or the save.
 local trial = {}
 local strength, hearts = 6, 3
 local warning, interval = 0.85, 2.6
@@ -110,7 +111,7 @@ function trial.draw(s)
   local rx = rush and 541 - (1-s.strike/warning)^3 * 322 or 541
   if s.outcome == "Befriended" then rx = 260 end
   g.setColor(1,1,1)
-  g.draw(sprites.theaImage, sprites.thea.right[1], tx, 348, 0, 3, 3, 12, 46)
+  sprites.drawPainted("base.thea_chibi_walk", "stand_front", 0, tx, 356, false, 3)
   if s.fox then
     local x = s.guard and 233 or 318 + 120 * s.hit/0.42
     local sheet = sprites.sheets[require("data.animals")["base.red_fox"].sheet]
@@ -120,7 +121,7 @@ function trial.draw(s)
     g.setColor(1,1,1)
   end
   if s.outcome ~= "Scared off" then
-    g.draw(sprites.raccoonImage, sprites.raccoon[s.wild == 1 and 3 or 1], rx, 340, 0, -5, 5, 12, 22)
+    sprites.drawPainted("base.raccoon_painted", s.wild == 1 and "sit" or "prowl", 0, rx, 356, false, 4)
     if s.outcome == "Caught" then
       colour("wheat_dark")
       g.setLineWidth(4)

@@ -1,17 +1,17 @@
 -- Run with luajit tests/companion_trial.lua from the repo root.
 local input = require("src.input")
-local title = require("src.title")
+local pause = require("src.pause")
+local trial = require("src.companion_trial")
 local function play(press, a, b, left, right, down)
-  local state = {}
+  local state = { menu = "trial", trial = trial.new() }
   local function tick(button, count)
     if button then press(button) end
     for _ = 1, count or 1 do
-      title.update(state, input, { hasSave = true }, 0.05)
+      pause.update(state, input, {}, 0.05)
       input.endFrame()
     end
   end
-  tick(a)
-  local s = assert(state.trial)
+  local s = state.trial
   tick(a); tick(a); tick(a)
   assert(s.outcome == "Befriended")
   tick(a); tick(down)
@@ -34,7 +34,7 @@ local function play(press, a, b, left, right, down)
   tick(a); tick(left); tick(left); tick(nil, 170)
   assert(s.outcome == "Retreated")
   tick(b)
-  assert(not state.trial)
+  assert(not state.trial and state.menu == "pause")
 end
 play(input.keypressed, "z", "x", "left", "right", "down")
 play(input.gamepadpressed, "a", "b", "dpleft", "dpright", "dpdown")

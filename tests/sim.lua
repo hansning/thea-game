@@ -1034,7 +1034,15 @@ for id, p in pairs(owData.places) do
   if id ~= "base.farm" then check(roadPath("base.farm", id), "a road leads from home to " .. p.name) end
 end
 check(map.isSolid(15.5 * map.TILE, (map.regions.marsh.first + 6.5) * map.TILE), "the marsh's water can't be walked on")
-check(map.buildingAt(44, map.regions.village.first + 15).def.id == "base.community_hall", "the village's buildings are its own")
+-- (found by looking, not by a typed spot, so resizing the village can't break it)
+local village, hall = map.regions.village, false
+for row = village.first, village.last do
+  for col = 1, village.cols do
+    local b = map.buildingAt(col, row)
+    if b and b.def.id == "base.community_hall" then hall = true end
+  end
+end
+check(hall, "the village's buildings are its own")
 local gh = map.regions.gull_harbour
 check(map.buildingAt(15, gh.first + 6).def.id == "base.harbour_store", "and another town's building 1 is its own")
 

@@ -9,7 +9,6 @@ local heroes = require("data.heroes")
 -- the heroes to pick from at New Game, in order (data/heroes.lua)
 local HERO_ORDER = { "thea", "theo" }
 
-local trial = require("src.companion_trial")
 local title = {}
 
 local function panel(x, y, w, h)
@@ -37,7 +36,6 @@ end
 
 local function menuItems(ctx)
   local items = {}
-  if require("data.testing").on then table.insert(items, "Companion trial") end
   if ctx.hasSave then table.insert(items, "Continue") end
   table.insert(items, "New Game")
   table.insert(items, "Options")
@@ -77,11 +75,7 @@ function title.updateOptions(state, input, ctx)
   if ctx.onOptionsChanged then ctx.onOptionsChanged(options) end
 end
 
-function title.update(state, input, ctx, dt)
-  if state.trial then
-    if trial.update(state.trial, input, dt) then state.trial = nil end
-    return
-  end
+function title.update(state, input, ctx)
   state.titlePage = state.titlePage or "menu"
   if state.titlePage == "options" then
     title.updateOptions(state, input, {
@@ -130,9 +124,7 @@ function title.update(state, input, ctx, dt)
   if not input.wasPressed("confirm") then return end
 
   local selected = items[state.titleIndex]
-  if selected == "Companion trial" then
-    state.trial = trial.new()
-  elseif selected == "Continue" then
+  if selected == "Continue" then
     ctx.onContinue()
   elseif selected == "New Game" then
     if ctx.hasSave then
@@ -190,10 +182,7 @@ end
 function title.draw(state, ctx)
   drawBackdrop()                -- the whole width (a phone held sideways is wide)
   screen.beginSquare()          -- the panels in the middle square, as on the R36
-  if state.trial then
-    panel(20, 24, screen.W - 40, screen.H - 48)
-    trial.draw(state.trial)
-  elseif state.titlePage == "options" then
+  if state.titlePage == "options" then
     title.drawOptions(state, ctx)
   else
     title.drawMenu(state, ctx)
