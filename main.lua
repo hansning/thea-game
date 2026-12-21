@@ -2306,7 +2306,7 @@ function realUpdate(dt)
   end
   if state.menu then
     if state.menu == "letter" then letter.update(state, input)
-    elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" then pauseMenu.update(state, input, pauseContext())
+    elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" or state.menu == "trial" then pauseMenu.update(state, input, pauseContext(), dt)
     elseif state.menu == "backpack" then backpack.update(state, input, menuContext())
     elseif state.menu == "journal" then journal.update(state, input, menuContext())
     else menus.update(state, input, menuContext()) end
@@ -2699,7 +2699,7 @@ function realDraw()
   if state.menu == "letter" then letter.draw(state)
   elseif state.menu == "backpack" then backpack.draw(state, menuContext())
   elseif state.menu == "journal" then journal.draw(state)
-  elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" then pauseMenu.draw(state, pauseContext())
+  elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" or state.menu == "trial" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, menuContext()) end
   if state.menu and state.menu ~= "letter" then hud.drawMessage(state, screen.H - 70) end
   screen.endSquare()

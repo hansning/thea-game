@@ -2,6 +2,9 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-21
+- Added a replayable fox and raccoon companion trial (ChatGPT, PR 131), opened from the pause menu in testing mode. The game still starts straight on the farm.
+
 ## 2026-12-16
 
 - Testing mode (Hans): the game opens straight into a fresh testing farm every time (data/testing.lua freshStart), with no intro and no letters popping up (skipStory; tasks still in the journal, and the pause menu still plays the intro). Thea starts in the middle of the garden (startAt), which is now twice the size (29 x 15) and already planted with rows of every crop, a little over half ready to pick. The farm stand starts with tomatoes, squash, bok choy, corn and beans out for sale.
