@@ -154,6 +154,15 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Grass grows back (farm.growWild, data/farming.lua wild): mowed -> tall after 4 days ->
   weedy wildflower meadow after 10; meadow flowers change with the season.
 
+### Companion trial (testing only)
+- Pause menu (Select, or Escape on a keyboard), then Companion trial.
+  Left rings the bell to summon or recall a scarf-wearing fox. It pounces automatically.
+  Right guards against one rush, B dodges. When the raccoon tires, A throws the lasso,
+  Right knocks it out and Down scares it off. Before battle, A offers berries.
+- The trial lives in src/companion_trial.lua. Leaving goes back to the pause menu
+  and discards the encounter. The fox is still the old pixel one: there is no painted fox yet.
+  Farm wildlife, crates and saves are unchanged. Run tests/companion_trial.lua with Lua.
+
 ### Animals: pets, taming, jobs and catching
 - The cursor is thin and glides; animals are targeted only in front of Thea, and pets follow
   data/animals.lua "pet" (home = wander the farm, combat = come to Thea's side after a sweep

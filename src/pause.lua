@@ -6,6 +6,7 @@ local hud = require("src.hud")
 local title = require("src.title")
 
 local browser = require("src.sprite_browser")
+local trial = require("src.companion_trial")
 local testing = require("data.testing")
 
 local pause = {}
@@ -15,7 +16,14 @@ if testing.on then ITEMS[#ITEMS + 1] = "Sprites (testing)" end
 -- and one more hops between the test scenes (data/places.lua test = true)
 if testing.on then ITEMS[#ITEMS + 1] = "Test scenes" end
 
-function pause.update(state, input, ctx)
+-- the fox and raccoon fight to try out (src/companion_trial.lua)
+if testing.on then ITEMS[#ITEMS + 1] = "Companion trial" end
+
+function pause.update(state, input, ctx, dt)
+  if state.menu == "trial" then
+    if trial.update(state.trial, input, dt) then state.trial, state.menu = nil, "pause" end
+    return
+  end
   if state.menu == "sprites" then
     browser.update(state, input, function() state.menu = not state.spritesFromGame and "pause" or nil end)
     return
@@ -50,6 +58,8 @@ function pause.update(state, input, ctx)
     if ctx.onIntro then ctx.onIntro() end
   elseif item == "Sprites (testing)" then
     browser.open(state)
+  elseif item == "Companion trial" then
+    state.trial, state.menu = trial.new(), "trial"
   elseif item == "Test scenes" then
     if ctx.onScene then ctx.onScene() end
   else
@@ -70,8 +80,17 @@ function pause.draw(state, ctx)
     return
   end
 
+  if state.menu == "trial" then
+    love.graphics.setColor(palette.get("cream", 0.96))
+    love.graphics.rectangle("fill", 20, 24, screen.W - 40, screen.H - 48, 18)
+    trial.draw(state.trial)
+    return
+  end
+
   local small = hud.smallFont
-  local x, y, w, h = 90, 140 - (#ITEMS - 3) * 35, screen.W - 180, 440 + (#ITEMS - 3) * 70
+  local ROW = 62           -- one row of the list, top to top
+  local w, h = screen.W - 180, 230 + #ITEMS * ROW
+  local x, y = 90, (screen.H - h) / 2
   love.graphics.setColor(palette.get("cream", 0.96))
   love.graphics.rectangle("fill", x, y, w, h, 16)
   love.graphics.setColor(palette.get("wheat_dark"))
@@ -82,10 +101,10 @@ function pause.draw(state, ctx)
   love.graphics.printf("Paused", x, y + 20, w, "center")
 
   for i, label in ipairs(ITEMS) do
-    local rowY = y + 104 + (i - 1) * 70
+    local rowY = y + 90 + (i - 1) * ROW
     if i == state.menuIndex then
       love.graphics.setColor(palette.get("wheat", 0.55))
-      love.graphics.rectangle("fill", x + 20, rowY - 9, w - 40, 58, 10)
+      love.graphics.rectangle("fill", x + 20, rowY - 9, w - 40, 54, 10)
     end
     love.graphics.setFont(hud.font)
     love.graphics.setColor(palette.get("bark"))
