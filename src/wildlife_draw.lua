@@ -27,6 +27,13 @@ local function drawVisitor(a)
     g.setColor(palette.get("apple"))
     g.rectangle("fill", x-1, y-39, 2, 5)
     g.circle("fill", x, y-32, 1)
+    if a.state == "alert" and a.spec.territorial then
+      -- The shrinking bar shows how long Thea has to back away.
+      g.setColor(palette.get("cream"))
+      g.rectangle("fill", x-9, y-28, 18, 3)
+      g.setColor(palette.get("apple"))
+      g.rectangle("fill", x-8, y-27, 16*math.max(0,a.timer)/a.spec.alert, 1)
+    end
   end
 end
 

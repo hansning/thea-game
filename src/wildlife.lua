@@ -1,6 +1,7 @@
 -- Wild visitors are separate individuals from the farm's pets and crop raider.
 local map = require("src.map")
 local data = require("data.wildlife")
+local senses = require("src.wildlife_senses")
 local animals = require("data.animals")
 local T = map.TILE
 local wild = { list = {} }
@@ -119,14 +120,25 @@ end
 
 local function decide(a, player, gap)
   local spec = a.spec
-  local near = gap <= spec.notice*T
+  local near = senses.detect(a, player, gap)
+  if near then
+    a.lastSeen = a.lastSeen or {}
+    a.lastSeen.x, a.lastSeen.y = player.x, player.y
+    a.lost = 0
+  end
   local inside = distance(player, a.home) <= spec.range*T
   if a.state == "return" then
     if a.node == a.home and not a.goal then a.state, a.timer = "idle", 1 end
   elseif a.state == "chase" then
-    if not inside or gap > (spec.notice+1)*T then a.state = "return" end
+    if not inside or a.lost >= spec.lostAfter then
+      a.state = "return"
+      -- Reverse an outward step immediately instead of finishing the chase.
+      if a.goal and a.goal.parent == a.node then a.node, a.goal = a.goal, a.node end
+    end
   elseif a.state == "flee" then
-    if gap > (spec.notice+1.5)*T then a.state, a.timer = "rest", 2 end
+    if gap > (spec.notice+1.5)*T or a.lost > 0.9 then
+      a.state, a.timer = "rest", 2
+    end
   elseif near and (not spec.territorial or inside) then
     if a.state ~= "alert" then
       a.state, a.timer = "alert", spec.alert
@@ -166,13 +178,8 @@ local function decide(a, player, gap)
       a.goal = choice
     end
   elseif a.state == "flee" or a.state == "chase" then
-    local sign = a.state == "flee" and 1 or -1
-    local best = sign * gap
-    for _, p in ipairs(a.node.links) do
-      local score = sign * distance(p, player)
-      if score > best and (sign == 1 or -score >= T/2) then a.goal, best = p, score end
-    end
-    if not a.goal then face(a, player) end
+    a.goal = senses.step(a.node, a.lastSeen, a.state == "flee")
+    if not a.goal then face(a, a.lastSeen) end
   end
 end
 
@@ -182,7 +189,8 @@ function wild.update(dt, name, player, day)
   for _, a in ipairs(wild.list) do
     local gap = distance(a, player)
     a.moving = false
-    if gap < 16*T then
+    if a.lost then a.lost = a.lost + dt end
+    if gap < 16*T or a.state == "chase" or a.state == "return" then
       a.timer, a.think = a.timer-dt, a.think-dt
       if a.think <= 0 or (gap < 9*T and a.think > 0.1) then
         decide(a, player, gap)

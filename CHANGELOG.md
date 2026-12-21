@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-21
+- Trees hide Thea beyond hearing range. Wildlife takes detours and the goose shows a warning countdown.
 - Wildlife now chooses daily home tiles by habitat, including Cedar Hollow and Sandbar Point.
 - Added roaming wildlife in North Woods and Heron Marsh, including a goose that warns before chasing.
 - Added a replayable fox and raccoon companion trial (ChatGPT, PR 131), opened from the pause menu in testing mode. The game still starts straight on the farm.

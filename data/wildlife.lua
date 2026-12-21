@@ -1,10 +1,10 @@
 -- Distances in tiles, delays in seconds. Farm visitors keep their own schedules.
 return {
   species = {
-    ["base.cottontail"] = { notice = 3.5, alert = 0.18, range = 7, forage = true },
-    ["base.raccoon"] = { notice = 3, alert = 0.55, range = 8, forage = true },
-    ["base.canada_goose"] = { notice = 4, alert = 1.2, range = 5, territorial = true,
-      walkSpeed = 28, runSpeed = 92 },
+    ["base.cottontail"] = { notice = 3.5, hearing = 1.5, alert = 0.18, range = 7, forage = true },
+    ["base.raccoon"] = { notice = 3, hearing = 1, alert = 0.55, range = 8, forage = true },
+    ["base.canada_goose"] = { notice = 4, hearing = 1, alert = 1.2, range = 5, territorial = true,
+      lostAfter = 0.65, walkSpeed = 28, runSpeed = 92 },
   },
   -- Eligible ground letters and optional distance from water in tiles.
   terrain = {

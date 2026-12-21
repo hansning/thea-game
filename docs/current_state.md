@@ -173,10 +173,14 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - data/wildlife.lua sets habitat patches, warning times and ranges. src/wildlife.lua builds
   short connected routes on arrival, sleeps distant visitors and drops them on exit.
   src/wildlife_draw.lua submits them to the normal depth sort.
+- src/wildlife_senses.lua checks tree cover outside each animal's hearing radius.
+  Fleeing and pursuing animals look up to four steps ahead around obstacles.
+  The goose shows a shrinking warning bar, then pursues the last known position
+  for up to 0.65 seconds after losing sight inside its territory.
 - Move close to startle a rabbit or raccoon. Back off during the goose warning to
   avoid pursuit. Leave its territory and it walks home. No damage, capture or saves.
   Farm raids and training still use src/raccoon.lua and src/critters.lua.
-- Run tests/habitats.lua, tests/wildlife.lua and tests/wildlife_draw.lua with Lua 5.1.
+- Run tests/wildlife_senses.lua, tests/habitats.lua, tests/wildlife.lua and tests/wildlife_draw.lua with Lua 5.1.
 
 ### Animals: pets, taming, jobs and catching
 - The cursor is thin and glides; animals are targeted only in front of Thea, and pets follow
