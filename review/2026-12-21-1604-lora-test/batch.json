@@ -1,0 +1,4 @@
+{
+  "matrix": "tools/local_art/lora_test_matrix.csv",
+  "lora": "thea_wc2"
+}

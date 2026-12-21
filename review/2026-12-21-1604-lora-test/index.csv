@@ -1,0 +1,17 @@
+id,name,kind,sheet,file,row
+01,wc_red_fox,animal,sheet_01.jpg,art_raw/animal/wc_red_fox.png,wc_red_fox
+02,wc_white_tailed_deer,animal,sheet_01.jpg,art_raw/animal/wc_white_tailed_deer.png,wc_white_tailed_deer
+03,wc_cottontail,animal,sheet_01.jpg,art_raw/animal/wc_cottontail.png,wc_cottontail
+04,wc_raccoon,animal,sheet_01.jpg,art_raw/animal/wc_raccoon.png,wc_raccoon
+05,wc_sheep,animal,sheet_01.jpg,art_raw/animal/wc_sheep.png,wc_sheep
+06,wc_sugar_maple_autumn,tree,sheet_01.jpg,art_raw/tree/wc_sugar_maple_autumn.png,wc_sugar_maple_autumn
+07,wc_white_pine,tree,sheet_01.jpg,art_raw/tree/wc_white_pine.png,wc_white_pine
+08,wc_paper_birch,tree,sheet_01.jpg,art_raw/tree/wc_paper_birch.png,wc_paper_birch
+09,wc_red_barn,building,sheet_01.jpg,art_raw/building/wc_red_barn.png,wc_red_barn
+10,wc_hen_house,building,sheet_01.jpg,art_raw/building/wc_hen_house.png,wc_hen_house
+11,wc_greenhouse,building,sheet_01.jpg,art_raw/building/wc_greenhouse.png,wc_greenhouse
+12,wc_well,prop,sheet_01.jpg,art_raw/prop/wc_well.png,wc_well
+13,wc_wheelbarrow,prop,sheet_01.jpg,art_raw/prop/wc_wheelbarrow.png,wc_wheelbarrow
+14,wc_rain_barrel,prop,sheet_01.jpg,art_raw/prop/wc_rain_barrel.png,wc_rain_barrel
+15,wc_wooden_bridge,prop,sheet_01.jpg,art_raw/prop/wc_wooden_bridge.png,wc_wooden_bridge
+16,wc_mossy_boulder,prop,sheet_01.jpg,art_raw/prop/wc_mossy_boulder.png,wc_mossy_boulder
