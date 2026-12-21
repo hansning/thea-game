@@ -2270,7 +2270,7 @@ function realUpdate(dt)
   end
 
   if state.scene == "title" then
-    title.update(state, input, titleContext())
+    title.update(state, input, titleContext(), dt)
     input.endFrame()
     return
   end
