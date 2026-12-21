@@ -29,6 +29,26 @@ python3 tools/draw_batch.py --backend comfy --batch 02 --ref path/to/reference.p
 Everything in "Whole batches" below works the same with `--backend comfy`. Record any
 model used for final art in `CREDITS.md`.
 
+### Thea's own LoRA
+
+`--lora thea_wc2` paints with the LoRA trained on Thea's own art, in place of the Ghibli and
+Ukiyo-e pair. Its strength, trigger word and settings are in `comfy_models.json` ("trained").
+
+### Codex judges the pictures (Hans, 2026-12-21)
+
+To save Claude's usage, Claude doesn't open the paintings. After every `--backend comfy`
+batch, `draw_batch.py` puts them on numbered contact sheets (`tools/review_batch.py`) and
+pushes `review/<batch-id>/` to the `art-review` branch, never to main. No branch is switched
+and no working file changes. `--no-review` skips it.
+
+1. Hans tells Codex: "Judge the newest art batch on the art-review branch." Its rules are in
+   `AGENTS.md`. It sends `review/<batch-id>/verdicts.csv` back in a pull request.
+2. `python3 tools/pack_painted.py --verdicts <batch-id>` fetches the verdicts (merged or not),
+   packs the keepers into `build/packed/<batch-id>/`, lists the redos and prints the command
+   that paints them again. `--to-game` packs into `assets/sprites/painted/` instead.
+
+Use `/usr/bin/python3` on Hans's Mac: it's the one with Pillow.
+
 Other routes, kept but not the default:
 
 - **Draw Things** (below): the fall-back, `--backend drawthings`.

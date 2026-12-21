@@ -40,6 +40,11 @@ Each matrix row:
     prompt    what to paint; the style words are added automatically
     notes     for people only
 
+With --backend comfy, each finished batch is laid on numbered contact sheets
+and pushed to the art-review branch for Codex to judge (tools/review_batch.py;
+--no-review skips that). --lora thea_wc2 paints with the LoRA trained on
+Thea's own art instead of the Ghibli and Ukiyo-e pair.
+
 Draw Things can't take its Moodboard or IP Adapter over this API, so the
 style comes only from the model, the LoRAs and the prompt words.
 """
@@ -61,8 +66,10 @@ from PIL import Image, ImageChops
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import local_art  # noqa: E402  (shares the presets and the API call)
 import comfy_backend  # noqa: E402  (ComfyUI instead of Draw Things: --backend comfy)
+import review_batch  # noqa: E402  (contact sheets for Codex after a ComfyUI batch)
 
 BACKEND = "drawthings"   # set from --backend in main()
+NEW_SEEDS = False        # --new-seeds: a repaint must not come out identical
 REF = (None, 0.6)        # --ref picture and --ref-weight (ComfyUI IP-Adapter only)
 
 ROOT = local_art.ROOT
@@ -272,17 +279,23 @@ def plan(row, style, negative):
         negative = f"{negative}, {extra}"
     prompt = local_art.make_prompt(row["prompt"] or row["name"].replace("_", " "),
                                    style["presets"][row["kind"]], style, row["kind"])
+    ref = reference_for(row, style)
+    if comfy_backend.TRAINED:
+        prompt, negative = comfy_backend.trained_prompt(
+            comfy_backend.TRAINED, row["prompt"] or row["name"].replace("_", " "), row["kind"])
+        if not row.get("ref"):
+            ref = None   # the usual reference pictures are in the old style
     return {
         "row": row, "wide": wide, "size": size, "prompt": prompt, "negative": negative,
         "init_path": init_path if use_init else "", "missing_init": missing_init,
         "strength": strength if use_init else None,
-        "ref": reference_for(row, style),
+        "ref": ref,
     }
 
 
 def paint(job, port, seed, steps, variant=1):
     row = job["row"]
-    if row.get("seed"):
+    if row.get("seed") and not NEW_SEEDS:
         seed = int(row["seed"])   # a fixed seed keeps a character's frames alike
         seed += (variant - 1) * 7919          # (a second version needs a different one)
     elif seed >= 0:
@@ -308,6 +321,7 @@ def paint(job, port, seed, steps, variant=1):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     local_art.save_full_size_png(path, images[0])
     preset = local_art.STYLE_PRESETS[row["kind"]]
+    trained = comfy_backend.TRAINED
     local_art.save_metadata(path[:-4] + ".json", {
         "name": row["name"], "batch": row["batch"], "kind": row["kind"], "variant": variant,
         "check": problem or "ok",
@@ -316,9 +330,12 @@ def paint(job, port, seed, steps, variant=1):
         "crop": row.get("crop") if job["init_path"] else None,
         "strength": job["strength"], "seed": seed, "steps": steps,
         "width": job["size"][0], "height": job["size"][1],
-        "model": model, "loras": preset["loras"],
-        "guidance_scale": local_art.DRAWTHINGS_GUIDANCE, "clip_skip": local_art.DRAWTHINGS_CLIP_SKIP,
-        "sampler": (f"{comfy_backend.SAMPLER} {comfy_backend.SCHEDULER}" if BACKEND == "comfy"
+        "model": model,
+        "loras": [{"file": trained["file"], "weight": trained["weight"]}] if trained else preset["loras"],
+        "guidance_scale": trained["guidance"] if trained else local_art.DRAWTHINGS_GUIDANCE,
+        "clip_skip": None if trained else local_art.DRAWTHINGS_CLIP_SKIP,
+        "sampler": (f"{trained['sampler']} {trained['scheduler']}" if trained
+                    else f"{comfy_backend.SAMPLER} {comfy_backend.SCHEDULER}" if BACKEND == "comfy"
                     else local_art.DRAWTHINGS_SAMPLER),
         "backend": BACKEND,
         "date": datetime.now(timezone.utc).isoformat(),
@@ -378,10 +395,24 @@ def main():
     parser.add_argument("--keep-going", action="store_true",
                         help="for running unattended: skip a row that fails, and wait for Draw Things "
                              "if it stops answering, instead of stopping")
-    parser.add_argument("--matrix", default=MATRIX, help=argparse.SUPPRESS)
+    parser.add_argument("--lora", help="ComfyUI only: a LoRA trained on Thea's art, e.g. thea_wc2 "
+                                       "(listed in tools/local_art/comfy_models.json)")
+    parser.add_argument("--new-seeds", action="store_true",
+                        help="ignore the matrix's fixed seeds, so a repaint comes out different")
+    parser.add_argument("--no-review", action="store_true",
+                        help="don't make and push contact sheets after a ComfyUI batch")
+    parser.add_argument("--matrix", default=MATRIX,
+                        help="another list of sprites (default tools/local_art/sprite_matrix.csv)")
     args = parser.parse_args()
-    global BACKEND, REF
+    global BACKEND, REF, NEW_SEEDS
     BACKEND = args.backend
+    NEW_SEEDS = args.new_seeds
+    if args.lora:
+        if args.backend != "comfy":
+            parser.error("--lora needs --backend comfy")
+        comfy_backend.TRAINED = comfy_backend.trained_lora(args.lora)
+        if not comfy_backend.TRAINED:
+            parser.error(f"no trained LoRA called '{args.lora}' in tools/local_art/comfy_models.json")
     if args.ref:
         if args.backend != "comfy":
             parser.error("--ref needs --backend comfy")
@@ -450,12 +481,27 @@ def main():
             if job["missing_init"]:
                 how += f" (init {row['init']} not found)"
             preset = local_art.STYLE_PRESETS[row["kind"]]
-            loras = " + ".join(f"{l['file'].split('_')[0]} {l['weight']}" for l in preset["loras"])
+            loras = (f"{args.lora} {comfy_backend.TRAINED['weight']}" if args.lora else
+                     " + ".join(f"{l['file'].split('_')[0]} {l['weight']}" for l in preset["loras"]))
             print(f"\n{os.path.relpath(output_path(row), ROOT)}  {job['size'][0]}x{job['size'][1]}, "
                   f"{steps} steps, {loras}, {how}\n  {job['prompt']}")
         print(f"\nDry run: nothing was sent to Draw Things.")
         return
 
+    painted = []
+    try:
+        paint_all(jobs, args, steps, painted)
+    finally:
+        # Even a batch that stopped early gets its finished pictures judged.
+        if painted and args.backend == "comfy" and not args.no_review:
+            matrix = os.path.relpath(args.matrix, ROOT) if args.matrix != MATRIX else None
+            names = batches_in_order(chosen)
+            review_batch.after_batch(painted, names[0] if len(names) == 1 else "mixed",
+                                     {"matrix": matrix, "lora": args.lora})
+
+
+def paint_all(jobs, args, steps, painted):
+    """Paint every job, adding (path, row name, kind) to painted as each is saved."""
     started = time.monotonic()
     failed = []
     for number, job in enumerate(jobs, 1):
@@ -497,6 +543,7 @@ def main():
         if not path:
             failed.append(label)
             continue
+        painted.append((path, row["name"], row["kind"]))
         minutes = (time.monotonic() - started) / 60
         left = minutes / number * (len(jobs) - number)
         print(f"  saved {os.path.relpath(path, ROOT)}  (about {left:.0f} min left)", flush=True)

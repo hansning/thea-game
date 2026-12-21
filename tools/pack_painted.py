@@ -18,6 +18,14 @@ don't need to be evenly spaced. The script:
     or with --centre body the middle of the whole figure (walking characters);
   - gives the clear pixels the colour of the nearest painted edge, so no dark
     rim appears when the game smooths the picture (docs/ART_GUIDE.md 10.3).
+
+After Codex has judged a batch (tools/review_batch.py):
+     python3 tools/pack_painted.py --verdicts <batch-id>
+packs only the pictures marked keep, one frame each, into build/packed/<batch-id>/,
+and lists the ones to paint again. Add --to-game to put them in
+assets/sprites/painted/; a sprite already there is left alone unless you add
+--replace, because the game may expect more frames in it.
+
 Output: assets/sprites/painted/<name>.png, and a bigger preview on grass at
 build/preview/<name>.png to look at (not committed). Needs Python 3 and Pillow.
 
@@ -42,6 +50,8 @@ CLEAR_UPTO = 16   # colour distance from the background at or below which a pixe
 SOLID_FROM = 120  # near a cleared area, the distance at which an edge pixel is fully solid
 FAINT = 8         # alpha at or below which a pixel counts as clear (generator specks)
 EDGE_BAND = 3     # how many pixels in from a cleared area count as soft edge
+KIND_SIZES = {"crop": (48, 48), "plant": (48, 48), "prop": (96, 96), "animal": (96, 96),
+              "tree": (96, 144), "character": (48, 96), "building": (192, 192)}
 GRASS = (111, 154, 72, 255)  # palette "grass", for the preview
 
 
@@ -60,13 +70,31 @@ def background_colour(image):
     return tuple(int(statistics.median(c[i] for c in corners)) for i in range(3))
 
 
-def remove_background(image, bg, corners_only):
+def fill_pockets(work, bg):
+    """Clear plain background shut inside the shape (between legs, spokes, branches).
+
+    Only smooth patches that match the background almost exactly count, so grey
+    fur or stone, which always has some texture, stays."""
+    step, near = 8, 6
+    difference = ImageChops.difference(work.convert("RGB"), Image.new("RGB", work.size, bg))
+    r, g, b = difference.split()
+    worst = ImageChops.lighter(ImageChops.lighter(r, g), b).filter(ImageFilter.MaxFilter(9)).load()
+    px = work.load()
+    for y in range(step, work.height - step, step):
+        for x in range(step, work.width - step, step):
+            if px[x, y][3] and worst[x, y] <= near:
+                ImageDraw.floodfill(work, (x, y), (*bg, 0), thresh=CLEAR_UPTO)
+
+
+def remove_background(image, bg, corners_only, pockets=False):
     """Make the background clear and un-mix it from soft edges."""
     if corners_only:
         work = image.copy()
         w, h = work.size
         for p in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
             ImageDraw.floodfill(work, p, (*bg, 0), thresh=CLEAR_UPTO)
+        if pockets:
+            fill_pockets(work, bg)
         reachable = work.getchannel("A").point(lambda a: 255 if a == 0 else 0)
         # Pixels next to the cleared area still get soft edges below.
         reachable = reachable.filter(ImageFilter.MaxFilter(5))
@@ -100,7 +128,7 @@ def remove_background(image, bg, corners_only):
                 continue
             r, g, b, a = px[x, y]
             d = dist((r, g, b))
-            if d >= SOLID_FROM:
+            if d >= SOLID_FROM or d <= CLEAR_UPTO:   # (background colour the corners didn't reach)
                 continue
             k = (d - CLEAR_UPTO) / span  # 0 = background, 1 = paint
             # observed = paint * k + background * (1 - k): solve for paint
@@ -219,16 +247,66 @@ def pack_row(arts, fw, fh, solid=1.0, scale=None, centre=base_x):
     return row
 
 
+def cut_source(source, count, corners_only, trim=0):
+    """Open one painting, clear its background and cut it into frames."""
+    with Image.open(source) as opened:
+        image = opened.convert("RGBA")
+    if trim:
+        image = image.crop((trim, trim, image.width - trim, image.height - trim))
+    bg = background_colour(image)
+    if bg is not None:
+        remove_background(image, bg, corners_only, pockets=bool(trim))
+    # Image generators leave nearly invisible specks in "see-through"
+    # areas; clear them so they don't count as part of a frame.
+    image.putalpha(image.getchannel("A").point(lambda a: 0 if a <= FAINT else a))
+    return split_frames(image, count)
+
+
+def pack_verdicts(source, size, solid, to_game, replace):
+    """Pack a judged batch: keepers only, and say what needs painting again."""
+    import review_batch   # only needed here
+    batch_id, keep, redo, missing = review_batch.load_verdicts(source)
+    folder = OUTPUT_DIR if to_game else os.path.join(ROOT, "build", "packed", batch_id)
+    os.makedirs(folder, exist_ok=True)
+    packed, unusable = 0, []
+    for entry in keep:
+        output = os.path.join(folder, entry["name"] + ".png")
+        if to_game and os.path.exists(output) and not replace:
+            print(f"  skipped {entry['name']}: already in the game (--replace to overwrite it)")
+            continue
+        fw, fh = size or KIND_SIZES.get(entry["kind"], (FRAME_WIDTH, FRAME_HEIGHT))
+        try:
+            # Clear only from the edges in, so pale paint inside (birch bark, wool) stays.
+            # ComfyUI leaves a few odd-coloured pixels in the very corner, so trim those off.
+            arts = cut_source(os.path.join(ROOT, entry["file"]), 1, True, trim=8)
+        except (OSError, ValueError) as error:
+            print(f"  couldn't cut out {entry['name']}: {error}")
+            unusable.append({**entry, "reason": "background won't cut out"})
+            continue
+        pack_row(arts, fw, fh, solid).save(output, format="PNG")
+        packed += 1
+    print(f"Packed {packed} of {len(keep)} keepers into {os.path.relpath(folder, ROOT)}/")
+    # A keeper that can't be cut out is no use to the game, so it's painted again too.
+    bad = {entry["id"] for entry in unusable}
+    review_batch.report(batch_id, [e for e in keep if e["id"] not in bad], redo + unusable, missing)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("source", nargs="+",
+    parser.add_argument("source", nargs="*",
                         help="big PNG(s), one row of side-by-side frames each; "
-                             "several make a sheet with one row per file, in order")
-    parser.add_argument("name", help="sprite name, e.g. maple_summer")
+                             "several make a sheet with one row per file, in order; "
+                             "then the sprite name, e.g. maple_summer")
+    parser.add_argument("--verdicts", metavar="BATCH",
+                        help="pack a judged batch: its id, or a path to its verdicts.csv")
+    parser.add_argument("--to-game", action="store_true",
+                        help="with --verdicts: save into assets/sprites/painted/")
+    parser.add_argument("--replace", action="store_true",
+                        help="with --to-game: overwrite sprites that are already there")
     parser.add_argument("--frames", type=int, default=FRAME_COUNT,
                         help=f"frames in each row (default {FRAME_COUNT})")
-    parser.add_argument("--size", default=f"{FRAME_WIDTH}x{FRAME_HEIGHT}",
+    parser.add_argument("--size", default=None,
                         help=f"one frame in the game, WIDTHxHEIGHT (default "
                              f"{FRAME_WIDTH}x{FRAME_HEIGHT}; crops and small things 48x48)")
     parser.add_argument("--solid", type=float, default=1.0,
@@ -249,6 +327,22 @@ def main():
                         help="only clear background that touches the picture's edge")
     args = parser.parse_args()
 
+    if args.verdicts:
+        size = re.fullmatch(r"(\d+)x(\d+)", args.size or "")
+        if args.source or (args.size and not size):
+            parser.error("--verdicts takes no file names, and --size is like 48x48")
+        try:
+            pack_verdicts(args.verdicts, tuple(map(int, size.groups())) if size else None,
+                          args.solid, args.to_game, args.replace)
+        except (OSError, ValueError, RuntimeError) as error:
+            parser.exit(1, f"{error}\n")
+        return
+    if len(args.source) < 2:
+        parser.error("give at least one picture and a sprite name (or --verdicts)")
+    args.name = args.source.pop()
+    if args.size is None:
+        args.size = f"{FRAME_WIDTH}x{FRAME_HEIGHT}"
+
     if not re.fullmatch(r"[a-z0-9][a-z0-9_]*", args.name):
         parser.error("name must be lower case letters, numbers and _ (e.g. maple_summer)")
     size = re.fullmatch(r"(\d+)x(\d+)", args.size)
@@ -259,15 +353,7 @@ def main():
     rows, cut = [], []
     try:
         for source in args.source:
-            with Image.open(source) as opened:
-                image = opened.convert("RGBA")
-            bg = background_colour(image)
-            if bg is not None:
-                remove_background(image, bg, args.corners_only)
-            # Image generators leave nearly invisible specks in "see-through"
-            # areas; clear them so they don't count as part of a frame.
-            image.putalpha(image.getchannel("A").point(lambda a: 0 if a <= FAINT else a))
-            cut.append(split_frames(image, args.frames))
+            cut.append(cut_source(source, args.frames, args.corners_only))
     except (OSError, ValueError) as error:
         parser.error(str(error))
     centre = body_x if args.centre == "body" else base_x
