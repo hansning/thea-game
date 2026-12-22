@@ -7,6 +7,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - The boy hero is now called Leo instead of Theo (Hans). Old saves still work.
 - The area map now follows Hans's topographical picture: its coast and bays, two white-topped mountains, high hills, dunes, and gorges with bridges over them. It is the peninsula only: the mainland is gone, and the highway stops at a broken bridge below Cedar Crossing. Home and Bramblewick sit on the bay with the gorge between them. Older saves keep everything except the explored fog.
 - Late dodge taps now restart the quiet second even outside lasso range, so stepping closer cannot turn them into an accidental knock-out.
+- Reuse ground heights between frames in the current area. Changing the farm or loading a save refreshes them.
 - After a fight, B waits until it has been left alone for a second before it offers a knock-out, so late dodges can't cause one. The goose no longer stands on a strip of sand.
 - docs/CODEX_JOBS.md: the big jobs ChatGPT can take on, in order (Hans).
 - Made trial dodges match the prompt, stopped rushes on recall and protected tired wildlife from stray dodge taps.

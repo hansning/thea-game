@@ -53,6 +53,7 @@ function farm.regrowTrees(dayNumber)
 end
 
 function farm.setup()
+  farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
   farm.trees = {}
   farm.rebuilt = {}                                     -- the barn starts as a ruin
@@ -176,6 +177,7 @@ local retiredHeight = {}
 for _, t in ipairs(terrain.retired or {}) do retiredHeight[t[2] * 4096 + t[1]] = t[3] end
 
 function farm.loadData(data, treesWerePlots)
+  farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.carrots = data.carrots or 0
   farm.trees = data.trees or {}
   farm.rebuilt = {}                       -- (older saves: nothing rebuilt yet)

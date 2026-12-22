@@ -24,7 +24,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 3. [x] (2026-12-21) **Play through the new wildlife and look for bugs**: all four wild places, the goose, the
    cat's fight, lasso, nap, carrots, the bell, saving and loading in the middle of each, and
    the journal's animal page with four animals. Fix clear bugs, each with a test.
-4. [ ] **Speed check for the R36** (1 GB RAM, slow chip): use tools/r36/estimate.sh and
+4. [x] (2026-12-21) **Speed check for the R36** (1 GB RAM, slow chip): use tools/r36/estimate.sh and
    tools/art_stress on the farm, the town and North Woods. Fix the biggest cost only, and
    give numbers before and after.
 5. [ ] **Review Claude's open pull requests** when Hans asks: bugs first, taste last.

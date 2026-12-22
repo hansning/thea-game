@@ -2094,3 +2094,4 @@ Two things to know:
 - **#145** has its own letter keys for companion names. When it merges, one of the two
   should use the other's (src/hero_page.lua, KEYS).
 ### 2026-12-21 8:14 PM (Toronto) · ChatGPT · #140
+### 2026-12-21 8:48 PM (Toronto) · ChatGPT · #141
