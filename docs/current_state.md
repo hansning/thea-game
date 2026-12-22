@@ -331,8 +331,11 @@ batch2-2026-12-22/).
 - Tools are drawn just before the hero (src/player.lua drawHeld), at her hand in each picture
   (`hands` in data/painted.lua), so she grips the handle and the tool is beside her, not across
   her front (Hans). data/held_tools.lua has the grip, size and angles, for carrying and working.
-  Usual clothes: work seen from the front still shows the pictures with the tool painted in
-  (base.thea_work); from behind, and for watering, it's the separate tool. Leo is painted looking
+  Thea's usual clothes have empty-handed job pictures, base.thea_jobs (Hans's Gemini paintings,
+  tools/pack_thea_jobs.py): wind-up, stroke, arms out, crouch, hands out, front and back. The older Thea
+  with tools painted in is gone (Hans, 2026-12-22). Leo's front jobs still have the tool painted in
+  (base.theo_work). An outfit without a pose uses its "work" one. Her walking steps are still an older
+  painting: prompt docs/prompts/thea_walk.txt. Leo is painted looking
   left from behind (`backLooksLeft`), so he's mirrored.
 - Push tools: push mower, wheel hoe, push seeder (data/tools.lua `row = 3`). One push does the tile
   she faces and the next two straight ahead (farm.rowFrom), each its own farm.apply message; each
@@ -340,8 +343,8 @@ batch2-2026-12-22/).
   mower can't cut meadows; the seeder needs loose soil or a bed. Craft them, or buy them at the
   hardware store; they wait on the tool rack. If she carries one, it's picked before the hand tool.
   Pictures: Hans's Gemini painting, packed by tools/make_push_tools.py; the garden fork is still a stand-in.
-  Heavy tools hang low when carried (Hans, 2026-12-22). `ground` in data/held_tools.lua keeps a head planted
-  while she leans back (the broadfork), and `flip` turns a picture over so its blade cuts downward (the axe).
+  The broadfork is carried upright, tines just off the ground (Hans, 2026-12-22). `ground` in data/held_tools.lua keeps a head planted
+  while she leans back (the broadfork, `lean` degrees), and `flip` turns a picture over so its blade cuts downward (the axe).
 - Garden fork (Dad's, from the shed): lifting ripe carrots and onions (`root = true` in
   data/crops.lua) with it gives farming.forkBonus more. It doesn't work the soil: that's the broadfork.
 - The tool bar shows at most 8 tools and slides along. Test: tests/sim.lua, tests/hero.lua.

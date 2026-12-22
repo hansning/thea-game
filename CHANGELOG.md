@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Thea at work in her usual clothes is now the same Thea as when she stands still, from Hans's Gemini paintings, front and back. She winds up and swings the scythe, axe and net, holds both handles of the broadfork, and crouches to plant.
 - The yellow raincoat, push mower, wheel hoe and push seeder are Hans's Gemini paintings now, instead of stand-ins. In the coat, Thea closes both hands over the handle when she works.
 - The axe is the right way up: its blade cuts downward, and Thea carries it low, held behind the head. The broadfork stands up to her shoulder: she carries it upright with the tines just off the ground, and works with it upright in front of her, tines in the ground, leaning back on the handles.
 - Faster farm, farmhouse, shops and town, looking the same: crops, fences, trees and shrubs are remembered and drawn in groups instead of worked out one by one every frame. R36 guess from the cloud machine: farm 31 to 51 fps, farmhouse 26 to 51 (not checked on the handheld yet).

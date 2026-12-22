@@ -76,7 +76,7 @@ wardrobe.choose("base.shirt_sky", { money = 0 }, "thea"); assert(wardrobe.sheet(
 open({ hero = "thea", shirt = coat }); press("z"); assert(picked.shirt == coat)
 open({ hero = "thea", shirt = coat }); press("down", "right", "up", "z"); assert(picked.hero == "theo" and picked.shirt == "base.shirt_sky")
 -- every walking picture has a hand to hold with, and every tool can be carried
-for _, id in ipairs({ heroes.thea.walk, heroes.theo.walk, "base.thea_raincoat" }) do
+for _, id in ipairs({ heroes.thea.walk, heroes.thea.work, heroes.theo.walk, "base.thea_raincoat" }) do
   local def = require("data.painted").sheets[id]
   for name, pose in pairs(def.poses) do
     for _, col in ipairs(pose.frames) do assert(def.hands[pose.row][col], id .. " " .. name) end
@@ -90,7 +90,7 @@ for _, o in ipairs(wardrobe.outfits) do
     local def = assert(painted.sheets[id], id)
     for job, held in pairs(require("data.held_tools")) do
       for _, side in ipairs({ "front", "back" }) do
-        assert(def.poses[held.pose .. "_" .. side], job)
+        assert(def.poses[held.pose .. "_" .. side] or def.poses["work_" .. side], job)
         assert(not held.icon or painted.sheets[held.sheet].poses[held.icon], job)
       end
     end

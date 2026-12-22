@@ -21,9 +21,11 @@ MASKS = os.path.join(ROOT, "assets/sprites/masks")
 # sheet -> its frame size (the same as in data/painted.lua)
 SHEETS = {
     "thea_chibi_walk": (64, 96), "theo_walk": (64, 96),
-    "thea_work": (128, 100), "theo_work": (128, 100),
+    "thea_jobs": (96, 100), "theo_work": (128, 100),
     "thea_raincoat": (96, 100),          # outfits (tools/pack_outfit.py)
 }
+# the yellowest hue that is still skin, where the apron comes close to it
+YELLOWEST = {"thea_jobs": 32}
 AROUND = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
 
 
@@ -74,7 +76,7 @@ def box(px):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def frame_masks(im, dark=False):
+def frame_masks(im, dark=False, yellowest=38):
     """The hair pixels and the skin pixels of one frame."""
     w, h = im.size
     at = {(x, y): im.getpixel((x, y)) for x in range(w) for y in range(h)}
@@ -95,12 +97,13 @@ def frame_masks(im, dark=False):
     face_box = (x0 - 2, y0, x1 + 2, y1 + 9)
 
     skin = set()
-    for g in patches({q for q in solid if skinny(at[q])} - hair):
-        if len(g) >= 5:
+    for g in patches({q for q in solid if skinny(at[q]) and hsv(at[q])[0] <= yellowest} - hair):
+        # (a sheet with a limit has an apron nearly skin-coloured: skip specks without real pink)
+        if len(g) >= 5 and (yellowest == 38 or sum(hsv(at[q])[0] <= 29 for q in g) >= 3):
             skin |= g
     # shaded skin: a little darker, right beside bright skin
     shade = {q for q in solid - hair
-             if 4 <= hsv(at[q])[0] <= 34 and 0.25 <= hsv(at[q])[1] <= 0.6 and hsv(at[q])[2] >= 0.62}
+             if 4 <= hsv(at[q])[0] <= min(34, yellowest) and 0.25 <= hsv(at[q])[1] <= 0.6 and hsv(at[q])[2] >= 0.62}
     skin = grow(skin, shade)
     face = {q for q in shade if face_box[0] <= q[0] <= face_box[2] and face_box[1] <= q[1] <= face_box[3]}
     skin = grow(skin, face)
@@ -133,7 +136,8 @@ def main():
         mask = Image.new("RGB", im.size)
         for top in range(0, im.height, fh):
             for left in range(0, im.width, fw):
-                hair, skin = frame_masks(im.crop((left, top, left + fw, top + fh)), dark=name.startswith("thea"))
+                hair, skin = frame_masks(im.crop((left, top, left + fw, top + fh)), dark=name.startswith("thea"),
+                                          yellowest=YELLOWEST.get(name, 38))
                 for x, y in skin:
                     mask.putpixel((left + x, top + y), (0, 255, 0))
                 for x, y in hair:

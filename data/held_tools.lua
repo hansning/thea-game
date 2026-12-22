@@ -4,10 +4,12 @@
 -- each picture (data/painted.lua "hands"), so the fingers cover the handle and the
 -- tool is beside her instead of across her front (Hans, 2026-12-22). One pair of
 -- poses does every job, so a new outfit or a new tool needs few new pictures.
--- (In the usual clothes, work seen from the front still uses the pictures with
--- the tool painted in: data/painted.lua "base.thea_work".)
+-- (Leo's jobs seen from the front still use pictures with the tool painted in:
+-- data/painted.lua "base.theo_work".)
 --
---   pose    "work" (standing, hands out in front) or "reach" (crouched)
+--   pose    "work" (bent, hands together), "reach" (crouched), "out" (hands forward) or
+--           "arms" (arms wide). Outfits only have the first two: the others become "work".
+--   swing   true = starts with her hands up behind her, if she has that picture
 --   sheet, icon   the tool's picture in data/painted.lua (none = empty hands)
 --   grip    the point on that picture that sits in her hand (pixels)
 --   head    the point at the business end; grip to head is the way it "points"
@@ -24,7 +26,7 @@
 --           stays there while she works; the handles follow her hands (instead of from, to)
 --   flip    true = turn the picture over, so an edge painted on the left cuts downward
 --   roll    pixels she walks forward and back with it as she works
---   lean    pixels she leans back with it as she works
+--   lean    degrees she and the tool tip back together, about the ground point
 --   bag     true = only carried; her hands are empty while she works
 --   level   true = tips the same way seen from behind (the can)
 local ICONS, CRAFT = "base.tool_icons", "base.craft_icons"
@@ -33,7 +35,7 @@ local can = { pose = "stand", sheet = ICONS, icon = "can", grip = { 31, 21 }, he
               carry = 23, from = 23, to = 62, hit = 0.3, level = true }
 local shovel = { sheet = ICONS, icon = "shovel", grip = { 48, 26 }, head = { 35, 55 }, size = 1.15,
                  carry = -72, carryGrip = { 53, 16 } }
-local PUSH = { pose = "work", sheet = "base.push_tools", size = 1.12,
+local PUSH = { pose = "out", sheet = "base.push_tools", size = 1.12,
                carry = 58, from = 58, to = 58, back = { 24, 0.95 }, roll = 10 }
 local function with(base, more)
   local out = {}
@@ -42,27 +44,27 @@ local function with(base, more)
   return out
 end
 return {
-  mow    = { pose = "work", sheet = CRAFT, icon = "scythe", grip = { 38, 50 }, head = { 50, 33 }, size = 1.7,
+  mow    = { pose = "work", swing = true, sheet = CRAFT, icon = "scythe", grip = { 38, 50 }, head = { 50, 33 }, size = 1.7,
              carry = -72, carryGrip = { 35, 55 }, from = -110, to = 50 },
   -- heavy, and up to her shoulder: carried upright, tines just off the ground. To work she stands it upright in front of her,
   -- a hand on each handle, sinks the tines, then pulls the handles back toward her
-  loosen = { pose = "work", sheet = "base.push_tools", icon = "broadfork", grip = { 32, 20 }, head = { 32, 60 }, size = 1.0,
-             carry = 86, carryGrip = { 32, 32 }, ground = { front = { 13, 3 }, back = { 21, 0 } }, lean = 4 },
+  loosen = { pose = "out", sheet = "base.push_tools", icon = "broadfork", grip = { 32, 20 }, head = { 32, 60 }, size = 1.0,
+             carry = 86, carryGrip = { 32, 32 }, ground = { front = { 13, 3 }, back = { 19, 0 } }, lean = 14 },
   rake   = { pose = "work", sheet = CRAFT, icon = "rake", grip = { 20, 20 }, head = { 40, 50 }, size = 1.05,
              carry = -72, carryGrip = { 15, 12 }, from = 45, to = 45, push = 7 },
   dig    = with(shovel, { pose = "work", from = 75, to = 5 }),
   pile   = with(shovel, { pose = "work", from = 0, to = 65 }),      -- earth is carried with the shovel
   -- carried low, held just behind the head, blade down
-  chop   = { pose = "work", sheet = CRAFT, icon = "axe", grip = { 32, 48 }, head = { 26, 10 }, size = 0.9, flip = true,
+  chop   = { pose = "work", swing = true, sheet = CRAFT, icon = "axe", grip = { 32, 48 }, head = { 26, 10 }, size = 0.9, flip = true,
              carry = 35, carryGrip = { 28, 24 }, from = -125, to = 25, hit = 0.55 },   -- (as in player.lua)
-  sweep  = { pose = "work", sheet = CRAFT, icon = "net", grip = { 34, 56 }, head = { 47, 38 }, size = 1.4,
+  sweep  = { pose = "work", swing = true, sheet = CRAFT, icon = "net", grip = { 34, 56 }, head = { 47, 38 }, size = 1.4,
              carry = -72, from = -90, to = 45 },
   -- push the garden fork in, then lean back and lift
   fork   = { pose = "work", sheet = "base.push_tools", icon = "garden_fork", grip = { 20, 22 }, head = { 48, 56 }, size = 1,
              carry = -72, carryGrip = { 14, 13 }, from = 80, to = 30 },
   water  = can,
   fill   = can,
-  shoo   = { pose = "work" },
+  shoo   = { pose = "arms" },
   -- a seed bag and a tied bale, held by the top (put away while she plants or spreads)
   plant  = { pose = "reach", bag = true, sheet = ICONS, icon = "seeds", grip = { 28, 9 }, head = { 30, 55 },
              size = 0.45, carry = 90 },

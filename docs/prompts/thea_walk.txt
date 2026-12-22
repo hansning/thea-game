@@ -1,0 +1,10 @@
+Use the attached picture as the exact reference for this girl: same face, same head size, same body proportions, near-black hair in a high ponytail with a red tie, light blue shirt with rolled sleeves, tan apron tied in a bow at the back, dark grey trousers, brown boots, same thin brown ink outlines and soft storybook watercolour shading.
+
+Paint one sprite sheet of her walking. Layout: a wide landscape picture with four separate full-body figures in one row, evenly spaced, all the same girl at the same scale, with a wide empty gap around each.
+
+1. seen from the front and slightly above, turned toward the lower RIGHT, walking with her LEFT leg forward and right leg back
+2. the same view, walking with her RIGHT leg forward and left leg back: clearly the opposite step from figure 1
+3. seen from BEHIND and slightly above, turned toward the upper RIGHT, walking with her LEFT leg forward
+4. the same view as 3, with her RIGHT leg forward: clearly the opposite step from figure 3
+
+In every figure the arm on the RIGHT side of the picture hangs a little away from her body with the whole hand visible and the fingers loosely curled. Hands empty. No bag, no belt pouch, no tools. Plain flat light grey background (#D0D0D0). No ground, no shadows, no text, no numbers, no borders.

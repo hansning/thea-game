@@ -385,7 +385,7 @@ local painted = {
         walk_front  = { row = 1, frames = { 2, 1, 3, 1 }, fps = 6 },   -- step, together, step, together
         stand_back  = { row = 2, frames = { 1 } },
         walk_back   = { row = 2, frames = { 2, 1, 3, 1 }, fps = 6 },
-        work_front  = { row = 1, frames = { 2 } },     -- (most tools: base.thea_work)
+        work_front  = { row = 1, frames = { 2 } },     -- (Thea's jobs: base.thea_jobs)
         work_back   = { row = 2, frames = { 2 } },
       },
       -- her tool hand in each picture, by row (pixels in the frame; data/held_tools.lua)
@@ -402,19 +402,21 @@ local painted = {
         net    = { row = 3, frames = { 1, 2 }, fps = 2 },
       },
     },
-    -- Canva chibi Thea at work (Claude, 2026-12-08; art_raw/thea_canva/, packed with
-    -- tools/pack_painted.py --size 128x100 --scale 0.48 so she matches her walk).
-    -- She faces bottom-right; the game mirrors her for the left. 1 = wind-up, 2 = stroke.
-    ["base.thea_work"] = {
-      file = "thea_work.png", frame = { 128, 100 }, anchor = { 64, 98 },
+    -- Thea at work in her usual clothes, hands empty (Hans's Gemini paintings, 2026-12-22,
+    -- tools/pack_thea_jobs.py). The tool is put in her hands (data/held_tools.lua).
+    -- Pictures: wind-up, stroke, arms out, crouch, hands out (back row: standing).
+    ["base.thea_jobs"] = {
+      file = "thea_jobs.png", frame = { 96, 100 }, anchor = { 48, 98 },
       poses = {
-        scythe    = { row = 1, frames = { 1, 2 }, fps = 2 },
-        broadfork = { row = 2, frames = { 1, 2 }, fps = 2 },
-        rake      = { row = 3, frames = { 1, 2 }, fps = 2 },
-        shovel    = { row = 4, frames = { 1, 2 }, fps = 2 },
-        axe       = { row = 5, frames = { 1, 2 }, fps = 2 },
-        net       = { row = 6, frames = { 1, 2 }, fps = 2 },
-        plant     = { row = 7, frames = { 1, 2 }, fps = 2 },
+        windup_front = { row = 1, frames = { 1 } }, windup_back = { row = 2, frames = { 1 } },
+        work_front   = { row = 1, frames = { 2 } }, work_back   = { row = 2, frames = { 2 } },
+        arms_front   = { row = 1, frames = { 3 } }, arms_back   = { row = 2, frames = { 3 } },
+        reach_front  = { row = 1, frames = { 4 } }, reach_back  = { row = 2, frames = { 4 } },
+        out_front    = { row = 1, frames = { 5 } }, stand_back  = { row = 2, frames = { 5 } },
+      },
+      hands = {
+        { { 35, 36, front = true }, { 57, 72, front = true }, { 72, 67 }, { 67, 88 }, { 62, 60, front = true } },
+        { { 32, 33 }, { 60, 70 }, { 75, 60 }, { 67, 87 }, { 62, 69 } },
       },
     },
     -- Outfits with their own pictures (data/outfits.lua "sheet", packed by
