@@ -133,8 +133,8 @@ local state = {
 }
 
 -- Old saves (from before the bee hotel could be moved) had it here
-local OLD_BEE_HOTEL = { col = 10, row = 7 }
-local BEE_YARD = { x = 7 * 24, y = 8 * 24 }   -- where bees buzz about otherwise
+local OLD_BEE_HOTEL = { col = 10, row = 7 }   -- (on the farm's old layout)
+local BEE_YARD = { x = 25 * 24, y = 22 * 24 }   -- where bees buzz about otherwise
 
 local doorway = nil       -- while walking through a door: { t = 0 to 1, ... }
 local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
@@ -352,6 +352,8 @@ local function gatherSave()
 end
 
 local function applySave(data)
+  if data.beeHotel == nil and data.bag.built and data.bag.built["base.bee_hotel"] then data.beeHotel = OLD_BEE_HOTEL end
+  require("src.farm_move").update(data)    -- before version 7 the farm was laid out another way
   day.number = data.day
   state.hero = heroes[data.hero or ""] and data.hero or "thea"
   state.heroName = require("src.hero_page").cleanName(data.heroName)   -- older saves: nil
@@ -366,7 +368,6 @@ local function applySave(data)
   bag.items = data.bag.items or {}
   bag.built = data.bag.built or {}
   state.beeHotel = data.beeHotel or nil
-  if data.beeHotel == nil and bag.built["base.bee_hotel"] then state.beeHotel = OLD_BEE_HOTEL end
   state.placing = false
   state.ploughOrder = data.plough or nil      -- older saves: none booked
   house.loadData(data.boxes)                  -- older saves: every box still full
@@ -1276,7 +1277,7 @@ local function pressA()
     player.energy = player.energy - energyCost("repair")
     -- (she may have been standing in the gap: step her out, onto the farm side)
     if target.repair.kind == "fence_gap" then
-      player.unstick(30 * map.TILE, (map.regions.farm.first + 20) * map.TILE)
+      player.unstick(27 * map.TILE, (map.regions.farm.first + 24) * map.TILE)
     end
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
@@ -1792,7 +1793,7 @@ end
 -- version can't do.)
 -- Testing mode's head start for a new game (data/testing.lua): every crop's
 -- seeds, materials, and a big garden of raked beds. The beds are made with the
--- same farm actions the game uses (plough, then rake), so they're ordinary beds.
+-- same farm actions the game uses (loosen, then rake), so they're ordinary beds.
 local function testingKit()
   if not testing.on then return end
   if testing.seeds then
@@ -1804,28 +1805,22 @@ local function testingKit()
   local g = testing.garden
   if g then
     local top = map.regions.farm.first
-    for c = g.col, g.col + g.w - 1 do
-      for r = top + g.row - 1, top + g.row + g.h - 2 do
-        local p = farm.plotAt(c, r)
-        local junk = farm.clutterAt(c, r)
-        if junk then farm.apply({ type = "clear", id = junk.id, by = "testing" }) end
-        -- (trees, rocks and ponds inside the patch are left as they are)
-        local solid = map.isSolid((c - 0.5) * map.TILE, (r - 0.5) * map.TILE)
-        if p and not solid and map.heightAt(c, r) >= 0 then
-          farm.apply({ type = "plough", plot = p.id, by = "testing" })
-          farm.apply({ type = "rake", plot = p.id, by = "testing" })
-          if g.planted then
-            -- every crop in turn, two rows each; a little over half ready to
-            -- pick and the rest part-grown, so there's something at every stage
-            local ids = {}
-            for id in pairs(crops) do ids[#ids + 1] = id end
-            table.sort(ids)   -- the same garden every time
-            local id = ids[math.floor((r - top) / 2) % #ids + 1]
-            farm.apply({ type = "plant", plot = p.id, crop = id, by = "testing" })
-            local ready = (c * 7 + r * 3) % 10 < 6
-            p.growth = crops[id].growTime * (ready and 1 or 0.3 + ((c + r) % 5) * 0.12)
-            p.wet = farming.wetTime
-          end
+    for _, p in ipairs(farm.plots) do
+      if p.field and p.height >= 0 then
+        local c, r = p.col, p.row
+        farm.apply({ type = "loosen", plot = p.id, by = "testing" })
+        farm.apply({ type = "rake", plot = p.id, by = "testing" })
+        if g.planted then
+          -- every crop in turn, a row each; a little over half ready to
+          -- pick and the rest part-grown, so there's something at every stage
+          local ids = {}
+          for id in pairs(crops) do ids[#ids + 1] = id end
+          table.sort(ids)   -- the same garden every time
+          local id = ids[(r - top) % #ids + 1]
+          farm.apply({ type = "plant", plot = p.id, crop = id, by = "testing" })
+          local ready = (c * 7 + r * 3) % 10 < 6
+          p.growth = crops[id].growTime * (ready and 1 or 0.3 + ((c + r) % 5) * 0.12)
+          p.wet = farming.wetTime
         end
       end
     end

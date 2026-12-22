@@ -90,13 +90,13 @@ return {
     walls = { "cream", "sand_light", "limestone" },        -- siding: top, south face, east face
     roofColour = { "fur_dark", "fur_grey", "bark" },       -- shingles: south slope, north slope, edges
     trim = "fence_dark",
-    chimney = { col = 3, row = 5 },                       -- over the fireplace                       -- (farm tile, inside the house's footprint)
+    chimney = { col = 22, row = 17 },                       -- over the fireplace                       -- (farm tile, inside the house's footprint)
     -- windows on the south (front) and east walls: tile along the wall, and which storeys
     windows = { south = { 2, 6 }, east = { 2, 5 } },
-    door = { col = 5 },           -- the front door: the farm's D
+    door = { col = 24 },           -- the front door: the farm's D
     -- the porch along the front: how deep (pixels), its railing posts, and
     -- the steps (a gap in the railing) in front of the door
-    porch = { depth = 16, from = 2, to = 7, steps = 5, height = 5, roofAt = 30 },
+    porch = { depth = 16, from = 21, to = 26, steps = 24, height = 5, roofAt = 30 },
   },
 
   -- What's broken when Thea arrives. kind says how it shows:
@@ -104,7 +104,7 @@ return {
   --   boards upstairs ($ in the plan), window = a boarded-up window,
   --   shingles = a patch of missing shingles, tub = the bathtub's dry pipes
   wear = {
-    { id = "base.porch_rail_west", kind = "rail", col = 3 },
+    { id = "base.porch_rail_west", kind = "rail", col = 22 },
     { id = "base.window_east_up",  kind = "window", wall = "east", at = 2, storey = 2 },
     { id = "base.roof_patch",      kind = "shingles", at = 0.3 },
     { id = "base.attic_boards",    kind = "hole" },

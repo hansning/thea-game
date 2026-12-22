@@ -206,7 +206,11 @@ def hills_from(lua_file):
 
 
 def export(place, table, hills_file=None):
-    rows = rows_from_map_lua(table)
+    write_map(place, rows_from_map_lua(table), hills_from(hills_file) if hills_file else None)
+
+
+def write_map(place, rows, hills=None):
+    """Writes data/maps/<place>.tmx from letter rows and hills (column, row, reach, height)."""
     width, height = len(rows[0]), len(rows)
     index = {letter: i for i, (letter, *_ ) in enumerate(LETTERS)}
     kinds = {letter: kind for letter, _, kind, _ in LETTERS}
@@ -237,15 +241,15 @@ def export(place, table, hills_file=None):
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              f'<map version="1.10" tiledversion="1.11.0" orientation="isometric" renderorder="right-down" '
              f'width="{width}" height="{height}" tilewidth="64" tileheight="32" infinite="0" '
-             f'nextlayerid="4" nextobjectid="{len(hills_from(hills_file) if hills_file else []) + 1}">',
+             f'nextlayerid="4" nextobjectid="{len(hills or []) + 1}">',
              ' <tileset firstgid="1" source="thea_tiles.tsx"/>',
              f' <layer id="1" name="ground" width="{width}" height="{height}">',
              '  <data encoding="csv">', csv(ground), '</data>', ' </layer>',
              f' <layer id="2" name="things" width="{width}" height="{height}">',
              '  <data encoding="csv">', csv(things), '</data>', ' </layer>']
-    if hills_file:
+    if hills:
         lines.append(' <objectgroup id="3" name="hills" color="#b8893a">')
-        for i, (col, row, reach, h) in enumerate(hills_from(hills_file)):
+        for i, (col, row, reach, h) in enumerate(hills):
             # isometric maps measure objects in tile heights (32) both ways;
             # a hill's centre is the middle of its tile
             size = reach * 2 * 32

@@ -17,7 +17,7 @@
 --   it's a raked bed that frost and cool weather can't hurt.
 
 return {
-  -- the top fence (row 1), east of the barn
+  -- the top fence (row 1), behind the pasture and east of the lane
   { id = "base.fence_gap_1", kind = "fence_gap", tiles = { { 28, 1 }, { 29, 1 } } },
   { id = "base.fence_gap_2", kind = "fence_gap", tiles = { { 33, 1 } } },
   { id = "base.fence_gap_3", kind = "fence_gap", tiles = { { 46, 1 }, { 47, 1 } } },
@@ -31,12 +31,12 @@ return {
   -- the dock: from the little beach south of the field, out over the lake
   -- (its tiles are "=" in src/map.lua FARM)
   { id = "base.home_dock", kind = "dock", tiles = { { 25, 44 }, { 25, 45 }, { 25, 46 } } },
-  -- an old hand pump by the lane, nearer the far fields than the well is
-  { id = "base.old_pump", kind = "pump", tiles = { { 30, 14 } } },
-  -- Mum's cold frames, just east of the old field
-  { id = "base.cold_frame_1", kind = "cold_frame", tiles = { { 22, 14 } } },
-  { id = "base.cold_frame_2", kind = "cold_frame", tiles = { { 23, 14 } } },
-  { id = "base.cold_frame_3", kind = "cold_frame", tiles = { { 24, 14 } } },
+  -- an old hand pump by the lane, nearer the beds than the well is
+  { id = "base.old_pump", kind = "pump", tiles = { { 38, 19 } } },
+  -- Mum's cold frames, along the front of the barn's pen
+  { id = "base.cold_frame_1", kind = "cold_frame", tiles = { { 28, 20 } } },
+  { id = "base.cold_frame_2", kind = "cold_frame", tiles = { { 29, 20 } } },
+  { id = "base.cold_frame_3", kind = "cold_frame", tiles = { { 30, 20 } } },
 
   -- What each kind takes, what it's called on the fix-it list, what Thea
   -- thinks when she looks at a broken one, and what she says once it's mended
