@@ -520,7 +520,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
   intro, data/testing.lua startAt, BEE_YARD in main.lua.
 - Not where it was painted: the house, shed (rows 21-22) and greenhouse (rows 27-32, door 23,32)
   stand in one row along column 21 (Hans, 2026-12-22; save version 8). The fenced bed that was
-  there is west of the greenhouse (cols 14-18, rows 27-31, fence round it, way in at 16,32).
+  there ends the row (cols 21-25, rows 35-39, fence round it, way in at 23,34).
 - Older saves: src/farm_move.lua changes the save table before it loads. Crops go to the new
   beds first, then raked and loosened ground, then open grass. Scarecrows, the hive and the
   bee hotel settle near the crops they stood by; taps return to the bag; a booked field is

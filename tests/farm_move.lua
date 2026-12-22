@@ -120,7 +120,7 @@ assert(n == 11 + 435, "no crop is lost from a full farm")
 data = oldSave(); data.version = 8
 assert(not farmMove.update(data) and #data.farm.plots == 43)
 
--- version 7: the greenhouse takes the fenced bed's place, and the bed moves west
+-- version 7: the greenhouse takes the fenced bed's place, and the bed moves to the end of the row
 farm.setup()
 local tiles = {}
 for _, p in ipairs(farm.saveData().plots) do                  -- a real save lists every tile
@@ -128,7 +128,7 @@ for _, p in ipairs(farm.saveData().plots) do                  -- a real save lis
   tiles[p.col .. "," .. p.row] = p
 end
 data = { version = 7, farm = { plots = {} }, bag = { items = {} }, beeHotel = false,
-         deterrents = { { id = "base.scarecrow", col = 23, row = 29 } }, bees = { hive = { col = 16, row = 28 } } }
+         deterrents = { { id = "base.scarecrow", col = 23, row = 29 } }, bees = { hive = { col = 22, row = 36 } } }
 local function set(c, r, crop)
   local p = { col = c, row = r, soil = "bed", crop = crop, growth = 2, wet = 0, height = 0 }
   tiles[c .. "," .. r] = p
@@ -136,13 +136,13 @@ local function set(c, r, crop)
 end
 for c = 21, 25 do for r = 27, 31 do set(c, r, "base.carrot").field = true end end
 set(21, 27, "base.squash"); set(22, 27).vineOf = "21,27"      -- a squash and its vine: 24 crops in the bed
-for c = 14, 18 do set(c, 30, "base.garlic") end               -- 5 crops where the bed goes
+for c = 21, 25 do set(c, 37, "base.garlic") end               -- 5 crops where the bed goes
 set(22, 21, "base.garlic")                                    -- and 1 where the shed goes
-for c = 18, 24 do for r = 33, 37 do                           -- a poly tunnel clear of it stays...
-  local p = set(c, r); p.cover = "base.poly_tunnel"; p.coverCorner = c == 18 and r == 33 or nil
+for c = 44, 50 do for r = 10, 14 do                           -- a poly tunnel clear of it stays...
+  local p = set(c, r); p.cover = "base.poly_tunnel"; p.coverCorner = c == 44 and r == 10 or nil
 end end
-for c = 8, 14 do for r = 24, 28 do                            -- ...one reaching onto it comes down
-  local p = set(c, r); p.cover = "base.poly_tunnel"; p.coverCorner = c == 8 and r == 24 or nil
+for c = 18, 24 do for r = 38, 42 do                            -- ...one reaching onto it comes down
+  local p = set(c, r); p.cover = "base.poly_tunnel"; p.coverCorner = c == 18 and r == 38 or nil
 end end
 for _, p in pairs(tiles) do table.insert(data.farm.plots, p) end
 assert(farmMove.update(data))
@@ -154,14 +154,14 @@ end
 farm.loadData(data.farm)
 local carrots, garlic = 0, 0
 for _, p in ipairs(farm.plots) do
-  if p.crop == "base.carrot" then carrots = carrots + 1; assert(p.col >= 14 and p.col <= 18 and p.row >= 27 and p.row <= 31) end
+  if p.crop == "base.carrot" then carrots = carrots + 1; assert(p.col >= 21 and p.col <= 25 and p.row >= 35 and p.row <= 39) end
   if p.crop == "base.garlic" then garlic = garlic + 1; assert(not p.blocked) end
 end
 assert(carrots == 23 and garlic == 6, "no crop is lost")
-assert(farm.plotAt(14, 27).crop == "base.squash" and farm.plotAt(15, 27).vineOf == "14,27")
-assert(data.deterrents[1].col == 16 and data.deterrents[1].row == 29)
+assert(farm.plotAt(21, 35).crop == "base.squash" and farm.plotAt(22, 35).vineOf == "21,35")
+assert(data.deterrents[1].col == 23 and data.deterrents[1].row == 37)
 local hive = data.bees.hive
 assert(farm.plotAt(hive.col, hive.row) and not farm.plotAt(hive.col, hive.row).crop and not farm.plotAt(hive.col, hive.row).field)
-assert(data.bag.items["base.poly_tunnel"] == 1 and farm.plotAt(20, 35).cover and not farm.plotAt(9, 25).cover)
+assert(data.bag.items["base.poly_tunnel"] == 1 and farm.plotAt(46, 12).cover and not farm.plotAt(19, 41).cover)
 
 print("All farm move checks passed.")

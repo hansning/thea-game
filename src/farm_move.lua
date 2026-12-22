@@ -32,17 +32,21 @@ local function worth(p)
 end
 
 -- Before version 8 the greenhouse stood west of the house, and the fenced corn
--- bed stood where the greenhouse is now. The bed moves 7 columns west with all
+-- bed stood where the greenhouse is now. The bed moves 8 rows down with all
 -- its crops, and the shed 2 rows closer to the house. Whatever stood on a new
 -- spot moves to the nearest free ground, and a poly tunnel reaching onto one
 -- comes down, back into the bag.
-local BED = { c1 = 21, c2 = 25, r1 = 27, r2 = 31, west = 7 }
-local NEW_BED = { c1 = 13, c2 = 19, r1 = 26, r2 = 32 }      -- with its fence
+local BED = { c1 = 21, c2 = 25, r1 = 27, r2 = 31, down = 8 }
+local NEW_BED = { c1 = 20, c2 = 26, r1 = 34, r2 = 40 }      -- with its fence
 local NEW_SHED = { c1 = 21, c2 = 23, r1 = 21, r2 = 22 }     -- with the tool rack
 local function inside(box, col, row)
   return col and col >= box.c1 and col <= box.c2 and row >= box.r1 and row <= box.r2
 end
-local function cleared(col, row) return inside(NEW_BED, col, row) or inside(NEW_SHED, col, row) end
+local NEW_SHRUB = { c1 = 18, c2 = 18, r1 = 36, r2 = 36 }    -- a serviceberry
+-- (no plot there = a path or a tree on the new map)
+local function cleared(col, row)
+  return inside(NEW_BED, col, row) or inside(NEW_SHED, col, row) or inside(NEW_SHRUB, col, row) or not farm.plotAt(col, row)
+end
 local function moveFencedBed(data)
   farm.setup()                             -- the new layout, untouched
   local plots, byTile = data.farm.plots or {}, {}
@@ -77,7 +81,7 @@ local function moveFencedBed(data)
   for i, t in ipairs(things) do
     if inside(BED, t.col, t.row) then
       local from = t.col .. "," .. t.row
-      t.col = t.col - BED.west
+      t.row = t.row + BED.down
       if i <= bedStart then movedTo[from] = t.col .. "," .. t.row end
     elseif cleared(t.col, t.row) then
       homeless[#homeless + 1] = { thing = t, plot = i <= bedStart }
@@ -114,9 +118,7 @@ local function moveFencedBed(data)
   end
   for i = 1, bedStart do if not dropped[things[i]] then kept[#kept + 1] = things[i] end end
   data.farm.plots = kept
-  for _, key in ipairs({ "18,27", "18,30" }) do   -- two shrubs stood there
-    if data.plants and data.plants.picked then data.plants.picked[key] = nil end
-  end
+  if data.plants and data.plants.picked then data.plants.picked["22,35"] = nil end   -- a shrub stood there
   data.pickups = {}                        -- (fallen branches: new ones tomorrow)
 end
 
