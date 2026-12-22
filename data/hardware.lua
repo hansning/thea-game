@@ -52,6 +52,9 @@ hardware.stock = {}
 for _, m in ipairs(hardware.materials) do
   table.insert(hardware.stock, { item = m.id, price = m.price })
 end
+for _,id in ipairs(require("data.paints").order) do
+  table.insert(hardware.stock, {item=id, price=10})
+end
 local byId = {}
 for _, r in ipairs(recipes) do byId[r.id] = r end
 for _, id in ipairs(hardware.made) do

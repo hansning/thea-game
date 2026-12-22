@@ -57,9 +57,26 @@ table.sort(cropList, function(a, b) return a.def.row < b.def.row end)
 -- tools.png) or crop (an ID: draw its ripe picture).
 local function bagEntries(ctx)
   local list = {}
+  if not ctx.placing then
+    for _,id in ipairs(require("data.paints").order) do
+      if bag.count(id)>0 then
+        table.insert(list, {name=items[id].name, count=bag.count(id), icon=items[id].icon,
+          about=items[id].about, action="Hold", kind="placeDeterrent", placeId=id})
+      end
+    end
+  end
   if ctx.canPlaceHotel then
     table.insert(list, { name = "Bee hotel", icon = 11, about = "Ready to set down: carry it to an empty spot.",
       action = "Set down", kind = "place" })
+  end
+  if ctx.canPlaceCoop then
+    table.insert(list, {name="Hen coop", icon=8, about="Set it on open ground.",
+      action="Set down", kind="placeDeterrent", placeId="base.coop"})
+  end
+  for _,id in ipairs({"base.egg","base.blue_egg"}) do
+    if bag.count(id)>0 then
+      table.insert(list, {name=items[id].name, count=bag.count(id), icon=id, about=items[id].about})
+    end
   end
   if ctx.canPlaceHive then
     table.insert(list, { name = "Beehive", icon = 118, about = "Ready to set down: near flowers is best.",

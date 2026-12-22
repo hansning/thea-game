@@ -329,6 +329,15 @@ end
 
 local function animalsPage(y)
   y = heading("Animals", LEFT_X, y)
+  local breeds, seen = require("data.breeds"), {}
+  for _,hen in ipairs(require("src.hens").flock) do
+    if not seen[hen.breed] then
+      local breed = breeds.kinds[hen.breed]
+      y = line(breed.name, LEFT_X, y)
+      y = para(breed.note, LEFT_X, y, "bark")+8
+      seen[hen.breed] = true
+    end
+  end
   for _, a in ipairs(critters.list) do
     love.graphics.setFont(hud.font)
     ink("ink")

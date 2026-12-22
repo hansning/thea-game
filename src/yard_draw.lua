@@ -144,12 +144,13 @@ local function makeShapes(box)
       box(10, 10, 14, 14, 18, 3, "carrot_dark", "carrot_dark", "soil_dark")
       box(8, 14, 16, 16, 2, 3, "carrot_dark", "soil", "soil_dark")               -- its handle, fallen off
     end,
-    pump_mended = function()
+    coop = function() require("src.hen_draw").coop(box) end,
+    pump_mended = function(shades)
       box(6, 6, 18, 18, 3, 0, "sand_light", "limestone", "driftwood")
-      box(10, 10, 14, 14, 18, 3, "leaf", "leaf", "leaf_dark")
-      box(14, 11, 18, 13, 2, 14, "leaf", "leaf", "leaf_dark")                    -- the spout
+      box(10, 10, 14, 14, 18, 3, shades[1], shades[2], shades[3])
+      box(14, 11, 18, 13, 2, 14, shades[1], shades[2], shades[3])                    -- the spout
       box(11, 14, 13, 21, 2, 19, "fence_light", "fence", "fence_dark")           -- the handle
-      box(9, 9, 15, 15, 2, 21, "leaf", "leaf", "leaf_dark")
+      box(9, 9, 15, 15, 2, 21, shades[1], shades[2], shades[3])
     end,
     -- a low wooden rim round the tile; the crop stands inside
     cold_frame_broken = function()
@@ -187,7 +188,7 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target)
   if not shapes then makeShapes(box) end
   -- behind = sorted at the tile's back corner, so a crop on it is drawn on top
   -- (front = sorted at the front corner, so the crop and Thea show through it)
-  local function put(name, col, row, behind, front)
+  local function put(name, col, row, behind, front, colour)
     local across, down = (col - row) * 16, (col + row - 1) * 8       -- its middle on screen
     if across < vis.x0 or across > vis.x1 or down < vis.y0 or down > vis.y1 then return end
     local wx, wy = (col - 0.5) * T, (row - 0.5) * T
@@ -199,19 +200,36 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target)
       love.graphics.translate(math.floor(sx + 0.5), math.floor(sy - liftOf(col, row) + 0.5))
       -- Gemini's painting first (one picture, nothing to bake), else the boxes
       if not (PAINTED[name] and furniture.outdoor(name, 0, T / 3)) then
-        bake("yard:" .. name, 1, 0, 0, T, T, 38, 1, shapes[name])
+        local key, draw = "yard:"..name, shapes[name]
+        if colour then
+          key = key..":"..colour
+          draw = function() shapes[name](require("data.paints").tins[colour].shades) end
+        end
+        bake(key, 1, 0, 0, T, T, 38, 1, draw)
       end
       love.graphics.pop()
     end)
   end
 
+  local coop = require("src.hens").coop
+  if coop then
+    put("coop",coop.col,coop.row)
+    local sx,sy = iso.point((coop.col-0.5)*T,(coop.row-0.5)*T)
+    local margin = require("data.breeds").radius+24
+    if sx>=vis.x0-margin and sx<=vis.x1+margin and sy>=vis.y0-margin and sy<=vis.y1+margin then
+      require("src.hen_draw").add(add)
+    end
+  elseif placing=="base.coop" and target.kind=="place" and target.label then
+    put("coop",target.col,target.row)
+  end
   for _, c in ipairs(clutter.list) do
     if not farm.cleared[c.id] then put(c.def.kind, c.col, c.row) end
   end
   for _, rep in ipairs(map.repairs) do
     if rep.kind == "pump" or rep.kind == "cold_frame" then
       put(rep.kind .. (map.isMended(rep.id) and "_mended" or "_broken"), rep.tiles[1][1],
-        map.regions.farm.first + rep.tiles[1][2] - 1, rep.kind == "cold_frame")
+        map.regions.farm.first + rep.tiles[1][2] - 1, rep.kind == "cold_frame", false,
+        rep.kind == "pump" and map.isMended(rep.id) and farm.paintOf(rep.id))
     end
   end
   local function putCover(id, col, row)

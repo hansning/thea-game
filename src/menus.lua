@@ -91,6 +91,12 @@ function menus.rows(state, ctx)
     local kind = state.menu == "shop" and "buy" or "order"
     -- by mail you can also hire the neighbour to plough a new field
     if state.menu == "mail" then table.insert(rows, { kind = "plough", label = "Plough a new field" }) end
+    if state.menu=="mail" and ctx.henSpace then
+      local breeds = require("data.breeds")
+      for _,id in ipairs(breeds.order) do
+        table.insert(rows, {kind="hen",breed=id,label=breeds.kinds[id].name.." hen"})
+      end
+    end
     -- and order a colony of honeybees for the hive (src/bees.lua)
     if state.menu == "mail" and ctx.canOrderBees then
       table.insert(rows, { kind = "bees", label = "A colony of honeybees" })
@@ -172,6 +178,8 @@ function menus.update(state, input, ctx)
       ctx.onOrder(row.crop)
     elseif row.kind == "plough" then
       ctx.onHirePlough()
+    elseif row.kind=="hen" then
+      ctx.onOrderHen(row.breed)
     elseif row.kind == "bees" then
       ctx.onOrderBees()
     elseif row.kind == "buy" then
@@ -203,6 +211,10 @@ end
 
 -- One row's picture: a tool icon, or a carrot for the raw carrot
 local function rowIcon(row, x, y)
+  if row.breed then
+    require("src.hen_draw").bird(row.breed,x+19,y+36,1.8)
+    return
+  end
   if row.outfit then
     -- a little folded shirt: a square of its colour
     love.graphics.setColor(palette.get(row.outfit.swatch or "lake_light"))
@@ -230,7 +242,7 @@ local HEADINGS = { place = "Build", eat = "Eat", cook = "Cook",
                    rack = "Carry two big tools", stand = "Put out to sell",
                    load = "Load for Saturday market", unload = "Load for Saturday market",
                    tray = "On the bench", sow = "Sow a tray",
-                   order = "Seeds by mail", bees = "Bees by mail", plough = "Help from " .. farming.plough.who,
+                   order = "Seeds by mail", hen = "Hens by mail", bees = "Bees by mail", plough = "Help from " .. farming.plough.who,
                    buy = "Seeds to take home", outfit = "Clothes",
                    material = "Materials", readymade = "Ready-made" }
 
@@ -314,6 +326,10 @@ local function rowDetails(row, ctx)
       if made.makes and bag.count(made.makes[1]) > 0 then add(soft, " You have " .. bag.count(made.makes[1]) .. ".") end
       if row.kind == "readymade" then add(soft, " (Crafting it is cheaper.)") end
     end
+  elseif row.kind=="hen" then
+    local breeds = require("data.breeds")
+    money(ctx.henSpace>0 and ctx.money>=breeds.price, market.dollars(breeds.price))
+    add(soft,". "..breeds.kinds[row.breed].trait..(ctx.henSpace==0 and " Coop full." or " Arrives tomorrow. Room for "..ctx.henSpace.."."))
   elseif row.kind == "bees" then
     local price = require("data.bees").colony.price
     money(ctx.money >= price, "$" .. price)
@@ -482,7 +498,7 @@ function menus.draw(state, ctx)
   elseif state.menu == "bench" then drawList(state, ctx, "Potting bench")
   elseif state.menu == "rack" then drawList(state, ctx, "Tool rack")
   elseif state.menu == "stand" then drawList(state, ctx, "Farm stand")
-  elseif state.menu == "mail" then drawList(state, ctx, "Seed catalogue")
+  elseif state.menu == "mail" then drawList(state, ctx, "Mail order")
   elseif state.menu == "shop" then drawList(state, ctx, "General store")
   elseif state.menu == "hardware" then drawList(state, ctx, "Hardware store") end
 end

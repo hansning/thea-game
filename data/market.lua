@@ -109,6 +109,10 @@ for id, s in pairs(require("data.seedlings").kinds) do
   market.goods[id .. "_seedling"] = { unit = "pot", per = 1, sell = s.sell }
 end
 
+for id,egg in pairs(require("data.breeds").eggs) do
+  market.goods[id] = {unit="each", per=1, sell=egg.sell}
+end
+
 -- The goods (honey...) sell like produce from here on
 for id, g in pairs(market.goods) do market.crops[id] = g end
 

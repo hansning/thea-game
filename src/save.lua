@@ -17,7 +17,7 @@ local save = {}
 local FILES = { "thea-slot1.sav", "thea-slot2.sav" }
 local END_MARK = "-- end of save"
 local OPTIONS_FILE = "thea-options.txt"
-save.VERSION = 10   -- bump this if the save layout ever changes
+save.VERSION = 12   -- bump this if the save layout ever changes
 -- Version history (older saves still load; see farm.loadData):
 --   1: plots saved in list order
 --   2: plots saved with their column and row (so new trees or map changes
@@ -35,6 +35,8 @@ save.VERSION = 10   -- bump this if the save layout ever changes
 --      bed that was there moves to the end of the row with its crops (src/farm_move.lua)
 --   9: individual companion profiles (older animals get a species default)
 --  10: companion stage and chosen look by ID (src/stages.lua)
+--  11: paint colour by farm object ID (green by default)
+--  12: coop, individual hens, mail orders and waiting eggs
 local OLDEST = 1
 
 -- Turn a Lua value (numbers, strings, true/false, tables) into text
