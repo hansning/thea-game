@@ -7,11 +7,11 @@
 
 return {
   M = { id = "base.sugar_maple", name = "sugar maple", frames = { 1, 2, 3, 4 },
-        guide = "Canada's national tree, blazing orange in autumn. Its sweet sap runs at the end of winter: 40 litres boil down to one of syrup." },
+        guide = "A drop of sap landed on my mitten. Sugar maple sap runs best when frosty nights give way to warm days." },
   P = { id = "base.white_pine",  name = "white pine",  frames = { 5, 5, 5, 5 },
-        guide = "The tallest tree in the woods, with soft needles in bundles of five. Ontario's provincial tree." },
+        guide = "I counted five soft needles in a bundle. That's how I know an eastern white pine." },
   Y = { id = "base.paper_birch", name = "paper birch", frames = { 6, 7, 8, 9 },
-        guide = "White bark that peels like paper (peeling too much harms it). Its thin sap runs just after the maples'." },
+        guide = "The white bark curls like the corner of a letter. I leave it on the tree because peeling it can hurt the birch." },
   O = { id = "base.bur_oak",     name = "bur oak",     frames = { 10, 11, 12, 13 },
-        guide = "A stout, craggy oak that shrugs off drought and fire. Its big fringed acorns feed deer, squirrels and jays." },
+        guide = "I found an acorn wearing a woolly hat. Jays and squirrels love these fringed acorns." },
 }

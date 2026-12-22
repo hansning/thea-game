@@ -32,18 +32,18 @@ plants.kinds = {
     name = "shagbark hickory", form = "tree", art = { row = 14, scale = 1 },
     gives = { item = "base.hickory_nuts", n = 3, from = { "autumn", 1 }, to = { "autumn", 7 }, every = 2 },
     drops = true,
-    guide = "Grey bark peels off in long shaggy strips. Sweet nuts fall in early autumn; squirrels race you for them.",
+    guide = "Long strips of grey bark hang loose on older trees. Now I know why this hickory looks so shaggy!",
   },
   ["base.black_walnut"] = {
     name = "black walnut", form = "tree", art = { row = 15, scale = 1 },
     gives = { item = "base.black_walnuts", n = 2, from = { "autumn", 2 }, to = { "autumn", 8 }, every = 2 },
     drops = true,
-    guide = "Round green husks thud down in autumn. The husks stain hands brown, and the roots keep tomatoes from thriving nearby.",
+    guide = "I heard a thump and found a green ball. The husk around a black walnut can stain fingers brown.",
   },
   ["base.pawpaw"] = {
     name = "pawpaw", form = "tree", art = { row = 7, scale = 0.7 }, native = false,
     gives = { item = "base.pawpaw_fruit", n = 2, from = { "autumn", 1 }, to = { "autumn", 4 }, every = 1 },
-    guide = "Canada's biggest native fruit, custardy and tropical. It grows wild only in the far southwest of Ontario: Thea's parents planted these. Eat them fast: they only keep a day or two.",
+    guide = "Mum and Dad planted these trees. A ripe pawpaw has soft flesh like custard.",
   },
 
   -- by the water --------------------------------------------------------------
@@ -51,7 +51,7 @@ plants.kinds = {
   -- pick yet; it chops and drops branches like the other trees.
   ["base.black_willow"] = {
     name = "black willow", form = "tree", art = { row = 13, scale = 1 },
-    guide = "Ontario's biggest native willow, leaning over creeks and shores with drooping, finger-long leaves. Its roots hold the banks together.",
+    guide = "I followed a row of willows to the creek. Their roots help hold the bank together.",
   },
 
   -- shrubs ------------------------------------------------------------------
@@ -59,35 +59,35 @@ plants.kinds = {
     name = "serviceberry", form = "shrub", art = "serviceberry",
     blooms = { spring = true },   -- bees visit its flowers (data/bees.lua)
     gives = { item = "base.serviceberries", n = 4, from = { "summer", 1 }, to = { "summer", 4 }, every = 2 },
-    guide = "White blossoms in early spring, sweet purple berries in June (some call it Juneberry). Birds love them too.",
+    guide = "White flowers dust the branches early in spring. I'll race the birds for purple fruit in summer.",
   },
   ["base.american_hazelnut"] = {
     name = "American hazelnut", form = "shrub", art = "hazelnut",
     gives = { item = "base.hazelnuts", n = 3, from = { "summer", 9 }, to = { "autumn", 4 }, every = 2 },
-    guide = "A many-stemmed shrub. Small sweet nuts ripen in ragged green husks at the end of summer.",
+    guide = "I spotted a little green ruffle among the leaves. A leafy husk wraps each ripening hazelnut.",
   },
   ["base.prickly_ash"] = {
     name = "prickly ash", form = "shrub", art = "prickly_ash",
     blooms = { spring = true },   -- bees visit its flowers (data/bees.lua)
     gives = { item = "base.prickly_ash_berries", n = 2, from = { "summer", 8 }, to = { "autumn", 3 }, every = 3 },
-    guide = "Thorny! Its red husks taste lemony and make your tongue tingle, like Sichuan pepper. Giant swallowtail caterpillars eat the leaves.",
+    guide = "I keep my sleeves clear of the prickles. Giant swallowtail caterpillars feed on these leaves.",
   },
   ["base.staghorn_sumac"] = {
     name = "staghorn sumac", form = "shrub", art = "sumac",
     blooms = { summer = true },   -- bees visit its flowers (data/bees.lua)
     gives = { item = "base.sumac_heads", n = 2, from = { "summer", 6 }, to = { "autumn", 5 }, every = 3 },
-    guide = "Fuzzy branches like a deer's antlers, and red fruit cones that make a lemony drink. Blazing red in autumn.",
+    guide = "The young twigs wear a coat of soft hairs. They remind me of velvet on a deer's antlers.",
   },
   ["base.red_osier_dogwood"] = {
     name = "red osier dogwood", form = "shrub", art = "dogwood",
     blooms = { spring = true, summer = true },   -- bees visit its flowers (data/bees.lua)
-    guide = "Red stems glow against winter snow. Its white berries are for the birds, not people, and its roots hold creek banks together.",
+    guide = "I can pick this shrub out even in a snowstorm. Its young stems turn bright red in winter. I leave the white berries for the birds.",
   },
   ["base.lilac"] = {
     name = "lilac", form = "shrub", art = "lilac", native = false,
     blooms = { spring = true },   -- bees visit its flowers (data/bees.lua)
     gives = { item = "base.lilac_sprig", n = 1, from = { "spring", 6 }, to = { "spring", 10 }, every = 1 },
-    guide = "Settlers brought lilacs from Europe. Old clumps still mark where farmhouses stood. Purple, sweet-smelling flowers in May.",
+    guide = "I could smell the lilacs before I saw the old garden. Settlers brought these fragrant shrubs from Europe.",
   },
 }
 
