@@ -1,6 +1,12 @@
 -- One tin includes the brush. Shades run from top to left to right.
 local paints = {
   default = "base.paint_green",
+  targets = {
+    ["base.old_pump"] = {pose="pump_mended", repair=true, default="base.paint_green"},
+    ["base.mailbox"] = {pose="mailbox", letter="Q"},
+    ["base.farm_stand"] = {pose="farm_stand", letter="S"},
+    ["base.garden_shed"] = {pose="garden_shed_mended", clear=true},
+  },
   order = {"base.paint_red", "base.paint_green", "base.paint_blue", "base.paint_yellow"},
   tins = {
     ["base.paint_red"]    = {colour="red",    shades={"apple","barn_red","barn_dark"}},

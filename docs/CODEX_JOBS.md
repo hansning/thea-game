@@ -35,7 +35,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 8. [x] **Paint things a new colour**, starting with the old pump (Hans, 2026-12-22). Brief below.
 9. [x] **Chickens in three breeds**, sharing the hero's recolour tool (Hans, 2026-12-22). Brief below.
 10. [x] **Companion planting**, a few real pairings (Hans, 2026-12-22). Brief below.
-11. [ ] **Paint more things**: the mailbox, farm stand and shed door (Hans's to-do list, 2026-12-22). Brief below.
+11. [x] **Paint more things**: the mailbox, farm stand and shed door (Hans's to-do list, 2026-12-22). Brief below.
 12. [ ] **Hold Y to run** (Hans, 2026-12-08). Brief below.
 13. [ ] **Leave a plant for seed** (Hans, 2026-12-10). Brief below.
 

@@ -667,8 +667,7 @@ local function findTarget()
   end
   if tins[state.placing] then
     local col,row = player.facingTile()
-    local rep = map.repairAt(col,row)
-    local id = rep and rep.id
+    local id = farm.paintTarget(col,row)
     local why = farm.paintProblem(id,state.placing)
     return {kind="paint", id=id, col=col, row=row, note=why,
       label=not why and "Paint "..tins[state.placing].colour or nil}
@@ -1343,7 +1342,7 @@ local function pressA()
     if farm.apply{type="paint", id=target.id, tin=tin, col=target.col, row=target.row} then
       state.placing = false
       player.startAction("pick")
-      say("There. Dad's old pump looks lovely in "..tins[tin].colour..".")
+      say("There. I like it in "..tins[tin].colour..".")
     else
       say(farm.paintProblem(target.id,tin))
     end
@@ -2478,7 +2477,7 @@ local function menuContext()
            onPlace = function(id)
              state.placing = id
              if id=="base.coop" then say("Face an empty patch and press A.") return end
-             if tins[id] then say("Face Dad's old pump and press A. B puts the tin away.") return end
+             if tins[id] then say("Face what you want to paint and press A. B puts the tin away.") return end
              say(farm.coverDefs[id] and "Now, where should the " .. placingName(id) .. " go? (face the spot, A)"
                or "Somewhere near the crops for the " .. placingName(id) .. ". (face an empty spot, A)")
            end }

@@ -551,12 +551,24 @@ end
 -- Would this action work right now? (Used for the button hints too.)
 function farm.paintOf(id)
   local colour = farm.colours[id]
-  return paints.tins[colour] and colour or paints.default
+  return paints.tins[colour] and colour or (paints.targets[id] or {}).default
+end
+
+function farm.paintTarget(col, row)
+  if map.regionOfRow(row) ~= "farm" then return end
+  local rep, building = map.repairAt(col,row), map.buildingAt(col,row)
+  local letter = map.letter(col,row)
+  for id, target in pairs(paints.targets) do
+    if (rep and rep.id == id) or (building and building.def and building.def.id == id)
+        or (target.letter and target.letter == letter) then return id end
+  end
 end
 
 function farm.paintProblem(id, tin)
-  if id ~= "base.old_pump" then return "I'll take this to Dad's old pump." end
-  if not map.isMended(id) then return "I'd better mend the pump first." end
+  local target = paints.targets[id]
+  if not target then return "I could paint the mailbox, stand, pump or shed door." end
+  if target.clear and not farm.rebuilt[id] then return "I'd better clear the door first." end
+  if target.repair and not map.isMended(id) then return "I'd better mend the pump first." end
   if not paints.tins[tin] or require("src.bag").count(tin)<1 then return "That tin's empty." end
   if farm.paintOf(id)==tin then return "It's already that colour. I'll save the paint." end
 end
