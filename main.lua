@@ -635,6 +635,7 @@ local function growRate()
   return rate
 end
 
+require("src.town_doors")      -- (sets map.doorLocked: town doors keep hours)
 local function findTarget()
   -- carrying a crate (both hands): A lets the animal go, nothing else
   if catching.crate then
@@ -653,6 +654,30 @@ local function findTarget()
       t.note = "Or I could take it to the gate and let it go"
     end
     return t
+  end
+  -- the rowboat (src/boat.lua): in it, A steps out onto the land she faces;
+  -- beside it, A gets in
+  do
+    local boat = require("src.boat")
+    local fc, fr = player.facingTile()
+    if boat.aboard then
+      -- the tile she faces, or (facing across a corner) the one beside or
+      -- ahead of her that way: the first one that's dry land she can stand on
+      local vx, vy = player.facingVector()
+      local c, r = player.feetTile()
+      local sx, sy = vx > 0.3 and 1 or vx < -0.3 and -1 or 0, vy > 0.3 and 1 or vy < -0.3 and -1 or 0
+      -- (and failing that, any side: she faces the bow, but can step out either side)
+      for _, t in ipairs({ { fc, fr }, { c + sx, r }, { c, r + sy }, { c - 1, r }, { c + 1, r }, { c, r - 1 }, { c, r + 1 } }) do
+        local tc, tr = t[1], t[2]
+        if not boat.water(tc, tr) and not map.isSolid((tc - 0.5) * map.TILE, (tr - 0.5) * map.TILE)
+            and map.letter(tc, tr) ~= "W" and map.heightAt(tc, tr) >= 0 then
+          return { kind = "boat", col = tc, row = tr, label = "Step out" }
+        end
+      end
+      return { kind = "boat_none", col = fc, row = fr }
+    elseif boat.near(player.x, player.y) then
+      return { kind = "boat", col = fc, row = fr, label = "Get in the boat" }
+    end
   end
   if raccoon.inReach(player) then
     return { kind = "raccoon", label = "Shoo" }
@@ -711,6 +736,11 @@ local function findTarget()
   if job then return job end
   -- the market tables on the green: Thea's stall on Saturdays (src/farmers_market.lua)
   if letter == "!" then return stallTarget(fc, fr) end
+  -- a locked town door (src/town_doors.lua: opening hours, friends' homes)
+  if letter == "D" and map.doorLocked(fc, fr) then
+    local why = require("src.town_doors").lockedWhy(map.doorAt(fc, fr).region)
+    return { kind = "locked", col = fc, row = fr, label = "Knock", text = why }
+  end
   local building = map.buildingAt(fc, fr)
   -- a town shop's counter (data/interiors.lua): it does what knocking at
   -- the front used to (the shop, while it's open)
@@ -1349,6 +1379,23 @@ local function pressA()
       say("Testing mode: " .. target.building.name:lower() .. " is rebuilt.")
     else
       say(target.building.ruinText)
+    end
+    return
+  elseif target.kind == "locked" then
+    say(target.text .. ".")
+    return
+  elseif target.kind == "boat_none" then
+    return                               -- (rowing: hands are on the oars)
+  elseif target.kind == "boat" then
+    local boat = require("src.boat")
+    if boat.aboard then
+      boat.leave(player, target.col, target.row)
+    else
+      boat.board(player)
+      if not state.rowedOnce then
+        state.rowedOnce = true
+        say("Dad's old canoe. I sat up front while he paddled from the back, round the bay on Sunday mornings (walk to paddle; by the shore, A to step out).")
+      end
     end
     return
   elseif target.kind == "notice" then
@@ -2242,6 +2289,7 @@ end
 -- village): doors, what's in front of Thea, the buttons, and the ways out.
 local function updatePlace(dt, dx, dy)
   if not require("src.encounter").dodge(dt,player,dx,dy,input) then player.update(dt,dx,dy) end
+  require("src.boat").follow(player, dt, dx ~= 0 or dy ~= 0)   -- (the rowboat goes where she rows)
   player.animate(dt, dx, dy)
   do local fc, fr = player.feetTile(); liftoff.update(dt, map.regionAt(fc, fr), fc, fr) end
 
@@ -2282,9 +2330,9 @@ local function updatePlace(dt, dx, dy)
       -- steps in and the roof fades away around her
       local fromX, fromY = liftoff.toFarm(player.x, player.y, map.regionAt(player.feetTile()))
       if goingIn then
-        player.x, player.y, player.facing = door.inX, door.inY, "up"
+        player.x, player.y, player.facing = door.inX, door.inY, door.side == "right" and "left" or "up"
       else
-        player.x, player.y, player.facing = door.outX, door.outY, "down"
+        player.x, player.y, player.facing = door.outX, door.outY, door.side == "right" and "right" or "down"
       end
       local toX, toY = liftoff.toFarm(player.x, player.y, map.regionAt(player.feetTile()))
       liftoff.walkedThrough(fromX, fromY, toX, toY)

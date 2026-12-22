@@ -152,7 +152,7 @@ local function groundName(col, row)
   if ch == "H" or ch == "B" or ch == "y" or ch == "o" or ch == "z" or ch == "q" or ch == "A" then return "floor" end
   -- the bathroom's tiles (lino), and the stairs and rotten boards (wood)
   if ch == "{" or ch == "}" or ch == "|" or ch == '"' then return "lino" end
-  if ch == "@" or ch == "(" or ch == ")" then return "floor" end   -- (and a shop's counter and shelves)
+  if ch == "@" or ch == "(" or ch == ")" or ch == "?" or ch == "'" or ch == "\\" then return "floor" end   -- (and a shop's counter and shelves)
   if ch == "<" or ch == ">" or ch == "$" or ch == "`" then return "floor" end
   -- the barn: an earth floor (under its hay, trough and nesting boxes too);
   -- the greenhouse: stone flags (under its beds and bench too)
@@ -162,6 +162,8 @@ local function groundName(col, row)
   if ch == ":" or ch == ";" then return "slab" end
   if ch == "W" then                            -- walls are thin: floor runs under them
     local region = map.regionOfRow(row)
+    -- (a walk-in building's walls hug its floor: nothing beyond them)
+    if map.regions[region] and map.regions[region].look then return nil end
     if region == "barn" then return "field_bare" end
     if region == "greenhouse" then return "slab" end
     return "floor"
@@ -885,6 +887,65 @@ local function dropSquare(key)
   table.insert(freeSlots, sq.slot)
 end
 
+-- A round room (the lighthouse, Hans 2026-12-22): a round stone floor and
+-- round walls, the back half tall and the front half low so we can see in.
+-- Drawn once into the room's floor picture, under everything standing.
+-- r = the room's region; look = its data/interiors.lua entry.
+local function drawRoundRoom(r, look)
+  local inner = r.cols - 2                                 -- floor tiles across
+  local deep = r.last - r.first - 1                        -- and deep
+  local cx, cy = (1 + inner / 2) * T, (r.first + deep / 2) * T
+  local rx, ry = inner * T / 2, deep * T / 2
+  local N = 32
+  local function at(i, up)
+    local a = i / N * math.pi * 2
+    local sx, sy = iso.point(cx + math.cos(a) * rx, cy + math.sin(a) * ry)
+    return sx, sy - (up or 0)
+  end
+  local walls = look.walls or { "cream", "limestone", "driftwood" }
+  local glass = look.glass and 0.45 or 1
+  -- the floor: flagstones in rings round the middle
+  local pts = {}
+  for i = 0, N - 1 do local x, y = at(i); pts[#pts + 1] = x; pts[#pts + 1] = y end
+  love.graphics.setColor(palette.get("limestone"))
+  love.graphics.polygon("fill", pts)
+  love.graphics.setColor(palette.get("driftwood", 0.6))
+  love.graphics.setLineWidth(1)
+  love.graphics.polygon("line", pts)
+  for k = 1, 2 do
+    local ring = {}
+    for i = 0, N - 1 do
+      local a = i / N * math.pi * 2
+      local x, y = iso.point(cx + math.cos(a) * rx * k / 3, cy + math.sin(a) * ry * k / 3)
+      ring[#ring + 1] = x; ring[#ring + 1] = y
+    end
+    love.graphics.polygon("line", ring)
+  end
+  -- the walls, a strip at a time: back strips (toward the top of the screen) tall
+  for pass = 1, 2 do
+    for i = 0, N - 1 do
+      local a = (i + 0.5) / N * math.pi * 2
+      local back = math.cos(a) + math.sin(a) < 0             -- (x + y smaller = further back)
+      if (pass == 1) == back then
+        local h = back and 40 or 6
+        local x1, y1 = at(i); local x2, y2 = at(i + 1)
+        local x3, y3 = at(i + 1, h); local x4, y4 = at(i, h)
+        -- lit from the left: strips facing right-down are darker
+        local shade = math.cos(a) > 0 and walls[3] or walls[2]
+        love.graphics.setColor(palette.get(shade, glass))
+        love.graphics.polygon("fill", x1, y1, x2, y2, x3, y3, x4, y4)
+        love.graphics.setColor(palette.get(walls[1], 1))
+        love.graphics.line(x4, y4, x3, y3)                    -- the wall's top edge
+        if look.glass and back and i % 4 == 0 then            -- the lamp room's window frames
+          love.graphics.setColor(palette.get("fence_dark"))
+          love.graphics.line(x1, y1, x4, y4)
+        end
+      end
+    end
+  end
+  love.graphics.setColor(1, 1, 1)
+end
+
 local function drawGroundCached(ctx)
   -- (a phone draws the world at res 1, but its ground picture at 2: the soft
   -- ground tiles show their diamond edges when painted at 1)
@@ -895,11 +956,29 @@ local function drawGroundCached(ctx)
     -- (tile by tile it cost as much as half the town)
     local h = map.regions[indoorName]
     forgetOldRooms(indoorName)
-    bakeArea("room:" .. indoorName .. ":floor", farm.version, 0, (h.first - 1) * T, h.cols * T, h.last * T, 8, 1, function()
+    bakeArea("room:" .. indoorName .. ":floor", farm.version, 0, (h.first - 1) * T, h.cols * T, h.last * T, 48, 1, function()
+      if h.look and h.look.round then drawRoundRoom(h, h.look); return end
       local r1, r2, c1, c2 = vis.r1, vis.r2, vis.c1, vis.c2
       vis.r1, vis.r2, vis.c1, vis.c2 = h.first, h.last, 1, h.cols
       drawGroundLayer(-100000, -100000, 200000, ctx.inside, 200000)
       vis.r1, vis.r2, vis.c1, vis.c2 = r1, r2, c1, c2
+      -- the boathouse slip: water between the planks, a little below them
+      for row = h.first, h.last do
+        for col = 1, h.cols do
+          if map.letter(col, row) == "~" then
+            local x, y = (col - 1) * T, (row - 1) * T
+            local ax, ay = iso.point(x, y); local bx, by = iso.point(x + T, y)
+            local cx, cy = iso.point(x + T, y + T); local dx, dy = iso.point(x, y + T)
+            love.graphics.setColor(palette.get("lake_dark"))
+            love.graphics.polygon("fill", ax, ay, bx, by, cx, cy, dx, dy)
+            love.graphics.setColor(palette.get("lake", 0.9))
+            love.graphics.polygon("fill", ax, ay + 3, bx - 3, by + 1.5, cx, cy - 1, dx + 3, dy + 1.5)
+            love.graphics.setColor(palette.get("cream", 0.7))
+            love.graphics.line(ax - 4, ay + 8, ax, ay + 7, ax + 5, ay + 8)
+          end
+        end
+      end
+      love.graphics.setColor(1, 1, 1)
     end)
     return
   end
@@ -1715,7 +1794,7 @@ local ROOMS = {
 setmetatable(ROOMS, { __index = function(_, name)
   local r = map.regions[name]
   local look = r and r.look or {}
-  local found = { back = look.windowsBack or {}, left = look.windowsLeft or {}, glass = look.glass,
+  local found = { back = look.windowsBack or {}, left = look.windowsLeft or {}, glass = look.glass, round = look.round,
                   walls = look.walls or { "sand_light", "limestone", "driftwood" } }
   rawset(ROOMS, name, found)      -- (worked out once)
   return found
@@ -2701,6 +2780,31 @@ local HOUSE_THINGS = {
     end
    end)
   end,
+  -- a spiral staircase round a centre post (the lighthouse): step on to go up
+  ["?"] = function(col, row, x, y)
+    local cx, cy = x + 12, y + 12
+    for i = 0, 7 do
+      local a = i / 8 * math.pi * 2
+      local tx, ty = cx + math.cos(a) * 8, cy + math.sin(a) * 8
+      box(tx - 3, ty - 3, tx + 3, ty + 3, 2, 2 + i * 5, "fence_light", "fence", "fence_dark")
+    end
+    box(cx - 1.5, cy - 1.5, cx + 1.5, cy + 1.5, 44, 0, "fence", "fence_dark", "bark")    -- the post
+  end,
+  -- the hatch at the top of the spiral stairs (step in to go down)
+  ["'"] = function(col, row, x, y)
+    box(x + 3, y + 3, x + 21, y + 21, 0.5, 0, "ink", "ink", "ink")
+    box(x + 3, y + 3, x + 5, y + 21, 6, 0, "fence", "fence", "fence_dark")              -- a rail on one side
+  end,
+  -- the great lamp: a brass base and a big glass lens, glowing
+  ["\\"] = function(col, row, x, y)
+    box(x + 6, y + 6, x + 18, y + 18, 10, 0, "wheat_dark", "wheat", "carrot_dark")
+    box(x + 7, y + 7, x + 17, y + 17, 16, 10, "cream", "wheat_light", "wheat")
+    local fx, fy = iso.point(x + 12, y + 12)
+    local glow = 0.35 + 0.15 * math.sin(love.timer.getTime() * 2)
+    love.graphics.setColor(palette.get("wheat_light", glow))
+    love.graphics.circle("fill", fx, fy - 20, 14)
+    love.graphics.setColor(1, 1, 1)
+  end,
   -- the top step, under the floor above
   ["<"] = function(col, row, x, y)
     if map.letter(col, row + 1) == "`" then
@@ -3523,12 +3627,12 @@ local function standingThings(ctx)
           -- stands on it, is always drawn after it)
           local sy = ch == "`" and (row - 1) * T - T or wy
           sadd(wx, sy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
-        elseif ch == "W" then
+        elseif ch == "W" and not ROOMS[indoorName].round then
           -- thin walls along the room's edge (the same strips that block
           -- walking): back walls stand tall, front walls stay low so we can see in
           local x, y = (col - 1) * T, (row - 1) * T
           for _, b in ipairs(map.wallStrips(col, row)) do
-            local back = not b.inner and (b[2] == 0 and b[4] == 6 or b[1] == 0 and b[3] == 6)   -- top or left strip
+            local back = b.top or b.left                         -- the back or left wall
             -- inner walls between rooms are half height, so Thea can be seen over them
             local height = b.inner and 16 or (back and 36 or 6)
             local look = ROOMS[indoorName]
@@ -3538,10 +3642,10 @@ local function standingThings(ctx)
               box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, look.walls[1], look.walls[2], look.walls[3])
               boxAlpha = 1
               if look.glass then box(x + b[1], y + b[2], x + b[3], y + b[4], 2, height, "fence_dark", "fence_dark", "fence_dark") end
-              if back then
+              if back and not b.notch then
                 for _, w in ipairs(roomWindows()) do
                   local along = w.side == "back" and x + 12 or y + 12
-                  local right = (w.side == "back") == (b[4] == 6 and b[3] == 24)   -- this strip is that wall
+                  local right = (w.side == "back") == (b.top == true)   -- this strip is that wall
                   if right and along > w.from and along < w.to then drawWindow(w) end
                 end
               end
@@ -3609,6 +3713,8 @@ function world.draw(ctx)
       love.graphics.pop()
     end
   end)
+  -- the rowboat, if it's floating here without Thea in it (src/boat.lua)
+  require("src.boat").drawParked(ctx.region, iso)
   -- shadows: Thea, the raccoon, trees (farm and forest) and a few objects
   if not ctx.inside then
     local objects = {

@@ -28,7 +28,10 @@ local T = map.TILE
 
 -- The town rooms (data/interiors.lua) lift off too: src/map.lua marks them
 for name, r in pairs(map.regions) do
-  if r.liftoff and data.buildings[name] == nil then data.buildings[name] = true end
+  if r.liftoff and data.buildings[name] == nil then
+    -- (a floor above another, like the lighthouse's lamp room, may sit higher: storey)
+    data.buildings[name] = r.above and { above = r.above, storey = r.look and r.look.storey } or true
+  end
 end
 
 -- The ground floor a region belongs to ("house" for both "house" and "house_up")
@@ -48,7 +51,7 @@ end
 -- Each building's front door, by its ground floor's region
 local frontDoor = {}
 for _, d in ipairs(map.doors) do
-  if not d.stairs and data.buildings[d.region] == true then frontDoor[d.region] = d end
+  if not d.stairs and not d.boat and data.buildings[d.region] == true then frontDoor[d.region] = d end
 end
 -- The farm door of the building this region is part of, if it lifts off
 function liftoff.doorFor(region)
@@ -76,7 +79,11 @@ function liftoff.level(region)
 end
 
 -- How far up the screen a floor is drawn (screen units)
-function liftoff.raise(region) return liftoff.level(region) * data.storey end
+function liftoff.raise(region)
+  local b = data.buildings[region]
+  if type(b) == "table" and b.above then return (b.storey or data.storey) + liftoff.raise(b.above) end
+  return 0
+end
 
 -- A point inside the rooms, in the farm frame (points outside stay put)
 function liftoff.toFarm(x, y, region)

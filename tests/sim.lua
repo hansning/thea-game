@@ -302,6 +302,17 @@ do
    end
   end
   check(ok, "every walk-in building's room sits on its footprint" .. (bad and (" (not " .. bad .. ")") or ""))
+  -- the lighthouse's spiral stairs go up to the lamp room, and the
+  -- boathouse slip lets the rowboat out onto the bay (src/boat.lua)
+  local stairs, slip
+  for _, d in ipairs(map.doors) do
+    if d.region == "in_lighthouse_up" and d.stairs then stairs = d end
+    if d.region == "in_boathouse" and d.boat then slip = d end
+  end
+  check(stairs ~= nil, "the lighthouse has spiral stairs up to the lamp")
+  local boat = require("src.boat")
+  check(slip ~= nil and boat.water(map.tileOf(slip.outX, slip.outY)) and boat.water(map.tileOf(slip.inX, slip.inY))
+    and boat.water(map.tileOf(boat.x, boat.y)), "the rowboat waits in the boathouse slip, which opens onto the bay")
 end
 check(#map.find("K") == 1, "there's a stove to cook on")
 local meals = require("data.meals")
@@ -1398,6 +1409,35 @@ for id, def in pairs(require("data.painted").sheets) do
     check(pose.row >= 1 and #pose.frames >= 1 and (pose.fps == nil or pose.fps > 0)
       and (#pose.frames == 1 or pose.fps), id .. " " .. name .. " is a sensible pose")
   end
+end
+
+-- Town doors keep hours, and homes open to friends (src/town_doors.lua)
+do
+  local doorsMod = require("src.town_doors")
+  local dayMod = require("src.day")
+  local vill = require("src.villagers")
+  vill.reset()
+  local saved = dayMod.hour
+  dayMod.hour = 6
+  check(doorsMod.lockedWhy("in_general_store") ~= nil, "the general store is shut at 6 AM")
+  dayMod.hour = 12
+  check(doorsMod.lockedWhy("in_general_store") == nil, "and open at noon")
+  check(doorsMod.lockedWhy("in_fire_hall") == nil, "the fire hall is always open")
+  check(doorsMod.lockedWhy("home_6_4") == nil, "the old Pell farmhouse is never locked")
+  check(doorsMod.lockedWhy("home_3_23") ~= nil, "a stranger's home is locked")
+  check(doorsMod.lockedWhy("home_20_21") ~= nil, "Marguerite's home is locked before we're friendly")
+  vill.get("base.marguerite").friendship = 10
+  check(doorsMod.lockedWhy("home_20_21") == nil, "and open once we're friends")
+  for name in pairs(require("data.doors").homes) do check(map.regions[name] ~= nil, name .. " is a real home") end
+  for name in pairs(require("data.doors").hours) do check(map.regions[name] ~= nil, name .. " is a real room") end
+  local d
+  for _, x in ipairs(map.doors) do if x.region == "home_3_23" then d = x end end
+  check(map.isSolid((d.col - 0.5) * map.TILE, (d.row - 0.5) * map.TILE), "a locked door can't be walked through")
+  require("data.testing").on = true
+  check(doorsMod.lockedWhy("home_3_23") == nil, "testing mode leaves every door open")
+  require("data.testing").on = false
+  dayMod.hour = saved
+  vill.reset()
 end
 
 print("All checks passed")
