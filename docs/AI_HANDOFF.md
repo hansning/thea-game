@@ -2093,3 +2093,4 @@ Two things to know:
   or {their} (data/heroes.lua). Letters, diary pages and everything Thea says fill them in.
 - **#145** has its own letter keys for companion names. When it merges, one of the two
   should use the other's (src/hero_page.lua, KEYS).
+### 2026-12-21 8:14 PM (Toronto) · ChatGPT · #140

@@ -1,11 +1,31 @@
 -- Play the day-one trail on the actual map with ordinary button events.
 love={math={random=math.random},graphics={}}
+love.keyboard={isDown=function() return false end}
+love.joystick={getJoysticks=function() return {} end}
 local pets=require("src.critters")
 local wild=require("src.wildlife")
 local fight=require("src.encounter")
 local player=require("src.player")
 local input=require("src.input")
 local map=require("src.map")
+local catching=require("src.catching")
+local save=require("src.save")
+local files={}
+love.filesystem={
+  write=function(k,v) files[k]=v; return true end,
+  read=function(k) return files[k] end,
+  getInfo=function(k) return files[k]~=nil end,
+}
+-- Continue starts back at the farmhouse. Only completed outcomes persist.
+local function reload(day)
+  assert(save.write({day=day, animals=pets.saveData(), catching=catching.saveData()}))
+  local data=assert(save.load())
+  fight.stop(false)
+  pets.loadData(data.animals,data.day)
+  catching.loadData(data.catching)
+  assert(not fight.active and #wild.list==0)
+end
+
 local region="north_woods"
 local cat, raccoon, result
 local function frame(key,dx,dy)
@@ -63,6 +83,18 @@ local function weaken()
   assert(frame().label == "Lasso")
 end
 
+-- A late dodge still counts while stepping back into lasso range.
+weaken()
+do
+  local x,y = player.x,player.y
+  player.x,player.y = raccoon.x-100,raccoon.y
+  for i=1,24 do frame(i%6==0 and "b" or nil) end
+  player.x,player.y = x,y
+  frame("b")
+  frame("b")
+  assert(raccoon.tired and not raccoon.confirm, "late dodges outside reach bypassed the quiet second")
+end
+
 weaken()
 -- Dodging on after the win must not knock the raccoon out.
 for i=1,60 do
@@ -78,6 +110,30 @@ frame("b")
 assert(raccoon.sleeping and not raccoon.tired)
 frame("x")
 assert(not fight.active)
+
+reload(1)
+wild.update(0,region,player,1)
+for _,a in ipairs(wild.list) do assert(a.patch~=raccoon.patch) end
+assert(#wild.list==3)
+
+-- A save during a pounce keeps the energy spent but releases both animals.
+start()
+for i=1,100 do
+  frame()
+  if fight.active.phase=="dash" then break end
+end
+assert(fight.active.phase=="dash")
+local spent=cat.fightStamina
+reload(1)
+assert(not cat.combat and not raccoon.combat)
+assert(math.abs(pets.get(cat.id).fightStamina-spent)<0.0001)
+weaken()
+frame("a")
+assert(raccoon.throw)
+reload(1)
+assert(not pets.get("base.rescue_raccoon"))
+wild.update(0,region,player,1)
+assert(#wild.list==4 and not wild.list[2].throw)
 
 weaken()
 local x,y=player.x,player.y
@@ -96,24 +152,28 @@ for i=1,9 do frame() end
 local resident=assert(pets.get("base.rescue_raccoon"))
 assert(resident.resident and not resident.tame and not pets.ring(resident))
 assert(not pets.adoptRaccoon())
-local catching=require("src.catching")
-local saved,history=pets.saveData(),catching.saveData()
+local history=catching.saveData()
 assert(not history.crate and not require("src.raccoon").inCrate)
-pets.loadData(saved,1)
-catching.loadData(history)
+reload(1)
 wild.update(0,region,player,1)
 for _,a in ipairs(wild.list) do assert(a.patch ~= raccoon.patch) end
 wild.update(0,region,player,2)
 assert(#wild.list==4)
 resident=pets.get("base.rescue_raccoon")
 assert(pets.feed(resident)=="closer" and pets.feed(resident)=="fed")
-pets.loadData(pets.saveData(),1)
+reload(1)
 resident=pets.get("base.rescue_raccoon")
 assert(pets.feed(resident)=="fed" and resident.trust==1)
 pets.newDay(2)
 assert(pets.feed(resident)=="closer")
 pets.newDay(3)
 assert(pets.feed(resident)=="tamed" and pets.ring(resident))
+reload(3)
+resident=pets.get("base.rescue_raccoon")
+assert(#pets.list==4 and resident.tame and pets.petMode(resident)=="follow")
+assert(pets.ring(resident))
+reload(3)
+assert(pets.bell==false and pets.petMode(pets.get(resident.id))=="wander")
 print("Passed escape, confirmed nap, missed throw, capture, save, care and bell")
 start()
 frame("z")
@@ -160,3 +220,30 @@ region="marsh"
 frame()
 assert(not fight.active and not cat.combat)
 print("Passed engage, automatic attacks, tired stop, recall, dodge, bell and travel")
+
+-- Walk in each place, interrupt a warning or pursuit, then return after loading.
+for _,name in ipairs({"north_woods","marsh","cedar_hollow","sandbar"}) do
+  player.x,player.y=map.entryOf(name)
+  wild.update(0,name,player,1)
+  local first=assert(wild.list[1])
+  local count=#wild.list
+  for i=1,12 do
+    input.press("right")
+    player.update(0.05,input.getMove())
+    input.endFrame()
+    wild.update(0.05,name,player,1)
+  end
+  player.x,player.y=first.home.x,first.home.y
+  local expected=first.spec.territorial and "chase" or "alert"
+  for i=1,50 do
+    wild.update(0.05,name,player,1)
+    if first.state==expected then break end
+  end
+  assert(first.state==expected,name)
+  reload(1)
+  player.x,player.y=map.entryOf(name)
+  wild.update(0,name,player,1)
+  assert(#wild.list==count and wild.list[1].patch==first.patch)
+  assert(wild.list[1].state=="idle" and not wild.list[1].lastSeen)
+end
+print("Passed four wild places and reload during alerts and goose pursuit")

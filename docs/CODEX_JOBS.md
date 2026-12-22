@@ -21,7 +21,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
    wall between two bedrooms" and "the house starts full of boxes (2)". They fail on `main`
    too. The farmhouse was made smaller on 2026-12-15 (docs/current_state.md, Roof lift-off).
    Work out for each whether the game or the check is out of date, and say why.
-3. [ ] **Play through the new wildlife and look for bugs**: all four wild places, the goose, the
+3. [x] (2026-12-21) **Play through the new wildlife and look for bugs**: all four wild places, the goose, the
    cat's fight, lasso, nap, carrots, the bell, saving and loading in the middle of each, and
    the journal's animal page with four animals. Fix clear bugs, each with a test.
 4. [ ] **Speed check for the R36** (1 GB RAM, slow chip): use tools/r36/estimate.sh and
