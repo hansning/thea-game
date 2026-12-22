@@ -34,6 +34,9 @@ The notes below keep their original wording. Checked against the code on 2026-12
   starts broken); src/house_plan.lua turns floors into map rows, world_draw drawFarmhouse
   draws the outside, map.lua partShapes makes the porch railing solid. Stairs: "<"
   downstairs pairs with ">" upstairs (region house_up).
+- The farmhouse's outside picture is built by tools/build_farmhouse.py from flat panels (one tile
+  wide, one storey tall) tilted to the game's angle. For a bigger house, change its numbers, run it
+  again and update outside.painted in data/farmhouse.lua. The rooms inside don't use the panels yet.
 - Roof lift-off (Hans 2026-12-15): buildings in data/liftoff.lua show their rooms in place
   instead of zooming (src/liftoff.lua lines E up with the farm D; main.lua drawLifted: farm,
   paper haze, rooms, fading house; an upper floor is drawn one storey up and the one below

@@ -13,6 +13,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Past the edge of a place is now the dark green of deep woods instead of near-black.
 
 ## 2026-12-21
+- The farmhouse outside is put together from Hans's flat Gemini panels (tools/build_farmhouse.py): siding, windows, shingles, porch and stone chimney, run down as when Thea moves in. A mended picture is saved too, not used in the game yet.
 - New Thea and fox, cut from Hans's Gemini scenes (tools/cut_from_scene.py, tools/pack_gemini_heroes.py): dark-haired Thea standing and walking, front and back, and a slim painted fox that stands, trots, sits and curls up. Her tool and watering pictures keep the Canva drawings with darker hair to match.
 - Hans's Gemini pictures in the game: a painted willow, white pine (its own tree instead of a cedar), mossy boulder and scarecrow, and the raccoon and Canada goose with standing, walking, eating and resting poses. Both animals now face the way they walk (tools/pack_gemini_pieces.py).
 - Make your own hero at New Game: Thea or Leo, six skin tones, six hair colours, a starting shirt and your own name. Letters and villagers use the name. While testing, the pause menu has "Change hero".
