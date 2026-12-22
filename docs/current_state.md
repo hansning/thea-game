@@ -207,9 +207,9 @@ The notes below keep their original wording. Checked against the code on 2026-12
   51 fps, farmhouse 26 to 51, store 40 to 58, town 50 to 58, area map unchanged at 52.
 
 ### Painted furniture and outdoor things (2026-12-22)
-Hans's Gemini sheets (originals in /mnt/project-files/thea/gemini-art/, game-art-2026-12-22/ and
-batch2-2026-12-22/).
-- tools/pack_game_art.py <folder> <folder> (give it both) cuts them into furniture.png, outdoor.png and the companions'
+Hans's Gemini sheets (originals in /mnt/project-files/thea/gemini-art/, game-art-2026-12-22/,
+batch2-2026-12-22/ and batch3-2026-12-22/).
+- tools/pack_game_art.py <folder> <folder> <folder> (give it all three) cuts them into furniture.png, outdoor.png and the companions'
   sheets, writes data/furniture_art.lua, and puts the town buildings in art_raw/buildings/t_*.png
   (then run tools/pack_buildings.py; their bases are in data/building_base.lua, by eye).
 - src/furniture.lua draws them. world_draw asks it first for each furniture letter and falls back to
@@ -223,9 +223,15 @@ batch2-2026-12-22/).
   use the shared bare tree), painted shrubs, the Grand raccoon, and winter pictures of six town
   buildings (t_*_winter).
 - A shop's shelves and counter: "shelves" and "counter" in data/interiors.lua.
+- Third batch: hens.png (a row a breed, data/breeds.lua row; src/hen_draw.lua), coop.png (summer, winter),
+  insects.png (data/insects.lua row; src/insects.lua), seedling_pots.png (sprites.drawProduce),
+  young_flowers.png (data/crops.lua flower), egg baskets in goods_icons.png, the Grand cat and fox, and
+  buildings t_chapel, t_cellar and t_ruin (the burnt barn, drawRuin). Goods without an icon number go
+  by ID in data/painted.lua toolIcons.
 - The pump has paintings too (pump_broken, pump_mended in outdoor.png) but stays boxes, because
   painting it other colours works on the boxes.
-- On the sheets but not used yet: the sofa seen from the front and back, the armchair's back, creek and marsh pieces, ground textures, Thea at work, the fox's
+- On the sheets but not used yet: Leo's ten poses, the garden fork, the big watering can (these wait for
+  PR 179's tool work), the raccoon kit, the sofa seen from the front and back, the armchair's back, creek and marsh pieces, ground textures, Thea at work, the fox's
   back view, the canoe and the extra general store pieces.
 - Test: tests/furniture.lua.
 
@@ -718,10 +724,8 @@ batch2-2026-12-22/).
   Save v12 keeps the coop, breed and individual IDs, laying progress, orders
   and eggs. Older saves start without a coop. Pump colours carry over.
 - src/recolour.lua shares the hero's per-frame mask shading. One cached
-  picture per breed. Optional assets/sprites/painted/hen.png and matching
-  assets/sprites/masks/hen.png use two rows (towards, away) of three 48 px
-  frames (step, step, still). Mark body red, comb and wattles green, legs blue.
-  Use the palette stand-ins until both files exist. The coop is baked once.
+  picture per breed. The breeds are painted (assets/sprites/painted/hens.png, coop.png); the palette
+  stand-ins show only if those files are missing. 
 
 ### Beekeeping (2026-12-11)
 - Beekeeping (Hans, 2026-12-11; src/bees.lua, data/bees.lua): one crafted hive (recipe

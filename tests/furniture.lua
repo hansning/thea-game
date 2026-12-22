@@ -18,6 +18,23 @@ assert(furniture.floorUnder("T", "in_cafe") == "H", "planks under a café table"
 assert(furniture.floorUnder(":", "in_town_greenhouse") == "s", "stone under the greenhouse beds")
 assert(furniture.floorUnder("T", "house") == nil, "the farmhouse keeps its own floors")
 assert(furniture.floorUnder("H", "in_cafe") == nil, "a floor is left as it is")
+-- every picture named by number, ID or row is on its sheet
+local painted = require("data.painted")
+local icons = {}
+for _, id in ipairs({ "tool_icons", "craft_icons", "push_tools", "goods_icons", "coop" }) do
+  for pose in pairs(painted.sheets["base." .. id].poses) do icons[pose] = true end
+end
+for n, pose in pairs(painted.toolIcons) do assert(icons[pose], "no icon picture for " .. n) end
+for id in pairs(require("data.seedlings").kinds) do
+  assert(painted.sheets["base.seedling_pots"].poses[id], "no pot for " .. id)
+end
+for id, crop in pairs(require("data.crops")) do
+  for _, picture in ipairs(crop.flower or {}) do
+    assert(painted.sheets[picture[1]].poses[picture[2]], id .. " has no picture " .. picture[2])
+  end
+end
+for id, breed in pairs(require("data.breeds").kinds) do assert(breed.row, id .. " needs a row") end
+for id, bug in pairs(require("data.insects")) do assert(bug.row, id .. " needs a row") end
 -- without the pictures, world_draw's plain boxes are used
 assert(furniture.draw("T", 1, 1, 0, 0, "in_cafe") == false)
 print("PASS painted furniture: shelves, counters and floors")

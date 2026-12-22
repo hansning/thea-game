@@ -10,6 +10,7 @@ local map = require("src.map")
 local iso = require("src.iso")
 local clutter = require("src.clutter")
 local furniture = require("src.furniture")
+local sprites = require("src.sprites")
 local T = map.TILE
 
 local yard = {}
@@ -201,6 +202,11 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still)
       love.graphics.push()
       love.graphics.translate(math.floor(sx + 0.5), math.floor(sy - liftOf(col, row) + 0.5))
       -- Gemini's painting first (one picture, nothing to bake), else the boxes
+      if name == "coop" then
+        love.graphics.setColor(1, 1, 1)
+        if sprites.drawPainted("base.coop", require("src.day").season().key == "winter" and "coop_winter" or "coop",
+            0, 0, T * 2 / 3) then love.graphics.pop() return end
+      end
       if not (PAINTED[name] and furniture.outdoor(name, 0, T / 3)) then
         local key, draw = "yard:"..name, shapes[name]
         if colour then

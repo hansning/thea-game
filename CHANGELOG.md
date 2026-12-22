@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Hans's third Gemini batch is in: painted hens and coop (with snow in winter), potted seedlings, young cut flowers, bees, monarchs and fireflies, baskets of eggs, the Grand cat and fox, the harbour chapel, the apple cellar and the burnt barn.
 - Faster farm, farmhouse, shops and town, looking the same: crops, fences, trees and shrubs are remembered and drawn in groups instead of worked out one by one every frame. R36 guess from the cloud machine: farm 31 to 51 fps, farmhouse 26 to 51 (not checked on the handheld yet).
 - Hans's second Gemini batch is in: painted hickories, walnuts, pawpaws and shrubs, backpack icons, church pews and chairs that face the right way, six town buildings in winter, and the Grand raccoon.
 - Good Neighbours rewards crops that grow well together. Pull weeds with B on poor soil or spread mulch to keep them down.

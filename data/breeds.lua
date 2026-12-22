@@ -10,17 +10,17 @@ return {
   order={"base.chantecler","base.hen_white","base.hen_blue"},
   kinds={
     ["base.chantecler"]={
-      name="Chantecler", coat="cream", comb="tiny", egg="base.egg", rate=6, winter=6,
+      name="Chantecler", row=1, coat="cream", comb="tiny", egg="base.egg", rate=6, winter=6,
       trait="Lays through winter.",
       note="A little red button of a comb. Even on snowy mornings I find eggs in her nest.",
     },
     ["base.hen_white"]={
-      name="Leghorn", coat="cream", comb="floppy", egg="base.egg", rate=9, winter=0,
+      name="Leghorn", row=2, coat="cream", comb="floppy", egg="base.egg", rate=9, winter=0,
       trait="Lays the most eggs.",
       note="Her big red comb flops over one eye. She fills the basket fastest.",
     },
     ["base.hen_blue"]={
-      name="Ameraucana", coat="lake", comb="pea", cheeks=true, egg="base.blue_egg", rate=5, winter=0,
+      name="Ameraucana", row=3, coat="lake", comb="pea", cheeks=true, egg="base.blue_egg", rate=5, winter=0,
       trait="Lays blue eggs worth a little more.",
       note="She has fluffy cheeks. I can pick out her blue eggs with one glance in the basket.",
     },

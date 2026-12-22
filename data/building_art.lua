@@ -66,6 +66,9 @@ return {
   lighthouse_rock = { file = "buildings/lighthouse_rock.png", front = { 245, 595 }, left = 6, right = 441 },
   shop_red = { file = "buildings/shop_red.png", front = { 255, 451 }, left = 5, right = 441 },
   shop_twostorey = { file = "buildings/shop_twostorey.png", front = { 209, 415 }, left = 5, right = 441 },
+  t_cellar = { file = "buildings/t_cellar.png", front = { 214, 281 }, left = 2, right = 445 },
+  t_chapel = { file = "buildings/t_chapel.png", front = { 205, 458 }, left = 1, right = 446 },
+  t_chapel_winter = { file = "buildings/t_chapel_winter.png", front = { 203, 456 }, left = 1, right = 447 },
   t_fire_hall = { file = "buildings/t_fire_hall.png", front = { 202, 442 }, left = 1, right = 446 },
   t_fire_hall_winter = { file = "buildings/t_fire_hall_winter.png", front = { 202, 443 }, left = 0, right = 446 },
   t_hardware = { file = "buildings/t_hardware.png", front = { 183, 411 }, left = 1, right = 446 },
@@ -76,6 +79,7 @@ return {
   t_machine_shed_winter = { file = "buildings/t_machine_shed_winter.png", front = { 172, 316 }, left = 0, right = 446 },
   t_post_office = { file = "buildings/t_post_office.png", front = { 213, 397 }, left = 0, right = 446 },
   t_post_office_winter = { file = "buildings/t_post_office_winter.png", front = { 214, 400 }, left = 1, right = 446 },
+  t_ruin = { file = "buildings/t_ruin.png", front = { 189, 304 }, left = 0, right = 444 },
   t_school = { file = "buildings/t_school.png", front = { 202, 410 }, left = 1, right = 446 },
   t_school_winter = { file = "buildings/t_school_winter.png", front = { 202, 409 }, left = 1, right = 447 },
 }
