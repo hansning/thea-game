@@ -42,6 +42,11 @@ local ASTER_NC = "NC State Extension, Symphyotrichum novae-angliae (bloom time, 
 --   perennial = { firstHarvestYear = 2, lifeYears = 15 }  year 1 = the planting year
 -- and daysToHarvest = nil (they crop each year in their season, shown in `habit`).
 
+-- Evidence for the five in-game relationships in data/good_neighbours.lua.
+local INTERCROP = "Uvah and Coaker (1984), carrot flies and onion thrips in mixed crops: https://agris.fao.org/search/en/records/65deb2ea0f3e94b9e5d08c14"
+local BRASSICA = "University of Minnesota Extension, companion planting: https://extension.umn.edu/planting-and-growing-guides/companion-planting-home-gardens"
+local CORN = "USDA National Agricultural Library, The Three Sisters: https://www.nal.usda.gov/collections/stories/three-sisters"
+
 return {
   ["base.carrot"] = {
     status = "checked",
@@ -61,7 +66,7 @@ return {
     pests = { "base.cottontail" },   -- game IDs of animals that eat it (see wildlife.lua)
     friends = { "base.onion" },      -- companion plants (game IDs)
     looks = "Feathery bright-green tops; orange tapered root, shoulder shows at the soil.",
-    sources = { ON_ZONES, TMU, UMAINE, RABBITS, PRICES, STORE_SDSU },
+    sources = { INTERCROP, ON_ZONES, TMU, UMAINE, RABBITS, PRICES, STORE_SDSU },
   },
 
   ["base.bok_choy"] = {
@@ -85,6 +90,7 @@ return {
     sources = { "OMAFRA CropOp, Bok choy: https://www.omafra.gov.on.ca/CropOp/en/spec_veg/brassicas/bokc.html", ASIAN, TMU, RABBITS, PRICES },
   },
 
+  -- The onion trial measured broccoli. Cauliflower is a related crop, a game extrapolation.
   ["base.cauliflower"] = {
     -- Draft: days, spacing and height are typical seed-catalogue figures, not yet sourced.
     status = "draft",
@@ -104,7 +110,7 @@ return {
     pests = { "base.cottontail" },
     friends = { "base.onion" },
     looks = "Big blue-green leaves cupped around a firm creamy-white head.",
-    sources = { ON_ZONES, RABBITS, PRICES, STORE_SDSU },
+    sources = { BRASSICA, ON_ZONES, RABBITS, PRICES, STORE_SDSU },
   },
 
   ["base.gai_lan"] = {
@@ -167,7 +173,7 @@ return {
     pests = { "base.cottontail" },   -- rabbits 'love beans'
     friends = { "base.corn", "base.squash" },
     looks = "Low bushy plant, heart-shaped leaves in threes, slim green pods hanging below.",
-    sources = { ON_ZONES, TMU, UMAINE, RABBITS, PRICES, PYO, STORE_SDSU },
+    sources = { CORN, ON_ZONES, TMU, UMAINE, RABBITS, PRICES, PYO, STORE_SDSU },
   },
 
   ["base.snow_pea"] = {
@@ -230,7 +236,7 @@ return {
     pests = {},
     friends = { "base.carrot", "base.tomato" },
     looks = "Hollow blue-green leaves; papery golden bulb half out of the soil.",
-    sources = { ON_ZONES, TMU, UMAINE, PRICES, STORE_SDSU },
+    sources = { INTERCROP, ON_ZONES, TMU, UMAINE, PRICES, STORE_SDSU },
   },
 
   ["base.green_onion"] = {
@@ -296,7 +302,7 @@ return {
     pests = { "base.raccoon", "base.striped_skunk", "base.wild_turkey" },
     friends = { "base.green_bean", "base.squash" },
     looks = "Tall stalks with long strap leaves, tassels on top, green-husked ears with silk.",
-    sources = { ON_ZONES, UMAINE, PRICES, PYO,
+    sources = { CORN, ON_ZONES, UMAINE, PRICES, PYO,
       "UMass Extension, Managing wildlife damage in maturing sweet corn: https://www.umass.edu/agriculture-food-environment/vegetable/fact-sheets/managing-wildlife-damage-in-maturing-sweet-corn",
       "Hinterland Who's Who, Raccoon: https://www.hww.ca/wildlife/mammals/raccoon/" },
   },

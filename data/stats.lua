@@ -85,6 +85,9 @@ return {
     { id = "base.scarecrow_whisperer", name = "Scarecrow Whisperer", needs = { empathy = 4, observation = 3 },
       text = "Pests take twice as long to get used to deterrents.",
       learned = "I'm starting to think like that raccoon. My scarecrows should fool it for longer." },
+    { id = "base.good_neighbours", name = "Good Neighbours", needs = { observation = 2, intelligence = 2 },
+      text = "Grow helpful crops side by side overnight for one extra at harvest. Look for a ladybug.",
+      learned = "I'm starting to see which crops like growing together." },
   },
   haggle = 0.1,           -- Haggler: this much off, to the nearest quarter
 }

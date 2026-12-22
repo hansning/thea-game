@@ -176,7 +176,7 @@ Step 2, farm basics (in progress). Built so far, each with a section in docs/cur
 - **Farm:** a 60x48 farm with soil stages, crops and their habits, watering, energy, day
   clock, seasons, weather, trees, regrowth, crafting, tools, reshaping the ground,
   and cold frames and tunnels to set down.
-- **Skills:** Thea's old city job, seven stats, eight skills, clutter and Dad's fix-it list.
+- **Skills:** Thea's old city job, seven stats, nine skills, clutter and Dad's fix-it list.
 - **Wildlife:** taming, pets, farm jobs, catching, and raccoon deterrents.
 - **Growing more:** seedlings to plant or sell, a cut-flower bed, beekeeping, and trees and shrubs that give food.
 - **People and money:** farm stand, mailbox, two shops, the Saturday farmers market, villagers
@@ -186,6 +186,6 @@ Step 2, farm basics (in progress). Built so far, each with a section in docs/cur
 - **Story:** the intro cutscene, the first spring as 12 tasks, and the journal with its field guide.
 
 Not built yet, according to those notes (check the code first): bolting, trellises, tall
-corn, blocks, companion planting, lasso (large animals), birds, animals walking in the North Woods, a hardware store keeper, people at the
+corn, blocks, lasso (large animals), birds, animals walking in the North Woods, a hardware store keeper, people at the
 neighbour farms, and a painting for the burnt barn. Ask before starting any of these.
-Newest changes: CHANGELOG.md. Saves are at version 12 (save.VERSION in src/save.lua).
+Newest changes: CHANGELOG.md. Saves are at version 13 (save.VERSION in src/save.lua).

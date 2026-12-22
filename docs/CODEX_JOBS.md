@@ -34,9 +34,12 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 7. [x] **Companions that grow up, then grow grand** (2026-12-22). Stand-ins until the sheets arrive.
 8. [x] **Paint things a new colour**, starting with the old pump (Hans, 2026-12-22). Brief below.
 9. [x] **Chickens in three breeds**, sharing the hero's recolour tool (Hans, 2026-12-22). Brief below.
-10. [ ] **Companion planting**, a few real pairings (Hans, 2026-12-22). Brief below.
+10. [x] **Companion planting**, a few real pairings (Hans, 2026-12-22). Brief below.
+11. [ ] **Paint more things**: the mailbox, farm stand and shed door (Hans's to-do list, 2026-12-22). Brief below.
+12. [ ] **Hold Y to run** (Hans, 2026-12-08). Brief below.
+13. [ ] **Leave a plant for seed** (Hans, 2026-12-10). Brief below.
 
-New game features only go on this list when Hans picks them (jobs 6 to 10 were his).
+New game features only go on this list when Hans picks them (jobs 6 to 13 were his).
 
 ## Job 7 brief: companions that grow up, then grow grand
 
@@ -255,3 +258,90 @@ tools/r36/estimate.sh that a full garden is no slower.
 
 **Not in this job:** insect pests, crop rotation, new crops, trap crops, marigolds or nasturtiums,
 or beans climbing the corn on screen. Note ideas in the pull request.
+
+## Jobs 11 to 13: do them in order, one pull request each
+
+Each may start from the branch before it if that one isn't merged yet. Say so at the top of the
+pull request. Things marked (proposed) are Claude's suggestions: keep them easy to change in data/.
+
+**New since your last job:** src/stills.lua (#178) keeps things that stay put as pictures and draws
+them in groups. They're made again when farm.version goes up, so every change to how something
+on the farm looks must raise it, even if no ground changes. In a drawing function it records, use
+sprites.drawPainted or stills.sprite, never love.graphics.draw. Read the top of that file first.
+
+## Job 11 brief: paint more things
+
+**What's there now:** four tins, the "paint" action and colours saved by object ID, for the mended
+pump only (data/paints.lua, src/farm.lua, main.lua). The pump is still boxes, though it has a painting
+(pump_mended in outdoor.png).
+
+**What to build (smallest version)**
+- The mailbox, the farm stand and the garden shed's door take the same four tins, the same way:
+  hold a tin, face it, A. The shed only once Thea has cleared it.
+- Give each a stable ID and list what can be painted in data/paints.lua, with no special cases
+  in main.lua. Unpainted things keep the colours they have now.
+- Recolour with src/recolour.lua and a small mask per picture, as the hens do. Only the painted wood
+  or metal changes: not posts, produce, shingles, handles or shadows. Make masks with a script
+  in tools/ that picks out colours or areas. Don't redraw any picture.
+- Move the mended pump to its painting with the same tool. A pump already painted keeps its colour.
+- Make each coloured picture once, when it's first needed, never per frame.
+- With a tin in hand, facing the mailbox or stand paints it. Otherwise A does what it does today.
+
+**Saves:** colours are already saved by ID, so this may need no new version. Check an older save
+with a red pump.
+
+**Tests:** each thing in each colour, the same colour twice, an empty tin, the shed before and after it's
+cleared, the mailbox and stand still working with no tin, save and load, and the pump from an older save.
+Attach a screenshot with all four painted.
+
+**Not in this job:** houses, the barn, fences, villagers' things, new colours or free drawing.
+
+## Job 12 brief: hold Y to run
+
+Follow docs/copilot/06_running.md, with these changes, because the game moved on:
+- **Buttons:** L2 is now the wider view, so leave it alone. Y becomes `run`. The world speed job stays one
+  button that steps through the speeds as it does today, and moves to R2 ("triggerright") (proposed).
+  The keyboard's V stays as it is, and Shift runs.
+- src/input.lua already reads L2 and R2 as presses, so skip that part. Run needs a held button,
+  and Y works for that.
+- **Phones already run** (data/touch.lua runSpeed, and main.lua near `running`). Use one running rule for
+  both, with one speed in data/, so a phone costs energy too.
+- Y also starts a new farm on the journal's calendar page. Check that holding it to run never does that.
+- Energy goes through stats.energyCost. Testing mode has free energy, so test with it off as well.
+- No running while carrying a crate, using a push tool or in a cutscene, a fight or the canoe.
+- If #179 (the painted raincoat, src/player.lua) isn't in `main` yet, say so in the pull request.
+- Update the button hints, Options and help that mention Y.
+
+**Tests:** the ones in the old brief, plus: a phone and a pad run at the same speed, Y on the calendar
+page, and R2 changing world time without changing how fast she walks or runs.
+
+## Job 13 brief: leave a plant for seed
+
+**Hans's idea:** seed farming at market-garden scale, a small step at a time (docs/design.md, search
+"seed farming"). His pollination rule: beans, peas, tomatoes and peppers pollinate themselves.
+Squash, corn and brassicas cross with their relatives, so they wait for a later step.
+
+**What's there now:** the Seed Saver skill lets Thea turn one picked crop into two seeds
+(data/recipes.lua). Keep that.
+
+**What to build (smallest version)**
+- For green beans, snow peas, tomatoes and peppers only. With Seed Saver, facing a ready plant shows
+  B "Save seed". Thea ties a ribbon on it: a tiny stand-in mark, added to src/garden_marks.lua.
+- The plant then stays unpicked for three mornings (proposed) while its seed ripens. After that, A
+  "Gather seed" gives six of its seeds (proposed) and the plant is done.
+- Before that, A still picks it as food as usual and takes the ribbon off, so it's never a trap.
+- It's always the player's choice: a ripe crop never goes to seed by itself.
+- Weeds first, then a ribbon, when B could do both. Animals in reach come before either.
+- Hints are in the hero's own voice, remembering Mum's seed envelopes.
+- The journal's Garden page says how each of the four is saved: beans and peas dry in the pod,
+  tomatoes and peppers go fully ripe. Put the source in research/crops.lua.
+- A frost still takes tender plants and the raccoon still takes crops, ribbon or not.
+
+**Saves:** a new field on the plot, so take the next number after `main`'s and write a migration.
+
+**Tests:** with and without the skill, all four crops, a crop that isn't on the list, picking early, frost, the
+raccoon, weeds and a ribbon together, a Good Neighbours plant, save and load halfway, and that a farm
+full of ribbons is no slower (tools/r36/estimate.sh).
+
+**Not in this job:** selling seed, mixed or odd seed, squash, corn, brassicas, coriander, or crops
+that bolt by themselves.
