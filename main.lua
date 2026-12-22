@@ -258,6 +258,7 @@ local function placingName(id)
   if id == "base.bee_hotel" then return "bee hotel" end
   if id == "base.beehive" then return "beehive" end
   if id == "base.field_stakes" then return "field stakes" end
+  if farm.coverDefs[id] then return farm.coverDefs[id].short end
   if animalDefs[id] then return animalDefs[id].name:lower() end   -- a tame fox on guard
   return deterrentDefs[id].name:lower()
 end
@@ -907,7 +908,14 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
-    if spot and not spot.crop and not spot.blocked and not spot.vineOf and not farm.isWater(spot) then t.label = "Set " .. placingName(state.placing) .. " here"
+    if farm.coverDefs[state.placing] then      -- a cold frame or tunnel section (data/covers.lua)
+      if spot and farm.canApply({ type = "cover", plot = spot.id, cover = state.placing }) then
+        t.label = "Set " .. placingName(state.placing) .. " here (" .. bag.count(state.placing) .. ")"
+      elseif spot and farm.underCover(spot) then t.note = "This bit is covered already"
+      elseif spot and farm.isTall(spot) then t.note = "Too tall to cover. I should mow it first"
+      else t.note = "It won't fit here" end
+    elseif spot and not spot.crop and not spot.blocked and not spot.vineOf and not farm.isWater(spot)
+        and not farm.underCover(spot) then t.label = "Set " .. placingName(state.placing) .. " here"
     else t.note = "I need an empty patch of ground for this" end
     return t
   end
@@ -923,6 +931,15 @@ local function findTarget()
     return t
   end
   local underFoot = plot ~= facingPlot
+  -- the shovel lifts a cold frame or tunnel section off again
+  if farm.underCover(plot) and (tool.action == "dig" or tool.action == "pile") then
+    if not plot.cover then t.note = "Mum's cold frame stays right here"
+    elseif tool.action == "pile" then t.note = "No piling earth in here"
+    elseif farm.canApply({ type = "uncover", plot = plot.id }) then
+      t.kind, t.label = "cover", "Lift the " .. farm.coverDefs[plot.cover].short
+    else t.note = "I'll move the frame once this is picked" end
+    return t
+  end
   if (tool.action == "dig" or tool.action == "pile") and underFoot then
     t.note = "Which bit of ground should I reshape?"
   elseif tool.action == "dig" and plot.field and (soil == "hard" or soil == "grass") and not plot.crop then
@@ -1508,6 +1525,22 @@ local function pressA()
     else
       say("The beehive is up! Now it needs bees. I can order a colony by mail in spring or early summer (mailbox).")
     end
+  elseif target.kind == "place" and target.label and farm.coverDefs[state.placing] then
+    -- a cold frame or tunnel section; with more in the bag she carries on to the next
+    local id = state.placing
+    if bag.take(id) and farm.apply({ type = "cover", plot = farm.plotAt(target.col, target.row).id, cover = id, by = "p1" }) then
+      player.startAction("pick")
+      effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+      say(farm.coverDefs[id].placed)
+    end
+    if bag.count(id) <= 0 then state.placing = false end
+  elseif target.kind == "cover" and target.label then
+    local id = target.plot.cover
+    if farm.apply({ type = "uncover", plot = target.plot.id, by = "p1" }) then
+      bag.add(id)
+      player.startAction("pick")
+      say("Up it comes, and into my bag. (X to set it down again)")
+    end
   elseif target.kind == "place" and target.label then
     -- a scarecrow or wind chime: it comes out of the bag and starts fresh in its new spot
     local id = state.placing
@@ -1774,6 +1807,10 @@ local function onCraft(recipe)
   elseif recipe.id == "base.beehive" then
     state.placing = "base.beehive"
     say("A beehive! It should go near flowers: the meadow, the garden, the shrubs. (face an empty spot, A)")
+  elseif farm.coverDefs[recipe.id] then
+    state.placing = recipe.id
+    say(recipe.id == "base.tunnel" and "Three sections of tunnel! End to end over a bed, like a big caterpillar. (face the bed, A)"
+      or "A cold frame! Any open spot will do. (face an empty spot, A)")
   elseif deterrentDefs[recipe.id] then
     state.placing = recipe.id
     say("A " .. placingName(recipe.id) .. "! It should go near the crops. (face an empty spot, A)")
@@ -2170,7 +2207,8 @@ local function menuContext()
            end,
            onPlace = function(id)
              state.placing = id
-             say("Somewhere near the crops for the " .. placingName(id) .. ". (face an empty spot, A)")
+             say(farm.coverDefs[id] and "Now, where should the " .. placingName(id) .. " go? (face the spot, A)"
+               or "Somewhere near the crops for the " .. placingName(id) .. ". (face an empty spot, A)")
            end }
 end
 

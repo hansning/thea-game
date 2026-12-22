@@ -174,7 +174,8 @@ The real values stay in data/; turn testing off before real play. tests/sim.lua 
 ## Current step
 Step 2, farm basics (in progress). Built so far, each with a section in docs/current_state.md:
 - **Farm:** a 60x48 farm with soil stages, crops and their habits, watering, energy, day
-  clock, seasons, weather, trees, regrowth, crafting, tools and reshaping the ground.
+  clock, seasons, weather, trees, regrowth, crafting, tools, reshaping the ground,
+  and cold frames and tunnels to set down.
 - **Skills:** Thea's old city job, seven stats, eight skills, clutter and Dad's fix-it list.
 - **Wildlife:** taming, pets, farm jobs, catching, and raccoon deterrents.
 - **Growing more:** beekeeping, and trees and shrubs that give food.
