@@ -272,7 +272,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
 ### Outfits with their own pictures (2026-12-22)
 - A shirt colour recolours the usual sheets. A new shape (the yellow raincoat is the first) has
   one sheet of ten pictures: stand, two steps, "work" and "reach", front and back. Every job uses
-  one of the two work poses, and the tool is a separate picture turned about her hands.
+  one of the two work poses, and the tool is a separate picture turned about her hand.
 - data/outfits.lua `sheet` names the sheet per hero; data/painted.lua "base.thea_raincoat" has its
   poses and `hands` points; data/held_tools.lua says how each tool is gripped and swung;
   src/player.lua drawHeld draws it. Only Thea has a raincoat, so Leo isn't offered it.
@@ -282,6 +282,21 @@ The notes below keep their original wording. Checked against the code on 2026-12
   The Gemini prompt is docs/prompts/outfit_raincoat.txt.
 - In testing, wear it from the pause menu's Change hero (Shirt row), or buy it at the general store.
 - Test: luajit tests/hero.lua.
+
+### Holding tools, and push tools (2026-12-22)
+- Tools are drawn just before the hero (src/player.lua drawHeld), at her hand in each picture
+  (`hands` in data/painted.lua), so she grips the handle and the tool is beside her, not across
+  her front (Hans). data/held_tools.lua has the grip, size and angles, for carrying and working.
+  Usual clothes: work seen from the front still shows the pictures with the tool painted in
+  (base.thea_work); from behind, and for watering, it's the separate tool. Leo is painted looking
+  left from behind (`backLooksLeft`), so he's mirrored.
+- Push tools: push mower, wheel hoe, push seeder (data/tools.lua `row = 3`). One push does the tile
+  she faces and the next two straight ahead (farm.rowFrom), each its own farm.apply message; each
+  extra tile costs half the energy (farming.rowEffort). They stop at anything they can't do. The
+  mower can't cut meadows; the seeder needs loose soil or a bed. Craft them, or buy them at the
+  hardware store; they wait on the tool rack. If she carries one, it's picked before the hand tool.
+  Pictures are stand-ins (tools/make_push_tools.py; prompt docs/prompts/push_tools.txt).
+- The tool bar shows at most 8 tools and slides along. Test: tests/sim.lua, tests/hero.lua.
 
 ### Companion trial (testing only)
 - Pause menu (Select, or Escape on a keyboard), then Companion trial.

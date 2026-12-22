@@ -51,6 +51,16 @@ local recipes = {
   { id = "base.wheelbarrow", name = "Wheelbarrow", icon = 8, once = true,
     needs = { { "base.wood", 6 }, { "base.stone", 2 } },
     about = "Load produce at the farm stand and bring 24 bunches to Saturday market." },
+  -- push tools (data/tools.lua, same IDs); a big tool, so it waits on the tool rack
+  { id = "base.push_mower", name = "Push mower", icon = 20, once = true,
+    needs = { { "base.wood", 3 }, { "base.stone", 6 } },
+    about = "Cuts a row of three patches at a push. No engine, no fuel." },
+  { id = "base.wheel_hoe", name = "Wheel hoe", icon = 21, once = true,
+    needs = { { "base.wood", 4 }, { "base.stone", 4 } },
+    about = "Smooths a row of three loosened patches into beds at a push." },
+  { id = "base.push_seeder", name = "Push seeder", icon = 22, once = true,
+    needs = { { "base.wood", 5 }, { "base.stone", 3 } },
+    about = "Sows a row of three patches at a push." },
 }
 
 -- Seed saving (the Seed Saver skill): one picked crop gives two of its seeds.

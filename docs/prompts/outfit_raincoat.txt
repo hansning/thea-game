@@ -5,7 +5,7 @@ Paint one sprite sheet of her wearing a yellow raincoat: a warm mustard-yellow, 
 Layout: a wide landscape picture with ten separate full-body figures, 2 rows of 5, evenly spaced. Every figure is the same girl at the same scale. Nothing overlaps or touches, with a wide empty gap around each figure and between the rows.
 
 Top row, seen from the front and slightly above, turned toward the lower RIGHT (three-quarter view):
-1. standing still, arms relaxed
+1. standing still
 2. walking, left foot forward
 3. walking, right foot forward
 4. working: standing with feet apart, leaning a little forward, both hands together in front at waist height, on the right side of her body, closed as if gripping a handle, but EMPTY
@@ -18,4 +18,4 @@ Bottom row, the same five poses in the same order, seen from BEHIND and slightly
 9. working, both empty hands together out to the right side at waist height, visible past her body
 10. crouching low, one empty hand reaching to the ground on the right
 
-Her hands must be empty in every picture: no tools, no handles. Plain flat light grey background (#D0D0D0). No ground, no shadows, no glow, no rain, no text, no numbers, no borders.
+Her hands: the game puts a tool in the hand on the RIGHT side of the picture. In every standing and walking figure (1, 2, 3, 6, 7, 8) that arm hangs down beside her, a little away from her body, with the whole hand visible, never in front of the coat or hidden behind it, and the fingers loosely curled as if carrying a bucket. All hands are empty in every picture: no tools, no buckets, no handles. Plain flat light grey background (#D0D0D0). No ground, no shadows, no glow, no rain, no text, no numbers, no borders.

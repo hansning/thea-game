@@ -61,7 +61,6 @@ def main():
     back = [art("thea_stand_back"), art("thea_walk_back_a"), art("thea_walk_back_b")]
     save(stack([row(front, (92, 88, 89), 64, 96), row(back, (89, 88, 89), 64, 96)]), "thea_chibi_walk")
     dark_hair("thea_work", 100)
-    dark_hair("thea_chibi_water", 100)
     # the fox, facing right, all shrunk by the same amount
     fox = [art("fox_stand", True), art("fox_walk_b"), art("fox_walk_d", True), art("fox_walk_a"),
            art("fox_run_a", True), art("fox_sit_b"), art("fox_curl_a")]

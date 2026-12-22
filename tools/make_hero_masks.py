@@ -21,7 +21,6 @@ MASKS = os.path.join(ROOT, "assets/sprites/masks")
 # sheet -> its frame size (the same as in data/painted.lua)
 SHEETS = {
     "thea_chibi_walk": (64, 96), "theo_walk": (64, 96),
-    "thea_chibi_water": (128, 100), "theo_water": (128, 100),
     "thea_work": (128, 100), "theo_work": (128, 100),
     "thea_raincoat": (96, 100),          # outfits (tools/pack_outfit.py)
 }

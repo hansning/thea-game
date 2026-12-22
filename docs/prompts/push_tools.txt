@@ -1,0 +1,8 @@
+Use the attached picture only for its painting style: thin brown ink outlines and soft storybook watercolour shading, warm muted colours. Do not paint the girl.
+
+Paint three old-fashioned hand-pushed farm tools with no engines, side by side in one wide picture, well apart, at the same scale:
+1. a rotary push mower: a cylinder of curved blades between two iron wheels, with a long wooden handle
+2. a wheel hoe: one large spoked iron wheel in front, a flat hoe blade behind it, with a long wooden handle
+3. a push seeder: a small green seed hopper on two small wheels, with a long wooden handle
+
+Each tool is seen exactly from the side, facing RIGHT: wheels at the bottom right, and the handle rising in a straight line to the top left at about 45 degrees, ending in a wooden grip. The whole tool fits in a square. No people, no hands. Plain flat light grey background (#D0D0D0). No ground, no shadows, no glow, no text, no borders.

@@ -40,6 +40,7 @@ local farming = {
     repair = 3,     -- mending something (data/repairs.lua)
     clearShed = 4,  -- shifting the fallen boards from the garden shed's door
   },
+  rowEffort = 0.5,  -- push tools: each tile after the first costs half the energy
   -- Grass left alone grows back: mowed grass turns tall after tallAfter
   -- days, and tall grass becomes a weedy wildflower meadow after
   -- meadowAfter days (counted from the last mowing). Nothing grows in winter.
