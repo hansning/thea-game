@@ -75,6 +75,7 @@ function guide.garden()
     if h.trellis then lines[#lines + 1] = "A climber: it likes something to climb." end
     if h.needsBees then lines[#lines + 1] = "Needs bees to carry its pollen: a hive or bee hotel close by gives more." end
     if c.harvest == "repeat" then lines[#lines + 1] = "Keeps giving: pick it again and again." end
+    if c.guide then table.insert(lines, 1, c.guide) end
     list[#list + 1] = { id = id, name = c.name, lines = lines, order = c.row or 0 }
   end
   table.sort(list, function(a, b) return a.order < b.order end)

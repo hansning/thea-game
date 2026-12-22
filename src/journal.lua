@@ -208,6 +208,7 @@ local function outAndAboutPage(y)
   for _, def in ipairs(insects.thisSeason()) do table.insert(lines, def.name .. ": " .. def.about .. ".") end
   local r = animals["base.raccoon"]
   table.insert(lines, r.name .. ": comes at night, at most once. Stays in its den on snowy or frosty nights.")
+  lines[#lines] = lines[#lines] .. " " .. r.guide
   if #lines == 1 and season.frozen then
     table.insert(lines, 1, "No insects: they're sleeping through the winter.")
   end
@@ -239,6 +240,7 @@ local function animalsPage(y)
       y = para("Training: " .. (a.skill or 0) .. " / " .. training.maxSkill
         .. "  ·  " .. (a.lessons or 0) .. " / " .. training.lessonsPerLevel, LEFT_X, y, "bark")
     end
+    if a.def.guide then y = para(a.def.guide, LEFT_X, y, "ink") end
     y = y + 8
   end
   y = line("Raccoon", LEFT_X, y)

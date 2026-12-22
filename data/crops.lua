@@ -45,12 +45,14 @@ local HOURS_PER_REAL_DAY = 24 / 70
 
 local crops = {
   ["base.carrot"] = {
+    guide = "I tugged up a whole sunset by its feathery top. The orange part is a root that stores food for the plant.",
     name = "Carrot", realDays = 70, stages = 3,
     keeps = 23,
     likes = "cool", frost = "hardy", water = "medium", harvest = "once", yield = 3,
     pests = { "base.cottontail" }, friends = { "base.onion", "base.green_onion" },
   },
   ["base.bok_choy"] = {
+    guide = "The stalks curve like little soup spoons. Both the crunchy stalks and the green leaves are edible.",
     name = "Bok choy", realDays = 45, stages = 3,
     keeps = 3,
     likes = "cool", frost = "hardy", water = "high", harvest = "once", yield = 2,
@@ -58,6 +60,7 @@ local crops = {
     pests = { "base.cottontail" }, friends = { "base.cilantro", "base.onion" },
   },
   ["base.cauliflower"] = {
+    guide = "I found a cloud tucked inside the leaves. Gardeners call that tight head a curd.",
     name = "Cauliflower", realDays = 70, stages = 4,
     keeps = 2.5,
     likes = "cool", frost = "hardy", water = "high", harvest = "once", yield = 1,
@@ -67,6 +70,7 @@ local crops = {
     pests = { "base.cottontail" }, friends = { "base.onion" },
   },
   ["base.gai_lan"] = {
+    guide = "I watch for the first little flower buds. Gai lan is tender when picked just before they open.",
     name = "Gai lan", realDays = 60, stages = 3,
     keeps = 2.5,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
@@ -75,6 +79,7 @@ local crops = {
     pests = { "base.cottontail" }, friends = { "base.cilantro" },
   },
   ["base.tomato"] = {
+    guide = "A tiny green ball is growing where a yellow flower used to be. A tomato is a fruit, seeds and all.",
     name = "Tomato", realDays = 70, stages = 4,
     keeps = 1,
     likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
@@ -83,6 +88,7 @@ local crops = {
     pests = { "base.raccoon" }, friends = { "base.cilantro", "base.onion" },
   },
   ["base.green_bean"] = {
+    guide = "I snapped a bean and found a row of tiny bumps. We eat the whole pod while the seeds are young.",
     name = "Green beans", realDays = 55, stages = 3,
     keeps = 1.5,
     likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
@@ -91,6 +97,7 @@ local crops = {
     pests = { "base.cottontail" }, friends = { "base.corn", "base.squash" },
   },
   ["base.snow_pea"] = {
+    guide = "I held a flat pod up to the sun. You can see the little peas right through it!",
     name = "Snow peas", realDays = 60, stages = 3,
     keeps = 1.5,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
@@ -99,6 +106,7 @@ local crops = {
     pests = { "base.cottontail" }, friends = { "base.carrot" },
   },
   ["base.pepper"] = {
+    guide = "I left one green pepper on the plant. Many peppers change colour as they ripen.",
     name = "Pepper", realDays = 70, stages = 4,
     keeps = 2.5,
     likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
@@ -106,12 +114,14 @@ local crops = {
     pests = {}, friends = { "base.tomato", "base.onion" },
   },
   ["base.onion"] = {
+    guide = "I counted rings until my eyes watered. Each juicy layer is the base of a leaf.",
     name = "Onion", realDays = 100, stages = 3,
     keeps = 30, cured = true,
     likes = "cool", frost = "hardy", water = "low", harvest = "once", yield = 1,
     pests = {}, friends = { "base.carrot", "base.tomato" },   -- its smell confuses pests
   },
   ["base.green_onion"] = {
+    guide = "I snipped a green tip and found a tiny tunnel. Green onion leaves are hollow.",
     name = "Green onions", realDays = 60, stages = 3,
     keeps = 3.5,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
@@ -119,6 +129,7 @@ local crops = {
     pests = {}, friends = { "base.carrot" },
   },
   ["base.cilantro"] = {
+    guide = "I let a patch flower and saved the seeds. In the spice cupboard they go by another name, coriander.",
     name = "Cilantro", realDays = 50, stages = 3,
     keeps = 2,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
@@ -127,6 +138,7 @@ local crops = {
     pests = {}, friends = { "base.tomato", "base.bok_choy" },
   },
   ["base.corn"] = {
+    guide = "I tried counting the silky threads on an ear. Each one leads to a spot where a kernel can grow.",
     name = "Sweet corn", realDays = 80, stages = 4,
     keeps = 1,
     likes = "warm", frost = "tender", water = "high", harvest = "once", yield = 2,
@@ -134,6 +146,7 @@ local crops = {
     pests = { "base.raccoon" }, friends = { "base.green_bean", "base.squash" },
   },
   ["base.squash"] = {
+    guide = "I peeked under a yellow blossom. A tiny swelling beneath a female flower can grow into a squash.",
     name = "Squash", realDays = 100, stages = 4,
     keeps = 11, cured = true,
     likes = "warm", frost = "tender", water = "medium", harvest = "once", yield = 3,
