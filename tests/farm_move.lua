@@ -1,0 +1,122 @@
+-- tests/farm_move.lua: the farm laid out like the painting (2026-12-22).
+-- Can Thea walk everywhere she needs to, and do older saves come across?
+-- Run from the repo folder with:  luajit tests/farm_move.lua
+love = { graphics = {}, keyboard = { isDown = function() return false end },
+         joystick = { getJoysticks = function() return {} end }, timer = { getDelta = function() return 0 end } }
+package.path = "./?.lua;" .. package.path
+require("data.testing").on = false
+local map, farm, clutter = require("src.map"), require("src.farm"), require("src.clutter")
+local farmMove, scenes = require("src.farm_move"), require("data.cutscenes")
+local T = map.TILE
+farm.setup()
+
+-- ------------------------------------------------ walking the new farm
+-- Flood the farm from the porch in steps of 6 pixels, with room for her feet
+local STEP, seen = 6, {}
+local function free(x, y)
+  if x < 0 or y < 0 or x >= map.farmWidth or y >= map.farmHeight then return false end
+  local l = map.tileAt(x, y)
+  if l == "~" or farm.isWater(farm.plotAt(map.tileOf(x, y))) then return false end
+  for _, d in ipairs({ -5, 5 }) do if map.isSolid(x + d, y) or map.isSolid(x + d, y - 4) then return false end end
+  return true
+end
+local cols = math.floor(map.farmWidth / STEP) + 1
+local queue = { { math.floor(map.startX / STEP), math.floor(map.startY / STEP) } }
+assert(free(queue[1][1] * STEP, queue[1][2] * STEP), "she can stand on the porch")
+seen[queue[1][2] * cols + queue[1][1]] = true
+local head = 1
+while queue[head] do
+  local q = queue[head]; head = head + 1
+  for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+    local x, y = q[1] + d[1], q[2] + d[2]
+    if not seen[y * cols + x] and free(x * STEP, y * STEP) then
+      seen[y * cols + x] = true; queue[#queue + 1] = { x, y }
+    end
+  end
+end
+local function near(col, row, reach)          -- did she get within reach tiles of here?
+  for y = math.floor((row - 0.5 - reach) * T / STEP), math.floor((row - 0.5 + reach) * T / STEP) do
+    for x = math.floor((col - 0.5 - reach) * T / STEP), math.floor((col - 0.5 + reach) * T / STEP) do
+      if seen[y * cols + x] then return true end
+    end
+  end
+end
+for letter, what in pairs({ w = "well", Q = "mailbox", S = "farm stand", R = "tool rack", D = "doors",
+                            h = "beds", ["3"] = "shed", ["1"] = "barn" }) do
+  local any = false
+  for _, t in ipairs(map.find(letter)) do
+    if t.row <= map.farmRows then
+      any = true
+      if letter ~= "1" and letter ~= "3" then
+        assert(near(t.col, t.row, letter == "h" and 0.4 or 1.1), what .. " at " .. t.col .. "," .. t.row .. " can be reached")
+      end
+    end
+  end
+  assert(any, what .. " is on the farm")
+end
+assert(near(map.farmExit.c1, 1, 0.5), "the lane out can be reached")
+for _, rep in ipairs(map.repairs) do
+  assert(near(rep.tiles[1][1], rep.tiles[1][2], 1.1), rep.id .. " can be reached")
+end
+for _, c in ipairs(clutter.list) do assert(near(c.col, c.row, 1.1), c.id .. " can be reached") end
+
+-- the intro walks in straight lines and never bumps into things, so its
+-- path has to be clear
+local at
+for _, s in ipairs(scenes.intro) do
+  if s[1] == "place" then at = s end
+  if s[1] == "walk" then
+    for i = 0, 100 do
+      local c, r = at[2] + (s[2] - at[2]) * i / 100, at[3] + (s[3] - at[3]) * i / 100
+      if r > 0.5 then assert(not map.isSolid((c - 0.5) * T, (r - 0.5) * T), "the intro's path is clear at " .. c .. "," .. r) end
+    end
+    at = s
+  end
+end
+
+-- ------------------------------------------------ an older save
+local function oldSave()
+  local plots = {}
+  for c = 11, 18 do for r = 12, 16 do plots[#plots + 1] = { col = c, row = r, soil = "hard", field = true, wet = 0, growth = 0 } end end
+  for i = 1, 10 do plots[i].soil = "bed"; plots[i].crop = "base.tomato"; plots[i].growth = i; plots[i].picks = 1 end
+  plots[11].soil = "bed"
+  plots[#plots + 1] = { col = 30, row = 20, soil = "grass", wet = 0, growth = 5, crop = "base.squash", vines = 2, height = 1 }
+  plots[#plots + 1] = { col = 31, row = 20, soil = "grass", vineOf = "30,20", growth = 0, wet = 0 }
+  plots[#plots + 1] = { col = 44, row = 30, soil = "fallow", height = -1, growth = 0, wet = 0 }
+  return { version = 6, day = 9, farm = { carrots = 2, plots = plots, trees = { ["5,5"] = { stump = 3 } }, rebuilt = { "base.old_pump" }, cleared = { "board_1" } },
+           bag = { items = {}, built = {} }, deterrents = { { id = "base.scarecrow", col = 14, row = 11, placedDay = 4 } },
+           beeHotel = { col = 10, row = 7 }, bees = { hive = { col = 20, row = 13 } },
+           plants = { picked = {}, taps = { ["7,14"] = { tree = "base.sugar_maple", sap = 6 } } },
+           market = { money = 10 }, plough = { col = 30, row = 30, w = 4, h = 4 } }
+end
+local data = oldSave()
+assert(farmMove.update(data))
+farm.loadData(data.farm)
+local crops, beds, spots = {}, 0, {}
+for _, p in ipairs(farm.plots) do
+  if p.crop then crops[p.crop] = (crops[p.crop] or 0) + 1; assert(p.field and p.height == 0 and not farm.standingOn(p)) end
+  if p.crop == "base.tomato" then assert(p.picks == 1 and p.growth >= 1) end
+  if p.soil == "bed" then beds = beds + 1 end
+  assert(not p.vineOf and not p.vines)
+end
+assert(crops["base.tomato"] == 10 and crops["base.squash"] == 1 and beds == 11, "every crop and bed came across")
+assert(farm.plotAt(44, 30).height == 0 and next(farm.trees) == nil and farm.carrots == 2)
+assert(farm.rebuilt["base.old_pump"] and farm.cleared["board_1"], "mended and cleared things stay that way")
+for _, t in ipairs({ data.deterrents[1], data.beeHotel, data.bees.hive }) do
+  local p = farm.plotAt(t.col, t.row)
+  assert(p and not p.crop and not p.field and p.height >= 0 and not spots[p], "each has its own free spot")
+  spots[p] = true
+end
+assert(data.bag.items["base.sap_tap"] == 1 and data.bag.items["base.maple_sap"] == 6)
+assert(data.market.money == 34 and data.plough == false, "the booked field is paid back")
+-- a very full old farm: more crops than there are beds
+data = oldSave()
+for r = 18, 32 do for c = 8, 36 do table.insert(data.farm.plots, { col = c, row = r, soil = "bed", crop = "base.carrot", growth = 1, wet = 0 }) end end
+assert(farmMove.update(data)); farm.loadData(data.farm)
+local n = 0
+for _, p in ipairs(farm.plots) do if p.crop then n = n + 1 end end
+assert(n == 11 + 435, "no crop is lost from a full farm")
+-- and a save that's already on the new layout isn't touched
+data = oldSave(); data.version = 7
+assert(not farmMove.update(data) and #data.farm.plots == 43)
+print("All farm move checks passed.")

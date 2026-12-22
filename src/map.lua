@@ -39,8 +39,10 @@ map.TILE = 24
 -- so a place can grow without the others' numbers changing by hand.
 
 -- The farm (Hans, 2026-12-06: four times the old 30 x 24, much of it tall
--- grass). The old farm is the top-left corner, unchanged, so old saves (which
--- remember plots by column and row) land on the same tiles. A lane runs north
+-- grass). Laid out like the farm painting (Hans, 2026-12-22; the points are
+-- worked out in tools/farm_layout.py): the house above the yard, beds in the
+-- middle, the barn in its pen, a pond. Saves remember plots by column and row,
+-- so src/farm_move.lua carries older farms over. A lane runs north
 -- to the gap in the top fence (Hans, 2026-12-07): the road out, and the
 -- raccoon's way in. The south edge is a sandy beach on the lake (b, ~),
 -- wavy with bays and points (Hans, 2026-12-08: "not perfectly straight"),
