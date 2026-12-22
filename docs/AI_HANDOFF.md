@@ -2095,3 +2095,10 @@ Two things to know:
   should use the other's (src/hero_page.lua, KEYS).
 ### 2026-12-21 8:14 PM (Toronto) · ChatGPT · #140
 ### 2026-12-21 8:48 PM (Toronto) · ChatGPT · #141
+### 2026-12-21 8:57 PM (Toronto) · ChatGPT · #143
+
+### 2026-12-21 9:09 PM (Toronto) · ChatGPT · #144
+
+### 2026-12-21 9:13 PM (Toronto) · ChatGPT · #145
+
+### 2026-12-21 9:27 PM (Toronto) · ChatGPT · #148

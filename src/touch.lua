@@ -271,6 +271,7 @@ end
 
 function touch.draw(menuOpen, font)
   if not touch.on then return end
+  local fighting = not menuOpen and require("src.encounter").active
   for _, button in ipairs(touch.layout(menuOpen)) do
     local r = button.size / 2
     local cx, cy = button.x + r, button.y + r
@@ -280,7 +281,11 @@ function touch.draw(menuOpen, font)
     love.graphics.setLineWidth(button.big and 3 or 2)
     love.graphics.circle("line", cx, cy, r)
     love.graphics.setFont(font)
-    love.graphics.printf(button.label, button.x, cy - font:getHeight() / 2, button.size, "center")
+    local label = button.label
+    if fighting then
+      if button.job=="prevTool" then label="L" elseif button.job=="nextTool" then label="R" end
+    end
+    love.graphics.printf(label, button.x, cy - font:getHeight() / 2, button.size, "center")
   end
   love.graphics.setLineWidth(1)
   love.graphics.setColor(1, 1, 1)

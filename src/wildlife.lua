@@ -2,6 +2,8 @@
 local map = require("src.map")
 local data = require("data.wildlife")
 local senses = require("src.wildlife_senses")
+local clock = require("src.day")
+local shiny = require("src.shiny")
 local animals = require("data.animals")
 local T = map.TILE
 local wild = { list = {}, resolved = {} }
@@ -10,9 +12,15 @@ local wild = { list = {}, resolved = {} }
 function wild.restore(history)
   wild.list, wild.region, wild.day = {}, nil, nil
   wild.resolved = history or {}
+  wild.reward, wild.discovery = nil,nil
 end
 
 function wild.resolve(a, outcome)
+  -- The partner that finished the fight earns the same practice for every ending.
+  if a.partner and wild.resolved[a.patch] ~= wild.day then
+    wild.reward = require("src.companion_skills").finish(a.partner)
+    a.partner = nil
+  end
   wild.resolved[a.patch] = wild.day
   a.tired, a.throw, a.confirm, a.settle = nil, nil, nil, nil
   if outcome == "caught" then
@@ -110,7 +118,7 @@ local function spawn(patch, region, entry, seed)
     local home = table.remove(choices, roll(#choices))
     territory(home, spec.range, region)
     if #home.links >= 2 then
-      wild.list[#wild.list+1] = { id=patch.id, trust=0, spec=spec, def=animals[patch.id] or spec,
+      wild.list[#wild.list+1] = { id=patch.id, level=patch.level, terrain=patch.terrain, pattern=patch.pattern, trust=0, spec=spec, def=animals[patch.id] or spec,
         x=home.x, y=home.y, home=home, node=home, state="idle", timer=0.8, think=0 }
       return
     end
@@ -123,10 +131,26 @@ local function enter(name, day)
   if not patches then return end
   local region, entry = map.regions[name], {}
   entry.x, entry.y = map.entryOf(name)
-  for i, patch in ipairs(patches) do
+  wild.season = clock.seasonOf(day)
+  wild.weather = require("src.weather").forDay(day)
+  local winter = wild.season.frozen
+  local flock = winter and name=="sandbar"
+  for i=1,#patches+(flock and 1 or 0) do
+    local patch = patches[i] or data.winterGoose
     local before = #wild.list
-    spawn(patch, region, entry, day*48271 + region.first*997 + i*7919)
-    if #wild.list > before then wild.list[#wild.list].patch = name.."."..i end
+    if not (winter and patch.migrates) then
+      spawn(patch, region, entry, day*48271 + region.first*997 + i*7919)
+    end
+    if #wild.list > before then
+      local a = wild.list[#wild.list]
+      a.patch = name.."."..i
+      a.shiny = shiny.roll(a.patch,day)
+      if patch==data.winterGoose then a.flock=wild.list[1] end
+      local visitor = patch.visitor
+      if visitor and day % visitor.every == 0 then
+        a.level,a.pattern = visitor.level,visitor.pattern
+      end
+    end
   end
   -- Remove only after placement so the other homes keep their spacing.
   for i=#wild.list,1,-1 do
@@ -144,7 +168,17 @@ local function food(p)
   return tile == "," or tile == "a" or tile == "r"
 end
 
+-- A resting visitor still notices Thea. Alerts, pursuits and escapes take priority.
+local function quietTime(a)
+  local hour = clock.hour
+  if wild.weather.snow or (wild.weather.rain and not a.spec.territorial) then return true end
+  if a.id=="base.raccoon" then return hour>=10 and hour<16 end
+  if a.id=="base.cottontail" then return wild.weather.id=="base.hot" and hour>=11 and hour<16 end
+  return hour<wild.season.sunrise or hour>=wild.season.sunset
+end
+
 local function decide(a, player, gap)
+  a.dozing = false
   local spec = a.spec
   local near = senses.detect(a, player, gap)
   if near then
@@ -179,9 +213,11 @@ local function decide(a, player, gap)
     end
   elseif a.state == "alert" then
     a.state, a.timer = "idle", 1
+  elseif not a.goal and quietTime(a) then
+    a.state,a.timer,a.dozing = "idle",0,true
   elseif a.timer <= 0 and not a.goal then
     if a.state == "wander" then
-      a.state, a.timer = spec.forage and food(a.node) and "forage" or "idle", 1.8
+      a.state, a.timer = spec.forage and food(a.node) and "forage" or "idle", wild.season.key=="autumn" and 3 or 1.8
     else
       a.state, a.timer = "wander", 1.5
     end
@@ -197,7 +233,11 @@ local function decide(a, player, gap)
     local links = a.node.links
     if #links > 0 then
       local choice = links[1 + a.seed % #links]
-      if spec.forage and not food(choice) then
+      if a.flock then
+        for _,p in ipairs(links) do
+          if distance(p,a.flock)<distance(choice,a.flock) then choice=p end
+        end
+      elseif spec.forage and not food(choice) then
         for _, p in ipairs(links) do
           if food(p) and distance(p,a.home) <= 2*T then choice = p; break end
         end
@@ -216,6 +256,11 @@ function wild.update(dt, name, player, day)
   if name ~= wild.region or day ~= wild.day then enter(name, day) end
   for _, a in ipairs(wild.list) do
     local gap = distance(a, player)
+    if a.shiny and not a.seen and gap<=4*T and senses.visible(a,player,gap) then
+      a.seen = true
+      local found = shiny.record(a.id)
+      if found then wild.discovery = found end
+    end
     a.moving = false
     if a.lost then a.lost = a.lost + dt end
     if a.escaping then a.escaping = a.escaping-dt end

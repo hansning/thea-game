@@ -206,6 +206,25 @@ end
 local function outAndAboutPage(y)
   local season = day.season()
   y = heading("Out and about this " .. season.name:lower(), LEFT_X, y)
+  local wildlife = require("data.wildlife")
+  local shiny = require("src.shiny")
+  local count = 0
+  for _,id in ipairs(wildlife.collection) do
+    if shiny.found(id) then count=count+1 end
+  end
+  y = line("Shiny sightings   "..count.." / "..#wildlife.collection, LEFT_X, y)
+  y = para("Watch for a little gold star. Get a clear view within four tiles to record a colour. No need to catch it.",LEFT_X,y,"bark")
+  for _,id in ipairs(wildlife.collection) do
+    local variant = wildlife.colours[id]
+    if shiny.found(id) then
+      shiny.glint(LEFT_X+10,y+14)
+      y = para(variant.name, LEFT_X+26, y, "ink", PAGE_W-26)
+    else
+      y = para("? ? ?   "..variant.clue, LEFT_X, y, "driftwood")
+    end
+  end
+  y = line("On the trail",LEFT_X,y+8)
+  y = para(wildlife.tips[season.key],LEFT_X,y,"bark")
   local lines = {}
   for _, def in ipairs(insects.thisSeason()) do table.insert(lines, def.name .. ": " .. def.about .. ".") end
   local r = animals["base.raccoon"]
@@ -232,17 +251,38 @@ local function animalsPage(y)
   for _, a in ipairs(critters.list) do
     love.graphics.setFont(hud.font)
     ink("ink")
-    love.graphics.print(a.def.name, LEFT_X, y)
+    love.graphics.print(a.nickname or a.def.name, LEFT_X, y)
     hearts(require("src.bond").hearts(a), 5, LEFT_X + PAGE_W - 130, y + 8)
-    y = para(animalStatus(a), LEFT_X, y + hud.font:getHeight() + 2, "bark")
+    local label = a.shiny and require("data.wildlife").colours["base.raccoon"].name or a.nickname and a.def.name
+    y = para((label and label.." · " or "")..animalStatus(a), LEFT_X, y + hud.font:getHeight() + 2, "bark")
     if a.tame and a.def.job and a.def.training then
       local training = a.def.training
       y = para("Training: " .. (a.skill or 0) .. " / " .. training.maxSkill
         .. "  ·  " .. (a.lessons or 0) .. " / " .. training.lessonsPerLevel, LEFT_X, y, "bark")
     end
+    local data = require("data.companion_skills")
+    local move = data.companions[a.id]
+    if a.tame and move then
+      local level = require("src.companion_skills").level(a)
+      local nextXP = data.levels[level+1]
+      local progress = nextXP and ("   ·   "..a.fightXP.."/"..nextXP.." XP") or "   ·   Mastered"
+      y = line(move.role.."   ·   Level "..level..progress, LEFT_X,y)
+      y = para("Stamina "..a.fightMax.."   ·   At home in "..move.habitat, LEFT_X,y,"bark")
+      y = para("Strength "..move.strength.."   Agility "..move.agility.."   Resilience "..move.resilience
+        .."\nAwareness "..move.awareness.."   Cunning "..move.cunning, LEFT_X,y)
+      y = para(move.basic.." starts at "..move.cost.." stamina. R (E) "..move.move..". "..move.tip, LEFT_X,y)
+      y = para("Level 3   "..move.upgrade, LEFT_X,y,level>=3 and "ink" or "bark")
+      y = para("Level 5   "..move.trait..". "..move.passive, LEFT_X,y,level>=5 and "ink" or "bark")
+      y = para("Five hearts   "..move.teamwork, LEFT_X,y,"bark")
+    end
     if a.def.guide then y = para(a.def.guide, LEFT_X, y, "ink") end
     y = y + 8
   end
+  y = line("Working together", LEFT_X, y)
+  y = para("At three hearts, L (Q) guards against one rush. Guard and R share a rest. At four hearts, your companion responds right away.",LEFT_X,y)
+  y = para("Earn 1 XP each day you pet, practise or take a long walk together. Each finished encounter earns 1 XP, however it ends.",LEFT_X,y)
+  y = para("Stronger rivals cost extra stamina per attack. Familiar ground saves one point of that extra effort.",LEFT_X,y)
+  y = para("After level 5, strength adds power, agility shortens recovery and resilience builds stamina. Awareness gives earlier warnings and cunning brings commands back sooner.",LEFT_X,y)
   y = line("Night raider", LEFT_X, y)
   return para("Raids crops at night. Scarecrows, a guard fox, or the crate keep it off.", LEFT_X, y, "bark")
 end

@@ -96,7 +96,9 @@ function input.endFrame()
 end
 
 -- These are called from main.lua when LÖVE reports a press.
-function input.keypressed(key)
+function input.keypressed(key, typing)
+  -- The text event owns printable keys while naming, including WASD, X and Z.
+  if typing and (#key==1 or key=="space") then return end
   keyDown[key] = true
 end
 

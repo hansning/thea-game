@@ -8,11 +8,15 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - The area map now follows Hans's topographical picture: its coast and bays, two white-topped mountains, high hills, dunes, and gorges with bridges over them. It is the peninsula only: the mainland is gone, and the highway stops at a broken bridge below Cedar Crossing. Home and Bramblewick sit on the bay with the gorge between them. Older saves keep everything except the explored fog.
 - Late dodge taps now restart the quiet second even outside lasso range, so stepping closer cannot turn them into an accidental knock-out.
 - Reuse ground heights between frames in the current area. Changing the farm or loading a save refreshes them.
+- Look for three rare wildlife colours in the journal, winter geese at Sandbar Point and animals resting with the weather.
 - After a fight, B waits until it has been left alone for a second before it offers a knock-out, so late dodges can't cause one. The goose no longer stands on a strip of sand.
 - docs/CODEX_JOBS.md: the big jobs ChatGPT can take on, in order (Hans).
 - Made trial dodges match the prompt, stopped rushes on recall and protected tired wildlife from stray dodge taps.
 - Kept shopkeepers at their posts during shifts and moved Owen off the market table.
 - Lasso a tired wilderness raccoon, let it escape or confirm a knock-out. Care at home unlocks the bell.
+- Name or rename a tame companion in the bell menu with R (E on a keyboard). Names follow each animal into the journal, farm and wild encounters.
+- Companions grow to level 30 through daily care and wild encounters. Cedar Hollow sometimes hosts a veteran raccoon. The journal shows progress and the trail shows rival levels.
+- Four companions now fight in the wild, learn through five levels and gain teamwork bonuses from hearts. The bell shows roles and the journal explains moves.
 - The barn cat can pounce on a roaming raccoon while Thea moves, dodges or calls it back.
 - Added a companion bell, five bond hearts, scarves and a travelling pet on the county map.
 - Trees hide Thea beyond hearing range. Wildlife takes detours and the goose shows a warning countdown.
