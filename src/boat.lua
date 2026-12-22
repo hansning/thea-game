@@ -1,5 +1,7 @@
--- The rowboat (Hans, 2026-12-22): kept in the boathouse's slip in
--- Bramblewick. Face it and press A to get in, row about on open water (~),
+-- The canoe (Hans, 2026-12-22): kept bow-in in the boathouse's slip in
+-- Bramblewick. Thea sits near the back (the stern) facing the bow, and
+-- backs it out of the slip (Hans: "sit in a canoe near the back and row
+-- backwards out"). Face it and press A to get in, paddle about on open water (~),
 -- face a beach, the dock or the boathouse walkway and press A to step out.
 -- The boat stays where she leaves it until the game is closed; a new game or
 -- a loaded one finds it back home in the slip (where it is isn't saved).
@@ -7,10 +9,14 @@
 local map = require("src.map")
 local palette = require("data.palette")
 
+-- On screen a step along a grid row (+x) goes right and down, and a step
+-- along a column (+y) goes left and down: the canoe lies along one of those.
+local GX, GY = { 2 / math.sqrt(5), 1 / math.sqrt(5) }, { -2 / math.sqrt(5), 1 / math.sqrt(5) }
+
 local boat = {
   aboard = false,      -- is Thea sitting in it?
   x = nil, y = nil,    -- where it floats, in world pixels (its middle)
-  facing = "up",       -- which way its bow points (a grid direction)
+  facing = "up",       -- which way its bow points (a grid direction); Thea faces it too
   stroke = 0,          -- how far through a pull of the oars (for drawing)
 }
 
@@ -20,7 +26,8 @@ function boat.home()
     if r.look and r.look.slip then
       local col = r.look.slip + 1
       local row = math.floor((r.first + r.last) / 2) + 1
-      boat.x, boat.y, boat.facing = (col - 0.5) * map.TILE, (row - 0.5) * map.TILE, "down"
+      -- bow in, towards the back wall, so she backs out onto the bay
+      boat.x, boat.y, boat.facing = (col - 0.5) * map.TILE, (row - 0.5) * map.TILE, "up"
       return
     end
   end
@@ -48,7 +55,14 @@ end
 
 function boat.board(player)
   boat.aboard = true
-  player.x, player.y = boat.x, boat.y
+  player.x, player.y, player.facing, player.aim = boat.x, boat.y, boat.facing, nil
+end
+
+-- Where Thea sits on screen, from the canoe's middle: back towards the stern
+function boat.seat(facing)
+  local along = (facing == "left" or facing == "right") and GX or GY
+  local sign = (facing == "right" or facing == "down") and -1 or 1
+  return along[1] * 9 * sign, along[2] * 9 * sign * 0.8
 end
 
 -- Step out onto the tile (col, row); the boat stays floating where it is
@@ -57,6 +71,8 @@ function boat.leave(player, col, row)
   boat.x, boat.y = player.x, player.y
   player.x, player.y = (col - 0.5) * map.TILE, (row - 0.5) * map.TILE
 end
+
+local BACK = { up = "down", down = "up", left = "right", right = "left" }
 
 -- While she's in it, the boat goes where she goes
 function boat.follow(player, dt, moving)
@@ -68,17 +84,20 @@ function boat.follow(player, dt, moving)
     boat.home()
     return
   end
-  boat.x, boat.y, boat.facing = player.x, player.y, player.facing
-  if moving then boat.stroke = (boat.stroke + dt * 1.2) % 1 end
+  boat.x, boat.y = player.x, player.y
+  if moving then
+    -- forward or turning: the bow swings round that way; straight back
+    -- (the D-pad away from the bow) she backs up, bow still pointing ahead
+    if player.facing ~= BACK[boat.facing] then boat.facing = player.facing end
+    boat.stroke = (boat.stroke + dt * 1.2) % 1
+  end
+  player.facing, player.aim = boat.facing, nil      -- she sits facing the bow
 end
 
 -- Draw the boat at screen point (x, y) (its middle, at the waterline).
 -- part = "back" (the hull and inside, under Thea) or "front" (the near
 -- side of the hull, over her legs, and the oars). Plain shapes, a handful
 -- of points: cheap enough to draw each frame.
--- On screen a step along a grid row (+x) goes right and down, and a step
--- along a column (+y) goes left and down: the boat lies along one of those.
-local GX, GY = { 2 / math.sqrt(5), 1 / math.sqrt(5) }, { -2 / math.sqrt(5), 1 / math.sqrt(5) }
 local function axes(facing)
   if facing == "left" or facing == "right" then return GX, GY end
   return GY, GX
@@ -88,9 +107,9 @@ local function hull(x, y, facing, scale)
   local pts = {}
   for i = 0, 17 do
     local a = i / 18 * math.pi * 2
-    -- a pointed bow and stern: narrower towards the ends
-    local l = math.cos(a) * 22 * scale
-    local w = math.sin(a) * 9 * scale * (0.55 + 0.45 * math.abs(math.sin(a)))
+    -- a canoe: long and slim, pointed at both ends
+    local l = math.cos(a) * 27 * scale
+    local w = math.sin(a) * 7 * scale * math.abs(math.sin(a)) ^ 0.6
     pts[#pts + 1] = x + along[1] * l + side[1] * w
     pts[#pts + 1] = y + (along[2] * l + side[2] * w) * 0.8
   end
@@ -124,15 +143,17 @@ function boat.draw(x, y, facing, part, stroke)
     end
     if stroke then
       -- the oars, sweeping back and forth as she rows
-      local swing = math.sin((stroke or 0) * math.pi * 2) * 0.5
+      -- one paddle, dipped on one side then the other as she paddles
       local along, side = axes(facing)
+      local sx, sy = boat.seat(facing)
+      local s = (stroke or 0) < 0.5 and 1 or -1
+      local pull = math.sin((stroke or 0) * math.pi * 4) * 6
+      local tx, ty = x + sx + side[1] * s * 16 + along[1] * pull, y + sy + (side[2] * s * 16 + along[2] * pull) * 0.8
       love.graphics.setColor(palette.get("bark"))
       love.graphics.setLineWidth(2)
-      for _, s in ipairs({ -1, 1 }) do
-        local ox, oy = side[1] * s, side[2] * s * 0.8         -- out to that side
-        local fx, fy = along[1] * swing, along[2] * swing     -- fore and aft
-        love.graphics.line(x + ox * 6, y + oy * 6 - 5, x + ox * 20 + fx * 8, y + oy * 20 + fy * 8 + 1)
-      end
+      love.graphics.line(x + sx - side[1] * s * 4, y + sy - 14, tx, ty)
+      love.graphics.setColor(palette.get("fence_light"))
+      love.graphics.ellipse("fill", tx, ty, 3, 2)               -- its blade in the water
       love.graphics.setLineWidth(1)
     end
   end

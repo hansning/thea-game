@@ -76,8 +76,9 @@ The notes below keep their original wording. Checked against the code on 2026-12
   the great lamp.
   Boathouse and rowboat (Hans 2026-12-22): slip = which floor column is water ("~"); map.lua
   opens that column's front wall and adds a boat door (map.doors boat = true) pairing the gap
-  with the bay tile outside, which only a rowboat can reach. src/boat.lua: one boat, home in the
-  slip; A beside it gets in, A facing dry land steps out (main.lua findTarget kind "boat");
+  with the bay tile outside, which only a rowboat can reach. src/boat.lua: one canoe, home bow-in in
+  the slip (Hans: she sits near the back and backs out; the D-pad straight away from the bow
+  reverses, any other way turns the bow; she always faces the bow); A beside it gets in, A facing dry land steps out (main.lua findTarget kind "boat");
   aboard, player.lua fits() only allows "~" tiles. The parked boat is drawn on the water in
   world.draw; aboard, player.draw draws the hull under her and its near side over her legs.
   Where it floats isn't saved (back home on load). For now it stays in Bramblewick's bay.

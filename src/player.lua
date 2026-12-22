@@ -517,8 +517,9 @@ function player.draw()
   local boat = package.loaded["src.boat"]
   local rowing = boat and boat.aboard
   if rowing then
-    boat.draw(x, feetY, player.facing, "back")
-    feetY = feetY + 4
+    boat.draw(x, feetY, boat.facing, "back")
+    local sx, sy = boat.seat(boat.facing)          -- she sits near the stern
+    x, feetY = x + sx, feetY + sy + 4
   else
     -- soft shadow under her feet
     love.graphics.setColor(palette.get("ink", 0.3))
@@ -541,7 +542,7 @@ function player.draw()
   if not toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
   if not toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   drawCarried(x, feetY, frame, true)
-  if rowing then boat.draw(x, player.y, player.facing, "front", boat.stroke) end
+  if rowing then boat.draw(player.x, player.y, boat.facing, "front", boat.stroke) end
 end
 
 -- A faint copy of Thea drawn over everything, when a tree crown or a roof

@@ -665,7 +665,8 @@ local function findTarget()
       local vx, vy = player.facingVector()
       local c, r = player.feetTile()
       local sx, sy = vx > 0.3 and 1 or vx < -0.3 and -1 or 0, vy > 0.3 and 1 or vy < -0.3 and -1 or 0
-      for _, t in ipairs({ { fc, fr }, { c + sx, r }, { c, r + sy } }) do
+      -- (and failing that, any side: she faces the bow, but can step out either side)
+      for _, t in ipairs({ { fc, fr }, { c + sx, r }, { c, r + sy }, { c - 1, r }, { c + 1, r }, { c, r - 1 }, { c, r + 1 } }) do
         local tc, tr = t[1], t[2]
         if not boat.water(tc, tr) and not map.isSolid((tc - 0.5) * map.TILE, (tr - 0.5) * map.TILE)
             and map.letter(tc, tr) ~= "W" and map.heightAt(tc, tr) >= 0 then
@@ -1384,7 +1385,7 @@ local function pressA()
       boat.board(player)
       if not state.rowedOnce then
         state.rowedOnce = true
-        say("Dad's old rowboat. He used to row me round the bay on Sunday mornings (walk to row; face the shore, A to step out).")
+        say("Dad's old canoe. I sat up front while he paddled from the back, round the bay on Sunday mornings (walk to paddle; by the shore, A to step out).")
       end
     end
     return
