@@ -508,7 +508,7 @@ and full, save and load, and an older save without one.
 
 **Not in this job:** upgrades, ice, preserves and jars, several cellars, or a room to walk into.
 
-## Job 20 brief: people bring back what they grew
+## Job 20 [x] brief: people bring back what they grew
 
 **What's there now:** villagers who buy a seedling remember it, and Thea can ask after 2, 5 and 9 days
 (src/seedlings.lua, data/seedlings.lua). Hans sells seedlings at a real market, and people do tell him
