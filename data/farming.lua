@@ -2,6 +2,8 @@
 -- Tweak freely.
 
 local farming = {
+  runSpeed = 1.6,  -- times walking speed, including touch
+  runEnergyPerSecond = 1,
   -- Watering: on a mild day, wet ground stays wet for 8 game hours, so you
   -- water about twice a day (morning and afternoon). Hot days dry it twice
   -- as fast, cloudy days slower, and rain waters everything (data/weather.lua).
@@ -76,7 +78,7 @@ local farming = {
   -- sleepy and goes to bed. secondsPerHour is real seconds per game hour
   -- at normal (1x) speed, so 40 makes a whole day (6 AM to 10 PM) last
   -- about 11 minutes (Hans found 20, about 5 minutes, too quick).
-  -- The Y button changes the speed (see speeds).
+  -- R2 or V changes the speed (see speeds).
   dayStartHour = 6,
   bedtimeHour = 22,
   secondsPerHour = 40,

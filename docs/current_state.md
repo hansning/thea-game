@@ -230,7 +230,7 @@ batch2-2026-12-22/).
 - Test: tests/furniture.lua.
 
 ### Day clock, energy and the house
-- Energy, a day clock with a speed toggle (Y: 0.5x to 3x), sleep in the bed, a walk-in
+- Energy, a day clock with a speed toggle (R2: 0.5x to 3x), sleep in the bed, a walk-in
   house: the front door zooms into a farmhouse below the farm rows in the map (src/map.lua
   HOUSE: three bedrooms, kitchen, living room, inner walls with doorways, camera follows
   Thea; boxes of junk "A" sorted with A, src/house.lua + data/house.lua, saved as "boxes"),

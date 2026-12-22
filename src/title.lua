@@ -169,6 +169,11 @@ function title.drawOptions(state, ctx)
   end
 
   love.graphics.setFont(small)
+  if not ctx.optionsNote then
+    love.graphics.setColor(palette.get("bark"))
+    love.graphics.printf("Hold Y / Shift to run     R2 / V changes time speed",
+      x + 10, y + h - 2 * small:getHeight() - 28, w - 20, "center")
+  end
   if ctx.optionsNote then
     love.graphics.setColor(palette.get("apple"))
     love.graphics.printf(ctx.optionsNote, x + 20, y + h - 2 * small:getHeight() - 70, w - 40, "center")

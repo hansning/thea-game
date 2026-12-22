@@ -20,8 +20,6 @@ local buttons = {
   margin = 12,         -- space from the window's edge
 
   holdTime = 0.3,      -- seconds a finger stays down before a tap becomes "hold to run"
-  runSpeed = 1.6,      -- running is this many times her walking speed
-  runEnergy = 1.5,     -- energy a second while running (testing mode's free energy makes it free)
   flashTime = 0.45,    -- how long the tapped spot glows
 
   game = {

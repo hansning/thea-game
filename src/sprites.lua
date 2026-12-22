@@ -581,7 +581,9 @@ local function make(name, tin)
     if nr then return nr,ng,nb,a end
     return r,g,b,a
   end)
-  return love.graphics.newImage(picture)
+  local image = love.graphics.newImage(picture)
+  image:setFilter("linear", "linear")   -- smoothed like the other paintings
+  return image
 end
 
 function sprites.yardPaint(name)

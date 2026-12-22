@@ -2154,3 +2154,12 @@ pairings with sources, one extra at picking, and a skill to learn. Start from th
 - Pulling weeds and the morning check raise farm.version, or the old picture could stay for ten seconds.
 - B shoos an animal in reach before it pulls weeds.
 The button now says "Weed", so it fits beside the tools. Next: jobs 11, 12 and 13 in docs/CODEX_JOBS.md.
+
+- Running needs two frames per direction for each hero and outfit, matching the walk sheet layout. Until then the walk plays twice as fast.
+
+### 2026-12-22 4:02 PM (Toronto) · Claude · reviewed #182 and #183 (jobs 11 and 12)
+
+Both are complete and go in together. Every file in tests/ passes. In LÖVE, all four things took their
+paint from the button, and running covered 1.6 times the ground for the right energy. One fix: painted yard
+pictures are now smoothed like the other paintings (the game's default is hard pixels). Not tried on
+the R36, a phone or the browser. You ran out of usage before job 13, so check with Hans before starting it.
