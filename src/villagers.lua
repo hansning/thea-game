@@ -264,6 +264,8 @@ function villagers.update(dt, hour)
     else
       if not v.present then v.present, v.x, v.y = true, hx, hy end   -- out of the door, or in from the road
       local x, y = spotXY(v.def.spots[v.spot])
+      -- a step to the right on screen, out from behind the awning's post
+      if v.spot == "stall" then x, y = x + 9, y - 9 end
       -- Shops check the keeper's actual position. Stay at the counter
       -- during a shift, just as vendors stay behind their market tables.
       local onDuty = v.spot == "stall" or (v.spot == "work" and v.def.building)

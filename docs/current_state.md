@@ -546,7 +546,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   adds friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1)
   sells seeds at once (market.buy) while its keeper is in. Villagers: Marguerite, Owen,
   Paloma (was Mei; "was" in data/villagers.lua keeps old saves). Gemini's painted
-  townspeople (data/villagers.lua "painted").
+  townspeople (data/villagers.lua "painted"). They're drawn at `size` on the sheet in data/painted.lua (0.6), so grown-ups
+  match Thea and the doors; at the market they stand a step right of their stall.
 - The hardware store (building 0, data/hardware.lua, market.buyStock) sells materials and
   ready-made crafts dearly, set hours, no keeper yet.
 
