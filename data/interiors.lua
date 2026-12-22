@@ -21,7 +21,7 @@
 --     ( = a shop counter (A here = what the building's front used to do: the
 --         shop menu while it's open)
 --     ) = shelves of goods    z = a bookshelf    T = a table    C = a chair
-return {
+local interiors = {
   rooms = {
     -- On the farm (Hans 2026-12-22; the farm's layout: docs/current_state.md).
     -- farm = its number on the farm map (data/places.lua farmBuildings). Its door
@@ -98,7 +98,45 @@ return {
     { at = { 107, 49 }, region = "in_town_greenhouse", floor = "s", glass = true,   -- the community greenhouse
       walls = { "cream", "lake_light", "lake" },
       rows = { "::ss::", "::ss::" } },
-    -- not yet: the boathouse (its front is on the water), the lighthouse
-    -- (too small for a room), and the homes (Hans: every home, later)
+    -- not yet: the boathouse (its front is on the water) and the lighthouse
+    -- (too small for a room)
+  },
+
+  -- Every home in town has a room too (Hans, 2026-12-22: "the goal should be
+  -- every home"). They're laid out from their size by homeRows below, not
+  -- written out one by one: data/village.lua "more" buildings whose names start
+  -- with one of these are homes. A home's room is named home_<col>_<row>
+  -- (its top-left tile). skip = homes left closed: { col, row }.
+  homes = {
+    names = { "A ", "Two ", "The old Pell" },
+    walls = { "sand_light", "limestone", "driftwood" },
+    skip = {},
   },
 }
+
+-- A home's furniture, from its floor's size (w across, d deep; the door is
+-- in the middle of the front, so the middle column stays clear to walk up):
+-- a bed against the left wall at the back (y, two long), the kitchen at the
+-- back right (u = counter and sink, i = an icebox), a dresser (q), a
+-- bookshelf (z), a table and chair (T, C) and a fireplace (@), as room allows.
+function interiors.homeRows(w, d)
+  local g = {}
+  for r = 1, d do
+    g[r] = {}
+    for c = 1, w do g[r][c] = "H" end
+  end
+  local function put(c, r, ch) if c >= 1 and c <= w and r >= 1 and r <= d then g[r][c] = ch end end
+  put(1, 1, "y"); put(1, 2, "y")                       -- the bed
+  if w >= 3 then put(w, 1, "u") end                    -- the kitchen
+  if w >= 4 then put(w - 1, 1, "i") end
+  if w >= 5 then put(3, 1, "z") end                    -- (only in the back row: the middle stays open below)
+  if w >= 6 then put(2, 1, "q") end
+  if w >= 4 and d >= 3 then put(w, 2, "T") end         -- the table, and a chair if there's room
+  if w >= 5 and d >= 3 then put(w - 1, 2, "C") end
+  if d >= 4 then put(1, d - 1, "@") end                -- a fireplace on the left wall
+  local rows = {}
+  for r = 1, d do rows[r] = table.concat(g[r]) end
+  return rows
+end
+
+return interiors

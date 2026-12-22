@@ -252,7 +252,22 @@ do
     end
     return VILLAGE
   end
-  for _, entry in ipairs(interiors.rooms) do
+  -- the rooms written out, then every home (laid out from its size)
+  local list = {}
+  for _, entry in ipairs(interiors.rooms) do list[#list + 1] = entry end
+  local skip = {}
+  for _, at in ipairs(interiors.homes.skip) do skip[at[1] .. "," .. at[2]] = true end
+  for _, m in ipairs(villageData.more) do
+    local isHome = false
+    for _, start in ipairs(interiors.homes.names) do
+      if m.name:sub(1, #start) == start then isHome = true end
+    end
+    if isHome and not skip[m.at[1] .. "," .. m.at[2]] then
+      list[#list + 1] = { at = m.at, region = "home_" .. m.at[1] .. "_" .. m.at[2], home = true,
+                          walls = interiors.homes.walls }
+    end
+  end
+  for _, entry in ipairs(list) do
     local place, c0, r0 = startOf(entry)
     assert(c0, "data/interiors.lua: can't find " .. tostring(entry.building or entry.region) .. " on its map")
     -- its footprint: the patch of the same letter around that tile
@@ -288,8 +303,8 @@ do
     for _ = 1, h - 1 do rows[#rows + 1] = "W" .. string.rep(entry.floor or "H", w) .. "W" end
     local exitAt = doorCol - c1 + 2
     rows[#rows + 1] = string.rep("W", exitAt - 1) .. "E" .. string.rep("W", w + 2 - exitAt)
-    -- (things: letter -> spots, or rows = whole floor rows written out)
-    for i, line in ipairs(entry.rows or {}) do
+    -- (things: letter -> spots, or rows = whole floor rows written out; a home's from its size)
+    for i, line in ipairs(entry.home and interiors.homeRows(w, h - 1) or entry.rows or {}) do
       assert(#line == w and i < h, "data/interiors.lua " .. entry.region .. ": its floor is " .. w .. " x " .. (h - 1))
       rows[i + 1] = "W" .. line .. "W"
     end
@@ -353,7 +368,7 @@ end
 addBand("barn", BARN, GAP)
 addBand("greenhouse", GREENHOUSE, GAP)
 addBand("house_up", HOUSE_UP, GAP)        -- the farmhouse's upstairs (2026-12-09)
-for _, t in ipairs(townRooms) do addBand(t.region, t.rows, GAP) end   -- town rooms, in data/interiors.lua order
+for _, t in ipairs(townRooms) do addBand(t.region, t.rows, 3) end   -- town rooms, in data/interiors.lua order (rooms draw only their own rows, so a small gap does)
 
 map.cols = #layout[1]
 map.rows = #layout
