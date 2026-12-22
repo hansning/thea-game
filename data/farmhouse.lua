@@ -33,8 +33,8 @@ return {
     -- Hans, 2026-12-15: a small two-storey farmhouse, 6 x 6 tiles (walls
     -- included), about the scale of the town's houses, so the roof can lift
     -- off and show each floor in place (src/liftoff.lua lines the way out (E)
-    -- up with the farm's D). Downstairs is one great room: the fireplace and
-    -- the kitchen along the back, a sofa and table, and the stairs up the left wall. Upstairs, the
+    -- up with the farm's D). Downstairs is one great room: the kitchen and
+    -- the fireplace along the back, a sofa and table, and the stairs up the left wall. Upstairs, the
     -- den at the top of the stairs leads to the bedroom and a four-piece
     -- bathroom (tub, shower, toilet, sink), all open under the roof.
     -- Later the house can be renovated and grow (Hans): add rooms here and
@@ -52,8 +52,8 @@ return {
       flight = { 1, 4 },
       stairs = { 1, 3 },
       things = {
-        ["@"] = { { 2, 2 } },                                     -- the fireplace, under the chimney
-        K = { { 3, 2 } }, u = { { 4, 2 } }, i = { { 5, 2 } },     -- the kitchen along the back
+        K = { { 2, 2 } }, u = { { 3, 2 } }, i = { { 4, 2 } },     -- the kitchen along the back
+        ["@"] = { { 5, 2 } },                                     -- the fireplace, in front of the sofa
         o = { { 5, 4 } }, T = { { 5, 5 } },
         A = { { 3, 5 } },
       },
@@ -70,7 +70,7 @@ return {
       things = {
         B = { { 2, 2 }, { 2, 3 } }, q = { { 4, 2 } },
         ["{"] = { { 3, 4 }, { 4, 4 } }, ['"'] = { { 5, 5 } }, ["}"] = { { 3, 5 } }, ["|"] = { { 4, 5 } },
-        A = { { 5, 2 } }, C = { { 2, 5 } },
+        A = { { 5, 2 } }, C = { { 5, 4 } },
       },
     },
   },

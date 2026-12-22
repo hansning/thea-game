@@ -1712,7 +1712,7 @@ local WINDOW_LOW, WINDOW_HIGH = 12, 26
 -- The greenhouse's walls are glass all round (seen through: glass = true).
 indoorName = "house"
 local ROOMS = {
-  house = { back = { 4 }, left = { 5 },                           -- over the kitchen; at the foot of the stairs
+  house = { back = { 3 }, left = { 5 },                           -- over the kitchen; at the foot of the stairs
             walls = { "sand_light", "limestone", "driftwood" } },
   house_up = { back = { 3 }, left = { 2 },                        -- the bedroom
             walls = { "sand_light", "limestone", "driftwood" } },
@@ -3539,7 +3539,7 @@ local function standingThings(ctx)
           sadd(wx, sy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
           -- (stairs against the wall stand on the wall's own tile: the wall goes behind them)
           if map.onWall(col, row) then
-            sadd(wx, sy - 2 * T, function()
+            sadd((col - 1) * T + 3, wy - 2 * T, function()
               local strip = map.wallStrips(col, row)[1]
               if world.houseRooms.wall(indoorName, col, row, strip, roomWindows(), day.darkness()) then return end
               local x, y, look = (col - 1) * T, (row - 1) * T, ROOMS[indoorName].walls
@@ -3555,7 +3555,9 @@ local function standingThings(ctx)
             -- inner walls between rooms are half height, so Thea can be seen over them
             local height = b.inner and 16 or (back and 36 or 6)
             local look = ROOMS[indoorName]
-            sadd(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2, function()
+            -- (the farmhouse's whole left wall goes behind the stairs that stand on it)
+            local behind = b[1] == 0 and b[3] == 6 and world.houseRooms.has(indoorName) and 2 * T or 0
+            sadd(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2 - behind, function()
               if world.houseRooms.wall(indoorName, col, row, b, roomWindows(), day.darkness()) then return end   -- the painted farmhouse
               -- (the greenhouse's glass: see-through, with a thin frame on top)
               if look.glass then boxAlpha = 0.45 end

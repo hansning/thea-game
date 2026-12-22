@@ -37,6 +37,9 @@ function rooms.floor(col, row, ch)
   return LINO[ch] and "house_lino" or "house_boards"
 end
 
+-- Is this one of the farmhouse's storeys?
+function rooms.has(region) return CRACKED[region] ~= nil end
+
 -- Draw a part on the tile whose back corner is at world point (x, y);
 -- false if the pictures aren't loaded.
 function rooms.part(pose, x, y)

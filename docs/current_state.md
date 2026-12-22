@@ -40,6 +40,8 @@ The notes below keep their original wording. Checked against the code on 2026-12
   The rooms use the same panels: tools/build_farmhouse_rooms.py makes parts one tile wide and
   src/house_rooms.lua places them from the plan, so moved or added rooms need no new painting. A
   wall panel with a doorway (back_door) is ready for inner rooms but not used yet.
+  The stairs stand in column 1, on the left wall's own tiles (map.onWall): the wall is drawn behind
+  them, and the rail keeps Thea from stepping on from the side (tests/walking.lua).
 - Roof lift-off (Hans 2026-12-15): buildings in data/liftoff.lua show their rooms in place
   instead of zooming (src/liftoff.lua lines E up with the farm D; main.lua drawLifted: farm,
   paper haze, rooms, fading house; an upper floor is drawn one storey up and the one below
