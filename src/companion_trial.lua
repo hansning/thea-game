@@ -124,14 +124,16 @@ function trial.draw(s)
   sprites.drawPainted(hero.walk, "stand_front", 0, tx, 356, false, 3)
   if s.fox then
     local x = s.guard and 233 or 318 + 120 * s.hit/0.42
-    local sheet = sprites.sheets[require("data.animals")["base.red_fox"].sheet]
-    g.draw(sheet.image, sheet.rows[1][s.guard and 7 or 1], x, 372, 0, 5, 5, 12, 22)
+    if not sprites.drawPainted("base.red_fox_painted", s.guard and "sit" or "stand", 0, x, 372, false, 3) then
+      local sheet = sprites.sheets[require("data.animals")["base.red_fox"].sheet]
+      g.draw(sheet.image, sheet.rows[1][s.guard and 7 or 1], x, 372, 0, 5, 5, 12, 22)
+    end
     colour("lake_light")
     g.polygon("fill", x+9,329, x+35,338, x+13,355)
     g.setColor(1,1,1)
   end
   if s.outcome ~= "Scared off" then
-    sprites.drawPainted("base.raccoon_painted", s.wild == 1 and "sit" or "prowl", 0, rx, 356, false, 4)
+    sprites.drawPainted("base.raccoon_painted", s.wild == 1 and "sit" or "prowl", 0, rx, 356, true, 4)
     if s.outcome == "Caught" then
       colour("wheat_dark")
       g.setLineWidth(4)
