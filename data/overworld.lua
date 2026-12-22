@@ -2,21 +2,23 @@
 -- Thea walks across it to get from place to place. It's shaped like Prince
 -- Edward County turned upside down (rotated 180 degrees): the long point
 -- reaches out to the north-west, the sand dunes are on the north-east
--- shore, the narrow neck to the mainland is in the south-east, and the bay
--- runs along the south. Thea's farm is a little north-west of the middle;
--- the main town is a little south-east of it.
+-- shore, a broken bridge in the south-east used to reach the mainland (the
+-- map is the peninsula only: Hans, 2026-12-21), and the bay
+-- runs along the south. Thea's farm is west of the middle, on
+-- the bay at the foot of the biggest mountain; the main town is just east of
+-- it, across the gorge at the head of the bay.
 --
--- The map is 512 x 512 squares. That's too many to write out by hand, so
--- the shape is drawn below as a rough sketch, one letter for every 8 x 8
--- squares, and src/chunks.lua fills in the detail (wiggly shores, woods,
--- fields) from a fixed seed, a chunk at a time as Thea gets near.
+-- The shape and the heights are traced from Hans's topographical picture
+-- (2026-12-21): data/area_land.lua, one letter for every 2 x 2 squares, made
+-- by tools/make_area_map.py. src/chunks.lua fills in the detail (wiggly
+-- shores, woods, fields, bare rock up high) from a fixed seed, a chunk at a
+-- time as Thea gets near.
 --
--- The sketch:  . = lake   # = land   T = mostly woods   S = sand dunes
---              M = marsh
 -- On the finished map, one letter is one square:
 --   ~ = water (can't walk on it)   b = sandy shore   g = open country
 --   t = woods   f = ploughed fields   h = hay and pasture   m = rocky hills
---   r = marsh   = = a road
+--   r = marsh   = = a road   k = bare rock (high up, and the gorge walls)
+--   w = the white mountain tops
 --   F = our farm (a block of squares with a little picture of the real farm)
 --   V = Bramblewick, the main town   A = Gull Harbour   C = Cedar Crossing
 --   W = Willowbend Farm   G = Greystone Acres   K = Saltwind Farm
@@ -28,77 +30,23 @@
 local places = require("data.places")
 
 local overworld = {
-  sketch = {
-    "................................................................",
-    "................................................................",
-    "................................................................",
-    "................................................................",
-    ".....#..........................................................",
-    "....###.........................................................",
-    "...#####........................................................",
-    "....#####......................................S................",
-    "....######................................##SSSSSS..............",
-    ".....######..............................###SSSSSSSSS...........",
-    ".....###TTT#................#...........#####SSSSSSSSS..........",
-    "......#TTTTT#.............#######.......#####SSSSSSSSS..........",
-    ".......TTTTT##..........##########.....######SSS...SSSS.........",
-    ".......TTTTT###.......#############...########S.....SSSS........",
-    "........TTT#####....###########################.....SSSS........",
-    ".........#########.#############################...SSSSSS.......",
-    "..........#######################################SSSSSSSS.......",
-    "...........#######################################SSS..SS.......",
-    "............#######################################S....S.......",
-    "............#######################################S....SS......",
-    ".............#########################TTTTT#########S..SSS......",
-    ".............########################TTTTTTT#########SSSSS......",
-    "............########################TTTTTTTTT#############......",
-    "............#######################TTTTTTTTTTT#############.....",
-    ".......##..#######################TTTTTTTTTTTTT############.....",
-    "......####.#######################TTTTTTTTTTTTT############.....",
-    "......####.#######################TTTTTTTTTTTTT###########......",
-    ".......##.##########TTT###########TTTTTTTTTTTTT##########.......",
-    "..........########TTTTTTT#########TTTTTTTTTTTTT#########........",
-    "...........#######TTTTTTT##########TTTTTTTTTTT#########.........",
-    "............#####TTTTTTTTT##########TTTTTTTTT##########.........",
-    ".............####TTTTTTTTT###########TTTTTTT###########.........",
-    "..............###TTTTTTTTT############TTTTT############.........",
-    "..............####TTTTTTT###############################........",
-    ".............#####TTTTTTT################################.......",
-    ".............#######TTT###################################......",
-    ".............###########.######################TTT########......",
-    "............###########...###TTT#############TTTTTTT######......",
-    "............#########......#TTTTT############TTTTTTT######......",
-    ".............#######.....##TTTTTTT##########TTTTTTTTT######.....",
-    ".............#####......###TTTTTTT##########TTTTTTTTT######.....",
-    "..............###.....#####TTTTTTT##########TTTTTTTTT######.....",
-    ".....................#######TTTTT############TTTTTTT######......",
-    "...................########MMMMT#############TTTTTTT######......",
-    "..................#######MMMMMMMM##############TTT########......",
-    "..................######MMMMMMMMMM########################......",
-    "...................#####MMMMMMMMMM#######################.......",
-    ".....................###MMMMMMMMMM#######################.......",
-    "......................###MMMMMMMM#######################........",
-    ".........................##MMMM#####.....###############........",
-    "............................######..........############........",
-    "................................................########........",
-    "..................................................######........",
-    ".....................................####.........######........",
-    "....................................######.......########.......",
-    "....................................######.......########.......",
-    ".....................................####........########.......",
-    ".................................................########.......",
-    "################################################################",
-    "################################################################",
-    "################################################################",
-    "################################################################",
-    "################################################################",
-    "################################################################",
+  land = require("data.area_land"),
+  landScale = 2,       -- squares per letter of it
+
+  -- Gorges: deep, narrow cuts with a river at the bottom, along lines of
+  -- { col, row, width }. rim = how high their edges stand (levels); roads
+  -- cross them on bridges at that height.
+  gorges = {
+    -- the long one, from the north bay down to the head of the home bay
+    { rim = 4, { 218, 130, 1.6 }, { 216, 143, 1.3 }, { 210, 154, 1.2 }, { 209, 164, 1.2 }, { 214, 173, 1.2 }, { 218, 179, 1.3 } },
+    { rim = 3, { 218, 179, 1.3 }, { 216, 186, 1.2 }, { 209, 194, 1.2 }, { 205, 200, 1.2 }, { 199, 203, 1.3 } },
+    -- its arm to the lake in the north-east
+    { rim = 3, { 218, 179, 1.3 }, { 225, 172, 1.2 }, { 234, 169, 1.2 }, { 243, 162, 1.2 }, { 257, 160, 1.2 }, { 269, 155, 1.3 }, { 276, 151, 1.5 } },
+    -- the great cleft in from the west, between the two summits of the big mountain
+    { rim = 6, { 125, 141, 3.5 }, { 141, 139, 2.6 }, { 154, 144, 2 }, { 165, 151, 1.7 }, { 174, 148, 1.5 }, { 181, 146, 1.2 }, { 183, 141, 1 } },
   },
-  sketchScale = 8,     -- squares per sketch letter
-  -- a steep limestone ridge (like the cliff at Lake on the Mountain): the
-  -- land on one side of this line, from { col, row } to { col, row }, sits
-  -- two levels higher
-  ridge = { 60, 300, 180, 260 },
+  -- Reedy marsh with pools: { col, row, how far it reaches }
+  marshes = { { 273, 241, 13 } },
 
   -- The places. letter = its letter on the map; block = the squares it
   -- covers (col, row of its top-left square, and its width and height).
@@ -106,65 +54,66 @@ local overworld = {
   -- region = its rows in src/map.lua; arrive / leave = what she notices.
   -- (The farms, towns and wild areas get their name and words from data/places.lua.)
   places = {
-    ["base.farm"]    = { letter = "F", name = "Home", block = { col = 236, row = 236, w = 5, h = 4 },
+    ["base.farm"]    = { letter = "F", name = "Home", block = { col = 170, row = 214, w = 5, h = 4 },
                          leave = "Harrowmere opens out. The road east leads to Bramblewick, at the head of the bay." },
-    ["base.village"] = { letter = "V", name = "Bramblewick", block = { col = 259, row = 244, w = 8, h = 5 },
+    ["base.village"] = { letter = "V", name = "Bramblewick", block = { col = 203, row = 210, w = 8, h = 5 },
                          region = "village",
                          arrive = "Bramblewick, the main town, at the head of the bay.",
                          leave = "Back on the road. Home is a short walk west along the bay." },
-    ["base.willowbend"]     = { letter = "W", block = { col = 100, row = 240, w = 2, h = 2 } },
-    ["base.greystone"]      = { letter = "G", block = { col = 312, row = 118, w = 2, h = 2 } },
-    ["base.heron_marsh"]    = { letter = "H", block = { col = 228, row = 372, w = 2, h = 2 } },
-    ["base.sandbar_point"]  = { letter = "P", block = { col = 428, row = 116, w = 2, h = 2 } },
-    ["base.cedar_hollow"]   = { letter = "O", block = { col = 324, row = 212, w = 2, h = 2 } },
-    ["base.gull_harbour"]   = { letter = "A", block = { col = 132, row = 140, w = 2, h = 2 } },
-    ["base.cedar_crossing"] = { letter = "C", block = { col = 420, row = 388, w = 2, h = 2 } },
+    ["base.willowbend"]     = { letter = "W", block = { col = 69, row = 225, w = 2, h = 2 } },
+    ["base.greystone"]      = { letter = "G", block = { col = 252, row = 139, w = 2, h = 2 } },
+    ["base.heron_marsh"]    = { letter = "H", block = { col = 273, row = 240, w = 2, h = 2 } },
+    ["base.sandbar_point"]  = { letter = "P", block = { col = 410, row = 141, w = 2, h = 2 } },
+    ["base.cedar_hollow"]   = { letter = "O", block = { col = 297, row = 200, w = 2, h = 2 } },
+    ["base.gull_harbour"]   = { letter = "A", block = { col = 110, row = 124, w = 2, h = 2 } },
+    ["base.cedar_crossing"] = { letter = "C", block = { col = 351, row = 290, w = 2, h = 2 } },
     -- the woods just north of home (Hans, 2026-12-08), up a short lane from the gate
-    ["base.north_woods"]    = { letter = "N", block = { col = 236, row = 224, w = 4, h = 4 } },
+    ["base.north_woods"]    = { letter = "N", block = { col = 182, row = 192, w = 4, h = 4 } },
     -- two nearer neighbours (Hans, 2026-12-09): west of home above the bay, and north of town
-    ["base.saltwind"]       = { letter = "K", block = { col = 219, row = 239, w = 2, h = 2 } },
-    ["base.applewood"]      = { letter = "Q", block = { col = 261, row = 220, w = 2, h = 2 } },
+    ["base.saltwind"]       = { letter = "K", block = { col = 139, row = 211, w = 2, h = 2 } },
+    ["base.applewood"]      = { letter = "Q", block = { col = 228, row = 190, w = 2, h = 2 } },
   },
 
   -- The roads, each a list of turning points { col, row }. Straight lines
-  -- join the points. A road over water is a bridge. They follow the
-  -- pattern of the County's main roads, turned around with the map:
+  -- join the points. A road over water is a bridge. They keep to the gentle
+  -- ground: tools/make_area_map.py works the routes out from the heights.
   roads = {
-    -- the long highway (like the Loyalist Parkway, Highway 33): in over the
-    -- neck from the mainland, through Cedar Crossing, Bramblewick and past
-    -- home, then out along the long point to a ferry landing at its tip
-    { { 424, 505 }, { 424, 430 }, { 422, 389 }, { 422, 387 }, { 420, 387 }, { 370, 355 },
-      { 267, 249 }, { 258, 249 }, { 258, 243 },                    -- around Bramblewick
-      { 248, 243 }, { 242, 235 }, { 235, 235 },                    -- west along the bay to home's north side
-      { 200, 200 }, { 160, 155 },
-      { 134, 141 }, { 134, 139 }, { 132, 139 }, { 88, 100 }, { 52, 64 }, { 40, 50 } },
-    -- the bridge road (like Highway 62): south from Bramblewick across the bay
-    { { 263, 249 }, { 330, 380 }, { 332, 470 } },
-    -- north from Bramblewick through the woods to the dunes (like the roads
-    -- to the Sandbanks)
-    { { 258, 243 }, { 267, 243 }, { 267, 249 } },                  -- the rest of the ring round town
-    { { 267, 243 }, { 326, 230 }, { 326, 214 }, { 326, 211 }, { 380, 160 }, { 427, 117 } },
-    -- side roads: west to the marsh, and lanes to the neighbours' farms
-    { { 258, 249 }, { 235, 330 }, { 229, 371 } },
-    { { 326, 211 }, { 316, 150 }, { 313, 120 } },
-    { { 200, 200 }, { 150, 225 }, { 102, 240 } },
-    { { 238, 235 }, { 238, 227 } },          -- the lane north from home's gate to the North Woods
-    { { 228, 228 }, { 221, 238 } },          -- the lane down to Saltwind Farm, off the highway
-    { { 262, 243 }, { 262, 222 } },          -- the lane north from town to Applewood Orchard
+    -- the long highway: from the broken bridge past Cedar Crossing, round
+    -- the south-east mountain and up to Bramblewick
+    { { 353, 304 }, { 353, 300 }, { 350, 296 }, { 350, 289 }, { 348, 289 }, { 348, 281 }, { 342, 281 }, { 327, 265 }, { 324, 258 }, { 292, 226 }, { 290, 226 }, { 228, 227 },
+      { 218, 221 }, { 211, 215 }, { 211, 209 }, { 206, 209 },
+      -- over the gorge, past home's north side, and west along the shore
+      { 204, 202 }, { 198, 196 }, { 195, 196 }, { 182, 209 }, { 177, 213 }, { 172, 213 }, { 167, 213 }, { 165, 215 }, { 151, 215 },
+      { 143, 209 }, { 115, 214 }, { 109, 218 }, { 105, 218 }, { 96, 225 }, { 75, 225 }, { 71, 224 } },
+    -- the mountain road: past the North Woods just up from home, then north between the big mountain and the gorge, then
+    -- west along the long point, past Gull Harbour to a ferry landing
+    { { 184, 207 }, { 184, 196 }, { 187, 196 }, { 203, 179 }, { 203, 159 }, { 201, 157 }, { 212, 145 }, { 214, 131 }, { 221, 126 }, { 234, 113 },
+      { 234, 111 }, { 235, 99 }, { 227, 91 }, { 221, 91 }, { 214, 84 }, { 188, 84 }, { 182, 83 }, { 169, 96 }, { 158, 101 },
+      { 151, 108 }, { 135, 110 }, { 125, 120 }, { 119, 120 }, { 112, 124 }, { 111, 123 }, { 69, 124 }, { 62, 131 }, { 48, 131 } },
+    -- south from Bramblewick to the south shore
+    { { 211, 215 }, { 206, 225 }, { 206, 273 }, { 190, 289 } },
+    -- north from Bramblewick, over the gorge and east to the dunes
+    { { 211, 209 }, { 216, 204 }, { 222, 187 }, { 237, 174 }, { 293, 168 }, { 312, 168 }, { 316, 172 }, { 325, 175 }, { 348, 175 },
+      { 378, 146 }, { 401, 146 }, { 409, 143 } },
+    { { 350, 289 }, { 352, 289 } },                               -- into Cedar Crossing
+    -- side roads and lanes to the neighbours and wild places
+    { { 237, 174 }, { 238, 157 }, { 238, 155 }, { 250, 142 }, { 251, 140 } },   -- over the gorge to Greystone Acres
+    { { 293, 168 }, { 295, 171 }, { 296, 200 } },                 -- Cedar Hollow
+    { { 290, 226 }, { 275, 239 } },                               -- Heron Marsh
+    { { 218, 197 }, { 228, 192 } },                               -- Applewood Orchard
   },
 
-  -- Bays and rivers, on top of the sketch: lines of { col, row, width }.
-  -- (Hans, 2026-12-07: the farm's south edge is on the water, and the town
-  -- sits at the head of a bay, like a much smaller Picton.)
-  waters = {
-    -- the bay: in from the big lake to the south-west, along the bottom of
-    -- the farm, narrowing to its head just below Bramblewick
-    { { 205, 305, 5 }, { 225, 262, 4 }, { 238, 243, 3 }, { 255, 251, 2.5 }, { 266, 254, 2 } },
-  },
+  -- The bridge that used to reach the mainland. The road stops at its broken
+  -- end ("at"), and a few posts still stand in the water beyond. Nobody can cross.
+  brokenBridge = { at = { 353, 304 }, posts = { { 353, 306 }, { 353, 308 }, { 353, 311 } }, near = 4,
+                   note = "The old bridge is down. Nobody's getting across here" },
+
+  -- Smaller rivers with soft banks could go here: lines of { col, row, width }.
+  waters = {},
 
   -- The whole area map, in squares (counted from 1)
   world = {
-    cols = 512, rows = 512,
+    cols = 512, rows = 384,
     seed = 2026,          -- change it for different detail (the shape stays)
     chunk = 16,           -- squares along each side of a chunk
     keep = 2,             -- chunks kept loaded around Thea, each way (5 x 5)
@@ -189,6 +138,8 @@ local overworld = {
     { letters = "AC", file = "cobbles" },                      -- the other towns
     { letters = "gFVm", file = "short_grass" },                -- open grass, home, the main town
     { letters = "r", file = "meadow" },                        -- marsh
+    { letters = "k", file = "rock" },                          -- bare rock
+    { letters = "w", file = "peak" },                          -- the white tops
     { letters = "tN", file = "forest_floor" },                 -- woods
     { letters = "f", file = "loose_soil", wide = 0.45, scale = 0.5, tint = { 1.12, 1.05, 0.98 } },   -- ploughed lots
     { letters = "h", file = "mowed", wide = 0.45, scale = 0.6, tint = { 1.1, 1.02, 0.72 } },      -- hay and pasture lots

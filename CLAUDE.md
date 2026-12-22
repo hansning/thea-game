@@ -185,4 +185,4 @@ Step 2, farm basics (in progress). Built so far, each with a section in docs/cur
 Not built yet, according to those notes (check the code first): bolting, trellises, tall
 corn, blocks, companion planting, lasso (large animals), birds, animals walking in the North Woods, a hardware store keeper, people at the
 neighbour farms, and a painting for the burnt barn. Ask before starting any of these.
-Newest changes: CHANGELOG.md. Saves are at version 4 (save.VERSION in src/save.lua).
+Newest changes: CHANGELOG.md. Saves are at version 5 (save.VERSION in src/save.lua).

@@ -1,17 +1,17 @@
 -- src/chunks.lua: the big area map, a piece at a time.
 --
--- The area map is 512 x 512 squares (data/overworld.lua "world"). Holding
+-- The area map is 512 x 384 squares (data/overworld.lua "world"). Holding
 -- every square at once would be wasteful on the handheld, so the map is cut
 -- into chunks of 16 x 16 squares. Only the chunks around Thea are kept in
 -- memory (5 x 5 of them); as she walks, new ones are made in front of her
 -- and old ones behind her are let go. A chunk that's let go can always be
 -- made again, exactly the same, because the land comes from a fixed seed.
 --
--- The shape comes from a rough sketch (data/overworld.lua): Prince Edward
--- County turned around. The detail is placeholder land: shores, grass,
--- woods, fields, marsh and rocky hills, shaped by smooth "noise"
--- (random-looking but repeatable). Each square also has a height, 0 to 6:
--- low by the water, rising inland, with a steep limestone ridge.
+-- The shape and heights come from Hans's topographical picture
+-- (data/area_land.lua): Prince Edward County turned around, with mountains.
+-- The detail (shores, woods, fields, marsh, bare rock) is shaped by smooth
+-- "noise" (random-looking but repeatable). Heights run from 0 at the water
+-- to about 15 on the peaks; gorges (data/overworld.lua) are cut into them.
 --
 -- Fog of war: squares Thea hasn't seen yet are hidden. Each chunk remembers
 -- which of its squares she has seen. That memory is small and is kept (and
@@ -63,15 +63,36 @@ local function noise(col, row, size, salt)
   return top + (bottom - top) * ty
 end
 
--- The sketch of the land's shape (one letter per 8 x 8 squares)
-local sketch, SCALE = data.sketch, data.sketchScale
-local function sketchAt(cx, cy)
-  local line = sketch[cy + 1]
-  if not line or cx < 0 or cx >= #line then return "." end
-  return line:sub(cx + 1, cx + 1)
+-- The traced land (one letter per 2 x 2 squares), as a height in levels:
+-- 0 = water, and up in half levels
+local traced, SCALE = data.land, data.landScale
+local HEIGHT = {}
+for i = 1, 9 do HEIGHT[48 + i] = i / 2 end             -- "1" to "9"
+for i = 10, 35 do HEIGHT[55 + i] = i / 2 end           -- "A" to "Z"
+HEIGHT[("s"):byte()] = 0.6                             -- the dunes
+local function tracedAt(cx, cy)
+  local line = traced[cy + 1]
+  return line and cx >= 0 and cx < #line and HEIGHT[line:byte(cx + 1)] or 0
 end
--- How much a sketch letter counts as land (0 = lake, 1 = land)
-local function landOf(ch) return ch == "." and 0 or 1 end
+local function isDune(cx, cy)
+  local line = traced[cy + 1]
+  return line and line:sub(cx + 1, cx + 1) == "s"
+end
+-- Blend the four nearest letters: how high a square is, and how much of it
+-- is land (0 = water, 1 = land)
+local function landAt(col, row)
+  local fx, fy = (col - 0.5) / SCALE - 0.5, (row - 0.5) / SCALE - 0.5
+  local ix, iy = math.floor(fx), math.floor(fy)
+  local tx, ty = fx - ix, fy - iy
+  local a, b = tracedAt(ix, iy), tracedAt(ix + 1, iy)
+  local c, d = tracedAt(ix, iy + 1), tracedAt(ix + 1, iy + 1)
+  local function blend(p, q, r, s)
+    local top, bottom = p + (q - p) * tx, r + (s - r) * tx
+    return top + (bottom - top) * ty
+  end
+  local function dry(h) return h > 0 and 1 or 0 end
+  return blend(a, b, c, d), blend(dry(a), dry(b), dry(c), dry(d))
+end
 
 -- The places (a block of squares each) and the roads, worked out once.
 -- Each is kept in a table by square number, so finding one is quick.
@@ -126,57 +147,70 @@ end
 -- each is a line of points { col, row, width }, and every square within that
 -- width of the line is water (2), with a strip of shore around it (1).
 local waterAt = {}
-local nearWater = {}     -- how far from a bay or river a square is (up to 8 squares), so the land eases down to it
-for _, w in ipairs(data.waters or {}) do
+local nearWater = {}     -- how far from a river a square is (up to 8 squares), so the land eases down to it
+-- Look at every square within "extra" of a line of { col, row, width }
+-- points, and call fn(square's number, how far it is past the water's edge)
+local function alongLine(w, extra, fn)
   for k = 1, #w - 1 do
     local a, b = w[k], w[k + 1]
-    local reach = math.max(a[3], b[3]) + 9
+    local reach = math.max(a[3], b[3]) + extra
     for row = math.floor(math.min(a[2], b[2]) - reach), math.ceil(math.max(a[2], b[2]) + reach) do
       for col = math.floor(math.min(a[1], b[1]) - reach), math.ceil(math.max(a[1], b[1]) + reach) do
         -- how far along the line this square is (t), and how far from it (d)
         local dx, dy = b[1] - a[1], b[2] - a[2]
         local t = math.max(0, math.min(1, ((col - a[1]) * dx + (row - a[2]) * dy) / (dx * dx + dy * dy)))
         local d = math.sqrt((col - a[1] - dx * t) ^ 2 + (row - a[2] - dy * t) ^ 2)
-        local width = a[3] + (b[3] - a[3]) * t
-        local k2 = id(col, row)
-        if d <= width then waterAt[k2] = 2
-        elseif d <= width + 1.3 and not waterAt[k2] then waterAt[k2] = 1 end
-        if d - width < (nearWater[k2] or 8) then nearWater[k2] = math.max(0, d - width) end
+        fn(id(col, row), d - (a[3] + (b[3] - a[3]) * t))
       end
     end
   end
 end
-
--- How high a square is, 0 (lake level) to 4. Land rises gently away from
--- the shore, rolls a little, and there's one steep ridge (like the cliff at
--- Lake on the Mountain) along a line in the sketch (data/overworld.lua ridge).
-local RIDGE = data.ridge
-local function heightOf(col, row, land, letter)
-  if letter == "~" or letter == "b" or letter == "r" then return 0 end
-  if letter == "=" and land <= 0.6 then return 1 end         -- a bridge, just above the water
-  -- gentle swells (big noise) plus the odd steep knoll (small noise)
-  local h = (land - 0.56) * 8 + (noise(col, row, 24, 8) - 0.5) * 4 + (noise(col, row, 9, 9) - 0.5) * 1.5
-  if RIDGE then
-    -- distance from the ridge line; on its high side the land steps up
-    local ax, ay, bx, by = RIDGE[1], RIDGE[2], RIDGE[3], RIDGE[4]
-    local dx, dy = bx - ax, by - ay
-    local t = math.max(0, math.min(1, ((col - ax) * dx + (row - ay) * dy) / (dx * dx + dy * dy)))
-    local px, py = ax + dx * t, ay + dy * t
-    local d = math.sqrt((col - px) ^ 2 + (row - py) ^ 2)
-    local side = (col - ax) * dy - (row - ay) * dx        -- which side of the line
-    -- (a steep but smooth rise over a few squares, fading out at its far
-    -- side and at the ends of the line, so it rolls instead of stepping)
-    if side > 0 then
-      local rise = math.min(1, d / 3) * math.max(0, math.min(1, (44 - d) / 8))
-      local ends = math.max(0, math.min(1, t * 12, (1 - t) * 12))
-      h = h + 3 * rise * ends
+for _, w in ipairs(data.waters or {}) do
+  alongLine(w, 9, function(k, d)
+    if d <= 0 then waterAt[k] = 2
+    elseif d <= 1.3 and not waterAt[k] then waterAt[k] = 1 end
+    if d < (nearWater[k] or 8) then nearWater[k] = math.max(0, d) end
+  end)
+end
+-- Gorges (data/overworld.lua gorges): water with no shore, and high rock right beside it.
+-- gorgeAt = how far a square is past the water's edge (0 = in the river);
+-- gorgeRim = how high the edge of the gorge stands there
+local GORGE_SIDE = 4
+local gorgeAt, gorgeRim = {}, {}
+for _, g in ipairs(data.gorges or {}) do
+  alongLine(g, GORGE_SIDE, function(k, d)
+    if d <= GORGE_SIDE and d < (gorgeAt[k] or 99) then
+      gorgeAt[k] = math.max(0, d)
+      gorgeRim[k] = g.rim
+      if d <= 0 then waterAt[k] = 2 end
     end
+  end)
+end
+
+-- How high a square is, in levels: 0 at the water, about 15 on the peaks.
+-- "high" is the traced height; a little noise makes the land roll.
+local MAX_HEIGHT = 18
+local function heightOf(col, row, letter, high)
+  if letter == "~" or letter == "b" or letter == "r" then return 0 end
+  local k = id(col, row)
+  if waterAt[k] == 2 or (letter == "=" and high < 0.3) then
+    return gorgeAt[k] and 0 or 1                         -- under a bridge
   end
-  -- near a bay or river the land eases gently down to the water
-  local near = nearWater[id(col, row)]
-  if near then h = math.min(h, near * 0.45) end
+  local roll = math.min(1, high / 3)
+  local h = high + ((noise(col, row, 24, 8) - 0.5) * 1.2 + (noise(col, row, 9, 9) - 0.5) * 1.4) * roll
+  -- craggy up on the bare rock: ribs and gullies
+  if high > 7 then h = h + (noise(col, row, 4, 11) - 0.45) * math.min(1, (high - 7) / 3) * 5 end
+  -- near a river the land eases gently down to the water
+  local near = nearWater[k]
+  if near then h = math.min(h, 1 + near * 0.45) end
+  -- beside a gorge it stands up to the rim, then eases back to the land around it
+  local g = gorgeAt[k]
+  if g then
+    local rim = gorgeRim[k]
+    if h < rim then h = h + (rim - h) * math.min(1, math.max(0, (GORGE_SIDE - g) / (GORGE_SIDE - 2))) end
+  end
   -- (in quarter levels, not whole ones: whole levels made the land look terraced)
-  return math.max(1, math.min(6, h + 1))
+  return math.max(1, math.min(MAX_HEIGHT, h))
 end
 
 -- Farmland comes in lots, like the County's own concession lots: neat
@@ -196,40 +230,44 @@ end
 -- Make up the letter for one square.
 --   ~ water   b shore   g grass   t woods   f ploughed fields   h hay and pasture
 --   m rocky hills   r marsh
-local function makeLetter(col, row)  -- returns the letter, and how much it's land
+local function makeLetter(col, row)  -- returns the letter, and the traced height
   -- the edge of the world is open water, so Thea can't walk off it
   if col < 4 or col > W.cols - 3 or row < 4 or row > W.rows - 3 then return "~", 0 end
-  -- Land or water: blend the four nearest sketch letters smoothly, then
+  -- Land or water: blend the nearest traced letters smoothly, then
   -- add a little noise so shores wiggle instead of following the grid
-  local fx, fy = (col - 0.5) / SCALE - 0.5, (row - 0.5) / SCALE - 0.5
-  local ix, iy = math.floor(fx), math.floor(fy)
-  local tx, ty = fx - ix, fy - iy
-  local top = landOf(sketchAt(ix, iy)) * (1 - tx) + landOf(sketchAt(ix + 1, iy)) * tx
-  local bottom = landOf(sketchAt(ix, iy + 1)) * (1 - tx) + landOf(sketchAt(ix + 1, iy + 1)) * tx
-  local land = top * (1 - ty) + bottom * ty
+  local high, land = landAt(col, row)
   land = land + (noise(col, row, 7, 1) - 0.5) * 0.5 + (noise(col, row, 3, 5) - 0.5) * 0.15
-  local water = waterAt[id(col, row)]
+  local k = id(col, row)
+  local water = waterAt[k]
   if water == 2 then land = math.min(land, 0.3) elseif water == 1 then land = math.min(land, 0.53) end
   -- places and roads sit on top of whatever the land is there
-  local place = placeAt[id(col, row)]
-  if place then return place, math.max(land, 0.6) end
-  if roadAt[id(col, row)] then return "=", math.max(land, 0.6) end
-  if land < 0.5 then return "~", land end
-  if land < 0.56 then return "b", land end                 -- the shore
-  local kind = sketchAt(math.floor((col - 1) / SCALE), math.floor((row - 1) / SCALE))
-  if kind == "S" then return noise(col, row, 5, 6) > 0.75 and "g" or "b", land end       -- dunes
-  if kind == "M" then
-    local n = noise(col, row, 4, 7)
-    return n > 0.68 and "~" or (n > 0.35 and "r" or "g"), land                     -- pools and reeds
+  local place = placeAt[k]
+  if place then return place, high end
+  if roadAt[k] then return "=", high end
+  if land < 0.5 then return "~", high end
+  if gorgeAt[k] and gorgeAt[k] < 1.6 then return "k", high end   -- the gorge's rock walls
+  if land < 0.56 then return "b", high end                 -- the shore
+  if isDune(math.floor((col - 1) / SCALE), math.floor((row - 1) / SCALE)) then
+    return noise(col, row, 5, 6) > 0.75 and "g" or "b", high       -- dunes
   end
+  for _, m in ipairs(data.marshes) do
+    if (col - m[1]) ^ 2 + (row - m[2]) ^ 2 < (m[3] + (noise(col, row, 6, 4) - 0.5) * 6) ^ 2 and high < 2 then
+      local n = noise(col, row, 4, 7)
+      return n > 0.68 and "~" or (n > 0.35 and "r" or "g"), high                     -- pools and reeds
+    end
+  end
+  -- up the mountains: woods, then bare rock, then the white tops
+  local ragged = high + (noise(col, row, 5, 6) - 0.5) * 2.5
+  if ragged > 11.5 then return "w", high end
+  if ragged > 7.5 then return "k", high end
   local wet = noise(col, row, 17, 3)         -- leafy and damp, or open and dry
-  if clearing[id(col, row)] then return fieldLot(col, row, wet, 0.8), land end         -- cleared land near people
-  if woodsAround[id(col, row)] then return "t", land end                                -- the North Woods
-  if kind == "T" then return wet > 0.25 and "t" or "g", land end                         -- the big woods
-  if noise(col, row, 30, 2) > 0.8 then return "m", land end                              -- a few rocky hills
-  if wet > 0.7 then return "t", land end
-  if wet < 0.5 then return fieldLot(col, row, wet, 0.5), land end
-  return "g", land
+  if clearing[id(col, row)] then return fieldLot(col, row, wet, 0.8), high end         -- cleared land near people
+  if woodsAround[id(col, row)] then return "t", high end                                -- the North Woods
+  if high > 3.5 then return wet > 0.42 and "t" or "g", high end                          -- wooded hillsides, too steep to farm
+  if noise(col, row, 30, 2) > 0.8 then return "m", high end                              -- a few rocky hills
+  if wet > 0.62 then return "t", high end
+  if wet < 0.5 then return fieldLot(col, row, wet, 0.5), high end
+  return "g", high
 end
 
 -- ------------------------------------------------------------ chunks
@@ -259,15 +297,15 @@ local function load(cx, cy)
     local hl = {}
     for q = 0, N - 1 do
       local col, row = col0 + q, row0 + r
-      local letter, land = makeLetter(col, row)
+      local letter, high = makeLetter(col, row)
       line[q + 1] = letter
       local corner = placeCorner[id(col, row)]
       if corner then        -- a town or farm is flat: use the height of its top corner
         local cc, cr = corner % 4096, math.floor(corner / 4096)
-        local _, cland = makeLetter(cc, cr)
-        hl[q + 1] = string.char(48 + math.floor(heightOf(cc, cr, cland, letter) * 4 + 0.5))
+        local _, chigh = makeLetter(cc, cr)
+        hl[q + 1] = string.char(48 + math.floor(heightOf(cc, cr, letter, chigh) * 4 + 0.5))
       else
-        hl[q + 1] = string.char(48 + math.floor(heightOf(col, row, land, letter) * 4 + 0.5))
+        hl[q + 1] = string.char(48 + math.floor(heightOf(col, row, letter, high) * 4 + 0.5))
       end
     end
     letters[r + 1] = table.concat(line)
@@ -289,7 +327,16 @@ function chunks.letter(col, row)
   return c.letters[r]:sub(q, q)
 end
 
--- How high the ground is at a square, 0 to 6
+-- How high a bridge's deck is over a gorge (levels), or nil if this square
+-- isn't on a road at a gorge
+function chunks.deck(col, row)
+  local k = id(col, row)
+  if gorgeAt[k] and gorgeAt[k] <= 2 and roadAt[k] then return gorgeRim[k] end
+end
+-- Is there a river under this square (a bridge over it)?
+function chunks.overWater(col, row) return waterAt[id(col, row)] == 2 end
+
+-- How high the ground is at a square, 0 to about 15
 function chunks.height(col, row)
   if col < 1 or col > W.cols or row < 1 or row > W.rows then return 0 end
   local cx, cy = chunkOf(col, row)

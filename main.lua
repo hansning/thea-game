@@ -371,7 +371,9 @@ local function applySave(data)
   critters.loadData(data.animals, data.day)   -- older saves have none: the barn cat starts tame
   catching.loadData(data.catching)            -- older saves have none: nothing caught yet
   villagers.loadData(data.villagers)          -- older saves: nobody met yet
-  chunks.loadData(data.explored)              -- older saves: only the county is known
+  -- (before version 5 the area map had another shape, so what was explored
+  -- of it starts over: only home and the town are known)
+  chunks.loadData(data.version >= 5 and data.explored or nil)
   state.seed = crops[data.seed or ""] and data.seed or "base.carrot"
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
   quests.loadData(data.quests, data.day)   -- older saves: the first tasks start now
@@ -2644,7 +2646,8 @@ function realDraw()
   local inside = isInside()
   -- the centre of the view in the isometric picture, aimed at Thea's middle
   local icx, icy = iso.point(cx, cy)
-  if not onMap then icy = icy - iso.liftAt(cx, cy) end   -- up and down the hills with her
+  if onMap then icy = icy - (overworld.lift or 0)         -- up and down the hills with her
+  else icy = icy - iso.liftAt(cx, cy) end
   if lifted and liftoff.floor then icy = icy - liftoff.raise(liftoff.floor) end   -- and up to the attic
   -- (to the nearest canvas pixel, like Thea: see iso.snap)
   local px = RES * zoom
@@ -2776,7 +2779,7 @@ end
 local function logicalToWorld(logicalX, logicalY)
   local canvasX, canvasY = logicalX * CANVAS_W / screen.W, logicalY * CANVAS / screen.H
   local sx, sy = canvasX / (lastZoom * RES) + camera.x, canvasY / (lastZoom * RES) + camera.y
-  if state.scene == "overworld" then return iso.toWorld(sx, sy) end
+  if state.scene == "overworld" then return iso.toWorld(sx, sy + (overworld.lift or 0)) end
   local function drawnY(x, y) return select(2, iso.point(x, y)) - iso.liftAt(x, y) end
   local x, y = iso.toWorld(sx, sy + 160)       -- in front of anything a hill could lift (160 = the tallest)
   for _ = 1, 160 do                            -- back in 3-pixel steps until the ground reaches the finger
@@ -2795,7 +2798,8 @@ end
 
 function worldToLogical(worldX, worldY)
   local sx, sy = iso.point(worldX, worldY)
-  if state.scene ~= "overworld" then sy = sy - iso.liftAt(worldX, worldY) end
+  if state.scene == "overworld" then sy = sy - (overworld.lift or 0)
+  else sy = sy - iso.liftAt(worldX, worldY) end
   local k = lastZoom * RES * screen.H / CANVAS
   return (sx - camera.x) * k, (sy - camera.y) * k
 end

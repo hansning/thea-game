@@ -519,7 +519,7 @@ return {
     },
     ["base.cedar_crossing"] = {
       region = "cedar_crossing", name = "Cedar Crossing",
-      arrive = "Cedar Crossing, where the highway meets the road to the mainland.",
+      arrive = "Cedar Crossing, where the highway stops at the broken bridge.",
       leave = "Back on the highway. Bramblewick is north-west.",
       ground = {
         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

@@ -1050,29 +1050,76 @@ check(map.buildingAt(15, gh.first + 6).def.id == "base.harbour_store", "and anot
 local function at(name) local b = owData.places[name].block; return b.col, b.row end
 local fcol, frow = at("base.farm")
 local vcol, vrow = at("base.village")
-check(fcol < W.cols / 2 + 20 and frow < W.rows / 2 and vcol > fcol and vrow > frow,
-  "home is a little north-west of the middle, the main town south-east of it")
-check(ow.letter(20, 300) == "~" and ow.letter(260, 200) ~= "~", "lake to the west, land in the middle")
+check(fcol < W.cols / 2 and vcol > fcol and vcol - fcol < 60 and math.abs(vrow - frow) < 10,
+  "home is west of the middle, the main town a short way east along the bay")
+check(ow.letter(20, 190) == "~" and ow.letter(260, 200) ~= "~", "lake to the west, land in the middle")
+-- the mountains and gorges from Hans's topographical picture (2026-12-21)
+check(chunks.height(177, 171) > 11 and chunks.height(376, 249) > 11, "two white-topped mountains stand high")
+check(ow.letter(209, 164) == "~" and chunks.height(209, 164) == 0 and chunks.height(212, 164) >= 3,
+  "a gorge drops from high rock straight to the river")
+do
+  local over = 0          -- bridges over the gorges, and how high they are
+  for row = 125, 210 do
+    for col = 190, 280 do
+      if chunks.overWater(col, row) and ow.letter(col, row) == "=" then
+        over = over + 1
+        check(chunks.deck(col, row) >= 3, "a road crosses a gorge up on its bridge, not down at the river")
+      end
+    end
+  end
+  check(over >= 4, "roads bridge the gorges (" .. over .. " squares)")
+end
 local hs = {}
-for row = 150, 350, 10 do for col = 150, 350, 10 do local h = chunks.height(col, row); hs[h] = true end end
-check(hs[1] and hs[2] and hs[3], "the land has different heights")
+for row = 150, 350, 5 do for col = 150, 350, 5 do local h = chunks.height(col, row); hs[h] = true end end
+local kinds = 0
+for _ in pairs(hs) do kinds = kinds + 1 end
+check(kinds > 12, "the land has different heights")
 chunks.loadData(nil)
 check(chunks.isSeen(fcol + 5, frow + 5) and not chunks.isSeen(450, 120), "she knows home, not the far dunes")
 ow.enter("base.village")
--- walk the highway south-east from town toward Cedar Crossing
-local cc, cr = at("base.cedar_crossing")
-for _ = 1, 30 * 150 do
-  local dx, dy = (cc + 0.5) * 24 - ow.x, (cr - 1.5) * 24 - ow.y
-  local d = math.sqrt(dx * dx + dy * dy)
-  if d < 30 then break end
-  ow.update(1 / 30, dx / d, dy / d)
+-- walk a road bend by bend, like a player holding the stick
+local function walkRoad(points)
+  for _, p in ipairs(points) do
+    for _ = 1, 30 * 60 do
+      local dx, dy = (p[1] - 0.5) * 24 - ow.x, (p[2] - 0.5) * 24 - ow.y
+      local d = math.sqrt(dx * dx + dy * dy)
+      if d < 6 then break end
+      ow.update(1 / 30, dx / d, dy / d)
+    end
+  end
 end
+-- home to town, over the bridge at the bottom of the gorge
+ow.enter("base.farm")
+walkRoad({ { 177, 213 }, { 182, 209 }, { 195, 196 }, { 198, 196 }, { 204, 202 }, { 206, 209 }, { 206, 210 } })
+check(ow.arrived == "base.village", "she can walk from home to town over the gorge bridge")
+ow.enter("base.village")
+-- the highway south-east from town to Cedar Crossing
+local cc, cr = at("base.cedar_crossing")
+walkRoad({ { 211, 209 }, { 211, 215 }, { 218, 221 }, { 228, 227 }, { 290, 226 }, { 324, 258 }, { 342, 281 }, { 348, 281 },
+           { 348, 289 }, { 352, 289 } })
 local col, row = math.floor(ow.x / 24) + 1, math.floor(ow.y / 24) + 1
 check(math.abs(col - cc) < 4 and math.abs(row - cr) < 6, "the highway leads on to Cedar Crossing (" .. col .. "," .. row .. ")")
 check(chunks.count <= (2 * W.keep + 3) ^ 2, "only the chunks around her stay loaded (" .. chunks.count .. ")")
 check(chunks.made > chunks.count, "chunks behind her are let go")
-check(chunks.isSeen(col, row) and chunks.isSeen(340, 314) and not chunks.isSeen(col, row - 40),
+check(chunks.isSeen(col, row) and chunks.isSeen(290, 226) and not chunks.isSeen(col, row - 40),
   "the fog lifted along her way, and only near it")
+-- the map is the peninsula only: the bridge to the mainland is broken, and
+-- however she walks, she can't get past the end of it
+do
+  local bb = owData.brokenBridge
+  walkRoad({ { 350, 289 }, { 350, 296 }, { 353, 300 }, { bb.at[1], bb.at[2] } })
+  check(ow.placeName() == bb.note, "the broken bridge says it's broken")
+  for _, d in ipairs({ { 0, 1 }, { 0.7, 0.7 }, { -0.7, 0.7 } }) do
+    for _ = 1, 30 * 5 do ow.update(1 / 30, d[1], d[2]) end
+  end
+  check(math.floor(ow.y / 24) + 1 <= bb.at[2], "and nobody can cross it")
+  local far = false
+  for row = 335, W.rows do for c = 1, W.cols do if chunks.letter(c, row) ~= "~" then far = true end end end
+  check(not far, "there is only lake where the mainland was")
+  chunks.loaded, chunks.count = {}, 0
+  ow.update(0, 0, 0)
+end
+col, row = cc, cr - 1
 local before, hBefore = chunks.letter(col + 40, row - 30), chunks.height(col + 40, row - 30)
 chunks.loaded, chunks.count = {}, 0
 check(chunks.letter(col + 40, row - 30) == before and chunks.height(col + 40, row - 30) == hBefore,
@@ -1092,8 +1139,8 @@ do
   for col = fb.col, fb.col + fb.w - 1 do
     for r = 1, 2 do if chunks.letter(col, fb.row + fb.h - 1 + r) == "~" then farmWet = true end end
   end
-  for col = tb.col, tb.col + tb.w - 1 do
-    for r = 1, 3 do if chunks.letter(col, tb.row + tb.h - 1 + r) == "~" then townWet = true end end
+  for row = tb.row, tb.row + tb.h - 1 do                -- (the bay is on its west side)
+    for c = 1, 3 do if chunks.letter(tb.col - c, row) == "~" then townWet = true end end
   end
   check(farmWet, "on the area map, water lies along the farm's south side")
   check(townWet, "and Bramblewick is on the water")
