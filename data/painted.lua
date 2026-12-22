@@ -95,9 +95,10 @@ return {
       { "base.shrubs", 672, 0 },          -- 192 x 576
       { "base.wildflowers", 864, 0 },     -- 144 x 48
       { "base.scenery", 672, 976 },       -- 288 x 48 (reeds and cattails)
-      { "base.willow", 864, 48 },         -- 160 x 400 (the black willow, 2026-12-11)
+      { "base.willow", 864, 48 },         -- 160 x 400 (the black willow)
+      { "base.white_pine", 864, 576 },    -- 160 x 400
     },
-    spare = { 672, 576, 352, 400 },
+    spare = { 672, 576, 192, 400 },
   },
   fenceSpan = { file = "fence_span.png", base = { 35.6, 38.4 } },
 
@@ -178,11 +179,25 @@ return {
       file = "waterside_lily.png", frame = { 64, 40 }, anchor = { 32, 20 },
       poses = { flower = { row = 1, frames = { 1 } }, pads = { row = 1, frames = { 2 } } },
     },
-    -- (one frame wide, so it fits the shared picture: row 1 still, row 2 windy;
-    -- drawn at 1.2x so it stands as big as the other trees)
+    -- Gemini's willow and white pine (tools/pack_gemini_pieces.py, 2026-12-21).
+    -- (one frame wide, so they fit the shared picture: row 1 still, row 2 windy;
+    -- drawn at 1.2x so they stand as big as the other trees)
     ["base.willow"] = {
       file = "willow.png", frame = { 160, 200 }, anchor = { 80, 198 },
       poses = { willow = { row = 1, frames = { 1 } }, willow_wind = { row = 2, frames = { 1 } } },
+    },
+    ["base.white_pine"] = {
+      file = "white_pine.png", frame = { 160, 200 }, anchor = { 80, 198 },
+      poses = { pine = { row = 1, frames = { 1 } }, pine_wind = { row = 2, frames = { 1 } } },
+    },
+    -- Gemini's mossy boulder and scarecrow (tools/pack_gemini_pieces.py)
+    ["base.boulder"] = {
+      file = "boulder.png", frame = { 96, 80 }, anchor = { 48, 74 },
+      poses = { still = { row = 1, frames = { 1 } } },
+    },
+    ["base.scarecrow"] = {
+      file = "scarecrow.png", frame = { 96, 112 }, anchor = { 48, 110 },
+      poses = { still = { row = 1, frames = { 1 } } },
     },
     -- small rock, mossy boulder, hollow log, cattails, reeds, milkweed
     ["base.scenery"] = {
@@ -294,9 +309,9 @@ return {
       file = "thea_chibi_walk.png", frame = { 64, 96 }, anchor = { 32, 94 },
       poses = {
         stand_front = { row = 1, frames = { 1 } },
-        walk_front  = { row = 1, frames = { 2, 3 }, fps = 4 },
+        walk_front  = { row = 1, frames = { 2, 1, 3, 1 }, fps = 6 },   -- step, together, step, together
         stand_back  = { row = 2, frames = { 1 } },
-        walk_back   = { row = 2, frames = { 2, 3 }, fps = 4 },
+        walk_back   = { row = 2, frames = { 2, 1, 3, 1 }, fps = 6 },
       },
     },
     -- Gemini's simpler chibi Thea at work (art_raw/thea_chibi/): she faces
@@ -375,15 +390,30 @@ return {
     },
     ["base.canada_goose"] = {
       file = "canada_goose.png", frame = {64,64}, anchor = {32,62},
-      poses = { stand = {row=1, frames={1}} },
+      -- facing left: standing, walking, eating, resting
+      poses = { stand = {row=1, frames={1}}, walk = {row=1, frames={2,1}, fps=4},
+                eat = {row=1, frames={3,1}, fps=1}, rest = {row=1, frames={4}} },
     },
-    -- Gemini's raccoon: 1 sitting up, 2 on all fours (walks)
+    -- Gemini's raccoon, facing right: standing, walking, eating, resting
     ["base.raccoon_painted"] = {
       file = "raccoon.png", frame = { 64, 48 }, anchor = { 32, 46 },
       poses = {
-        sit  = { row = 1, frames = { 1 } },
-        prowl = { row = 1, frames = { 2 } },
-        eat  = { row = 1, frames = { 2, 1 }, fps = 1 },   -- nibble, look up
+        sit  = { row = 1, frames = { 1 } },               -- (stands and looks)
+        prowl = { row = 1, frames = { 2, 1 }, fps = 4 },
+        eat  = { row = 1, frames = { 3, 1 }, fps = 1 },   -- nibble, look up
+        rest = { row = 1, frames = { 4 } },
+      },
+    },
+    -- The red fox, cut from Hans's Gemini field picture (tools/pack_gemini_heroes.py).
+    -- It faces right; the game mirrors it. "front" heads down the screen, "back" up.
+    ["base.red_fox_painted"] = {
+      file = "red_fox.png", frame = { 80, 56 }, anchor = { 40, 54 },
+      poses = {
+        stand      = { row = 1, frames = { 1 } },
+        walk_front = { row = 1, frames = { 2, 4 }, fps = 5 },
+        walk_back  = { row = 1, frames = { 4, 5 }, fps = 5 },
+        sit        = { row = 1, frames = { 6 } },
+        curl       = { row = 1, frames = { 7 } },
       },
     },
     ["base.cottontail_painted"] = {

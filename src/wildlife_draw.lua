@@ -15,12 +15,13 @@ local function drawVisitor(a)
   if a.id == "base.cottontail" then
     critters.drawOne(a)
   elseif a.id == "base.raccoon" then
-    local pose = a.state == "forage" and "eat" or (a.moving and "prowl" or "sit")
+    local pose = (a.sleeping or a.dozing) and "rest" or a.state == "forage" and "eat" or (a.moving and "prowl" or "sit")
     if not sprites.drawPainted("base.raccoon_painted", pose, t, x, y-bob, not a.facingRight) then
       g.draw(sprites.raccoonImage, sprites.raccoon[1], x, y, 0, a.facingRight and -1 or 1, 1, 12, 22)
     end
   else
-    sprites.drawPainted(a.id, "stand", t, x, y-bob, a.facingRight)
+    local pose = (a.sleeping or a.dozing) and "rest" or a.state == "forage" and "eat" or (a.moving and "walk" or "stand")
+    sprites.drawPainted(a.id, pose, t, x, y-bob, a.facingRight)
   end
   if a.shiny and a.id~="base.cottontail" then shiny.glint(x-17,y-22) end
   if a.tired then

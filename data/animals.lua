@@ -98,6 +98,7 @@ return {
     size = "medium",
     name = "Red fox", frame = 3,
     sheet = "assets/sprites/red_fox.png",
+    painted = "base.red_fox_painted",          -- used first (data/painted.lua)
     -- Foxes hunt mice along field edges from dusk into the night.
     hours = { 17, 23 },
     walkSpeed = 45, runSpeed = 140,

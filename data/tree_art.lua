@@ -17,17 +17,16 @@ return {
   -- show up more often.
   forest = { 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 17, 18, 19, 19, 20 },
   -- Gemini's painted trees (data/painted.lua), used when painted art is on.
-  -- Map letter -> which painted tree. Pine (P) uses the cedar for now, bur oak
-  -- (O) the red oak. evergreen = keeps its needles (summer picture in autumn,
+  -- Map letter -> which painted tree. Bur oak (O) uses the red oak. evergreen = keeps its needles (summer picture in autumn,
   -- snowy in winter).
-  painted = { M = "maple", O = "oak", Y = "birch", P = "cedar",
+  painted = { M = "maple", O = "oak", Y = "birch", P = "pine",
               -- stand-ins for data/plants.lua's trees until ComfyUI paints
               -- them (sprite matrix batch 10_shrubs); sizes in plantScale
               ["base.shagbark_hickory"] = "oak", ["base.black_walnut"] = "maple", ["base.pawpaw"] = "oak",
               -- the willow has its own sheet (data/painted.lua "base.willow")
               ["base.black_willow"] = "willow" },
   plantScale = { ["base.shagbark_hickory"] = 0.95, ["base.black_walnut"] = 0.9, ["base.pawpaw"] = 0.55 },
-  evergreen = { cedar = true },
-  -- the woods: a mix, maples and cedars most often
-  paintedForest = { "maple", "maple", "cedar", "cedar", "oak", "birch" },
+  evergreen = { cedar = true, pine = true },
+  -- the woods: a mix, maples most often
+  paintedForest = { "maple", "maple", "cedar", "pine", "oak", "birch" },
 }

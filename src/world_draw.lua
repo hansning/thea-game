@@ -1181,6 +1181,12 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still)
     local swing = windy and math.floor(love.timer.getTime() + (n or 0) * 0.37) % 2 == 1
     return sprites.drawPainted("base.willow", swing and "willow_wind" or "willow", 0, sx, sy, false, (scale or 1) * 1.2)
   end
+  -- the white pine keeps its needles; in winter it uses the snowy conifer
+  if kind == "pine" and key ~= "winter" then
+    local windy = weather.today and weather.today.wind and not still
+    local swing = windy and math.floor(love.timer.getTime() + (n or 0) * 0.37) % 2 == 1
+    return sprites.drawPainted("base.white_pine", swing and "pine_wind" or "pine", 0, sx, sy, false, (scale or 1) * 1.2)
+  end
   local sheet, pose = "base.trees_summer", kind
   if key == "autumn" and not treeArt.evergreen[kind] then sheet = "base.trees_autumn"
   elseif key == "winter" then sheet, pose = "base.trees_winter", treeArt.evergreen[kind] and "snowy" or "bare" end
@@ -2151,9 +2157,10 @@ WILD_THINGS = {
   end,
 
   -- The North Woods' wildlife spots (looks in data/places.lua)
-  -- a limestone boulder: Gemini's painted one, drawn bigger
+  -- a limestone boulder: Gemini's painted one, or the small one drawn bigger
   e = function(col, row, sx, sy)
     love.graphics.setColor(1, 1, 1)
+    if sprites.drawPainted("base.boulder", "still", 0, sx, sy + 6) then return end
     love.graphics.push()
     love.graphics.translate(sx, sy + 4)
     love.graphics.scale(1.7)
@@ -3078,9 +3085,13 @@ local function standingThings(ctx)
   end
   -- a scarecrow: a post with cross-stick arms, an old red shirt, a sack
   -- head and a straw hat, all simple boxes. Its arms sway on windy days.
+  -- (Gemini's painting is used first; the boxes are for when it isn't loaded)
   local function scarecrow(col, row)
     local x, y = at(col, row)
     local lift = liftOf(col, row)
+    local px, py = iso.point(x + 12, y + 12)
+    love.graphics.setColor(1, 1, 1)
+    if sprites.drawPainted("base.scarecrow", "still", 0, px, py - lift + 2) then return end
     local sway = weather.today.wind and math.floor(math.sin(love.timer.getTime() * 3 + col) * 1.5 + 0.5) or 0
     box(x + 11, y + 11, x + 13, y + 13, 30, lift, "fence", "fence", "fence_dark")                      -- post
     box(x + 3, y + 11 + sway, x + 21, y + 13 + sway, 2, lift + 19, "fence_light", "fence", "fence_dark") -- arms
