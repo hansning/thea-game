@@ -1,5 +1,5 @@
 -- src/yard_draw.lua: the run-down farm's junk, old pump and cold frames,
--- and the cold frames and caterpillar tunnels Thea sets down (data/covers.lua).
+-- and the cold frames and tunnels Thea sets down (data/covers.lua).
 -- Simple boxes until there are paintings (like the bee hotel). Each kind is
 -- baked into one picture at tile (0, 0) and shown wherever it's needed, so a
 -- piece costs one drawing call.
@@ -13,7 +13,7 @@ local T = map.TILE
 
 local yard = {}
 
--- One tile of caterpillar tunnel: see-through plastic over a hoop at each end.
+-- One tile of low tunnel: see-through plastic over a hoop at each end.
 -- at(a, b) turns "along the tunnel, across it" into a spot on the tile.
 local HOOP = 32          -- how high the hoops reach
 local function tunnel(at)
@@ -45,6 +45,75 @@ local function tunnel(at)
     love.graphics.polygon("fill", x1, y1, x2, y2, x3, y3, x4, y4)
   end
   hoop(24)
+end
+
+-- A walk-in poly tunnel is drawn in slices, so Thea and the crops can stand
+-- among them: one slice of plastic and hoop per step along it, and one piece
+-- of each end wall per tile. Each is a picture of its own at tile (0, 0).
+local RIDGE = 58         -- how high the plastic reaches in the middle
+local function ridgeAt(y, width)     -- its height at y, across a tunnel this wide (pixels)
+  local u = math.abs(y - width / 2) / (width / 2)
+  return RIDGE * math.sqrt(math.max(0, 1 - u ^ 2.6))
+end
+local function up(x, y, height)
+  local sx, sy = iso.point(x, y)
+  return sx, sy - height
+end
+local STEP = 6           -- the curve is drawn in straight bits this long
+
+local function polySlice(width)
+  local palette = require("data.palette")
+  local function hoop(x)
+    local line = {}
+    for y = 0, width, STEP do
+      local a, b = up(x, y, ridgeAt(y, width))
+      line[#line + 1] = a; line[#line + 1] = b
+    end
+    love.graphics.setColor(palette.get("limestone"))
+    love.graphics.setLineWidth(1.5)
+    love.graphics.line(line)
+  end
+  for y = 0, width - STEP, STEP do
+    local h1, h2 = ridgeAt(y, width), ridgeAt(y + STEP, width)
+    local x1, y1 = up(0, y, h1)
+    local x2, y2 = up(24, y, h1)
+    local x3, y3 = up(24, y + STEP, h2)
+    local x4, y4 = up(0, y + STEP, h2)
+    local far = y < width / 2          -- the side facing away from us
+    love.graphics.setColor(palette.get(far and "sky" or "cream", far and 0.25 or 0.38))
+    love.graphics.polygon("fill", x1, y1, x2, y2, x3, y3, x4, y4)
+  end
+  hoop(0)
+end
+
+-- One tile of an end wall, y1 to y1 + 24 across a tunnel. The middle one has
+-- the doorway: a wooden frame, and plastic only above it.
+local DOOR = 40
+local function polyEnd(y1, width, door)
+  local palette = require("data.palette")
+  love.graphics.setColor(palette.get("cream", 0.3))
+  local low = door and DOOR or 0
+  local rim = {}
+  for y = y1, y1 + 24 - STEP, STEP do
+    local a1, b1 = up(0, y, low)
+    local a2, b2 = up(0, y + STEP, low)
+    local a3, b3 = up(0, y + STEP, math.max(low, ridgeAt(y + STEP, width)))
+    local a4, b4 = up(0, y, math.max(low, ridgeAt(y, width)))
+    love.graphics.polygon("fill", a1, b1, a2, b2, a3, b3, a4, b4)
+    if #rim == 0 then rim[1], rim[2] = a4, b4 end
+    rim[#rim + 1] = a3; rim[#rim + 1] = b3
+  end
+  love.graphics.setLineWidth(2)
+  love.graphics.setColor(palette.get("limestone"))
+  love.graphics.line(rim)
+  love.graphics.setColor(palette.get("fence"))
+  local ax, ay = up(0, y1, 0)
+  local bx, by = up(0, y1 + 24, 0)
+  if door then
+    love.graphics.line(ax, ay, ax, ay - DOOR, bx, by - DOOR, bx, by)
+  else
+    love.graphics.line(ax, ay - 1, bx, by - 1)       -- the board along the bottom
+  end
 end
 
 local shapes        -- made once, the first time the farm is drawn
@@ -141,8 +210,45 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target)
     else put("cold_frame_mended", col, row, true) end
   end
   for _, p in ipairs(farm.covers) do putCover(p.cover, p.col, p.row) end
+  -- the walk-in poly tunnels (alpha = how solid; they fade while she's inside)
+  local function putPoly(t, alpha)
+    local width = t.h * T
+    local lift = liftOf(t.col, t.row)
+    local x0, y0 = (t.col - 1) * T, (t.row - 1) * T
+    local door = math.floor(t.h / 2)
+    -- a picture whose own corner is x across the tunnel's length, sorted at (wx, wy)
+    local function piece(name, x, wx, wy, y1, y2, drawFn)
+      local across, down = iso.point(x0 + x, y0 + (y1 + y2) / 2)
+      local reach = (y2 - y1) / 3 + 24
+      if across < vis.x0 - reach or across > vis.x1 + reach or down < vis.y0 - reach or down > vis.y1 + reach then return end
+      add(wx, wy, function()
+        local sx, sy = iso.point(x0 + x, y0)
+        love.graphics.push()
+        love.graphics.translate(math.floor(sx + 0.5), math.floor(sy - lift + 0.5))
+        bake("yard:poly_" .. name, 1, 0, y1, T, y2, RIDGE + 4, alpha, drawFn)
+        love.graphics.pop()
+      end)
+    end
+    for i = 0, t.w - 1 do
+      piece("slice", i * T, x0 + (i + 0.5) * T, y0 + width - 1, 0, width, function() polySlice(width) end)
+    end
+    for j = 0, t.h - 1 do
+      local function wall() polyEnd(j * T, width, j == door) end
+      piece("end_" .. j, 0, x0 + 1, y0 + (j + 0.5) * T, j * T, (j + 1) * T, wall)
+      piece("end_" .. j, t.w * T, x0 + t.w * T - 1, y0 + (j + 0.5) * T, j * T, (j + 1) * T, wall)
+    end
+  end
+  local liftoff = require("src.liftoff")
+  liftoff.roofs = farm.polyTunnels
+  for _, t in ipairs(farm.polyTunnels) do
+    putPoly(t, 0.4 + 0.6 * liftoff.roofAlpha(t))       -- (the hoops stay faintly there)
+  end
+
   -- carrying one: a preview where it would go
-  if farm.coverDefs[placing or ""] and target.kind == "place" and target.label then
+  if target.kind == "place" and target.corner then
+    local def = farm.coverDefs[placing]
+    putPoly({ col = target.corner.col, row = target.corner.row, w = def.w, h = def.h }, 0.7)
+  elseif farm.coverDefs[placing or ""] and target.kind == "place" and target.label then
     putCover(placing, target.col, target.row)
   end
 end

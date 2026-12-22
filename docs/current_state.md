@@ -440,11 +440,20 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Under cover: no frost, and spring and autumn count as summer. Winter still stops growth.
 - Cold frame (bed = true): any open ground, brings a raked bed. On unploughed ground the bed
   goes away with the frame (plot.frameBed). It can't be lifted while something grows in it.
-- Tunnel (dry = true): over mown ground or crops. Rain can't get in. Neighbouring sections join
+- Low tunnel (base.tunnel, dry = true; first called caterpillar tunnel): over mown ground or crops. Rain can't get in. Neighbouring sections join
   up, along a row or down a column (yard.tunnelShape in src/yard_draw.lua). Thea walks through.
 - With more in the bag she carries on to the next tile; B stops. The shovel lifts them.
 - Drawn as stand-ins in src/yard_draw.lua, one baked picture per shape. Icons are stand-ins too.
-- Not built: more greenhouses (waiting for the farm layout and roof lift-off). Test: tests/covers.lua.
+- Poly tunnel (base.poly_tunnel; Hans: "unheated poly tunnels"): walk-in, 7x5 tiles (w, h in
+  data/covers.lua). Every plot under it has plot.cover; its back corner also has
+  plot.coverCorner, and farm.polyTunnels lists them. The plots inside are ordinary farm plots.
+  Ground that was never farmland comes dug over, and goes back to grass when it's taken down.
+  farm.polyTunnelProblem says why a spot won't do. Walls are map.setPart strips with a doorway
+  in the middle of each end. It always runs the same way (along a row).
+- In winter, cool-season crops inside grow at "winter" speed (0.3) and the ground doesn't freeze.
+- Drawn in slices (yard.draw putPoly) so things sort properly inside; liftoff.roofs = farm.polyTunnels
+  fades the plastic. Shovel: digs over when she's inside, takes the tunnel down from outside.
+- Not built: turning a poly tunnel the other way, other sizes, heated greenhouses. Test: tests/covers.lua.
 
 ### Skills and the run-down farm (2026-12-22)
 - Numbers in data/stats.lua, rules in src/stats.lua. Seven stats, 0 to 10. New Game asks for

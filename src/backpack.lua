@@ -72,7 +72,7 @@ local function bagEntries(ctx)
         action = "Set down", kind = "placeDeterrent", placeId = id })
     end
   end
-  for _, id in ipairs({ "base.cold_frame", "base.tunnel" }) do      -- (data/covers.lua)
+  for _, id in ipairs({ "base.cold_frame", "base.tunnel", "base.poly_tunnel" }) do      -- (data/covers.lua)
     if bag.count(id) > 0 then
       local def = require("data.covers")[id]
       table.insert(list, { name = def.name, count = bag.count(id), icon = def.icon, about = def.about,
