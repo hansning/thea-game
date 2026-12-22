@@ -65,7 +65,6 @@ local deterrentDefs = require("data.deterrents")
 local tins = require("data.paints").tins
 local hardware = require("data.hardware")
 local items = require("data.items")
-local animalDefs = require("data.animals")
 local save = require("src.save")
 local tools = require("data.tools")
 local farming = require("data.farming")
@@ -222,32 +221,7 @@ farm.pollinated = function(col, row)
   return bees.pollinates(col, row, state.beeHotel)
 end
 
--- The plain name of something Thea can carry and set down
-local function placingName(id)
-  if tins[id] then return tins[id].colour.." paint" end
-  if id == "base.bee_hotel" then return "bee hotel" end
-  if id == "base.coop" then return "hen coop" end
-  if id == "base.beehive" then return "beehive" end
-  if id == "base.field_stakes" then return "field stakes" end
-  if farm.coverDefs[id] then return farm.coverDefs[id].short end
-  if animalDefs[id] then return animalDefs[id].name:lower() end   -- a tame fox on guard
-  return deterrentDefs[id].name:lower()
-end
-
-local function guardName(id)
-  local pet = critters.get(id)
-  return pet and pet.nickname or ("My " .. placingName(id))
-end
-
--- Why the raccoon walked past a deterrent, and what to do about it: it's
--- used to that one in its spot (move it), or to that whole kind of thing
--- (try another kind for a while). See src/deterrents.lua.
-local function usedToAdvice(d)
-  if deterrents.wariness(raccoon.id, deterrentDefs[d.id].kind) < 1 then
-    return "It's getting used to that sort of thing. Maybe I should try a different kind of deterrent for a while."
-  end
-  return "It knows that spot by now. I should move it somewhere new."
-end
+require("src.yard_names")(game)
 
 -- Picked produce: carrots are counted on their own (farm.carrots), the rest in the bag
 local function picked(id) return id == "base.carrot" and farm.carrots or bag.count(id) end
@@ -947,16 +921,16 @@ local function findTarget()
       local c, r = farm.polyTunnelSpot(state.placing, pc, pr, fc, fr)
       t.note = farm.polyTunnelProblem(state.placing, c, r)
       if not t.note then
-        t.corner, t.label = farm.plotAt(c, r), "Set " .. placingName(state.placing) .. " here"
+        t.corner, t.label = farm.plotAt(c, r), "Set " .. game.placingName(state.placing) .. " here"
       end
     elseif farm.coverDefs[state.placing] then      -- a cold frame or tunnel section (data/covers.lua)
       if spot and farm.canApply({ type = "cover", plot = spot.id, cover = state.placing }) then
-        t.label = "Set " .. placingName(state.placing) .. " here (" .. bag.count(state.placing) .. ")"
+        t.label = "Set " .. game.placingName(state.placing) .. " here (" .. bag.count(state.placing) .. ")"
       elseif spot and farm.underCover(spot) then t.note = "This bit is covered already"
       elseif spot and farm.isTall(spot) then t.note = "Too tall to cover. I should mow it first"
       else t.note = "It won't fit here" end
     elseif spot and not spot.crop and not spot.blocked and not spot.vineOf and not farm.isWater(spot)
-        and not farm.underCover(spot) then t.label = "Set " .. placingName(state.placing) .. " here"
+        and not farm.underCover(spot) then t.label = "Set " .. game.placingName(state.placing) .. " here"
     else t.note = "I need an empty patch of ground for this" end
     return t
   end
@@ -1286,16 +1260,16 @@ local function wakeUp()
   if arrivals>0 then tip = tip..(arrivals==1 and " A new hen is here!" or " The new hens are here!") end
   if beeNews then tip = tip .. " " .. beeNews end
   if passedBy then
-    say("Raccoon tracks, right past my " .. placingName(passedBy.id) .. "! " .. usedToAdvice(passedBy))
+    say("Raccoon tracks, right past my " .. game.placingName(passedBy.id) .. "! " .. game.usedToAdvice(passedBy))
     state.morningTip = tip
   elseif raided then
     say("Raccoon tracks! It ate one of my crops in the night.")
     state.morningTip = tip
   elseif scaredBy and scaredBy.animal then
-    say(guardName(scaredBy.id) .. " chased the raccoon off in the night. Good job!")
+    say(game.guardName(scaredBy.id) .. " chased the raccoon off in the night. Good job!")
     state.morningTip = tip
   elseif scaredBy then
-    say("Raccoon tracks by the " .. placingName(scaredBy.id) .. ", but it turned back. Phew, the crops are safe.")
+    say("Raccoon tracks by the " .. game.placingName(scaredBy.id) .. ", but it turned back. Phew, the crops are safe.")
     state.morningTip = tip
   else
     say("Morning! " .. tip)
@@ -1712,7 +1686,7 @@ local function pressA()
       quests.event("place", id)
       player.startAction("pick")
       effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
-      say("The " .. placingName(id) .. " is up! It guards crops " .. deterrentDefs[id].radius
+      say("The " .. game.placingName(id) .. " is up! It guards crops " .. deterrentDefs[id].radius
         .. " steps around it. I should move it every few days, and swap kinds now and then.")
     end
     state.placing = false
@@ -1742,7 +1716,7 @@ local function pressA()
     bag.add(d.id)
     state.placing = d.id
     player.startAction("pick")
-    say("Carrying the " .. placingName(d.id) .. ". A new spot should surprise the raccoon again. (face an empty spot, A)")
+    say("Carrying the " .. game.placingName(d.id) .. ". A new spot should surprise the raccoon again. (face an empty spot, A)")
   elseif target.kind == "pickup" then
     local item = pickups.take(target.pickup)
     bag.add(item)
@@ -1848,7 +1822,7 @@ local function pressB()
       say("I'll put the tin away for now.")
       return
     end
-    say("The " .. placingName(state.placing) .. " goes back in my bag. I can set it down any time (X).")
+    say("The " .. game.placingName(state.placing) .. " goes back in my bag. I can set it down any time (X).")
     state.placing = false
     return
   end
@@ -1961,7 +1935,7 @@ local function onCraft(recipe)
     say("A " .. recipe.name:lower() .. "! It's waiting on the tool rack.")
   elseif deterrentDefs[recipe.id] then
     state.placing = recipe.id
-    say("A " .. placingName(recipe.id) .. "! It should go near the crops. (face an empty spot, A)")
+    say("A " .. game.placingName(recipe.id) .. "! It should go near the crops. (face an empty spot, A)")
   else
     say("Made " .. recipe.name:lower() .. "! I have " .. bag.count(recipe.makes[1]) .. ".")
   end
@@ -2385,8 +2359,8 @@ local function menuContext()
              state.placing = id
              if id=="base.coop" then say("Face an empty patch and press A.") return end
              if tins[id] then say("Face what you want to paint and press A. B puts the tin away.") return end
-             say(farm.coverDefs[id] and "Now, where should the " .. placingName(id) .. " go? (face the spot, A)"
-               or "Somewhere near the crops for the " .. placingName(id) .. ". (face an empty spot, A)")
+             say(farm.coverDefs[id] and "Now, where should the " .. game.placingName(id) .. " go? (face the spot, A)"
+               or "Somewhere near the crops for the " .. game.placingName(id) .. ". (face an empty spot, A)")
            end }
 end
 
@@ -2778,15 +2752,15 @@ function realUpdate(dt)
   end
   if raccoon.justAte then
     raccoon.justAte = false
-    say(raccoon.passedBy and ("The raccoon walked right past the " .. placingName(raccoon.passedBy.id)
-      .. " and ate a crop. " .. usedToAdvice(raccoon.passedBy))
+    say(raccoon.passedBy and ("The raccoon walked right past the " .. game.placingName(raccoon.passedBy.id)
+      .. " and ate a crop. " .. game.usedToAdvice(raccoon.passedBy))
       or "Oh no, the raccoon ate a crop! I'll plant another.")
   end
   if raccoon.justScared then
     raccoon.justScared = false
     quests.event("turned")
-    say(raccoon.scaredBy.animal and (guardName(raccoon.scaredBy.id) .. " chased the raccoon off!")
-      or ("The " .. placingName(raccoon.scaredBy.id) .. " gave the raccoon a fright! Off it runs."))
+    say(raccoon.scaredBy.animal and (game.guardName(raccoon.scaredBy.id) .. " chased the raccoon off!")
+      or ("The " .. game.placingName(raccoon.scaredBy.id) .. " gave the raccoon a fright! Off it runs."))
   end
 
   state.messageTimer = state.messageTimer - dt
