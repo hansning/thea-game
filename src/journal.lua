@@ -474,7 +474,7 @@ local function guidePicture(kind, e, x, y)
   sprites.exact = true                 -- (screen pixels here, not the world canvas)
   if kind == "garden" then
     if not sprites.drawPainted("base.crops", e.id .. "/3", 0, x, y, false, 2.4) then
-      love.graphics.draw(sprites.cropsImage, sprites.crops[crops[e.id].row][4], x - 24, y - 48, 0, 2, 2)
+      sprites.drawProduce(e.id, x - 24, y - 48, 2)
     end
   elseif kind == "plants" then
     local p = require("data.plants").kinds[e.id]

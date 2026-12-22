@@ -27,7 +27,7 @@
 -- the picture from the crop's stage.
 local cropPoses = {}
 for id, crop in pairs(require("data.crops")) do
-  for picture = 1, 3 do
+  for picture = 1, crop.flower and 0 or 3 do   -- (flowers name their own pictures)
     cropPoses[id .. "/" .. picture] = { row = crop.row, frames = { picture } }
   end
 end

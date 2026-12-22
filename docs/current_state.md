@@ -341,6 +341,15 @@ The notes below keep their original wording. Checked against the code on 2026-12
   crops_vine.png). Not built yet: bolting, trellises, tall corn, blocks, bees, companion
   planting.
 
+### Cut flowers (2026-12-22)
+- First version (Hans): one 4x2 bed by the farm stand (data/testing.lua flowerBed, "h" tiles in
+  farm.tmx and tools/farm_layout.py), and three crops: base.shasta_daisy, base.black_eyed_susan,
+  base.new_england_aster. They're ordinary crops with a "flower" field (data/crops.lua): it names
+  their painted pictures and keeps the raccoon away (farm.cropPlots). They also grow in any bed.
+- Pictures: the blooms are the meadow's base.wildflowers; the sprout and leaves borrow the carrot's
+  and cilantro's until they're painted. sprites.drawProduce draws any crop's ripe icon: use it
+  instead of cropsImage. Test: luajit tests/flowers.lua. Not built: more flower beds, bouquets, seed farming.
+
 ### Selling and buying
 - Selling and buying (src/market.lua, data/market.lua): S = farm stand (honour box, sells
   overnight), Q = mailbox (seed catalogue, packets arrive next morning). Seeds are bag items

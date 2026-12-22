@@ -17,7 +17,7 @@ local GROUPS = {
   { id = "game_crops", title = "Game crops", file = "data.crops",
     first = { "name", "unit", "per", "sell", "worth", "packet", "seeds", "realDays", "growHours", "harvest", "picks",
               "regrowHours", "yield", "likes", "frost", "water", "habit", "pests", "friends" },
-    hide = { "row", "stages", "growTime" } },
+    hide = { "row", "stages", "growTime", "flower" } },
   { id = "game_animals", title = "Game animals", file = "data.animals",
     first = { "name", "size", "hours", "walkSpeed", "runSpeed", "stamina", "trustNeeded",
               "petEnergy", "job", "about" },
