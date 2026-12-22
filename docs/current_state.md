@@ -124,8 +124,8 @@ The notes below keep their original wording. Checked against the code on 2026-12
 
 ## Step 2, farm basics: what's done
 ### Farm basics
-- Step 2, farm basics (in progress). Done so far: a 60x48 farm (4x the first 30x24; the old
-  farm is its top-left corner) with a camera, mostly fallow grass to mow; fallow -> mowed
+- Step 2, farm basics (in progress). Done so far: a 60x48 farm (4x the first 30x24;
+  laid out like the farm painting since 2026-12-22, see "The farm's layout") with a camera, mostly fallow grass to mow; fallow -> mowed
   (scythe) -> loosened (broadfork) -> raked bed (rake). Plant into any ground; better soil
   grows faster and yields more (data/farming.lua). Watering can and well; crops grow only
   while wet.
@@ -467,6 +467,25 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Farm buildings can start as ruins (places.lua "ruin"; farm.isRuined, farm.apply "rebuild",
   saved "rebuilt"): the barn starts burnt, a stand-in foundation drawn by drawRuin until
   there's a painting.
+
+### The farm's layout (2026-12-22)
+- Hans: the farm should match the painting used for training (art_raw/refs/farmstead_target.png),
+  scale included. Thea is 86 px tall there and about 34 in the game, so 1 painting pixel = 0.4
+  game pixels. tools/farm_layout.py turns painting points into tiles and wrote
+  data/maps/farm.tmx; "overwrite" throws away later Tiled edits.
+- The house (6x6), barn (7x6) and greenhouse (5x6) are bigger than the painted ones, so each
+  has a usable room at Thea's size when its roof lifts off. They grow up the screen, away from the yard. The barn's pen stands where the
+  painting has the hen house. There is no hen house, sheep or pond dock yet.
+- Columns 43-53, rows 8-19 (east of the lane) are level, open grass, kept for the greenhouses,
+  tunnels and cold frames Thea will build (Hans, 2026-12-21).
+- Places that must follow the map: data/repairs.lua, data/farmhouse.lua outside (door, porch,
+  chimney), data/terrain.lua start (ponds), data/plants.lua places.farm, data/cutscenes.lua
+  intro, data/testing.lua startAt, BEE_YARD in main.lua.
+- Older saves: src/farm_move.lua changes the save table before it loads. Crops go to the new
+  beds first, then raked and loosened ground, then open grass. Scarecrows, the hive and the
+  bee hotel settle near the crops they stood by; taps return to the bag; a booked field is
+  paid back. Digging, mounds and chopped trees start fresh.
+- Test: luajit tests/farm_move.lua (also floods the farm to check everything can be reached).
 
 ### Farmers market (2026-12-09)
 - Saturday farmers market (Hans, 2026-12-09; docs/design.md 5a): days have weekday names
