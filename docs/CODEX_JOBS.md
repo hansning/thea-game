@@ -11,6 +11,9 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 - Run every file in tests/ with LuaJIT or Lua 5.1 and say in the pull request what passed,
   what failed and what you did not check. Never loosen a check just to make it pass.
 - If you can run the game, attach 720x720 screenshots of what changed.
+- Start from the newest `main`. If the job before yours is still waiting to be merged and
+  yours needs it, start from that branch instead and say so at the top of the pull request.
+- You don't paint (Hans). Use simple stand-ins and list the pictures needed.
 - Tick the job off here in the same pull request, and add one line to CHANGELOG.md.
 
 ## Jobs, in order
@@ -30,8 +33,10 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 5. [ ] **Review Claude's open pull requests** when Hans asks: bugs first, taste last.
 7. [ ] **Companions that grow up, then grow grand** (Hans, 2026-12-21). Do this next when your
    usage is back. The full brief is below.
+8. [ ] **Paint things a new colour**, starting with the old pump (Hans, 2026-12-22). Brief below.
+9. [ ] **Chickens in three breeds**, sharing the hero's recolour tool (Hans, 2026-12-22). Brief below.
 
-New game features only go on this list when Hans picks them (jobs 6 and 7 were his).
+New game features only go on this list when Hans picks them (jobs 6 to 9 were his).
 
 ## Job 7 brief: companions that grow up, then grow grand
 
@@ -103,3 +108,85 @@ and no stage change during a fight. Run every other test file too.
 
 **Not in this job:** breeding, baby animals in the wild, new species, new moves, extra power
 from stages, or branching forms. Note ideas in the pull request.
+
+## Job 8 brief: paint things a new colour
+
+**Hans's idea:** Thea can paint things on the farm, such as the green pump red. Details marked
+(proposed) are Claude's suggestions: keep them easy to change in data/.
+
+**What to build (smallest version)**
+- One thing to paint: Dad's old pump (`base.old_pump` in data/repairs.lua), once it's mended.
+  A broken pump can't be painted: Thea says it needs fixing first.
+- Four colours (proposed): red, green, blue and yellow. Each is three shades from
+  data/palette.lua (top, left and right side of a box), listed in a new data/paints.lua with a
+  stable ID. Green is the colour it has now. Add no new palette colours.
+- Paint tins sold at the hardware store (data/hardware.lua). One tin does one coat, and the
+  brush comes with it (proposed).
+- Choosing a tin in the backpack puts it in her hand, the way crafted things wait to be set
+  down (state.placing). Facing the pump, A then paints it, with one gentle line from the hero.
+  With no tin in hand, A still fills the watering can. B puts the tin away.
+- The pump is drawn from boxes in src/yard_draw.lua (`pump_mended`) and baked once. Pass it the
+  chosen shades and put the colour in the baked picture's name, so it is drawn again only when
+  the colour changes. Paint the body and spout, not the stone base or the wooden handle.
+
+**Rules and saves**
+- Painting goes through farm.apply as one small message, like every other farm change (it is
+  what makes two-player possible later).
+- Save the colour by object ID, so the mailbox and shed door can join later. Job 7 (#168) takes
+  save version 10, so take 11. Older saves show the green pump.
+
+**Tests:** paint and repaint, a broken pump, no tin left, the can still filling, the same colour
+twice (no tin wasted), save and load, and an older save. Check in the game that a painted pump
+keeps its shading and is not baked again every frame.
+
+**Not in this job:** other objects, whole buildings, mixing colours or free drawing.
+
+## Job 9 brief: chickens in three breeds
+
+**Hans's idea:** different types of animals (dogs, chickens, cats, cows), perhaps made the same
+way as painting. Start with chickens: one body, three coats, one trait each. The breeds and
+numbers are Claude's suggestions (proposed), so list them all in one new file, data/breeds.lua.
+
+| Breed | Coat | Trait (proposed) |
+| --- | --- | --- |
+| Chantecler (Canadian) | white, tiny comb | keeps laying in winter |
+| Leghorn | white, big floppy red comb | lays the most |
+| Ameraucana | wheaten or blue-grey, fluffy cheeks | blue eggs, worth a little more |
+
+Facts and sources for the Leghorn and Ameraucana are in research/farm_animals.lua. Add the
+Chantecler there first, with a source (docs/DATA_GUIDE.md).
+
+**Part 1: one shared recolour tool**
+- src/wardrobe.lua already recolours marked parts of a painting: a mask picture says which
+  pixels are hair or skin, and each keeps its light and shade. Move that part (partsOf and
+  tint) into a small src/recolour.lua that takes any sheet, any marked parts and a colour for
+  each. The hero must look exactly the same afterwards: compare every pixel in a test.
+- Keep one recoloured picture for each breed on the farm, made once, never one for each hen.
+  The painted sheet for hens doesn't exist yet, so the tool must also be happy without it.
+
+**Part 2: the hens**
+- A coop, crafted and set down the way the beehive is (src/bees.lua and its lines in main.lua
+  are the pattern). One coop, up to four hens (proposed).
+- Hens come by mail order, like the bees, and the player picks the breed.
+- They wander near the coop by day and go in at sunset. Give them simple walking, not the
+  wild animals' senses. Keep it cheap: four hens must not slow the R36 (tools/r36/estimate.sh).
+- Each morning there may be eggs to collect at the coop (A). Eggs are goods in data/market.lua,
+  like honey, and sell at the farm stand. Blue eggs are their own item.
+- They find their own food (proposed). No harsh fail states: a hen that isn't visited just
+  waits, and nothing ever harms one. The fox and raccoon leave them alone for now.
+- The journal's Animals page gets a short entry for each breed Thea keeps.
+- Save the coop, the hens (each with its own ID and breed ID) and the waiting eggs. Take the
+  next save number after job 8. Older saves simply have no coop.
+
+**Pictures needed** (for the trained Thea style; not you): one hen sheet laid out like the
+cottontail's (three poses, facing us and facing away, 48x48 frames) with a plain pale body so it
+takes any coat, its mask (body, comb and wattles, legs), and the coop. The Chantecler's tiny comb and the
+Ameraucana's cheeks need their own small heads later. Until then draw a simple hen from palette
+colours, with a different coat and comb for each breed.
+
+**Tests:** the pixel check on the hero, laying across a whole year for each breed, winter,
+collecting and selling both egg colours, a full coop, moving the coop, bedtime, and save and
+load. Run tests/hero.lua and every other file too.
+
+**Not in this job:** chicks or breeding, feed, illness, predators, dogs, cats, cows, or paying
+someone to look after them. Note ideas in the pull request.
