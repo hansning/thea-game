@@ -336,11 +336,21 @@ local painted = {
                 spoiled = { row = 4, frames = { 1 } }, bug_net = { row = 4, frames = { 2 } },
                 slat_crate = { row = 4, frames = { 3 } }, paint_tin = { row = 4, frames = { 4 } } },
     },
-    -- Push tools and the garden fork, from the side, facing right (stand-ins: tools/make_push_tools.py)
+    -- Push tools and the garden fork, from the side, facing right. The push tools are
+    -- Hans's Gemini painting; the fork is a stand-in (both: tools/make_push_tools.py)
     ["base.push_tools"] = {
       file = "push_tools.png", frame = { 64, 64 }, anchor = { 32, 60 },
       poses = { push_mower = { row = 1, frames = { 1 } }, wheel_hoe = { row = 1, frames = { 2 } },
                 push_seeder = { row = 1, frames = { 3 } }, garden_fork = { row = 1, frames = { 4 } } },
+    },
+    -- The broadfork in her hands (tools/make_broadfork.py): carried, half in the ground,
+    -- all the way in. The crossbar is 56 pixels down in every picture.
+    ["base.broadfork"] = {
+      file = "broadfork.png", frame = { 64, 80 }, anchor = { 32, 56 },
+      poses = {
+        carry_front = { row = 1, frames = { 1 } }, half_front = { row = 1, frames = { 2 } }, down_front = { row = 1, frames = { 3 } },
+        carry_back  = { row = 2, frames = { 1 } }, half_back  = { row = 2, frames = { 2 } }, down_back  = { row = 2, frames = { 3 } },
+      },
     },
     -- Canva workbench (art_raw/workbench/), not placed in the game yet
     ["base.workbench"] = {
@@ -386,7 +396,7 @@ local painted = {
         walk_front  = { row = 1, frames = { 2, 1, 3, 1 }, fps = 6 },   -- step, together, step, together
         stand_back  = { row = 2, frames = { 1 } },
         walk_back   = { row = 2, frames = { 2, 1, 3, 1 }, fps = 6 },
-        work_front  = { row = 1, frames = { 2 } },     -- (most tools: base.thea_work)
+        work_front  = { row = 1, frames = { 2 } },     -- (Thea's jobs: base.thea_jobs)
         work_back   = { row = 2, frames = { 2 } },
       },
       -- her tool hand in each picture, by row (pixels in the frame; data/held_tools.lua)
@@ -403,26 +413,33 @@ local painted = {
         net    = { row = 3, frames = { 1, 2 }, fps = 2 },
       },
     },
-    -- Canva chibi Thea at work (Claude, 2026-12-08; art_raw/thea_canva/, packed with
-    -- tools/pack_painted.py --size 128x100 --scale 0.48 so she matches her walk).
-    -- She faces bottom-right; the game mirrors her for the left. 1 = wind-up, 2 = stroke.
-    ["base.thea_work"] = {
-      file = "thea_work.png", frame = { 128, 100 }, anchor = { 64, 98 },
+    -- Thea at work in her usual clothes, hands empty (Hans's Gemini paintings, 2026-12-22,
+    -- tools/pack_thea_jobs.py). The tool is put in her hands (data/held_tools.lua).
+    -- Pictures: wind-up, stroke, arms out, crouch, hands out (back row: standing).
+    ["base.thea_jobs"] = {
+      file = "thea_jobs.png", frame = { 96, 100 }, anchor = { 48, 98 },
       poses = {
-        scythe    = { row = 1, frames = { 1, 2 }, fps = 2 },
-        broadfork = { row = 2, frames = { 1, 2 }, fps = 2 },
-        rake      = { row = 3, frames = { 1, 2 }, fps = 2 },
-        shovel    = { row = 4, frames = { 1, 2 }, fps = 2 },
-        axe       = { row = 5, frames = { 1, 2 }, fps = 2 },
-        net       = { row = 6, frames = { 1, 2 }, fps = 2 },
-        plant     = { row = 7, frames = { 1, 2 }, fps = 2 },
+        windup_front = { row = 1, frames = { 1 } }, windup_back = { row = 2, frames = { 1 } },
+        work_front   = { row = 1, frames = { 2 } }, work_back   = { row = 2, frames = { 2 } },
+        arms_front   = { row = 1, frames = { 3 } }, arms_back   = { row = 2, frames = { 3 } },
+        reach_front  = { row = 1, frames = { 4 } }, reach_back  = { row = 2, frames = { 4 } },
+        out_front    = { row = 1, frames = { 5 } }, stand_back  = { row = 2, frames = { 5 } },
+        -- a fist round each broadfork handle; _over is drawn on top of the fork (tools/two_hands.py)
+        grip_front   = { row = 1, frames = { 6 } }, grip_front_over = { row = 1, frames = { 7 } },
+      },
+      hands = {
+        { { 35, 36, front = true }, { 57, 72, front = true }, { 72, 67 }, { 67, 88 }, { 62, 60, front = true },
+          { 60.5, 60, front = true }, { 60.5, 60 } },
+        { { 32, 33 }, { 60, 70 }, { 75, 60 }, { 67, 87 }, { 62, 69 } },
       },
     },
     -- Outfits with their own pictures (data/outfits.lua "sheet", packed by
     -- tools/pack_outfit.py). Rows: front, back. Pictures: standing, step, other
     -- step, work, reach. hands = her tool hand in each picture, by row (pixels in the
     -- frame); the tool is drawn just behind it (data/held_tools.lua).
-    -- The raincoat is a stand-in: Thea's own pictures in yellow, until it's painted.
+    -- front = true: that hand is in front of her body, so the tool is drawn over
+    -- her and the hand once more over the tool (src/player.lua).
+    -- The raincoat is Hans's Gemini painting (2026-12-22).
     ["base.thea_raincoat"] = {
       file = "thea_raincoat.png", frame = { 96, 100 }, anchor = { 48, 98 },
       poses = {
@@ -430,14 +447,16 @@ local painted = {
         walk_front  = { row = 1, frames = { 2, 1, 3, 1 }, fps = 6 },
         work_front  = { row = 1, frames = { 4 } },
         reach_front = { row = 1, frames = { 5 } },
+        grip_front  = { row = 1, frames = { 6 } }, grip_front_over = { row = 1, frames = { 7 } },   -- (as above)
         stand_back  = { row = 2, frames = { 1 } },
         walk_back   = { row = 2, frames = { 2, 1, 3, 1 }, fps = 6 },
         work_back   = { row = 2, frames = { 4 } },
         reach_back  = { row = 2, frames = { 5 } },
       },
       hands = {
-        { { 63, 66 }, { 67, 64 }, { 60, 62 }, { 67, 63 }, { 61, 90 } },
-        { { 63, 66 }, { 69, 63 }, { 72, 56 }, { 69, 63 }, { 63, 66 } },
+        { { 63, 67 }, { 68, 66 }, { 68, 66 }, { 59, 67, front = true }, { 66, 87 },
+          { 59.5, 65, front = true }, { 59.5, 65 } },
+        { { 62, 68 }, { 68, 67 }, { 68, 66 }, { 67, 62 }, { 69, 86 } },
       },
     },
     -- Leo (ID "theo"), the boy hero (data/heroes.lua), made in Canva to match Thea:
