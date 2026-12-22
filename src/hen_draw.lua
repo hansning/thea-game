@@ -6,7 +6,7 @@ local iso = require("src.iso")
 local art = {}
 local cache = {}
 
--- One small stand-in per breed until the shared sheet and mask arrive.
+-- One small stand-in per breed, in case the painted sheet is missing.
 local function standIn(breed)
   local g = love.graphics
   local canvas = g.newCanvas(48,48)
@@ -45,25 +45,29 @@ local function standIn(breed)
   return canvas
 end
 
+-- One hen. w = where she walks (src/hens.lua), or nil for a still picture
+-- of the breed. The painted hens face the lower left; going right mirrors them.
 function art.bird(id,x,y,scale,w)
-  local entry = cache[id]
-  if not entry then
-    local breed = breeds.kinds[id]
-    entry = sprites.henSheet(breed) or {image=standIn(breed)}
-    cache[id] = entry
-  end
   local g = love.graphics
   local right = w and math.cos(w.angle)>math.sin(w.angle)
-  local step = w and w.moving and math.floor(love.timer.getTime()*5)%2
+  local now = love.timer.getTime()
+  local step = w and w.moving and math.floor(now*5)%2
   local s = scale*0.5
+  local breed = breeds.kinds[id]
+  local sheet = sprites.painted["base.hens"]
   g.setColor(1,1,1)
-  if entry.quads then
-    local back = w and math.cos(w.angle)+math.sin(w.angle)<0
-    local q = entry.quads[back and 2 or 1][step and step+1 or 3]
-    g.draw(entry.image,q,x,y,0,right and -s or s,s,24,46)
+  if sheet then
+    local col, bob = 1, 0
+    if w and math.cos(w.angle)+math.sin(w.angle)<0 then
+      col, bob = 4, step or 0                              -- one picture from behind: she bobs instead
+    elseif step then col = step+1
+    elseif w and (now+breed.row*0.7)%3<1.2 then col = 3    -- standing about: a peck now and then
+    end
+    g.draw(sheet.image,sheet.quads[breed.row][col],x,y-bob,0,right and -s or s,s,24,46)
   else
+    if not cache[id] then cache[id] = standIn(breed) end
     g.setBlendMode("alpha","premultiplied")
-    g.draw(entry.image,x,y-(step or 0),0,right and -s or s,s,24,46)
+    g.draw(cache[id],x,y-(step or 0),0,right and -s or s,s,24,46)
     g.setBlendMode("alpha")
   end
 end

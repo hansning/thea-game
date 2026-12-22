@@ -7,6 +7,7 @@ local day = require("src.day")
 local weather = require("src.weather")
 local map = require("src.map")
 local sprites = require("src.sprites")
+local palette = require("data.palette")
 
 local iso = require("src.iso")
 local insects = { list = {} }
@@ -104,8 +105,23 @@ function insects.draw()
     end
     local bob = bug.def.flight == "flutter" and math.floor(math.sin(bug.t * 6) * 2) or 0
     local sx, sy = iso.point(bug.x, bug.y)       -- where it is in the isometric view
-    love.graphics.draw(sprites.insectsImage, sprites.insects[frame],
-      math.floor(sx - 4), math.floor(sy - 20 + bob))
+    local sheet = sprites.painted["base.insects"]
+    if sheet then
+      -- painted (wings up, wings down), at half size like every painting
+      local lit = bug.def.flight == "drift" and bug.t % 2.2 < 0.8
+      if lit then
+        love.graphics.setColor(palette.get("wheat_light", 0.35))
+        love.graphics.circle("fill", sx, sy - 16 + bob, 7)
+        love.graphics.setColor(palette.get("wheat_light", 0.7))
+        love.graphics.circle("fill", sx, sy - 16 + bob, 3.5)
+        love.graphics.setColor(1, 1, 1)
+      end
+      local goingRight = bug.tx - bug.x > bug.ty - bug.y
+      local wings = bug.t % 0.2 < 0.1 and 1 or 2
+      love.graphics.draw(sheet.image, sheet.quads[bug.def.row][wings], sx, sy - 16 + bob, 0,
+        goingRight and -0.5 or 0.5, 0.5, 12, 12)
+    else love.graphics.draw(sprites.insectsImage, sprites.insects[frame],
+      math.floor(sx - 4), math.floor(sy - 20 + bob)) end
   end
 end
 

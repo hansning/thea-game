@@ -379,27 +379,6 @@ function sprites.heroMask(id)
   return love.image.newImageData(path), love.image.newImageData(PAINTED_DIR .. sheet.def.file), sheet.def.frame
 end
 
--- One pale 3 by 2 sheet. Mask channels mark body, comb and wattles, legs.
-function sprites.henSheet(breed)
-  local file, mask = PAINTED_DIR.."hen.png", "assets/sprites/masks/hen.png"
-  if not painted.on or not love.filesystem.getInfo(file) or not love.filesystem.getInfo(mask) then return end
-  local picture = love.image.newImageData(file)
-  if picture:getWidth()~=144 or picture:getHeight()~=96 then return end
-  local palette = require("data.palette")
-  local paint = require("src.recolour").mapper({"body","comb","legs"},
-    {body=palette[breed.coat],comb=palette.apple,legs=palette.carrot},
-    love.image.newImageData(mask),picture,{48,48})
-  if not paint then return end
-  picture:mapPixel(function(x,y,r,g,b,a)
-    local u,v,w,alpha = paint(x,y,r,g,b,a)
-    if u then return u,v,w,alpha end
-    return r,g,b,a
-  end)
-  local image = love.graphics.newImage(picture)
-  image:setFilter("linear","linear")
-  return {image=image, quads=cut(image,48,48)}
-end
-
 -- Is this painted sheet ready to use? (Flag on and the file loaded.)
 function sprites.hasPainted(id)
   return sprites.painted[id] ~= nil
@@ -442,7 +421,7 @@ function sprites.toolIcon(n)
   local pose = painted.toolIcons and painted.toolIcons[n]
   -- look in Gemini's tool icons first, then Claude's craft icons and push tools
   local sheet, p
-  for _, id in ipairs({ "base.tool_icons", "base.craft_icons", "base.push_tools", "base.goods_icons" }) do
+  for _, id in ipairs({ "base.tool_icons", "base.craft_icons", "base.push_tools", "base.goods_icons", "base.coop" }) do
     local s = pose and sprites.painted[id]
     if s and s.def.poses[pose] then sheet, p = s, s.def.poses[pose]; break end
   end
@@ -450,6 +429,7 @@ function sprites.toolIcon(n)
     return sheet.image, sheet.quads[p.row][p.frames[1]], 16 / sheet.def.frame[1]
   end
   -- 101 and up without a painting: the simple foraging icons (32x32, so half the scale)
+  if type(n) == "string" then n = 8 end
   if n >= 101 and sprites.forage and sprites.forage[n - 100] then
     return sprites.forageImage, sprites.forage[n - 100], 0.5
   end
@@ -459,7 +439,7 @@ end
 -- Draw a tool icon like love.graphics.draw(toolsImage, tools[n], ...) would
 function sprites.drawToolIcon(n, x, y, r, sx, sy, ox, oy)
   local egg = type(n)=="string" and require("data.breeds").eggs[n]
-  if egg then
+  if egg and not sprites.hasPainted("base.goods_icons") then
     local g,p = love.graphics, require("data.palette")
     g.push("all")
     g.translate(x,y)
@@ -515,7 +495,14 @@ function sprites.drawProduce(id, x, y, s)
     love.graphics.draw(sprites.cropsImage, sprites.crops[crop.row][4], x, y, 0, s, s)
   elseif require("data.items")[id] and require("data.items")[id].seedlingOf then
     -- a seedling: the crop's young plant
-    local def = require("data.crops")[require("data.items")[id].seedlingOf]
+    local kind = require("data.items")[id].seedlingOf
+    local pots = sprites.painted["base.seedling_pots"]
+    local pose = pots and pots.def.poses[kind]
+    if pose then
+      love.graphics.draw(pots.image, pots.quads[1][pose.frames[1]], x, y, 0, s * painted.scale, s * painted.scale)
+      return
+    end
+    local def = require("data.crops")[kind]
     love.graphics.draw(sprites.cropsImage, sprites.crops[def.row][2], x, y, 0, s, s)
   else
     local item = require("data.items")[id]

@@ -33,7 +33,7 @@ local recipes = {
     needs = { { "base.wood", 12 }, { "base.stone", 4 }, { "base.fibre", 20 } }, makes = { "base.poly_tunnel", 1 },
     about = "Walk-in, unheated. No frost, and hardy crops grow slowly in winter." },
   -- beekeeping (data/bees.lua, 2026-12-11).
-  { id = "base.coop", name = "Hen coop", icon = 8, once = true,
+  { id = "base.coop", name = "Hen coop", icon = "base.coop", once = true,
     needs = require("data.breeds").needs,
     about = "A snug roost for four hens. Choose their breeds at the mailbox." },
   { id = "base.beehive", name = "Beehive", icon = 118, once = true,

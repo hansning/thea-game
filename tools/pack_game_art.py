@@ -2,7 +2,8 @@
 """Pack Hans's Gemini "game-art" sheets (light grey background, 2026-12-22).
 
 Use: python3 tools/pack_game_art.py <folder> [more folders]
-(kept in /mnt/project-files/thea/gemini-art/: game-art-2026-12-22 and batch2-2026-12-22)
+(kept in /mnt/project-files/thea/gemini-art/: game-art-2026-12-22,
+batch2-2026-12-22 and batch3-2026-12-22; give it all three)
 
 Each sheet is an even grid of separate pictures. This cuts out the ones listed
 below, takes the grey away and saves them at game size:
@@ -11,6 +12,7 @@ below, takes the grey away and saves them at game size:
   assets/sprites/painted/barn_cat_grown.png and the other animals
   assets/sprites/painted/goods_icons.png    backpack and crafting icons
   assets/sprites/painted/nut_trees.png, pawpaw.png, and three rows of shrubs.png
+  assets/sprites/painted/hens.png, coop.png, insects.png, seedling_pots.png, young_flowers.png
   art_raw/buildings/t_*.png                 town buildings (then run pack_buildings.py)
 It also writes data/furniture_art.lua: where each picture is on its sheet.
 Needs Python 3 and Pillow.
@@ -34,6 +36,9 @@ SHEETS = {
     # batch 2
     "trees": ("631ed084", 4, 3), "back": ("ee9831fc", 3, 2), "winter": ("9028b93a", 3, 2),
     "icons2": ("2159f9dd", 4, 3), "grand2": ("e8e9a32f", 4, 3),
+    # batch 3
+    "hens": ("61fbc4d0", 4, 3), "farm3": ("c040b73b", 3, 2), "young": ("0beb355f", 4, 3),
+    "grand3": ("0c21483e", 4, 3), "bugs": ("c0dd6d89", 4, 3),
 }
 
 # name: sheet, row, column, footprint (its two ground sides added up, in world
@@ -71,12 +76,13 @@ OUTDOOR = [
 ]
 # in the order of data/painted.lua "base.goods_icons": 4 across, name: sheet, row, column
 ICONS = [("icons", row, col) for row in range(1, 5) for col in range(1, 5)] + \
-        [("icons2", row, col) for row in range(1, 4) for col in range(1, 5)]
+        [("icons2", row, col) for row in range(1, 4) for col in range(1, 5)] + \
+        [("bugs", 3, 1), ("bugs", 3, 2)]
 TOWN = ["school", "fire_hall", "hardware", "library", "post_office", "machine_shed"]
 SHIFT = {("town", 2, 3): -24}       # a picture that hangs over its cell's left edge (sheet pixels)
 
 
-ROWS = {"trees": (0, 0.436, 0.72, 1)}   # where the rows start and end, if they aren't even
+ROWS = {"trees": (0, 0.436, 0.72, 1), "grand3": (0, 0.335, 0.7, 1), "young": (0, 0.362, 0.668, 1)}   # where the rows start and end, if they aren't even
 
 
 def piece(folders, sheet, row, col, mirror=False, half=True, loose=False):
@@ -91,7 +97,8 @@ def piece(folders, sheet, row, col, mirror=False, half=True, loose=False):
         top, bottom = (int(part * im.height) for part in ROWS[sheet][row - 1:row + 1])
     im = im.crop((int((col - 1) * w) + 4 + dx, int(top) + 4, int(col * w) - 4, int(bottom) - 4))
     # (leaves have grey showing in hundreds of tiny gaps: there, every grey pixel goes)
-    pp.remove_background(im, pp.background_colour(im), sheet != "trees", pockets=True)
+    leafy = sheet == "trees" or sheet == "young" and row * 4 + col > 10
+    pp.remove_background(im, pp.background_colour(im), not leafy, pockets=True)
     im.putalpha(im.getchannel("A").point(lambda a: 0 if a <= pp.FAINT else a))
     im = im.crop(im.getbbox())
     if half:
@@ -149,6 +156,33 @@ def atlas(folder, name, items, frame, cols):
     return lines
 
 
+def grid(folder, name, sheet, rows, frame, high):
+    """Rows of pictures that all keep one scale. rows = lists of (row, column) on
+    the sheet; high = how tall the first picture should be, in sheet pixels."""
+    arts = [[piece(folder, sheet, *where) for where in line] for line in rows]
+    every = [art for line in arts for art in line]
+    scale = min(high / arts[0][0].height, (frame - 2) / max(max(a.width, a.height) for a in every))
+    save(stack([pp.pack_row(line, frame, frame, scale=scale, centre=lambda a: a.width / 2) for line in arts]), name)
+
+
+def batch3(folder):
+    """Hens, their coop, insects, potted seedlings and young cut flowers."""
+    # a row a breed: Chantecler, Leghorn, Ameraucana; standing, step, pecking, walking away
+    grid(folder, "hens", "hens", [[(row, col) for col in range(1, 5)] for row in range(1, 4)], 48, high=44)
+    grid(folder, "coop", "farm3", [[(1, 1), (1, 2)]], 96, high=78)                      # summer, winter
+    # tomato, pepper, squash, cauliflower, bok choy, gai lan
+    grid(folder, "seedling_pots", "young", [[(1, 1), (1, 2), (1, 3), (1, 4), (2, 1), (2, 2)]], 48, high=44)
+    # daisy, black-eyed Susan, aster: sprout, then in bud
+    grid(folder, "young_flowers", "young", [[(2, 3), (2, 4), (3, 1), (3, 2), (3, 3), (3, 4)]], 48, high=27)
+    # a row an insect (bumblebee, honeybee, monarch, firefly): wings up, wings down
+    sizes, lines = (19, 17, 23, 18), []
+    for i, size in enumerate(sizes):
+        arts = [piece(folder, "bugs", row, i + 1, loose=True) for row in (1, 2)]
+        lines.append(pp.pack_row(arts, 24, 24, scale=min(size / max(a.width for a in arts), 21 / max(a.height for a in arts)),
+                                 centre=lambda a: a.width / 2))
+    save(stack(lines), "insects")
+
+
 def animal(folder, name, front, back, size, high):
     """The cottontail's layout: walk, walk, sit facing us (left), then facing
     away (right). high = how tall the sitting animal is, in sheet pixels."""
@@ -182,6 +216,10 @@ def main():
 
     animal(folder, "rescue_raccoon_grand", [("grand2", 3, 1), ("grand2", 3, 2), ("grand2", 3, 3)],
            [("grand2", 3, 4)] * 3, 96, 80)
+    for name, row in (("barn_cat", 1), ("red_fox", 2)):
+        animal(folder, name + "_grand", [("grand3", row, 1), ("grand3", row, 2), ("grand3", row, 3)],
+               [("grand3", row, 4)] * 3, 96, 80)
+    batch3(folder)
     icons(folder, "goods_icons", ICONS, 64, 8)
     plants(folder)
 
@@ -190,6 +228,9 @@ def main():
         im.save(os.path.join(pp.ROOT, "art_raw", "buildings", "t_" + name + ".png"))
         im = piece(folder, "winter", i // 3 + 1, i % 3 + 1, half=False)
         im.save(os.path.join(pp.ROOT, "art_raw", "buildings", "t_" + name + "_winter.png"))
+    for name, row, col in (("chapel", 1, 3), ("chapel_winter", 2, 1), ("cellar", 2, 2), ("ruin", 2, 3)):
+        im = piece(folder, "farm3", row, col, half=False)
+        im.save(os.path.join(pp.ROOT, "art_raw", "buildings", "t_" + name + ".png"))
 
 
 if __name__ == "__main__":

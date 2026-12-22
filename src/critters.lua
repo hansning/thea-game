@@ -634,6 +634,12 @@ local function drawPainted(a, id, x, y, scale)
   return sprites.drawPainted(id, pose, love.timer.getTime(), x, y + 2, flip, scale)
 end
 
+-- Where the scarf goes on a painted Grand animal: how far forward and how high
+local GRAND_NECK = {
+  ["base.barn_cat"] = { sit = { 2, 12 }, walk = { 8, 7 }, away = { 7, 17 } },
+  ["base.red_fox"]  = { sit = { 8, 15 }, walk = { 9, 13 }, away = { 9, 22 } },
+}
+
 -- Drawn standing at its feet (world_draw puts it in the right place)
 function critters.drawOne(a)
   local x, y = math.floor(a.x + 0.5), math.floor(a.y + 0.5)
@@ -689,7 +695,9 @@ function critters.drawOne(a)
     love.graphics.rectangle("fill",x-11,bar+1,22*a.fightStamina/a.fightMax,2)
   end
   if a.tame and bond.hearts(a) >= 2 then
-    local side = (a.dirX or 1) >= (a.dirY or 0) and 1 or -1
+    local dx, dy = a.dirX or 1, a.dirY or 1
+    -- the way the picture faces (see drawPainted above)
+    local side = (dx > dy or dx == dy and dx + dy < 0) and 1 or -1
     local neck, top, size = x+side*4*scale, y-10*scale, scale
     if painted and look ~= "grand" then
       -- the small painted animals (young ones and the grown cat): a neater scarf
@@ -699,6 +707,11 @@ function critters.drawOne(a)
       if not toward then neck, top = x+side*4, y-9
       elseif a.moving then neck, top = x+side*5, y-5
       else neck, top = x+side*2.5, y-7 end
+    end
+    local grand = painted and look == "grand" and GRAND_NECK[a.id]
+    if grand then
+      local at = dx + dy < 0 and grand.away or (a.moving or a.state == "startled") and grand.walk or grand.sit
+      neck, top, size = x+side*at[1], y-at[2], 1
     end
     love.graphics.setColor(palette.get("apple"))
     love.graphics.polygon("fill",neck-4*size,top,neck+4*size,top,neck,top+4*size)

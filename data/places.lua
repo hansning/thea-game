@@ -197,7 +197,7 @@ return {
       buildings = {
         [1] = { id = "base.harbour_store", art = "g_fish_shed", name = "Bait and tackle", wall = "lake_light", roof = "lake_dark", trim = "cream",
                 closed = "Bait and tackle. A hand-written sign: \"Gone fishing.\"" },
-        [2] = { id = "base.harbour_chapel", name = "Harbour chapel", wall = "cream", roof = "fur_dark", trim = "fence_dark",
+        [2] = { id = "base.harbour_chapel", art = "t_chapel", name = "Harbour chapel", wall = "cream", roof = "fur_dark", trim = "fence_dark",
                 closed = "A white chapel by the water. The door is locked, but the bell rope sways." },
         [3] = { id = "base.boathouse", art = "boathouse", name = "Boathouse", wall = "fence", roof = "barn_dark", trim = "cream",
                 closed = "An old boathouse. Through the gap in the doors: a canoe, upside down." },
@@ -372,7 +372,7 @@ return {
                 closed = "The orchard house. Baskets are stacked on the porch, waiting for autumn." },
         [2] = { id = "base.applewood_press", art = "bakery_cottage", art_flip = true, name = "Cider house", wall = "limestone", roof = "fence_dark", trim = "cream",
                 closed = "The cider house. A big wooden press stands inside, its screw turned by hand. It smells sweet and sharp." },
-        [3] = { id = "base.applewood_cellar", name = "Apple cellar", wall = "fur_grey", roof = "grass_dark", trim = "limestone",
+        [3] = { id = "base.applewood_cellar", art = "t_cellar", name = "Apple cellar", wall = "fur_grey", roof = "grass_dark", trim = "limestone",
                 closed = "A root cellar dug into the bank, its roof grown over with grass. Cold air breathes out of the door." },
       },
     },

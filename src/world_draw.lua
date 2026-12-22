@@ -2941,7 +2941,7 @@ end
 -- A burnt-down building (the barn at the start, Hans 2026-12-08): ash and
 -- weeds inside, a strong limestone foundation round the edge with a gap at
 -- the door, two charred corner posts still standing and fallen beams.
--- Drawn with boxes until there's a painting. x1..x2, y1..y2 = its footprint
+-- These boxes show only if the painting is missing. x1..x2, y1..y2 = its footprint
 -- in world pixels.
 local function drawRuinBoxes(b, x1, y1, x2, y2)
   -- ash and cinders over the floor
@@ -3031,6 +3031,7 @@ end
 -- Both are many boxes, so each is drawn once into its own picture (bakeArea)
 -- and shown as that one picture; drawn again only when the farm changes.
 drawRuin = function(b, x1, y1, x2, y2)
+  if drawBuildingArt("t_ruin", false, x1, y1, x2, y2) then return end      -- Gemini's painting
   bakeArea("ruin:" .. b.col1 .. "," .. b.row1, farm.version, x1, y1, x2, y2, 54, 1,
     function() drawRuinBoxes(b, x1, y1, x2, y2) end)
 end

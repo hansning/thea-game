@@ -158,14 +158,14 @@ local crops = {
 
   -- Cut flowers (Hans, 2026-12-22), one for each growing season: daisies in early
   -- summer, black-eyed Susans in summer, asters in autumn. Real facts:
-  -- research/crops.lua. The leaves borrow vegetable pictures until they're painted.
+  -- research/crops.lua.
   ["base.shasta_daisy"] = {
     guide = "I pulled one petal at a time until I noticed the middle. The yellow button is hundreds of tiny flowers packed together.",
     name = "Daisies", realDays = 75, stages = 3,
     keeps = 2,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
     regrowHours = 6, picks = 3, yield = 3,     -- cutting makes it bloom more
-    flower = { { "base.crops", "base.carrot/1" }, { "base.crops", "base.cilantro/2" }, { "base.wildflowers", "daisy" } },
+    flower = { { "base.young_flowers", "daisy_1" }, { "base.young_flowers", "daisy_2" }, { "base.wildflowers", "daisy" } },
     pests = {},
   },
   ["base.black_eyed_susan"] = {
@@ -174,7 +174,7 @@ local crops = {
     keeps = 2,
     likes = "warm", frost = "hardy", water = "low", harvest = "repeat",
     regrowHours = 6, picks = 3, yield = 3,
-    flower = { { "base.crops", "base.carrot/1" }, { "base.crops", "base.cilantro/2" }, { "base.wildflowers", "susan" } },
+    flower = { { "base.young_flowers", "susan_1" }, { "base.young_flowers", "susan_2" }, { "base.wildflowers", "susan" } },
     pests = {},
   },
   ["base.new_england_aster"] = {
@@ -183,7 +183,7 @@ local crops = {
     keeps = 2,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
     regrowHours = 8, picks = 2, yield = 3,
-    flower = { { "base.crops", "base.carrot/1" }, { "base.crops", "base.cilantro/2" }, { "base.wildflowers", "aster" } },
+    flower = { { "base.young_flowers", "aster_1" }, { "base.young_flowers", "aster_2" }, { "base.wildflowers", "aster" } },
     pests = {},
   },
 }

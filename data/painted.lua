@@ -106,6 +106,9 @@ local painted = {
       { "base.well", 1936, 384 },         -- 64 x 96
       { "base.scarecrow", 1936, 480 },    -- 96 x 112
       { "base.boulder", 1936, 592 },      -- 96 x 80
+      { "base.hens", 1312, 832 },         -- 192 x 144
+      { "base.young_flowers", 1504, 832 }, -- 288 x 48
+      { "base.coop", 1504, 880 },         -- 192 x 96
       { "garden.marks", 1168, 832 },      -- 144 x 144 (weeds and ladybugs, src/garden_marks.lua)
     },
     spare = { 1168, 640, 768, 192 },      -- (16 fence pictures of 96 x 96)
@@ -114,6 +117,7 @@ local painted = {
 
   -- old tools.png icon number (data/tools.lua icon) -> painted icon pose.
   -- Icons not listed keep the old picture until Gemini paints them.
+  -- (goods with no number go by their ID.)
   toolIcons = { [1] = "broadfork", [3] = "seeds", [4] = "can", [15] = "shovel", [8] = "firewood",
                 -- Claude's Canva icons (base.craft_icons, 2026-12-08)
                 [2] = "rake", [6] = "scythe", [7] = "mulch", [9] = "stone", [10] = "fibre",
@@ -128,7 +132,7 @@ local painted = {
                 [113] = "sap_tap", [114] = "sumac_ade", [116] = "honey", [117] = "beeswax",
                 [118] = "beehive", [119] = "honey_carrots", [120] = "cold_frame", [121] = "low_tunnel",
                 [122] = "poly_tunnel", [123] = "wheelbarrow", [124] = "slat_crate", [125] = "bug_net",
-                [126] = "spoiled" },
+                [126] = "spoiled", ["base.egg"] = "eggs", ["base.blue_egg"] = "blue_eggs", ["base.coop"] = "coop" },
 
   sheets = {
     -- Shrubs (data/plants.lua, 2026-12-10). Rows: serviceberry, hazelnut,
@@ -185,6 +189,29 @@ local painted = {
       poses = { daisy = { row = 1, frames = { 1 } }, susan = { row = 1, frames = { 2 } },
                 aster = { row = 1, frames = { 3 } } },
     },
+    -- the cut flowers before they bloom (data/crops.lua): a sprout, then in bud
+    ["base.young_flowers"] = {
+      file = "young_flowers.png", frame = { 48, 48 }, anchor = { 24, 46 },
+      poses = { daisy_1 = { row = 1, frames = { 1 } }, daisy_2 = { row = 1, frames = { 2 } },
+                susan_1 = { row = 1, frames = { 3 } }, susan_2 = { row = 1, frames = { 4 } },
+                aster_1 = { row = 1, frames = { 5 } }, aster_2 = { row = 1, frames = { 6 } } },
+    },
+    -- seedlings in clay pots, for the potting bench, the farm stand and the bag
+    ["base.seedling_pots"] = {
+      file = "seedling_pots.png", frame = { 48, 48 }, anchor = { 24, 46 },
+      poses = { ["base.tomato"] = { row = 1, frames = { 1 } }, ["base.pepper"] = { row = 1, frames = { 2 } },
+                ["base.squash"] = { row = 1, frames = { 3 } }, ["base.cauliflower"] = { row = 1, frames = { 4 } },
+                ["base.bok_choy"] = { row = 1, frames = { 5 } }, ["base.gai_lan"] = { row = 1, frames = { 6 } } },
+    },
+    -- hens (src/hen_draw.lua): a row a breed (data/breeds.lua row); standing,
+    -- a step, pecking, walking away. And their coop, in summer and winter.
+    ["base.hens"] = { file = "hens.png", frame = { 48, 48 }, anchor = { 24, 46 }, poses = {} },
+    ["base.coop"] = {
+      file = "coop.png", frame = { 96, 96 }, anchor = { 48, 94 },
+      poses = { coop = { row = 1, frames = { 1 } }, coop_winter = { row = 1, frames = { 2 } } },
+    },
+    -- insects (data/insects.lua row): wings up, wings down, facing left
+    ["base.insects"] = { file = "insects.png", frame = { 24, 24 }, anchor = { 12, 12 }, poses = {} },
     -- three grass tufts, each upright then bent; in the wind they flip
     -- between the two about once a second (chunky, cheap: no swaying maths)
     ["base.tufts"] = {
@@ -334,7 +361,8 @@ local painted = {
                 beehive = { row = 3, frames = { 5 } }, sap_tap = { row = 3, frames = { 6 } },
                 honey = { row = 3, frames = { 7 } }, perch = { row = 3, frames = { 8 } },
                 spoiled = { row = 4, frames = { 1 } }, bug_net = { row = 4, frames = { 2 } },
-                slat_crate = { row = 4, frames = { 3 } }, paint_tin = { row = 4, frames = { 4 } } },
+                slat_crate = { row = 4, frames = { 3 } }, paint_tin = { row = 4, frames = { 4 } },
+                eggs = { row = 4, frames = { 5 } }, blue_eggs = { row = 4, frames = { 6 } } },
     },
     -- Push tools and the garden fork, from the side, facing right. The push tools are
     -- Hans's Gemini painting; the fork is a stand-in (both: tools/make_push_tools.py)

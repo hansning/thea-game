@@ -60,4 +60,9 @@ return {
   t_library_winter     = { base = { 12, 361, 204, 441, 435, 332 } },
   t_post_office_winter = { base = { 21, 314, 214, 399, 428, 294 } },
   t_machine_shed_winter = { base = { -1, 240, 174, 316, 437, 189 } },
+  -- batch 3 (2026-12-22)
+  t_chapel             = { base = { 21, 386, 206, 447, 428, 353 } },
+  t_chapel_winter      = { base = { 20, 388, 205, 450, 428, 353 } },
+  t_cellar             = { base = { 22, 180, 292, 262, 440, 180 } },
+  t_ruin               = { base = { 27, 217, 192, 290, 418, 187 } },   -- the burnt barn
 }
