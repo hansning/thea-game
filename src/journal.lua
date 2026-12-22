@@ -3,6 +3,8 @@
 -- It's a book of pages, turned with L / R, one page at a time in big words
 -- (data/ui.lua); Up / Down scroll a long page:
 --   To do, Coming up        - Thea's tasks (src/quests.lua): asked, and done
+--   Skills                  - her stats, points to spend, and skills (src/stats.lua)
+--   Fix-it list             - Dad's list of repairs, once she's found it (src/repairs.lua)
 --   Calendar, Out and about - this season's days and weather, and who's around
 --   Animals, Insects        - animals she's met and how much they trust her; bugs netted
 --   People, The farm        - the villagers and how well she knows them; the farm in numbers
@@ -31,6 +33,11 @@ local villagerData = require("data.villagers")
 local market = require("src.market")
 local farm = require("src.farm")
 local quests = require("src.quests")
+local stats = require("src.stats")
+local statData = require("data.stats")
+local repairs = require("src.repairs")
+local repairData = require("data.repairs")
+local house = require("src.house")
 local guide = require("src.field_guide")
 local sprites = require("src.sprites")
 local crops = require("data.crops")
@@ -62,6 +69,7 @@ local PAGES   -- (filled in at the bottom, once the page functions exist)
 function journal.update(state, input, ctx)
   if input.wasPressed("back") or input.wasPressed("journal") then
     state.menu, wipeAsked = nil, false
+    stats.announce()
     return
   end
   local page = math.max(1, math.min(state.journalPage or 1, #PAGES))
@@ -70,6 +78,7 @@ function journal.update(state, input, ctx)
   if input.wasPressed("nextPage") or input.wasPressed("right") then page = page % #PAGES + 1; turned = true end
   if turned then wipeAsked, scroll = false, 0 end
   state.journalPage = page
+  if PAGES[page].update then PAGES[page].update(input); return end
   -- Up / Down scroll a page that's longer than the book
   local view = BH - 36
   local step = hud.font:getHeight() * 2
@@ -156,6 +165,79 @@ local function drawBook(state)
     ink(i == page and "cream" or "driftwood")
     love.graphics.circle("fill", screen.W / 2 - dotsW / 2 + (i - 0.5) * 18, BY - 18, i == page and 5 or 3.5)
   end
+end
+
+-- ------------------------------------------------------------ Skills
+local statRow = 1        -- the stat Up / Down has chosen
+local function skillsUpdate(input)
+  local n = #statData.stats
+  if input.wasPressed("up") then statRow = (statRow - 2) % n + 1 end
+  if input.wasPressed("down") then statRow = statRow % n + 1 end
+  if input.wasPressed("confirm") then stats.add(statData.stats[statRow].id) end
+end
+
+local function skillsPage(y)
+  local _, into, cost = stats.levelOf(stats.xp)
+  y = line(stats.points == 0 and "No points to spend" or
+    stats.points == 1 and "1 point to spend" or stats.points .. " points to spend", LEFT_X, y,
+    stats.points > 0 and "barn_red" or "bark")
+  -- how far to the next point
+  ink("limestone", 0.5)
+  love.graphics.rectangle("fill", LEFT_X, y + 2, PAGE_W, 8, 4)
+  ink("leaf")
+  love.graphics.rectangle("fill", LEFT_X, y + 2, math.max(8, PAGE_W * (cost and into / cost or 1)), 8, 4)
+  y = y + 20
+
+  local rowH = 42
+  for i, s in ipairs(statData.stats) do
+    if i == statRow then
+      ink("wheat", 0.55)
+      love.graphics.rectangle("fill", LEFT_X - 12, y, PAGE_W + 24, rowH - 2, 8)
+    end
+    love.graphics.setFont(hud.font)
+    ink("ink")
+    love.graphics.print(s.name, LEFT_X, y + (rowH - 2 - hud.font:getHeight()) / 2)
+    -- ten pips, the last one at the page's right edge
+    for p = 1, statData.max do
+      ink(p <= stats.value(s.id) and "leaf" or "limestone")
+      love.graphics.circle(p <= stats.value(s.id) and "fill" or "line",
+        LEFT_X + PAGE_W - 10 - (statData.max - p) * 30, y + rowH / 2 - 1, 9)
+    end
+    y = y + rowH
+  end
+
+  -- the chosen stat: what it's good for, and its skills
+  local chosen = statData.stats[statRow]
+  y = para(chosen.about, LEFT_X, y + 10, "bark") - 2
+  for _, s in ipairs(statData.skills) do
+    if s.needs[chosen.id] then
+      local has = stats.has(s.id)
+      y = para(s.name .. (has and "" or " (" .. stats.needsText(s) .. ")") .. ": " .. s.text, LEFT_X, y,
+        has and "leaf_dark" or "driftwood") - 4
+    end
+  end
+  return y
+end
+
+-- Dad's fix-it list: found in the first box Thea sorts
+local function fixitPage(y)
+  if house.sortedCount() == 0 then
+    return para("Dad always kept a list of jobs that needed doing. It must be in one of the boxes in the house.",
+      LEFT_X, y, "driftwood")
+  end
+  y = para("In Dad's handwriting:", LEFT_X, y, "driftwood") + 4
+  for _, id in ipairs(repairData.listOrder) do
+    local kind, example = repairData.kinds[id], nil
+    for _, rep in ipairs(repairData) do example = example or rep.kind == id and rep or nil end
+    local done, all = repairs.count(id)
+    local skill = stats.skill(kind.skill)
+    y = line(kind.name .. (all > 1 and "   " .. done .. " of " .. all or ""), LEFT_X, y, done == all and "driftwood" or "ink")
+    local text = done == all and "Done!" or
+      repairs.costText(example) .. (all > 1 and " each" or "")
+      .. (stats.has(kind.skill) and "" or ". First: " .. skill.name .. " (" .. stats.needsText(skill) .. ")")
+    y = para(text, LEFT_X, y, done == all and "leaf_dark" or "bark") + 12
+  end
+  return y
 end
 
 local function calendarPage(y)
@@ -305,6 +387,11 @@ end
 
 local function peoplePage(y)
   y = heading("People", LEFT_X, y)
+  local job = stats.jobName()
+  if job then
+    y = para("Me: " .. (job:find("^[AE]") and "an " or "a ") .. job:lower() .. " in Port Aldery, once. A farmer now.",
+      LEFT_X, y, "driftwood") + 4
+  end
   local anyone = false
   for _, v in ipairs(villagers.list) do
    if not v.def.townsfolk then           -- (townsfolk aren't friends to keep track of)
@@ -453,6 +540,8 @@ end
 PAGES = {
   { name = "To do", draw = todoPage },
   { name = "Coming up", draw = comingUpPage },
+  { name = "Skills", draw = skillsPage, update = skillsUpdate, hint = "Up/Down choose   A add a point   L/R turn   B close" },
+  { name = "Fix-it list", draw = fixitPage },
   { name = "Calendar", draw = calendarPage },
   { name = "Out and about", draw = outAndAboutPage },
   { name = "Animals", draw = animalsPage },
@@ -479,7 +568,7 @@ function journal.draw(state)
   hud.scrollArrows(BX + BW - 22, BY + 10, BY + view, scroll > 0, scroll + view < pageHeight, "wheat_dark")
   love.graphics.setFont(hud.smallFont)
   ink("limestone")
-  love.graphics.printf("L/R turn the page   Up/Down scroll   B close", BX, BY + BH + 14, BW, "center")
+  love.graphics.printf(page.hint or "L/R turn the page   Up/Down scroll   B close", BX, BY + BH + 14, BW, "center")
 end
 
 return journal

@@ -315,6 +315,7 @@ function map.brokenAt(col, row)
   local hit = repairAt[col .. "," .. row]
   if hit and not map.isMended(hit.rep.id) then return hit.rep, hit.index end
 end
+-- (the same, mended or not)
 function map.repairAt(col, row)
   local hit = repairAt[col .. "," .. row]
   return hit and hit.rep, hit and hit.index
@@ -661,6 +662,10 @@ function map.shapeOf(col, row)
   end
   return shape or {}
 end
+
+-- Something the farm puts on a tile or takes away (src/farm.lua: rubble, the
+-- pump): the boxes it blocks, or nil for none
+function map.setPart(col, row, boxes) partShapes[row * 4096 + col] = boxes end
 
 -- Which solid thing covers this point? Returns its tile (col, row), or
 -- nothing. Shapes can spill into the tiles next door, so look there too.

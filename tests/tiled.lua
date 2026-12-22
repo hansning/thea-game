@@ -32,12 +32,13 @@ end
 check(doorOnHouse, "the farmhouse has a front door (D just below an X)")
 -- the lane out: a gap of path (d) in the top fence
 check(farm.rows[1]:find("dd") ~= nil, "the top fence has the gap for the lane out (two d's)")
--- the broken fence spans and dock (data/repairs.lua) sit on fence and dock tiles
+-- the broken fence spans and dock (data/repairs.lua) sit on fence and dock tiles,
+-- and the pump and cold frames on open grass
 for _, rep in ipairs(require("data.repairs")) do
   for _, t in ipairs(rep.tiles) do
     local ch = farm.rows[t[2]]:sub(t[1], t[1])
-    local want = rep.kind == "dock" and "=" or "f"
-    check(ch == want, rep.id .. " at column " .. t[1] .. ", row " .. t[2] .. " is on a " .. want .. " tile")
+    local want = ({ dock = "=", fence_gap = "f" })[rep.kind] or "[gm]"
+    check(ch:find("^" .. want .. "$") ~= nil, rep.id .. " at column " .. t[1] .. ", row " .. t[2] .. " is on a " .. want .. " tile")
   end
 end
 check(farm.hills and #farm.hills > 0, "the farm's hills layer has hills")

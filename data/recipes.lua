@@ -4,8 +4,9 @@
 --   makes = { item id, how many } for things that go in the bag
 --   once = true for something you only build once (an upgrade or a building)
 --   icon = which 16x16 picture in assets/sprites/tools.png
+--   skill = only shown once Thea has this skill (data/stats.lua)
 
-return {
+local recipes = {
   { id = "base.mulch", name = "Straw mulch", icon = 7,
     needs = { { "base.fibre", 3 } }, makes = { "base.mulch", 2 },
     about = "Spread on a plot: it stays wet twice as long." },
@@ -41,3 +42,17 @@ return {
     needs = { { "base.wood", 6 }, { "base.stone", 2 } },
     about = "Load produce at the farm stand and bring 24 bunches to Saturday market." },
 }
+
+-- Seed saving (the Seed Saver skill): one picked crop gives two of its seeds.
+-- crop = shown with that crop's picture instead of an icon.
+local crops = require("data.crops")
+local ids = {}
+for id in pairs(crops) do ids[#ids + 1] = id end
+table.sort(ids)
+for _, id in ipairs(ids) do
+  recipes[#recipes + 1] = { id = id .. "_saved_seeds", name = crops[id].name .. " seeds", crop = id,
+    skill = "base.seed_saver", needs = { { id, 1 } }, makes = { id .. "_seeds", 2 },
+    about = "Dry the seeds from one, the way Mum did." }
+end
+
+return recipes

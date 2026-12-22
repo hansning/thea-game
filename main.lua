@@ -37,6 +37,8 @@ local menus = require("src.menus")
 local backpack = require("src.backpack")
 local journal = require("src.journal")
 local quests = require("src.quests")
+local stats = require("src.stats")            -- Thea's own stats and skills
+local repairs = require("src.repairs")        -- mending the run-down farm
 local letter = require("src.letter")
 local cutscene = require("src.cutscene")
 local paper = require("src.paper")
@@ -222,6 +224,7 @@ end
 local sayQueue = {}
 local function sayNext(text) table.insert(sayQueue, text) end
 require("src.growth").onCareLevel = sayNext
+stats.say = sayNext
 
 -- Run fn after a short delay: used so clods fly when the fork hits the ground,
 -- not the moment the button is pressed
@@ -282,6 +285,7 @@ end
 local function givePicked(id, n)
   if id == "base.carrot" then farm.carrots = farm.carrots + n else bag.add(id, n) end
 end
+bag.carrots = { count = function() return farm.carrots end, take = function(n) takePicked("base.carrot", n) end }
 -- Bring the freshness notebook in line with the bag (src/freshness.lua):
 -- anything new counts as picked today, anything gone was the oldest
 local function syncFreshness()
@@ -342,6 +346,7 @@ local function gatherSave()
     farmersMarket = farmersMarket.saveData(),  -- reputation and the wheelbarrow, by crop ID
     plants = plants.saveData(),            -- picked shrubs and sap taps, by "col,row"
     guide = guide.saveData(),              -- the field guide: IDs of everything found
+    stats = stats.saveData(),              -- Thea's old job, stats and experience
     bees = bees.saveData(),                -- the beehive: where, its bees, its honey
   }
 end
@@ -354,6 +359,7 @@ local function applySave(data)
   wardrobe.loadData(data.wardrobe)       -- older saves: the painted sky-blue shirt
   wardrobe.apply(state.hero)
   weather.setDay(day.number)
+  stats.loadData(data.stats)             -- older saves: no old job, and the free points to spend
   -- version 1 saves made before the trees (they have no beeHotel entry)
   -- remember plots by list position, back when tree tiles were plots too
   farm.loadData(data.farm, data.version == 1 and data.beeHotel == nil)
@@ -377,7 +383,9 @@ local function applySave(data)
     -- tool: the broadfork is known, and the shed counts as cleared
     state.learned = { ["base.broadfork"] = true }
     farm.rebuilt[SHED] = true
-    for _, rep in ipairs(map.repairs) do farm.rebuilt[rep.id] = true end   -- fences and dock whole
+    for _, rep in ipairs(map.repairs) do                 -- the fence and the dock are whole
+      if rep.kind == "fence_gap" or rep.kind == "dock" then farm.rebuilt[rep.id] = true end
+    end
   end
   state.toolIndex = data.toolIndex or 1
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
@@ -466,6 +474,7 @@ quests.hooks = {
     end
   end,
   say = sayNext,
+  did = stats.event,                     -- jobs that count for tasks also teach Thea something
   have = function(what)
     if what == "veg" then return vegCount() end
     if what == "base.carrot" then return farm.carrots end
@@ -531,7 +540,7 @@ function love.load()
   hud.load()
   title.load()
   makeCanvases()
-  player.energy = farming.energyMax
+  player.energy = stats.energyMax()
   farm.setup()
   state.hasSave = save.load() ~= nil
   local options, optionsErr = save.loadOptions()
@@ -545,7 +554,7 @@ end
 -- (action can also be a key of its own, like "digOver" for the shovel on farmland)
 local function energyCost(action)
   if testing.on and testing.freeEnergy then return 0 end   -- testing mode (data/testing.lua)
-  return farming.energyCost[action] or 0
+  return stats.energyCost(farming.energyCost[action] or 0)   -- (less with Strength)
 end
 
 -- Work out what the A button would do right now, so we can show it
@@ -617,6 +626,13 @@ local function stallTarget(col, row)
   return t
 end
 
+-- How fast crops grow right now: the season (0 in frozen winter) and the weather
+local function growRate()
+  local rate = day.season().grow * (weather.today.grow or 1)
+  if testing.on then rate = rate * testing.growthSpeed end   -- testing mode (data/testing.lua)
+  return rate
+end
+
 local function findTarget()
   -- carrying a crate (both hands): A lets the animal go, nothing else
   if catching.crate then
@@ -662,6 +678,11 @@ local function findTarget()
       if animal.fedDay == day.number then t.note = "Another carrot tomorrow."
       elseif farm.carrots > 0 then t.label = "Offer a carrot"
       else t.note = "Bring a carrot for the raccoon." end
+    elseif farm.carrots < 1 and animal.trust > 0 and stats.has("base.gentle_hands") then
+      -- the Gentle Hands skill: a wild one that knows her lets her pet it, once a day
+      t.bHint = "Tire out"
+      if animal.gentleDay == day.number then t.note = "It let me pet it today. That's a lot for a wild one"
+      else t.label, t.gentle = "Pet gently", true end
     elseif farm.carrots > 0 then
       t.label = "Offer a carrot"
       t.bHint = "Tire out"
@@ -682,13 +703,10 @@ local function findTarget()
     return { kind = "villager", villager = person, label = "Talk to " .. person.def.name,
              note = not person.def.townsfolk and villagers.levelName(person) or nil }
   end
-  -- a fallen fence span or the old dock (data/repairs.lua)
-  local broken = map.brokenAt(fc, fr)
-  if broken then
-    return { kind = "repair", repair = broken, col = fc, row = fr,
-             label = testing.on and "Mend (testing)" or "Look",
-             note = broken.kind == "dock" and "The old dock" or "Fallen fence" }
-  end
+  -- a fallen fence span, the old dock, pump or cold frames (data/repairs.lua),
+  -- or junk lying in the grass (data/clutter.lua)
+  local job = repairs.target(fc, fr, player.energy, energyCost)
+  if job then return job end
   -- the market tables on the green: Thea's stall on Saturdays (src/farmers_market.lua)
   if letter == "!" then return stallTarget(fc, fr) end
   local building = map.buildingAt(fc, fr)
@@ -847,10 +865,12 @@ local function findTarget()
   -- a pond works like the well, as long as Thea isn't holding the shovel or earth
   local facingPlot = farm.plotAt(fc, fr)
   local pond = farm.isWater(facingPlot) and tool.action ~= "dig" and tool.action ~= "pile"
-  if letter == "w" or letter == "u" or pond then
+  local pump = facingPlot and farm.standingOn(facingPlot) == "pump"     -- (mended: a broken one is a repair)
+  if letter == "w" or letter == "u" or pond or pump then
     local t = { kind = "well", col = fc, row = fr }
     if tool.id ~= "base.watering_can" then
       t.note = pond and "The pond. I could fill the can here, or reshape it with the shovel"
+        or (pump and "Dad's old pump. I could fill the can here")
         or (letter == "u" and "The kitchen sink. I could fill the can here")
         or "The well. I could fill the can here"
     elseif state.water >= state.canCapacity then t.note = "The can's already full"
@@ -965,6 +985,13 @@ local function findTarget()
   if plot.vineOf and t.action ~= "water" and t.action ~= "mulch" then
     t.action, t.label, t.note = nil, nil, "Squash vines are growing here"
   end
+  -- the Keen Eye skill: how the crop in front of her is doing
+  if plot.crop and stats.has("base.keen_eye") then
+    local hours = farm.hoursLeft(plot, growRate())
+    t.note = crops[plot.crop].name .. ": " .. (plot.wet <= 0 and "thirsty. " or "")
+      .. (hours and "Ready after about " .. math.max(1, math.floor(hours + 0.5)) .. " more hours of damp soil"
+        or "Resting until spring")
+  end
   -- winter: the ground is frozen solid
   if day.season().frozen and (t.action == "loosen" or t.action == "rake" or t.action == "plant"
       or t.action == "dig" or t.action == "pile") then
@@ -1048,18 +1075,11 @@ local function dryRate()
   return weather.today.dry * (day.isNight() and farming.nightDrying or 1)
 end
 
--- How fast crops grow right now: the season (0 in frozen winter) and the weather
-local function growRate()
-  local rate = day.season().grow * (weather.today.grow or 1)
-  if testing.on then rate = rate * testing.growthSpeed end   -- testing mode (data/testing.lua)
-  return rate
-end
-
 local function wakeUp()
   state.scene, travel = "place", nil    -- she always wakes up at home
   villagers.newDay()
   -- The night passes: crops in wet ground keep growing until it dries
-  local hoursAsleep = 24 - day.hour + farming.dayStartHour
+  local hoursAsleep = 24 - day.hour + stats.wakeHour()
   farm.season = day.season().key
   farm.passTime(hoursAsleep * farming.secondsPerHour, weather.today.dry * farming.nightDrying, growRate())
   -- If the raccoon hadn't come yet, it helped itself while Thea slept
@@ -1072,6 +1092,8 @@ local function wakeUp()
   syncFreshness()                        -- what was picked yesterday counts as picked yesterday
   if farmersMarket.stall then farmersMarket.packUp(day.number) end   -- (never left up overnight)
   day.nextMorning()
+  day.hour = stats.wakeHour()            -- (earlier with the Early Riser skill)
+  stats.newDay()
   weather.setDay(day.number)
   raccoon.newDay(day.number, day.sunset(), weather.today.id, true)
   farm.regrowTrees(day.number)
@@ -1123,7 +1145,7 @@ local function wakeUp()
   if scaredBy then quests.event("turned") end   -- the raccoon turned back in the night
   quests.morning(day.number)             -- letters under the door
   guide.scan(guideContext())
-  player.energy = farming.energyMax
+  player.energy = stats.energyMax()
   player.x, player.y, player.facing = map.bedsideX, map.bedsideY, "down"
   player.action = nil
   -- Every morning the game saves (a small note shows at the top)
@@ -1216,6 +1238,7 @@ local function pressA()
   if target.kind == "villager" then
     local v = target.villager
     player.faceToward(v.x, v.y)
+    if not v.def.townsfolk and v.talkedDay ~= day.number then stats.event("chat") end   -- once a day each
     local line, closer = villagers.talk(v, day.number)
     -- a task: they ask a favour, or Thea brings what they asked for
     -- (townsfolk too: the market farmer asks Thea to join the market)
@@ -1242,18 +1265,30 @@ local function pressA()
     end
     return
   elseif target.kind == "repair" then
-    local rep = target.repair
-    if testing.on then
-      -- testing mode only: mend it at once (the real way comes with the skills)
-      farm.apply({ type = "rebuild", id = rep.id })
-      -- (she may have been standing in the gap: step her out, onto the farm side)
-      local farmR = map.regions.farm
-      player.unstick(30 * map.TILE, (farmR.first + 20) * map.TILE)
-      say("Testing mode: mended.")
-    else
-      say(rep.text or "This bit of fence has fallen down. Animals can wander right in... "
-        .. "I'll have to mend it one day.")
+    if not target.ready then say(target.look) return end
+    farm.apply({ type = "rebuild", id = target.repair.id })
+    repairs.pay(target.repair)
+    player.energy = player.energy - energyCost("repair")
+    -- (she may have been standing in the gap: step her out, onto the farm side)
+    if target.repair.kind == "fence_gap" then
+      player.unstick(30 * map.TILE, (map.regions.farm.first + 20) * map.TILE)
     end
+    player.startAction("pick")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    say(target.done)
+    stats.event("repair")
+    return
+  elseif target.kind == "clutter" then
+    if not target.label then return end
+    local def = target.clutter.def
+    farm.apply({ type = "clear", id = target.clutter.id })
+    player.energy = player.energy - energyCost("clear")
+    if def.gives then bag.add(def.gives[1], def.gives[2]) end
+    if def.money then market.money = market.money + def.money end
+    player.startAction("pick")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    say(def.said)
+    stats.event("clear")
     return
   elseif target.kind == "ruin" and target.building.ruin == "broken" then
     if not target.label then return end
@@ -1296,6 +1331,9 @@ local function pressA()
     if found.money then market.money = market.money + found.money end
     local left = house.boxesLeft()
     say(found.text .. (left > 0 and ("  (" .. left .. " boxes to go)") or "  That was the last box!"))
+    if house.sortedCount() == 1 then
+      sayNext("There's a list tucked in the lid, in Dad's handwriting: everything on the farm that needs fixing. (Start, Fix-it list)")
+    end
     quests.event("sort")
     return
   end
@@ -1323,6 +1361,7 @@ local function pressA()
             and (a.skill or 0) < (a.def.training.maxSkill or 0) then
           farm.carrots = farm.carrots - 1
           local result = critters.practise(a, day.number)
+          stats.event("train")
           effects.hearts(a.x, a.y - 14)
           if result == "level" then
             say((a.nickname or "Your " .. name) .. " has got the hang of it!")
@@ -1335,7 +1374,7 @@ local function pressA()
         -- Practised today or fully trained: fall through to petting below.
       end
       if require("src.bond").pet(a,day.number) then
-        player.energy = math.min(farming.energyMax, player.energy + (a.def.petEnergy or 0))
+        player.energy = math.min(stats.energyMax(), player.energy + (a.def.petEnergy or 0))
         say("I scratch " .. (a.nickname or "the " .. name) .. "'s ears. +" .. (a.def.petEnergy or 0) .. " energy.")
         quests.event("pet", a.id)      -- counts once a day
       else
@@ -1347,13 +1386,16 @@ local function pressA()
         say(target.note)
         return
       end
-      farm.carrots = farm.carrots - 1
+      if target.gentle then a.gentleDay = day.number else farm.carrots = farm.carrots - 1 end
       local result = critters.feed(a)
       effects.hearts(a.x, a.y - 14)
+      stats.event("feed")
       if result == "tamed" then
         quests.event("tame", a.id)
         say("The " .. a.def.name:lower() .. " trusts me now! I think it'll stay on the farm."
           .. (a.def.tameNote and (" " .. a.def.tameNote) or ""))
+      elseif target.gentle then
+        say("Easy now... The " .. a.def.name:lower() .. " lets me stroke its back.")
       elseif a.state == "resting" then
         say("The tired " .. a.def.name:lower() .. " eats right from my hand. That means a lot to it.")
       else
@@ -1381,6 +1423,7 @@ local function pressA()
     -- pick from a shrub (data/plants.lua)
     local item, n = plants.pick(target.plant, day.number)
     bag.add(item, n)
+    stats.event("forage")
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     say("+" .. n .. " " .. items[item].name:lower() .. ". " .. items[item].about)
@@ -1388,6 +1431,7 @@ local function pressA()
     -- gather nuts or fruit from a tree (data/plants.lua)
     local item, n = plants.pick(target.pick, day.number)
     bag.add(item, n)
+    stats.event("forage")
     player.startAction("pick")
     worldDraw.shakeTree(target.col, target.row, false)
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
@@ -1418,6 +1462,7 @@ local function pressA()
     local col, row = target.col, target.row
     if farm.apply({ type = "chop", col = col, row = row, day = day.number, by = "p1" }) then
       player.energy = player.energy - energyCost("chop")
+      stats.event("chop")
       player.startAction("chop", currentTool().icon)
       local felled = farm.lastFelled
       -- the hit lands partway through the swing (see chop in src/player.lua)
@@ -1664,6 +1709,7 @@ local function pressB()
     player.faceToward(x, y)
     player.startAction("pick")
     catching.crateIt(crateWhat)
+    stats.event("crate")
     effects.sparkle(x, y - 10)
     if crateWhat == "raccoon" then
       say("Got you! The raccoon grumbles in the crate. I'll carry it to the gate in the fence (A).")
@@ -1756,6 +1802,8 @@ local function testingKit()
     for c = g.col, g.col + g.w - 1 do
       for r = top + g.row - 1, top + g.row + g.h - 2 do
         local p = farm.plotAt(c, r)
+        local junk = farm.clutterAt(c, r)
+        if junk then farm.apply({ type = "clear", id = junk.id, by = "testing" }) end
         -- (trees, rocks and ponds inside the patch are left as they are)
         local solid = map.isSolid((c - 0.5) * map.TILE, (r - 0.5) * map.TILE)
         if p and not solid and map.heightAt(c, r) >= 0 then
@@ -1795,6 +1843,7 @@ local function newFarm()
   day.number, day.hour = 1, farming.dayStartHour
   weather.setDay(1)
   farm.setup()
+  stats.newGame(stats.job)               -- (the job picked at New Game, or the same one again)
   bag.items, bag.built = {}, {}
   market.reset()
   insects.list, insects.extraBees = {}, 0
@@ -1811,7 +1860,7 @@ local function newFarm()
   state.hasSave = false
   state.seed, state.tab = "base.carrot", 1
   player.x, player.y, player.facing = map.startX, map.startY, "down"
-  player.energy, player.action = farming.energyMax, nil
+  player.energy, player.action = stats.energyMax(), nil
   pickups.newDay(1, false, weather.today.wind)
   raccoon.newDay(1, day.sunset(), weather.today.id)
   require("src.encounter").stop(false)
@@ -1859,6 +1908,7 @@ local function startNewGame(choices)
   wardrobe.reset(choices.shirt)
   wardrobe.setLook(choices.look)
   wardrobe.apply(state.hero)
+  stats.job = choices.job                -- their old job in the city (src/job_page.lua)
   newFarm()
   state.scene, state.menu = "place", nil
   state.titleNote = nil
@@ -1874,8 +1924,8 @@ local function continueGame()
   end
   farm.setup()
   applySave(data)
-  day.hour = farming.dayStartHour
-  player.energy = farming.energyMax
+  day.hour = stats.wakeHour()
+  player.energy = stats.energyMax()
   player.action = nil
   sleepTimer = nil
   travel = nil
@@ -1987,7 +2037,7 @@ end
 local function onEat(meal)
   if meal.raw then farm.carrots = farm.carrots - 1 else bag.take(meal.id) end
   local before = player.energy
-  player.energy = math.min(farming.energyMax, player.energy + meal.energy)
+  player.energy = math.min(stats.energyMax(), player.energy + meal.energy)
   state.menu = nil
   say("Yum! " .. meal.name .. ": +" .. math.floor(player.energy - before) .. " energy.")
 end
@@ -2079,7 +2129,7 @@ local function menuContext()
                if state.placing then state.menu = nil end
              else
                local id = row.item or r.makes[1]
-               say("Bought " .. (row.item and items[id].name:lower() or r.name:lower()) .. " for $" .. row.price
+               say("Bought " .. (row.item and items[id].name:lower() or r.name:lower()) .. " for " .. market.dollars(stats.shopPrice(row.price))
                  .. ". I have " .. bag.count(id) .. ".")
              end
            end,

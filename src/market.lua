@@ -10,6 +10,7 @@
 
 local prices = require("data.market")
 local bag = require("src.bag")
+local stats = require("src.stats")      -- the shops' prices (Haggler)
 
 local market = {
   money = 0,
@@ -77,8 +78,9 @@ end
 -- Buy a packet at the general store: into the bag right away. Returns true if it worked.
 function market.buy(cropId)
   local p = market.price(cropId)
-  if market.money < p.packet then return false end
-  market.money = market.money - p.packet
+  local cost = stats.shopPrice(p.packet)
+  if market.money < cost then return false end
+  market.money = market.money - cost
   bag.add(market.seedItem(cropId), p.seeds)
   return true
 end
@@ -89,8 +91,9 @@ end
 function market.buyStock(row)
   local r = row.recipe
   if r and r.once and bag.built[r.id] then return false, "have" end
-  if market.money < row.price then return false, "money" end
-  market.money = market.money - row.price
+  local cost = stats.shopPrice(row.price)
+  if market.money < cost then return false, "money" end
+  market.money = market.money - cost
   if row.item then
     bag.add(row.item, 1)
   else

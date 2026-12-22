@@ -158,10 +158,13 @@ end
 
 local function drawStatus(carrots, energy, fade)
   -- (what's in the bag lives in the menus)
-  chip(8, 8, 180, 30)
-  local amount = energy / farming.energyMax
+  -- (the bar grows with Thea's Endurance)
+  local most = require("src.stats").energyMax()
+  local length = 152 * most / farming.energyMax
+  chip(8, 8, length + 28, 30)
+  local amount = energy / most
   local colour = amount > 0.5 and "sprout" or (amount > 0.2 and "wheat_light" or "apple")
-  bar(22, 18, 152, 10, amount, colour)
+  bar(22, 18, length, 10, amount, colour)
   if fade <= 0 then return end   -- the money hides until a peek
   local market = require("src.market")
   local money = market.dollars(market.money)

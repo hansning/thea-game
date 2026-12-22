@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Skills and the run-down farm: New Game asks what Thea did in the city, farm life earns points for seven stats (journal, Skills page), and eight skills unlock from them. A new farm has boards, tins and rubble to clear, and Dad's fix-it list has the fence, dock, old pump and cold frames to mend. Older saves stay tidy.
 - Speed (Hans: 17 fps on the area map, 18 on the farm near the water). On the farm, crops and trees outside the view are no longer drawn: the game used to draw a diamond of land twice as big as the screen, so by the shore it was still drawing most of the garden. New ground squares are painted in about 60 drawing jobs instead of 200. On the area map, each square of land is worked out once and kept, instead of all of them again every time the fog lifts, and the little town is one picture instead of about 50. Nothing looks different.
 - Up on the D-pad now walks straight up the screen, Down straight down, Left and Right straight across (Hans). Two directions together walk along a crop row. Thea faces eight ways, using the same four pictures, and heads through a door she's walking up to.
 - Parchment frames (Hans): the menus, shops, journal, letters, speech box, tool bar, clock and hints sit on old paper with an ink edge. No portrait and no hearts. The phone's buttons match.

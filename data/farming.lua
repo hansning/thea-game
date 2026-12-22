@@ -36,6 +36,8 @@ local farming = {
     mow = 2, loosen = 3, rake = 2, plant = 1, water = 1, sweep = 1,
     dig = 4, pile = 2, chop = 3,
     digOver = 5,    -- loosening farmland with the shovel: more work than the broadfork
+    clear = 2,      -- picking up a piece of clutter (data/clutter.lua)
+    repair = 3,     -- mending something (data/repairs.lua)
     clearShed = 4,  -- shifting the fallen boards from the garden shed's door
   },
   -- Grass left alone grows back: mowed grass turns tall after tallAfter

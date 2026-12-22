@@ -17,6 +17,7 @@ local sprites = require("src.sprites")
 local deterrents = require("src.deterrents")
 local deterrentDefs = require("data.deterrents")
 local critters = require("src.critters")
+local repairs = require("src.repairs")
 
 local def = animals["base.raccoon"]
 
@@ -107,6 +108,8 @@ function raccoon.newDay(dayNumber, sunset, weatherId, nightPassed)
   if raccoon.inCrate or (raccoon.awayUntil and dayNumber < raccoon.awayUntil) then
     raccoon.visitedTonight = true
   end
+  -- it can't always find a way in once the fence is mended
+  if repairs.fenceHolds(dayNumber) then raccoon.visitedTonight = true end
   local a, b = def.visitAfterSunset[1], def.visitAfterSunset[2]
   local hour = (sunset or 20) + a + ((dayNumber * 37) % 10) / 10 * (b - a)
   raccoon.visitHour = math.min(hour, def.latestVisit)

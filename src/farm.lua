@@ -26,6 +26,7 @@ local farming = require("data.farming")
 local sprites = require("src.sprites")
 local map = require("src.map")
 local terrain = require("data.terrain")
+local clutter = require("src.clutter")
 
 local farm = {}
 
@@ -93,6 +94,46 @@ function farm.setup()
     local plot = farm.plotAt(t[1], t[2])
     if plot then plot.height = t[3] end
   end
+  farm.cleared = {}                        -- a new farm: all the junk is still there
+  clutter.scatter(farm.plotAt)
+  farm.setTiles()
+end
+
+-- ------------------------------------------------------------ the run-down farm
+-- Junk (src/clutter.lua) that has been cleared, by ID (saved as "cleared")
+farm.cleared = {}
+function farm.clutterAt(col, row)
+  local c = clutter.startedAt(col, row)
+  if c and not farm.cleared[c.id] then return c end
+end
+
+-- What the junk and the repairs do to their tiles: rubble and the pump can't
+-- be walked through, and a mended cold frame keeps its plot under glass
+function farm.setTiles()
+  for _, c in ipairs(clutter.list) do
+    if c.def.solid then
+      map.setPart(c.col, c.row, not farm.cleared[c.id] and { { 4, 4, 20, 20 } } or nil)
+    end
+  end
+  for _, rep in ipairs(map.repairs) do
+    local col, row = rep.tiles[1][1], map.regions.farm.first + rep.tiles[1][2] - 1
+    if rep.kind == "pump" then map.setPart(col, row, { { 6, 6, 18, 18 } }) end
+    if rep.kind == "cold_frame" then
+      -- (plot.glass isn't saved: it follows from farm.rebuilt)
+      farm.plotAt(col, row).glass = farm.rebuilt[rep.id] == true
+    end
+  end
+end
+
+-- What stands on this tile, so it can't be worked: "clutter", "pump" or
+-- "cold_frame" (a broken one). nil if nothing does, or if something is
+-- already growing there (a save from before these were on the farm).
+function farm.standingOn(plot)
+  if plot.crop then return nil end
+  if farm.clutterAt(plot.col, plot.row) then return "clutter" end
+  local rep = map.repairAt(plot.col, plot.row)
+  if rep and rep.kind == "pump" then return "pump" end
+  if rep and rep.kind == "cold_frame" and not farm.rebuilt[rep.id] then return "cold_frame" end
 end
 
 -- A new field is drawn by two stakes at opposite corners (Hans, 2026-12-09).
@@ -156,7 +197,10 @@ function farm.saveData()
   local rebuilt = {}
   for id in pairs(farm.rebuilt) do rebuilt[#rebuilt + 1] = id end
   table.sort(rebuilt)
-  return { carrots = farm.carrots, plots = plots, trees = farm.trees, rebuilt = rebuilt }
+  local cleared = {}
+  for id in pairs(farm.cleared) do cleared[#cleared + 1] = id end
+  table.sort(cleared)
+  return { carrots = farm.carrots, plots = plots, trees = farm.trees, rebuilt = rebuilt, cleared = cleared }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -182,6 +226,12 @@ function farm.loadData(data, treesWerePlots)
   farm.trees = data.trees or {}
   farm.rebuilt = {}                       -- (older saves: nothing rebuilt yet)
   for _, id in ipairs(data.rebuilt or {}) do farm.rebuilt[id] = true end
+  farm.cleared = {}
+  for _, id in ipairs(data.cleared or {}) do farm.cleared[id] = true end
+  if not data.cleared then                -- (older saves: a tidy farm stays tidy)
+    for _, c in ipairs(clutter.list) do farm.cleared[c.id] = true end
+  end
+  farm.setTiles()
   local old
   for i, saved in pairs(data.plots or {}) do
     local plot
@@ -244,8 +294,10 @@ end
 farm.season = nil
 
 -- How well a crop suits the season: 1 = full speed (data/farming.lua seasonFit)
-local function seasonFit(def)
+-- (plot is optional: under glass, spring and autumn are as good as summer)
+local function seasonFit(def, plot)
   if not farm.season then return 1 end
+  if plot and (farm.season == "spring" or farm.season == "autumn") and plot.glass then return 1 end
   local fit = farming.seasonFit[def.likes or "cool"]
   return fit and fit[farm.season] or 1
 end
@@ -259,7 +311,7 @@ local NEIGHBOURS = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }
 local function plotKey(plot) return plot.col .. "," .. plot.row end
 
 local function freeForVine(p)
-  return p and not p.crop and not p.blocked and not p.vineOf and p.height >= 0
+  return p and not p.crop and not p.blocked and not p.vineOf and p.height >= 0 and not farm.standingOn(p)
 end
 
 local function spreadVines(plot, def)
@@ -324,6 +376,7 @@ end
 function farm.canApply(action)
   if action.type == "rain" or action.type == "frost" then return true end   -- the whole farm
   if action.type == "rebuild" then return not farm.rebuilt[action.id] end
+  if action.type == "clear" then return clutter.byId[action.id] ~= nil and not farm.cleared[action.id] end
   if action.type == "chop" then                   -- a tree, not a plot
     return map.isTree(action.col, action.row) and not farm.isStump(action.col, action.row)
   end
@@ -331,7 +384,7 @@ function farm.canApply(action)
   if not plot then return false end
   local t = action.type
   -- The soil can't be worked while something is growing in it
-  if plot.blocked then return false end                -- something is built here
+  if plot.blocked or farm.standingOn(plot) then return false end   -- something is built or lying here
   if plot.vineOf and t ~= "water" and t ~= "mulch" then return false end   -- squash vines lie here
   -- (a pond can only be dug where the ground is low: up a hill the water
   -- would just drain away)
@@ -381,7 +434,7 @@ function farm.apply(action)
     -- hardy ones shrug it off. farm.lastFrosted lists what was lost.
     farm.lastFrosted = {}
     for _, p in ipairs(farm.plots) do
-      if p.crop and crops[p.crop].frost == "tender" then
+      if p.crop and crops[p.crop].frost == "tender" and not p.glass then
         farm.lastFrosted[p.crop] = (farm.lastFrosted[p.crop] or 0) + 1
         clearCrop(p)
       end
@@ -390,6 +443,19 @@ function farm.apply(action)
   end
   if action.type == "rebuild" then          -- a ruined farm building, built again
     farm.rebuilt[action.id] = true
+    for _, rep in ipairs(map.repairs) do
+      -- a mended cold frame comes with a bed inside, raked and ready
+      if rep.id == action.id and rep.kind == "cold_frame" then
+        local p = farm.plotAt(rep.tiles[1][1], map.regions.farm.first + rep.tiles[1][2] - 1)
+        if not p.crop then p.field, p.soil, p.mowed, p.wild = true, "bed", true, 0 end
+      end
+    end
+    farm.setTiles()
+    return true
+  end
+  if action.type == "clear" then            -- a piece of junk picked up
+    farm.cleared[action.id] = true
+    farm.setTiles()
     return true
   end
   if action.type == "chop" then
@@ -461,7 +527,7 @@ function farm.update(dt, dryRate, growRate)
     if plot.wet > 0 then
       if plot.crop then
         local def = crops[plot.crop]
-        local speed = farming.soils[plot.soil].growth * growRate * seasonFit(def)
+        local speed = farming.soils[plot.soil].growth * growRate * seasonFit(def, plot)
         plot.growth = math.min(plot.growth + dt * speed, def.growTime)
         spreadVines(plot, def)
       end
@@ -469,6 +535,15 @@ function farm.update(dt, dryRate, growRate)
       plot.wet = math.max(0, plot.wet - dt * dryRate * drying)
     end
   end
+end
+
+-- Hours of wet soil until this crop is ready, at today's growRate (nil if
+-- it isn't growing at all, like in winter)
+function farm.hoursLeft(plot, growRate)
+  local def = crops[plot.crop]
+  local speed = farming.soils[plot.soil].growth * growRate * seasonFit(def, plot)
+  if speed <= 0 then return nil end
+  return (def.growTime - plot.growth) / speed / farming.secondsPerHour
 end
 
 -- Let a long stretch of time pass at once (while Thea sleeps), in small

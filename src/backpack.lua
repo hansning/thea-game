@@ -129,9 +129,9 @@ end
 
 local function craftEntries()
   local list = {}
-  for _, r in ipairs(bag.recipes) do
+  for _, r in ipairs(bag.known()) do
     local built = r.once and bag.built[r.id]
-    table.insert(list, { name = r.name, icon = r.icon, about = r.about, kind = "craft", recipe = r,
+    table.insert(list, { name = r.name, icon = r.icon, crop = r.crop, about = r.about, kind = "craft", recipe = r,
       needs = r.needs, built = built, action = (not built and bag.canCraft(r)) and "Make" or nil })
   end
   return list
@@ -307,8 +307,8 @@ function backpack.draw(state, ctx)
     local t = {}
     for i, need in ipairs(e.needs) do
       if i > 1 then table.insert(t, { palette.get("bark") }); table.insert(t, ",  ") end
-      table.insert(t, { palette.get(bag.count(need[1]) >= need[2] and "leaf_dark" or "barn_red") })
-      table.insert(t, items[need[1]].name .. " " .. bag.count(need[1]) .. "/" .. need[2])
+      table.insert(t, { palette.get(bag.have(need[1]) >= need[2] and "leaf_dark" or "barn_red") })
+      table.insert(t, items[need[1]].name .. " " .. bag.have(need[1]) .. "/" .. need[2])
     end
     love.graphics.setColor(1, 1, 1)      -- (the words carry their own colours)
     love.graphics.printf(t, tx, y, tw)

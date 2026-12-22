@@ -1239,7 +1239,7 @@ end
 local cursor = { x = nil, y = nil, fade = 0, lift = 0 }
 local CURSOR_KINDS = { rack = true, tree = true, plot = true, well = true, bed = true, pickup = true, stove = true,
                        place = true, hotel = true, deterrent = true, mailbox = true, stand = true,
-                       stakes = true, repair = true, plant = true }
+                       stakes = true, repair = true, clutter = true, plant = true }
 local function drawCursor(target, inside)
   local dt = math.min(love.timer.getDelta(), 0.05)
   if target.kind == "raccoon" or target.kind == "critter" then
@@ -2792,6 +2792,7 @@ end
 -- hold any more names.)
 local function addYardThings(add)
   add((wellTile.col - 0.5) * T, (wellTile.row - 0.5) * T, function() drawWellBox(wellTile.col, wellTile.row) end)
+  if here == map.regions.farm then require("src.yard_draw")(add, box, bakeArea, vis, liftOf) end   -- junk, pump, cold frames
   if here ~= map.regions.farm or not (sprites.structures and sprites.structures.dock_mended) then return end
   for _, rep in ipairs(map.repairs) do
     if rep.kind == "dock" then
