@@ -206,6 +206,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Run tests/wildlife_senses.lua, tests/habitats.lua, tests/wildlife.lua and tests/wildlife_draw.lua with Lua 5.1.
 
 ### Companion bell and bond
+- Select a tame animal and press R (E on a keyboard) to name it. Pick letters with the direction pad and A, erase with L, finish with R or cancel with B. On a keyboard, type and press Enter. Clear then Done restores the species label. The usual farm save keeps up to 12 characters per animal. Older saves start with no nicknames.
 - Pause > Companion bell. Choose a pet with Up/Down and press A to call or send home.
   The barn cat starts at two hearts. The cottontail and fox qualify through existing
   farm trust. A red scarf marks a bonded animal. The test build now includes all three.

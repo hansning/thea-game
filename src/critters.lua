@@ -472,7 +472,7 @@ function critters.morningJobs(frozen, dayNumber)
     local job = a.def.job
     if a.tame and job and job.kind == "graze" then
       if shouldSkip(a, dayNumber) then
-        table.insert(news, "My " .. a.def.name:lower() .. " lazed in the sun all day.")
+        table.insert(news, (a.nickname or "My " .. a.def.name:lower()) .. " lazed in the sun all day.")
       else
       local trimmed = 0
       local tiles = critters.jobValue(a, "tiles") or 0
@@ -491,7 +491,7 @@ function critters.morningJobs(frozen, dayNumber)
         trimmed = trimmed + 1
       end
       if trimmed > 0 then
-        table.insert(news, "My " .. a.def.name:lower() .. " nibbled " .. trimmed
+        table.insert(news, (a.nickname or "My " .. a.def.name:lower()) .. " nibbled " .. trimmed
           .. (trimmed == 1 and " patch" or " patches") .. " of tall grass short.")
       end
       end
@@ -533,7 +533,7 @@ function critters.saveData()
   local out = {}
   for _, a in ipairs(critters.list) do
     out[a.id] = {
-      fedDay = a.fedDay, bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
+      nickname = a.nickname, fedDay = a.fedDay, bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
       fightXP = a.fightXP, careDay = a.careDay, bell = critters.bell, fightStamina = a.fightStamina,
       trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil,
       skill = a.skill, lessons = a.lessons, lastLesson = a.lastLesson,
@@ -551,6 +551,8 @@ function critters.loadData(data, dayNumber)
       a.fedDay = saved.fedDay
       a.trust = saved.trust or 0
       a.tame = saved.tame == true or a.def.startsTame == true
+      -- Before version 5, companions used their species name.
+      if a.tame then a.nickname = require("src.companion_names").clean(saved.nickname) end
       a.resident = saved.resident == true          -- older saves: nobody lives here yet
       a.awayUntil = saved.awayUntil
       a.bond, a.petDay = saved.bond, saved.petDay

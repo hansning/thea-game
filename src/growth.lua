@@ -25,7 +25,7 @@ function growth.award(a)
   if level>old then
     local d = data.companions[a.id]
     local gain = level==3 and (d.move.." improved") or level==5 and d.trait
-    return a.def.name.." reached level "..level.."!"..(gain and " "..gain.."." or "")
+    return (a.nickname or a.def.name).." reached level "..level.."!"..(gain and " "..gain.."." or "")
   end
 end
 

@@ -232,9 +232,9 @@ local function animalsPage(y)
   for _, a in ipairs(critters.list) do
     love.graphics.setFont(hud.font)
     ink("ink")
-    love.graphics.print(a.def.name, LEFT_X, y)
+    love.graphics.print(a.nickname or a.def.name, LEFT_X, y)
     hearts(require("src.bond").hearts(a), 5, LEFT_X + PAGE_W - 130, y + 8)
-    y = para(animalStatus(a), LEFT_X, y + hud.font:getHeight() + 2, "bark")
+    y = para((a.nickname and a.def.name.." · " or "")..animalStatus(a), LEFT_X, y + hud.font:getHeight() + 2, "bark")
     if a.tame and a.def.job and a.def.training then
       local training = a.def.training
       y = para("Training: " .. (a.skill or 0) .. " / " .. training.maxSkill

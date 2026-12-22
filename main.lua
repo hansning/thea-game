@@ -253,6 +253,11 @@ local function placingName(id)
   return deterrentDefs[id].name:lower()
 end
 
+local function guardName(id)
+  local pet = critters.get(id)
+  return pet and pet.nickname or ("My " .. placingName(id))
+end
+
 -- Why the raccoon walked past a deterrent, and what to do about it: it's
 -- used to that one in its spot (move it), or to that whole kind of thing
 -- (try another kind for a while). See src/deterrents.lua.
@@ -633,7 +638,7 @@ local function findTarget()
         local training = animal.def.training
         if animal.lastLesson == day.number
             or (animal.skill or 0) >= (training.maxSkill or 0) then
-          t.label = "Pet the " .. animal.def.name:lower()
+          t.label = "Pet " .. (animal.nickname or "the " .. animal.def.name:lower())
         elseif farm.carrots > 0 then
           t.label = "Practise (carrot)"
         else
@@ -641,7 +646,7 @@ local function findTarget()
           t.note = "It'd practise better with a carrot as a treat"
         end
       else
-        t.label = "Pet the " .. animal.def.name:lower()
+        t.label = "Pet " .. (animal.nickname or "the " .. animal.def.name:lower())
       end
     elseif animal.def.rescue then
       if animal.fedDay == day.number then t.note = "Another carrot tomorrow."
@@ -1142,7 +1147,7 @@ local function wakeUp()
     say("Raccoon tracks! It ate one of my crops in the night.")
     state.morningTip = tip
   elseif scaredBy and scaredBy.animal then
-    say("My " .. placingName(scaredBy.id) .. " chased the raccoon off in the night. Good job!")
+    say(guardName(scaredBy.id) .. " chased the raccoon off in the night. Good job!")
     state.morningTip = tip
   elseif scaredBy then
     say("Raccoon tracks by the " .. placingName(scaredBy.id) .. ", but it turned back. Phew, the crops are safe.")
@@ -1310,9 +1315,9 @@ local function pressA()
           local result = critters.practise(a, day.number)
           effects.hearts(a.x, a.y - 14)
           if result == "level" then
-            say("Your " .. name .. " has got the hang of it!")
+            say((a.nickname or "Your " .. name) .. " has got the hang of it!")
           else
-            say("We practise together, me and the " .. name .. ". "
+            say("We practise together, me and " .. (a.nickname or "the " .. name) .. ". "
               .. (a.lessons or 0) .. " / " .. a.def.training.lessonsPerLevel .. " to the next skill level.")
           end
           return
@@ -1321,10 +1326,10 @@ local function pressA()
       end
       if require("src.bond").pet(a,day.number) then
         player.energy = math.min(farming.energyMax, player.energy + (a.def.petEnergy or 0))
-        say("I scratch the " .. name .. "'s ears. +" .. (a.def.petEnergy or 0) .. " energy.")
+        say("I scratch " .. (a.nickname or "the " .. name) .. "'s ears. +" .. (a.def.petEnergy or 0) .. " energy.")
         quests.event("pet", a.id)      -- counts once a day
       else
-        say("The " .. name .. " blinks at you slowly.")
+        say((a.nickname or "The " .. name) .. " blinks at you slowly.")
       end
       effects.hearts(a.x, a.y - 14)
     else
@@ -2471,7 +2476,7 @@ function realUpdate(dt)
   if raccoon.justScared then
     raccoon.justScared = false
     quests.event("turned")
-    say(raccoon.scaredBy.animal and ("My " .. placingName(raccoon.scaredBy.id) .. " chased the raccoon off!")
+    say(raccoon.scaredBy.animal and (guardName(raccoon.scaredBy.id) .. " chased the raccoon off!")
       or ("The " .. placingName(raccoon.scaredBy.id) .. " gave the raccoon a fright! Off it runs."))
   end
 
@@ -2959,8 +2964,12 @@ function love.visible(v)
 end
 
 -- Pass button presses to the input module
+function love.textinput(text)
+  if state.naming then require("src.companion_names").type(state.naming,text) end
+end
+
 function love.keypressed(key)
-  input.keypressed(key)
+  input.keypressed(key,state.naming)
   if input.wasPressed("touchTest") and not touch.test then
     touch.enableTest()
     refit()

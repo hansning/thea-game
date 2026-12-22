@@ -11,6 +11,7 @@ local testing = require("data.testing")
 
 local critters = require("src.critters")
 local bond = require("src.bond")
+local names = require("src.companion_names")
 local pause = {}
 local ITEMS = { "Resume", "Options", "Watch the intro", "Save and quit to title", "Companion bell" }
 -- in testing mode one more row opens the sprite browser (src/sprite_browser.lua)
@@ -22,6 +23,7 @@ if testing.on then ITEMS[#ITEMS + 1] = "Test scenes" end
 if testing.on then ITEMS[#ITEMS + 1] = "Companion trial" end
 
 function pause.update(state, input, ctx, dt)
+  if state.naming then return names.update(state,input) end
   if state.bellIndex then
     local n = #critters.list
     if input.wasPressed("back") or input.wasPressed("pause") or n == 0 then
@@ -30,6 +32,7 @@ function pause.update(state, input, ctx, dt)
     end
     if input.wasPressed("up") then state.bellIndex = (state.bellIndex-2)%n+1 end
     if input.wasPressed("down") then state.bellIndex = state.bellIndex%n+1 end
+    if input.wasPressed("nextPage") then names.open(state,critters.list[state.bellIndex]); return end
     if input.wasPressed("confirm") and critters.ring(critters.list[state.bellIndex]) then
       state.bellIndex, state.menu = nil, nil
     end
@@ -93,6 +96,7 @@ function pause.draw(state, ctx)
   love.graphics.setColor(palette.get("ink", 0.68))
   love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
 
+  if state.naming then return names.draw(state.naming) end
   if state.menu == "options" then
     title.drawOptions(state, ctx)
     return
@@ -130,7 +134,9 @@ function pause.draw(state, ctx)
       end
       love.graphics.setFont(hud.font)
       love.graphics.setColor(palette.get("ink"))
-      love.graphics.print(a.def.name,x+36,top)
+      local label=a.nickname or a.def.name
+      local scale=a.nickname and math.min(1,(w-224)/hud.font:getWidth(label)) or 1
+      love.graphics.print(label,x+36,top,0,scale,scale)
       require("src.journal").hearts(bond.hearts(a),5,x+w-176,top+6)
       local progress = bond.points(a)%20
       if progress > 0 then
@@ -151,10 +157,11 @@ function pause.draw(state, ctx)
     local moves = pet and require("data.companion_skills").companions[pet.id]
     local detail = "Pet, practise and walk together to grow closer."
     if moves and pet.tame then
-      detail = moves.role.."   ·   Lv "..require("src.companion_skills").level(pet).."   ·   "..moves.move
+      detail = (pet.nickname and pet.def.name or moves.role).."   ·   Lv "..require("src.companion_skills").level(pet).."   ·   "..moves.move
     end
     love.graphics.printf(detail,x+12,y+h-115,w-24,"center")
-    love.graphics.printf("Up/Down choose   A ring   B back",x,y+h-62,w,"center")
+    local hint=pet and pet.tame and "A ring   R (E) name   B back" or "Up/Down choose   B back"
+    love.graphics.printf(hint,x,y+h-62,w,"center")
     return
   end
   love.graphics.printf("Paused", x, y + 20, w, "center")

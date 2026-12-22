@@ -110,7 +110,7 @@ function fight.controls(player, target, input)
     return input.wasPressed("sweep") and not input.wasPressed("use")
   end
   if partner.fightStamina < cost then
-    target.note = partner.def.name.." is catching its breath."
+    target.note = (partner.nickname or partner.def.name).." is catching its breath."
     return input.wasPressed("sweep") and not input.wasPressed("use")
   end
   local rival = rules.patterns[choice.pattern] or rules.raccoon
@@ -256,7 +256,7 @@ function fight.update(dt,player)
   if s.hp <= 0 then stop(true); return "The raccoon is tired. Move close or let it go." end
   if s.phase == "recover" and s.partner.fightStamina < attackCost(s) then
     stop(false)
-    return s.partner.def.name.." needs a breather."
+    return (s.partner.nickname or s.partner.def.name).." needs a breather."
   end
   if s.blocked > 1 then stop(false); return "Path blocked. Your companion comes back." end
   defend(s,dt,player)

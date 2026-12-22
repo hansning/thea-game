@@ -27,6 +27,10 @@ return {
   touchTest = { pad = {},                 keys = { "f2" } },
   sprites  = { pad = { "leftstick" },     keys = { "f3" } },   -- testing mode: the sprite browser (click the left stick)
 
+  -- typing companion names
+  nameDone = { pad = {}, keys = { "return", "kpenter" } },
+  nameErase = { pad = {}, keys = { "backspace" } },
+
   -- in menus
   confirm  = { pad = { "a" },             keys = { "z", "space", "return" } },
   back     = { pad = { "b" },             keys = { "x" } },
