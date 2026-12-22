@@ -3105,7 +3105,16 @@ local function standingThings(ctx)
   add(raccoon.x, raccoon.y, function() iso.standAt(raccoon.x, raccoon.y, raccoon.draw) end)
   for _, a in ipairs(critters.list) do
     if a.state ~= "away" then
-      add(a.x, a.y, function() iso.standAt(a.x, a.y, function() critters.drawOne(a) end) end)
+      local function drawPet()
+        iso.standAt(a.x, a.y, function() critters.drawOne(a) end)
+      end
+      -- Keep Thea in front when a larger companion overlaps her on screen.
+      local dx, dy = iso.point(a.x-player.x, a.y-player.y)
+      if a.look == "grand" and sameplace(a.y) and math.abs(dx)<32 and dy>=0 and dy<48 then
+        table.insert(list, {depth=iso.depth(player.x,player.y)-0.01, draw=drawPet})
+      else
+        add(a.x, a.y, drawPet)
+      end
     end
   end
 

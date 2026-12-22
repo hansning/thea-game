@@ -32,7 +32,7 @@ for id, crop in pairs(require("data.crops")) do
   end
 end
 
-return {
+local painted = {
   -- On since 2026-12-08 (Gemini's crop pictures). Sheets whose files aren't
   -- here yet are skipped, so everything else keeps its old picture.
   on = true,
@@ -469,3 +469,20 @@ return {
     },
   },
 }
+
+-- Optional companion sheets share the cottontail's two rows of three poses.
+for _, species in ipairs({"barn_cat", "cottontail", "red_fox", "rescue_raccoon"}) do
+  for _, look in ipairs({"young", "grown", "grand"}) do
+    local rescue = species == "rescue_raccoon"
+    if not (rescue and look == "young") and not (look == "grown" and (rescue or species == "cottontail")) then
+      local name = species.."_"..look
+      local size = look == "grand" and 96 or 48
+      painted.sheets["base."..name] = {
+        file = name..".png", frame = {size,size}, anchor = {size/2,size-2},
+        companionLook = look,
+        poses = painted.sheets["base.cottontail_painted"].poses,
+      }
+    end
+  end
+end
+return painted

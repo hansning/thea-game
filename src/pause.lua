@@ -42,6 +42,10 @@ function pause.update(state, input, ctx, dt)
     end
     if input.wasPressed("up") then state.bellIndex = (state.bellIndex-2)%n+1 end
     if input.wasPressed("down") then state.bellIndex = state.bellIndex%n+1 end
+    if input.wasPressed("prevPage") then
+      require("src.stages").toggle(critters.list[state.bellIndex])
+      return
+    end
     if input.wasPressed("nextPage") then names.open(state,critters.list[state.bellIndex]); return end
     if input.wasPressed("confirm") and critters.ring(critters.list[state.bellIndex]) then
       state.bellIndex, state.menu = nil, nil
@@ -172,7 +176,12 @@ function pause.draw(state, ctx)
     if moves and pet.tame then
       detail = (pet.nickname and pet.def.name or moves.role).."   ·   Lv "..require("src.companion_skills").level(pet).."   ·   "..moves.move
     end
-    love.graphics.printf(detail,x+12,y+h-115,w-24,"center")
+    love.graphics.printf(detail,x+12,y+h-139,w-24,"center")
+    if pet and pet.stage == "grand" then
+      local choice = pet.look == "grand" and "Grown" or "Grand"
+      local prompt = require("src.encounter").active and "Change looks after the fight" or "L (Q)   Switch to "..choice
+      love.graphics.printf(prompt,x,y+h-102,w,"center")
+    end
     local hint=pet and pet.tame and "A ring   R (E) name   B back" or "Up/Down choose   B back"
     love.graphics.printf(hint,x,y+h-62,w,"center")
     return

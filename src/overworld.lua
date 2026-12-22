@@ -1146,7 +1146,7 @@ function overworld.draw(camX, camY, view, world, viewW)
   if companion and trail and trail[1] then
     local p = trail[#trail]
     local pose = { x=0, y=0, id=companion.id, def=companion.def, tame=true,
-      bond=companion.bond, state="follow", moving=player.animTime > 0,
+      look=companion.look, shiny=companion.shiny, bond=companion.bond, state="follow", moving=player.animTime > 0,
       dirX=overworld.x-p.x, dirY=overworld.y-p.y }
     table.insert(standing, {depth=p.x+p.y, draw=function()
       local sx,sy = iso.point(p.x,p.y)

@@ -1,6 +1,11 @@
 -- Real seconds and world pixels. The bell selects the whole move set.
 local cat = require("data.encounter").cat
 return {
+  stages = {
+    young = {name="Young", scale=0.7},
+    grown = {name="Grown", level=5, scale=1},
+    grand = {name="Grand", level=20, hearts=5, scale=1.35},
+  },
   -- Cumulative XP. A season is ten days. Keep the first five unlocks intact.
   levels = {
     0, 1, 2, 4, 6, 9, 12, 15, 18, 21,
