@@ -82,14 +82,14 @@ local painted = {
   -- right like the tile grid, made by tools/pack_fence.py. base = where its
   -- upper-right post stands in the picture; the lower-left post is one tile away.
   -- One shared picture (2026-12-11): sheets that are drawn mixed together
-  -- (trees, shrubs, fences) are copied side by side into one 1024 x 1024
-  -- picture when the game starts. The graphics chip can then draw a tree, a
+  -- (trees, shrubs, crops, fences, yard things) are copied side by side into
+  -- one 2048 x 1024 picture when the game starts. The graphics chip can then draw a tree, a
   -- shrub and a fence one after another in a single batch, instead of a new
   -- batch each time the picture changes (iPhone: 99 batches, 17 fps south of
   -- the greenhouse). x, y = where each sheet's top-left corner goes; spare =
   -- the room left over (the fence pictures go there when they fit).
   shared = {
-    size = 1024,
+    w = 2048, h = 1024,
     sheets = {
       { "base.trees_summer", 0, 0 },      -- 336 x 1008
       { "base.trees_autumn", 336, 0 },    -- 336 x 756
@@ -99,8 +99,15 @@ local painted = {
       { "base.scenery", 672, 976 },       -- 288 x 48 (reeds and cattails)
       { "base.willow", 864, 48 },         -- 160 x 400 (the black willow)
       { "base.white_pine", 864, 576 },    -- 160 x 400
+      -- the right half (2026-12-22)
+      { "base.outdoor", 1024, 0 },        -- 896 x 384 (yard things and junk)
+      { "base.crops", 1024, 384 },        -- 144 x 624
+      { "base.house_rooms", 1168, 384 },  -- 768 x 256 (the farmhouse's walls)
+      { "base.well", 1936, 384 },         -- 64 x 96
+      { "base.scarecrow", 1936, 480 },    -- 96 x 112
+      { "base.boulder", 1936, 592 },      -- 96 x 80
     },
-    spare = { 672, 576, 192, 400 },
+    spare = { 1168, 640, 768, 192 },      -- (16 fence pictures of 96 x 96)
   },
   fenceSpan = { file = "fence_span.png", base = { 35.6, 38.4 } },
 

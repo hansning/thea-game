@@ -24,6 +24,7 @@
 local crops = require("data.crops")
 local farming = require("data.farming")
 local sprites = require("src.sprites")
+local stills = require("src.stills")     -- (crops are drawn in groups)
 local map = require("src.map")
 local terrain = require("data.terrain")
 local coverDefs = require("data.covers")
@@ -830,6 +831,7 @@ end
 -- One growing crop (each stage is a 24x24 frame, centred on the plot)
 -- A squash vine reaching into a neighbouring tile (ChatGPT's crops_vine.png)
 function farm.drawVine(plot)
+  if stills.listening then stills.refuse(); return end
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(sprites.vineImage, math.floor(plot.x - 12), math.floor(plot.y - 12))
 end
@@ -851,7 +853,7 @@ function farm.drawCrop(plot)
   if sprites.drawPainted("base.crops", plot.crop .. "/" .. picture, 0, plot.x, plot.y + 8) then
     return
   end
-  love.graphics.draw(sprites.cropsImage, sprites.crops[crops[plot.crop].row][stage],
+  stills.sprite(sprites.cropsImage, sprites.crops[crops[plot.crop].row][stage],
     math.floor(plot.x - 12), math.floor(plot.y - 12))
 end
 

@@ -188,6 +188,24 @@ The notes below keep their original wording. Checked against the code on 2026-12
   grows faster and yields more (data/farming.lua). Watering can and well; crops grow only
   while wet.
 
+### Still things drawn in groups (speed, 2026-12-22)
+- src/stills.lua keeps the pictures of things that stay put (crops, fences, trees, shrubs,
+  the well, junk) in SpriteBatches: each one's drawing function runs once while
+  stills.listening is true, then whole runs of neighbours are one drawing call. Tall things
+  Thea is behind are still drawn alone, see-through (stills.near).
+- world_draw standingThings keeps one list for outdoors and one per room. It's made again
+  when the view nears its edge, on farm.version, a crop's next picture (statics.checkGrowth),
+  a new day, wind, or after 10 s (rooms 1 s); 50 things a frame, so no frame is late.
+- To add a still thing: put it in stills.addThings (or use keepable) and draw it only with
+  sprites.drawPainted or stills.sprite. box, baked pictures and wind refuse by themselves;
+  any other drawing must call stills.refuse() and return while stills.listening. Things that
+  change every frame (animals, previews, the poly tunnels) go through plain add.
+- Crops, yard things, house walls, the well and fences share the trees' picture, now
+  2048 x 1024 (data/painted.lua "shared"), so mixed neighbours stay in one group.
+- Straw mulch is painted into the ground squares. Buildings off screen aren't drawn.
+- Tests: luajit tests/stills.lua. Guesses before and after (tools/r36/estimate.sh): farm 31 to
+  51 fps, farmhouse 26 to 51, store 40 to 58, town 50 to 58, area map unchanged at 52.
+
 ### Painted furniture and outdoor things (2026-12-22)
 Hans's Gemini sheets (originals in /mnt/project-files/thea/gemini-art/, game-art-2026-12-22/ and
 batch2-2026-12-22/).
