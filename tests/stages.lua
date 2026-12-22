@@ -24,7 +24,7 @@ end
 local function reload()
   assert(save.write{day=4,animals=pets.saveData()})
   local data = assert(save.load())
-  assert(data.version==10)
+  assert(data.version==save.VERSION and data.version>=10)
   pets.loadData(data.animals,4)
 end
 

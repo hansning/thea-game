@@ -74,4 +74,10 @@ for id in pairs(require("data.seedlings").kinds) do
     about = "Started on Mum's potting bench. Plant it with the seed pouch, or sell it at the farm stand." }
 end
 
+local paints = require("data.paints")
+for id,tin in pairs(paints.tins) do
+  items[id] = {name=tin.colour:gsub("^%l",string.upper).." paint", icon=id,
+    about="One coat for Dad's mended pump. Brush included."}
+end
+
 return items

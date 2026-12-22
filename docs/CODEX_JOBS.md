@@ -32,7 +32,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
    give numbers before and after.
 5. [ ] **Review Claude's open pull requests** when Hans asks: bugs first, taste last.
 7. [x] **Companions that grow up, then grow grand** (2026-12-22). Stand-ins until the sheets arrive.
-8. [ ] **Paint things a new colour**, starting with the old pump (Hans, 2026-12-22). Brief below.
+8. [x] **Paint things a new colour**, starting with the old pump (Hans, 2026-12-22). Brief below.
 9. [ ] **Chickens in three breeds**, sharing the hero's recolour tool (Hans, 2026-12-22). Brief below.
 
 New game features only go on this list when Hans picks them (jobs 6 to 9 were his).

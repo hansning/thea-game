@@ -61,6 +61,7 @@ local marketData = require("data.farmers_market")
 local deterrents = require("src.deterrents")
 local testing = require("data.testing")
 local deterrentDefs = require("data.deterrents")
+local tins = require("data.paints").tins
 local hardware = require("data.hardware")
 local items = require("data.items")
 local animalDefs = require("data.animals")
@@ -256,6 +257,7 @@ end
 
 -- The plain name of something Thea can carry and set down
 local function placingName(id)
+  if tins[id] then return tins[id].colour.." paint" end
   if id == "base.bee_hotel" then return "bee hotel" end
   if id == "base.beehive" then return "beehive" end
   if id == "base.field_stakes" then return "field stakes" end
@@ -657,6 +659,14 @@ local function findTarget()
       t.note = "Or I could take it to the gate and let it go"
     end
     return t
+  end
+  if tins[state.placing] then
+    local col,row = player.facingTile()
+    local rep = map.repairAt(col,row)
+    local id = rep and rep.id
+    local why = farm.paintProblem(id,state.placing)
+    return {kind="paint", id=id, col=col, row=row, note=why,
+      label=not why and "Paint "..tins[state.placing].colour or nil}
   end
   -- the rowboat (src/boat.lua): in it, A steps out onto the land she faces;
   -- beside it, A gets in
@@ -1301,6 +1311,17 @@ end
 local function pressA()
   if player.isBusy() then return end
   local target = state.target
+  if target.kind == "paint" then
+    local tin = state.placing
+    if farm.apply{type="paint", id=target.id, tin=tin, col=target.col, row=target.row} then
+      state.placing = false
+      player.startAction("pick")
+      say("There. Dad's old pump looks lovely in "..tins[tin].colour..".")
+    else
+      say(farm.paintProblem(target.id,tin))
+    end
+    return
+  end
   if target.kind == "crate" then
     if not target.label then say(sentence(target.note or "")) return end
     local name = catching.crateName()
@@ -1804,6 +1825,8 @@ local function bestToolFor(col, row)
     if plant and plants.canPick(plant, day.number) then return nil end
     return "base.axe"
   end
+  local rep = map.repairAt(col,row)
+  if rep and rep.kind=="pump" and map.isMended(rep.id) then return "base.watering_can" end
   if letter == "w" then return "base.watering_can" end
   local plot = farm.plotAt(col, row)
   if not plot or plot.blocked then return nil end
@@ -1876,6 +1899,11 @@ local function pressB()
     return
   end
   if state.placing then
+    if tins[state.placing] then
+      state.placing = false
+      say("I'll put the tin away for now.")
+      return
+    end
     say("The " .. placingName(state.placing) .. " goes back in my bag. I can set it down any time (X).")
     state.placing = false
     return
@@ -2363,6 +2391,7 @@ local function menuContext()
            end,
            onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = function() newFarm(); if not (testing.on and testing.skipStory) then playIntro() end end,
            tools = tools, carried = state.carried, onRack = onRack, owned = toolOwned,
+           placing = state.placing,
            canPlaceHotel = bag.built["base.bee_hotel"] and not state.beeHotel and not state.placing,
            onPlaceHotel = function()
              state.placing = "base.bee_hotel"
@@ -2382,6 +2411,7 @@ local function menuContext()
            end,
            onPlace = function(id)
              state.placing = id
+             if tins[id] then say("Face Dad's old pump and press A. B puts the tin away.") return end
              say(farm.coverDefs[id] and "Now, where should the " .. placingName(id) .. " go? (face the spot, A)"
                or "Somewhere near the crops for the " .. placingName(id) .. ". (face an empty spot, A)")
            end }

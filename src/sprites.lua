@@ -432,6 +432,27 @@ end
 
 -- Draw a tool icon like love.graphics.draw(toolsImage, tools[n], ...) would
 function sprites.drawToolIcon(n, x, y, r, sx, sy, ox, oy)
+  local tin = type(n)=="string" and require("data.paints").tins[n]
+  if tin then
+    local g, palette = love.graphics, require("data.palette")
+    g.push("all")
+    g.translate(x,y)
+    g.scale(sx or 1,sy or sx or 1)
+    g.setColor(palette.get("bark"))
+    g.rectangle("fill",2,3,12,11,2)
+    g.setColor(palette.get(tin.shades[3]))
+    g.rectangle("fill",2.5,3.5,11,10,2)
+    g.setColor(palette.get(tin.shades[2]))
+    g.rectangle("fill",3,4,8,9,2)
+    g.setColor(palette.get("limestone"))
+    g.ellipse("fill",8,3.5,6,2)
+    g.setColor(palette.get(tin.shades[1]))
+    g.ellipse("fill",8,3.5,4.8,1.3)
+    g.setColor(palette.get("cream"))
+    g.rectangle("fill",4,6,1,5,0.5)
+    g.pop()
+    return
+  end
   local image, quad, f = sprites.toolIcon(n)
   sx = sx or 1
   love.graphics.draw(image, quad, x, y, r or 0, sx * f, (sy or sx) * f, (ox or 0) / f, (oy or 0) / f)

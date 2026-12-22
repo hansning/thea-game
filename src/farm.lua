@@ -30,6 +30,7 @@ local coverDefs = require("data.covers")
 local testing = require("data.testing")
 local clutter = require("src.clutter")
 
+local paints = require("data.paints")
 local farm = {}
 
 farm.plots = {}      -- list of plots; each is { col, row, x, y, soil, wet, crop, growth }
@@ -60,6 +61,7 @@ function farm.setup()
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
   farm.trees = {}
+  farm.colours = {}
   farm.rebuilt = {}                                     -- the barn starts as a ruin
   for letter, soil in pairs(START_SOIL) do
     for _, t in ipairs(map.find(letter)) do
@@ -268,6 +270,7 @@ end
 -- which always lies at the water line.
 -- Farm buildings that start as ruins (data/places.lua "ruin") and have been
 -- rebuilt, by building ID (saved as "rebuilt")
+farm.colours = {}
 farm.rebuilt = {}
 function farm.isRuined(def)
   return def.ruin ~= nil and not farm.rebuilt[def.id]
@@ -311,7 +314,7 @@ function farm.saveData()
   local cleared = {}
   for id in pairs(farm.cleared) do cleared[#cleared + 1] = id end
   table.sort(cleared)
-  return { carrots = farm.carrots, plots = plots, trees = farm.trees, rebuilt = rebuilt, cleared = cleared }
+  return { carrots = farm.carrots, plots = plots, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -333,6 +336,7 @@ for _, t in ipairs(terrain.retired or {}) do retiredHeight[t[2] * 4096 + t[1]] =
 
 function farm.loadData(data, treesWerePlots)
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
+  farm.colours = data.colours or {}
   farm.carrots = data.carrots or 0
   farm.trees = data.trees or {}
   farm.rebuilt = {}                       -- (older saves: nothing rebuilt yet)
@@ -501,7 +505,20 @@ function farm.isReady(plot)
 end
 
 -- Would this action work right now? (Used for the button hints too.)
+function farm.paintOf(id)
+  local colour = farm.colours[id]
+  return paints.tins[colour] and colour or paints.default
+end
+
+function farm.paintProblem(id, tin)
+  if id ~= "base.old_pump" then return "I'll take this to Dad's old pump." end
+  if not map.isMended(id) then return "I'd better mend the pump first." end
+  if not paints.tins[tin] or require("src.bag").count(tin)<1 then return "That tin's empty." end
+  if farm.paintOf(id)==tin then return "It's already that colour. I'll save the paint." end
+end
+
 function farm.canApply(action)
+  if action.type == "paint" then return not farm.paintProblem(action.id, action.tin) end
   if action.type == "rain" or action.type == "frost" then return true end   -- the whole farm
   if action.type == "rebuild" then return not farm.rebuilt[action.id] end
   if action.type == "clear" then return clutter.byId[action.id] ~= nil and not farm.cleared[action.id] end
@@ -595,6 +612,11 @@ function farm.apply(action)
   farm.version = farm.version + 1
   local p = action.plot and farm.plots[action.plot]
   noteChange(p and p.col or action.col, p and p.row or action.row)
+  if action.type == "paint" then
+    require("src.bag").take(action.tin)
+    farm.colours[action.id] = action.tin
+    return true
+  end
   if action.type == "rain" then
     for _, p in ipairs(farm.plots) do
       if not (p.cover and coverDefs[p.cover].dry) then p.wet = farming.wetTime end   -- (rain runs off a tunnel)

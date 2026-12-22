@@ -585,6 +585,9 @@ The notes below keep their original wording. Checked against the code on 2026-12
   (plot.glass, worked out from farm.rebuilt). Each mended fence gap keeps the raccoon away 6%
   of nights (repairs.fenceHolds). farm.standingOn(plot) = something is in the way.
 - Journal pages Skills and Fix-it list (the list is found in the first box sorted).
+- Hardware store paint tins include a brush. Choose Hold in the bag, face
+  the mended pump and press A. B puts the tin away. Save v11 keeps colours
+  by object ID. The pump defaults to green and caches each colour separately.
 - Stand-in boxes drawn by src/yard_draw.lua, one baked picture per kind.
 - Not built: porch steps, barn and greenhouse repairs, running, the skills at stat 6.
 - Test: luajit tests/stats.lua.
