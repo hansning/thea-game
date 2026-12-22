@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-21
+- The boy hero is now called Leo instead of Theo (Hans). Old saves still work.
 - The area map now follows Hans's topographical picture: its coast and bays, two white-topped mountains, high hills, dunes, and gorges with bridges over them. It is the peninsula only: the mainland is gone, and the highway stops at a broken bridge below Cedar Crossing. Home and Bramblewick sit on the bay with the gorge between them. Older saves keep everything except the explored fog.
 - After a fight, B waits until it has been left alone for a second before it offers a knock-out, so late dodges can't cause one. The goose no longer stands on a strip of sand.
 - docs/CODEX_JOBS.md: the big jobs ChatGPT can take on, in order (Hans).

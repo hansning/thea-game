@@ -18,7 +18,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
   time" below is the older rule.
 - **Bees** are built (see Beekeeping), though the crop notes still list them as not built.
 - **Newer than these notes:** CHANGELOG.md lists later work not described here, such as the
-  title and pause menus, animal training, touch controls, choosing Thea or Theo, and shirts.
+  title and pause menus, animal training, touch controls, choosing Thea or Leo, and shirts.
 
 ## Drawing the world
 ### Isometric view (2026-12-05)

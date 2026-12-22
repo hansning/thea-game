@@ -333,7 +333,7 @@ return {
         water_back  = { row = 2, frames = { 1, 2 }, fps = 2 },
       },
     },
-    -- Theo, the boy hero (data/heroes.lua), made in Canva to match Thea:
+    -- Leo (ID "theo"), the boy hero (data/heroes.lua), made in Canva to match Thea:
     -- same rows, poses and sizes as her three sheets above.
     ["base.theo_walk"] = {
       file = "theo_walk.png", frame = { 64, 96 }, anchor = { 32, 94 },

@@ -195,7 +195,7 @@ local function selectTool(id)
 end
 
 -- Story lines say {name}, {they}, {them}, {their} for the hero (data/heroes.lua),
--- so Thea and Theo share one story. Thea is the default.
+-- so Thea and Leo share one story. Thea is the default.
 local function heroText(text)
   local hero = heroes[state.hero or "thea"] or heroes.thea
   return (text:gsub("{(%a+)}", function(key)
