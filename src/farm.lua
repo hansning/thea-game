@@ -302,7 +302,7 @@ end
 -- For saving: everything about each plot that can change, by plot id.
 -- (Its place on the map never changes, so that isn't saved.)
 local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
-                       "height", "wild", "composted", "helped", "weeds", "ribbon", "picks", "vineOf", "vines", "field",
+                       "height", "wild", "trellis", "composted", "helped", "weeds", "ribbon", "picks", "vineOf", "vines", "field",
                        "cover", "frameBed", "coverCorner" }
 
 function farm.saveData()
@@ -456,7 +456,7 @@ local NEIGHBOURS = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }
 local function plotKey(plot) return plot.col .. "," .. plot.row end
 
 local function freeForVine(p)
-  return p and not p.crop and not p.blocked and not p.vineOf and p.height >= 0 and not farm.standingOn(p)
+  return p and not p.crop and not p.trellis and not p.blocked and not p.vineOf and p.height >= 0 and not farm.standingOn(p)
 end
 
 local function spreadVines(plot, def)
@@ -509,6 +509,7 @@ local function beside(plot,id)
 end
 
 function farm.plantHint(plot,id)
+  if plot.trellis and not plot.crop then return "The peas would love this." end
   if plot.crop or not stats.has("base.good_neighbours") then return end
   local pair = beside(plot,id)
   return pair and pair.hint
@@ -542,6 +543,7 @@ function farm.yield(plot)
   if farm.helped(plot) then n = n + neighbours.bonus end
   -- a spreading crop (squash) that had no room for its vines gives less
   local def = plot.crop and crops[plot.crop]
+  if plot.trellis and def and def.habit and def.habit.trellis then n = n + farming.trellisBonus end
   local spreads = def and def.habit and def.habit.spreads
   if spreads and (plot.vines or 0) < spreads then n = math.max(1, n - 1) end
   -- a crop that needs bees (squash) sets more fruit with bees close by: the
@@ -624,6 +626,7 @@ function farm.canApply(action)
   end
   if t == "uncover" then return plot.cover ~= nil and not (coverDefs[plot.cover].bed and plot.crop) end
   if farm.underCover(plot) and (t == "dig" or t == "pile" or t == "plough") then return false end
+  if plot.trellis and (t=="dig" or t=="pile") then return false end
   if t == "dig" then
     return not plot.crop and plot.height > terrain.lowest
       and (plot.height > 0 or map.groundHeight(plot.col, plot.row) < 0.3)
@@ -635,6 +638,11 @@ function farm.canApply(action)
       and crops[plot.crop].seedNote ~= nil and stats.has("base.seed_saver")
   end
   if t == "gatherSeed" then return plot.ribbon == 0 and farm.isReady(plot) end
+  if t=="setTrellis" then
+    return not plot.trellis and (not plot.crop or farm.stage(plot)==1)
+      and require("src.bag").count("base.trellis")>0
+  end
+  if t=="liftTrellis" then return plot.trellis and not plot.crop end
   if t == "weed" then return plot.crop ~= nil and plot.weeds == true end
   if t == "mow" then return farm.isTall(plot) and not plot.crop end
   if t == "mulch" then return not farm.isTall(plot) and not plot.mulched end
@@ -757,7 +765,13 @@ function farm.apply(action)
   local plot = farm.plots[action.plot]
   local t = action.type
   plot.wild = 0                     -- any work keeps the wild grass back
-  if t == "mow" then
+  if t=="setTrellis" then
+    require("src.bag").take("base.trellis")
+    plot.trellis = true
+  elseif t=="liftTrellis" then
+    require("src.bag").add("base.trellis")
+    plot.trellis = nil
+  elseif t == "mow" then
     farm.lastMowedMeadow = plot.soil == "meadow"
     plot.soil = "grass"
     plot.mowed = true
@@ -936,9 +950,10 @@ function farm.drawVine(plot)
 end
 
 function farm.drawCrop(plot)
+  love.graphics.setColor(1, 1, 1)
+  if plot.trellis then sprites.drawPainted("garden.marks","trellis",0,plot.x,plot.y+8) end
   local stage = farm.stage(plot)
   if not stage then return end
-  love.graphics.setColor(1, 1, 1)
   -- The painted crops (data/painted.lua) have three pictures: sprout, growing
   -- and ready. A crop with four stages shows "growing" for its middle two.
   local stages = crops[plot.crop].stages

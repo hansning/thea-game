@@ -17,7 +17,7 @@ local save = {}
 local FILES = { "thea-slot1.sav", "thea-slot2.sav" }
 local END_MARK = "-- end of save"
 local OPTIONS_FILE = "thea-options.txt"
-save.VERSION = 15   -- bump this if the save layout ever changes
+save.VERSION = 16   -- bump this if the save layout ever changes
 -- Version history (older saves still load; see farm.loadData):
 --   1: plots saved in list order
 --   2: plots saved with their column and row (so new trees or map changes
@@ -40,6 +40,7 @@ save.VERSION = 15   -- bump this if the save layout ever changes
 --  13: remember helpful neighbours and weeds on each crop
 --  14: mornings left on a seed ribbon, absent on older farms
 --  15: compost bin, ingredients, warm mornings and enriched soil
+--  16: trellises stay on their plots across harvests
 local OLDEST = 1
 
 -- Turn a Lua value (numbers, strings, true/false, tables) into text

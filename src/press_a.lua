@@ -92,6 +92,14 @@ end
 local function pressA()
   if player.isBusy() then return end
   local target = state.target
+  if target.kind=="trellis" then
+    if target.label and farm.apply{type="setTrellis",plot=target.plot.id} then
+      player.startAction("pick")
+      state.placing = false
+      game.say("There. Something to climb.")
+    elseif target.note then game.say(target.note) end
+    return
+  end
   if target.kind=="bin" or target.binAction then
     local p = farm.plotAt(target.col,target.row)
     local action = target.binAction or "bin"

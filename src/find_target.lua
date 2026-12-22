@@ -434,6 +434,18 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
+    if state.placing=="base.trellis" then
+      t.kind, t.plot = "trellis", spot
+      if spot and farm.canApply{type="setTrellis",plot=spot.id} then t.label="Set trellis"
+      elseif spot and spot.trellis then t.note="There's a trellis here already."
+      elseif spot and spot.crop then t.note="Too late. I'll set one up while it's a sprout next time."
+      else t.note="I need an empty patch or a sprout." end
+      return t
+    end
+    if spot and spot.trellis and not farm.coverDefs[state.placing] and state.placing~="base.finished_compost" then
+      t.note = "I'll lift the trellis first."
+      return t
+    end
     if state.placing=="base.compost_bin" or state.placing=="base.finished_compost" then
       local spread = state.placing=="base.finished_compost"
       t.binAction = spread and "spread" or "setBin"
@@ -472,6 +484,9 @@ local function findTarget()
   if not plot then return { kind = "none", col = fc, row = fr } end
 
   local t = { kind = "plot", plot = plot, col = plot.col, row = plot.row }
+  if plot==facingPlot and plot.trellis and not plot.crop then
+    t.bHint, t.liftTrellis = "Lift trellis", true
+  end
   local soil = plot.soil
   if farm.isReady(plot) then
     t.label, t.action = "Pick x" .. farm.yield(plot), "harvest"   -- any tool can pick
@@ -601,6 +616,13 @@ local function findTarget()
     else
       t.label = t.label or tool.verb
     end
+  end
+  if plot.trellis and (t.action=="dig" or t.action=="pile") then
+    t.action, t.label, t.note = nil, nil, "I'll lift the trellis first."
+  end
+  if plot==facingPlot and not plot.trellis and farm.stage(plot)==1
+      and (crops[plot.crop].habit or {}).trellis and bag.count("base.trellis")>0 then
+    t.note = "I could put up the trellis in my bag while it's a sprout."
   end
   if plot == facingPlot and t.action == "plant" then t.note = farm.plantHint(plot, state.seed) end
   if plot.weeds then

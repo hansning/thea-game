@@ -109,7 +109,7 @@ local painted = {
       { "base.hens", 1312, 832 },         -- 192 x 144
       { "base.young_flowers", 1504, 832 }, -- 288 x 48
       { "base.coop", 1504, 880 },         -- 192 x 96
-      { "garden.marks", 1168, 832 },      -- 144 x 192 (ribbons, weeds and ladybugs, src/garden_marks.lua)
+      { "garden.marks", 1168, 832 },      -- 144 x 192 (trellis, ribbons, weeds and ladybugs, src/garden_marks.lua)
     },
     spare = { 1168, 640, 768, 192 },      -- (16 fence pictures of 96 x 96)
   },

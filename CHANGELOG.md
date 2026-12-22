@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Craft a trellis before planting or at sprout stage for one extra tomato or snow pea at every picking.
 - Craft a compost bin, add scraps and fibre, then spread finished compost to speed up one crop.
 - Moved farm interactions, saving and menus out of main.lua, leaving 64 of 200 local names free.
 - The villagers are the same scale as Thea, Leo and the doors now. The grown-ups were nearly twice Thea's height, so she looked like a child beside them. Market vendors stand a step clear of their stalls.
