@@ -465,7 +465,7 @@ on the same tile, the push seeder, save and load, and tools/r36/estimate.sh with
 Start from the newest `main` once jobs 14 to 17 are merged. If a job needs the one before it, branch
 from that one and say so. Numbers marked "proposed" are Claude's; Hans may change them.
 
-## Job 18 brief: finish the first spring
+## Job 18 [x] brief: finish the first spring
 
 **Why:** job 14 (docs/playtests/first_spring.md) stopped on day 10. Five tasks were never seen finished
 in a real game: Paloma's field guide, Quiet as a rabbit, A friend at dusk, Soup for Marguerite and the

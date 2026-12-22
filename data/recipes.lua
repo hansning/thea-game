@@ -47,7 +47,7 @@ local recipes = {
   -- catching gear (data/catching.lua).
   { id = "base.bug_net", name = "Bug net", icon = 125, once = true,
     needs = { { "base.wood", 1 }, { "base.fibre", 3 } },
-    about = "Catch a bug (A) for a close look, then let it go." },
+    about = "Catch a bug (B) for a close look, then let it go." },
   { id = "base.crate", name = "Crate", icon = 124, once = true,
     needs = { { "base.wood", 4 } },
     about = "Tire a small or medium animal out, then crate it (B). Let it go at the gate, or on the farm." },
