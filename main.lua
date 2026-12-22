@@ -2079,7 +2079,7 @@ local function onCraft(recipe)
     state.placing = recipe.id
     say("A " .. placingName(recipe.id) .. "! It should go near the crops. (face an empty spot, A)")
   else
-    say("Made " .. recipe.name:lower() .. "! I have " .. bag.count(recipe.makes[1]) .. ".")
+    say(bag.craftedMessage(recipe))
   end
 end
 
