@@ -29,6 +29,7 @@ local softGround = require("src.soft_ground")
 local palette = require("data.palette")
 
 local world = {}
+world.houseRooms = require("src.house_rooms")   -- the farmhouse's painted rooms (this file is at Lua's limit of 200 locals)
 local T = map.TILE
 local LEVEL = 6          -- screen pixels per level of raised ground
 local lakeAt             -- is this tile open lake beyond a shore place? (set further down)
@@ -98,6 +99,7 @@ local ISO_TILE = {
   cobble = 61, slab = 63, lawn = 22,              -- the village
   field_bare = 18,                                -- a neighbour's dried-out, empty field
   forest = 35, forest_2 = 29,                     -- the North Woods' shady floor
+  house_boards = 102, house_lino = 103,           -- the farmhouse (only in data/painted.lua groundWorld)
 }
 -- Tiles drawn a little darker than their picture (the shade under trees)
 local TILE_SHADE = { forest = 0.85, forest_2 = 0.85 }
@@ -144,6 +146,11 @@ local function grassTile(col, row)
 end
 local function groundName(col, row)
   local ch = map.letter(col, row)
+  -- the farmhouse's painted floors (src/house_rooms.lua)
+  if sprites.groundWorld and sprites.groundWorld[ISO_TILE.house_boards] then
+    local name = world.houseRooms.floor(col, row, ch)
+    if name then return name end
+  end
   if ch == "g" or ch == "m" or ch == "h" then return farm.tileName(col, row, grassTile(col, row)) end
   if ch == "d" then return "path" end
   if ch == "E" then return "path" end            -- the way out: a dirt doorstep
@@ -2654,6 +2661,7 @@ local HOUSE_THINGS = {
   -- the flight of stairs: steps rising toward the back wall, one storey
   -- over the tile (Thea is lifted to match: iso.liftAt), with a rail
   ["`"] = function(col, row, x, y)
+    if world.houseRooms.part("stairs", x, y) then return end
     -- six steps, each a tread with its riser, climbing toward the back
     -- wall; open underneath, on a slim stringer along the right side
     local top, n = LIFT_DATA.storey, 6
@@ -2672,6 +2680,7 @@ local HOUSE_THINGS = {
   end,
   -- the fireplace: a stone hearth and chimney breast with a small fire
   ["@"] = function(col, row, x, y)
+    if world.houseRooms.fireplace(x, y) then return end
     box(x, y + 1, x + 12, y + 23, 34, 0, "limestone", "sand_light", "driftwood")      -- chimney breast
     box(x + 12, y + 4, x + 16, y + 20, 2, 0, "driftwood", "driftwood", "bark")         -- hearth stone
     local fx, fy = iso.point(x + 12, y + 12)
@@ -2704,6 +2713,7 @@ local HOUSE_THINGS = {
   -- the top step, under the floor above
   ["<"] = function(col, row, x, y)
     if map.letter(col, row + 1) == "`" then
+      if world.houseRooms.part("landing", x, y) then return end
       -- a landing at the attic's height, on two posts
       box(x + 3, y + 2, x + 21, y + 24, 3, LIFT_DATA.storey - 3, "fence_light", "fence", "fence_dark")
       box(x + 19, y + 2, x + 21, y + 4, LIFT_DATA.storey - 3, 0, "fence", "fence", "fence_dark")      -- one slim post
@@ -3533,6 +3543,7 @@ local function standingThings(ctx)
             local height = b.inner and 16 or (back and 36 or 6)
             local look = ROOMS[indoorName]
             sadd(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2, function()
+              if world.houseRooms.wall(indoorName, col, row, b, roomWindows(), day.darkness()) then return end   -- the painted farmhouse
               -- (the greenhouse's glass: see-through, with a thin frame on top)
               if look.glass then boxAlpha = 0.45 end
               box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, look.walls[1], look.walls[2], look.walls[3])

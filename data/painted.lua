@@ -66,6 +66,8 @@ return {
     [25] = { file = "raked_bed", tiles = 2 },
     [61] = { file = "cobbles", tiles = 2 },
     [63] = { file = "slabs", tiles = 2 },
+    -- the farmhouse's floors (tools/build_farmhouse_rooms.py)
+    [102] = { file = "house_boards", tiles = 2 }, [103] = { file = "house_lino", tiles = 2 },
     -- the area map's mountains (tools/make_mountain_ground.py)
     [100] = { file = "rock", tiles = 4 }, [101] = { file = "peak", tiles = 4 },
     -- tall wild grass (Claude's code-painted grass, already in the game's view)
@@ -246,6 +248,21 @@ return {
       file = "house_props.png", frame = { 64, 96 }, anchor = { 32, 94 },
       poses = { fridge = { row = 1, frames = { 1 } }, chair = { row = 2, frames = { 1 } },
                 dresser = { row = 3, frames = { 1 } } },
+    },
+    -- The farmhouse's rooms, in parts one tile wide (tools/build_farmhouse_rooms.py,
+    -- from Hans's flat Gemini panels). The anchor is the tile's back corner.
+    -- back_ and left_ are the tall walls; low_ the cut-down front ones.
+    -- back_door is for later, when the house gets inner rooms.
+    ["base.house_rooms"] = {
+      file = "house_rooms.png", frame = { 96, 128 }, anchor = { 48, 92 },
+      poses = { back_corner = { row = 1, frames = { 1 } }, back_plain = { row = 1, frames = { 2 } },
+                back_window = { row = 1, frames = { 3 } }, back_cracked = { row = 1, frames = { 4 } },
+                back_door = { row = 1, frames = { 5 } }, low_front = { row = 1, frames = { 6 } },
+                low_side = { row = 1, frames = { 7 } },
+                left_corner = { row = 2, frames = { 1 } }, left_plain = { row = 2, frames = { 2 } },
+                left_window = { row = 2, frames = { 3 } }, left_cracked = { row = 2, frames = { 4 } },
+                stairs = { row = 2, frames = { 5 } }, landing = { row = 2, frames = { 6 } },
+                fireplace = { row = 2, frames = { 7 } } },
     },
     ["base.well"] = {
       file = "well.png", frame = { 64, 96 }, anchor = { 32, 90 },
