@@ -64,6 +64,9 @@ local function weaken()
 end
 
 weaken()
+frame("b"); frame("b")
+assert(raccoon.tired and not raccoon.confirm and not raccoon.sleeping)
+for i=1,15 do frame() end
 frame("b")
 assert(raccoon.confirm and raccoon.tired)
 frame("b")

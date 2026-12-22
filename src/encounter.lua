@@ -56,12 +56,14 @@ local function afterBattle(a,player,target,input)
       or "Move closer for a clear throw or walk away."
   else
     target.label = not full and "Lasso" or nil
-    target.bHint = a.confirm and a.confirm>0 and "Confirm KO" or "Knock out?"
+    -- B was Dodge a moment ago. Discard those taps before offering a KO.
+    local ready = a.tired <= rules.tired-lasso.settle
+    if ready then target.bHint = a.confirm and a.confirm>0 and "Confirm KO" or "Knock out?" end
     target.note = full and "One raccoon lives at home. Walk away to spare this one."
       or "Walk away to let it go."
     if input.wasPressed("use") and not full then
       a.throw, a.confirm = lasso.flight,nil
-    elseif input.wasPressed("sweep") then
+    elseif ready and input.wasPressed("sweep") then
       if a.confirm and a.confirm>0 then
         wild.resolve(a,"nap")
         fight.message = "The raccoon curls up for a nap."

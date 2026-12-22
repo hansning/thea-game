@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-21
+- Made trial dodges match the prompt, stopped rushes on recall and protected tired wildlife from stray dodge taps.
 - Kept shopkeepers at their posts during shifts and moved Owen off the market table.
 - Lasso a tired wilderness raccoon, let it escape or confirm a knock-out. Care at home unlocks the bell.
 - The barn cat can pounce on a roaming raccoon while Thea moves, dodges or calls it back.
