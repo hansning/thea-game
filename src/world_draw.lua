@@ -162,6 +162,8 @@ local function groundName(col, row)
   if ch == ":" or ch == ";" then return "slab" end
   if ch == "W" then                            -- walls are thin: floor runs under them
     local region = map.regionOfRow(row)
+    -- (a walk-in building's walls hug its floor: nothing beyond them)
+    if map.regions[region] and map.regions[region].look then return nil end
     if region == "barn" then return "field_bare" end
     if region == "greenhouse" then return "slab" end
     return "floor"
@@ -3630,7 +3632,7 @@ local function standingThings(ctx)
           -- walking): back walls stand tall, front walls stay low so we can see in
           local x, y = (col - 1) * T, (row - 1) * T
           for _, b in ipairs(map.wallStrips(col, row)) do
-            local back = not b.inner and (b[2] == 0 and b[4] == 6 or b[1] == 0 and b[3] == 6)   -- top or left strip
+            local back = b.top or b.left                         -- the back or left wall
             -- inner walls between rooms are half height, so Thea can be seen over them
             local height = b.inner and 16 or (back and 36 or 6)
             local look = ROOMS[indoorName]
@@ -3640,10 +3642,10 @@ local function standingThings(ctx)
               box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, look.walls[1], look.walls[2], look.walls[3])
               boxAlpha = 1
               if look.glass then box(x + b[1], y + b[2], x + b[3], y + b[4], 2, height, "fence_dark", "fence_dark", "fence_dark") end
-              if back then
+              if back and not b.notch then
                 for _, w in ipairs(roomWindows()) do
                   local along = w.side == "back" and x + 12 or y + 12
-                  local right = (w.side == "back") == (b[4] == 6 and b[3] == 24)   -- this strip is that wall
+                  local right = (w.side == "back") == (b.top == true)   -- this strip is that wall
                   if right and along > w.from and along < w.to then drawWindow(w) end
                 end
               end

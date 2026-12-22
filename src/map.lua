@@ -794,9 +794,38 @@ function map.wallStrips(col, row)
   local top, left = r.y / T + 1, r.x / T + 1
   local bottom, right = (r.y + r.h) / T, (r.x + r.w) / T
   local strips = {}
-  if row == top then table.insert(strips, { 0, 0, 24, 6 }) end
+  -- A walk-in building's room (data/interiors.lua) is its footprint with a
+  -- ring of wall tiles just outside it, so those walls hug the floor (the
+  -- inner side of their tile), where the building's painted walls stand
+  -- (Hans 2026-12-22: the boathouse didn't line up inside and out). Its
+  -- front wall is on the footprint's front row (or, with a side door, its
+  -- right wall is on the footprint's last column): those stay at the edge.
+  local look = map.regions[map.regionOfRow(row) or ""]
+  look = look and look.look
+  if look then
+    local side = look.side == "right"
+    local snug = { top = true, left = true, bottom = side, right = not side }
+    local c1, c2 = left + (snug.left and 1 or 0), right - (snug.right and 1 or 0)
+    local r1, r2 = top + (snug.top and 1 or 0), bottom - (snug.bottom and 1 or 0)
+    if row == top and col >= c1 and col <= c2 then table.insert(strips, { 0, 18, 24, 24, top = true }) end
+    if row == bottom and col >= c1 and col <= c2 then
+      table.insert(strips, snug.bottom and { 0, 0, 24, 6 } or { 0, 18, 24, 24 })
+    end
+    if col == left and row >= r1 and row <= r2 then table.insert(strips, { 18, 0, 24, 24, left = true }) end
+    if col == right and row >= r1 and row <= r2 then
+      table.insert(strips, snug.right and { 0, 0, 6, 24 } or { 18, 0, 24, 24 })
+    end
+    -- where two hugging walls meet, a small post fills the corner
+    local function post(b) b.notch = true; table.insert(strips, b) end
+    if row == top and col == left then post({ 18, 18, 24, 24, top = true }) end
+    if row == top and col == right and snug.right then post({ 0, 18, 6, 24, top = true }) end
+    if row == bottom and col == left and snug.bottom then post({ 18, 0, 24, 6, left = true }) end
+    if row == bottom and col == right and snug.bottom and snug.right then post({ 0, 0, 6, 6 }) end
+    return strips
+  end
+  if row == top then table.insert(strips, { 0, 0, 24, 6, top = true }) end
   if row == bottom then table.insert(strips, { 0, 18, 24, 24 }) end
-  if col == left then table.insert(strips, { 0, 0, 6, 24 }) end
+  if col == left then table.insert(strips, { 0, 0, 6, 24, left = true }) end
   if col == right then table.insert(strips, { 18, 0, 24, 24 }) end
   if #strips == 0 then
     -- an inner wall: a thin strip from the middle toward each wall beside it
