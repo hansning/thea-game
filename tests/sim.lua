@@ -280,6 +280,29 @@ do
     "the rooms line up with the house on the farm")
   check(liftoff.doorFor("house_up") ~= nil, "the attic shows in place too")
 end
+-- the barn, the greenhouse and the town's shops (data/interiors.lua): each
+-- has a door, and its room sits right on its building's footprint
+do
+  local liftoff = require("src.liftoff")
+  local ok, bad = true, nil
+  for name, r in pairs(map.regions) do
+   if r.liftoff then
+    local entry = { region = name }
+    local d = liftoff.doorFor(entry.region)
+    if not (d and d.building) then ok, bad = false, entry.region
+    else
+      local b = d.building
+      local ox, oy = liftoff.offset(entry.region)
+      -- the room's first floor tile (column 2, its second row) lands on the building's top-left tile
+      local fx, fy = map.TILE + ox, r.first * map.TILE + oy
+      if fx ~= (b.col1 - 1) * map.TILE or fy ~= (b.row1 - 1) * map.TILE then ok, bad = false, entry.region end
+      -- and Thea can stand in front of its door
+      if map.isSolid(d.outX, d.outY) then ok, bad = false, entry.region .. "'s door is blocked" end
+    end
+   end
+  end
+  check(ok, "every walk-in building's room sits on its footprint" .. (bad and (" (not " .. bad .. ")") or ""))
+end
 check(#map.find("K") == 1, "there's a stove to cook on")
 local meals = require("data.meals")
 for _, m in ipairs(meals) do
@@ -911,7 +934,7 @@ check(map.regionAt(5, 5) == "farm" and map.regionAt(59, 47) == "farm" and map.is
   and map.regionAt(3, v0 + 6) == "village", "the farm, the house and the village are separate places")
 check(not map.isInside(3, v0 + 6), "the village isn't indoors")
 check(map.buildingAt(59, v0 + 25) ~= nil and map.buildingAt(59, v0 + 25).number == 2, "the village has its buildings")
-check(map.isSolid(58.5 * map.TILE, (v0 + 25.5) * map.TILE), "buildings are solid")
+check(map.isSolid(57.5 * map.TILE, (v0 + 25.5) * map.TILE), "buildings are solid") -- (59 is the community hall's door, data/interiors.lua)
 check(farm.plotAt(5, v0 + 11) == nil, "village lawns can't be farmed")
 check(map.farmCols == 60 and map.farmRows == 48, "the farm is 60 x 48 tiles (four times the old one)")
 check(farm.plotAt(45, 30) and farm.isTall(farm.plotAt(45, 30)), "the new land is tall grass")

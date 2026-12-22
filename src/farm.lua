@@ -27,6 +27,7 @@ local sprites = require("src.sprites")
 local map = require("src.map")
 local terrain = require("data.terrain")
 local coverDefs = require("data.covers")
+local testing = require("data.testing")
 local clutter = require("src.clutter")
 
 local farm = {}
@@ -54,6 +55,7 @@ function farm.regrowTrees(dayNumber)
   end
 end
 
+local listCovers      -- further down: which plots are under glass or plastic
 function farm.setup()
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
@@ -98,7 +100,7 @@ function farm.setup()
   farm.cleared = {}                        -- a new farm: all the junk is still there
   clutter.scatter(farm.plotAt)
   farm.setTiles()
-  farm.covers = {}
+  listCovers()
 end
 
 -- ------------------------------------------------------------ the run-down farm
@@ -128,14 +130,103 @@ function farm.setTiles()
 end
 
 -- Cold frames and tunnels Thea has set down (data/covers.lua). Which one is
--- over a plot is saved with it, as plot.cover. farm.covers lists those plots
--- for the drawing code, so it needn't look through the whole farm.
+-- over a plot is saved with it, as plot.cover. farm.covers lists the plots
+-- under small ones for the drawing code, so it needn't look through the whole
+-- farm. A poly tunnel covers many plots; the one at its back corner (lowest
+-- column and row) is also marked, plot.coverCorner, and farm.polyTunnels lists
+-- them as { id, col, row, w, h } (src/liftoff.lua lifts the plastic off these).
 farm.coverDefs = coverDefs
 farm.covers = {}
-local function listCovers()
-  farm.covers = {}
+farm.polyTunnels = {}
+local walled = {}      -- tiles that have a poly tunnel's walls on them now
+listCovers = function()
+  farm.covers, farm.polyTunnels = {}, {}
+  for _, t in ipairs(walled) do map.setPart(t[1], t[2], nil) end
+  walled = {}
   for _, p in ipairs(farm.plots) do
-    if p.cover then table.insert(farm.covers, p) end
+    local def = p.cover and coverDefs[p.cover]
+    if p.coverCorner then
+      table.insert(farm.polyTunnels, { id = p.cover, col = p.col, row = p.row, w = def.w, h = def.h })
+    elseif def and not def.w then
+      table.insert(farm.covers, p)
+    end
+  end
+  -- thin walls all round, with a doorway in the middle of each end
+  for _, t in ipairs(farm.polyTunnels) do
+    local door = t.row + math.floor(t.h / 2)
+    for row = t.row, t.row + t.h - 1 do
+      for col = t.col, t.col + t.w - 1 do
+        local walls = {}
+        if row == t.row then walls[#walls + 1] = { 0, 0, 24, 3 } end
+        if row == t.row + t.h - 1 then walls[#walls + 1] = { 0, 21, 24, 24 } end
+        if col == t.col and row ~= door then walls[#walls + 1] = { 0, 0, 3, 24 } end
+        if col == t.col + t.w - 1 and row ~= door then walls[#walls + 1] = { 21, 0, 24, 24 } end
+        if #walls > 0 then
+          map.setPart(col, row, walls)
+          walled[#walled + 1] = { col, row }
+        end
+      end
+    end
+  end
+end
+
+-- The poly tunnel over this tile, if any
+function farm.polyTunnelAt(col, row)
+  for _, t in ipairs(farm.polyTunnels) do
+    if col >= t.col and col < t.col + t.w and row >= t.row and row < t.row + t.h then return t end
+  end
+end
+
+-- Where a poly tunnel would go when Thea, on tile (fromCol, fromRow), faces
+-- tile (col, row): it stretches away from her, so she's never inside.
+-- Returns its back corner tile.
+function farm.polyTunnelSpot(id, fromCol, fromRow, col, row)
+  local def = coverDefs[id]
+  local function start(from, to, size)
+    if to > from then return to elseif to < from then return to - size + 1 end
+    return to - math.floor(size / 2)
+  end
+  return start(fromCol, col, def.w), start(fromRow, row, def.h)
+end
+
+-- What's stopping a poly tunnel with its back corner here: nil if nothing is,
+-- or what Thea says about it
+function farm.polyTunnelProblem(id, col, row)
+  local def = coverDefs[id]
+  local low, high = 99, -99
+  for r = row, row + def.h - 1 do
+    for c = col, col + def.w - 1 do
+      local p = farm.plotAt(c, r)
+      if not p or p.blocked or p.vineOf or farm.standingOn(p) or map.repairAt(c, r) then
+        return "Something's in the way. It needs " .. def.w .. " by " .. def.h .. " steps of open ground"
+      end
+      if farm.underCover(p) then return "Part of this is covered already" end
+      if p.height < 0 then return "Not in a pond" end
+      local height = map.groundHeight(c, r) + p.height
+      low, high = math.min(low, height), math.max(high, height)
+    end
+  end
+  if high - low > 0.5 then return "The ground's too uneven here" end
+end
+
+-- One plot covered or uncovered. A frame brings its own bed, and a poly tunnel
+-- has its ground dug over; if the plot was never farmland, that goes again
+-- when the cover does (plot.frameBed).
+local function coverPlot(plot, id)
+  local def = coverDefs[id]
+  plot.cover = id
+  if def.bed or (def.w and not plot.field) then
+    plot.frameBed = not plot.field or nil
+    plot.field, plot.soil, plot.mowed = true, def.bed and "bed" or "loose", true
+  elseif def.w and (plot.soil == "fallow" or plot.soil == "meadow") then
+    plot.soil, plot.mowed = "grass", true
+  end
+  plot.wild = 0
+end
+local function uncoverPlot(plot)
+  plot.cover, plot.coverCorner = nil, nil
+  if plot.frameBed then
+    plot.field, plot.soil, plot.mowed, plot.mulched, plot.wet, plot.frameBed = false, "grass", true, false, 0, nil
   end
 end
 
@@ -204,7 +295,7 @@ end
 -- (Its place on the map never changes, so that isn't saved.)
 local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
                        "height", "wild", "picks", "vineOf", "vines", "field",
-                       "cover", "frameBed" }
+                       "cover", "frameBed", "coverCorner" }
 
 function farm.saveData()
   local plots = {}
@@ -277,7 +368,7 @@ function farm.loadData(data, treesWerePlots)
         plot.field = map.letter(plot.col, plot.row) == "h" or plot.soil == "hard"
           or plot.soil == "loose" or plot.soil == "bed"
       end
-      if not coverDefs[plot.cover or ""] then plot.cover = nil end
+      if not coverDefs[plot.cover or ""] then plot.cover, plot.coverCorner = nil, nil end
     end
   end
   listCovers()
@@ -322,6 +413,21 @@ local function seasonFit(def, plot)
   if plot and (farm.season == "spring" or farm.season == "autumn") and farm.underCover(plot) then return 1 end
   local fit = farming.seasonFit[def.likes or "cool"]
   return fit and fit[farm.season] or 1
+end
+-- How fast the crop on a plot grows while its ground is wet. growRate comes
+-- from the season and weather: 0 in winter, when only cool-season crops in a
+-- poly tunnel keep going, slowly.
+local function growSpeed(def, plot, growRate)
+  local winter = farm.season == "winter" and plot.cover and coverDefs[plot.cover].winter
+  if winter then
+    if def.likes == "warm" then return 0 end
+    return farming.soils[plot.soil].growth * winter * (testing.on and testing.growthSpeed or 1)
+  end
+  return farming.soils[plot.soil].growth * growRate * seasonFit(def, plot)
+end
+-- Is the ground here frozen solid in winter? (not inside a poly tunnel)
+function farm.freezes(plot)
+  return not (plot.cover and coverDefs[plot.cover].winter)
 end
 farm.seasonFit = function(cropId) return seasonFit(crops[cropId]) end
 
@@ -414,8 +520,19 @@ function farm.canApply(action)
   -- tall grass, crops and all
   if t == "cover" then
     local def = coverDefs[action.cover]
+    if def and def.w then return farm.polyTunnelProblem(action.cover, plot.col, plot.row) == nil end
     return def ~= nil and not farm.underCover(plot) and plot.height >= 0
       and (def.bed and not plot.crop or not def.bed and not farm.isTall(plot))
+  end
+  local poly = t == "uncover" and farm.polyTunnelAt(plot.col, plot.row)
+  if poly then                                    -- a poly tunnel has to be empty first
+    for r = poly.row, poly.row + poly.h - 1 do
+      for c = poly.col, poly.col + poly.w - 1 do
+        local p = farm.plotAt(c, r)
+        if p.crop or p.vineOf then return false end
+      end
+    end
+    return true
   end
   if t == "uncover" then return plot.cover ~= nil and not (coverDefs[plot.cover].bed and plot.crop) end
   if farm.underCover(plot) and (t == "dig" or t == "pile" or t == "plough") then return false end
@@ -527,18 +644,30 @@ function farm.apply(action)
     plot.height = plot.height + 1
     plot.soil, plot.mowed, plot.mulched = "loose", true, false
   elseif t == "cover" then            -- a cold frame or a tunnel section set down
-    plot.cover = action.cover
-    if coverDefs[plot.cover].bed then
-      -- it brings its own bed; on ground that was never ploughed, the bed
-      -- leaves again with the frame
-      plot.frameBed = not plot.field or nil
-      plot.field, plot.soil, plot.mowed = true, "bed", true
+    local def = coverDefs[action.cover]
+    if def.w then
+      for r = plot.row, plot.row + def.h - 1 do
+        for c = plot.col, plot.col + def.w - 1 do
+          coverPlot(farm.plotAt(c, r), action.cover)
+          noteChange(c, r)
+        end
+      end
+      plot.coverCorner = true
+    else
+      coverPlot(plot, action.cover)
     end
     listCovers()
   elseif t == "uncover" then
-    plot.cover = nil
-    if plot.frameBed then
-      plot.field, plot.soil, plot.mowed, plot.mulched, plot.wet, plot.frameBed = false, "grass", true, false, 0, nil
+    local poly = farm.polyTunnelAt(plot.col, plot.row)
+    if poly then
+      for r = poly.row, poly.row + poly.h - 1 do
+        for c = poly.col, poly.col + poly.w - 1 do
+          uncoverPlot(farm.plotAt(c, r))
+          noteChange(c, r)
+        end
+      end
+    else
+      uncoverPlot(plot)
     end
     listCovers()
   elseif t == "mulch" then
@@ -575,7 +704,7 @@ function farm.update(dt, dryRate, growRate)
     if plot.wet > 0 then
       if plot.crop then
         local def = crops[plot.crop]
-        local speed = farming.soils[plot.soil].growth * growRate * seasonFit(def, plot)
+        local speed = growSpeed(def, plot, growRate)
         plot.growth = math.min(plot.growth + dt * speed, def.growTime)
         spreadVines(plot, def)
       end
@@ -591,7 +720,7 @@ end
 -- it isn't growing at all, like in winter)
 function farm.hoursLeft(plot, growRate)
   local def = crops[plot.crop]
-  local speed = farming.soils[plot.soil].growth * growRate * seasonFit(def, plot)
+  local speed = growSpeed(def, plot, growRate)
   if speed <= 0 then return nil end
   return (def.growTime - plot.growth) / speed / farming.secondsPerHour
 end

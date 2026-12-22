@@ -9,7 +9,8 @@ local items = {
   ["base.mulch"] = { name = "Straw mulch", icon = 7, about = "Spread it on a plot to keep it wet longer." },
   ["base.scarecrow"] = { name = "Scarecrow", icon = 18, about = "Set it down near your crops (A). Move it every few days." },
   ["base.cold_frame"] = { name = "Cold frame", icon = 8, about = "Set it down on open ground (A)." },
-  ["base.tunnel"] = { name = "Tunnel section", icon = 10, about = "Set them end to end over a bed (A)." },
+  ["base.tunnel"] = { name = "Low tunnel section", icon = 10, about = "Set them end to end over a bed (A)." },
+  ["base.poly_tunnel"] = { name = "Poly tunnel", icon = 8, about = "Set it down on flat, open ground (A)." },
   ["base.wind_chime"] = { name = "Wind chime", icon = 19, about = "Set it down near your crops (A). Best on windy days." },
   -- spoiled produce (src/freshness.lua); a compost pile to use it comes later. Stand-in icon.
   ["base.compost"] = { name = "Compost scraps", icon = 16, about = "Produce that went off. Saved for a compost pile." },

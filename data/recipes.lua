@@ -26,9 +26,12 @@ local recipes = {
   { id = "base.cold_frame", name = "Cold frame", icon = 8, skill = "base.tinkerer",
     needs = { { "base.wood", 3 }, { "base.fibre", 1 } }, makes = { "base.cold_frame", 1 },
     about = "A bed under glass: no frost, and spring and autumn feel like summer." },
-  { id = "base.tunnel", name = "Caterpillar tunnel", icon = 10,
+  { id = "base.tunnel", name = "Low tunnel", icon = 10,
     needs = { { "base.wood", 2 }, { "base.fibre", 6 } }, makes = { "base.tunnel", 3 },
     about = "3 sections of hoops and cover. Keeps frost off a row, but rain too." },
+  { id = "base.poly_tunnel", name = "Poly tunnel", icon = 8, skill = "base.tinkerer",
+    needs = { { "base.wood", 12 }, { "base.stone", 4 }, { "base.fibre", 20 } }, makes = { "base.poly_tunnel", 1 },
+    about = "Walk-in, unheated. No frost, and hardy crops grow slowly in winter." },
   -- beekeeping (data/bees.lua, 2026-12-11). Stand-in icon.
   { id = "base.beehive", name = "Beehive", icon = 118, once = true,
     needs = { { "base.wood", 6 }, { "base.stone", 2 } },

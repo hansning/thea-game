@@ -46,6 +46,27 @@ The notes below keep their original wording. Checked against the code on 2026-12
   the stairs are a walkable flight, map.stairRise).
 - Hans wants the house renovatable later: rooms added to the plan grow the house outside
   too. Lift-off buildings need layered paintings (floor and back walls, front walls, roof).
+- Walk-in buildings everywhere (Hans 2026-12-22): the barn, the greenhouse and the town's
+  shops and public places are listed in data/interiors.lua. src/map.lua makes each one's room
+  from its footprint (back and side walls just outside it, the front wall with E on its front
+  row, floor = footprint minus that row), adds the room as a band at the end of the grid, and
+  sets the door (D) in the front row (or keeps the farm's D from Tiled). Rows are written out
+  per room (letters: ( counter, ) shelves, z bookshelf, T, C, : beds, ; bench, % hay ...).
+  map.regions[room] has liftoff = true, look (walls, windows, glass), outside, and building
+  (the town building; building.inside = the room). drawLifted draws the outside region with
+  hideBuilding, the haze round the footprint, the room, then world.drawBuildingOver fading.
+  A town shop's counter "(" works like knocking at its front did (the shop while open).
+  Speed: a room's floor is baked into one picture ("room:<name>:floor"), counters, shelves,
+  bookshelves, beds, benches and hay too; they're let go 5 s after Thea leaves the room.
+  Homes (2026-12-22): every data/village.lua "more" building whose name starts with "A ",
+  "Two " or "The old Pell" gets a room named home_<col>_<row>, furnished from its size by
+  interiors.homeRows (bed y, kitchen u/i, dresser q, bookshelf z, table T, chair C, fireplace @;
+  the middle column stays clear from the door). interiors.homes.skip closes a home. Town rooms
+  sit 3 rows apart at the end of the grid (55 walk-in rooms in all).
+  Not yet: the boathouse (front on the water), the lighthouse.
+- Roofs over farm ground (2026-12-22, for greenhouses Thea builds): src/liftoff.lua roofs =
+  a list of { col, row, w, h }; the owner draws each roof with liftoff.roofAlpha(roof); while
+  Thea stands under one it fades and liftoff.drawHaze rings it (main.lua). No room band.
 - A forest ring beyond the fence is decoration only.
 - Ground has heights (data/terrain.lua; -1 = pond, up to 2). The rules use one height per
   tile, but the ground is drawn through its corners (average of the four tiles meeting
@@ -422,11 +443,20 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Under cover: no frost, and spring and autumn count as summer. Winter still stops growth.
 - Cold frame (bed = true): any open ground, brings a raked bed. On unploughed ground the bed
   goes away with the frame (plot.frameBed). It can't be lifted while something grows in it.
-- Tunnel (dry = true): over mown ground or crops. Rain can't get in. Neighbouring sections join
+- Low tunnel (base.tunnel, dry = true; first called caterpillar tunnel): over mown ground or crops. Rain can't get in. Neighbouring sections join
   up, along a row or down a column (yard.tunnelShape in src/yard_draw.lua). Thea walks through.
 - With more in the bag she carries on to the next tile; B stops. The shovel lifts them.
 - Drawn as stand-ins in src/yard_draw.lua, one baked picture per shape. Icons are stand-ins too.
-- Not built: more greenhouses (waiting for the farm layout and roof lift-off). Test: tests/covers.lua.
+- Poly tunnel (base.poly_tunnel; Hans: "unheated poly tunnels"): walk-in, 7x5 tiles (w, h in
+  data/covers.lua). Every plot under it has plot.cover; its back corner also has
+  plot.coverCorner, and farm.polyTunnels lists them. The plots inside are ordinary farm plots.
+  Ground that was never farmland comes dug over, and goes back to grass when it's taken down.
+  farm.polyTunnelProblem says why a spot won't do. Walls are map.setPart strips with a doorway
+  in the middle of each end. It always runs the same way (along a row).
+- In winter, cool-season crops inside grow at "winter" speed (0.3) and the ground doesn't freeze.
+- Drawn in slices (yard.draw putPoly) so things sort properly inside; liftoff.roofs = farm.polyTunnels
+  fades the plastic. Shovel: digs over when she's inside, takes the tunnel down from outside.
+- Not built: turning a poly tunnel the other way, other sizes, heated greenhouses. Test: tests/covers.lua.
 
 ### Skills and the run-down farm (2026-12-22)
 - Numbers in data/stats.lua, rules in src/stats.lua. Seven stats, 0 to 10. New Game asks for
