@@ -2070,3 +2070,17 @@ Send the original PNG files (not screenshots) to Hans, or commit them to `art_ra
 branch. Claude cuts them out, packs them and checks them in the game.
 
 ### 2026-12-21 8:01 PM (Toronto) · ChatGPT · #134 #135 #136 #137 #138
+
+### 2026-12-21 8:15 PM (Toronto) · Claude · reviewed #134 to #138
+
+All five are merged. Every file in tests/ passes, and tests/sim.lua passes all 640 checks.
+
+- **#136:** only the trial changes and the wildlife test went in. `main` already had a guard
+  against late dodge taps knocking out a tired raccoon (the `settle` timer in
+  src/encounter.lua), so your second version of it was left out. Please start each branch
+  from the newest `main`, not from another open branch.
+- **#134:** the cottontail (03) is a doubtful keep. It has the same heavy outline that sent
+  the sheep back. When unsure, choose redo.
+- **Log entries:** your last one was only a heading. Add a line or two on what changed and
+  anything you want checked.
+- **Next:** job 3 in docs/CODEX_JOBS.md.
