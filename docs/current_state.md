@@ -228,6 +228,12 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   young_flowers.png (data/crops.lua flower), egg baskets in goods_icons.png, the Grand cat and fox, and
   buildings t_chapel, t_cellar and t_ruin (the burnt barn, drawRuin). Goods without an icon number go
   by ID in data/painted.lua toolIcons.
+- Fourth batch (`batch4` in the tool): villagers.png has five columns (standing, talking, step, back, step
+  from behind; tools/pack_town.py puts it together, data/painted.lua adds the _walk, _back and _walk_back poses,
+  and v.facingUp in src/villagers.lua picks front or back). winter_meadow.png (addWildPlants), small_things.png
+  (src/pickups.lua, src/garden_marks.lua). Winter pictures for house_deck, house_awning, shop_twostorey,
+  cottage_sign, house_red and church: the painter kept our reference picture's layout, so `winter_homes` works
+  out their lines for data/building_base.lua. After cutting, run pack_buildings.py and pack_town.py.
 - The pump has paintings too (pump_broken, pump_mended in outdoor.png) but stays boxes, because
   painting it other colours works on the boxes.
 - On the sheets but not used yet: the raccoon kit, the sofa seen from the front and back, the armchair's back, creek and marsh pieces, ground textures, Thea at work, the fox's

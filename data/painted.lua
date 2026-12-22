@@ -109,6 +109,8 @@ local painted = {
       { "base.hens", 1312, 832 },         -- 192 x 144
       { "base.young_flowers", 1504, 832 }, -- 288 x 48
       { "base.coop", 1504, 880 },         -- 192 x 96
+      { "base.winter_meadow", 1504, 976 }, -- 384 x 48
+      { "base.small_things", 1312, 976 }, -- 192 x 32
       { "garden.marks", 1168, 832 },      -- 144 x 192 (ribbons, weeds and ladybugs, src/garden_marks.lua)
     },
     spare = { 1168, 640, 768, 192 },      -- (16 fence pictures of 96 x 96)
@@ -188,6 +190,21 @@ local painted = {
       file = "wildflowers.png", frame = { 48, 48 }, anchor = { 24, 46 },
       poses = { daisy = { row = 1, frames = { 1 } }, susan = { row = 1, frames = { 2 } },
                 aster = { row = 1, frames = { 3 } } },
+    },
+    -- the meadow in winter: dead stalks with a little snow, in the order of
+    -- sprites.meadow (src/sprites.lua), then tall grass, upright and bent by the wind
+    ["base.winter_meadow"] = {
+      file = "winter_meadow.png", frame = { 48, 48 }, anchor = { 24, 46 },
+      poses = { plant1 = { row = 1, frames = { 1 } }, plant2 = { row = 1, frames = { 2 } },
+                plant3 = { row = 1, frames = { 3 } }, plant4 = { row = 1, frames = { 4 } },
+                plant5 = { row = 1, frames = { 5 } }, plant6 = { row = 1, frames = { 6 } },
+                tuft = { row = 1, frames = { 7 } }, tuft_wind = { row = 1, frames = { 7, 8 }, fps = 1 } },
+    },
+    -- lying about (src/pickups.lua), and marks on a bed (src/garden_marks.lua)
+    ["base.small_things"] = {
+      file = "small_things.png", frame = { 48, 32 }, anchor = { 24, 30 },
+      poses = { branch = { row = 1, frames = { 1 } }, stone = { row = 1, frames = { 2 } },
+                weeds = { row = 1, frames = { 3 } }, ladybug = { row = 1, frames = { 4 } } },
     },
     -- the cut flowers before they bloom (data/crops.lua): a sprout, then in bud
     ["base.young_flowers"] = {
@@ -280,6 +297,7 @@ local painted = {
         farmer = { row = 6, frames = { 1 } },     farmer_talk = { row = 6, frames = { 2 } },
         girl = { row = 7, frames = { 1 } },       girl_talk = { row = 7, frames = { 2 } },
         grandma = { row = 8, frames = { 1 } },    grandma_talk = { row = 8, frames = { 2 } },
+        -- and for each, <name>_walk, <name>_back and <name>_walk_back (added near the end of this file)
       },
     },
     -- town props on the village green (tools/pack_town.py)
@@ -561,6 +579,20 @@ local painted = {
     },
   },
 }
+
+-- Every villager walks the same way: a step, then feet together (Hans's Gemini
+-- paintings, 2026-12-22). Columns: standing, talking, step, back, step from behind.
+do
+  local poses, more = painted.sheets["base.villagers"].poses, {}
+  for name, pose in pairs(poses) do
+    if not name:find("_talk") then
+      more[name .. "_walk"] = { row = pose.row, frames = { 3, 1 }, fps = 4 }
+      more[name .. "_back"] = { row = pose.row, frames = { 4 } }
+      more[name .. "_walk_back"] = { row = pose.row, frames = { 5, 4 }, fps = 4 }
+    end
+  end
+  for name, pose in pairs(more) do poses[name] = pose end
+end
 
 -- Optional companion sheets share the cottontail's two rows of three poses.
 for _, species in ipairs({"barn_cat", "cottontail", "red_fox", "rescue_raccoon"}) do

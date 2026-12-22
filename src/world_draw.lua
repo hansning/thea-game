@@ -1996,6 +1996,7 @@ end
 local function addClumps(add, ctx, plot, n)
   local count = 1 + n % 2
   local windy = weather.today.wind and "_wind" or ""
+  local winter = day.season().key == "winter" and sprites.hasPainted("base.winter_meadow")
   for i = 1, count do
     local h = (n * 7 + i * 131) % 997
     -- up to 10 world pixels off the middle (a tile is 24), so they spill over
@@ -2005,11 +2006,12 @@ local function addClumps(add, ctx, plot, n)
     -- (a clump that would spill onto a pond stays on the bank)
     if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW)
         and not waterside.wet(map.tileOf(wx, wy)) then
-      local pose = "tuft" .. (h % 3 + 1) .. windy
+      local sheet, pose = "base.tufts", "tuft" .. (h % 3 + 1) .. windy
+      if winter then sheet, pose = "base.winter_meadow", "tuft" .. windy end
       local flip = h % 2 == 0
       add(wx, wy, function()
         love.graphics.setColor(1, 1, 1)
-        sprites.drawPainted("base.tufts", pose, love.timer.getTime() + h % 7 * 0.3,
+        sprites.drawPainted(sheet, pose, love.timer.getTime() + h % 7 * 0.3,
           sx, sy - liftOf(plot.col, plot.row) + 3, flip)
       end)
     end
@@ -2041,8 +2043,8 @@ function addWildPlants(add, ctx)
     -- of the work, and each tall tile owns one or two loose clumps set off
     -- its middle so they spill over the tile's edges. Mowing the tile
     -- changes its ground and takes its clumps with it.
-    if plot.soil == "fallow" and not plot.crop and not plot.blocked and season ~= "winter"
-        and sprites.hasPainted("base.tufts") then
+    if plot.soil == "fallow" and not plot.crop and not plot.blocked
+        and sprites.hasPainted(season == "winter" and "base.winter_meadow" or "base.tufts") then
       addClumps(add, ctx, plot, n)
       if not plant then clump = nil end
     end
@@ -2051,7 +2053,11 @@ function addWildPlants(add, ctx)
       -- Gemini's painted flowers and tufts, when they're loaded: one picture
       -- each, no swaying maths (the tufts flip to their bent picture on windy days)
       local painted
-      if season ~= "winter" and sprites.hasPainted("base.tufts") then
+      if season == "winter" then
+        if sprites.hasPainted("base.winter_meadow") then
+          painted = { "base.winter_meadow", plant and "plant" .. plant or weather.today.wind and "tuft_wind" or "tuft" }
+        end
+      elseif sprites.hasPainted("base.tufts") then
         if plant then
           painted = { "base.wildflowers", PAINTED_FLOWERS[n % #PAINTED_FLOWERS + 1] }
         else
@@ -3476,7 +3482,10 @@ local function standingThings(ctx)
             sy = sy - groundLift(v.x, v.y)
             love.graphics.setColor(1, 1, 1)
             local pose = (v.talking or 0) > 0 and v.def.painted .. "_talk" or v.def.painted
-            sprites.drawPainted("base.villagers", pose, 0, sx, sy - bob * 1.5, not v.facingRight,
+            if v.moving then        -- a step, then feet together; their back when they head up the screen
+              pose = v.def.painted .. (v.facingUp and "_walk_back" or "_walk")
+            end
+            sprites.drawPainted("base.villagers", pose, love.timer.getTime() + #v.id / 4, sx, sy - bob, not v.facingRight,
               paintedData.sheets["base.villagers"].size)
             return
           end

@@ -218,6 +218,7 @@ local function walk(v, tx, ty, dt)
   v.x, v.y = v.x + dx / d * step, v.y + dy / d * step
   -- facing right on screen when walking toward the east corner
   v.facingRight = dx - dy > 0
+  v.facingUp = dx + dy < 0        -- heading up the screen: we see their back
   return false
 end
 -- (market customers walk the same way: src/farmers_market.lua)

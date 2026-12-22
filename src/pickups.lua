@@ -110,6 +110,7 @@ function pickups.drawOne(p)
     sprites.drawToolIcon(items[p.item].icon, math.floor(p.x - 8), math.floor(p.y - 10))
     return
   end
+  if sprites.drawPainted("base.small_things", p.kind, 0, p.x, p.y + 7) then return end
   love.graphics.draw(sprites.itemsImage, sprites.items[KINDS[p.kind].frame],
     math.floor(p.x - 12), math.floor(p.y - 12))
 end
