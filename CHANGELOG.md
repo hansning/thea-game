@@ -3,11 +3,11 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
-- Craft a movable cold cellar for 40 vegetables. Batches remember their picking day and nights spent cold.
 - An easier start, from the first playtest (Hans): the raccoon takes 8 seconds to eat a crop, not 5, and the farm stand task asks for 5 vegetables, not 6.
 - Hans's fourth Gemini batch is in: villagers and market customers take real steps and show their backs when they walk away, six kinds of town building (the inn, the church and many homes) have snow in winter, the winter meadow has painted seed heads and dry grass, and branches, stones, weeds and ladybugs are painted.
 - Craft a trellis before planting or at sprout stage for one extra tomato or snow pea at every picking.
 - Craft a compost bin, add scraps and fibre, then spread finished compost to speed up one crop.
+- Craft a movable cold cellar for 40 vegetables. Batches remember their picking day and nights spent cold.
 - Moved farm interactions, saving and menus out of main.lua, leaving 64 of 200 local names free.
 - Played two first springs, restored the missing third farmhouse box and fixed crafting the bug net.
 - The villagers are the same scale as Thea, Leo and the doors now. The grown-ups were nearly twice Thea's height, so she looked like a child beside them. Market vendors stand a step clear of their stalls.
