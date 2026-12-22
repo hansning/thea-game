@@ -309,9 +309,9 @@ return {
       file = "thea_chibi_walk.png", frame = { 64, 96 }, anchor = { 32, 94 },
       poses = {
         stand_front = { row = 1, frames = { 1 } },
-        walk_front  = { row = 1, frames = { 2, 3 }, fps = 4 },
+        walk_front  = { row = 1, frames = { 2, 1, 3, 1 }, fps = 6 },   -- step, together, step, together
         stand_back  = { row = 2, frames = { 1 } },
-        walk_back   = { row = 2, frames = { 2, 3 }, fps = 4 },
+        walk_back   = { row = 2, frames = { 2, 1, 3, 1 }, fps = 6 },
       },
     },
     -- Gemini's simpler chibi Thea at work (art_raw/thea_chibi/): she faces
@@ -402,6 +402,18 @@ return {
         prowl = { row = 1, frames = { 2, 1 }, fps = 4 },
         eat  = { row = 1, frames = { 3, 1 }, fps = 1 },   -- nibble, look up
         rest = { row = 1, frames = { 4 } },
+      },
+    },
+    -- The red fox, cut from Hans's Gemini field picture (tools/pack_gemini_heroes.py).
+    -- It faces right; the game mirrors it. "front" heads down the screen, "back" up.
+    ["base.red_fox_painted"] = {
+      file = "red_fox.png", frame = { 80, 56 }, anchor = { 40, 54 },
+      poses = {
+        stand      = { row = 1, frames = { 1 } },
+        walk_front = { row = 1, frames = { 2, 4 }, fps = 5 },
+        walk_back  = { row = 1, frames = { 4, 5 }, fps = 5 },
+        sit        = { row = 1, frames = { 6 } },
+        curl       = { row = 1, frames = { 7 } },
       },
     },
     ["base.cottontail_painted"] = {

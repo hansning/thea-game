@@ -603,6 +603,16 @@ local function drawPainted(a, x, y)
   local dx, dy = a.dirX or 1, a.dirY or 1
   local screenX, screenY = dx - dy, dx + dy
   local toward = screenY >= 0
+  local art = sprites.painted[a.def.painted]
+  if art and art.def.poses.curl then            -- side views facing right (the fox)
+    local pose = "stand"
+    if a.combat and a.combat.phase == "crouch" then pose = "sit"
+    elseif a.state == "resting" then pose = "curl"
+    elseif a.moving or a.state == "startled" then pose = toward and "walk_front" or "walk_back"
+    elseif a.state == "follow" then pose = "sit" end
+    shiny.tint(a)
+    return sprites.drawPainted(a.def.painted, pose, love.timer.getTime(), x, y + 2, screenX < 0)
+  end
   local flip
   if toward then flip = screenX > 0 else flip = screenX < 0 end
   local moving = a.moving or a.state == "startled"
