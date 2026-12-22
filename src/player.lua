@@ -458,6 +458,9 @@ end
 
 -- Is her hand in front of her body in the picture showing now?
 local function handInFront()
+  -- (a tool set in the ground has tall handles: they stay behind her, off her face)
+  local held = heldTools[player.action and player.held or player.carry]
+  if held and held.ground then return false end
   local sheet = walkSheet()
   local def = sprites.painted[sheet] and sprites.painted[sheet].def
   if not (def and def.hands) then return false end
@@ -467,6 +470,7 @@ local function handInFront()
 end
 
 local handQuad
+local rollX, rollY = 0, 0     -- how far a job has moved her from her spot, for drawing only
 -- The tool in her hand, working or walking about. It's a separate picture
 -- (data/held_tools.lua), drawn BEFORE her (unless handInFront), so her hand closes over the handle
 -- and the tool is beside her, never across her front (Hans, 2026-12-22).
@@ -484,7 +488,7 @@ local function drawHeld(x, feetY)
   local degrees, grip, out, t = held.carry, held.carryGrip or held.grip, 0, 0
   if player.action then
     t, grip = player.actionProgress(), held.grip
-    degrees = held.from + (held.to - held.from) * ease(math.min(1, t / (held.hit or 1)))
+    if held.from then degrees = held.from + (held.to - held.from) * ease(math.min(1, t / (held.hit or 1))) end
     out = (held.push or 0) * math.sin(t * math.pi * 4)
     -- facing away, "ahead" is up the screen, so a long tool points a little higher
     if side == "back" and not (held.level or held.back) then degrees = degrees - 35 end
@@ -493,23 +497,34 @@ local function drawHeld(x, feetY)
   if player.action and hand.front then degrees = math.max(degrees, -50) end
   local big = held.size
   if held.back and side == "back" then degrees, big = held.back[1], held.back[2] end
-  local turn = math.rad(degrees)
   local s = painted.scale * ((heroes[player.hero] or heroes.thea).size or 1)
   local mirror = flip and -1 or 1
+  local gx, gy = held.head[1] - held.grip[1], held.head[2] - held.grip[2]
+  if player.action and held.ground then
+    -- the head goes into the ground and stays put; the handle runs up through her hand
+    local spot = held.ground[side == "back" and "back" or "front"]
+    local raise = 12 * (1 - ease(math.min(1, t / 0.3)))
+    local dx = spot[1] - mirror * rollX / s - (hand[1] - def.anchor[1])
+    local dy = spot[2] - rollY / s - raise - (hand[2] - def.anchor[2])
+    degrees = math.deg(math.atan2(dy, dx))
+    local along = math.sqrt(dx * dx + dy * dy) / big / math.sqrt(gx * gx + gy * gy)
+    grip = { held.head[1] - gx * along, held.head[2] - gy * along }
+  end
+  local turn = math.rad(degrees)
   local hx = x + mirror * (hand[1] - def.anchor[1] + math.cos(turn) * out) * s
   local hy = feetY + (hand[2] - def.anchor[2] + math.sin(turn) * out) * s
     - lift * ((heroes[player.hero] or heroes.thea).size or 1)
-  local gx, gy = held.head[1] - held.grip[1], held.head[2] - held.grip[2]
-  local rot = turn - math.atan2(gy, gx)
+  local over = held.flip and -1 or 1
+  local rot = turn - math.atan2(gy, gx * over)
   local picture = tool.def.poses[held.icon]
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(tool.image, tool.quads[picture.row][picture.frames[1]], hx, hy, rot * mirror,
-    s * big * mirror, s * big, grip[1], grip[2])
+    s * big * mirror * over, s * big, grip[1], grip[2])
   if player.action == "water" and t > 0.25 then
     local reach = math.sqrt(gx * gx + gy * gy) * held.size * s      -- from her hand to the spout
     drawDrops(hx + mirror * math.cos(turn) * reach, hy + math.sin(turn) * reach, mirror, s)
   end
-  if hand.front then            -- her hands once more, over the handle
+  if hand.front and not held.ground then            -- her hands once more, over the handle
     local image = sprites.painted[sheet].image
     local fx, fy = sprites.painted[sheet].quads[pose.row][sprites.poseFrame(pose, time)]:getViewport()
     handQuad = handQuad or love.graphics.newQuad(0, 0, 1, 1, 1, 1)
@@ -570,10 +585,12 @@ function player.draw()
   local x = player.x
   -- a push tool: she walks forward with it, and back again
   local held = player.action and heldTools[player.held]
-  if held and held.roll then
+  rollX, rollY = 0, 0
+  if held and (held.roll or held.lean) and not paintedWork() then
     local sx, sy = screenFacing()
-    local along = held.roll * math.sin(t * math.pi)
-    x, feetY = x + sx * along, feetY + sy * along
+    local along = (held.roll or -held.lean) * math.sin(t * math.pi)
+    rollX, rollY = sx * along, sy * along
+    x, feetY = x + rollX, feetY + rollY
   end
   local toolBehind = player.facing == "up"   -- facing away, her body hides the tool
   -- in the rowboat: the hull under her, and she sits a little lower in it

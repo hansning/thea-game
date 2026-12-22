@@ -20,7 +20,11 @@
 --   push    pixels it slides out and back, twice (the rake)
 --   back    { degrees, size } for a push tool seen from behind: it rolls away up the
 --           screen, so it looks shorter. Its wheels stay on the ground.
+--   ground  { front, back }: the head is set in the ground this far from her feet and
+--           stays there while she works; the handles follow her hands (instead of from, to)
+--   flip    true = turn the picture over, so an edge painted on the left cuts downward
 --   roll    pixels she walks forward and back with it as she works
+--   lean    pixels she leans back with it as she works
 --   bag     true = only carried; her hands are empty while she works
 --   level   true = tips the same way seen from behind (the can)
 local ICONS, CRAFT = "base.tool_icons", "base.craft_icons"
@@ -40,14 +44,17 @@ end
 return {
   mow    = { pose = "work", sheet = CRAFT, icon = "scythe", grip = { 38, 50 }, head = { 50, 33 }, size = 1.7,
              carry = -72, carryGrip = { 35, 55 }, from = -110, to = 50 },
-  loosen = { pose = "work", sheet = ICONS, icon = "broadfork", grip = { 38, 24 }, head = { 26, 54 }, size = 1.05,
-             carry = -72, carryGrip = { 42, 14 }, from = 40, to = 80, hit = 0.6 },
+  -- heavy: she carries it low by one handle, sets the tines in the ground,
+  -- then leans back on the handles
+  loosen = { pose = "work", sheet = ICONS, icon = "broadfork", grip = { 38, 24 }, head = { 26, 56 }, size = 1.35,
+             carry = 10, carryGrip = { 40, 33 }, ground = { front = { 27, 3 }, back = { 29, -3 } }, lean = 5 },
   rake   = { pose = "work", sheet = CRAFT, icon = "rake", grip = { 20, 20 }, head = { 40, 50 }, size = 1.05,
              carry = -72, carryGrip = { 15, 12 }, from = 45, to = 45, push = 7 },
   dig    = with(shovel, { pose = "work", from = 75, to = 5 }),
   pile   = with(shovel, { pose = "work", from = 0, to = 65 }),      -- earth is carried with the shovel
-  chop   = { pose = "work", sheet = CRAFT, icon = "axe", grip = { 32, 48 }, head = { 26, 10 }, size = 0.9,
-             carry = -72, carryGrip = { 33, 54 }, from = -125, to = 25, hit = 0.55 },   -- (as in player.lua)
+  -- carried low, held just behind the head, blade down
+  chop   = { pose = "work", sheet = CRAFT, icon = "axe", grip = { 32, 48 }, head = { 26, 10 }, size = 0.9, flip = true,
+             carry = 35, carryGrip = { 28, 24 }, from = -125, to = 25, hit = 0.55 },   -- (as in player.lua)
   sweep  = { pose = "work", sheet = CRAFT, icon = "net", grip = { 34, 56 }, head = { 47, 38 }, size = 1.4,
              carry = -72, from = -90, to = 45 },
   -- push the garden fork in, then lean back and lift

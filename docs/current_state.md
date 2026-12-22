@@ -317,6 +317,8 @@ Hans's Gemini sheets (originals in /mnt/project-files/thea/gemini-art/game-art-2
   mower can't cut meadows; the seeder needs loose soil or a bed. Craft them, or buy them at the
   hardware store; they wait on the tool rack. If she carries one, it's picked before the hand tool.
   Pictures: Hans's Gemini painting, packed by tools/make_push_tools.py; the garden fork is still a stand-in.
+  Heavy tools hang low when carried (Hans, 2026-12-22). `ground` in data/held_tools.lua keeps a head planted
+  while she leans back (the broadfork), and `flip` turns a picture over so its blade cuts downward (the axe).
 - Garden fork (Dad's, from the shed): lifting ripe carrots and onions (`root = true` in
   data/crops.lua) with it gives farming.forkBonus more. It doesn't work the soil: that's the broadfork.
 - The tool bar shows at most 8 tools and slides along. Test: tests/sim.lua, tests/hero.lua.
