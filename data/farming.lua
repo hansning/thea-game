@@ -21,6 +21,8 @@ local farming = {
   -- + rake 2) but grows at full speed and gives 3 carrots. Planting straight
   -- into tall grass costs nothing extra, but grows at less than half speed and
   -- gives 1. Loosened soil is the middle road: 2 carrots, a bit less work.
+  weeds = { interval=3, growth=0.75, soils={fallow=true, meadow=true, grass=true, hard=true} },
+
   soils = {
     fallow = { name = "tall grass",    growth = 0.4,  yield = 1 },
     meadow = { name = "wildflower meadow", growth = 0.4, yield = 1 },
