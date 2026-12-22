@@ -21,6 +21,8 @@
 -- goes through farm.apply, networking just means sending the same message to
 -- the other handheld and calling farm.apply there too.
 
+local neighbours = require("data.good_neighbours")
+local stats = require("src.stats")
 local crops = require("data.crops")
 local farming = require("data.farming")
 local sprites = require("src.sprites")
@@ -297,7 +299,7 @@ end
 -- For saving: everything about each plot that can change, by plot id.
 -- (Its place on the map never changes, so that isn't saved.)
 local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
-                       "height", "wild", "picks", "vineOf", "vines", "field",
+                       "height", "wild", "helped", "weeds", "picks", "vineOf", "vines", "field",
                        "cover", "frameBed", "coverCorner" }
 
 function farm.saveData()
@@ -422,12 +424,14 @@ end
 -- from the season and weather: 0 in winter, when only cool-season crops in a
 -- poly tunnel keep going, slowly.
 local function growSpeed(def, plot, growRate)
+  local soilSpeed = farming.soils[plot.soil].growth
+  if plot.weeds and farming.weeds.soils[plot.soil] then soilSpeed = soilSpeed*farming.weeds.growth end
   local winter = farm.season == "winter" and plot.cover and coverDefs[plot.cover].winter
   if winter then
     if def.likes == "warm" then return 0 end
-    return farming.soils[plot.soil].growth * winter * (testing.on and testing.growthSpeed or 1)
+    return soilSpeed * winter * (testing.on and testing.growthSpeed or 1)
   end
-  return farming.soils[plot.soil].growth * growRate * seasonFit(def, plot)
+  return soilSpeed * growRate * seasonFit(def, plot)
 end
 -- Is the ground here frozen solid in winter? (not inside a poly tunnel)
 function farm.freezes(plot)
@@ -469,6 +473,7 @@ local function clearCrop(plot)
       if n and n.vineOf == key then n.vineOf = nil end
     end
   end
+  plot.helped, plot.weeds = nil, nil
   plot.crop, plot.growth, plot.picks, plot.vines = nil, 0, nil, nil
 end
 
@@ -482,9 +487,45 @@ function farm.stage(plot)
   return math.min(s, def.stages - 1)
 end
 
--- How many carrots this plot will give, from the soil it was planted in
+-- Each relationship is directional. A diagonal never counts.
+local sides = {{1,0},{-1,0},{0,1},{0,-1}}
+local function beside(plot,id)
+  local pair = neighbours.pairs[id]
+  if not pair then return end
+  for _,d in ipairs(sides) do
+    local other = farm.plotAt(plot.col+d[1],plot.row+d[2])
+    if other and other.crop==pair.helper then return pair end
+  end
+end
+
+function farm.plantHint(plot,id)
+  if plot.crop or not stats.has("base.good_neighbours") then return end
+  local pair = beside(plot,id)
+  return pair and pair.hint
+end
+
+function farm.helped(plot)
+  if plot.helped and stats.has("base.good_neighbours") then return neighbours.pairs[plot.crop] end
+end
+
+-- Once per morning, after frost. Never use the order of the harvest to decide help.
+local function morning(day)
+  local skilled = stats.has("base.good_neighbours")
+  local weeds = farming.weeds
+  for _,p in ipairs(farm.plots) do
+    if p.crop then
+      if skilled and not p.helped and beside(p,p.crop) then p.helped = true end
+      if weeds.soils[p.soil] and not p.mulched and not farm.isReady(p)
+          and farm.season~="winter" and (p.col+2*p.row+day)%weeds.interval==0 then
+        p.weeds = true
+      end
+    end
+  end
+end
+
 function farm.yield(plot)
   local n = farming.soils[plot.soil].yield
+  if farm.helped(plot) then n = n + neighbours.bonus end
   -- a spreading crop (squash) that had no room for its vines gives less
   local def = plot.crop and crops[plot.crop]
   local spreads = def and def.habit and def.habit.spreads
@@ -518,6 +559,7 @@ function farm.paintProblem(id, tin)
 end
 
 function farm.canApply(action)
+  if action.type == "gardenMorning" then return type(action.day) == "number" end
   if action.type == "paint" then return not farm.paintProblem(action.id, action.tin) end
   if action.type == "rain" or action.type == "frost" then return true end   -- the whole farm
   if action.type == "rebuild" then return not farm.rebuilt[action.id] end
@@ -559,6 +601,7 @@ function farm.canApply(action)
   end
   if t == "pile" then return not plot.crop and plot.height < terrain.highest end
   if plot.height < 0 then return false end              -- nothing else works in a pond
+  if t == "weed" then return plot.crop ~= nil and plot.weeds == true end
   if t == "mow" then return farm.isTall(plot) and not plot.crop end
   if t == "mulch" then return not farm.isTall(plot) and not plot.mulched end
   if t == "loosen" then return plot.field and (plot.soil == "hard" or plot.soil == "grass") and not plot.crop end
@@ -609,6 +652,14 @@ function farm.clearChanges() farm.changes = {} end
 
 function farm.apply(action)
   if not farm.canApply(action) then return false end
+  -- Both changes affect the standing crop only. No ground tiles need rebuilding.
+  if action.type == "gardenMorning" then
+    morning(action.day)
+    return true
+  elseif action.type == "weed" then
+    farm.plots[action.plot].weeds = nil
+    return true
+  end
   farm.version = farm.version + 1
   local p = action.plot and farm.plots[action.plot]
   noteChange(p and p.col or action.col, p and p.row or action.row)
@@ -676,6 +727,7 @@ function farm.apply(action)
     plot.field = true
     plot.soil, plot.mowed, plot.mulched = "loose", true, false
   elseif t == "plant" then
+    plot.helped, plot.weeds = nil, nil
     plot.crop = action.crop
     -- a seedling from the potting bench has a head start on a seed
     plot.growth = action.seedling and crops[action.crop].growTime * require("data.seedlings").headStart or 0
@@ -844,15 +896,19 @@ function farm.drawCrop(plot)
   local picture = (stage >= stages) and 3 or math.min(stage, 2)
   -- its base stands on the plot's ground point (the same spot iso.standAt uses)
   local flower = crops[plot.crop].flower
+  local helped = plot.helped and stats.has("base.good_neighbours")
+  local mark = plot.weeds and (helped and "garden.both" or "garden.weeds") or (helped and "garden.help")
   if flower then
     sprites.drawPainted(flower[picture][1], flower[picture][2], 0, plot.x, plot.y + 8)
+  elseif sprites.drawPainted(mark or "base.crops", plot.crop .. "/" .. picture, 0, plot.x, plot.y + 8) then
     return
+  else
+    love.graphics.draw(sprites.cropsImage, sprites.crops[crops[plot.crop].row][stage],
+      math.floor(plot.x - 12), math.floor(plot.y - 12))
   end
-  if sprites.drawPainted("base.crops", plot.crop .. "/" .. picture, 0, plot.x, plot.y + 8) then
-    return
+  if mark then
+    love.graphics.draw(require("src.garden_marks").overlays[mark],plot.x,plot.y+8,0,0.5,0.5,24,46)
   end
-  love.graphics.draw(sprites.cropsImage, sprites.crops[crops[plot.crop].row][stage],
-    math.floor(plot.x - 12), math.floor(plot.y - 12))
 end
 
 return farm

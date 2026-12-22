@@ -3150,7 +3150,7 @@ local function standingThings(ctx)
         iso.standAt(plot.x, plot.y + 8, function() farm.drawVine(plot) end)
       end)
     end
-    if farm.stage(plot) then
+    if plot.crop then       -- drawCrop computes the stage once, when visible
       add(plot.x, plot.y, function()
         iso.standAt(plot.x, plot.y + 8, function() farm.drawCrop(plot) end)
       end)

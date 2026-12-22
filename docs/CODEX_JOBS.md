@@ -34,7 +34,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 7. [x] **Companions that grow up, then grow grand** (2026-12-22). Stand-ins until the sheets arrive.
 8. [x] **Paint things a new colour**, starting with the old pump (Hans, 2026-12-22). Brief below.
 9. [x] **Chickens in three breeds**, sharing the hero's recolour tool (Hans, 2026-12-22). Brief below.
-10. [ ] **Companion planting**, a few real pairings (Hans, 2026-12-22). Brief below.
+10. [x] **Companion planting**, a few real pairings (Hans, 2026-12-22). Brief below.
 
 New game features only go on this list when Hans picks them (jobs 6 to 10 were his).
 

@@ -240,7 +240,10 @@ sprites.painted = {}   -- by sheet ID: { image, quads = [row][col], def }
 
 function sprites.loadPainted()
   sprites.painted = {}
-  if not painted.on then return end
+  if not painted.on then
+    require("src.garden_marks").load(sprites, PAINTED_DIR)
+    return
+  end
   for id, def in pairs(painted.sheets) do
     local path = PAINTED_DIR .. def.file
     if love.filesystem.getInfo(path) then
@@ -265,6 +268,7 @@ function sprites.loadPainted()
       end
     end
   end
+  require("src.garden_marks").load(sprites, PAINTED_DIR)
   sprites.makeShared()
   -- Gemini's rail fence: one span, drawn many times (data/painted.lua fenceSpan)
   local span = painted.fenceSpan and PAINTED_DIR .. painted.fenceSpan.file
