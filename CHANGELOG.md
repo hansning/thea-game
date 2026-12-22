@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- The browser version's game data is now split into two files, because with the new pictures one file was too big to publish.
 - Hans's Gemini pictures are in: painted furniture in the farmhouse, every home, shop, church and school (each shop has its own goods on the shelves); the barn cat, kitten, baby rabbit, fox kit and Grand rabbit; the school, fire hall, hardware store, library, post office and machine shed; the playground, tractor, grain bins, fox den, beaver lodge, farm stand, mailbox, beehives and the farm's junk. Tables now show up in town rooms (they were missing), and the floor runs under all the furniture.
 - Companions grow up when petted at level 5. At level 20 and five hearts, the bell offers an optional Grand look. Rescued raccoons start grown.
 - Companions have personalities, natural talents and occasional rare gifts. Check the bell and the Animals journal.
