@@ -27,7 +27,7 @@ OLD = os.path.join(tiled.OUT, "farm.tmx")
 # the beds and the pasture stay level like the painting.
 # So does the open ground east of the lane, kept for greenhouses, tunnels and
 # cold frames Thea will build later.
-HILLS = [(7, 8, 6, 2.5), (8, 29, 7, 3), (15, 40, 5, 1.5), (55, 26, 5, 2), (50, 35, 6, 2.5)]
+HILLS = [(7, 8, 6, 2.5), (6, 29, 6, 3), (15, 40, 5, 1.5), (55, 26, 5, 2), (50, 35, 6, 2.5)]
 
 
 def at(x, y):
@@ -96,9 +96,9 @@ def layout():
     # farmhouse, greenhouse, garden shed
     rect("X", 21, 14, 26, 19)
     put("D", 24, 19)
-    rect("2", 14, 18, 18, 23)
-    put("D", 16, 23)
-    put("d", 16, 24)
+    # (the greenhouse is south-west of the shed, not where it was painted: Hans, 2026-12-22)
+    rect("2", 14, 27, 18, 32)
+    put("D", 16, 32)
     rect("3", 21, 23, 22, 24)
     # well, mailbox, tool rack, farm stand
     put("w", 30, 34)

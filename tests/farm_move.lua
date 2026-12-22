@@ -117,6 +117,25 @@ local n = 0
 for _, p in ipairs(farm.plots) do if p.crop then n = n + 1 end end
 assert(n == 11 + 435, "no crop is lost from a full farm")
 -- and a save that's already on the new layout isn't touched
-data = oldSave(); data.version = 7
+data = oldSave(); data.version = 8
 assert(not farmMove.update(data) and #data.farm.plots == 43)
+
+-- version 7: the greenhouse moves onto ground she may have been using
+farm.setup()
+local function set(c, r, crop) table.insert(data.farm.plots, { col = c, row = r, soil = "bed", field = true, crop = crop, growth = 2, wet = 0 }); return data.farm.plots[#data.farm.plots] end
+data = { version = 7, farm = { plots = {} }, bag = { items = {} }, deterrents = { { id = "base.scarecrow", col = 16, row = 30 } },
+         beeHotel = false, bees = { hive = { col = 13, row = 28 } } }
+for c = 14, 18 do for r = 27, 32 do set(c, r, "base.carrot") end end
+data.farm.plots[1].crop = "base.squash"                       -- at 14,27, with a vine outside the spot
+set(13, 27).vineOf = "14,27"
+for c = 18, 24 do for r = 30, 34 do                           -- a poly tunnel half on the spot
+  local p; for _, q in ipairs(data.farm.plots) do if q.col == c and q.row == r then p = q end end
+  p = p or set(c, r); p.cover = "base.poly_tunnel"; if c == 18 and r == 30 then p.coverCorner = true end
+end end
+assert(farmMove.update(data)); farm.loadData(data.farm)
+n = 0
+for _, p in ipairs(farm.plots) do if p.crop then n = n + 1 end; assert(not p.cover) end
+assert(n == 30 and farm.plotAt(14, 18).crop == "base.squash" and farm.plotAt(13, 27).vineOf == "14,18")
+assert(data.deterrents[1].row == 21 and farm.plotAt(16, 21) and data.bees.hive.row == 28 and data.bag.items["base.poly_tunnel"] == 1)
+
 print("All farm move checks passed.")

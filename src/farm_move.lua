@@ -17,7 +17,7 @@ local map = require("src.map")
 local clutter = require("src.clutter")
 local plantData = require("data.plants")
 
-local farmMove = { VERSION = 7 }
+local farmMove = {}
 
 local MIDDLE = { col = 31, row = 29 }        -- the middle of the beds: spare crops go near here
 local HOUSE_MOVED = { col = 19, row = 12 }   -- how far the house moved
@@ -31,9 +31,58 @@ local function worth(p)
   if p.crop then return 1 elseif p.soil == "bed" then return 2 elseif p.soil == "loose" then return 3 end
 end
 
+-- Before version 8 the greenhouse stood 9 rows higher up, by the house. A crop,
+-- bed, scarecrow or hive on its new spot swaps places with it. A poly tunnel
+-- reaching onto the spot comes down, back into the bag.
+local SPOT = { c1 = 14, c2 = 18, r1 = 27, r2 = 32, up = 9 }
+local function onSpot(col, row)
+  return col and col >= SPOT.c1 and col <= SPOT.c2 and row >= SPOT.r1 and row <= SPOT.r2
+end
+local function swapGreenhouse(data)
+  local plots, byTile = data.farm.plots or {}, {}
+  for _, p in pairs(plots) do if p.col then byTile[p.col .. "," .. p.row] = p end end
+  for _, corner in pairs(plots) do
+    local id = corner.coverCorner and corner.cover
+    local def = id and farm.coverDefs[id]
+    if def and def.w then
+      local under, hit = {}, false
+      for c = corner.col, corner.col + def.w - 1 do
+        for r = corner.row, corner.row + def.h - 1 do
+          under[#under + 1] = byTile[c .. "," .. r]
+          hit = hit or onSpot(c, r)
+        end
+      end
+      if hit then
+        for _, p in ipairs(under) do p.cover, p.coverCorner = nil, nil end
+        data.bag.items = data.bag.items or {}
+        data.bag.items[id] = (data.bag.items[id] or 0) + 1
+      end
+    end
+  end
+  local function shift(thing)
+    if thing and onSpot(thing.col, thing.row) then thing.row = thing.row - SPOT.up end
+  end
+  for _, p in pairs(plots) do
+    shift(p)
+    if p.vineOf then                       -- a squash vine names its squash's tile
+      local c, r = p.vineOf:match("(%d+),(%d+)")
+      c, r = tonumber(c), tonumber(r)
+      if onSpot(c, r) then p.vineOf = c .. "," .. (r - SPOT.up) end
+    end
+  end
+  for _, d in ipairs(data.deterrents or {}) do shift(d) end
+  shift(data.beeHotel or nil)
+  shift(data.bees and data.bees.hive or nil)
+  for _, key in ipairs({ "18,27", "18,30" }) do   -- two shrubs stood there
+    if data.plants and data.plants.picked then data.plants.picked[key] = nil end
+  end
+  data.pickups = {}                        -- (fallen branches: new ones tomorrow)
+end
+
 -- Changes data to suit the new layout. Returns true if it did anything.
 function farmMove.update(data)
-  if data.version >= farmMove.VERSION then return false end
+  if data.version == 7 then swapGreenhouse(data); return true end
+  if data.version > 7 then return false end
   farm.setup()                               -- the new layout, untouched
 
   -- tiles something can move to: the beds in order, then open grass, nearest first
