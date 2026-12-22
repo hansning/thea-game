@@ -74,11 +74,17 @@ local function pressB()
     return
   end
   local target = state.target
+  if target.kind=="bin" and not raccoon.inReach(player) and not critters.inReach(player)
+      and farm.apply{type="moveBin",plot=target.plot.id} then
+    state.placing = "base.compost_bin"
+    game.say("Where should the empty bin go?")
+    return
+  end
   if target.kind == "plot" and target.plot and target.plot.weeds
       and not raccoon.inReach(player) and not critters.inReach(player)     -- (they come first)
       and farm.apply({ type = "weed", plot = target.plot.id, by = "p1" }) then
     player.startAction("pick")
-    game.say("There. A little more room to grow.")
+    game.say("A little more room to grow. One scrap for the compost bin.")
     return
   end
   if target.kind == "plot" and target.saveSeed

@@ -12,8 +12,8 @@ local items = {
   ["base.tunnel"] = { name = "Low tunnel section", icon = 121, about = "Set them end to end over a bed (A)." },
   ["base.poly_tunnel"] = { name = "Poly tunnel", icon = 122, about = "Set it down on flat, open ground (A)." },
   ["base.wind_chime"] = { name = "Wind chime", icon = 19, about = "Set it down near your crops (A). Best on windy days." },
-  -- spoiled produce (src/freshness.lua); a compost pile to use it comes later.
-  ["base.compost"] = { name = "Compost scraps", icon = 126, about = "Produce that went off. Saved for a compost pile." },
+  ["base.finished_compost"] = { name="Finished compost", icon=126, about="Spread on loose soil or a bed before planting." },
+  ["base.compost"] = { name = "Compost scraps", icon = 126, about = "Weeds and spoiled produce for the compost bin." },
   ["base.roast_carrots"] = { name = "Roasted carrots", icon = 13, about = "Eat for energy." },
   ["base.carrot_soup"] = { name = "Carrot soup", icon = 14, about = "Eat for energy." },
 

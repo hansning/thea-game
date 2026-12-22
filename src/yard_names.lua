@@ -12,6 +12,8 @@ return function(game)
 local function placingName(id)
   if tins[id] then return tins[id].colour.." paint" end
   if id == "base.bee_hotel" then return "bee hotel" end
+  if id=="base.compost_bin" then return "compost bin" end
+  if id=="base.finished_compost" then return "finished compost" end
   if id == "base.coop" then return "hen coop" end
   if id == "base.beehive" then return "beehive" end
   if id == "base.field_stakes" then return "field stakes" end

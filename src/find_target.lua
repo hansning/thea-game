@@ -266,6 +266,9 @@ local function findTarget()
   if hotel and hotel.col == fc and hotel.row == fr then
     return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
   end
+  if farm.bin and not state.placing and farm.bin.col==fc and farm.bin.row==fr then
+    return require("src.compost").target(farm.bin,farm.plotAt(fc,fr))
+  end
   if hens.coop and hens.coop.col==fc and hens.coop.row==fr then
     local n = hens.ready()
     return {kind="coop",col=fc,row=fr,label=n>0 and "Gather eggs ("..n..")" or "Move coop"}
@@ -431,6 +434,16 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
+    if state.placing=="base.compost_bin" or state.placing=="base.finished_compost" then
+      local spread = state.placing=="base.finished_compost"
+      t.binAction = spread and "spread" or "setBin"
+      if spot and farm.canApply{type=t.binAction,plot=spot.id} then
+        t.label = spread and "Spread compost" or "Set bin here"
+      else
+        t.note = spread and "I need loose soil or a bed without crops or compost." or "I need open ground."
+      end
+      return t
+    end
     if state.placing=="base.coop" and (not spot or farm.standingOn(spot) or map.isSolid((fc-0.5)*map.TILE,(fr-0.5)*map.TILE)) then
       t.note = "The hens need an open patch."
       return t

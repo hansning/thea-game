@@ -123,6 +123,26 @@ end
 
 local shapes        -- made once, the first time the farm is drawn
 local function makeShapes(box)
+  local function bin(fill)
+    return function()
+      box(3,3,21,21,2,0,"soil_dark","fence","fence_dark")
+      for lift=2,11,4 do
+        box(3,3,21,5,3,lift,"fence_light","fence","fence_dark")
+        box(3,5,5,21,3,lift,"fence_light","fence","fence_dark")
+      end
+      if fill then
+        box(5,5,19,19,10,2,fill,"soil","soil_dark")
+        for n=0,2 do
+          box(7+n*4,7+n%2*6,10+n*4,10+n%2*6,2,12,
+            fill=="wheat" and "leaf" or "soil","soil_dark","bark")
+        end
+      end
+      for lift=2,11,4 do
+        box(19,5,21,19,3,lift,"fence_light","fence","fence_dark")
+        box(3,19,21,21,3,lift,"fence_light","fence","fence_dark")
+      end
+    end
+  end
   shapes = {
     board = function()
       box(3, 14, 21, 17, 2, 0, "driftwood", "fence", "fence_dark")
@@ -143,6 +163,7 @@ local function makeShapes(box)
       box(10, 10, 14, 14, 18, 3, "carrot_dark", "carrot_dark", "soil_dark")
       box(8, 14, 16, 16, 2, 3, "carrot_dark", "soil", "soil_dark")               -- its handle, fallen off
     end,
+    bin_empty = bin(), bin_full = bin("wheat"), bin_ready = bin("soil_dark"),
     coop = function() require("src.hen_draw").coop(box) end,
     pump_mended = function(shades)
       box(6, 6, 18, 18, 3, 0, "sand_light", "limestone", "driftwood")
@@ -236,6 +257,13 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still)
   end
 
   local coop = require("src.hens").coop
+  if still and farm.bin then
+    local b = farm.bin
+    local name = b.left==0 and "bin_ready" or require("src.compost").empty(b) and "bin_empty" or "bin_full"
+    put(name,b.col,b.row)
+  elseif not still and placing=="base.compost_bin" and target.label and target.binAction=="setBin" then
+    put("bin_empty",target.col,target.row)
+  end
   if still and coop then put("coop",coop.col,coop.row) end
   if still then drawStill(); return end
   if coop then
