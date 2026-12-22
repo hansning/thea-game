@@ -542,4 +542,46 @@ function sprites.building(name, season)
   return art
 end
 
+-- Keep only the small painted frames. The shared atlas stays untouched.
+local paints = require("data.paints")
+local outdoor = require("data.furniture_art").outdoor
+local ids, cache = {}, {}
+for id, target in pairs(paints.targets) do ids[target.pose] = id end
+
+local function make(name, tin)
+  local root = PAINTED_DIR
+  local mask = love.image.newImageData(root..name.."_mask.png")
+  local w,h = mask:getDimensions()
+  local picture
+  if outdoor[name] then
+    local pose = outdoor[name]
+    picture = love.image.newImageData(w,h)
+    picture:paste(love.image.newImageData(root.."outdoor.png"),0,0,
+      (pose.frames[1]-1)*w,(pose.row-1)*h,w,h)
+  else
+    picture = love.image.newImageData(root.."structures/"..name..".png")
+  end
+  local colour = require("data.palette")[tin.shades[2]]
+  local tint = require("src.recolour").mapper({"body"},{body=colour},mask,picture,{w,h})
+  picture:mapPixel(function(x,y,r,g,b,a)
+    local nr,ng,nb = tint(x,y,r,g,b,a)
+    if nr then return nr,ng,nb,a end
+    return r,g,b,a
+  end)
+  local image = love.graphics.newImage(picture)
+  image:setFilter("linear", "linear")   -- smoothed like the other paintings
+  return image
+end
+
+function sprites.yardPaint(name)
+  local id = ids[name]
+  if not id then return end
+  local tin = paints.tins[require("src.farm").colours[id]]
+  if not tin then return end
+  local frames = cache[name]
+  if not frames then frames = {}; cache[name] = frames end
+  if not frames[tin] then frames[tin] = make(name,tin) end
+  return frames[tin]
+end
+
 return sprites

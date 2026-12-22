@@ -2,6 +2,7 @@
 """Draw stand-in pictures of the mower, wheel hoe, seeder and garden fork.
 
     python3 tools/make_push_tools.py
+    python3 tools/make_push_tools.py <painting>    the first three from Hans's painting instead
 
 Writes assets/sprites/painted/push_tools.png: four 64x64 pictures side by side,
 each seen from the side facing right, handle at the top left, wheels at the bottom
@@ -9,8 +10,11 @@ right. They are drawn eight times bigger and shrunk so the edges are soft. Paint
 ones can replace them in the same places (docs/prompts/push_tools.txt). Needs Pillow.
 """
 import os
+import sys
 
 from PIL import Image, ImageDraw
+
+import pack_painted as pp
 
 K, SIZE = 8, 64
 INK, WOOD, WOOD_LIGHT = (62, 42, 32, 255), (150, 100, 58, 255), (190, 138, 84, 255)
@@ -97,10 +101,23 @@ def seeder():
     return p.done()
 
 
+def painted(source):
+    """The mower, wheel hoe and seeder cut from one painting, all at one scale."""
+    arts = pp.cut_source(source, 3, False)
+    scale = min((SIZE - 4) / max(a.width for a in arts), (SIZE - 4) / max(a.height for a in arts))
+    out = []
+    for a in arts:
+        small = a.resize((round(a.width * scale), round(a.height * scale)), Image.Resampling.LANCZOS)
+        frame = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+        frame.paste(small, (2, SIZE - 2 - small.height))
+        out.append(pp.bleed_edges(frame))
+    return out
+
+
 if __name__ == "__main__":
+    pictures = painted(sys.argv[1]) if len(sys.argv) > 1 else [mower(), wheel_hoe(), seeder()]
     out = Image.new("RGBA", (SIZE * 4, SIZE), (0, 0, 0, 0))
-    for i, make in enumerate((mower, wheel_hoe, seeder, garden_fork)):
-        out.paste(make(), (i * SIZE, 0))
-    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-    out.save(os.path.join(root, "assets/sprites/painted/push_tools.png"), optimize=True)
+    for i, picture in enumerate(pictures + [garden_fork()]):
+        out.paste(picture, (i * SIZE, 0))
+    out.save(os.path.join(pp.OUTPUT_DIR, "push_tools.png"), optimize=True)
     print("push_tools", out.size)

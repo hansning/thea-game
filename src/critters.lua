@@ -227,7 +227,7 @@ local function keepDistance(a, player)
   if not shy or a.tame or not player then return false end
   local dx, dy = a.x - player.x, a.y - player.y
   local dist = math.max(1, math.sqrt(dx * dx + dy * dy))
-  local range = shy.flee * (1 - 0.6 * a.trust / a.def.trustNeeded)
+  local range = shy.flee * (player.running and shy.runFlee or 1) * (1 - 0.6 * a.trust / a.def.trustNeeded)
   if dist < range and critters.stillTime < 0.3 then
     -- off it goes, the other way, out of reach
     a.tx = math.max(2 * T, math.min((map.farmCols - 1) * T, a.x + dx / dist * 90))

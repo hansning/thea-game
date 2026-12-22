@@ -15,10 +15,8 @@ local T = map.TILE
 
 local yard = {}
 
--- What Gemini has painted (assets/sprites/painted/outdoor.png). The pump has
--- paintings too (pump_broken, pump_mended), but it stays boxes for now so
--- Thea can paint it other colours.
-local PAINTED = { board = true, tin = true, rubble = true, cold_frame_broken = true, cold_frame_mended = true }
+-- What Gemini has painted.
+local PAINTED = { pump_mended = true, board = true, tin = true, rubble = true, cold_frame_broken = true, cold_frame_mended = true }
 
 -- One tile of low tunnel: see-through plastic over a hoop at each end.
 -- at(a, b) turns "along the tunnel, across it" into a spot on the tile.

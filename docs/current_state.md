@@ -236,7 +236,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Test: tests/furniture.lua.
 
 ### Day clock, energy and the house
-- Energy, a day clock with a speed toggle (Y: 0.5x to 3x), sleep in the bed, a walk-in
+- Energy, a day clock with a speed toggle (R2: 0.5x to 3x), sleep in the bed, a walk-in
   house: the front door zooms into a farmhouse below the farm rows in the map (src/map.lua
   HOUSE: three bedrooms, kitchen, living room, inner walls with doorways, camera follows
   Thea; boxes of junk "A" sorted with A, src/house.lua + data/house.lua, saved as "boxes"),
@@ -323,9 +323,12 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - data/outfits.lua `sheet` names the sheet per hero; data/painted.lua "base.thea_raincoat" has its
   poses and `hands` points; data/held_tools.lua says how each tool is gripped and swung;
   src/player.lua drawHeld draws it. Only Thea has a raincoat, so Leo isn't offered it.
-- The raincoat is a stand-in (Thea's own pictures in yellow). To swap in the painting: save it as
-  art_raw/outfits/raincoat_yellow.png, run tools/pack_outfit.py on it, then
-  tools/make_hero_masks.py, then set the `hands` points from build/preview/thea_raincoat.png.
+- The raincoat is Hans's Gemini painting (originals in
+  /mnt/project-files/thea/gemini-art/game-art-2026-12-22/: ..._27e69e21 the coat, ..._4bbe4c02 the
+  push tools). For another outfit: run tools/pack_outfit.py on the painting, add it to
+  tools/make_hero_masks.py and run that, then set the `hands` points from build/preview/. A hand painted
+  in front of her body gets front = true: the tool goes over her, and the hand over the tool.
+  Its two front steps are painted alike (same foot forward), so a repaint of one would help.
   The Gemini prompt is docs/prompts/outfit_raincoat.txt.
 - In testing, wear it from the pause menu's Change hero (Shirt row), or buy it at the general store.
 - Test: luajit tests/hero.lua.
@@ -334,15 +337,22 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Tools are drawn just before the hero (src/player.lua drawHeld), at her hand in each picture
   (`hands` in data/painted.lua), so she grips the handle and the tool is beside her, not across
   her front (Hans). data/held_tools.lua has the grip, size and angles, for carrying and working.
-  Usual clothes: work seen from the front still shows the pictures with the tool painted in
-  (base.thea_work); from behind, and for watering, it's the separate tool. Leo is painted looking
+  Thea's usual clothes have empty-handed job pictures, base.thea_jobs (Hans's Gemini paintings,
+  tools/pack_thea_jobs.py): wind-up, stroke, arms out, crouch, hands out, front and back. The older Thea
+  with tools painted in is gone (Hans, 2026-12-22). Leo's front jobs still have the tool painted in
+  (base.theo_work). An outfit without a pose uses its "work" one. Her walking steps are still an older
+  painting: prompt docs/prompts/thea_walk.txt. Leo is painted looking
   left from behind (`backLooksLeft`), so he's mirrored.
 - Push tools: push mower, wheel hoe, push seeder (data/tools.lua `row = 3`). One push does the tile
   she faces and the next two straight ahead (farm.rowFrom), each its own farm.apply message; each
   extra tile costs half the energy (farming.rowEffort). They stop at anything they can't do. The
   mower can't cut meadows; the seeder needs loose soil or a bed. Craft them, or buy them at the
   hardware store; they wait on the tool rack. If she carries one, it's picked before the hand tool.
-  Pictures are stand-ins (tools/make_push_tools.py; prompt docs/prompts/push_tools.txt).
+  Pictures: Hans's Gemini painting, packed by tools/make_push_tools.py; the garden fork is still a stand-in.
+  The broadfork is carried upright, tines just off the ground (Hans, 2026-12-22). The broadfork has its own pictures
+  (tools/make_broadfork.py: carried, half in, all in; front and back). From the front she has a `grip` picture,
+  a fist round each handle and a boot on the crossbar, with a second picture (`grip_front_over`) drawn on top of
+  the fork; tools/two_hands.py makes both from her painted pictures. She tips back `lean` degrees with it, and `flip` turns a picture over so its blade cuts downward (the axe).
 - Garden fork (Dad's, from the shed): lifting ripe carrots and onions (`root = true` in
   data/crops.lua) with it gives farming.forkBonus more. It doesn't work the soil: that's the broadfork.
 - The tool bar shows at most 8 tools and slides along. Test: tests/sim.lua, tests/hero.lua.

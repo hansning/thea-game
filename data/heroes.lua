@@ -12,7 +12,7 @@
 --           0.66 (Hans's pick) makes her about 30, a little shorter than the door.
 return {
   thea = { name = "Thea", they = "she", them = "her", their = "her",
-           walk = "base.thea_chibi_walk", work = "base.thea_work",
+           walk = "base.thea_chibi_walk", work = "base.thea_jobs",
            size = 0.66 },
   -- (Leo was called Theo until 2026-12-21. The ID and sheet names stay "theo", so old saves work.)
   theo = { name = "Leo",  they = "he", them = "him", their = "his",
