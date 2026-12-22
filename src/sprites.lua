@@ -356,6 +356,16 @@ function sprites.recolourPainted(id, fn)
   sheet.image:setFilter("linear", "linear")
 end
 
+-- The hero's hair (red) and skin (green), as a picture the size of the sheet
+-- (tools/make_hero_masks.py). Only read while recolouring: it's never kept, and
+-- never goes into video memory. nil if there isn't one.
+function sprites.heroMask(id)
+  local sheet = sprites.painted[id]
+  local path = sheet and "assets/sprites/masks/" .. sheet.def.file
+  if not (path and love.filesystem.getInfo(path)) then return nil end
+  return love.image.newImageData(path), love.image.newImageData(PAINTED_DIR .. sheet.def.file), sheet.def.frame
+end
+
 -- Is this painted sheet ready to use? (Flag on and the file loaded.)
 function sprites.hasPainted(id)
   return sprites.painted[id] ~= nil

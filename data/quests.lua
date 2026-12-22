@@ -45,7 +45,7 @@ return {
   {
     id = "base.q_home", title = "Home again",
     from = "found", sender = "A note on the kitchen table",
-    intro = "Dear Thea,\n\nI've aired the house out and left bread in the box. "
+    intro = "Dear {name},\n\nI've aired the house out and left bread in the box. "
       .. "Your folks' things are still packed up inside. Take your time with them.\n\n"
       .. "When you're settled, come and see us in town. We're all so glad you're home.\n\n"
       .. "Love, Marguerite (at the general store)",
@@ -54,14 +54,14 @@ return {
     },
     done = "Three boxes done. A loose page from Mum's diary was tucked in the last one.",
     page = "\"First day of spring. Frost gone from the low field by noon. "
-      .. "Thea asked why we leave the dandelions. Told her: the bees wake up hungry, "
+      .. "{name} asked why we leave the dandelions. Told her: the bees wake up hungry, "
       .. "and dandelions are breakfast.\"",
   },
   -- (Hans, 2026-12-09: a new game starts with only the shovel and the can;
   -- Dad's other tools are in the broken garden shed)
   {
     id = "base.q_shed", title = "The garden shed",
-    from = "found", sender = "Thea's own note",
+    from = "found", sender = "{name}'s own note",
     intro = "All I've got is a shovel and Mum's old watering can.\n\n"
       .. "Dad kept his tools in the garden shed by the yard. The roof's sagging and "
       .. "boards have fallen across the door, but they might still be in there.",
@@ -73,7 +73,7 @@ return {
   {
     id = "base.q_bed", title = "A first bed",
     after = { "base.q_shed" },
-    from = "found", sender = "Thea's own note",
+    from = "found", sender = "{name}'s own note",
     intro = "Dad's old map has \"good soil\" circled in pencil by the old field.\n\n"
       .. "A first bed, then. Mow the tall grass, dig the old field over with the shovel, "
       .. "rake it smooth, plant, and water.\n\n"
@@ -90,7 +90,7 @@ return {
   {
     id = "base.q_cat", title = "The barn cat",
     after = { "base.q_home" },
-    from = "found", sender = "Thea's own note",
+    from = "found", sender = "{name}'s own note",
     intro = "A grey cat has been watching me from the porch. Mum always fed a barn cat. "
       .. "Maybe this one was hers.\n\nShe might let me pet her, a little each day.",
     steps = {
@@ -105,7 +105,7 @@ return {
     id = "base.q_wick", title = "Meet the Wick",
     after = { "base.q_bed" },
     from = "door", sender = "A letter under the door",
-    intro = "Dear Thea,\n\nThe kettle's on! Come into Bramblewick and say hello. "
+    intro = "Dear {name},\n\nThe kettle's on! Come into Bramblewick and say hello. "
       .. "Owen at the hall and Paloma at the library are longing to meet you properly.\n\n"
       .. "Go out through the gap in the fence beside the house. On the map, "
       .. "the Wick is just down the road, at the head of the bay.\n\n"
@@ -122,7 +122,7 @@ return {
     id = "base.q_stand", title = "The honour box",
     after = { "base.q_wick" },
     from = "base.marguerite", sender = "Marguerite",
-    intro = "Folks round here would love fresh vegetables again, Thea.\n\n"
+    intro = "Folks round here would love fresh vegetables again, {name}.\n\n"
       .. "Put some on your farm stand by the road. People take what they want and leave "
       .. "money in the honour box. It's how your dad did it.",
     steps = {
@@ -202,7 +202,7 @@ return {
     },
     done = "By the fox den, a page from Mum's diary, pressed under a flat stone.",
     page = "\"Fox kits at the den under the old roots today. Four of them, tumbling over each other. "
-      .. "I'll bring Thea when she's older. She'll be so quiet. She always is, when it matters.\"",
+      .. "I'll bring {name} when {they}'s older. Always so quiet when it matters, that one.\"",
   },
   -- ------------------------------------------------ part 4: the Spring Supper
   {
@@ -210,7 +210,7 @@ return {
     after = { "base.q_woods" },
     fromDay = 6,
     from = "door", sender = "A letter under the door",
-    intro = "Thea,\n\nMarguerite's caught a spring cold, and she's cross about it. "
+    intro = "{name},\n\nMarguerite's caught a spring cold, and she's cross about it. "
       .. "Nothing fixes her like soup. Could you make her some? "
       .. "Carrots and water on the stove in your kitchen.\n\nOwen",
     steps = {
@@ -250,7 +250,7 @@ return {
     after = { "base.q_stand" },
     needs = { tally = "standSold", count = 30 },
     from = "base.townsfolk_farmer", sender = "The market farmer",
-    greet = "Thea! Just who I wanted to see.",
+    greet = "{name}! Just who I wanted to see.",
     intro = "Folks keep talking about the vegetables from your stand. Thirty bunches out of an "
       .. "honour box, I hear!\n\n"
       .. "The Saturday market on the green could use a grower like you. The east table "
@@ -267,7 +267,7 @@ return {
     },
     done = "My first market! The market farmer says the east table is mine every Saturday.",
     page = "\"Saturday market. Sold out of beans by nine, and a neighbour traded us a dozen "
-      .. "eggs for the last of the peas. Thea fell asleep under the table on the sacks. "
+      .. "eggs for the last of the peas. {name} fell asleep under the table on the sacks. "
       .. "Best morning of the summer.\"",
     reward = { money = 40 },
   },

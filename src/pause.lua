@@ -7,6 +7,7 @@ local title = require("src.title")
 
 local browser = require("src.sprite_browser")
 local trial = require("src.companion_trial")
+local heroPage = require("src.hero_page")
 local testing = require("data.testing")
 
 local critters = require("src.critters")
@@ -20,8 +21,16 @@ if testing.on then ITEMS[#ITEMS + 1] = "Test scenes" end
 
 -- the fox and raccoon fight to try out (src/companion_trial.lua)
 if testing.on then ITEMS[#ITEMS + 1] = "Companion trial" end
+-- and the New Game page, to change the hero without starting a new farm
+if testing.on then ITEMS[#ITEMS + 1] = "Change hero" end
 
 function pause.update(state, input, ctx, dt)
+  if state.menu == "hero" then
+    heroPage.update(state, input,
+      function(choices) state.menu = nil; ctx.onHero(choices) end,
+      function() state.menu = "pause"; ctx.onHero(nil) end)
+    return
+  end
   if state.bellIndex then
     local n = #critters.list
     if input.wasPressed("back") or input.wasPressed("pause") or n == 0 then
@@ -81,7 +90,10 @@ function pause.update(state, input, ctx, dt)
   elseif item == "Sprites (testing)" then
     browser.open(state)
   elseif item == "Companion trial" then
-    state.trial, state.menu = trial.new(), "trial"
+    state.trial, state.menu = trial.new(ctx.hero), "trial"
+  elseif item == "Change hero" then
+    state.menu = "hero"
+    heroPage.open(state, ctx.hero)
   elseif item == "Test scenes" then
     if ctx.onScene then ctx.onScene() end
   else
@@ -102,6 +114,10 @@ function pause.draw(state, ctx)
     return
   end
 
+  if state.menu == "hero" then
+    heroPage.draw(state)
+    return
+  end
   if state.menu == "trial" then
     love.graphics.setColor(palette.get("cream", 0.96))
     love.graphics.rectangle("fill", 20, 24, screen.W - 40, screen.H - 48, 18)
@@ -110,7 +126,7 @@ function pause.draw(state, ctx)
   end
 
   local small = hud.smallFont
-  local ROW = 56           -- one row of the list, top to top
+  local ROW = math.min(56, math.floor((screen.H - 250) / #ITEMS))   -- one row of the list, top to top
   local w, h = screen.W - 180, 230 + #ITEMS * ROW
   local x, y = 90, (screen.H - h) / 2
   love.graphics.setColor(palette.get("cream", 0.96))

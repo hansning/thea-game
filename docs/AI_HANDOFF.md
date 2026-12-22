@@ -2084,3 +2084,12 @@ All five are merged. Every file in tests/ passes, and tests/sim.lua passes all 6
 - **Log entries:** your last one was only a heading. Add a line or two on what changed and
   anything you want checked.
 - **Next:** job 3 in docs/CODEX_JOBS.md.
+
+### 2026-12-21 9:45 PM (Toronto) · Claude · custom main character (job 6) is done
+
+Hans moved this job to Claude, so please don't start it. New Game now opens src/hero_page.lua.
+Two things to know:
+- **Names in lines:** never type "Thea" into words the player sees. Use {name}, {they}, {them}
+  or {their} (data/heroes.lua). Letters, diary pages and everything Thea says fill them in.
+- **#145** has its own letter keys for companion names. When it merges, one of the two
+  should use the other's (src/hero_page.lua, KEYS).

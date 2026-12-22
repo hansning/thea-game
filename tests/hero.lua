@@ -1,0 +1,65 @@
+-- The hero page: looks, names and saving them. Run: luajit tests/hero.lua
+local input = require("src.input")
+local applied = {}
+-- (no pictures here: remember which sheets would be recoloured)
+local sprites = require("src.sprites")
+sprites.recolourPainted = function(id, fn) applied[id] = fn and "new" or "painted" end
+sprites.heroMask = function() return nil end
+local page = require("src.hero_page")
+local wardrobe = require("src.wardrobe")
+local looks, heroes = require("data.looks"), require("data.heroes")
+
+local state, picked, left
+local function press(...)
+  for _, key in ipairs({ ... }) do
+    input.keypressed(key)
+    page.update(state, input, function(c) picked = c end, function() left = true end)
+    input.endFrame()
+  end
+end
+local function open(now) state, picked, left = {}, nil, nil; page.open(state, now) end
+
+-- one press of A: Thea exactly as painted
+open(); press("z")
+assert(picked.hero == "thea" and picked.name == nil and picked.shirt == "base.shirt_sky")
+assert(picked.look.skin == looks.skin[1].id and picked.look.hair == looks.hair[1].id)
+assert(applied[heroes.thea.walk] == "painted")
+
+-- Leo, second skin, last hair, second shirt
+open(); press("down", "right", "down", "right", "down", "left", "down", "right", "down", "down", "z")
+assert(picked.hero == "theo" and picked.name == nil)
+assert(picked.look.skin == looks.skin[2].id and picked.look.hair == looks.hair[#looks.hair].id)
+assert(picked.shirt == "base.shirt_sage")
+
+-- type "Ab", and go to Done
+open(); press("up", "z", "z", "right", "z")
+assert(state.heroPage.name == "Ab", state.heroPage.name)
+press("x"); assert(state.heroPage.name == "A")
+press("up", "right", "right", "z")             -- wraps to the bottom row; Done is on the right
+assert(not state.heroPage.typing, "Done closes the keys")
+press("z"); assert(picked.name == "A")
+-- rubbing out everything gives the default name back; B then leaves
+open({ hero = "theo", name = "Bo" }); press("up", "z", "x", "x", "x", "down", "z")
+assert(picked.hero == "theo" and picked.name == nil)
+open(); press("x"); assert(left and not picked and not state.heroPage)
+-- never longer than the limit
+open(); press("up", "z"); for _ = 1, 15 do press("z") end
+assert(#state.heroPage.name == 10)
+
+assert(page.cleanName("  Mei-Lin ") == "Mei-Lin" and page.cleanName("{they}") == "they")
+assert(page.cleanName("' -") == nil and page.cleanName(7) == nil and page.cleanName(nil) == nil)
+
+-- saving: looks and shirt come back; older or strange saves get the painted look
+wardrobe.reset("base.shirt_plum"); wardrobe.setLook({ skin = looks.skin[5].id, hair = "gone" })
+local kept = wardrobe.saveData()
+wardrobe.reset(); wardrobe.loadData(kept)
+assert(wardrobe.worn == "base.shirt_plum" and wardrobe.owned["base.shirt_sky"])
+assert(wardrobe.look.skin == looks.skin[5].id and wardrobe.look.hair == looks.hair[1].id)
+-- buying a shirt doesn't touch skin or hair
+assert(wardrobe.choose("base.shirt_rust", { money = 500 }, "thea") == "bought")
+assert(wardrobe.look.skin == looks.skin[5].id)
+wardrobe.loadData({ worn = "base.shirt_sky", owned = { "base.shirt_sky" } })
+assert(wardrobe.look.skin == looks.skin[1].id)
+wardrobe.loadData(nil)
+assert(wardrobe.look.hair == looks.hair[1].id)
+print("PASS hero page, names and saved looks")

@@ -185,7 +185,7 @@ function quests.talk(villagerId)
     local st = quests.status[q.id]
     if st and st.state == "waiting" and q.from == villagerId then
       activate(q)
-      return q.greet or "Oh, Thea! I was hoping to see you."
+      return q.greet or "Oh, {name}! I was hoping to see you."
     end
     if st and st.state == "active" then
       for i, step in ipairs(q.steps) do
