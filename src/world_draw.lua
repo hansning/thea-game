@@ -198,13 +198,52 @@ end
 -- fixed for a tile, whatever the camera does), so a field joins up into one
 -- painting. Its edge fades out raggedly past the diamond (src/soft_ground.lua),
 -- so different grounds melt into each other like brushwork.
-local worldMesh
-local worldVerts, worldCount = {}, 0
+-- Tiles are collected here and drawn many at a time (Hans, 2026-12-22): one
+-- drawing job per tile made each new square of ground about 200 jobs, a
+-- hiccup every few steps. The pile is drawn when the next tile uses another
+-- painting, when it's full, or before anything else is drawn (pile.flush).
+-- (Kept in one table because this file is near Lua's limit of local names.)
+local pile = {
+  -- a small, a middling and a big mesh: the graphics chip is handed a whole
+  -- mesh each time, so a few tiles shouldn't go in the big one
+  sizes = { 300, 1000, 3000 }, meshes = {},
+  verts = {}, count = 0,
+  image = nil,                   -- the painting the waiting tiles use (false = plain colour: water)
+  max = 3000,                    -- triangle corners in one go
+  ripples = {},                  -- the waiting water's pale strokes, drawn on top of it
+}
 local function emitWorld(x, y, u, v, r, g, b, a)
-  worldCount = worldCount + 1
-  local t = worldVerts[worldCount]
-  if not t then t = {}; worldVerts[worldCount] = t end
+  pile.count = pile.count + 1
+  local t = pile.verts[pile.count]
+  if not t then t = {}; pile.verts[pile.count] = t end
   t[1], t[2], t[3], t[4], t[5], t[6], t[7], t[8] = x, y, u, v, r, g, b, a
+end
+function pile.flush()
+  if pile.count == 0 then return end
+  local size = 1
+  while pile.sizes[size] < pile.count do size = size + 1 end
+  local mesh = pile.meshes[size]
+  if not mesh then
+    mesh = love.graphics.newMesh(pile.sizes[size], "triangles", "stream")
+    pile.meshes[size] = mesh
+  end
+  mesh:setTexture(pile.image or nil)
+  mesh:setVertices(pile.verts, 1, pile.count)
+  mesh:setDrawRange(1, pile.count)
+  pile.count = 0
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(mesh)
+  if pile.ripples[1] then
+    love.graphics.setColor(palette.get("cream", 0.55))
+    love.graphics.setLineWidth(1)
+    for i, line in ipairs(pile.ripples) do love.graphics.line(line); pile.ripples[i] = nil end
+    love.graphics.setColor(1, 1, 1)
+  end
+end
+-- Make room for one more tile using this painting
+function pile.start(image)
+  if image ~= pile.image or pile.count + softGround.MAX > pile.max then pile.flush() end
+  pile.image = image
 end
 local UP = { 0, 0, 0, 0 }
 -- The tile being drawn (drawGround sets it), so a tile can check its
@@ -212,11 +251,21 @@ local UP = { 0, 0, 0, 0 }
 -- it is a different painting. Inside a field it's skipped, which keeps
 -- redrawing the ground picture quick on the handheld.
 local curCol, curRow
+-- (Each tile is asked about by its four neighbours too, so the answers are
+-- remembered while one stretch of ground is being drawn: pile.names)
+pile.names, pile.pictures = {}, {}
 local function pictureAt(col, row)
-  local name = groundName(col, row)
-  local n = name and ISO_TILE[name]
-  local t = n and sprites.groundWorld[n]
-  return t and t.image
+  local k = row * 4096 + col
+  local image = pile.pictures[k]
+  if image == nil then
+    local name = pile.names[k] or groundName(col, row)
+    pile.names[k] = name
+    local n = name and ISO_TILE[name]
+    local t = n and sprites.groundWorld[n]
+    image = t and t.image or false
+    pile.pictures[k] = image
+  end
+  return image
 end
 local function needsFringe(image)
   if not curCol then return true end
@@ -232,19 +281,11 @@ end
 local function drawWorldTile(n, sx, sy, a, b, c, d, r, g, bl, lights, spread)
   local tex = sprites.groundWorld and sprites.groundWorld[n]
   if not tex or perf.off.softGround then return false end
-  if not worldMesh then
-    worldMesh = love.graphics.newMesh(softGround.MAX, "triangles", "stream")
-  end
-  worldMesh:setTexture(tex.image)
+  pile.start(tex.image)
   UP[1], UP[2], UP[3], UP[4] = a * LEVEL, b * LEVEL, d * LEVEL, c * LEVEL
-  worldCount = 0
   -- one repeat of the painting covers tiles x tiles diamonds: 32*tiles across, 16*tiles down
   softGround.tile(emitWorld, sx, sy, UP, lights, r, g, bl, 32 * tex.tiles, 16 * tex.tiles,
     needsFringe(tex.image), spread)
-  worldMesh:setVertices(worldVerts, 1, worldCount)
-  worldMesh:setDrawRange(1, worldCount)
-  love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(worldMesh)
   return true
 end
 
@@ -257,6 +298,7 @@ local function drawSlope(n, sx, sy, a, b, c, d, light, wet, lights)
       lights and { lights[1], lights[2], lights[3], lights[4] }) then
     return
   end
+  pile.flush()
   if softQuads and softQuads[n] and not perf.off.softGround then
     -- soft-edged: the same four corners pushed out GROW times from the middle,
     -- with the picture's corners pushed out the same way
@@ -308,24 +350,19 @@ end
 
 -- Pond water: plain colour, pale in the shallows by the bank, deeper
 -- blue where it dips, with a slow shimmer so it doesn't look tiled
-local waterMesh
 local function drawWater(sx, sy, a, b, c, d)
-  if not waterMesh then waterMesh = love.graphics.newMesh(4, "fan", "stream") end
+  pile.start(false)
   local t = love.timer.getTime()
-  local function colour(h, wx, wy)
-    local deep = math.min(1, -h / 0.7)                    -- 0 at the bank, 1 in the middle
-    local r1, g1, b1 = palette.get("lake")
-    local r2, g2, b2 = palette.get("lake_dark")
-    local shimmer = 0.04 * math.sin(t * 1.5 + wx * 0.3 + wy * 0.2)
-    return r1 + (r2 - r1) * deep + shimmer, g1 + (g2 - g1) * deep + shimmer, b1 + (b2 - b1) * deep + shimmer
-  end
+  local r1, g1, b1 = palette.get("lake")
+  local r2, g2, b2 = palette.get("lake_dark")
   local function v(x, y, h)
-    local r, g, bl = colour(h, x, y)
-    return { x, y - h * LEVEL, 0, 0, r, g, bl, 1 }
+    local deep = math.min(1, -h / 0.7)                    -- 0 at the bank, 1 in the middle
+    local shimmer = 0.04 * math.sin(t * 1.5 + x * 0.3 + y * 0.2)
+    emitWorld(x, y - h * LEVEL, 0, 0,
+      r1 + (r2 - r1) * deep + shimmer, g1 + (g2 - g1) * deep + shimmer, b1 + (b2 - b1) * deep + shimmer, 1)
   end
-  waterMesh:setVertices({ v(sx, sy, a), v(sx + 16, sy + 8, b), v(sx, sy + 16, d), v(sx - 16, sy + 8, c) })
-  love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(waterMesh)
+  v(sx, sy, a); v(sx + 16, sy + 8, b); v(sx, sy + 16, d)
+  v(sx, sy, a); v(sx, sy + 16, d); v(sx - 16, sy + 8, c)
   -- A few pale ripple strokes, like white paper left showing in a
   -- watercolour stream (Hans 2026-12-14). Picked by where the tile is, so
   -- they stay put; the ground squares are cached, so they cost nothing later.
@@ -333,11 +370,8 @@ local function drawWater(sx, sy, a, b, c, d)
   if pick < 3 then
     local y0 = sy + 8 - (a + b + c + d) / 4 * LEVEL
     local x0 = sx - 6 + pick * 4
-    love.graphics.setColor(palette.get("cream", 0.55))
-    love.graphics.setLineWidth(1)
-    love.graphics.line(x0 - 5, y0 - 1, x0 - 1, y0 - 2, x0 + 4, y0 - 1)
-    if pick == 1 then love.graphics.line(x0 + 2, y0 + 3, x0 + 6, y0 + 2, x0 + 9, y0 + 3) end
-    love.graphics.setColor(1, 1, 1)
+    pile.ripples[#pile.ripples + 1] = { x0 - 5, y0 - 1, x0 - 1, y0 - 2, x0 + 4, y0 - 1 }
+    if pick == 1 then pile.ripples[#pile.ripples + 1] = { x0 + 2, y0 + 3, x0 + 6, y0 + 2, x0 + 9, y0 + 3 } end
   end
 end
 
@@ -346,7 +380,19 @@ end
 local waterside = {}
 -- Is this tile water? Open water letters, the lake beyond a shore, or a farm
 -- pond (a plot dug below the water line)
+-- (Asked for the same tiles over and over, so the answers are remembered
+-- until the farm changes: wetAt and dipAt, emptied in world.draw)
+waterside.wetAt, waterside.dipAt = {}, {}
 function waterside.wet(c, r)
+  local k = r * 4096 + c
+  local w = waterside.wetAt[k]
+  if w == nil then
+    w = waterside.findWet(c, r)
+    waterside.wetAt[k] = w
+  end
+  return w
+end
+function waterside.findWet(c, r)
   local ch = map.letter(c, r)
   if ch == "~" or ch == "+" or ch == "F" or ch == "=" then return true end
   if lakeAt(c, r) then return true end
@@ -386,6 +432,15 @@ end
 -- around it, so the deep blue fades in over two tiles from the bank and
 -- follows its curves, instead of stepping tile by tile. 0 on the bank.
 function waterside.dip(c, r)
+  local k = r * 4096 + c
+  local h = waterside.dipAt[k]
+  if not h then
+    h = waterside.findDip(c, r)
+    waterside.dipAt[k] = h
+  end
+  return h
+end
+function waterside.findDip(c, r)
   local wet = waterside.wet
   if not (wet(c - 1, r - 1) and wet(c, r - 1) and wet(c - 1, r) and wet(c, r)) then return 0 end
   local n = 0
@@ -400,10 +455,13 @@ end
 -- Draw one grid square's ground
 local function drawGround(col, row)
   curCol, curRow = col, row
-  local name = groundName(col, row)
+  local k = row * 4096 + col
+  local name = pile.names[k] or groundName(col, row)
+  pile.names[k] = name
   if not name then return end
   local x, y = (col - 1) * T, (row - 1) * T          -- the tile's top corner, in world pixels
   if name == "sand" then
+    pile.flush()
     -- the beach: scrabling's tiles have no sand, so a plain diamond in the
     -- palette's sand colour, a touch lighter or darker tile by tile
     local sx, sy = iso.point(x, y)
@@ -426,6 +484,7 @@ local function drawGround(col, row)
     local dip = waterside.dip
     local sx, sy = iso.point(x, y)
     drawWater(sx, sy, dip(col, row), dip(col + 1, row), dip(col, row + 1), dip(col + 1, row + 1))
+    if name ~= "water" then pile.flush() end        -- (what's below goes on top of the water)
     if name == "dock" and not (sprites.structures and sprites.structures.dock_mended) then
       -- (the painted dock is drawn standing instead: standingThings)
       -- the dock: weathered planks across the tile, standing a little above
@@ -468,6 +527,7 @@ local function drawGround(col, row)
     return
   end
   if name == "lino" then
+    pile.flush()
     -- the kitchen's dated lino: big cream and wheat checks
     love.graphics.setColor(palette.get((col + row) % 2 == 0 and "sand_light" or "wheat_light"))
     iso.flat(function() love.graphics.rectangle("fill", x, y, T, T) end)
@@ -491,13 +551,15 @@ local function drawGround(col, row)
     local c, d = cornerHeight(col, row + 1), cornerHeight(col + 1, row + 1)
     if a == 0 and b == 0 and c == 0 and d == 0 then
       -- flat ground: the plain picture (quick to draw)
-      love.graphics.setColor(shade, shade, wet and 0.8 or shade)
       -- a wild place's trail spreads a little wider, so its bends look
       -- worn-in and rounded rather than stepped
       local spread = (name == "path" and not plot) and 1.3 or 1
       if drawWorldTile(n, sx, sy, 0, 0, 0, 0, shade, shade, wet and 0.8 or shade, nil, spread) then
-        -- one painting across many tiles (drawn above)
-      elseif softQuads and softQuads[n] and not perf.off.softGround then
+        return       -- one painting across many tiles (piled up above)
+      end
+      pile.flush()
+      love.graphics.setColor(shade, shade, wet and 0.8 or shade)
+      if softQuads and softQuads[n] and not perf.off.softGround then
         -- the soft-edged picture: its middle on the tile's middle (sx, sy + 8),
         -- mirrored on about half the tiles so neighbours don't repeat
         local f = (col * 31 + row * 17) % 2 == 0 and 0.5 or -0.5
@@ -531,6 +593,7 @@ local function drawGround(col, row)
         cornerLight(col + 1, row + 1, d), cornerLight(col, row + 1, c) })
     end
   else
+    pile.flush()
     -- no isometric picture yet (the house floor): squash the old tile flat
     love.graphics.setColor(1, 1, 1)
     iso.flat(function() sprites.drawTile(name, x, y) end)
@@ -579,12 +642,20 @@ local function findVisible(ctx)
   end
   vis.c1, vis.c2 = math.floor(cmin / T), math.floor(cmax / T) + 2
   vis.r1, vis.r2 = math.floor(rmin / T), math.floor(rmax / T) + 2
+  -- the view's own edges on screen (with room at the bottom for raised ground)
+  vis.x0, vis.y0, vis.x1, vis.y1 = x0, y0, x1, y1 + 60
 end
 
 -- Call fn(plot) for each farm plot that can be on screen
 local function eachVisiblePlot(fn)
+  -- The rows and columns above cover a diamond twice as big as the view (it's
+  -- turned 45 degrees), so half of it is off screen: a plot's middle is drawn
+  -- at x = (col - row) * 16, y = (col + row - 1) * 8, which gives each row
+  -- only the run of columns that can really be seen (Hans, 2026-12-22)
   for row = math.max(1, vis.r1), math.min(map.farmRows, vis.r2) do
-    for col = math.max(1, vis.c1), math.min(map.cols, vis.c2) do
+    local from = math.max(1, vis.c1, row + math.ceil(vis.x0 / 16), math.ceil(vis.y0 / 8) + 1 - row)
+    local to = math.min(map.cols, vis.c2, row + math.floor(vis.x1 / 16), math.floor(vis.y1 / 8) + 1 - row)
+    for col = from, to do
       local plot = farm.plotAt(col, row)
       if plot then fn(plot) end
     end
@@ -608,6 +679,7 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
   end
   r1, r2 = math.max(r1, vis.r1), math.min(r2, vis.r2)
   c1, c2 = math.max(c1, vis.c1), math.min(c2, vis.c2)
+  pile.names, pile.pictures = {}, {}       -- (the farm may have changed since last time)
   local waters = {}     -- creeks and ponds in a wild place, drawn last (below)
   for row = r1, r2 do
     for col = c1, c2 do
@@ -629,22 +701,25 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
           drawWater(sx, sy, -0.7, -0.7, -0.7, -0.7)
         elseif map.roadOut(col, row) then
           -- the road out through the woods (soft-edged, like the ground inside)
-          love.graphics.setColor(1, 1, 1)
           local n = ISO_TILE[map.roadOut(col, row)]
-          if drawWorldTile(n, sx, sy, 0, 0, 0, 0, 1, 1, 1) then
-            -- one painting across many tiles
+          local piled = drawWorldTile(n, sx, sy, 0, 0, 0, 0, 1, 1, 1)     -- one painting across many tiles
+          if not piled then pile.flush(); love.graphics.setColor(1, 1, 1) end
+          if piled then
+            -- (done)
           elseif softQuads and softQuads[n] and not perf.off.softGround then
             love.graphics.draw(softSheet, softQuads[n], sx, sy + 8, 0, 0.5, 0.5, SOFT_W / 2, SOFT_H / 2)
           else
             love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8, 0, K, K)
           end
         else
+          pile.flush()
           love.graphics.setColor(0.85, 0.9, 0.85)    -- a little shadier under the trees
           love.graphics.draw(isoSheet, isoQuads[FOREST_FLOOR[hash(col, row) % #FOREST_FLOOR + 1]], sx - 16, sy - 8, 0, K, K)
         end
       end
     end
   end
+  pile.flush()
   -- Creeks and ponds go on top of the banks, with a rounded pool of shallow
   -- water under each tile first: the pools overlap into wavy, rounded banks
   -- instead of a staircase of diamonds (Hans doesn't like square shapes).
@@ -680,6 +755,7 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
         drawGround(w[1], w[2])
       end
     end
+    pile.flush()
   end
 end
 
@@ -1434,7 +1510,9 @@ end
 -- Returns false if the picture isn't loaded (the caller draws boxes instead).
 local buildingBase = require("data.building_base")
 local artTransform     -- one transform, reused for every building (made when first needed)
-local function drawBuildingArt(name, flip, x1, y1, x2, y2, alpha)
+-- Works out where a building's painting goes (into artTransform) and returns
+-- its picture, or false if it has none
+function world.placeBuildingArt(name, flip, x1, y1, x2, y2)
   if not name or not sprites.buildings then return false end
   -- this season's picture if there is one (name_spring, _autumn, _winter)
   local key = day.season().key
@@ -1447,13 +1525,13 @@ local function drawBuildingArt(name, flip, x1, y1, x2, y2, alpha)
   local fx, fy = iso.point(x2, y2)                -- its front corner
   -- a season's picture has its own measured base, or shares its summer one
   local known = seasonal and buildingBase[seasonal] or buildingBase[name]
-  love.graphics.setColor(1, 1, 1, alpha or 1)
+  artTransform = artTransform or love.math.newTransform()
   if not known then
     -- no measured base: just fit the picture's width onto the footprint
     local s = (rx - lx) / (d.right - d.left)
-    love.graphics.draw(art.image, math.floor(fx + 0.5), math.floor(fy + 0.5), 0, flip and -s or s, s,
+    artTransform:setTransformation(math.floor(fx + 0.5), math.floor(fy + 0.5), 0, flip and -s or s, s,
       d.front[1], d.front[2])
-    return true
+    return art.image
   end
   -- The painting's base corners (data/building_base.lua), mirrored if it's
   -- drawn flipped. a, b = how far the left and right corners are from the
@@ -1471,17 +1549,33 @@ local function drawBuildingArt(name, flip, x1, y1, x2, y2, alpha)
   local sx = (rx - lx) / (a + b)
   local sy = sx / (sl + sr)
   local k = 0.5 * sx - sl * sy
-  artTransform = artTransform or love.math.newTransform()
   artTransform:setMatrix(sx, 0, 0, math.floor(fx + 0.5),
                          k, sy, 0, math.floor(fy + 0.5),
                          0, 0, 1, 0,
                          0, 0, 0, 1)
-  love.graphics.push()
-  love.graphics.applyTransform(artTransform)
   -- the picture with its base's front corner at 0, 0 (flipped if mirrored)
-  love.graphics.draw(art.image, 0, 0, 0, mirror and -1 or 1, 1, B[3], B[4])
-  love.graphics.pop()
+  artTransform:scale(mirror and -1 or 1, 1)
+  artTransform:translate(-B[3], -B[4])
+  return art.image
+end
+local function drawBuildingArt(name, flip, x1, y1, x2, y2, alpha)
+  local image = world.placeBuildingArt(name, flip, x1, y1, x2, y2)
+  if not image then return false end
+  love.graphics.setColor(1, 1, 1, alpha or 1)
+  love.graphics.draw(image, artTransform)
   return true
+end
+-- The screen box that picture covers: left, top, right, bottom (nil if there's no picture)
+function world.buildingArtBox(name, flip, x1, y1, x2, y2)
+  local image = world.placeBuildingArt(name, flip, x1, y1, x2, y2)
+  if not image then return nil end
+  local w, h = image:getDimensions()
+  local l, t, r, b = math.huge, math.huge, -math.huge, -math.huge
+  for i = 0, 3 do
+    local x, y = artTransform:transformPoint(i % 2 * w, math.floor(i / 2) * h)
+    l, t, r, b = math.min(l, x), math.min(t, y), math.max(r, x), math.max(b, y)
+  end
+  return l, t, r, b
 end
 
 -- The well: a round-ish stone ring with water, two posts and a little roof
@@ -2969,7 +3063,8 @@ local function standingThings(ctx)
   local frame = season    -- the maple's picture, used in the forest too
   for i, tree in ipairs(map.trees) do
     -- (only trees that can be on screen, with room for their tall crowns)
-    if tree.row >= vis.r1 - 3 and tree.row <= vis.r2 + 3 and tree.col >= vis.c1 - 3 and tree.col <= vis.c2 + 3
+    local across, down = (tree.col - tree.row) * 16, (tree.col + tree.row - 1) * 8     -- its foot on screen
+    if across >= vis.x0 - 70 and across <= vis.x1 + 70 and down >= vis.y0 and down <= vis.y1 + 60
        and not (tree.plant and perf.off.shrubs) then     -- (speed test: no pawpaws or nut trees)
     local wx, wy = (tree.col - 0.5) * T, (tree.row - 0.5) * T
     local key = tree.col .. "," .. tree.row
@@ -3415,9 +3510,13 @@ function world.draw(ctx)
   here = (r and r.outdoors) and r or map.regions.farm
   if cornerCache.region ~= here or cornerCache.version ~= farm.version then
     cornerCache = { region = here, version = farm.version }
+    waterside.wetAt, waterside.dipAt = {}, {}
   end
   -- the room Thea is in, when she's indoors (the house, the barn or the greenhouse)
   if r and r.indoors then indoorName = ctx.region end
+  -- the fence pictures, made on the first frame (while the game is loading
+  -- anyway), not when Thea first nears a front fence: that froze the game
+  if fenceRes ~= drawRes then makeFenceAtlas(drawRes) end
   findVisible(ctx)
   drawGroundCached(ctx)
   -- straw mulch lying on plots (wet ground is already shaded darker)

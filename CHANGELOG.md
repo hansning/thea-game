@@ -2,6 +2,9 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-22
+- Speed (Hans: 17 fps on the area map, 18 on the farm near the water). On the farm, crops and trees outside the view are no longer drawn: the game used to draw a diamond of land twice as big as the screen, so by the shore it was still drawing most of the garden. New ground squares are painted in about 60 drawing jobs instead of 200. On the area map, each square of land is worked out once and kept, instead of all of them again every time the fog lifts, and the little town is one picture instead of about 50. Nothing looks different.
+
 ## 2026-12-21
 - Make your own hero at New Game: Thea or Leo, six skin tones, six hair colours, a starting shirt and your own name. Letters and villagers use the name. While testing, the pause menu has "Change hero".
 - The boy hero is now called Leo instead of Theo (Hans). Old saves still work.
