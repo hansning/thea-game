@@ -33,6 +33,11 @@ local STORE_SDSU = "SDSU Extension, Storage life of vegetables (temperature, hum
 local STORE_UMAINE = "University of Maine Cooperative Extension, Bulletin 4135, Storage conditions for fruits and vegetables: https://extension.umaine.edu/publications/4135e/"
 local HERITAGE = "Visit The County, Exploring Prince Edward County's agricultural heritage: https://visitthecounty.com/blog/exploring-prince-edward-countys-agricultural-heritage"
 
+local RUDBECKIA = "Johnny's Selected Seeds, Rudbeckia hirta key growing information (spacing, harvest stage, drought): https://www.johnnyseeds.com/growers-library/flowers/rudbeckia-black-eyed-susan/rudbeckia-hirta-key-growing-information.html"
+local SHASTA_NC = "NC State Extension, Leucanthemum x superbum (bloom time, size, cut flower, rabbit resistant): https://plants.ces.ncsu.edu/plants/leucanthemum-x-superbum/"
+local SHASTA_IL = "University of Illinois Extension, Shasta daisy (June to September, zones 5 to 9): https://extension.illinois.edu/flowers/shasta-daisy"
+local ASTER_NC = "NC State Extension, Symphyotrichum novae-angliae (bloom time, size, monarchs, cutting): https://plants.ces.ncsu.edu/plants/symphyotrichum-novae-angliae/"
+
 -- Perennials (fruit, asparagus, rhubarb, hops, lavender) have one more field:
 --   perennial = { firstHarvestYear = 2, lifeYears = 15 }  year 1 = the planting year
 -- and daysToHarvest = nil (they crop each year in their season, shown in `habit`).
@@ -991,5 +996,52 @@ return {
     friends = {},
     looks = "Silvery-green mound with tall stems of tiny purple flowers.",
     sources = { "OMAFRA, Growing lavender in Ontario: https://www.ontario.ca/page/growing-lavender-ontario-introduction-prospective-growers", PRICES },
+  },
+
+  -- Cut flowers (2026-12-22). Drafts: days to harvest, vase life and prices are
+  -- typical figures from memory, not sourced yet (Hans may know better ones).
+  ["base.shasta_daisy"] = {
+    status = "draft",
+    name = "Shasta daisy", latin = "Leucanthemum x superbum",
+    sowing = "transplant",
+    daysToHarvest = { 70, 80 },      -- from setting out a good-sized plant
+    season = "cool", frost = "hardy", water = "medium",
+    spacingCm = 45, heightCm = 90, spreadCm = 60,
+    harvest = "repeat", harvestWeeks = 8,      -- blooms June to August or September
+    habit = "Perennial (zones 5 to 9). Cutting the blooms keeps more coming. Hates wet winter soil.",
+    storage = { days = { 7, 10 }, tempC = 2, note = "Vase life, a typical figure." },
+    pests = {}, friends = {},
+    looks = "White petals round a yellow button, one to a stem, over dark toothed leaves.",
+    sources = { SHASTA_NC, SHASTA_IL },
+  },
+
+  ["base.black_eyed_susan"] = {
+    status = "draft",
+    name = "Black-eyed Susan", latin = "Rudbeckia hirta",
+    sowing = "transplant",
+    daysToHarvest = { 75, 90 },
+    season = "warm", frost = "hardy", water = "low",   -- heat and drought tolerant once established
+    spacingCm = 38, heightCm = 70, spreadCm = 40,      -- 30 to 45 cm apart
+    harvest = "repeat", harvestWeeks = 8,
+    habit = "A meadow wildflower usually grown as an annual for cutting. Cut before the blooms are fully open.",
+    storage = { days = { 7, 10 }, tempC = 2, note = "Vase life, a typical figure." },
+    pests = {}, friends = {},
+    looks = "Golden petals round a dark brown cone; rough hairy leaves and stems.",
+    sources = { RUDBECKIA },
+  },
+
+  ["base.new_england_aster"] = {
+    status = "draft",
+    name = "New England aster", latin = "Symphyotrichum novae-angliae",
+    sowing = "transplant",
+    daysToHarvest = { 90, 110 },
+    season = "cool", frost = "hardy", water = "medium",
+    spacingCm = 60, heightCm = 130, spreadCm = 60,
+    harvest = "repeat", harvestWeeks = 6,      -- blooms August to October
+    habit = "Perennial (zones 4 to 8). Late nectar for bees and migrating monarchs.",
+    storage = { days = { 5, 8 }, tempC = 2, note = "Vase life, a typical figure." },
+    pests = {}, friends = {},
+    looks = "Tall leafy clumps topped with purple many-petalled daisies with yellow middles.",
+    sources = { ASTER_NC },
   },
 }

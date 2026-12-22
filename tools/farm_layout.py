@@ -88,6 +88,7 @@ def layout():
     rect("h", 28, 26, 34, 32)
     rect("h", 28, 22, 31, 24)
     rect("f", 35, 27, 35, 29)
+    rect("h", 33, 22, 36, 23)             # the cut-flower bed, by the farm stand (2026-12-22)
     # the barn in its fenced pen, where the painting has the hen house
     rect("d", 29, 17, 36, 18)
     ring(28, 10, 37, 19, gaps={(32, 19), (33, 19)})

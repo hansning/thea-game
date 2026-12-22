@@ -103,7 +103,7 @@ end
 local counts = {}
 for _, p in ipairs(farm.plots) do counts[p.soil] = (counts[p.soil] or 0) + 1 end
 check(counts.fallow > #farm.plots / 2, "most of the farm is fallow (" .. counts.fallow .. " of " .. #farm.plots .. ")")
-check(counts.hard == 86, "the beds have 86 tiles of packed soil")
+check(counts.hard == 94, "the beds have 94 tiles of packed soil")
 local function firstWith(soil)
   for _, p in ipairs(farm.plots) do if p.soil == soil and not p.crop then return p end end
 end

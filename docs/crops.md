@@ -24,6 +24,9 @@ direct seed for the rest) to the first harvest. These are typical figures, not e
 | Cilantro | 50 | cool | hardy | medium | cut a few times | bolts fast in heat, then gives coriander seed |
 | Sweet corn | 80 | warm | tender | high | once | tall; wind-pollinated, so it needs a block of plants, not a single row |
 | Squash (winter) | 100 | warm | tender | medium | once | vines spread far past their hill; needs bees; keeps all winter |
+| Daisy (Shasta) | 75 | cool | hardy | medium | repeat | cut flower; cutting brings more blooms |
+| Black-eyed Susan | 80 | warm | hardy | low | repeat | cut flower; shrugs off dry spells |
+| Aster (New England) | 100 | cool | hardy | medium | repeat | cut flower; blooms in autumn, feeds monarchs |
 
 Wildlife: cottontails go for tender greens, beans and peas; raccoons for ripe corn,
 tomatoes and squash. Old companions: corn, beans and squash together ("three sisters");
