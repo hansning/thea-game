@@ -3160,7 +3160,7 @@ function stills.addThings(add, ctx, watch)
     end
     local stage = farm.stage(plot)
     if plot.crop and watch then watch[#watch + 1] = { plot = plot, stage = stage } end
-    if stage then
+    if stage or plot.trellis then
       add(plot.x, plot.y, function()
         iso.standAt(plot.x, plot.y + 8, function() farm.drawCrop(plot) end)
       end)

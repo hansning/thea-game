@@ -483,7 +483,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Crop habits (src/farm.lua): frost kills tender crops (farm.apply "frost" in wakeUp);
   seasonFit slows warm crops in spring/autumn and cool ones in summer; "repeat" crops regrow
   after picking (plot.picks); squash spreads vines into empty neighbours (plot.vineOf/vines,
-  crops_vine.png). Not built yet: bolting, trellises, tall corn or blocks.
+  crops_vine.png). Not built yet: bolting, tall corn or blocks.
 - Good Neighbours needs Observation 2 and Intelligence 2. Testing mode grants it.
   Each morning after frost, crops check the four shared edges for the helper in
   data/good_neighbours.lua. A ladybug means one extra per pick until the crop
@@ -492,6 +492,10 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   crops on packed or grassy soil can get weeds. Growth runs at 75% until B
   pulls them. Pulling costs no energy. Mulch prevents new weeds. Loose soil
   and raked beds stay clear. Tune the interval and multiplier in data/farming.lua.
+- Save v16 remembers trellises. Craft with two wood and one fibre. Place
+  from the bag on empty ground or sprouts, then B lifts an empty support.
+  Tomatoes and snow peas give one extra per pick. The trellis uses the
+  spare fourth-row frame in garden.marks and stays after a crop is gone.
 - Save v15 keeps a single compost bin and composted plots. Craft with six wood,
   A adds available scraps and fibre up to four and two. B moves an empty bin.
   Five non-winter mornings give four portions. Spread from the bag for 25%

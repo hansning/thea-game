@@ -33,6 +33,9 @@ local recipes = {
     needs = { { "base.wood", 12 }, { "base.stone", 4 }, { "base.fibre", 20 } }, makes = { "base.poly_tunnel", 1 },
     about = "Walk-in, unheated. No frost, and hardy crops grow slowly in winter." },
   -- beekeeping (data/bees.lua, 2026-12-11).
+  { id="base.trellis", name="Trellis", icon=8,
+    needs={{"base.wood",2},{"base.fibre",1}}, makes={"base.trellis",1},
+    about="Set before planting or beside a sprout. One extra tomato or snow pea per pick." },
   { id="base.compost_bin", name="Compost bin", icon=126, once=true,
     needs={{"base.wood",6}}, about="Add four scraps and two fibre. Give it five mornings outside winter." },
   { id = "base.coop", name = "Hen coop", icon = "base.coop", once = true,

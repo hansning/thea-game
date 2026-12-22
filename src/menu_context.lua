@@ -182,6 +182,7 @@ local function menuContext()
            end,
            onPlace = function(id)
              state.placing = id
+             if id=="base.trellis" then game.say("Face a sprout or an empty patch and press A.") return end
              if id=="base.finished_compost" then game.say("Face an empty bed or loose soil and press A.") return end
              if id=="base.coop" then game.say("Face an empty patch and press A.") return end
              if tins[id] then game.say("Face what you want to paint and press A. B puts the tin away.") return end

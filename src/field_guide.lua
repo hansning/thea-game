@@ -75,7 +75,11 @@ function guide.garden()
     local h = c.habit or {}
     if h.spreads then lines[#lines + 1] = "Its vines spread into the ground beside it." end
     if h.tall then lines[#lines + 1] = "Grows tall: plant it in a block." end
-    if h.trellis then lines[#lines + 1] = "A climber: it likes something to climb." end
+    if h.trellis then
+      lines[#lines+1] = id=="base.tomato"
+        and "Vining tomatoes sprawl without support. Up on a trellis, the fruit stays cleaner and is less likely to rot."
+        or "Many peas need something to climb. I put up a trellis while the shoots are small."
+    end
     if h.needsBees then lines[#lines + 1] = "Needs bees to carry its pollen: a hive or bee hotel close by gives more." end
     if c.harvest == "repeat" then lines[#lines + 1] = "Keeps giving: pick it again and again." end
     if c.seedNote then lines[#lines+1] = "Saving seed · "..c.seedNote end

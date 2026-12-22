@@ -74,6 +74,12 @@ local function pressB()
     return
   end
   local target = state.target
+  if target.liftTrellis and not raccoon.inReach(player) and not critters.inReach(player)
+      and farm.apply{type="liftTrellis",plot=target.plot.id} then
+    player.startAction("pick")
+    game.say("I'll keep this trellis for another bed.")
+    return
+  end
   if target.kind=="bin" and not raccoon.inReach(player) and not critters.inReach(player)
       and farm.apply{type="moveBin",plot=target.plot.id} then
     state.placing = "base.compost_bin"
