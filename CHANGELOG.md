@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Moved farm interactions, saving and menus out of main.lua, leaving 64 of 200 local names free.
 - The villagers are the same scale as Thea, Leo and the doors now. The grown-ups were nearly twice Thea's height, so she looked like a child beside them. Market vendors stand a step clear of their stalls.
 - Leo is Hans's Gemini painting now, standing, walking, working and crouching, front and back, with his tools in his hands. The garden fork and the bigger watering can are painted too.
 - Hans's third Gemini batch is in: painted hens and coop (with snow in winter), potted seedlings, young cut flowers, bees, monarchs and fireflies, baskets of eggs, the Grand cat and fox, the harbour chapel, the apple cellar and the burnt barn.
