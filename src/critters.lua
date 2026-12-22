@@ -690,9 +690,18 @@ function critters.drawOne(a)
   end
   if a.tame and bond.hearts(a) >= 2 then
     local side = (a.dirX or 1) >= (a.dirY or 0) and 1 or -1
-    local neck = x+side*4*scale
+    local neck, top, size = x+side*4*scale, y-10*scale, scale
+    if painted and look ~= "grand" then
+      -- the small painted animals (young ones and the grown cat): a neater scarf
+      -- where their necks are, lower and further forward when they walk toward us
+      local toward = (a.dirX or 1)+(a.dirY or 1) >= 0
+      size = 0.65
+      if not toward then neck, top = x+side*4, y-9
+      elseif a.moving then neck, top = x+side*5, y-5
+      else neck, top = x+side*2.5, y-7 end
+    end
     love.graphics.setColor(palette.get("apple"))
-    love.graphics.polygon("fill",neck-4*scale,y-10*scale,neck+4*scale,y-10*scale,neck,y-6*scale)
+    love.graphics.polygon("fill",neck-4*size,top,neck+4*size,top,neck,top+4*size)
   end
   if a.state == "resting" then
     -- a sleepy "z" drifting up

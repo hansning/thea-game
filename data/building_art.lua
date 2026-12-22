@@ -66,4 +66,10 @@ return {
   lighthouse_rock = { file = "buildings/lighthouse_rock.png", front = { 245, 595 }, left = 6, right = 441 },
   shop_red = { file = "buildings/shop_red.png", front = { 255, 451 }, left = 5, right = 441 },
   shop_twostorey = { file = "buildings/shop_twostorey.png", front = { 209, 415 }, left = 5, right = 441 },
+  t_fire_hall = { file = "buildings/t_fire_hall.png", front = { 202, 442 }, left = 1, right = 446 },
+  t_hardware = { file = "buildings/t_hardware.png", front = { 183, 411 }, left = 1, right = 446 },
+  t_library = { file = "buildings/t_library.png", front = { 204, 437 }, left = 1, right = 446 },
+  t_machine_shed = { file = "buildings/t_machine_shed.png", front = { 179, 309 }, left = 1, right = 447 },
+  t_post_office = { file = "buildings/t_post_office.png", front = { 213, 397 }, left = 0, right = 446 },
+  t_school = { file = "buildings/t_school.png", front = { 202, 410 }, left = 1, right = 446 },
 }

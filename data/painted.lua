@@ -242,13 +242,16 @@ local painted = {
                 hay = { row = 1, frames = { 3 } }, trough = { row = 1, frames = { 4 } },
                 nests = { row = 1, frames = { 5 } } },
     },
-    -- Draw Things house furniture (batch 3, 2026-12-10): fridge, kitchen chair,
-    -- dresser. Front-facing paintings standing on their tile; world_draw
-    -- HOUSE_THINGS falls back to its boxes if this sheet is missing.
-    ["base.house_props"] = {
-      file = "house_props.png", frame = { 64, 96 }, anchor = { 32, 94 },
-      poses = { fridge = { row = 1, frames = { 1 } }, chair = { row = 2, frames = { 1 } },
-                dresser = { row = 3, frames = { 1 } } },
+    -- Hans's Gemini furniture and outdoor things (2026-12-22), cut by
+    -- tools/pack_game_art.py; drawn by src/furniture.lua. The anchor is the
+    -- front corner of the thing's footprint, in the middle of the frame.
+    ["base.furniture"] = {
+      file = "furniture.png", frame = { 96, 112 }, anchor = { 48, 110 },
+      poses = require("data.furniture_art").furniture,
+    },
+    ["base.outdoor"] = {
+      file = "outdoor.png", frame = { 128, 128 }, anchor = { 64, 126 },
+      poses = require("data.furniture_art").outdoor,
     },
     -- The farmhouse's rooms, in parts one tile wide (tools/build_farmhouse_rooms.py,
     -- from Hans's flat Gemini panels). The anchor is the tile's back corner.

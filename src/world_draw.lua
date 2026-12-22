@@ -29,6 +29,7 @@ local softGround = require("src.soft_ground")
 local palette = require("data.palette")
 
 local world = {}
+world.furniture = require("src.furniture")     -- the painted furniture and outdoor things
 world.houseRooms = require("src.house_rooms")   -- the farmhouse's painted rooms (this file is at Lua's limit of 200 locals)
 local T = map.TILE
 local LEVEL = 6          -- screen pixels per level of raised ground
@@ -154,6 +155,9 @@ local function groundName(col, row)
   if ch == "g" or ch == "m" or ch == "h" then return farm.tileName(col, row, grassTile(col, row)) end
   if ch == "d" then return "path" end
   if ch == "E" then return "path" end            -- the way out: a dirt doorstep
+  -- the town's rooms: the room's own floor runs under all its furniture
+  local under = world.furniture.floorUnder(ch, map.regionOfRow(row))
+  if under then ch = under end
   -- the farmhouse: wooden floors, and old checked lino in the kitchen
   if ch == "j" or ch == "K" or ch == "u" or ch == "i" or ch == "T" or ch == "C" then return "lino" end
   if ch == "H" or ch == "B" or ch == "y" or ch == "o" or ch == "z" or ch == "q" or ch == "A" then return "floor" end
@@ -1386,7 +1390,6 @@ end
 local HOUSE_ISO_ORIGIN = { 65, 50 }   -- keep in step with tools/make_sprites.py
 local wellTile = map.find("w")[1]
 local bedTile = map.find("B")[1]
-local tableTile = map.find("T")[1]
 local stoveTile = map.find("K")[1]
 
 -- A picture that stands on tile (col, row). It's drawn the old way, with its
@@ -2126,7 +2129,8 @@ WILD_THINGS = {
   -- the playground off Main Street (Hans, 2026-12-09: "playground for kids").
   -- Simple boxes until there's a painting: swings, a slide, a climbing frame
   -- and a sandbox, on sand.
-  ["^"] = function(col, row)                      -- swings: a frame with two seats
+  ["^"] = function(col, row, sx, sy)                      -- swings: a frame with two seats
+    if world.furniture.outdoor("swings", sx, sy, true) then return end
     local x, y, l = (col - 1) * T, (row - 1) * T, liftOf(col, row)
     box(x + 2, y + 4, x + 4, y + 6, 26, l, "barn_red", "barn_red", "barn_dark")
     box(x + 2, y + 18, x + 4, y + 20, 26, l, "barn_red", "barn_red", "barn_dark")
@@ -2138,7 +2142,8 @@ WILD_THINGS = {
       box(x + sx0 - 1.5, y + 10, x + sx0 + 2, y + 14, 1.5, l + 7, "fence_dark", "fence_dark", "bark") -- the seat
     end
   end,
-  ["/"] = function(col, row)                      -- a slide: a ladder tower and a sloping chute
+  ["/"] = function(col, row, sx, sy)                      -- a slide: a ladder tower and a sloping chute
+    if world.furniture.outdoor("slide", sx, sy, true) then return end
     local x, y, l = (col - 1) * T, (row - 1) * T, liftOf(col, row)
     box(x + 2, y + 6, x + 9, y + 13, 18, l, "fence_light", "fence", "fence_dark")          -- the tower
     box(x + 1.5, y + 5.5, x + 9.5, y + 13.5, 2, l + 18, "barn_red", "barn_red", "barn_dark")
@@ -2146,7 +2151,8 @@ WILD_THINGS = {
       box(x + 9 + i * 2.6, y + 7, x + 11.8 + i * 2.6, y + 12, 2, l + 15 - i * 3.4, "sky", "lake_light", "lake")
     end
   end,
-  ["["] = function(col, row)                      -- a climbing frame of round logs
+  ["["] = function(col, row, sx, sy)                      -- a climbing frame of round logs
+    if world.furniture.outdoor("climbing", sx, sy) then return end
     local x, y, l = (col - 1) * T, (row - 1) * T, liftOf(col, row)
     for _, p in ipairs({ { 4, 4 }, { 18, 4 }, { 4, 18 }, { 18, 18 } }) do
       box(x + p[1], y + p[2], x + p[1] + 2, y + p[2] + 2, 20, l, "fence_light", "fence", "fence_dark")
@@ -2158,8 +2164,9 @@ WILD_THINGS = {
       box(x + 18.5, y + 4, x + 20, y + 20, 1.5, l + h, "fence", "fence", "fence_dark")
     end
   end,
-  ["]"] = function(col, row)                      -- a sandbox: a low wooden edge (two tiles: drawn by the left one)
+  ["]"] = function(col, row, sx, sy)                      -- a sandbox: a low wooden edge (two tiles: drawn by the left one)
     if map.letter(col - 1, row) == "]" then return end
+    if world.furniture.outdoor("sandbox", sx + 8, sy + 4) then return end
     local x, y, l = (col - 1) * T, (row - 1) * T, liftOf(col, row)
     box(x + 1, y + 2, x + 47, y + 4, 3, l, "fence_light", "fence", "fence_dark")
     box(x + 1, y + 20, x + 47, y + 22, 3, l, "fence_light", "fence", "fence_dark")
@@ -2203,7 +2210,8 @@ WILD_THINGS = {
     box(x + 4, y + 9, x + 20, y + 15, h, 0, "leaf", "leaf_dark", "grass_dark")
   end,
   -- a beehive: two white boxes stacked on a stand, with a lid
-  k = function(col, row)
+  k = function(col, row, sx, sy)
+    if world.furniture.outdoor("beehive", sx, sy) then return end
     local x, y = (col - 1) * T, (row - 1) * T
     box(x + 6, y + 8, x + 18, y + 16, 3, 0, "fence", "fence_dark", "bark")
     box(x + 6, y + 8, x + 18, y + 16, 12, 3, "cream", "sand_light", "limestone")
@@ -2212,6 +2220,7 @@ WILD_THINGS = {
   -- a big tractor that EDEN stopped: big back wheels, a long hood and a
   -- glass cab on top (it fills its whole tile)
   J = function(col, row, sx, sy)
+    if world.furniture.outdoor("tractor", sx, sy, false, seeThrough(sx, sy, (col + row - 1) * T, 30, 40)) then return end
     local x, y = (col - 1) * T, (row - 1) * T
     boxAlpha = seeThrough(sx, sy, (col + row - 1) * T, 30, 40)
     box(x + 13, y - 1, x + 22, y + 4, 16, 0, "fur_dark", "ink", "ink")                    -- back wheels
@@ -2226,6 +2235,7 @@ WILD_THINGS = {
   end,
   -- a tall corrugated grain bin with a pointed cap
   U = function(col, row, sx, sy)
+    if world.furniture.outdoor("grain_bin", sx, sy, false, seeThrough(sx, sy, (col + row - 1) * T, 30, 60)) then return end
     local x, y = (col - 1) * T, (row - 1) * T
     boxAlpha = seeThrough(sx, sy, (col + row - 1) * T, 30, 60)
     box(x + 3, y + 3, x + 21, y + 21, 40, 0, "limestone", "limestone", "fur_grey")
@@ -2265,6 +2275,7 @@ WILD_THINGS = {
   end,
   -- an old dead snag: a winter tree, bare all year, a little grey
   V = function(col, row, sx, sy)
+    if world.furniture.outdoor("snag", sx, sy, col % 2 == 0, seeThrough(sx, sy + 4, (col + row - 1) * T, 24, 60)) then return end
     love.graphics.setColor(0.8, 0.78, 0.74, seeThrough(sx, sy + 4, (col + row - 1) * T, 44, 70))
     if sprites.drawPainted("base.trees_winter", "bare", 0, sx, sy + 3) then return end
     local x, y = (col - 1) * T, (row - 1) * T
@@ -2272,6 +2283,7 @@ WILD_THINGS = {
   end,
   -- the fox den: a low mound of earth with a dark hole facing us
   I = function(col, row, sx, sy)
+    if world.furniture.outdoor("fox_den", sx, sy) then return end
     love.graphics.setColor(palette.get("bark"))
     love.graphics.ellipse("fill", sx, sy + 2, 13, 6)
     love.graphics.setColor(palette.get("wheat"))
@@ -2283,6 +2295,7 @@ WILD_THINGS = {
   end,
   -- the beaver lodge: a dome of mud and sticks out in the pond
   F = function(col, row, sx, sy)
+    if world.furniture.outdoor("beaver_lodge", sx, sy) then return end
     love.graphics.setColor(palette.get("fur_dark"))
     love.graphics.ellipse("fill", sx, sy + 2, 15, 7)
     love.graphics.setColor(palette.get("bark"))
@@ -2629,17 +2642,15 @@ drawPorchRail = function()
 end
 
 -- The farmhouse furniture (src/map.lua HOUSE), as simple boxes for now:
--- stand-ins until ChatGPT draws them. Each gets its tile and the tile's
+-- the paintings (src/furniture.lua) are used first. Each gets its tile and the tile's
 -- top-left corner in world pixels.
--- A painted piece of furniture (data/painted.lua "base.house_props") standing
--- at world point (wx, wy); false if the painting isn't loaded.
-local function paintedProp(pose, wx, wy)
-  local sx, sy = iso.point(wx, wy)
-  love.graphics.setColor(1, 1, 1)
-  return sprites.drawPainted("base.house_props", pose, 0, sx, sy + 6)
-end
-
 local HOUSE_THINGS = {
+  T = function(col, row, x, y)
+    box(x + 4, y + 4, x + 20, y + 20, 3, 9, "fence_light", "fence", "fence_dark")    -- table top
+    box(x + 6, y + 16, x + 8, y + 18, 9, 0, "fence", "fence_dark", "fence_dark")      -- front legs
+    box(x + 16, y + 16, x + 18, y + 18, 9, 0, "fence", "fence_dark", "fence_dark")
+    box(x + 16, y + 6, x + 18, y + 8, 9, 0, "fence", "fence_dark", "fence_dark")
+  end,
   -- another bed: a frame, a faded quilt and a pillow, two tiles long
   y = function(col, row, x, y)
     if map.letter(col, row - 1) == "y" then return end     -- drawn from its head end
@@ -2658,12 +2669,10 @@ local HOUSE_THINGS = {
   end,
   -- the old fridge: tall, rounded-looking, a little yellowed
   i = function(col, row, x, y)
-    if paintedProp("fridge", x + 10, y + 12) then return end
     box(x, y + 3, x + 16, y + 21, 34, 0, "wheat_light", "sand_light", "limestone")
     box(x + 15, y + 7, x + 17, y + 9, 8, 18, "limestone", "limestone", "driftwood")   -- handle
   end,
   C = function(col, row, x, y)
-    if paintedProp("chair", x + 12, y + 12) then return end
     box(x + 8, y + 8, x + 16, y + 16, 2, 7, "fence_light", "fence", "fence_dark")     -- seat
     box(x + 8, y + 8, x + 16, y + 10, 9, 9, "fence", "fence", "fence_dark")           -- back
     box(x + 9, y + 14, x + 10, y + 15, 7, 0, "fence", "fence_dark", "fence_dark")
@@ -2683,7 +2692,6 @@ local HOUSE_THINGS = {
     end
   end,
   q = function(col, row, x, y)
-    if paintedProp("dresser", x + 12, y + 7) then return end
     box(x + 3, y + 1, x + 21, y + 11, 16, 0, "fence_dark", "fence", "bark")
     box(x + 6, y + 10, x + 18, y + 11, 1, 5, "wheat_dark", "wheat_dark", "wheat_dark")   -- drawer pulls
   end,
@@ -2862,6 +2870,19 @@ for _, ch in ipairs({ "z", ":", ";", "%" }) do
   HOUSE_THINGS[ch] = function(col, row, x, y)
     bakeArea("room:" .. indoorName .. ":" .. ch .. col .. "," .. row, 1, x, y, x + T, y + T, 40, 1,
       function() draw(col, row, x, y) end)
+  end
+end
+-- The paintings go first; the boxes are for when they aren't loaded
+for ch, boxes in pairs(HOUSE_THINGS) do
+  HOUSE_THINGS[ch] = function(col, row, x, y)
+    local ok = world.furniture.draw(ch, col, row, x, y, indoorName)
+    if not ok then boxes(col, row, x, y) end
+    if ch == "\\" and ok then                   -- the great lamp's glow
+      local fx, fy = iso.point(x + 12, y + 12)
+      love.graphics.setColor(palette.get("wheat_light", 0.35 + 0.15 * math.sin(love.timer.getTime() * 2)))
+      love.graphics.circle("fill", fx, fy - 20, 14)
+      love.graphics.setColor(1, 1, 1)
+    end
     -- seedlings coming up on Mum's potting bench: a tray for each of its tiles
     local tray = ch == ";" and indoorName == "greenhouse"
       and require("src.seedlings").trays[map.letter(col, row - 1) == ";" and 2 or 1]
@@ -2869,7 +2890,9 @@ for _, ch in ipairs({ "z", ":", ";", "%" }) do
       local px, py = iso.point(x + 7, y + 12)
       love.graphics.setColor(1, 1, 1)
       for i = -1, 1, 2 do
-        sprites.drawProduce(tray.crop .. "_seedling", math.floor(px) - 9 + i * 3, math.floor(py) - 13 - 14 + i * 2, 0.75)
+        -- (standing on the bench top: the painted bench is taller than the boxes)
+        local top = ok and 23 or 14
+        sprites.drawProduce(tray.crop .. "_seedling", math.floor(px) - 9 + i * 3, math.floor(py) - 13 - top + i * 2, 0.75)
       end
     end
   end
@@ -3049,6 +3072,8 @@ function shrubs.add(add, season)
     if row >= vis.r1 - 1 and row <= vis.r2 + 1 and col >= vis.c1 - 1 and col <= vis.c2 + 1 then
       local wx, wy = (col - 0.5) * T + 5, (row - 0.5) * T + 5
       add(wx, wy, function()
+        local sx, sy = iso.point(wx, wy)
+        if world.furniture.outdoor("sap_pail", sx, sy - groundLift(wx, wy) - 8) then return end
         box(wx - 3, wy - 3, wx + 3, wy + 3, 7, groundLift(wx, wy) + 8, "limestone", "driftwood", "bark")
       end)
     end
@@ -3140,18 +3165,10 @@ local function standingThings(ctx)
   local function at(col, row) return (col - 1) * T, (row - 1) * T end
   addYardThings(add, ctx)
   do
-    local x, y = at(tableTile.col, tableTile.row)
-    add(x + 12, y + 12, function()
-      box(x + 4, y + 4, x + 20, y + 20, 3, 9, "fence_light", "fence", "fence_dark")    -- table top
-      box(x + 6, y + 16, x + 8, y + 18, 9, 0, "fence", "fence_dark", "fence_dark")      -- front legs
-      box(x + 16, y + 16, x + 18, y + 18, 9, 0, "fence", "fence_dark", "fence_dark")
-      box(x + 16, y + 6, x + 18, y + 8, 9, 0, "fence", "fence_dark", "fence_dark")
-    end)
-  end
-  do
     local x, y = at(stoveTile.col, stoveTile.row)
     x = x - 3                          -- against the kitchen's left wall (see map.lua)
     add(x + 12, y + 12, function()
+      if world.furniture.draw("K", stoveTile.col, stoveTile.row, x + 3, y) then return end
       box(x + 3, y + 3, x + 21, y + 21, 18, 0, "bark", "fence_dark", "ink")             -- iron body
       local fx, fy = iso.point(x + 12, y + 21)                                          -- the fire door
       local flicker = math.floor(love.timer.getTime() * 8) % 2
@@ -3164,6 +3181,11 @@ local function standingThings(ctx)
     local x, y = at(bedTile.col, bedTile.row)
     x, y = x - 20, y - 20              -- tucked into the corner (see map.lua)
     add(x + 12, y + 24, function()
+      -- (two strips, one for each tile of its length)
+      if world.furniture.draw("y", bedTile.col, bedTile.row, x, y) then
+        world.furniture.draw("y", bedTile.col, bedTile.row + 1, x, y + T)
+        return
+      end
       box(x + 2, y + 2, x + 22, y + 46, 6, 0, "fence_light", "fence", "fence_dark")     -- frame
       box(x + 3, y + 14, x + 21, y + 45, 3, 6, "lavender_light", "grape", "grape")     -- quilt
       box(x + 5, y + 4, x + 19, y + 12, 3, 6, "cream", "sand_light", "sand_light")      -- pillow
@@ -3209,6 +3231,8 @@ local function standingThings(ctx)
   local drawDeterrent = { ["base.beehive"] = function(col, row)
     local x, y = at(col, row)
     local lift = liftOf(col, row)
+    local sx, sy = iso.point(x + 12, y + 12)
+    if world.furniture.outdoor("beehive", sx, sy - lift) then return end
     box(x + 6, y + 8, x + 18, y + 16, 3, lift, "fence", "fence_dark", "bark")
     box(x + 6, y + 8, x + 18, y + 16, 14, lift + 3, "cream", "sand_light", "limestone")
     box(x + 5, y + 7, x + 19, y + 17, 2, lift + 17, "limestone", "limestone", "driftwood")
@@ -3577,7 +3601,7 @@ local function standingThings(ctx)
           local sx, sy = iso.point(wx, wy)
           sy = sy - liftOf(col, row)       -- standing on a hill (the North Woods)
           if onScreen(sx, sy, sctx.camX, sctx.camY, sctx.view, 40, sctx.viewW) then
-            sadd(wx, wy, function() WILD_THINGS[ch](col, row, sx, sy, frame) end)
+            sadd(ch == "]" and wx - T or wx, wy, function() WILD_THINGS[ch](col, row, sx, sy, frame) end)
           end
         elseif ch == "R" then
           -- the tool rack: two posts and a rail, with the big tools she left here
@@ -3602,8 +3626,11 @@ local function standingThings(ctx)
           -- the mailbox: a post and a box; the red flag is up when mail has come
           sadd(wx, wy, function()
             local x, y = (col - 1) * T, (row - 1) * T
-            box(x + 11, y + 11, x + 13, y + 13, 16, 0, "fence_light", "fence", "fence_dark")
-            box(x + 7, y + 9, x + 17, y + 15, 7, 16, "limestone", "fur_grey", "fur_dark")
+            local sx, sy = iso.point(x + 12, y + 12)
+            if not world.furniture.outdoor("mailbox", sx, sy) then
+              box(x + 11, y + 11, x + 13, y + 13, 16, 0, "fence_light", "fence", "fence_dark")
+              box(x + 7, y + 9, x + 17, y + 15, 7, 16, "limestone", "fur_grey", "fur_dark")
+            end
             if market.hasMail() then   -- the flag stands up on the side
               box(x + 15, y + 16, x + 16, y + 17, 9, 19, "apple", "apple", "barn_red")
               box(x + 15, y + 16, x + 19, y + 17, 3, 25, "apple", "apple", "barn_red")
@@ -3614,10 +3641,14 @@ local function standingThings(ctx)
           -- sale laid out on top and the honour box at one end
           sadd(wx, wy, function()
             local x, y = (col - 1) * T, (row - 1) * T
-            for _, p in ipairs({ { 3, 6 }, { 19, 6 }, { 3, 16 }, { 19, 16 } }) do
-              box(x + p[1], y + p[2], x + p[1] + 2, y + p[2] + 2, 11, 0, "fence_light", "fence", "fence_dark")
+            local sx, sy = iso.point(x + 12, y + 12)
+            local painting = world.furniture.outdoor("farm_stand", sx, sy)
+            if not painting then
+              for _, p in ipairs({ { 3, 6 }, { 19, 6 }, { 3, 16 }, { 19, 16 } }) do
+                box(x + p[1], y + p[2], x + p[1] + 2, y + p[2] + 2, 11, 0, "fence_light", "fence", "fence_dark")
+              end
+              box(x + 2, y + 5, x + 22, y + 19, 2, 11, "fence_light", "fence", "fence_dark")      -- table top
             end
-            box(x + 2, y + 5, x + 22, y + 19, 2, 11, "fence_light", "fence", "fence_dark")      -- table top
             -- up to three kinds of produce laid out on the table, a little smaller
             local spots = { { 8, 9 }, { 15, 11 }, { 9, 15 } }
             local ids = {}
@@ -3626,8 +3657,11 @@ local function standingThings(ctx)
             for i = 1, math.min(3, #ids) do
               local px, py = iso.point(x + spots[i][1], y + spots[i][2])
               love.graphics.setColor(1, 1, 1)
-              sprites.drawProduce(ids[i], math.floor(px) - 9, math.floor(py) - 13 - 13, 0.75)
+              -- (smaller under the painted stand's roof, so it fits on the table)
+              if painting then sprites.drawProduce(ids[i], math.floor(px) - 6, math.floor(py) - 14, 0.5)
+              else sprites.drawProduce(ids[i], math.floor(px) - 9, math.floor(py) - 13 - 13, 0.75) end
             end
+            if painting then return end              -- (it has its own cash box)
             box(x + 17, y + 14, x + 21, y + 18, 5, 13, "barn_red", "barn_dark", "barn_dark")    -- honour box
             -- a little sign on a post at the back
             box(x + 3, y + 3, x + 4, y + 4, 22, 0, "fence_light", "fence", "fence_dark")
