@@ -42,9 +42,13 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 15. [x] **Make room in main.lua** (2026-12-22). Brief below.
 16. [x] **A compost pile** for produce that went off (2026-12-22). Brief below.
 17. [x] **Trellises** for tomatoes and snow peas (2026-12-22). Brief below.
+18. [ ] **Finish the first spring**: play on to the Spring Supper with testing mode off (2026-12-22). Brief below.
+19. [ ] **A cold cellar** to keep produce fresh longer (2026-12-22). Brief below.
+20. [ ] **People bring back what they grew** from her seedlings (2026-12-22). Brief below.
+21. [ ] **A little more speed** on the farm and in the house (2026-12-22). Brief below.
 
 New game features only go on this list when Hans picks them. Jobs 6 to 13 were his. He asked Claude to
-find 14 to 17 (2026-12-22): they come from plans and notes already in the repo, and he can strike any out.
+find 14 to 21 (2026-12-22): they come from plans and notes already in the repo, and he can strike any out.
 
 ## Job 7 brief: companions that grow up, then grow grand
 
@@ -455,3 +459,87 @@ picking several times, a frost, the raccoon, a good neighbour, a ribbon for seed
 on the same tile, the push seeder, save and load, and tools/r36/estimate.sh with a garden full of them.
 
 **Not in this job:** beans climbing corn, tall corn, corn blocks, bolting, stakes and cages, or trellised squash.
+
+## Jobs 18 to 21: do them in order, one pull request each
+
+Start from the newest `main` once jobs 14 to 17 are merged. If a job needs the one before it, branch
+from that one and say so. Numbers marked "proposed" are Claude's; Hans may change them.
+
+## Job 18 brief: finish the first spring
+
+**Why:** job 14 (docs/playtests/first_spring.md) stopped on day 10. Five tasks were never seen finished
+in a real game: Paloma's field guide, Quiet as a rabbit, A friend at dusk, Soup for Marguerite and the
+Spring Supper. Hans can't tell yet if a player can reach the end of the first story.
+
+**What to do**
+- Same rules as job 14: testing off in your own copy only, scripted buttons, real walking.
+- One careful player who follows the journal's hints. Play until the Spring Supper is done or day 20,
+  whichever is first. Write down the day each of the five tasks finishes.
+- Where a task gets stuck, say what the player saw and which hint would have helped. Look hardest at two
+  spots from job 14: three different catches for the field guide, and selling every carrot before the soup.
+- What happens when spring ends before the supper does? The task must still be possible.
+- Check that the invitation to the Saturday market can be reached.
+- Fix only clear bugs and unclear hints, each with a test. **Don't change prices, growth, energy or
+  counts.** The three numbers in the first report are waiting for Hans.
+
+**Hand in:** a second part in docs/playtests/first_spring.md, half a page.
+
+## Job 19 brief: a cold cellar
+
+**What's there now:** each crop has a keeping time for cold storage (data/crops.lua `keeps`). In the bag it
+lasts half as long (`freshness.keepsOut` in src/freshness.lua). There is no cold place to put it.
+It's phase 2 of the market in docs/design.md 5a.
+
+**What to build (smallest version)**
+- One small cellar, crafted from wood and stone (proposed: 8 wood, 6 stone; check the item IDs) and
+  set down outdoors like the coop. It can be moved when empty.
+- A opens a short list: put in or take out, one kind at a time. It holds 40 (proposed).
+- What's inside keeps its full `keeps` time. Cured crops (onions, squash) keep the same as today.
+- **Moving food in and out never makes it fresher.** Each batch remembers its picking day and how much of
+  its life is used up. Find the simplest rule that can't be cheated, explain it in the pull request
+  and test it. A spoiled batch becomes scraps, as in the bag.
+- Oldest comes out first. The list shows the usual words (just picked, fresh, tired).
+- Selling, cooking and tasks still count only what's in the bag. Say so in the hint.
+- A simple stand-in in palette colours. List the pictures needed.
+
+**Tests:** in and out many times, a full cellar, half a batch, cured crops, spoiling inside, moving it empty
+and full, save and load, and an older save without one.
+
+**Not in this job:** upgrades, ice, preserves and jars, several cellars, or a room to walk into.
+
+## Job 20 brief: people bring back what they grew
+
+**What's there now:** villagers who buy a seedling remember it, and Thea can ask after 2, 5 and 9 days
+(src/seedlings.lua, data/seedlings.lua). Hans sells seedlings at a real market, and people do tell him
+how they turned out. After the last question nothing more happens.
+
+**What to build (smallest version)**
+- When a named villager's plant did well and Thea has asked at the last stage, they bring her
+  something from it within two days (proposed): a letter in the mailbox with one or two of that crop.
+- The letter is in that person's own voice, short, and different for each villager. No real brand or
+  place names. Put the words in data/seedlings.lua.
+- One gift for each seedling remembered. Never for plants lost to frost.
+- The gift counts as picked the day it arrives, so freshness works.
+- Thea gets one short answer when she next talks to them ("I made soup with it"), using the player's
+  own name where a name is needed.
+- Money, friendship and prices stay as they are.
+
+**Tests:** a plant that did well, one lost to frost, a second seedling, two people at once, mail together
+with seed packets, save and load between asking and the gift, and older saves.
+
+**Not in this job:** flower seedlings, new crops, or villagers with gardens you can see.
+
+## Job 21 brief: a little more speed
+
+**Why:** the target is 60 frames a second. tools/r36/estimate.sh guesses in the mid 50s for the farm and
+the house; every other place reaches 60. New things are added to the farm every week.
+
+**What to do**
+- Read docs/current_state.md on still things (src/stills.lua) and painted sheets first.
+- Measure `main` and your branch by turns, at least three times each: single runs differ by about 10%.
+- Find the three biggest costs on a full farm and in the house, and fix those that are simple.
+- Nothing may look different. Compare 720x720 screenshots with the same seed, pixel by pixel.
+- Don't lower picture sizes, add shaders or go over the 64 MB art limit.
+- Stop when both reach 60 in the guess, or when what's left would make the code harder to read. Say which.
+
+**Hand in:** the times before and after in the pull request. It's still a guess until Hans plays on the R36.
