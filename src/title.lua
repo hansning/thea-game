@@ -7,13 +7,7 @@ local heroPage = require("src.hero_page")
 
 local title = {}
 
-local function panel(x, y, w, h)
-  love.graphics.setColor(palette.get("cream", 0.94))
-  love.graphics.rectangle("fill", x, y, w, h, 18)
-  love.graphics.setColor(palette.get("wheat_dark"))
-  love.graphics.setLineWidth(2)
-  love.graphics.rectangle("line", x, y, w, h, 18)
-end
+local panel = require("src.frame").page      -- a parchment page
 
 local function drawBackdrop()
   love.graphics.setColor(palette.get("sky"))

@@ -63,8 +63,7 @@ function letter.draw(state)
   -- the paper, with a soft shadow
   ink("ink", 0.35)
   love.graphics.rectangle("fill", X + 8, m.Y + 10, W, m.H, 10)
-  ink("cream")
-  love.graphics.rectangle("fill", X, m.Y, W, m.H, 10)
+  require("src.frame").page(X, m.Y, W, m.H)
 
   local x, y, w = X + PAD, m.Y + PAD - 6, W - PAD * 2
   love.graphics.setFont(hud.headFont)
@@ -86,7 +85,7 @@ function letter.draw(state)
   screen.clip(X, m.textY, W, m.view)
   love.graphics.printf(page.text or "", x, m.textY - scroll, w, "left")
   screen.clip()
-  hud.scrollArrows(X + W - 16, m.textY, m.textY + m.view, scroll > 0, scroll < m.maxScroll, "wheat_dark")
+  hud.scrollArrows(X + W - 16, m.textY, m.textY + m.view, scroll > 0, scroll < m.maxScroll)
 
   love.graphics.setFont(hud.smallFont)
   ink("driftwood")

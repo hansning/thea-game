@@ -19,6 +19,7 @@ local crops = require("data.crops")
 local sprites = require("src.sprites")
 local bag = require("src.bag")
 local hud = require("src.hud")
+local frame = require("src.frame")
 local market = require("src.market")
 
 local backpack = {}
@@ -265,36 +266,35 @@ function backpack.draw(state, ctx)
       local c = (i - 1) % COLS
       local x, y = GRID_X + c * (SLOT + GAP), GRID_Y + r * (SLOT + GAP)
       local on = i == sel
-      love.graphics.setColor(palette.get(on and "bark" or "fur_dark", 0.95))
-      love.graphics.rectangle("fill", x, y, SLOT, SLOT, 10)
-      love.graphics.setColor(palette.get(on and "wheat_light" or (e.chosen and "sprout" or "driftwood")))
-      love.graphics.setLineWidth(on and 3 or 2)
-      love.graphics.rectangle("line", x, y, SLOT, SLOT, 10)
+      frame.chip(x, y, SLOT, SLOT)
+      if on or e.chosen then      -- red: chosen now; green: the seed in her pouch
+        love.graphics.setColor(palette.get(on and "barn_red" or "leaf"))
+        love.graphics.setLineWidth(4)
+        love.graphics.rectangle("line", x + 1, y + 1, SLOT - 2, SLOT - 2, 11)
+      end
       picture(e, x + SLOT / 2, y + SLOT / 2 - 4, on and 2.8 or 2.4)
       if e.count then
         love.graphics.setFont(small)
         local cy = y + SLOT - small:getHeight() - 1
-        love.graphics.setColor(palette.get("ink"))
+        love.graphics.setColor(palette.get("cream"))      -- a pale edge, so it reads over the picture
         love.graphics.printf(tostring(e.count), x + 1, cy + 1, SLOT - 6, "right")
-        love.graphics.setColor(palette.get("cream"))
+        love.graphics.setColor(palette.get("ink"))
         love.graphics.printf(tostring(e.count), x, cy, SLOT - 6, "right")
       end
     end
   end
   local lastRow = math.floor((n - 1) / COLS)
   hud.scrollArrows(GRID_X + GRID_W + 34, GRID_Y, GRID_Y + ROWS * (SLOT + GAP) - GAP,
-    firstRow > 0, firstRow + ROWS - 1 < lastRow)
+    firstRow > 0, firstRow + ROWS - 1 < lastRow, "wheat_light")
 
   -- the front pocket: the chosen thing, its name and what it's for
   local e = list[sel]
   local px, py = PACK_X + 24, GRID_Y + ROWS * (SLOT + GAP) + 22
   local pw, ph = PACK_W - 48, PACK_Y + PACK_H - 14 - py
-  love.graphics.setColor(palette.get("fence_dark"))
-  love.graphics.rectangle("fill", px, py, pw, ph, 18)
-  stitches(px + 18, py + 6, px + pw - 18)
+  frame.chip(px, py, pw, ph)
   picture(e, px + 44, py + 62, 3.2)
   love.graphics.setFont(body)
-  love.graphics.setColor(palette.get("wheat_light"))
+  love.graphics.setColor(palette.get("ink"))
   local title = e.name .. (e.count and ("  x" .. e.count) or "")
   if e.kind == "seed" then title = e.name .. ": " .. e.count .. " seeds" end
   local tx, tw = px + 92, pw - 92 - 18
@@ -306,10 +306,11 @@ function backpack.draw(state, ctx)
     -- a recipe: what it needs, green when there's enough
     local t = {}
     for i, need in ipairs(e.needs) do
-      if i > 1 then table.insert(t, { palette.get("sand_light") }); table.insert(t, ",  ") end
-      table.insert(t, { palette.get(bag.count(need[1]) >= need[2] and "sprout" or "apple") })
+      if i > 1 then table.insert(t, { palette.get("bark") }); table.insert(t, ",  ") end
+      table.insert(t, { palette.get(bag.count(need[1]) >= need[2] and "leaf_dark" or "barn_red") })
       table.insert(t, items[need[1]].name .. " " .. bag.count(need[1]) .. "/" .. need[2])
     end
+    love.graphics.setColor(1, 1, 1)      -- (the words carry their own colours)
     love.graphics.printf(t, tx, y, tw)
     local words = {}
     for i = 2, #t, 2 do table.insert(words, t[i]) end
@@ -317,7 +318,7 @@ function backpack.draw(state, ctx)
     y = y + needsH + 4
   end
   -- what it's for (cut off at the hint line if it's very long)
-  love.graphics.setColor(palette.get("sand_light"))
+  love.graphics.setColor(palette.get("bark"))
   screen.clip(px, y, pw, hintY - y - 2)
   love.graphics.printf(e.about or "", tx, y, tw)
   screen.clip()
@@ -325,9 +326,9 @@ function backpack.draw(state, ctx)
   -- what A does (or why it doesn't), and how to close
   local hint = e.action and ("A  " .. e.action) or (e.chosen and "In your seed pouch")
     or (e.built and "Built") or (e.kind == "craft" and "Not enough yet") or nil
-  love.graphics.setColor(palette.get(e.action and "wheat_light" or "fence_light"))
+  love.graphics.setColor(palette.get(e.action and "barn_red" or "driftwood"))
   if hint then love.graphics.print(hint, tx, hintY) end
-  love.graphics.setColor(palette.get("fence_light"))
+  love.graphics.setColor(palette.get("driftwood"))
   love.graphics.printf("B close", px, hintY, pw - 22, "right")
 end
 

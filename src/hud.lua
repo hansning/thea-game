@@ -13,6 +13,7 @@ local day = require("src.day")
 local weather = require("src.weather")
 local bag = require("src.bag")
 
+local frame = require("src.frame")
 local ui = require("data.ui")
 
 local hud = {}
@@ -56,17 +57,13 @@ function hud.wrap(f, text, width)
   return lines, #lines * f:getHeight()
 end
 
--- A soft, see-through rounded box for text to sit on
-local function pill(x, y, w, h, alpha)
-  love.graphics.setColor(palette.get("ink", alpha or 0.55))
-  love.graphics.rectangle("fill", x, y, w, h, h / 2)
-end
-hud.pill = pill
+-- A little parchment label for text to sit on (src/frame.lua)
+local chip = frame.chip
 
 -- Little arrows at the right edge of a list that scrolls: up at the top when
 -- there's more above, down at the bottom when there's more below
 function hud.scrollArrows(x, top, bottom, moreAbove, moreBelow, colour)
-  love.graphics.setColor(palette.get(colour or "wheat_light"))
+  love.graphics.setColor(palette.get(colour or "bark"))
   if moreAbove then love.graphics.polygon("fill", x - 12, top + 14, x + 12, top + 14, x, top) end
   if moreBelow then love.graphics.polygon("fill", x - 12, bottom - 14, x + 12, bottom - 14, x, bottom) end
 end
@@ -161,7 +158,7 @@ end
 
 local function drawStatus(carrots, energy, fade)
   -- (what's in the bag lives in the menus)
-  pill(8, 8, 180, 30, 0.45)
+  chip(8, 8, 180, 30)
   local amount = energy / farming.energyMax
   local colour = amount > 0.5 and "sprout" or (amount > 0.2 and "wheat_light" or "apple")
   bar(22, 18, 152, 10, amount, colour)
@@ -170,8 +167,8 @@ local function drawStatus(carrots, energy, fade)
   local money = market.dollars(market.money)
   love.graphics.setFont(smallFont)
   local h = smallFont:getHeight() + 6
-  pill(8, 44, smallFont:getWidth(money) + 28, h, 0.45 * fade)
-  love.graphics.setColor(palette.get("wheat_light", fade))
+  chip(8, 44, smallFont:getWidth(money) + 28, h, fade)
+  love.graphics.setColor(palette.get("bark", fade))
   love.graphics.print(money, 22, 47)
 end
 
@@ -205,21 +202,27 @@ local function drawClock(fade)
   local iconW = lineH + 8
   local w = iconW + textW + 16
   local x = screen.W - 8 - w
-  pill(x, 8, w, h, 0.45 * fade)
+  chip(x, 8, w, h, fade)
   local icon = weather.today.icon
   if day.isNight() and (icon == "sun" or icon == "hot") then icon = "moon" end
   -- (the icon's colours can't fade, so it leaves as the fade starts)
-  if fade >= 1 then hud.weatherIcon(icon, x + iconW / 2 + 2, 8 + h / 2, 12) end
-  love.graphics.setColor(palette.get("cream", fade))
+  if fade >= 1 then
+    -- a round window of sky behind it, so pale clouds show on the parchment
+    local ix, iy = x + iconW / 2 + 3, 8 + h / 2
+    love.graphics.setColor(palette.get(day.isNight() and "ink" or "lake_dark"))
+    love.graphics.circle("fill", ix, iy, 14)
+    hud.weatherIcon(icon, ix, iy, 10)
+  end
+  love.graphics.setColor(palette.get("ink", fade))
   love.graphics.print(text, x + iconW + 4, 12)
   if open > 0 then
-    love.graphics.setColor(palette.get("sand_light", open))
+    love.graphics.setColor(palette.get("bark", open))
     love.graphics.print(forecast, x + iconW + 4, 12 + lineH)
   end
   return 8 + h
 end
 
--- A button hint like (A) Plant. The pill is as tall as the words.
+-- A button hint like (A) Plant. The label is as tall as the words.
 local HINT_H = 42
 local function drawButtonHint(x, y, letter, text, colour)
   local r = HINT_H / 2
@@ -232,8 +235,8 @@ local function drawButtonHint(x, y, letter, text, colour)
   love.graphics.printf(letter, x, y + r - smallFont:getHeight() / 2, HINT_H, "center")
   love.graphics.setFont(font)
   local w = font:getWidth(text) + 24
-  pill(x + HINT_H + 4, y, w, HINT_H)
-  love.graphics.setColor(palette.get("cream"))
+  chip(x + HINT_H + 4, y, w, HINT_H)
+  love.graphics.setColor(palette.get("ink"))
   love.graphics.print(text, x + HINT_H + 16, y + (HINT_H - font:getHeight()) / 2)
   return x + HINT_H + 4 + w + 10   -- where the next hint can start
 end
@@ -273,14 +276,8 @@ local function drawHints(target, y, right, talking)
     h = #lines * smallFont:getHeight() + 8
     x, top = 10, y - h - 8
   end
-  if #lines > 1 then
-    -- a soft box with gentle corners (a full pill would clip the words)
-    love.graphics.setColor(palette.get("ink", 0.55))
-    love.graphics.rectangle("fill", x, top, w, h, 16)
-  else
-    pill(x, top, w, h)
-  end
-  love.graphics.setColor(palette.get("sand_light"))
+  chip(x, top, w, h)
+  love.graphics.setColor(palette.get("bark"))
   for i, line in ipairs(lines) do
     love.graphics.print(line, x + 12, top + 4 + (i - 1) * smallFont:getHeight())
   end
@@ -296,29 +293,28 @@ local function drawToolbar(state, y, fade)
   local size, gap = TOOL, 5
   local hand = state.hand or tools          -- what Thea has in hand right now
   local x0 = screen.W - 10 - #hand * (size + gap) + gap
-  pill(x0 - 8, y - 4, #hand * (size + gap) + 12, size + 8, 0.35 * fade)
+  -- the parchment slots first (one drawing call), then what's on them
+  frame.slots(x0, y, #hand, size, size + gap, state.toolIndex, 8, fade)
   for i, tool in ipairs(hand) do
     local selected = i == state.toolIndex
     local x = x0 + (i - 1) * (size + gap)
     local ty = selected and y - 8 or y
     if selected then
-      love.graphics.setColor(palette.get("ink", 0.75 * fade))
-      love.graphics.rectangle("fill", x, ty, size, size, 8)
-      love.graphics.setColor(palette.get("wheat_light", fade))
+      love.graphics.setColor(palette.get("barn_red", fade))
       love.graphics.setLineWidth(3)
-      love.graphics.rectangle("line", x, ty, size, size, 8)
+      love.graphics.rectangle("line", x + 1, ty + 1, size - 2, size - 2, 10)
       love.graphics.setLineWidth(1)
     end
-    love.graphics.setColor(1, 1, 1, (selected and 1 or 0.6) * fade)
+    love.graphics.setColor(1, 1, 1, (selected and 1 or 0.8) * fade)
     sprites.drawToolIcon(tool.icon, x + 1, ty + 1, 0, 3, 3)
     if tool.action == "water" then
       bar(x + 5, ty + size - 7, size - 10, 4, state.water / state.canCapacity, "lake_light", fade)
     elseif tool.item then
       love.graphics.setFont(smallFont)
       local n = tostring(bag.count(tool.item))
-      love.graphics.setColor(palette.get("ink", fade))
-      love.graphics.print(n, x + size - smallFont:getWidth(n) - 1, ty + size - smallFont:getHeight() + 5)
       love.graphics.setColor(palette.get("cream", fade))
+      love.graphics.print(n, x + size - smallFont:getWidth(n) - 1, ty + size - smallFont:getHeight() + 5)
+      love.graphics.setColor(palette.get("ink", fade))
       love.graphics.print(n, x + size - smallFont:getWidth(n) - 2, ty + size - smallFont:getHeight() + 4)
     end
   end
@@ -343,7 +339,7 @@ local function drawStall(top)
   local textW = math.max(smallFont:getWidth(lines[1]), smallFont:getWidth(lines[2]), 160)
   local w = data.crates * (size + gap) + textW + 24
   local x, y = math.floor(screen.W / 2 - w / 2), top + 8
-  pill(x, y, w, size + 16, 0.55)
+  chip(x, y, w, size + 16)
   local DOT = { ["just picked"] = "sprout", fresh = "wheat_light", tired = "pumpkin", spoiled = "apple" }
   love.graphics.setFont(smallFont)
   for i, c in ipairs(stall.crates) do
@@ -363,7 +359,7 @@ local function drawStall(top)
     end
   end
   local tx = x + 8 + data.crates * (size + gap)
-  love.graphics.setColor(palette.get("cream"))
+  love.graphics.setColor(palette.get("ink"))
   love.graphics.print(lines[1], tx, y + 6)
   love.graphics.print(lines[2], tx, y + 6 + smallFont:getHeight())
   local front = fm.front()
@@ -395,8 +391,8 @@ function hud.drawMessage(state, bottom)
   local h = textH + 14
   local alpha = math.min(1, state.messageTimer * 2)   -- fades out at the end
   local my = bottom - h
-  pill(screen.W / 2 - w / 2, my, w, h, 0.8 * alpha)
-  love.graphics.setColor(palette.get("cream", alpha))
+  frame.bubble(screen.W / 2 - w / 2, my, w, h, alpha)
+  love.graphics.setColor(palette.get("ink", alpha))
   for i, l in ipairs(lines) do
     love.graphics.printf(l, screen.W / 2 - w / 2, my + 7 + (i - 1) * lineH, w, "center")
   end
@@ -419,9 +415,9 @@ function hud.draw(state, carrots, energy)
       or encounter.enemy=="rest" and "Resting" or "Footing"
     local text = warning .. "  " .. encounter.resolve .. "/3"
     local w = smallFont:getWidth(text)+28
-    pill(screen.W-w-12,y,w,HINT_H)
+    chip(screen.W-w-12,y,w,HINT_H)
     love.graphics.setFont(smallFont)
-    love.graphics.setColor(palette.get("cream"))
+    love.graphics.setColor(palette.get("ink"))
     love.graphics.print(text,screen.W-w+2,y+5)
   end
   local top = y
@@ -429,9 +425,9 @@ function hud.draw(state, carrots, energy)
     local text = "Lv "..encounter.level.." vs "..encounter.wild.level.."   "..require("src.companion_skills").hint(encounter)
     local w = smallFont:getWidth(text)+28
     top = y-HINT_H-6
-    pill(10,top,w,HINT_H)
+    chip(10,top,w,HINT_H)
     love.graphics.setFont(smallFont)
-    love.graphics.setColor(palette.get("sand_light"))
+    love.graphics.setColor(palette.get("bark"))
     love.graphics.print(text,24,top+5)
   end
   if not state.options or state.options.showHints then
@@ -446,8 +442,8 @@ function hud.draw(state, carrots, energy)
     love.graphics.setFont(smallFont)
     local w = smallFont:getWidth(state.saveNote) + 28
     local alpha = math.min(1, state.saveNoteTimer)
-    pill(screen.W / 2 - w / 2, clockBottom + 8, w, smallFont:getHeight() + 8, 0.55 * alpha)
-    love.graphics.setColor(palette.get("sand_light", alpha))
+    chip(screen.W / 2 - w / 2, clockBottom + 8, w, smallFont:getHeight() + 8, alpha)
+    love.graphics.setColor(palette.get("bark", alpha))
     love.graphics.printf(state.saveNote, screen.W / 2 - w / 2, clockBottom + 12, w, "center")
   end
 
