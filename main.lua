@@ -1102,8 +1102,8 @@ local function playActionEffect(action, plot, tool)
     wait(0.5, function() effects.dust(x, y + 6) end)
   elseif action == "harvest" then
     for i = 1, farm.lastPicked or 1 do
-      local row = crops[farm.lastPickedCrop or "base.carrot"].row
-      wait((i - 1) * 0.12, function() effects.pickUp(x + (i - 2) * 6, y, row) end)
+      local crop = farm.lastPickedCrop
+      wait((i - 1) * 0.12, function() effects.pickUp(x + (i - 2) * 6, y, crop) end)
     end
     effects.sparkle(x, y - 10)
   end
@@ -1912,12 +1912,16 @@ local function testingKit()
         farm.apply({ type = "loosen", plot = p.id, by = "testing" })
         farm.apply({ type = "rake", plot = p.id, by = "testing" })
         if g.planted then
-          -- every crop in turn, a row each; a little over half ready to
+          -- every vegetable in turn, a row each (flowers in the flower bed); a little over half ready to
           -- pick and the rest part-grown, so there's something at every stage
           local ids = {}
-          for id in pairs(crops) do ids[#ids + 1] = id end
+          local f = testing.flowerBed
+          local inBed = f and c >= f.c1 and c <= f.c2 and r - top + 1 >= f.r1 and r - top + 1 <= f.r2
+          for id, def in pairs(crops) do
+            if (def.flower ~= nil) == (inBed or false) then ids[#ids + 1] = id end
+          end
           table.sort(ids)   -- the same garden every time
-          local id = ids[(r - top) % #ids + 1]
+          local id = ids[(inBed and c - f.c1 or r - top) % #ids + 1]
           farm.apply({ type = "plant", plot = p.id, crop = id, by = "testing" })
           local ready = (c * 7 + r * 3) % 10 < 6
           p.growth = crops[id].growTime * (ready and 1 or 0.3 + ((c + r) % 5) * 0.12)

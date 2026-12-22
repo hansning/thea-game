@@ -366,6 +366,15 @@ The notes below keep their original wording. Checked against the code on 2026-12
   crops_vine.png). Not built yet: bolting, trellises, tall corn, blocks, bees, companion
   planting.
 
+### Cut flowers (2026-12-22)
+- First version (Hans): one 4x2 bed by the farm stand (data/testing.lua flowerBed, "h" tiles in
+  farm.tmx and tools/farm_layout.py), and three crops: base.shasta_daisy, base.black_eyed_susan,
+  base.new_england_aster. They're ordinary crops with a "flower" field (data/crops.lua): it names
+  their painted pictures and keeps the raccoon away (farm.cropPlots). They also grow in any bed.
+- Pictures: the blooms are the meadow's base.wildflowers; the sprout and leaves borrow the carrot's
+  and cilantro's until they're painted. sprites.drawProduce draws any crop's ripe icon: use it
+  instead of cropsImage. Test: luajit tests/flowers.lua. Not built: more flower beds, bouquets, seed farming.
+
 ### Selling and buying
 - Selling and buying (src/market.lua, data/market.lua): S = farm stand (honour box, sells
   overnight), Q = mailbox (seed catalogue, packets arrive next morning). Seeds are bag items
@@ -543,6 +552,9 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Places that must follow the map: data/repairs.lua, data/farmhouse.lua outside (door, porch,
   chimney), data/terrain.lua start (ponds), data/plants.lua places.farm, data/cutscenes.lua
   intro, data/testing.lua startAt, BEE_YARD in main.lua.
+- Not where it was painted: the house, shed (rows 21-22) and greenhouse (rows 27-32, door 23,32)
+  stand in one row along column 21 (Hans, 2026-12-22; save version 8). The fenced bed that was
+  there ends the row (cols 21-25, rows 35-39, fence round it, way in at 23,34).
 - Older saves: src/farm_move.lua changes the save table before it loads. Crops go to the new
   beds first, then raked and loosened ground, then open grass. Scarecrows, the hive and the
   bee hotel settle near the crops they stood by; taps return to the bag; a booked field is
