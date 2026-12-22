@@ -155,13 +155,17 @@ The notes below keep their original wording. Checked against the code on 2026-12
   weedy wildflower meadow after 10; meadow flowers change with the season.
 
 ### Outdoor combat
+- Companions reach level 30 through completed encounters and daily care. Wild levels belong to habitat patches. Cedar Hollow can host a level 30 veteran every third day. See tests/growth.lua for the three-year pace check.
 - In North Woods, Heron Marsh or Cedar Hollow, approach a roaming raccoon with
-  the barn cat following. B (X) engages when the path is clear. Once engaged,
+  a tame companion following. B (X) engages when the path is clear. Once engaged,
   B dodges in the movement direction or backsteps at rest. A (Z) recalls the
-  cat to Thea. The bell sends it home. Walking eight tiles away ends combat.
+  companion. The bell sends it home. Walking eight tiles away ends combat.
 - The red ring marks the raccoon's aim. A rush can cost one of three footing
-  points. Losing all three ends the encounter. The cat spends stamina on every
-  pounce, including misses. Three hits open an eight-second capture window.
+  points. Losing all three ends the encounter. Companions spend stamina even on misses.
+  A tired raccoon gives Thea eight seconds to catch it. Quick raccoons rush more often.
+  Bold ones have an extra stamina point and rest longer after a long rush.
+- R (E) calls the companion's special move. L (Q) guards from three hearts.
+  See docs/companion_skills.md for the four roles, combat levels and bond bonuses.
 - Move within three tiles with a clear path and tap A (Z) to throw the reusable lasso.
   Stay in range until it lands. Walk away or wait to let the raccoon escape.
   Press B (X) twice within two seconds for a knock-out. B does nothing until it has been
@@ -169,7 +173,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
   Resolved patches stay empty on re-entry until the next day.
 - One wilderness raccoon can live near the farmhouse. Offer one carrot on each
   of three days for two hearts, a scarf and bell access. This resident is independent
-  of the nightly crop raider. It can follow but has no fighting moves yet.
+  of the nightly crop raider. Its leaf toss interrupts wild rushes.
 - Tune data/encounter.lua. Run tests/encounter.lua from the game root.
   Farm raids, farm tools and the older pause-menu trial remain separate.
 
@@ -203,6 +207,13 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - data/wildlife.lua sets habitat patches, warning times and ranges. src/wildlife.lua builds
   short connected routes on arrival, sleeps distant visitors and drops them on exit.
   src/wildlife_draw.lua submits them to the normal depth sort.
+- In winter the marsh goose joins the sandbar flock. Geese rest after dusk,
+  raccoons around midday and cottontails on hot afternoons. Rain quiets land
+  animals and snow quiets everyone. Autumn feeding takes three seconds.
+- src/shiny.lua rolls once per patch and day (1 in 48). A clear view within
+  four tiles adds the colour to Out and about via the field guide. No fight
+  needed. Only the raccoon can come home. Save v6 keeps its coat as well
+  as its nickname. Run tests/ecology.lua for seasonal and collection checks.
 - src/wildlife_senses.lua checks tree cover outside each animal's hearing radius.
   Fleeing and pursuing animals look up to four steps ahead around obstacles.
   The goose shows a shrinking warning bar, then pursues the last known position
@@ -213,6 +224,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Run tests/wildlife_senses.lua, tests/habitats.lua, tests/wildlife.lua and tests/wildlife_draw.lua with Lua 5.1.
 
 ### Companion bell and bond
+- Select a tame animal and press R (E on a keyboard) to name it. Pick letters with the direction pad and A, erase with L, finish with R or cancel with B. On a keyboard, type and press Enter. Clear then Done restores the species label. The usual farm save keeps up to 12 characters per animal. Older saves start with no nicknames.
 - Pause > Companion bell. Choose a pet with Up/Down and press A to call or send home.
   The barn cat starts at two hearts. The cottontail and fox qualify through existing
   farm trust. A red scarf marks a bonded animal. The test build now includes all three.

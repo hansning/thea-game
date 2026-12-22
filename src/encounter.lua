@@ -3,6 +3,7 @@ local map = require("src.map")
 local wild = require("src.wildlife")
 local pets = require("src.critters")
 local rules = require("data.encounter")
+local skills = require("src.companion_skills")
 local fight = {}
 
 local function distance(a,b)
@@ -31,12 +32,12 @@ end
 local function stop(tired)
   local s = fight.active
   if not s then return end
-  local cat, a = s.cat,s.wild
-  cat.combat,cat.jump,cat.sideX = nil,nil,nil
+  local partner, a = s.partner,s.wild
+  partner.combat,partner.jump,partner.sideX = nil,nil,nil
   a.combat,a.think = nil,0
   -- Keep any unfinished step so navigation resumes on the same walkable edge.
   a.state,a.timer = "idle",0
-  if tired then a.tired,a.settle = rules.tired,rules.settle end
+  if tired then a.tired,a.settle,a.partner = rules.tired,rules.settle,partner end
   fight.active = nil
 end
 fight.stop = stop
@@ -49,16 +50,16 @@ local function afterBattle(a,player,target,input)
   local close = distance(a,player) <= lasso.reach and clear(player,a)
   local full = pets.get("base.rescue_raccoon")
   target.label,target.bHint,target.note = nil,nil,nil
+  -- B was the dodge button a moment ago. Wait until Thea has let go of it
+  -- for a while, so a dodge pressed late can't knock the animal out.
+  local settling = (a.settle or 0) > 0
+  if settling and input.wasPressed("sweep") then a.settle = rules.settle end
   if a.throw then
     target.note = "Steady..."
   elseif not close then
     target.note = full and "No room for another raccoon. Walk away to let it go."
       or "Move closer for a clear throw or walk away."
   else
-    -- B was the dodge button a moment ago. Wait until Thea has let go of it
-    -- for a while, so a dodge pressed late can't knock the animal out.
-    local settling = (a.settle or 0) > 0
-    if settling and input.wasPressed("sweep") then a.settle = rules.settle end
     target.label = not full and "Lasso" or nil
     target.bHint = not settling and (a.confirm and a.confirm>0 and "Confirm KO" or "Knock out?") or nil
     target.note = full and "One raccoon lives at home. Walk away to spare this one."
@@ -77,35 +78,49 @@ local function afterBattle(a,player,target,input)
   return true
 end
 
--- Only claim the wildlife button when the cat can see an eligible animal.
+-- Only claim the wildlife button when the partner can see an eligible animal.
 function fight.controls(player, target, input)
   if fight.active then
     if input.wasPressed("use") then stop(false); return true end
+    if input.wasPressed("prevTool") then skills.request(fight.active,true)
+    elseif input.wasPressed("nextTool") then skills.request(fight.active,false) end
     target.label,target.bHint,target.note = "Recall","Dodge",nil
     return true
   end
   for _,a in ipairs(wild.list) do
     if a.tired then return afterBattle(a,player,target,input) end
   end
-  local cat = pets.follower()
-  if not cat or cat.id ~= "base.barn_cat" or target.bHint then return false end
+  local partner = pets.follower()
+  local moves = partner and require("data.companion_skills").companions[partner.id]
+  if not moves or target.bHint then return false end
   local choice, best = nil,rules.reach
   for _,a in ipairs(wild.list) do
     local d = distance(a,player)
-    if a.id == "base.raccoon" and d <= best and not a.sleeping and not a.escaping and clear(cat,a) then
+    if a.id == "base.raccoon" and d <= best and not a.sleeping and not a.escaping and clear(partner,a) then
       choice,best = a,d
     end
   end
   if not choice then return false end
-  if cat.fightStamina < rules.cat.cost then
-    target.note = "The cat is catching its breath."
+  local effort = require("src.growth").effort(partner,choice)
+  local cost = moves.cost+effort
+  target.rivalLevel = choice.level
+  target.effort = effort
+  if cost > partner.fightMax then
+    target.note = "Too strong for now. We can come back later."
     return input.wasPressed("sweep") and not input.wasPressed("use")
   end
+  if partner.fightStamina < cost then
+    target.note = (partner.nickname or partner.def.name).." is catching its breath."
+    return input.wasPressed("sweep") and not input.wasPressed("use")
+  end
+  local rival = rules.patterns[choice.pattern] or rules.raccoon
   target.bHint = "Engage"
+  if rival.hint then target.note = rival.hint end
   if not input.wasPressed("sweep") or input.wasPressed("use") then return false end
-  local s = { region=wild.region, day=wild.day, cat=cat, wild=choice, hp=rules.raccoon.stamina, resolve=3,
+  local s = { region=wild.region, day=wild.day, partner=partner, wild=choice, rival=rival, hp=rival.stamina, resolve=3,
     phase="approach", enemy="ready", wait=0, cooldown=0, evade=0, blocked=0 }
-  cat.combat,choice.combat,fight.active = s,s,s
+  skills.begin(s)
+  partner.combat,choice.combat,fight.active = s,s,s
   choice.state = "defend"
   return true
 end
@@ -128,42 +143,48 @@ function fight.dodge(dt,player,dx,dy,input)
   return true
 end
 
+-- A five-heart cat waives the basic cost, but still works harder against a stronger rival.
+local function attackCost(s)
+  return s.effort + (s.free and 0 or s.moves.cost)
+end
+
 local function pounce(s,dt)
-  local cat,a,c = s.cat,s.wild,rules.cat
-  cat.moving = false
+  local partner,a,c = s.partner,s.wild,s.moves
+  partner.moving = false
   s.wait = s.wait-dt
   if s.phase == "approach" then
-    if not clear(cat,a) then
+    if not clear(partner,a) then
       s.blocked = s.blocked+dt
       return
     end
     s.blocked = 0
-    if distance(cat,a) > c.range then
-      step(cat,a,cat.def.runSpeed*dt)
-    elseif cat.fightStamina >= c.cost then
+    if distance(partner,a) > c.range then
+      step(partner,a,partner.def.runSpeed*dt)
+    elseif partner.fightStamina >= attackCost(s) then
       s.phase,s.wait = "crouch",c.windup
     end
   elseif s.phase == "crouch" and s.wait <= 0 then
-    cat.fightStamina = cat.fightStamina-c.cost
+    partner.fightStamina = partner.fightStamina-attackCost(s)
+    s.free = nil
     s.phase,s.wait = "dash",c.dash
-    s.launch = {x=cat.x,y=cat.y}
-    local fraction = math.min(1,c.range/math.max(1,distance(cat,a)))
-    s.aim = { x=cat.x+(a.x-cat.x)*fraction, y=cat.y+(a.y-cat.y)*fraction }
-    s.speed = distance(cat,s.aim)/c.dash
+    s.launch = {x=partner.x,y=partner.y}
+    local fraction = math.min(1,c.range/math.max(1,distance(partner,a)))
+    s.aim = { x=partner.x+(a.x-partner.x)*fraction, y=partner.y+(a.y-partner.y)*fraction }
+    s.speed = distance(partner,s.aim)/c.dash
   elseif s.phase == "dash" then
-    local open = clear(cat,s.aim)
-    local landed = open and step(cat,s.aim,s.speed*dt)
-    cat.jump = 7*math.sin(math.pi*math.max(0,s.wait)/c.dash)
+    local open = clear(partner,s.aim)
+    local landed = open and step(partner,s.aim,s.speed*dt)
+    partner.jump = 7*math.sin(math.pi*math.max(0,s.wait)/c.dash)
     if landed or not open or s.wait <= 0 then
-      if open and distance(cat,a) <= 18 and clear(cat,a) then
-        s.hp,s.flash = s.hp-1,0.22
-      end
-      cat.jump,s.aim,s.phase,s.wait = nil,nil,"recover",c.rest
+      local hit = open and distance(partner,a) <= 18 and clear(partner,a)
+      if hit then skills.hit(s) end
+      local quick = not hit and s.level>=5 and c.effect=="decoy"
+      partner.jump,s.aim,s.phase,s.wait = nil,nil,"recover",quick and s.recovery/2 or s.recovery
     end
   elseif s.phase == "recover" then
     -- Spring back along the clear launch path, leaving room for the next rush.
-    if distance(cat,s.launch)>1 and distance(cat,a)<32 and clear(cat,s.launch) then
-      step(cat,s.launch,cat.def.runSpeed*dt)
+    if distance(partner,s.launch)>1 and distance(partner,a)<32 and clear(partner,s.launch) then
+      step(partner,s.launch,partner.def.runSpeed*dt)
     end
     if s.wait <= 0 then s.phase = "approach" end
   end
@@ -171,16 +192,17 @@ end
 
 -- Rush along existing habitat links towards the position shown during the warning.
 local function defend(s,dt,player)
-  local a,r = s.wild,rules.raccoon
+  local a,r = s.wild,s.rival
   if s.enemy == "ready" then
     if a.goal then
       if step(a,a.goal,a.def.walkSpeed*dt) then a.node,a.goal = a.goal,nil end
       return
     end
-    s.enemy,s.clock,s.mark = "warn",r.warning,{x=player.x,y=player.y}
+    s.warning = r.warning+s.notice
+    s.enemy,s.clock,s.mark = "warn",s.warning,{x=player.x,y=player.y}
   elseif s.enemy == "warn" then
     s.clock = s.clock-dt
-    if s.clock <= 0 then s.enemy,s.steps,s.hit = "rush",3,false end
+    if s.clock <= 0 then s.enemy,s.steps,s.hit = "rush",r.steps,false end
   elseif s.enemy == "rush" then
     if not a.goal and s.steps>0 then
       local best = distance(a,s.mark)
@@ -194,7 +216,7 @@ local function defend(s,dt,player)
     end
     if not s.hit and distance(a,player)<20 and clear(a,player) then
       s.hit = true
-      if s.evade<=0 then s.resolve = s.resolve-1 end
+      skills.rush(s)
     end
     if not a.goal and (s.steps==0 or distance(a,s.mark)<17 or not a.moving) then
       s.enemy,s.clock,s.mark = "rest",r.rest,nil
@@ -216,7 +238,7 @@ function fight.update(dt,player)
       a.throw = a.throw-dt
       if a.throw <= 0 then
         a.throw = nil
-        if distance(a,player)<=rules.lasso.reach and clear(player,a) and pets.adoptRaccoon() then
+        if distance(a,player)<=rules.lasso.reach and clear(player,a) and pets.adoptRaccoon(a.shiny) then
           wild.resolve(a,"caught")
           return "Caught! Look near the farmhouse. Bring a carrot each day."
         end
@@ -226,16 +248,17 @@ function fight.update(dt,player)
   end
   local s = fight.active
   if not s then return end
-  if s.cat ~= pets.follower() or s.region ~= wild.region or s.day ~= wild.day
+  if s.partner ~= pets.follower() or s.region ~= wild.region or s.day ~= wild.day
     or distance(s.wild,player)>rules.retreat then stop(false); return end
   s.flash = math.max(0,(s.flash or 0)-dt)
+  skills.update(s,dt,player)
   pounce(s,dt)
   if s.hp <= 0 then stop(true); return "The raccoon is tired. Move close or let it go." end
-  if s.phase == "recover" and s.cat.fightStamina < rules.cat.cost then
+  if s.phase == "recover" and s.partner.fightStamina < attackCost(s) then
     stop(false)
-    return "The cat needs a breather."
+    return (s.partner.nickname or s.partner.def.name).." needs a breather."
   end
-  if s.blocked > 1 then stop(false); return "The path is blocked. The cat comes back." end
+  if s.blocked > 1 then stop(false); return "Path blocked. Your companion comes back." end
   defend(s,dt,player)
   if s.resolve <= 0 then stop(false); return "Time to catch our breath." end
 end

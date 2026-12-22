@@ -18,8 +18,9 @@ local farm = require("src.farm")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
 
+local shiny = require("src.shiny")
 local bond = require("src.bond")
-local catRules = require("data.encounter").cat
+local skills = require("src.companion_skills")
 local critters = {}
 
 local T = map.TILE
@@ -69,9 +70,10 @@ end
 
 local function newAnimal(id)
   local def = animals[id]
+  local capacity = skills.capacity({id=id})
   return {
     id = id, def = def,
-    fightStamina = id == "base.barn_cat" and catRules.stamina or nil,
+    fightXP = 0, fightMax = capacity, fightStamina = capacity,
     trust = 0,
     tame = def.startsTame == true,
     skill = 0,
@@ -159,9 +161,10 @@ function critters.follower()
 end
 
 -- One resident slot. Keep it close to the farmhouse while it settles in.
-function critters.adoptRaccoon()
+function critters.adoptRaccoon(rare)
   if critters.get("base.rescue_raccoon") then return false end
   local a = newAnimal("base.rescue_raccoon")
+  a.shiny = rare or nil
   a.resident, a.state = true, "wander"
   a.x, a.y = randomSpot({x=map.startX,y=map.startY})
   critters.list[#critters.list+1] = a
@@ -265,10 +268,10 @@ function critters.update(dt, hour, player, outdoors)
     end
 
     if a.fightStamina and (not a.combat or a.combat.phase == "approach") then
-      a.fightStamina = math.min(catRules.stamina,a.fightStamina+dt)
+      a.fightStamina = math.min(a.fightMax,a.fightStamina+dt)
     end
     if a.combat then
-      -- Only the encounter moves the cat until it returns to Thea.
+      -- Only the encounter moves the companion until it returns to Thea.
     elseif a.state == "wander" then
       local mode = critters.petMode(a)
       if (mode == "follow" or mode == "come") and outdoors then
@@ -438,6 +441,7 @@ function critters.practise(a, dayNumber)
   if (a.skill or 0) >= maxSkill then return "max" end
   a.lastLesson = dayNumber
   bond.earn(a, 5)
+  require("src.growth").care(a,dayNumber)
   a.lessons = (a.lessons or 0) + 1
   local needed = training.lessonsPerLevel or 1
   if a.lessons >= needed then
@@ -470,7 +474,7 @@ function critters.morningJobs(frozen, dayNumber)
     local job = a.def.job
     if a.tame and job and job.kind == "graze" then
       if shouldSkip(a, dayNumber) then
-        table.insert(news, "My " .. a.def.name:lower() .. " lazed in the sun all day.")
+        table.insert(news, (a.nickname or "My " .. a.def.name:lower()) .. " lazed in the sun all day.")
       else
       local trimmed = 0
       local tiles = critters.jobValue(a, "tiles") or 0
@@ -489,7 +493,7 @@ function critters.morningJobs(frozen, dayNumber)
         trimmed = trimmed + 1
       end
       if trimmed > 0 then
-        table.insert(news, "My " .. a.def.name:lower() .. " nibbled " .. trimmed
+        table.insert(news, (a.nickname or "My " .. a.def.name:lower()) .. " nibbled " .. trimmed
           .. (trimmed == 1 and " patch" or " patches") .. " of tall grass short.")
       end
       end
@@ -531,8 +535,8 @@ function critters.saveData()
   local out = {}
   for _, a in ipairs(critters.list) do
     out[a.id] = {
-      fedDay = a.fedDay, bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
-      bell = critters.bell, fightStamina = a.fightStamina,
+      shiny = a.shiny, nickname = a.nickname, fedDay = a.fedDay, bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
+      fightXP = a.fightXP, careDay = a.careDay, bell = critters.bell, fightStamina = a.fightStamina,
       trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil,
       skill = a.skill, lessons = a.lessons, lastLesson = a.lastLesson,
     }
@@ -546,15 +550,21 @@ function critters.loadData(data, dayNumber)
   for _, a in ipairs(critters.list) do
     local saved = data and data[a.id]
     if saved then
+      if a.def.rescue then a.shiny = saved.shiny==true or nil end
       a.fedDay = saved.fedDay
       a.trust = saved.trust or 0
       a.tame = saved.tame == true or a.def.startsTame == true
+      -- Before version 6, companions used their species name.
+      if a.tame then a.nickname = require("src.companion_names").clean(saved.nickname) end
       a.resident = saved.resident == true          -- older saves: nobody lives here yet
       a.awayUntil = saved.awayUntil
       a.bond, a.petDay = saved.bond, saved.petDay
       a.walkDay, a.walked = saved.walkDay, saved.walked or 0
       if saved.bell == false or (saved.bell == a.id and a.tame) then critters.bell = saved.bell end
-      a.fightStamina = saved.fightStamina or a.fightStamina
+      a.careDay = saved.careDay
+      a.fightXP = saved.fightXP or 0
+      a.fightMax = skills.capacity(a)
+      if a.fightMax then a.fightStamina = math.min(saved.fightStamina or a.fightMax, a.fightMax) end
       a.skill = saved.skill or 0
       a.lessons = saved.lessons or 0
       a.lastLesson = saved.lastLesson
@@ -596,7 +606,7 @@ local function drawPainted(a, x, y)
   if toward then flip = screenX > 0 else flip = screenX < 0 end
   local moving = a.moving or a.state == "startled"
   local pose = (moving and "hop_" or "sit_") .. (toward and "front" or "back")
-  love.graphics.setColor(1, 1, 1)
+  shiny.tint(a)
   return sprites.drawPainted(a.def.painted, pose, love.timer.getTime(), x, y + 2, flip)
 end
 
@@ -605,7 +615,7 @@ function critters.drawOne(a)
   local x, y = math.floor(a.x + 0.5), math.floor(a.y + 0.5)
   y = y - (a.jump or 0) + ((a.combat and a.combat.phase=="crouch") and 2 or 0)
   if a.def.rescue then
-    love.graphics.setColor(1,1,1)
+    shiny.tint(a)
     if not sprites.drawPainted("base.raccoon_painted",a.moving and "prowl" or "sit",
         love.timer.getTime(),x,y,not a.facingRight) then
       love.graphics.draw(sprites.raccoonImage,sprites.raccoon[1],x,y,0,a.facingRight and -1 or 1,1,12,22)
@@ -626,16 +636,17 @@ function critters.drawOne(a)
     end
     local hop = a.state == "startled" and math.floor(math.sin((0.4 - a.timer) / 0.4 * math.pi) * 6) or 0
     local sx = a.facingRight and -1 or 1          -- the pictures face left
-    love.graphics.setColor(1, 1, 1)
+    shiny.tint(a)
     love.graphics.draw(sprites.critterImage, sprites.critters[(a.def.frame - 1) * 3 + frame],
       x, y - 10 - hop, 0, sx, 1, 12, 12)
   end
 
+  if a.shiny then shiny.glint(x-17,y-22) end
   if a.combat then
     love.graphics.setColor(palette.get("ink"))
     love.graphics.rectangle("fill",x-12,y-30,24,4)
     love.graphics.setColor(palette.get("lake_light"))
-    love.graphics.rectangle("fill",x-11,y-29,22*a.fightStamina/catRules.stamina,2)
+    love.graphics.rectangle("fill",x-11,y-29,22*a.fightStamina/a.fightMax,2)
   end
   if a.tame and bond.hearts(a) >= 2 then
     local side = (a.dirX or 1) >= (a.dirY or 0) and 1 or -1

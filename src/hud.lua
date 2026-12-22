@@ -250,17 +250,23 @@ local function drawHints(target, y, right, talking)
   end
   if target.bHint then x = drawButtonHint(x, y, "B", target.bHint, "lake_light") end
   -- (Thea's thought hides while a message bubble is up: one bit of talk at a time)
-  if not target.note or talking then return y end
+  local note = target.note
+  if target.rivalLevel then
+    if require("src.encounter").active then return y end
+    note = "Lv "..target.rivalLevel.."  "..(note or "Raccoon")
+    if target.bHint and target.effort>0 then note = note.."  ·  Costs "..target.effort.." extra stamina" end
+  end
+  if not note or talking then return y end
   love.graphics.setFont(smallFont)
-  local w = smallFont:getWidth(target.note) + 24
+  local w = smallFont:getWidth(note) + 24
   local h = smallFont:getHeight() + 8
   local top = y + (HINT_H - h) / 2
-  local lines = { target.note }
+  local lines = { note }
   if x + w > right then
     -- Not enough room beside the hints: go on the row above, and wrap a long
     -- thought onto more lines (Thea's notes are little sentences)
     local maxW = screen.W - 20 - 24
-    lines = hud.wrap(smallFont, target.note, maxW)
+    lines = hud.wrap(smallFont, note, maxW)
     w = 0
     for _, line in ipairs(lines) do w = math.max(w, smallFont:getWidth(line)) end
     w = w + 24
@@ -409,7 +415,8 @@ function hud.draw(state, carrots, energy)
   local encounter = require("src.encounter").active
   local toolsLeft = (encounter or state.target.outcome) and screen.W or drawToolbar(state, y, fade)
   if encounter then
-    local warning = encounter.enemy == "warn" and "Rush!" or "Footing"
+    local warning = (encounter.enemy=="warn" or encounter.enemy=="rush") and "Rush!"
+      or encounter.enemy=="rest" and "Resting" or "Footing"
     local text = warning .. "  " .. encounter.resolve .. "/3"
     local w = smallFont:getWidth(text)+28
     pill(screen.W-w-12,y,w,HINT_H)
@@ -418,8 +425,18 @@ function hud.draw(state, carrots, energy)
     love.graphics.print(text,screen.W-w+2,y+5)
   end
   local top = y
+  if encounter then
+    local text = "Lv "..encounter.level.." vs "..encounter.wild.level.."   "..require("src.companion_skills").hint(encounter)
+    local w = smallFont:getWidth(text)+28
+    top = y-HINT_H-6
+    pill(10,top,w,HINT_H)
+    love.graphics.setFont(smallFont)
+    love.graphics.setColor(palette.get("sand_light"))
+    love.graphics.print(text,24,top+5)
+  end
   if not state.options or state.options.showHints then
-    top = drawHints(state.target, y + (TOOL - HINT_H) / 2, toolsLeft, state.messageTimer > 0)
+    local hints = drawHints(state.target, y + (TOOL - HINT_H) / 2, toolsLeft, state.messageTimer > 0)
+    top = encounter and math.min(top,hints) or hints
   end
 
   hud.drawMessage(state, top - 10)

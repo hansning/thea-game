@@ -17,7 +17,7 @@ local save = {}
 local FILES = { "thea-slot1.sav", "thea-slot2.sav" }
 local END_MARK = "-- end of save"
 local OPTIONS_FILE = "thea-options.txt"
-save.VERSION = 5   -- bump this if the save layout ever changes
+save.VERSION = 6   -- bump this if the save layout ever changes
 -- Version history (older saves still load; see farm.loadData):
 --   1: plots saved in list order
 --   2: plots saved with their column and row (so new trees or map changes
@@ -27,6 +27,8 @@ save.VERSION = 5   -- bump this if the save layout ever changes
 --      saves get the starting money and carrot seeds: market.loadData)
 --   5: the area map got its new shape (2026-12-21): the explored land of
 --      older saves is dropped, since it belongs to the old shape
+--   6: optional nicknames by companion ID (critters.loadData defaults to nil) and
+--      the rescued raccoon's colour (older residents have the ordinary coat)
 local OLDEST = 1
 
 -- Turn a Lua value (numbers, strings, true/false, tables) into text

@@ -220,6 +220,7 @@ end
 -- for a while (a finished task's line waits behind what a villager says)
 local sayQueue = {}
 local function sayNext(text) table.insert(sayQueue, text) end
+require("src.growth").onCareLevel = sayNext
 
 -- Run fn after a short delay: used so clods fly when the fork hits the ground,
 -- not the moment the button is pressed
@@ -255,6 +256,11 @@ local function placingName(id)
   if id == "base.field_stakes" then return "field stakes" end
   if animalDefs[id] then return animalDefs[id].name:lower() end   -- a tame fox on guard
   return deterrentDefs[id].name:lower()
+end
+
+local function guardName(id)
+  local pet = critters.get(id)
+  return pet and pet.nickname or ("My " .. placingName(id))
 end
 
 -- Why the raccoon walked past a deterrent, and what to do about it: it's
@@ -641,7 +647,7 @@ local function findTarget()
         local training = animal.def.training
         if animal.lastLesson == day.number
             or (animal.skill or 0) >= (training.maxSkill or 0) then
-          t.label = "Pet the " .. animal.def.name:lower()
+          t.label = "Pet " .. (animal.nickname or "the " .. animal.def.name:lower())
         elseif farm.carrots > 0 then
           t.label = "Practise (carrot)"
         else
@@ -649,7 +655,7 @@ local function findTarget()
           t.note = "It'd practise better with a carrot as a treat"
         end
       else
-        t.label = "Pet the " .. animal.def.name:lower()
+        t.label = "Pet " .. (animal.nickname or "the " .. animal.def.name:lower())
       end
     elseif animal.def.rescue then
       if animal.fedDay == day.number then t.note = "Another carrot tomorrow."
@@ -1150,7 +1156,7 @@ local function wakeUp()
     say("Raccoon tracks! It ate one of my crops in the night.")
     state.morningTip = tip
   elseif scaredBy and scaredBy.animal then
-    say("My " .. placingName(scaredBy.id) .. " chased the raccoon off in the night. Good job!")
+    say(guardName(scaredBy.id) .. " chased the raccoon off in the night. Good job!")
     state.morningTip = tip
   elseif scaredBy then
     say("Raccoon tracks by the " .. placingName(scaredBy.id) .. ", but it turned back. Phew, the crops are safe.")
@@ -1318,9 +1324,9 @@ local function pressA()
           local result = critters.practise(a, day.number)
           effects.hearts(a.x, a.y - 14)
           if result == "level" then
-            say("Your " .. name .. " has got the hang of it!")
+            say((a.nickname or "Your " .. name) .. " has got the hang of it!")
           else
-            say("We practise together, me and the " .. name .. ". "
+            say("We practise together, me and " .. (a.nickname or "the " .. name) .. ". "
               .. (a.lessons or 0) .. " / " .. a.def.training.lessonsPerLevel .. " to the next skill level.")
           end
           return
@@ -1329,10 +1335,10 @@ local function pressA()
       end
       if require("src.bond").pet(a,day.number) then
         player.energy = math.min(farming.energyMax, player.energy + (a.def.petEnergy or 0))
-        say("I scratch the " .. name .. "'s ears. +" .. (a.def.petEnergy or 0) .. " energy.")
+        say("I scratch " .. (a.nickname or "the " .. name) .. "'s ears. +" .. (a.def.petEnergy or 0) .. " energy.")
         quests.event("pet", a.id)      -- counts once a day
       else
-        say("The " .. name .. " blinks at you slowly.")
+        say((a.nickname or "The " .. name) .. " blinks at you slowly.")
       end
       effects.hearts(a.x, a.y - 14)
     else
@@ -2203,9 +2209,9 @@ local function updatePlace(dt, dx, dy)
   if not fighting then
     if input.wasPressed("use") then pressA() end
     if input.wasPressed("sweep") then pressB() end
+    if input.wasPressed("prevTool") then switchTool(-1) end
+    if input.wasPressed("nextTool") then switchTool(1) end
   end
-  if input.wasPressed("prevTool") then switchTool(-1) end
-  if input.wasPressed("nextTool") then switchTool(1) end
   if input.wasPressed("fps") then cyclePerf() end
   if testing.on and input.wasPressed("sprites") then require("src.sprite_browser").open(state, true) end
 
@@ -2444,7 +2450,12 @@ function realUpdate(dt)
     farm.update(farmTime, dryRate(), growRate())
     farmTime = 0
   end
-  require("src.wildlife").update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player, day.number)
+  local visitors = require("src.wildlife")
+  visitors.update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player, day.number)
+  if visitors.discovery then
+    sayNext(visitors.discovery.." added to your journal!")
+    visitors.discovery = nil
+  end
   raccoon.update(dt, day.hour)
   villagers.update(dt, day.hour)
   -- the Saturday market: customers come while the stall is up; leaving town packs it up
@@ -2459,6 +2470,11 @@ function realUpdate(dt)
   -- (on the area map, pets walk along with her: "outdoors")
   critters.update(dt, day.hour, player, state.scene == "overworld" or not isInside())
   local result = require("src.encounter").update(dt,player)
+  local reward = require("src.wildlife").reward
+  if reward then
+    result = result and (result.." "..reward) or reward
+    require("src.wildlife").reward = nil
+  end
   if result then say(result) end
   local companion = critters.follower()
   if companion then
@@ -2493,7 +2509,7 @@ function realUpdate(dt)
   if raccoon.justScared then
     raccoon.justScared = false
     quests.event("turned")
-    say(raccoon.scaredBy.animal and ("My " .. placingName(raccoon.scaredBy.id) .. " chased the raccoon off!")
+    say(raccoon.scaredBy.animal and (guardName(raccoon.scaredBy.id) .. " chased the raccoon off!")
       or ("The " .. placingName(raccoon.scaredBy.id) .. " gave the raccoon a fright! Off it runs."))
   end
 
@@ -2983,8 +2999,12 @@ function love.visible(v)
 end
 
 -- Pass button presses to the input module
+function love.textinput(text)
+  if state.naming then require("src.companion_names").type(state.naming,text) end
+end
+
 function love.keypressed(key)
-  input.keypressed(key)
+  input.keypressed(key,state.naming)
   if input.wasPressed("touchTest") and not touch.test then
     touch.enableTest()
     refit()
