@@ -1501,13 +1501,15 @@ local function pressA()
         end
         -- Practised today or fully trained: fall through to petting below.
       end
+      local message
       if require("src.bond").pet(a,day.number) then
         player.energy = math.min(stats.energyMax(), player.energy + (a.def.petEnergy or 0))
-        say("I scratch " .. (a.nickname or "the " .. name) .. "'s ears. +" .. (a.def.petEnergy or 0) .. " energy.")
+        message = "I scratch " .. (a.nickname or "the " .. name) .. "'s ears. +" .. (a.def.petEnergy or 0) .. " energy."
         quests.event("pet", a.id)      -- counts once a day
       else
-        say((a.nickname or "The " .. name) .. " blinks at you slowly.")
+        message = (a.nickname or "The " .. name) .. " blinks at you slowly."
       end
+      say(require("src.stages").pet(a) or message)
       effects.hearts(a.x, a.y - 14)
     else
       if a.def.rescue and (a.fedDay == day.number or farm.carrots < 1) then

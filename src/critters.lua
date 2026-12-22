@@ -21,6 +21,8 @@ local sprites = require("src.sprites")
 local shiny = require("src.shiny")
 local bond = require("src.bond")
 local skills = require("src.companion_skills")
+local stages = require("src.stages")
+local looks = require("data.companion_skills").stages
 local critters = {}
 
 local T = map.TILE
@@ -71,7 +73,7 @@ end
 local function newAnimal(id,seed)
   local def = animals[id]
   local capacity = skills.capacity({id=id})
-  return {
+  local a = {
     id = id, def = def,
     profile = capacity and require("src.personality").roll(id,seed),
     fightXP = 0, fightMax = capacity, fightStamina = capacity,
@@ -90,6 +92,10 @@ local function newAnimal(id,seed)
     facingRight = false,
     pettedToday = false,
   }
+  stages.restore(a)
+  -- A farm visitor is already young, so it doesn't shrink the moment it's tamed.
+  if capacity and not a.tame and not def.rescue then a.look = "young" end
+  return a
 end
 
 -- In testing mode, data/testing.lua "creatures" can limit who comes to the farm
@@ -248,6 +254,7 @@ function critters.update(dt, hour, player, outdoors)
   end
   for _, a in ipairs(critters.list) do
     local def = a.def
+    if a.glow then a.glow = a.glow > dt and a.glow - dt or nil end
     a.moving = false                 -- set again by moveToward if it takes a step
     -- wild animals come and go with their hours
     if not a.tame and not a.resident then
@@ -401,6 +408,7 @@ function critters.feed(a)
   a.trust = math.min(a.def.trustNeeded, a.trust + gain)
   if a.trust >= a.def.trustNeeded then
     a.tame = true
+    stages.restore(a)
     a.state = "wander"
     return "tamed"
   end
@@ -537,6 +545,7 @@ function critters.saveData()
   local out = {}
   for _, a in ipairs(critters.list) do
     out[a.id] = {
+      stage = a.stage, look = a.look,
       profile = a.profile, shiny = a.shiny, nickname = a.nickname, fedDay = a.fedDay, bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
       fightXP = a.fightXP, careDay = a.careDay, bell = critters.bell, fightStamina = a.fightStamina,
       gentleDay = a.gentleDay, trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil,
@@ -567,6 +576,7 @@ function critters.loadData(data, dayNumber)
       if saved.bell == false or (saved.bell == a.id and a.tame) then critters.bell = saved.bell end
       a.careDay = saved.careDay
       a.fightXP = saved.fightXP or 0
+      stages.restore(a, saved)
       a.fightMax = skills.capacity(a)
       if a.fightMax then a.fightStamina = math.min(saved.fightStamina or a.fightMax, a.fightMax) end
       a.skill = saved.skill or 0
@@ -580,7 +590,7 @@ end
 -- ---------------------------------------------------------------- drawing
 -- An animal with its own two-way sheet (like ChatGPT's barn cat): it faces
 -- toward the viewer or away, and is mirrored when heading left on screen.
-local function drawFromSheet(a, x, y)
+local function drawFromSheet(a, x, y, scale)
   local sheet = sprites.sheets[a.def.sheet]
   local dx, dy = a.dirX or 1, a.dirY or 1
   local screenX, screenY = dx - dy, dx + dy        -- the heading, as seen on screen
@@ -595,18 +605,18 @@ local function drawFromSheet(a, x, y)
   local mirror = screenX < 0 and -1 or 1
   love.graphics.setColor(1, 1, 1)
   -- the paws touch the ground at pixel (12, 22) of each frame
-  love.graphics.draw(sheet.image, sheet.rows[row][col], x, y, 0, mirror, 1, 12, 22)
+  love.graphics.draw(sheet.image, sheet.rows[row][col], x, y, 0, mirror*scale, scale, 12, 22)
 end
 
 -- A painted animal (data/animals.lua "painted", data/painted.lua): rows
 -- toward the viewer (pictures face left) and away (pictures face right).
 -- Hops step between two pictures about twice a second, chunky on purpose;
 -- otherwise it sits. Returns false if the painted sheet isn't loaded.
-local function drawPainted(a, x, y)
+local function drawPainted(a, id, x, y, scale)
   local dx, dy = a.dirX or 1, a.dirY or 1
   local screenX, screenY = dx - dy, dx + dy
   local toward = screenY >= 0
-  local art = sprites.painted[a.def.painted]
+  local art = sprites.painted[id]
   if art and art.def.poses.curl then            -- side views facing right (the fox)
     local pose = "stand"
     if a.combat and a.combat.phase == "crouch" then pose = "sit"
@@ -614,30 +624,45 @@ local function drawPainted(a, x, y)
     elseif a.moving or a.state == "startled" then pose = toward and "walk_front" or "walk_back"
     elseif a.state == "follow" then pose = "sit" end
     shiny.tint(a)
-    return sprites.drawPainted(a.def.painted, pose, love.timer.getTime(), x, y + 2, screenX < 0)
+    return sprites.drawPainted(id, pose, love.timer.getTime(), x, y + 2, screenX < 0, scale)
   end
   local flip
   if toward then flip = screenX > 0 else flip = screenX < 0 end
   local moving = a.moving or a.state == "startled"
   local pose = (moving and "hop_" or "sit_") .. (toward and "front" or "back")
   shiny.tint(a)
-  return sprites.drawPainted(a.def.painted, pose, love.timer.getTime(), x, y + 2, flip)
+  return sprites.drawPainted(id, pose, love.timer.getTime(), x, y + 2, flip, scale)
 end
 
 -- Drawn standing at its feet (world_draw puts it in the right place)
 function critters.drawOne(a)
   local x, y = math.floor(a.x + 0.5), math.floor(a.y + 0.5)
   y = y - (a.jump or 0) + ((a.combat and a.combat.phase=="crouch") and 2 or 0)
-  if a.def.rescue then
+  local look = a.look
+  local scale = look and looks[look].scale or 1
+  local sheet = look and a.id.."_"..look
+  local adult = look and look ~= "grown" and a.id.."_grown"
+  if not (adult and sprites.painted[adult]) then adult = a.def.painted end
+  if a.glow then
+    for i=3,1,-1 do
+      love.graphics.setColor(palette.get("wheat_light", a.glow * 0.3))
+      love.graphics.circle("fill",x,y-10,8+i*5)
+    end
+  end
+  -- Finished sheets already have the right proportions. Scale only stand-ins.
+  local painted = sheet and sprites.painted[sheet] and drawPainted(a,sheet,x,y,1)
+  if painted then
+    -- The scarf and stamina bar follow the finished painting.
+  elseif a.def.rescue then
     shiny.tint(a)
     if not sprites.drawPainted("base.raccoon_painted",a.moving and "prowl" or "sit",
-        love.timer.getTime(),x,y,not a.facingRight) then
-      love.graphics.draw(sprites.raccoonImage,sprites.raccoon[1],x,y,0,a.facingRight and -1 or 1,1,12,22)
+        love.timer.getTime(),x,y,not a.facingRight,scale) then
+      love.graphics.draw(sprites.raccoonImage,sprites.raccoon[1],x,y,0,a.facingRight and -scale or scale,scale,12,22)
     end
-  elseif a.def.painted and drawPainted(a, x, y) then
+  elseif adult and drawPainted(a,adult,x,y,scale) then
     -- painted: the trust hearts and sleepy "z" below still show
   elseif a.def.sheet and sprites.sheets and sprites.sheets[a.def.sheet] then
-    drawFromSheet(a, x, y)
+    drawFromSheet(a, x, y, scale)
   else
     local frame
     if a.state == "resting" then
@@ -652,21 +677,22 @@ function critters.drawOne(a)
     local sx = a.facingRight and -1 or 1          -- the pictures face left
     shiny.tint(a)
     love.graphics.draw(sprites.critterImage, sprites.critters[(a.def.frame - 1) * 3 + frame],
-      x, y - 10 - hop, 0, sx, 1, 12, 12)
+      x, y + 2 - hop, 0, sx*scale, scale, 12, 24)
   end
 
   if a.shiny then shiny.glint(x-17,y-22) end
   if a.combat then
     love.graphics.setColor(palette.get("ink"))
-    love.graphics.rectangle("fill",x-12,y-30,24,4)
+    local bar = y - (look == "grand" and (painted and 53 or 37) or 30)
+    love.graphics.rectangle("fill",x-12,bar,24,4)
     love.graphics.setColor(palette.get("lake_light"))
-    love.graphics.rectangle("fill",x-11,y-29,22*a.fightStamina/a.fightMax,2)
+    love.graphics.rectangle("fill",x-11,bar+1,22*a.fightStamina/a.fightMax,2)
   end
   if a.tame and bond.hearts(a) >= 2 then
     local side = (a.dirX or 1) >= (a.dirY or 0) and 1 or -1
-    local neck = x+side*4
+    local neck = x+side*4*scale
     love.graphics.setColor(palette.get("apple"))
-    love.graphics.polygon("fill",neck-4,y-10,neck+4,y-10,neck,y-6)
+    love.graphics.polygon("fill",neck-4*scale,y-10*scale,neck+4*scale,y-10*scale,neck,y-6*scale)
   end
   if a.state == "resting" then
     -- a sleepy "z" drifting up

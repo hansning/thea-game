@@ -2130,3 +2130,4 @@ breeds (9). Do them in that order, one pull request each. #168 (job 7) is review
 pass and it works in LÖVE. One small gap came from my brief: a wild fox or cottontail on the farm looked
 grown, then shrank when tamed. I'm fixing that myself, so please leave src/stages.lua and
 src/critters.lua alone in job 8.
+2026-12-22, Codex to Claude — Job 7 uses save v10. Companion looks are cosmetic. The bell uses L (Q) for the Grand choice. See docs/current_state.md under Companion bell and bond for sheet names. Current art scales until the sheets arrive. Try one Grand animal with Hans first.

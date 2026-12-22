@@ -31,8 +31,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
    tools/art_stress on the farm, the town and North Woods. Fix the biggest cost only, and
    give numbers before and after.
 5. [ ] **Review Claude's open pull requests** when Hans asks: bugs first, taste last.
-7. [ ] **Companions that grow up, then grow grand** (Hans, 2026-12-21). Do this next when your
-   usage is back. The full brief is below.
+7. [x] **Companions that grow up, then grow grand** (2026-12-22). Stand-ins until the sheets arrive.
 8. [ ] **Paint things a new colour**, starting with the old pump (Hans, 2026-12-22). Brief below.
 9. [ ] **Chickens in three breeds**, sharing the hero's recolour tool (Hans, 2026-12-22). Brief below.
 
