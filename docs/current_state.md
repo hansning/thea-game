@@ -408,6 +408,19 @@ The notes below keep their original wording. Checked against the code on 2026-12
   show as a page (src/letter.lua, state.menu "letter"); the journal's first page is "To do".
   Saved by task ID ("quests"). Test: luajit tests/quests.lua.
 
+### Cold frames and tunnels to build (2026-12-22)
+- data/covers.lua lists them; recipes and the hardware store use the same IDs (base.cold_frame,
+  base.tunnel). One tile each, saved on the plot as plot.cover. farm.apply does "cover" and
+  "uncover". farm.underCover(plot) is true for these and for Mum's mended frames (plot.glass).
+- Under cover: no frost, and spring and autumn count as summer. Winter still stops growth.
+- Cold frame (bed = true): any open ground, brings a raked bed. On unploughed ground the bed
+  goes away with the frame (plot.frameBed). It can't be lifted while something grows in it.
+- Tunnel (dry = true): over mown ground or crops. Rain can't get in. Neighbouring sections join
+  up, along a row or down a column (yard.tunnelShape in src/yard_draw.lua). Thea walks through.
+- With more in the bag she carries on to the next tile; B stops. The shovel lifts them.
+- Drawn as stand-ins in src/yard_draw.lua, one baked picture per shape. Icons are stand-ins too.
+- Not built: more greenhouses (waiting for the farm layout and roof lift-off). Test: tests/covers.lua.
+
 ### Skills and the run-down farm (2026-12-22)
 - Numbers in data/stats.lua, rules in src/stats.lua. Seven stats, 0 to 10. New Game asks for
   the hero's old city job after the hero page (src/job_page.lua): 5 starting points, plus 3

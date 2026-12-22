@@ -26,6 +26,7 @@ local farming = require("data.farming")
 local sprites = require("src.sprites")
 local map = require("src.map")
 local terrain = require("data.terrain")
+local coverDefs = require("data.covers")
 local clutter = require("src.clutter")
 
 local farm = {}
@@ -97,6 +98,7 @@ function farm.setup()
   farm.cleared = {}                        -- a new farm: all the junk is still there
   clutter.scatter(farm.plotAt)
   farm.setTiles()
+  farm.covers = {}
 end
 
 -- ------------------------------------------------------------ the run-down farm
@@ -123,6 +125,23 @@ function farm.setTiles()
       farm.plotAt(col, row).glass = farm.rebuilt[rep.id] == true
     end
   end
+end
+
+-- Cold frames and tunnels Thea has set down (data/covers.lua). Which one is
+-- over a plot is saved with it, as plot.cover. farm.covers lists those plots
+-- for the drawing code, so it needn't look through the whole farm.
+farm.coverDefs = coverDefs
+farm.covers = {}
+local function listCovers()
+  farm.covers = {}
+  for _, p in ipairs(farm.plots) do
+    if p.cover then table.insert(farm.covers, p) end
+  end
+end
+
+-- Is this plot under glass or plastic: one of Mum's mended frames, or a new one?
+function farm.underCover(plot)
+  return plot.glass or plot.cover ~= nil
 end
 
 -- What stands on this tile, so it can't be worked: "clutter", "pump" or
@@ -184,7 +203,8 @@ end
 -- For saving: everything about each plot that can change, by plot id.
 -- (Its place on the map never changes, so that isn't saved.)
 local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
-                       "height", "wild", "picks", "vineOf", "vines", "field" }
+                       "height", "wild", "picks", "vineOf", "vines", "field",
+                       "cover", "frameBed" }
 
 function farm.saveData()
   local plots = {}
@@ -257,8 +277,10 @@ function farm.loadData(data, treesWerePlots)
         plot.field = map.letter(plot.col, plot.row) == "h" or plot.soil == "hard"
           or plot.soil == "loose" or plot.soil == "bed"
       end
+      if not coverDefs[plot.cover or ""] then plot.cover = nil end
     end
   end
+  listCovers()
 end
 
 -- Tall grass or a meadow: the scythe comes first
@@ -273,7 +295,7 @@ function farm.growWild(frozen)
   if frozen then return end
   for _, plot in ipairs(farm.plots) do
     local grassy = plot.soil == "grass" or plot.soil == "fallow"
-    if grassy and not plot.crop and not plot.blocked and plot.height >= 0 then
+    if grassy and not plot.crop and not plot.blocked and not plot.cover and plot.height >= 0 then
       plot.wild = (plot.wild or 0) + 1
       if plot.soil == "grass" and plot.wild >= farming.wild.tallAfter then
         plot.soil, plot.mowed = "fallow", false
@@ -297,7 +319,7 @@ farm.season = nil
 -- (plot is optional: under glass, spring and autumn are as good as summer)
 local function seasonFit(def, plot)
   if not farm.season then return 1 end
-  if plot and (farm.season == "spring" or farm.season == "autumn") and plot.glass then return 1 end
+  if plot and (farm.season == "spring" or farm.season == "autumn") and farm.underCover(plot) then return 1 end
   local fit = farming.seasonFit[def.likes or "cool"]
   return fit and fit[farm.season] or 1
 end
@@ -388,6 +410,15 @@ function farm.canApply(action)
   if plot.vineOf and t ~= "water" and t ~= "mulch" then return false end   -- squash vines lie here
   -- (a pond can only be dug where the ground is low: up a hill the water
   -- would just drain away)
+  -- a cold frame goes on any open ground; a tunnel goes over anything but
+  -- tall grass, crops and all
+  if t == "cover" then
+    local def = coverDefs[action.cover]
+    return def ~= nil and not farm.underCover(plot) and plot.height >= 0
+      and (def.bed and not plot.crop or not def.bed and not farm.isTall(plot))
+  end
+  if t == "uncover" then return plot.cover ~= nil and not (coverDefs[plot.cover].bed and plot.crop) end
+  if farm.underCover(plot) and (t == "dig" or t == "pile" or t == "plough") then return false end
   if t == "dig" then
     return not plot.crop and plot.height > terrain.lowest
       and (plot.height > 0 or map.groundHeight(plot.col, plot.row) < 0.3)
@@ -426,7 +457,9 @@ function farm.apply(action)
   local p = action.plot and farm.plots[action.plot]
   noteChange(p and p.col or action.col, p and p.row or action.row)
   if action.type == "rain" then
-    for _, p in ipairs(farm.plots) do p.wet = farming.wetTime end
+    for _, p in ipairs(farm.plots) do
+      if not (p.cover and coverDefs[p.cover].dry) then p.wet = farming.wetTime end   -- (rain runs off a tunnel)
+    end
     return true
   end
   if action.type == "frost" then
@@ -434,7 +467,7 @@ function farm.apply(action)
     -- hardy ones shrug it off. farm.lastFrosted lists what was lost.
     farm.lastFrosted = {}
     for _, p in ipairs(farm.plots) do
-      if p.crop and crops[p.crop].frost == "tender" and not p.glass then
+      if p.crop and crops[p.crop].frost == "tender" and not farm.underCover(p) then
         farm.lastFrosted[p.crop] = (farm.lastFrosted[p.crop] or 0) + 1
         clearCrop(p)
       end
@@ -493,6 +526,21 @@ function farm.apply(action)
   elseif t == "pile" then            -- earth: one level up (or fill a pond)
     plot.height = plot.height + 1
     plot.soil, plot.mowed, plot.mulched = "loose", true, false
+  elseif t == "cover" then            -- a cold frame or a tunnel section set down
+    plot.cover = action.cover
+    if coverDefs[plot.cover].bed then
+      -- it brings its own bed; on ground that was never ploughed, the bed
+      -- leaves again with the frame
+      plot.frameBed = not plot.field or nil
+      plot.field, plot.soil, plot.mowed = true, "bed", true
+    end
+    listCovers()
+  elseif t == "uncover" then
+    plot.cover = nil
+    if plot.frameBed then
+      plot.field, plot.soil, plot.mowed, plot.mulched, plot.wet, plot.frameBed = false, "grass", true, false, 0, nil
+    end
+    listCovers()
   elseif t == "mulch" then
     plot.mulched = true   -- straw keeps the ground wet longer
   elseif t == "harvest" then
@@ -532,7 +580,9 @@ function farm.update(dt, dryRate, growRate)
         spreadVines(plot, def)
       end
       local drying = plot.mulched and farming.mulchDrying or 1
-      plot.wet = math.max(0, plot.wet - dt * dryRate * drying)
+      -- (rain keeps the ground wet, dryRate 0, but not inside a tunnel)
+      local rate = (dryRate == 0 and plot.cover and coverDefs[plot.cover].dry) and 1 or dryRate
+      plot.wet = math.max(0, plot.wet - dt * rate * drying)
     end
   end
 end
