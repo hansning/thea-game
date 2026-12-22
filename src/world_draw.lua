@@ -2797,9 +2797,9 @@ end
 -- standing things. The dock is sorted at its landward end so Thea, walking
 -- on it, is always drawn on top. (Its own function: standingThings can't
 -- hold any more names.)
-local function addYardThings(add)
+local function addYardThings(add, ctx)
   add((wellTile.col - 0.5) * T, (wellTile.row - 0.5) * T, function() drawWellBox(wellTile.col, wellTile.row) end)
-  if here == map.regions.farm then require("src.yard_draw")(add, box, bakeArea, vis, liftOf) end   -- junk, pump, cold frames
+  if here == map.regions.farm then require("src.yard_draw").draw(add, box, bakeArea, vis, liftOf, ctx.state.placing, ctx.state.target) end   -- junk, pump, cold frames
   if here ~= map.regions.farm or not (sprites.structures and sprites.structures.dock_mended) then return end
   for _, rep in ipairs(map.repairs) do
     if rep.kind == "dock" then
@@ -2937,7 +2937,7 @@ local function standingThings(ctx)
   -- the well, the furniture and the bee hotel
   -- the well and the furniture, as simple boxes in the isometric view
   local function at(col, row) return (col - 1) * T, (row - 1) * T end
-  addYardThings(add)
+  addYardThings(add, ctx)
   do
     local x, y = at(tableTile.col, tableTile.row)
     add(x + 12, y + 12, function()
@@ -3063,7 +3063,7 @@ local function standingThings(ctx)
   end
   -- while carrying the bee hotel or a deterrent: a preview where it would go
   local t = ctx.state.target
-  if t.kind == "place" and not ctx.doorway then
+  if t.kind == "place" and not ctx.doorway and not farm.coverDefs[ctx.state.placing or ""] then
     add((t.col - 0.5) * T, (t.row - 0.5) * T, function()
       if not t.label then return end
       if ctx.state.placing == "base.bee_hotel" then hotel(t.col, t.row)

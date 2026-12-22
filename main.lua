@@ -133,8 +133,8 @@ local state = {
 }
 
 -- Old saves (from before the bee hotel could be moved) had it here
-local OLD_BEE_HOTEL = { col = 10, row = 7 }
-local BEE_YARD = { x = 7 * 24, y = 8 * 24 }   -- where bees buzz about otherwise
+local OLD_BEE_HOTEL = { col = 10, row = 7 }   -- (on the farm's old layout)
+local BEE_YARD = { x = 25 * 24, y = 22 * 24 }   -- where bees buzz about otherwise
 
 local doorway = nil       -- while walking through a door: { t = 0 to 1, ... }
 local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
@@ -258,6 +258,7 @@ local function placingName(id)
   if id == "base.bee_hotel" then return "bee hotel" end
   if id == "base.beehive" then return "beehive" end
   if id == "base.field_stakes" then return "field stakes" end
+  if farm.coverDefs[id] then return farm.coverDefs[id].short end
   if animalDefs[id] then return animalDefs[id].name:lower() end   -- a tame fox on guard
   return deterrentDefs[id].name:lower()
 end
@@ -352,6 +353,8 @@ local function gatherSave()
 end
 
 local function applySave(data)
+  if data.beeHotel == nil and data.bag.built and data.bag.built["base.bee_hotel"] then data.beeHotel = OLD_BEE_HOTEL end
+  require("src.farm_move").update(data)    -- before version 7 the farm was laid out another way
   day.number = data.day
   state.hero = heroes[data.hero or ""] and data.hero or "thea"
   state.heroName = require("src.hero_page").cleanName(data.heroName)   -- older saves: nil
@@ -366,7 +369,6 @@ local function applySave(data)
   bag.items = data.bag.items or {}
   bag.built = data.bag.built or {}
   state.beeHotel = data.beeHotel or nil
-  if data.beeHotel == nil and bag.built["base.bee_hotel"] then state.beeHotel = OLD_BEE_HOTEL end
   state.placing = false
   state.ploughOrder = data.plough or nil      -- older saves: none booked
   house.loadData(data.boxes)                  -- older saves: every box still full
@@ -907,7 +909,14 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
-    if spot and not spot.crop and not spot.blocked and not spot.vineOf and not farm.isWater(spot) then t.label = "Set " .. placingName(state.placing) .. " here"
+    if farm.coverDefs[state.placing] then      -- a cold frame or tunnel section (data/covers.lua)
+      if spot and farm.canApply({ type = "cover", plot = spot.id, cover = state.placing }) then
+        t.label = "Set " .. placingName(state.placing) .. " here (" .. bag.count(state.placing) .. ")"
+      elseif spot and farm.underCover(spot) then t.note = "This bit is covered already"
+      elseif spot and farm.isTall(spot) then t.note = "Too tall to cover. I should mow it first"
+      else t.note = "It won't fit here" end
+    elseif spot and not spot.crop and not spot.blocked and not spot.vineOf and not farm.isWater(spot)
+        and not farm.underCover(spot) then t.label = "Set " .. placingName(state.placing) .. " here"
     else t.note = "I need an empty patch of ground for this" end
     return t
   end
@@ -923,6 +932,15 @@ local function findTarget()
     return t
   end
   local underFoot = plot ~= facingPlot
+  -- the shovel lifts a cold frame or tunnel section off again
+  if farm.underCover(plot) and (tool.action == "dig" or tool.action == "pile") then
+    if not plot.cover then t.note = "Mum's cold frame stays right here"
+    elseif tool.action == "pile" then t.note = "No piling earth in here"
+    elseif farm.canApply({ type = "uncover", plot = plot.id }) then
+      t.kind, t.label = "cover", "Lift the " .. farm.coverDefs[plot.cover].short
+    else t.note = "I'll move the frame once this is picked" end
+    return t
+  end
   if (tool.action == "dig" or tool.action == "pile") and underFoot then
     t.note = "Which bit of ground should I reshape?"
   elseif tool.action == "dig" and plot.field and (soil == "hard" or soil == "grass") and not plot.crop then
@@ -1271,7 +1289,7 @@ local function pressA()
     player.energy = player.energy - energyCost("repair")
     -- (she may have been standing in the gap: step her out, onto the farm side)
     if target.repair.kind == "fence_gap" then
-      player.unstick(30 * map.TILE, (map.regions.farm.first + 20) * map.TILE)
+      player.unstick(27 * map.TILE, (map.regions.farm.first + 24) * map.TILE)
     end
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
@@ -1507,6 +1525,22 @@ local function pressA()
       say("The hive's in its new spot. The bees are buzzing, but they'll soon find their way home.")
     else
       say("The beehive is up! Now it needs bees. I can order a colony by mail in spring or early summer (mailbox).")
+    end
+  elseif target.kind == "place" and target.label and farm.coverDefs[state.placing] then
+    -- a cold frame or tunnel section; with more in the bag she carries on to the next
+    local id = state.placing
+    if bag.take(id) and farm.apply({ type = "cover", plot = farm.plotAt(target.col, target.row).id, cover = id, by = "p1" }) then
+      player.startAction("pick")
+      effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+      say(farm.coverDefs[id].placed)
+    end
+    if bag.count(id) <= 0 then state.placing = false end
+  elseif target.kind == "cover" and target.label then
+    local id = target.plot.cover
+    if farm.apply({ type = "uncover", plot = target.plot.id, by = "p1" }) then
+      bag.add(id)
+      player.startAction("pick")
+      say("Up it comes, and into my bag. (X to set it down again)")
     end
   elseif target.kind == "place" and target.label then
     -- a scarecrow or wind chime: it comes out of the bag and starts fresh in its new spot
@@ -1774,6 +1808,10 @@ local function onCraft(recipe)
   elseif recipe.id == "base.beehive" then
     state.placing = "base.beehive"
     say("A beehive! It should go near flowers: the meadow, the garden, the shrubs. (face an empty spot, A)")
+  elseif farm.coverDefs[recipe.id] then
+    state.placing = recipe.id
+    say(recipe.id == "base.tunnel" and "Three sections of tunnel! End to end over a bed, like a big caterpillar. (face the bed, A)"
+      or "A cold frame! Any open spot will do. (face an empty spot, A)")
   elseif deterrentDefs[recipe.id] then
     state.placing = recipe.id
     say("A " .. placingName(recipe.id) .. "! It should go near the crops. (face an empty spot, A)")
@@ -1787,7 +1825,7 @@ end
 -- version can't do.)
 -- Testing mode's head start for a new game (data/testing.lua): every crop's
 -- seeds, materials, and a big garden of raked beds. The beds are made with the
--- same farm actions the game uses (plough, then rake), so they're ordinary beds.
+-- same farm actions the game uses (loosen, then rake), so they're ordinary beds.
 local function testingKit()
   if not testing.on then return end
   if testing.seeds then
@@ -1799,28 +1837,22 @@ local function testingKit()
   local g = testing.garden
   if g then
     local top = map.regions.farm.first
-    for c = g.col, g.col + g.w - 1 do
-      for r = top + g.row - 1, top + g.row + g.h - 2 do
-        local p = farm.plotAt(c, r)
-        local junk = farm.clutterAt(c, r)
-        if junk then farm.apply({ type = "clear", id = junk.id, by = "testing" }) end
-        -- (trees, rocks and ponds inside the patch are left as they are)
-        local solid = map.isSolid((c - 0.5) * map.TILE, (r - 0.5) * map.TILE)
-        if p and not solid and map.heightAt(c, r) >= 0 then
-          farm.apply({ type = "plough", plot = p.id, by = "testing" })
-          farm.apply({ type = "rake", plot = p.id, by = "testing" })
-          if g.planted then
-            -- every crop in turn, two rows each; a little over half ready to
-            -- pick and the rest part-grown, so there's something at every stage
-            local ids = {}
-            for id in pairs(crops) do ids[#ids + 1] = id end
-            table.sort(ids)   -- the same garden every time
-            local id = ids[math.floor((r - top) / 2) % #ids + 1]
-            farm.apply({ type = "plant", plot = p.id, crop = id, by = "testing" })
-            local ready = (c * 7 + r * 3) % 10 < 6
-            p.growth = crops[id].growTime * (ready and 1 or 0.3 + ((c + r) % 5) * 0.12)
-            p.wet = farming.wetTime
-          end
+    for _, p in ipairs(farm.plots) do
+      if p.field and p.height >= 0 then
+        local c, r = p.col, p.row
+        farm.apply({ type = "loosen", plot = p.id, by = "testing" })
+        farm.apply({ type = "rake", plot = p.id, by = "testing" })
+        if g.planted then
+          -- every crop in turn, a row each; a little over half ready to
+          -- pick and the rest part-grown, so there's something at every stage
+          local ids = {}
+          for id in pairs(crops) do ids[#ids + 1] = id end
+          table.sort(ids)   -- the same garden every time
+          local id = ids[(r - top) % #ids + 1]
+          farm.apply({ type = "plant", plot = p.id, crop = id, by = "testing" })
+          local ready = (c * 7 + r * 3) % 10 < 6
+          p.growth = crops[id].growTime * (ready and 1 or 0.3 + ((c + r) % 5) * 0.12)
+          p.wet = farming.wetTime
         end
       end
     end
@@ -2170,7 +2202,8 @@ local function menuContext()
            end,
            onPlace = function(id)
              state.placing = id
-             say("Somewhere near the crops for the " .. placingName(id) .. ". (face an empty spot, A)")
+             say(farm.coverDefs[id] and "Now, where should the " .. placingName(id) .. " go? (face the spot, A)"
+               or "Somewhere near the crops for the " .. placingName(id) .. ". (face an empty spot, A)")
            end }
 end
 

@@ -28,14 +28,14 @@ return {
   allTools = true,       -- Thea carries every big tool at once (no tool rack swaps)
   seeds = 20,            -- packets of every crop's seed in the bag
   materials = 20,        -- wood, stone and fibre in the bag
-  -- a field of raked beds, ready to plant: its top-left tile, counted from the
-  -- farm's top-left corner (just below the old field), and its size in tiles
-  -- (Hans, 2026-12-16: twice the size and already planted; rows of every crop,
-  -- some ready to pick and some still growing. Solid spots like trees are left.)
-  garden = { col = 8, row = 18, w = 29, h = 15, planted = true },   -- beside the little pond (fills the can)
-  -- Start in the middle of the garden, not on the porch (tiles from the
-  -- farm's top-left corner, like the garden)
-  startAt = { col = 22, row = 25 },
+  -- every bed on the farm map (the old field tiles) raked and ready to plant.
+  -- (Hans, 2026-12-16: already planted; rows of every crop, some ready to
+  -- pick and some still growing. 2026-12-22: the beds of the farm painting,
+  -- instead of one big square)
+  garden = { planted = true },
+  -- Start where Thea stands in the farm painting, not on the porch (tiles
+  -- from the farm's top-left corner)
+  startAt = { col = 26, row = 23 },
   -- Skip the story at the start (Hans, 2026-12-16): no intro scene and no
   -- letters popping up. The tasks still show in the journal's To do page.
   -- ("Watch the intro" in the pause menu still plays it.)
