@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Leo is Hans's Gemini painting now, standing, walking, working and crouching, front and back, with his tools in his hands. The garden fork and the bigger watering can are painted too.
 - Hans's third Gemini batch is in: painted hens and coop (with snow in winter), potted seedlings, young cut flowers, bees, monarchs and fireflies, baskets of eggs, the Grand cat and fox, the harbour chapel, the apple cellar and the burnt barn.
 - Paint the mailbox, farm stand, cleared shed door and mended pump with the four hardware tins.
 - Hold Y or Shift to run outdoors, or hold a touch. R2 or V cycles world time. Running costs energy and alerts shy rabbits sooner.

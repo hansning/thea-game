@@ -20,12 +20,14 @@ PAINTED = os.path.join(ROOT, "assets/sprites/painted")
 MASKS = os.path.join(ROOT, "assets/sprites/masks")
 # sheet -> its frame size (the same as in data/painted.lua)
 SHEETS = {
-    "thea_chibi_walk": (64, 96), "theo_walk": (64, 96),
-    "thea_jobs": (96, 100), "theo_work": (128, 100),
+    "thea_chibi_walk": (64, 96), "theo_walk": (96, 100),
+    "thea_jobs": (96, 100),
     "thea_raincoat": (96, 100),          # outfits (tools/pack_outfit.py)
 }
 # the yellowest hue that is still skin, where the apron comes close to it
-YELLOWEST = {"thea_jobs": 32}
+YELLOWEST = {"thea_jobs": 32, "theo_walk": 35}
+# the brightest that hair can be (Leo's has light streaks)
+BRIGHTEST = {"theo_walk": 0.88}
 AROUND = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
 
 
@@ -34,11 +36,11 @@ def hsv(p):
     return h * 360, s, v
 
 
-def hairy(p, dark):
+def hairy(p, dark, brightest=0.76):
     h, s, v = hsv(p)
     if dark and p[3] > 60 and v <= 0.47:      # near-black hair (Thea since 2026-12-21)
         return True
-    return p[3] > 12 and (h <= 31 or h >= 350) and s >= 0.42 and v <= 0.76
+    return p[3] > 12 and (h <= 31 or h >= 350) and s >= (0.42 if v <= 0.76 else 0.5) and v <= brightest
 
 
 def skinny(p):
@@ -76,14 +78,14 @@ def box(px):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def frame_masks(im, dark=False, yellowest=38):
+def frame_masks(im, dark=False, yellowest=38, brightest=0.76):
     """The hair pixels and the skin pixels of one frame."""
     w, h = im.size
     at = {(x, y): im.getpixel((x, y)) for x in range(w) for y in range(h)}
     solid = {q for q, p in at.items() if p[3] > 12}
     if not solid:
         return set(), set()
-    brown = {q for q in solid if hairy(at[q], dark)}
+    brown = {q for q in solid if hairy(at[q], dark, brightest)}
     cores = [g for g in patches(erode(brown)) if len(g) >= 4]
     heads = [g for g in cores if box(g)[1] < h * 0.45]
     if not heads:                         # only fists and a boot (tools/two_hands.py)
@@ -140,7 +142,7 @@ def main():
         for top in range(0, im.height, fh):
             for left in range(0, im.width, fw):
                 hair, skin = frame_masks(im.crop((left, top, left + fw, top + fh)), dark=name.startswith("thea"),
-                                          yellowest=YELLOWEST.get(name, 38))
+                                          yellowest=YELLOWEST.get(name, 38), brightest=BRIGHTEST.get(name, 0.76))
                 for x, y in skin:
                     mask.putpixel((left + x, top + y), (0, 255, 0))
                 for x, y in hair:

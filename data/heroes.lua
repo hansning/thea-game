@@ -5,8 +5,7 @@
 --
 --   name    what people call them
 --   they    pronouns for story lines: {they}, {them}, {their}
---   walk, work   their painted sheets (data/painted.lua), all made
---           in Canva in the same style and size (art_raw/thea_*, art_raw/theo_*)
+--   walk, work   their painted sheets (data/painted.lua). Leo's are one sheet
 --   size    how big the pictures are drawn (1 = as painted). Hans, 2026-12-14:
 --           she was taller than the doors (about 46 screen units to a door's 31);
 --           0.66 (Hans's pick) makes her about 30, a little shorter than the door.
@@ -16,6 +15,6 @@ return {
            size = 0.66 },
   -- (Leo was called Theo until 2026-12-21. The ID and sheet names stay "theo", so old saves work.)
   theo = { name = "Leo",  they = "he", them = "him", their = "his",
-           walk = "base.theo_walk", work = "base.theo_work",
+           walk = "base.theo_walk", work = "base.theo_walk",
            size = 0.66 },
 }

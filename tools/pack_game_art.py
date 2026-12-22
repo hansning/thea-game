@@ -77,7 +77,7 @@ OUTDOOR = [
 # in the order of data/painted.lua "base.goods_icons": 4 across, name: sheet, row, column
 ICONS = [("icons", row, col) for row in range(1, 5) for col in range(1, 5)] + \
         [("icons2", row, col) for row in range(1, 4) for col in range(1, 5)] + \
-        [("bugs", 3, 1), ("bugs", 3, 2)]
+        [("bugs", 3, 1), ("bugs", 3, 2), ("bugs", 3, 4)]
 TOWN = ["school", "fire_hall", "hardware", "library", "post_office", "machine_shed"]
 SHIFT = {("town", 2, 3): -24}       # a picture that hangs over its cell's left edge (sheet pixels)
 
