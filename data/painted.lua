@@ -341,8 +341,16 @@ local painted = {
     ["base.push_tools"] = {
       file = "push_tools.png", frame = { 64, 64 }, anchor = { 32, 60 },
       poses = { push_mower = { row = 1, frames = { 1 } }, wheel_hoe = { row = 1, frames = { 2 } },
-                push_seeder = { row = 1, frames = { 3 } }, garden_fork = { row = 1, frames = { 4 } },
-                broadfork = { row = 1, frames = { 5 } } },     -- upright, from the side
+                push_seeder = { row = 1, frames = { 3 } }, garden_fork = { row = 1, frames = { 4 } } },
+    },
+    -- The broadfork in her hands (tools/make_broadfork.py): carried, half in the ground,
+    -- all the way in. The crossbar is 56 pixels down in every picture.
+    ["base.broadfork"] = {
+      file = "broadfork.png", frame = { 64, 80 }, anchor = { 32, 56 },
+      poses = {
+        carry_front = { row = 1, frames = { 1 } }, half_front = { row = 1, frames = { 2 } }, down_front = { row = 1, frames = { 3 } },
+        carry_back  = { row = 2, frames = { 1 } }, half_back  = { row = 2, frames = { 2 } }, down_back  = { row = 2, frames = { 3 } },
+      },
     },
     -- Canva workbench (art_raw/workbench/), not placed in the game yet
     ["base.workbench"] = {
@@ -414,9 +422,12 @@ local painted = {
         arms_front   = { row = 1, frames = { 3 } }, arms_back   = { row = 2, frames = { 3 } },
         reach_front  = { row = 1, frames = { 4 } }, reach_back  = { row = 2, frames = { 4 } },
         out_front    = { row = 1, frames = { 5 } }, stand_back  = { row = 2, frames = { 5 } },
+        -- a fist round each broadfork handle; _over is drawn on top of the fork (tools/two_hands.py)
+        grip_front   = { row = 1, frames = { 6 } }, grip_front_over = { row = 1, frames = { 7 } },
       },
       hands = {
-        { { 35, 36, front = true }, { 57, 72, front = true }, { 72, 67 }, { 67, 88 }, { 62, 60, front = true } },
+        { { 35, 36, front = true }, { 57, 72, front = true }, { 72, 67 }, { 67, 88 }, { 62, 60, front = true },
+          { 60.5, 60, front = true }, { 60.5, 60 } },
         { { 32, 33 }, { 60, 70 }, { 75, 60 }, { 67, 87 }, { 62, 69 } },
       },
     },
@@ -434,13 +445,15 @@ local painted = {
         walk_front  = { row = 1, frames = { 2, 1, 3, 1 }, fps = 6 },
         work_front  = { row = 1, frames = { 4 } },
         reach_front = { row = 1, frames = { 5 } },
+        grip_front  = { row = 1, frames = { 6 } }, grip_front_over = { row = 1, frames = { 7 } },   -- (as above)
         stand_back  = { row = 2, frames = { 1 } },
         walk_back   = { row = 2, frames = { 2, 1, 3, 1 }, fps = 6 },
         work_back   = { row = 2, frames = { 4 } },
         reach_back  = { row = 2, frames = { 5 } },
       },
       hands = {
-        { { 63, 67 }, { 68, 66 }, { 68, 66 }, { 59, 67, front = true }, { 66, 87 } },
+        { { 63, 67 }, { 68, 66 }, { 68, 66 }, { 59, 67, front = true }, { 66, 87 },
+          { 59.5, 65, front = true }, { 59.5, 65 } },
         { { 62, 68 }, { 68, 67 }, { 68, 66 }, { 67, 62 }, { 69, 86 } },
       },
     },

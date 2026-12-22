@@ -85,7 +85,10 @@ def frame_masks(im, dark=False, yellowest=38):
         return set(), set()
     brown = {q for q in solid if hairy(at[q], dark)}
     cores = [g for g in patches(erode(brown)) if len(g) >= 4]
-    head = max((g for g in cores if box(g)[1] < h * 0.45), key=len)
+    heads = [g for g in cores if box(g)[1] < h * 0.45]
+    if not heads:                         # only fists and a boot (tools/two_hands.py)
+        return set(), {q for q in solid if q[1] < h * 0.78 and 4 <= hsv(at[q])[0] <= 38 and hsv(at[q])[2] >= 0.7}
+    head = max(heads, key=len)
     x0, y0, x1, y1 = box(head)
     hair = set(head)
     for g in cores:                       # the ponytail and loose locks beside it

@@ -22,6 +22,7 @@ import os
 from PIL import Image, ImageOps
 
 import pack_painted as pp
+import two_hands
 from pack_gemini_pieces import save, stack
 
 HEROES = os.path.join(pp.ROOT, "art_raw", "heroes")
@@ -90,13 +91,24 @@ def main():
         parser.error("give the painting, or --standin")
     fw, fh = FRAME
     rows = []
-    for arts, heights in (standin() if args.standin else painted(args.source)):
+    figures = standin() if args.standin else painted(args.source)
+    arts_front, high_front = figures[0]
+    for arts, heights in figures:
         row = Image.new("RGBA", (fw * COLUMNS, fh), (0, 0, 0, 0))
         for i, (im, high) in enumerate(zip(arts, heights)):
             # never wider or taller than the frame
             scale = min(high / im.height, (fh - 4) / im.height, (fw - 4) / im.width)
             row.paste(pp.pack_row([im], fw, fh, scale=scale, centre=pp.body_x), (i * fw, 0))
         rows.append(row)
+    if args.name in two_hands.SPECS and not args.standin:
+        # two more pictures on the front row, for the broadfork, made from "work"
+        wide = [Image.new("RGBA", (fw * (COLUMNS + 2), fh), (0, 0, 0, 0)) for _ in rows]
+        for new, old in zip(wide, rows):
+            new.paste(old, (0, 0))
+        work = arts_front[3]
+        for i, im in enumerate(two_hands.frames(work, args.name, high_front[3] / work.height, FRAME)):
+            wide[0].paste(im, ((COLUMNS + i) * fw, 0))
+        rows = wide
     sheet = stack(rows)
     save(sheet, args.name)
     os.makedirs(pp.PREVIEW_DIR, exist_ok=True)

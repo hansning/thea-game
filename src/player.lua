@@ -497,6 +497,7 @@ local function drawHeld(x, feetY)
   local side, flip = sideOf()
 
   local degrees, grip, out, t = held.carry, held.carryGrip or held.grip, 0, 0
+  local stage = held.icon
   if player.action then
     t, grip = player.actionProgress(), held.grip
     if held.from then degrees = held.from + (held.to - held.from) * ease(math.min(1, t / (held.hit or 1))) end
@@ -512,14 +513,11 @@ local function drawHeld(x, feetY)
   local mirror = flip and -1 or 1
   local gx, gy = held.head[1] - held.grip[1], held.head[2] - held.grip[2]
   if player.action and held.ground then
-    -- the head goes into the ground and stays put; the handle runs up through her hand
-    local spot = held.ground[side == "back" and "back" or "front"]
-    local raise = 6 * (1 - ease(math.min(1, t / 0.3)))
-    local dx = spot[1] - (hand[1] - def.anchor[1])
-    local dy = spot[2] - raise - (hand[2] - def.anchor[2])
-    degrees = math.deg(math.atan2(dy, dx))
-    local along = math.sqrt(dx * dx + dy * dy) / big / math.sqrt(gx * gx + gy * gy)
-    grip = { held.head[1] - gx * along, held.head[2] - gy * along }
+    -- it stands in the ground, sinking in a first push, and she holds on
+    local spot = held.ground[side]
+    degrees, stage = 90, held.stages[t < 0.2 and 1 or 2]
+    local sunk = t < 0.2 and 5 or 1                -- how far the crossbar still is above the soil
+    grip = { spot[1], held.head[2] - (spot[2] - sunk - (hand[2] - def.anchor[2])) / big }
   end
   local turn = math.rad(degrees)
   local hx = x + mirror * (hand[1] - def.anchor[1] + math.cos(turn) * out) * s
@@ -527,7 +525,7 @@ local function drawHeld(x, feetY)
     - lift * ((heroes[player.hero] or heroes.thea).size or 1)
   local over = held.flip and -1 or 1
   local rot = turn - math.atan2(gy, gx * over)
-  local picture = tool.def.poses[held.icon]
+  local picture = tool.def.poses[held.sides and stage .. "_" .. side or stage]
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(tool.image, tool.quads[picture.row][picture.frames[1]], hx, hy, rot * mirror,
     s * big * mirror * over, s * big, grip[1], grip[2])
@@ -535,7 +533,9 @@ local function drawHeld(x, feetY)
     local reach = math.sqrt(gx * gx + gy * gy) * held.size * s      -- from her hand to the spout
     drawDrops(hx + mirror * math.cos(turn) * reach, hy + math.sin(turn) * reach, mirror, s)
   end
-  if hand.front then            -- her hands once more, over the handle
+  if def.poses[name .. "_over"] and player.action then    -- her fists and boot, painted for this
+    sprites.drawPainted(sheet, name .. "_over", 0, x, feetY, flip, (heroes[player.hero] or heroes.thea).size)
+  elseif hand.front then            -- her hands once more, over the handle
     local image = sprites.painted[sheet].image
     local fx, fy = sprites.painted[sheet].quads[pose.row][sprites.poseFrame(pose, time)]:getViewport()
     handQuad = handQuad or love.graphics.newQuad(0, 0, 1, 1, 1, 1)

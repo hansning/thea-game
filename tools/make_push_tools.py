@@ -12,7 +12,7 @@ ones can replace them in the same places (docs/prompts/push_tools.txt). Needs Pi
 import os
 import sys
 
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw
 
 import pack_painted as pp
 
@@ -101,22 +101,6 @@ def seeder():
     return p.done()
 
 
-def broadfork():
-    """The painted broadfork (tool_icons.png) stood upright and seen from the side:
-    crossbar level, tines down, narrower than from the front."""
-    icons = Image.open(os.path.join(pp.OUTPUT_DIR, "tool_icons.png")).convert("RGBA")
-    big = icons.crop((SIZE, 0, SIZE * 2, SIZE)).resize((SIZE * 4, SIZE * 4), Image.Resampling.LANCZOS)
-    big = big.rotate(16, Image.Resampling.BICUBIC, expand=True)
-    # turned around, so the tines curve away from her: she pulls back and they lift (Hans)
-    big = ImageOps.mirror(big.crop(big.getbbox()))
-    h = SIZE - 4
-    w = round(big.width * h / big.height * 0.72)
-    small = big.resize((w, h), Image.Resampling.LANCZOS)
-    frame = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    frame.paste(small, ((SIZE - w) // 2, 2))
-    return frame
-
-
 def painted(source):
     """The mower, wheel hoe and seeder cut from one painting, all at one scale."""
     arts = pp.cut_source(source, 3, False)
@@ -132,8 +116,8 @@ def painted(source):
 
 if __name__ == "__main__":
     pictures = painted(sys.argv[1]) if len(sys.argv) > 1 else [mower(), wheel_hoe(), seeder()]
-    out = Image.new("RGBA", (SIZE * 5, SIZE), (0, 0, 0, 0))
-    for i, picture in enumerate(pictures + [garden_fork(), broadfork()]):
+    out = Image.new("RGBA", (SIZE * 4, SIZE), (0, 0, 0, 0))
+    for i, picture in enumerate(pictures + [garden_fork()]):
         out.paste(picture, (i * SIZE, 0))
     out.save(os.path.join(pp.OUTPUT_DIR, "push_tools.png"), optimize=True)
     print("push_tools", out.size)

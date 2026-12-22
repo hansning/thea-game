@@ -343,8 +343,10 @@ batch2-2026-12-22/).
   mower can't cut meadows; the seeder needs loose soil or a bed. Craft them, or buy them at the
   hardware store; they wait on the tool rack. If she carries one, it's picked before the hand tool.
   Pictures: Hans's Gemini painting, packed by tools/make_push_tools.py; the garden fork is still a stand-in.
-  The broadfork is carried upright, tines just off the ground (Hans, 2026-12-22). `ground` in data/held_tools.lua keeps a head planted
-  while she leans back (the broadfork, `lean` degrees), and `flip` turns a picture over so its blade cuts downward (the axe).
+  The broadfork is carried upright, tines just off the ground (Hans, 2026-12-22). The broadfork has its own pictures
+  (tools/make_broadfork.py: carried, half in, all in; front and back). From the front she has a `grip` picture,
+  a fist round each handle and a boot on the crossbar, with a second picture (`grip_front_over`) drawn on top of
+  the fork; tools/two_hands.py makes both from her painted pictures. She tips back `lean` degrees with it, and `flip` turns a picture over so its blade cuts downward (the axe).
 - Garden fork (Dad's, from the shed): lifting ripe carrots and onions (`root = true` in
   data/crops.lua) with it gives farming.forkBonus more. It doesn't work the soil: that's the broadfork.
 - The tool bar shows at most 8 tools and slides along. Test: tests/sim.lua, tests/hero.lua.

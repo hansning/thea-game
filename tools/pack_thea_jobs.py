@@ -7,8 +7,9 @@ Two of Hans's Gemini paintings (2026-12-22, /mnt/project-files/thea/gemini-art/)
 game-art-2026-12-22/..._69fd8d26.jpeg and batch2-2026-12-22/..._03479e14.jpeg.
 The game puts the tool in her hands (data/held_tools.lua).
 
-Five columns, two rows (front, back), all facing right:
-  wind-up, stroke, arms out, crouch, then hands out (front) or standing (back)
+Seven columns, two rows (front, back), all facing right:
+  wind-up, stroke, arms out, crouch, then hands out (front) or standing (back),
+  then (front only) a fist round each broadfork handle: her, and what's in front of the fork
 
 Afterwards run tools/make_hero_masks.py. Needs Python 3 and Pillow.
 """
@@ -18,6 +19,7 @@ import sys
 from PIL import Image, ImageOps
 
 import pack_painted as pp
+import two_hands
 from pack_gemini_pieces import save, stack
 from pack_outfit import FRAME, STAND_HIGH
 
@@ -46,10 +48,12 @@ def main():
     fw, fh = FRAME
     sheets = []
     for arts in rows:
-        row = Image.new("RGBA", (fw * len(arts), fh), (0, 0, 0, 0))
+        row = Image.new("RGBA", (fw * 7, fh), (0, 0, 0, 0))
         for i, (im, scale) in enumerate(arts):
             row.paste(pp.pack_row([im], fw, fh, scale=scale, centre=pp.body_x), (i * fw, 0))
         sheets.append(row)
+    for i, im in enumerate(two_hands.frames(flip(more[3]), "usual", small2, FRAME)):
+        sheets[0].paste(im, ((5 + i) * fw, 0))
     save(stack(sheets), "thea_jobs")
 
 

@@ -91,7 +91,9 @@ for _, o in ipairs(wardrobe.outfits) do
     for job, held in pairs(require("data.held_tools")) do
       for _, side in ipairs({ "front", "back" }) do
         assert(def.poses[held.pose .. "_" .. side] or def.poses["work_" .. side], job)
-        assert(not held.icon or painted.sheets[held.sheet].poses[held.icon], job)
+        for _, icon in ipairs(held.stages and { held.icon, held.stages[1], held.stages[2] } or { held.icon }) do
+          assert(painted.sheets[held.sheet].poses[held.sides and icon .. "_" .. side or icon], job)
+        end
       end
     end
   end
