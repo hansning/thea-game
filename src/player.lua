@@ -458,9 +458,6 @@ end
 
 -- Is her hand in front of her body in the picture showing now?
 local function handInFront()
-  -- (a tool set in the ground has tall handles: they stay behind her, off her face)
-  local held = heldTools[player.action and player.held or player.carry]
-  if held and held.ground then return false end
   local sheet = walkSheet()
   local def = sprites.painted[sheet] and sprites.painted[sheet].def
   if not (def and def.hands) then return false end
@@ -503,7 +500,7 @@ local function drawHeld(x, feetY)
   if player.action and held.ground then
     -- the head goes into the ground and stays put; the handle runs up through her hand
     local spot = held.ground[side == "back" and "back" or "front"]
-    local raise = 12 * (1 - ease(math.min(1, t / 0.3)))
+    local raise = 6 * (1 - ease(math.min(1, t / 0.3)))
     local dx = spot[1] - mirror * rollX / s - (hand[1] - def.anchor[1])
     local dy = spot[2] - rollY / s - raise - (hand[2] - def.anchor[2])
     degrees = math.deg(math.atan2(dy, dx))
@@ -524,7 +521,7 @@ local function drawHeld(x, feetY)
     local reach = math.sqrt(gx * gx + gy * gy) * held.size * s      -- from her hand to the spout
     drawDrops(hx + mirror * math.cos(turn) * reach, hy + math.sin(turn) * reach, mirror, s)
   end
-  if hand.front and not held.ground then            -- her hands once more, over the handle
+  if hand.front then            -- her hands once more, over the handle
     local image = sprites.painted[sheet].image
     local fx, fy = sprites.painted[sheet].quads[pose.row][sprites.poseFrame(pose, time)]:getViewport()
     handQuad = handQuad or love.graphics.newQuad(0, 0, 1, 1, 1, 1)

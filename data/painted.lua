@@ -297,7 +297,8 @@ local painted = {
     ["base.push_tools"] = {
       file = "push_tools.png", frame = { 64, 64 }, anchor = { 32, 60 },
       poses = { push_mower = { row = 1, frames = { 1 } }, wheel_hoe = { row = 1, frames = { 2 } },
-                push_seeder = { row = 1, frames = { 3 } }, garden_fork = { row = 1, frames = { 4 } } },
+                push_seeder = { row = 1, frames = { 3 } }, garden_fork = { row = 1, frames = { 4 } },
+                broadfork = { row = 1, frames = { 5 } } },     -- upright, from the side
     },
     -- Canva workbench (art_raw/workbench/), not placed in the game yet
     ["base.workbench"] = {

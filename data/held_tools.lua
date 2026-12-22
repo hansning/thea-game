@@ -44,10 +44,10 @@ end
 return {
   mow    = { pose = "work", sheet = CRAFT, icon = "scythe", grip = { 38, 50 }, head = { 50, 33 }, size = 1.7,
              carry = -72, carryGrip = { 35, 55 }, from = -110, to = 50 },
-  -- heavy: she carries it low by one handle, sets the tines in the ground,
-  -- then leans back on the handles
-  loosen = { pose = "work", sheet = ICONS, icon = "broadfork", grip = { 38, 24 }, head = { 26, 56 }, size = 1.35,
-             carry = 10, carryGrip = { 40, 33 }, ground = { front = { 27, 3 }, back = { 29, -3 } }, lean = 5 },
+  -- heavy, and up to her shoulder: carried upright, tines just off the ground. To work she stands it upright in front of her,
+  -- a hand on each handle, sinks the tines, then pulls the handles back toward her
+  loosen = { pose = "work", sheet = "base.push_tools", icon = "broadfork", grip = { 32, 20 }, head = { 32, 60 }, size = 1.0,
+             carry = 86, carryGrip = { 32, 32 }, ground = { front = { 13, 3 }, back = { 21, 0 } }, lean = 4 },
   rake   = { pose = "work", sheet = CRAFT, icon = "rake", grip = { 20, 20 }, head = { 40, 50 }, size = 1.05,
              carry = -72, carryGrip = { 15, 12 }, from = 45, to = 45, push = 7 },
   dig    = with(shovel, { pose = "work", from = 75, to = 5 }),
