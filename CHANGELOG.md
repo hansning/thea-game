@@ -5,6 +5,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 ## 2026-12-21
 - After a fight, B waits until it has been left alone for a second before it offers a knock-out, so late dodges can't cause one. The goose no longer stands on a strip of sand.
 - docs/CODEX_JOBS.md: the big jobs ChatGPT can take on, in order (Hans).
+- Made trial dodges match the prompt, stopped rushes on recall and protected tired wildlife from stray dodge taps.
 - Kept shopkeepers at their posts during shifts and moved Owen off the market table.
 - Lasso a tired wilderness raccoon, let it escape or confirm a knock-out. Care at home unlocks the bell.
 - The barn cat can pounce on a roaming raccoon while Thea moves, dodges or calls it back.
@@ -12,9 +13,11 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Trees hide Thea beyond hearing range. Wildlife takes detours and the goose shows a warning countdown.
 - Wildlife now chooses daily home tiles by habitat, including Cedar Hollow and Sandbar Point.
 - Added roaming wildlife in North Woods and Heron Marsh, including a goose that warns before chasing.
-
+- Updated the farmhouse checks for the two-storey plan, front door and both sorting boxes.
 - Art tools: after each ComfyUI batch, numbered contact sheets go to the art-review branch for Codex to judge (tools/review_batch.py, AGENTS.md). The packer reads its verdicts.csv, packs the keepers and lists the repaints. draw_batch.py can paint with Thea's own LoRA (--lora thea_wc2). No game changes.
+- Thea records short observations for each of the 35 plants and animals in the journal and field guide.
 - Added a replayable fox and raccoon companion trial (ChatGPT, PR 131), opened from the pause menu in testing mode. The game still starts straight on the farm.
+- Each of the eight neighbours has six new lines for the first spring.
 
 ## 2026-12-16
 

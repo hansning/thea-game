@@ -11,7 +11,7 @@
 return {
   ["base.bumblebee"] = {
     size = "tiny", one = "bumblebee",
-    caught = "Its fuzzy coat is dusted yellow with pollen.",
+    caught = "A fuzzy visitor left the flower wearing gold. Pollen sticks to a bumblebee's hairs as it feeds.",
     name = "Bumblebees", frames = { 1, 2 }, count = 4, flight = "bee",
     about = "out on warm days from spring to mid-autumn, visiting flowers",
     seasons = { spring = true, summer = true, autumn = { 1, 6 } },
@@ -22,7 +22,7 @@ return {
   -- Stand-in: the bumblebee's picture until a painted one comes.
   ["base.honeybee"] = {
     size = "tiny", one = "honeybee", hive = true,
-    caught = "Slimmer than a bumblebee, with golden stripes. Pollen packed on its back legs like saddlebags.",
+    caught = "I spotted yellow parcels on a worker's hind legs. She carries pollen home in little baskets there.",
     name = "Honeybees", frames = { 1, 2 }, count = 5, flight = "bee",
     about = "from my hive: out on warm, dry days, spring to mid-autumn",
     seasons = { spring = true, summer = true, autumn = { 1, 7 } },
@@ -31,7 +31,7 @@ return {
   },
   ["base.monarch"] = {
     size = "tiny", one = "monarch",
-    caught = "Orange and black wings: a warning to birds that it tastes bad. Its caterpillars eat only milkweed.",
+    caught = "I look under milkweed leaves for tiny eggs. Monarch caterpillars eat milkweed as they grow.",
     name = "Monarch butterflies", frames = { 3, 4 }, count = 2, flight = "flutter",
     about = "here in summer, then they fly south to Mexico in early autumn",
     seasons = { summer = true, autumn = { 1, 4 } },
@@ -40,7 +40,7 @@ return {
   },
   ["base.firefly"] = {
     size = "tiny", one = "firefly",
-    caught = "Not a fly at all: a beetle. Its belly glows to find a mate.",
+    caught = "A little light blinked above the grass. Fireflies are beetles that flash to signal to one another.",
     name = "Fireflies", frames = { 5, 6 }, count = 8, flight = "drift",
     about = "glow at dusk on summer evenings",
     seasons = { summer = true },

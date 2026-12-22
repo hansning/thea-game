@@ -1,5 +1,7 @@
 -- Run from the project root with Lua 5.1 or LuaJIT.
-love = { graphics = {} }
+love = { graphics = {}, keyboard = {isDown=function() return false end},
+  joystick = {getJoysticks=function() return {} end} }
+local input = require("src.input")
 local map = require("src.map")
 local wild = require("src.wildlife")
 local player = require("src.player")
@@ -25,7 +27,9 @@ for _, place in ipairs({ "north_woods", "marsh" }) do
   visit(place, place == "marsh" and 2 or 4)
   local seen = {}
   for step=1,100 do
-    if step <= 25 then player.update(0.05,1,0) end
+    if step <= 25 then input.press("right") end
+    player.update(0.05,input.getMove())
+    input.endFrame()
     tick(place,1)
     for _,a in ipairs(wild.list) do seen[a.state] = true end
   end

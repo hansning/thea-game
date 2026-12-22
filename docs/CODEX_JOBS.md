@@ -16,7 +16,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 ## Jobs, in order
 1. [ ] **Judge the newest art batch.** Follow AGENTS.md exactly. Repeat whenever there is a
    folder in `review/` on `art-review` without a verdicts.csv.
-2. [ ] **Mend the three old farmhouse checks in tests/sim.lua**: "three bedrooms", "an inner
+2. [x] (#135, 2026-12-21) **Mend the three old farmhouse checks in tests/sim.lua**: "three bedrooms", "an inner
    wall between two bedrooms" and "the house starts full of boxes (2)". They fail on `main`
    too. The farmhouse was made smaller on 2026-12-15 (docs/current_state.md, Roof lift-off).
    Work out for each whether the game or the check is out of date, and say why.

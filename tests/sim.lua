@@ -1190,13 +1190,34 @@ check(market.buy("base.carrot") and market.seeds("base.carrot") == seedsBefore +
 -- 30. The farmhouse: rooms, walls between them, and boxes of junk to sort
 local house = require("src.house")
 local houseData = require("data.house")
-local hf = map.regions.house.first - 1
-check(#map.find("B") == 2 and #map.find("y") == 4, "three bedrooms: Thea's bed and two more")
-check(map.isSolid(5.5 * map.TILE, (hf + 3.5) * map.TILE), "an inner wall between two bedrooms blocks the way")
-check(not map.isSolid(2.5 * map.TILE, (hf + 5.5) * map.TILE), "but its doorway doesn't")
+-- The compact two-storey house has one upstairs bed and an open great room.
+local floors = require("data.farmhouse").floors
+local beds = map.find("B")
+check(#beds == 2 and beds[1].col == beds[2].col and beds[1].row+1 == beds[2].row
+  and map.regionOfRow(beds[1].row) == floors.upstairs.region,
+  "Thea's two-tile bed is upstairs")
+local ground = floors.ground
+local first = map.regions[ground.region].first
+-- Outer walls occupy a thin strip at the outside edge of each tile.
+local function blocked(col, row)
+  return map.isSolid((col-0.5)*map.TILE, (first+row-1)*map.TILE-1)
+end
+local door = ground.exit
+check(blocked(door[1]-1, door[2]) and blocked(door[1]+1, door[2]),
+  "the front wall blocks both sides of the door")
+check(map.letter(door[1],first+door[2]-1) == "E" and not blocked(door[1],door[2])
+  and not blocked(door[1],door[2]-1), "the doorway opens into the great room")
 house.reset()
 local left0, all = house.boxesLeft()
-check(all > 10 and left0 == all, "the house starts full of boxes (" .. all .. ")")
+local expected = 0
+for _, floor in pairs(floors) do
+  for _, xy in ipairs(floor.things.A or {}) do
+    expected = expected + 1
+    check(house.boxAt(xy[1], map.regions[floor.region].first+xy[2]-1),
+      "a fresh box is at its planned spot in " .. floor.region)
+  end
+end
+check(expected >= 2 and all == expected and left0 == all, "all planned boxes start unsorted")
 local boxTile = map.find("A")[1]
 check(map.isSolid((boxTile.col - 0.5) * map.TILE, (boxTile.row - 0.5) * map.TILE), "a box blocks the way")
 local woodBefore = bag.count("base.wood")

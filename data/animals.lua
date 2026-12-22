@@ -4,6 +4,7 @@
 
 return {
   ["base.raccoon"] = {
+    guide = "I found little handprints in the mud this morning. Raccoons use sensitive front paws to feel for food at night.",
     size = "medium",       -- what can catch it (data/catching.lua): a crate
     name = "Raccoon",
     sprite = "assets/sprites/raccoon.png",  -- faces left; flipped to face right
@@ -47,6 +48,7 @@ return {
     tameNote = "It wears a red scarf and comes to the bell.",
   },
   ["base.barn_cat"] = {
+    guide = "Two ears swivelled towards a rustle in the hay. Cats can turn each ear separately to track a sound.",
     size = "small",
     name = "Barn cat", frame = 1,
     -- ChatGPT's pixel cat: two rows (facing the viewer, facing away), eight
@@ -67,6 +69,7 @@ return {
     about = "Came with the farm. Keeps the mice out of the shed and likes a chin scratch.",
   },
   ["base.cottontail"] = {
+    guide = "I nearly walked past a rabbit sitting still as a stone. A startled cottontail can dash away in zigzags.",
     size = "small",
     name = "Cottontail", frame = 2,
     sheet = "assets/sprites/cottontail.png",   -- ChatGPT's two-way sheet (tools/sprites_chatgpt)
@@ -91,6 +94,7 @@ return {
     about = "Shy, quick and always hungry. Nibbles clover at the field edge.",
   },
   ["base.red_fox"] = {
+    guide = "I spotted two sets of tracks by the den. Both fox parents can bring food home to their pups.",
     size = "medium",
     name = "Red fox", frame = 3,
     sheet = "assets/sprites/red_fox.png",
