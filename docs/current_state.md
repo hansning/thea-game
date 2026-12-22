@@ -392,6 +392,16 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Saves from before version 5 lose their explored fog (it belonged to the old shape).
 - Buildings are numbered within their own region (map.buildingAt; building.def).
 
+- Speed (Hans, 2026-12-22): each square's triangles, water and trees are made once (overworld
+  makeSquare) and kept in "squares"; moving the view only gathers them into the meshes again.
+  chunks.lifted lists the squares that came out of the fog, so only those and their neighbours are
+  made again. Road ribbons are kept per step the same way. If something new changes how a square
+  looks (not season or fog), drop it from "squares". The little town's buildings are painted into
+  one 1024x1024 picture (paintTown), again each season.
+- The farm's ground (src/world_draw.lua "pile"): tiles are piled up and drawn many at a time. Call
+  pile.flush() before drawing anything else inside drawGround or drawGroundLayer, or it lands
+  underneath. eachVisiblePlot gives only plots really on screen (vis.x0..y1), not the whole diamond.
+
 ### Tasks (2026-12-08)
 - Tasks (Hans, 2026-12-08): the first spring as 12 tasks (data/quests.lua, src/quests.lua):
   main.lua reports what Thea does with quests.event(kind, what, n, where); letters and asks

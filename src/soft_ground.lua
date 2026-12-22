@@ -79,9 +79,10 @@ function soft.tile(emit, sx, sy, up, lights, r, g, b, pw, ph, fringe, spread, al
   local mh = (up[1] + up[2] + up[3] + up[4]) / 4
   local ml = (l1 + l2 + l3 + l4) / 4
   local ma = (A[1] + A[2] + A[3] + A[4]) / 4
-  -- the solid middle: a fan of triangles from the centre to the ring
-  for p = 1, n do
-    local q = p % n + 1
+  -- the solid middle: four triangles, from the centre to each side (the
+  -- sides are straight, so the ring's in-between points aren't needed here)
+  for p = 1, n, STEPS do
+    local q = (p + STEPS - 1) % n + 1
     emit(mx, my - mh, mx / pw, my / ph, r * ml, g * ml, b * ml, ma)
     emit(ix[p], iy[p] - ih[p], ix[p] / pw, iy[p] / ph, r * il[p], g * il[p], b * il[p], ia[p])
     emit(ix[q], iy[q] - ih[q], ix[q] / pw, iy[q] / ph, r * il[q], g * il[q], b * il[q], ia[q])
@@ -102,10 +103,10 @@ function soft.tile(emit, sx, sy, up, lights, r, g, b, pw, ph, fringe, spread, al
     inner(p); inner(q); outer(q)
     inner(p); outer(q); outer(p)
   end
-  return n * 3 + n * 6
+  return 4 * 3 + n * 6
 end
 
 -- the most corners one tile can emit (for sizing meshes)
-soft.MAX = 4 * STEPS * 9
+soft.MAX = 4 * 3 + 4 * STEPS * 6
 
 return soft
