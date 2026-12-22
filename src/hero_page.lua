@@ -11,7 +11,6 @@ local hud = require("src.hud")
 local sprites = require("src.sprites")
 local heroes = require("data.heroes")
 local looks = require("data.looks")
-local outfits = require("data.outfits")
 local wardrobe = require("src.wardrobe")
 
 local page = {}
@@ -35,7 +34,14 @@ local function indexOf(list, id)
   return 1
 end
 
-local LISTS = { hero = HERO_ORDER, skin = looks.skin, hair = looks.hair, shirt = outfits }
+local LISTS = { hero = HERO_ORDER, skin = looks.skin, hair = looks.hair }
+
+-- The choices on a row. Clothes depend on the hero, and on whether this is a new
+-- game (just shirts) or "Change hero" (everything that fits them).
+local function listOf(d, row)
+  if row == "shirt" then return wardrobe.outfitsFor(HERO_ORDER[d.hero], not d.changing) end
+  return LISTS[row]
+end
 
 local function shownName(d)
   return page.cleanName(d.name) or heroes[HERO_ORDER[d.hero]].name
@@ -46,7 +52,7 @@ function page.choices(d)
   local name = page.cleanName(d.name)
   local hero = HERO_ORDER[d.hero]
   if name == heroes[hero].name then name = nil end
-  return { hero = hero, name = name, shirt = outfits[d.shirt].id,
+  return { hero = hero, name = name, shirt = listOf(d, "shirt")[d.shirt].id,
            look = { skin = looks.skin[d.skin].id, hair = looks.hair[d.hair].id } }
 end
 
@@ -62,9 +68,10 @@ function page.open(state, now)
   local look = now.look or {}
   state.heroPage = {
     hero = indexOf(HERO_ORDER, now.hero), skin = indexOf(looks.skin, look.skin),
-    hair = indexOf(looks.hair, look.hair), shirt = indexOf(outfits, now.shirt),
+    hair = indexOf(looks.hair, look.hair),
     name = now.name or "", row = #ROWS, changing = now.hero ~= nil,
   }
+  state.heroPage.shirt = indexOf(listOf(state.heroPage, "shirt"), now.shirt)
   preview(state.heroPage)
 end
 
@@ -138,7 +145,8 @@ function page.update(state, input, onDone, onBack)
   if input.wasPressed("left") then step = -1 end
   if input.wasPressed("right") or a then step = 1 end
   if step ~= 0 then
-    d[row] = (d[row] - 1 + step) % #LISTS[row] + 1
+    d[row] = (d[row] - 1 + step) % #listOf(d, row) + 1
+    if not listOf(d, "shirt")[d.shirt] then d.shirt = 1 end     -- that one doesn't fit this hero
     preview(d)
   end
 end
@@ -181,8 +189,9 @@ function page.draw(state)
     love.graphics.ellipse("fill", x + 120, y + 345, 96, 26)
     love.graphics.ellipse("fill", x + 120, y + 575, 70, 20)
     love.graphics.setColor(1, 1, 1)
-    sprites.drawPainted(hero.walk, "stand_front", 0, x + 120, y + 350, false, 4.6)
-    sprites.drawPainted(hero.walk, "stand_back", 0, x + 120, y + 580, false, 3.4)
+    local sheet = wardrobe.sheetOf(page.choices(d).shirt, HERO_ORDER[d.hero]) or hero.walk
+    sprites.drawPainted(sheet, "stand_front", 0, x + 120, y + 350, false, 4.6)
+    sprites.drawPainted(sheet, "stand_back", 0, x + 120, y + 580, false, 3.4)
 
     local left, right, rowH = x + 234, x + w - 20, 82
     for i, row in ipairs(ROWS) do
@@ -198,7 +207,7 @@ function page.draw(state)
       else
         love.graphics.setFont(hud.smallFont)
         love.graphics.print(LABELS[row], left + 16, ry + 18)
-        local item = LISTS[row] and LISTS[row][d[row]]
+        local item = listOf(d, row) and listOf(d, row)[d[row]]
         local words = row == "hero" and hero.name or row == "name" and shownName(d) or item.name
         if row == "shirt" then words = words:gsub(" shirt$", "") end
         love.graphics.setColor(palette.get("ink"))

@@ -295,12 +295,17 @@ local function drawToolbar(state, y, fade)
   if fade <= 0 then return screen.W - 10 end   -- hidden: the hints can use the whole row
   local size, gap = TOOL, 5
   local hand = state.hand or tools          -- what Thea has in hand right now
-  local x0 = screen.W - 10 - #hand * (size + gap) + gap
+  -- at most 8 at once, sliding along with the one in hand, so the bar never
+  -- covers the A hint (testing mode carries every tool)
+  local shown = math.min(#hand, 8)
+  local first = math.max(1, math.min(state.toolIndex - 4, #hand - shown + 1))
+  local x0 = screen.W - 10 - shown * (size + gap) + gap
   -- the parchment slots first (one drawing call), then what's on them
-  frame.slots(x0, y, #hand, size, size + gap, state.toolIndex, 8, fade)
-  for i, tool in ipairs(hand) do
+  frame.slots(x0, y, shown, size, size + gap, state.toolIndex - first + 1, 8, fade)
+  for i = first, first + shown - 1 do
+    local tool = hand[i]
     local selected = i == state.toolIndex
-    local x = x0 + (i - 1) * (size + gap)
+    local x = x0 + (i - first) * (size + gap)
     local ty = selected and y - 8 or y
     if selected then
       love.graphics.setColor(palette.get("barn_red", fade))

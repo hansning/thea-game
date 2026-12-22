@@ -555,6 +555,28 @@ function farm.canApply(action)
   return false
 end
 
+-- Can a push tool (data/tools.lua "row") do its job on this tile? The mower can't
+-- cut meadows, and the seeder needs loosened soil or a bed.
+function farm.rowTile(action, plot)
+  if action == "mow" and plot.soil == "meadow" then return false end
+  if action == "plant" and plot.soil ~= "loose" and plot.soil ~= "bed" then return false end
+  return farm.canApply({ type = action, plot = plot.id })
+end
+
+-- The tiles after this one that a push tool works too, straight ahead along the
+-- grid (facing: "up", "down", "left", "right"), length tiles in all. It stops at
+-- the first tile it can't do, or where the ground steps up or down.
+local AHEAD = { up = { 0, -1 }, down = { 0, 1 }, left = { -1, 0 }, right = { 1, 0 } }
+function farm.rowFrom(plot, action, facing, length)
+  local list, step = {}, AHEAD[facing]
+  for i = 1, length - 1 do
+    local p = farm.plotAt(plot.col + step[1] * i, plot.row + step[2] * i)
+    if not p or p.height ~= plot.height or not farm.rowTile(action, p) then break end
+    list[#list + 1] = p
+  end
+  return list
+end
+
 -- The one place farm changes happen. Returns true if the action worked.
 farm.version = 0   -- goes up with every change, so the drawing code knows to redraw the ground
 -- Which tiles changed since the drawing code last looked: { {col, row}, ... },
@@ -674,7 +696,7 @@ function farm.apply(action)
     plot.mulched = true   -- straw keeps the ground wet longer
   elseif t == "harvest" then
     local def = crops[plot.crop]
-    farm.lastPicked = farm.yield(plot)   -- so the game can say how many
+    farm.lastPicked = farm.yield(plot) + (action.fork and def.root and farming.forkBonus or 0)   -- so the game can say how many
     farm.lastPickedCrop = plot.crop      -- and what (anything but carrots goes in the bag)
     if plot.crop == "base.carrot" then farm.carrots = farm.carrots + farm.lastPicked end
     -- "repeat" crops (tomatoes, beans...) grow more to pick, a few times over
