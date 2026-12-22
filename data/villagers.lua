@@ -42,6 +42,11 @@ return {
       marketDay = { { 8, 9, "market" }, { 9, 17, "work" }, { 17, 19, "square" } },
       roam = 3,
       look = { shirt = "lavender", trousers = "driftwood", skin = "skin", hair = "limestone" },
+      firstSpring = {
+        { "Hear that drip by the door? My mop's out of winter quarters." },
+        { "I sort the seed packets by colour. Makes a little garden right here.", "Cold fingers? Wrap them round this mug a minute.", "One short row is plenty for a first planting." },
+        { "I kept the crooked sign. Your dad painted that little carrot.", "I can tell it's you by the way you wipe your boots twice." },
+      },
       lines = {
         { "You must be {name}. Oh, love, you look just like your mother.",
           "The store's open nine to five. Seeds, if you can't wait for the mail.",
@@ -61,6 +66,11 @@ return {
       painted = "owen",
       day = { { 10, 12, "square" }, { 12, 18, "work" }, { 18, 20, "square" } },
       look = { shirt = "lake", trousers = "bark", skin = "soil_light", hair = "ink" },
+      firstSpring = {
+        { "Mind the bucket. The hall roof's celebrating the thaw." },
+        { "Seed swap rule number one. Label the envelope before you fill it!", "I've got six soup pots and one lid. That's a potluck for you.", "I opened both hall doors today. In came a robin." },
+        { "There's a chair by the window I always think of as yours.", "If you bring an appetite, I'll count that as your dish." },
+      },
       lines = {
         { "Welcome home. The hall's quiet these days, but the door's never locked to you.",
           "Folks stopped coming out after the power went funny. We'll get there.",
@@ -84,6 +94,11 @@ return {
       marketDay = { { 9, 11, "market" }, { 11, 16, "work" }, { 16, 18, "square" } },
       roam = 3,
       look = { shirt = "leaf", trousers = "ink", skin = "skin_shade", hair = "ink" },
+      firstSpring = {
+        { "Come in out of the drizzle. The books like company." },
+        { "I found a pressed violet on page twelve.", "The creek's running again. I can hear it from the reading nook.", "A strip of old ribbon makes a lovely bookmark." },
+        { "Remember that enormous atlas? I mended the page with our lake.", "I left the violet in the book. Shall we see what's on page thirteen?" },
+      },
       lines = {
         { "{name}? Your father borrowed every bird book we had. Some twice.",
           "The library has no computers any more. Just paper. I like it better.",
@@ -109,6 +124,14 @@ return {
       marketDay = { { 5, 7, "dock" }, { 7, 13, "stall" }, { 13, 14, "inn" }, { 14, 19, "dock" } },
       wares = { { icon = 123 }, { icon = 123 } },     -- perch on ice
       roam = 1,
+      firstSpring = {
+        "First cast of spring and I've caught my own cuff.",
+        "See those little rings? Something's feeding near the surface.",
+        "I let the wind pick which end of the dock I sit on.",
+        "The gulls know my lunch tin by sight.",
+        "That red float's older than my boat.",
+        "Quiet morning. Even the perch are sleeping in.",
+      },
       lines = { "Perch are biting off the end of the dock. Patience, that's all it takes.",
                 "Saturdays I bring the morning's perch up to the green. Gone by ten.",
                 "Lighthouse lamp runs on oil now. I wind the clockwork every dusk.",
@@ -124,6 +147,14 @@ return {
       marketDay = { { 7, 13, "stall" }, { 13, 15, "green" }, { 15, 18, "garden" } },
       wares = { { crop = "base.tomato" }, { crop = "base.pepper" }, { icon = 108 } },   -- seedlings, lilac
       roam = 2,
+      firstSpring = {
+        "See the buds swelling on that twig?",
+        "I draw the same branch every spring. Never comes out twice alike.",
+        "The first bee of the year flew straight past my nose.",
+        "Look down by the path. The violets are out!",
+        "I carry a little lens for looking at moss.",
+        "A single drop of rain makes a fine magnifying glass.",
+      },
       lines = { "Look: wild bergamot, right here on the green. The bees adore it.",
                 "The greenhouse seedlings are everyone's. Take a cutting if you like.",
                 "I'm cataloguing every plant in the Wick. Three hundred and eleven so far.",
@@ -137,6 +168,14 @@ return {
       marketDay = { { 7, 13, "stall" }, { 13, 16, "inn" } },    -- behind his table on Saturdays (no wandering)
       wares = { { crop = "base.squash" }, { crop = "base.corn" }, { crop = "base.onion" } },
       roam = 1,
+      firstSpring = {
+        "The mud kept my boot. Had to go back for it.",
+        "If the soil sticks to my spade, I give it another day.",
+        "I sow peas when the ground's ready to work.",
+        "My straightest row bends round a bumblebee nest.",
+        "I've got seedlings on every sunny sill.",
+        "Smell that earth? Best part of spring.",
+      },
       lines = { "Market's small these days. More of us every week, though.",
                 "Grew these potatoes the old way. Horse and hoe.",
                 "You're the one bringing that old farm back? Good on you.",
@@ -152,6 +191,14 @@ return {
       marketDay = { { 7, 13, "stall" }, { 13, 15, "pond" }, { 15, 18, "green" } },
       wares = { { icon = 122 }, { icon = 122 } },
       roam = 4,
+      firstSpring = {
+        "I heard a frog! Just one. He sounds like a squeaky gate.",
+        "I'm naming the frogs so I don't count anybody twice.",
+        "That one's Button. He fits on a lily pad with room to spare.",
+        "I think Button has a twin.",
+        "If I crouch here long enough, they start singing again.",
+        "Nine frogs! Well, eight if Button's quick.",
+      },
       lines = { "I'm counting frogs in the pond. I'm up to nine!",
                 "Want to see my rock? It's got a fossil in it. A real one.",
                 "My gran says your farm used to have the best strawberries.",
@@ -166,6 +213,14 @@ return {
       -- Saturdays: her pies and jam at the market, then her bench
       marketDay = { { 7, 13, "stall" }, { 13, 16, "bench" } },
       wares = { { icon = 120 }, { icon = 121 }, { icon = 120 } },
+      firstSpring = {
+        "There's a warm loaf under this tea towel.",
+        "I lined my basket with the last of the winter flannel.",
+        "The bakery door's propped open again. Follow your nose.",
+        "My first green onions go straight into a loaf.",
+        "I save the heel for rubbing round the soup bowl.",
+        "Come sit in the sunshine. We can share the crust.",
+      },
       lines = { "Fresh rye from the bakery. Mind you don't squash it.",
                 "The bench by the square is mine from eleven. Everyone knows.",
                 "Your mother used to bring me eggs. Such a kind girl.",

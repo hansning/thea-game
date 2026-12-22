@@ -2068,3 +2068,5 @@ sheets for whatever the mockups miss.
 
 Send the original PNG files (not screenshots) to Hans, or commit them to `art_raw/sheets/<name>.png` on a `chatgpt/`
 branch. Claude cuts them out, packs them and checks them in the game.
+
+### 2026-12-21 8:01 PM (Toronto) · ChatGPT · #134 #135 #136 #137 #138

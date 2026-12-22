@@ -300,10 +300,16 @@ end
 -- point (today = the day number). Returns the line, and true if a new
 -- friendship level was reached.
 function villagers.talk(v, today)
+  local dialogue = v.def.lines
+  -- Keep the first introduction for named neighbours.
+  if today >= 1 and today <= require("data.calendar").daysPerSeason
+      and (v.def.townsfolk or v.chats > 0) then
+    dialogue = v.def.firstSpring or dialogue
+  end
   v.talking = 4                      -- seconds they stop and chat (their talking picture)
   if v.def.townsfolk then
     -- townsfolk just say hello: a line each time, taking turns
-    local line = v.def.lines[v.chats % #v.def.lines + 1]
+    local line = dialogue[v.chats % #dialogue + 1]
     v.chats = v.chats + 1
     return line, false
   end
@@ -312,7 +318,7 @@ function villagers.talk(v, today)
     v.talkedDay = today
     v.friendship = v.friendship + 1
   end
-  local lines = v.def.lines[villagers.level(v)]
+  local lines = dialogue[villagers.level(v)]
   local line = lines[v.chats % #lines + 1]
   v.chats = v.chats + 1
   return line, villagers.level(v) > before
