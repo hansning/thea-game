@@ -94,46 +94,7 @@ local function isShirt(h, s, v, a)
   return a > 0.05 and h >= 180 and h <= 235 and s >= 0.08 and s <= 0.55 and v >= 0.3
 end
 
--- The average colour of the hair and of the skin in each frame of a sheet, so a
--- picked colour comes out the same in every pose (the paintings vary a bit).
--- Returns a function (x, y) -> "hair" or "skin" and that frame's average, or nil.
-local function partsOf(sheetId)
-  local mask, picture, frame = sprites.heroMask(sheetId)
-  if not mask then return nil end
-  local sums, across = { hair = {}, skin = {} }, math.ceil(mask:getWidth() / frame[1])
-  local function part(x, y)
-    local hair, skin = mask:getPixel(x, y)
-    local kind = hair > 0.5 and "hair" or skin > 0.5 and "skin"
-    if kind then return kind, math.floor(y / frame[2]) * across + math.floor(x / frame[1]) end
-  end
-  for y = 0, mask:getHeight() - 1 do
-    for x = 0, mask:getWidth() - 1 do
-      local kind, n = part(x, y)
-      if kind then
-        local r, g, b, a = picture:getPixel(x, y)
-        local sum = sums[kind][n] or { 0, 0, 0, 0 }
-        sums[kind][n] = sum
-        sum[1], sum[2], sum[3], sum[4] = sum[1] + r * a, sum[2] + g * a, sum[3] + b * a, sum[4] + a
-      end
-    end
-  end
-  return function(x, y)
-    local kind, n = part(x, y)
-    if kind then return kind, sums[kind][n] end
-  end
-end
-
--- One hair or skin pixel in its new colour, keeping the painting's light and shade
-local function tint(kind, colour, average, r, g, b)
-  local n = average[4]
-  if kind == "skin" then      -- each channel on its own, so rosy cheeks stay rosy
-    return math.min(1, r * colour[1] * n / average[1]), math.min(1, g * colour[2] * n / average[2]),
-      math.min(1, b * colour[3] * n / average[3])
-  end
-  -- (never much brighter than the average: the soft edge against the face would sparkle)
-  local light = math.min(1.25, (r + g + b) * n / (average[1] + average[2] + average[3]))
-  return math.min(1, colour[1] * light), math.min(1, colour[2] * light), math.min(1, colour[3] * light)
-end
+local recolour = require("src.recolour")
 
 -- Make a hero's sheets show an outfit, a skin tone and a hair colour.
 -- onlyWalk = just the walking pictures (quick, while trying looks on).
@@ -150,15 +111,12 @@ function wardrobe.dress(heroId, outfitId, look, onlyWalk)
     if not (outfit.hue or colours.skin or colours.hair) then
       sprites.recolourPainted(sheetId, nil)          -- back to the picture as painted
     else
-      local partAt = (colours.skin or colours.hair) and partsOf(sheetId)
+      local marked = (colours.skin or colours.hair) and
+        recolour.mapper({"hair","skin"}, colours, sprites.heroMask(sheetId))
       sprites.recolourPainted(sheetId, function(x, y, r, g, b, a)
-        if partAt then
-          local kind, average = partAt(x, y)
-          if kind then
-            if not colours[kind] then return r, g, b, a end
-            local nr, ng, nb = tint(kind, colours[kind], average, r, g, b)
-            return nr, ng, nb, a
-          end
+        if marked then
+          local nr,ng,nb,alpha = marked(x,y,r,g,b,a)
+          if nr then return nr,ng,nb,alpha end
         end
         if not outfit.hue then return r, g, b, a end
         local h, s, v = toHSV(r, g, b)

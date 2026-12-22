@@ -33,6 +33,9 @@ local recipes = {
     needs = { { "base.wood", 12 }, { "base.stone", 4 }, { "base.fibre", 20 } }, makes = { "base.poly_tunnel", 1 },
     about = "Walk-in, unheated. No frost, and hardy crops grow slowly in winter." },
   -- beekeeping (data/bees.lua, 2026-12-11). Stand-in icon.
+  { id = "base.coop", name = "Hen coop", icon = 8, once = true,
+    needs = require("data.breeds").needs,
+    about = "A snug roost for four hens. Choose their breeds at the mailbox." },
   { id = "base.beehive", name = "Beehive", icon = 118, once = true,
     needs = { { "base.wood", 6 }, { "base.stone", 2 } },
     about = "Stacked boxes for honeybees. Set it down near flowers, then order a colony at the mailbox in spring." },

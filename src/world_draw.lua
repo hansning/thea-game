@@ -3264,7 +3264,7 @@ local function standingThings(ctx)
   end
   -- while carrying the bee hotel or a deterrent: a preview where it would go
   local t = ctx.state.target
-  if t.kind == "place" and not ctx.doorway and not farm.coverDefs[ctx.state.placing or ""] then
+  if t.kind == "place" and ctx.state.placing~="base.coop" and not ctx.doorway and not farm.coverDefs[ctx.state.placing or ""] then
     add((t.col - 0.5) * T, (t.row - 0.5) * T, function()
       if not t.label then return end
       if ctx.state.placing == "base.bee_hotel" then hotel(t.col, t.row)

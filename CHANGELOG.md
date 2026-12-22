@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Build a coop and order Chanteclers, Leghorns and Ameraucanas by mail. Gather eggs to sell at the stand.
 - Buy a tin at the hardware store and paint Dad's mended pump red, green, blue or yellow.
 - Companions grow up when petted at level 5. At level 20 and five hearts, the bell offers an optional Grand look. Rescued raccoons start grown.
 - Companions have personalities, natural talents and occasional rare gifts. Check the bell and the Animals journal.

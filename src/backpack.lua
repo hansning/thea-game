@@ -69,6 +69,15 @@ local function bagEntries(ctx)
     table.insert(list, { name = "Bee hotel", icon = 11, about = "Ready to set down: carry it to an empty spot.",
       action = "Set down", kind = "place" })
   end
+  if ctx.canPlaceCoop then
+    table.insert(list, {name="Hen coop", icon=8, about="Set it on open ground.",
+      action="Set down", kind="placeDeterrent", placeId="base.coop"})
+  end
+  for _,id in ipairs({"base.egg","base.blue_egg"}) do
+    if bag.count(id)>0 then
+      table.insert(list, {name=items[id].name, count=bag.count(id), icon=id, about=items[id].about})
+    end
+  end
   if ctx.canPlaceHive then
     table.insert(list, { name = "Beehive", icon = 118, about = "Ready to set down: near flowers is best.",
       action = "Set down", kind = "placeDeterrent", placeId = "base.beehive" })

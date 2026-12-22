@@ -138,6 +138,7 @@ local function makeShapes(box)
       box(10, 10, 14, 14, 18, 3, "carrot_dark", "carrot_dark", "soil_dark")
       box(8, 14, 16, 16, 2, 3, "carrot_dark", "soil", "soil_dark")               -- its handle, fallen off
     end,
+    coop = function() require("src.hen_draw").coop(box) end,
     pump_mended = function(shades)
       box(6, 6, 18, 18, 3, 0, "sand_light", "limestone", "driftwood")
       box(10, 10, 14, 14, 18, 3, shades[1], shades[2], shades[3])
@@ -201,6 +202,17 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target)
     end)
   end
 
+  local coop = require("src.hens").coop
+  if coop then
+    put("coop",coop.col,coop.row)
+    local sx,sy = iso.point((coop.col-0.5)*T,(coop.row-0.5)*T)
+    local margin = require("data.breeds").radius+24
+    if sx>=vis.x0-margin and sx<=vis.x1+margin and sy>=vis.y0-margin and sy<=vis.y1+margin then
+      require("src.hen_draw").add(add)
+    end
+  elseif placing=="base.coop" and target.kind=="place" and target.label then
+    put("coop",target.col,target.row)
+  end
   for _, c in ipairs(clutter.list) do
     if not farm.cleared[c.id] then put(c.def.kind, c.col, c.row) end
   end

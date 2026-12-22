@@ -374,6 +374,27 @@ function sprites.heroMask(id)
   return love.image.newImageData(path), love.image.newImageData(PAINTED_DIR .. sheet.def.file), sheet.def.frame
 end
 
+-- One pale 3 by 2 sheet. Mask channels mark body, comb and wattles, legs.
+function sprites.henSheet(breed)
+  local file, mask = PAINTED_DIR.."hen.png", "assets/sprites/masks/hen.png"
+  if not painted.on or not love.filesystem.getInfo(file) or not love.filesystem.getInfo(mask) then return end
+  local picture = love.image.newImageData(file)
+  if picture:getWidth()~=144 or picture:getHeight()~=96 then return end
+  local palette = require("data.palette")
+  local paint = require("src.recolour").mapper({"body","comb","legs"},
+    {body=palette[breed.coat],comb=palette.apple,legs=palette.carrot},
+    love.image.newImageData(mask),picture,{48,48})
+  if not paint then return end
+  picture:mapPixel(function(x,y,r,g,b,a)
+    local u,v,w,alpha = paint(x,y,r,g,b,a)
+    if u then return u,v,w,alpha end
+    return r,g,b,a
+  end)
+  local image = love.graphics.newImage(picture)
+  image:setFilter("linear","linear")
+  return {image=image, quads=cut(image,48,48)}
+end
+
 -- Is this painted sheet ready to use? (Flag on and the file loaded.)
 function sprites.hasPainted(id)
   return sprites.painted[id] ~= nil
@@ -432,6 +453,21 @@ end
 
 -- Draw a tool icon like love.graphics.draw(toolsImage, tools[n], ...) would
 function sprites.drawToolIcon(n, x, y, r, sx, sy, ox, oy)
+  local egg = type(n)=="string" and require("data.breeds").eggs[n]
+  if egg then
+    local g,p = love.graphics, require("data.palette")
+    g.push("all")
+    g.translate(x,y)
+    g.scale(sx or 1,sy or sx or 1)
+    g.setColor(p.get("driftwood"))
+    g.ellipse("fill",8,8,5.5,7)
+    g.setColor(p.get(egg.colour))
+    g.ellipse("fill",8,7.5,4.8,6)
+    g.setColor(p.get("sand_light"))
+    g.ellipse("fill",6,6,1,1.6)
+    g.pop()
+    return
+  end
   local tin = type(n)=="string" and require("data.paints").tins[n]
   if tin then
     local g, palette = love.graphics, require("data.palette")

@@ -653,6 +653,23 @@ The notes below keep their original wording. Checked against the code on 2026-12
   task base.q_market (quests "needs" a running total: market.sold bunches from the stand,
   30); Thea's table is locked until it starts (main.lua marketInvited).
 
+### Hens (2026-12-22)
+- Craft one hen coop with eight wood, four fibre and two stone. Set it on
+  open ground. At the mailbox, order up to four hens including pending orders.
+  They arrive next morning and start laying on subsequent mornings.
+- The hens forage near the coop and roost at sunset. Press A to gather
+  eggs, then A again to move the coop. B puts it in the bag. While packed,
+  the hens and orders wait. Eggs in the nest keep until collected.
+- The stand pays $5 for ordinary eggs and $6 for blue eggs. See data/breeds.lua
+  for traits and rates, and Journal > Animals for the breeds on this farm.
+  Save v12 keeps the coop, breed and individual IDs, laying progress, orders
+  and eggs. Older saves start without a coop. Pump colours carry over.
+- src/recolour.lua shares the hero's per-frame mask shading. One cached
+  picture per breed. Optional assets/sprites/painted/hen.png and matching
+  assets/sprites/masks/hen.png use two rows (towards, away) of three 48 px
+  frames (step, step, still). Mark body red, comb and wattles green, legs blue.
+  Use the palette stand-ins until both files exist. The coop is baked once.
+
 ### Beekeeping (2026-12-11)
 - Beekeeping (Hans, 2026-12-11; src/bees.lua, data/bees.lua): one crafted hive (recipe
   base.beehive, placed like the bee hotel), a colony ordered at the mailbox in spring/early
