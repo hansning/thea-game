@@ -264,9 +264,10 @@ function villagers.update(dt, hour)
     else
       if not v.present then v.present, v.x, v.y = true, hx, hy end   -- out of the door, or in from the road
       local x, y = spotXY(v.def.spots[v.spot])
-      -- once there, wander about a little nearby, if they like to
-      -- (not a vendor behind their market table)
-      if v.arrived and v.def.roam and v.spot ~= "stall" then x, y = roamTarget(v, x, y, dt) end
+      -- Shops check the keeper's actual position. Stay at the counter
+      -- during a shift, just as vendors stay behind their market tables.
+      local onDuty = v.spot == "stall" or (v.spot == "work" and v.def.building)
+      if v.arrived and v.def.roam and not onDuty then x, y = roamTarget(v, x, y, dt) end
       if walk(v, x, y, dt) then v.arrived = true end
     end
   end

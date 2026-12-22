@@ -281,6 +281,9 @@ The notes below keep their original wording. Checked against the code on 2026-12
   needed).
 
 ### Villagers and shops
+- Shopkeepers stay at their work spots from arrival until the shift ends. They can
+  still wander off duty. Owen meets people just west of the market table.
+  tests/schedules.lua follows the three keepers on weekdays and Saturdays.
 - Villagers (data/villagers.lua, src/villagers.lua): three people with daily routines (walk
   in by the road, work spot, square, home at night), A = talk; the first chat of the day
   adds friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1)

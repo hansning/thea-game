@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-21
+- Kept shopkeepers at their posts during shifts and moved Owen off the market table.
 - Lasso a tired wilderness raccoon, let it escape or confirm a knock-out. Care at home unlocks the bell.
 - The barn cat can pounce on a roaming raccoon while Thea moves, dodges or calls it back.
 - Added a companion bell, five bond hearts, scarves and a travelling pet on the county map.
