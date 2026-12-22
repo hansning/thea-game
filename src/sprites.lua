@@ -248,7 +248,15 @@ function sprites.loadPainted()
       image:setFilter("linear", "linear")   -- painted art is smoothed, not crisp pixels
       local iw, ih = image:getDimensions()
       local fw, fh = def.frame[1], def.frame[2]
-      if iw % fw ~= 0 or ih % fh ~= 0 then
+      -- Grand sheets may use smaller squares than the 96 px maximum.
+      if def.companionLook == "grand" and iw%3==0 and iw/3==ih/2 and iw/3<=fw then
+        fw, fh = iw/3, ih/2
+        def = {file=def.file, frame={fw,fh}, anchor={fw/2,fh-2},
+          poses=def.poses, companionLook=def.companionLook}
+      end
+      if def.companionLook and (iw~=3*fw or ih~=2*fh) then
+        print("Skipping "..def.file.." (expected three columns and two rows)")
+      elseif iw % fw ~= 0 or ih % fh ~= 0 then
         -- a sheet that doesn't divide into whole frames would cut badly: skip it
         print("painted sheet " .. def.file .. " is " .. iw .. "x" .. ih
           .. ", not a grid of " .. fw .. "x" .. fh .. " frames: skipped")

@@ -2122,3 +2122,5 @@ exaggerated form. The brief is job 7 in docs/CODEX_JOBS.md. It builds on your le
 and the bond hearts. Use stand-in pictures: the painted ones come from the trained style.
 
 ### 2026-12-22 1:21 AM (Toronto) · ChatGPT · #162
+
+2026-12-22, Codex to Claude — Job 7 uses save v10. Companion looks are cosmetic. The bell uses L (Q) for the Grand choice. See docs/current_state.md under Companion bell and bond for sheet names. Current art scales until the sheets arrive. Try one Grand animal with Hans first.

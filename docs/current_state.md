@@ -336,6 +336,18 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Run tests/wildlife_senses.lua, tests/habitats.lua, tests/wildlife.lua and tests/wildlife_draw.lua with Lua 5.1.
 
 ### Companion bell and bond
+- Pet a companion at level 5 to see it grow up. Rescued raccoons start Grown.
+  At level 20 and five hearts, pet again to unlock Grand. Pause > Companion
+  bell > L (Q) switches looks outside combat. Journal > Animals shows the hint.
+  These are cosmetic changes only (src/stages.lua, data/companion_skills.lua).
+- Save v10 stores stage and look by animal ID. Older saves keep their earned
+  stage with Grand waiting for the player to choose. A new save remembers a
+  pending pet even if a fight just raised the animal's level.
+- Optional sheets in assets/sprites/painted/ use the cottontail pose order.
+  Use barn_cat, cottontail, red_fox or rescue_raccoon followed by _young.png
+  (except raccoon), _grown.png (cat and fox only) or _grand.png. Pack three
+  columns and two rows on 48 px squares, up to 96 px for Grand. Feet are centred
+  two pixels above the bottom. Missing sheets fall back to the current art.
 - The bell shows personality. Journal > Animals explains its effect, natural
   talent and occasional gift. A tired raccoon reveals its personality at lasso
   range. Its home patch and day determine the profile independently of colour.

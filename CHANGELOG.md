@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Companions grow up when petted at level 5. At level 20 and five hearts, the bell offers an optional Grand look. Rescued raccoons start grown.
 - Companions have personalities, natural talents and occasional rare gifts. Check the bell and the Animals journal.
 - Seedlings (Hans): sow trays on Mum's potting bench in the greenhouse, then plant the seedlings for a head start or sell them by the pot at the farm stand and the Saturday market. Whoever buys one remembers it: some days later Thea can ask how it's doing, and they tell her in three visits, from the first leaves to the harvest. Asking adds friendship (or market reputation, for townsfolk without names). Test: tests/seedlings.lua.
 - Dad's garden fork (Hans), in the shed with the other tools: lift carrots and onions with it for one more from every patch. The broadfork still does the soil. Stand-in picture.
