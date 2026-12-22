@@ -53,4 +53,11 @@ return {
   t_library            = { base = { 12, 357, 204, 437, 435, 328 } },
   t_post_office        = { base = { 20, 312, 213, 397, 427, 292 } },
   t_machine_shed       = { base = { 10, 235, 180, 309, 437, 185 } },
+  -- the same six in snow (batch 2), lined up with their summer pictures
+  t_school_winter      = { base = { 20, 330, 202, 410, 431, 300 } },
+  t_fire_hall_winter   = { base = { 18, 370, 201, 443, 434, 335 } },
+  t_hardware_winter    = { base = { 5, 334, 183, 412, 431, 299 } },
+  t_library_winter     = { base = { 12, 361, 204, 441, 435, 332 } },
+  t_post_office_winter = { base = { 21, 314, 214, 399, 428, 294 } },
+  t_machine_shed_winter = { base = { -1, 240, 174, 316, 437, 189 } },
 }

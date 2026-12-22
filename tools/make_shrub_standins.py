@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Stand-in shrub pictures until ComfyUI paints the real ones (2026-12-10).
 
+OLD: shrubs.png now holds the real paintings (tools/pack_game_art.py, 2026-12-22).
+Running this and packing its shrubs again would overwrite them.
+
 Gemini painted a serviceberry, a staghorn sumac and a red osier dogwood
 (/mnt/project-files/thea/gemini-art/handoff/). This copies them into
 art_raw/shrubs/ at half size, and recolours them into stand-ins for the
