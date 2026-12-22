@@ -28,5 +28,78 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
    tools/art_stress on the farm, the town and North Woods. Fix the biggest cost only, and
    give numbers before and after.
 5. [ ] **Review Claude's open pull requests** when Hans asks: bugs first, taste last.
+7. [ ] **Companions that grow up, then grow grand** (Hans, 2026-12-21). Do this next when your
+   usage is back. The full brief is below.
 
-New game features only go on this list when Hans picks them (job 6 was his).
+New game features only go on this list when Hans picks them (jobs 6 and 7 were his).
+
+## Job 7 brief: companions that grow up, then grow grand
+
+**Hans's idea:** animals might start as babies and grow into adults, and some exaggerated
+"evolutions" would be fun. Everything below marked (proposed) is Claude's suggestion, so
+keep it easy to change in data/.
+
+**The three stages**
+
+| Stage | Reached at (proposed) | What the player sees |
+| --- | --- | --- |
+| Young | the start | A small baby: big head, short legs |
+| Grown | combat level 5 | The animal as it is now |
+| Grand | level 20 and five hearts | A playful, exaggerated version of the same animal |
+
+**What to build (smallest version)**
+- The four companions only: barn cat, cottontail, red fox and rescued raccoon. Wild animals,
+  geese and the night raider stay as they are.
+- One small file, src/stages.lua, that works the stage out from src/growth.lua (level) and
+  src/bond.lua (hearts). Put the stage names, levels and hearts in data/companion_skills.lua.
+- The rescued raccoon was caught as an adult, so it starts at Grown (proposed). The other
+  three start Young.
+- Looks only. Levels already give strength and stamina, so a stage adds no fighting power, and
+  no move, farm job or lesson gets locked. That keeps the 30-level balance as it is.
+- When an animal is ready, Thea notices the next time she pets it: a short glow, the new
+  shape, and one line of hers. Nothing changes in the middle of a fight.
+- **The player chooses.** Grand is offered, never forced, and the bell menu can switch a Grand
+  animal back to its Grown look at any time.
+- The journal's animal page shows the stage and a gentle hint about the next one.
+
+**Saves:** store the stage each animal has reached and the look the player chose, by animal ID.
+Saves are at version 6 today: check `main`, take the next number and write the migration. An
+animal in an older save that is already past a level must never shrink back: start it at the
+stage it has earned, with Grand still waiting to be accepted.
+
+**Keep it ours and keep it gentle**
+- Nothing from Pokémon or any other game: no borrowed names, shapes, stones or evolution
+  screens. In the game, say "grown up" and "grand", not "evolved".
+- Start from something true about the real animal and stretch it. Ideas (proposed; Hans picks):
+  - Barn cat: a mane as round as a hay bale, with straw caught in it.
+  - Cottontail: ears as tall as Thea, with clover growing along its back.
+  - Red fox: one tail bigger than its body, the colours of autumn maples. Never several tails.
+  - Rescued raccoon: a cloak of leaves, and a striped tail as thick as a log.
+- A Young animal can still go on the trail. It tumbles and plays, and it tires and goes home
+  like the others. It is never shown hurt.
+
+**Pictures:** you don't paint (Hans). Build with stand-ins: the current picture drawn at about
+0.7 size for Young and 1.35 for Grand (sprites.drawPainted takes a scale; the cat and fox still
+use the old critters.png). The game must use a real painting as soon as one is packed, and
+fall back to the stand-in when it is missing. Only the picture grows: feet, collision and the
+lasso reach stay the same. Check that a Grand animal doesn't hide Thea or the fight bars.
+
+**Paintings needed** (for the trained Thea style on Hans's Mac; Claude queues these, not you)
+
+| Animal | Young | Grown | Grand |
+| --- | --- | --- | --- |
+| Barn cat | kitten | needed (still old pixel art) | needed |
+| Cottontail | baby rabbit | have it | needed |
+| Red fox | fox kit | needed (still old pixel art) | needed |
+| Raccoon | not needed | have it | needed |
+
+That is nine new sheets. Each follows the cottontail's: facing us and facing away, with two
+walking pictures and one sitting. Young and Grown use 48x48 frames, Grand up to 96x96, with the
+feet at the same spot. Try one Grand animal first, so Hans can see the idea before the rest.
+
+**Tests:** every stage change, one-level-early and one-heart-early cases, choosing and undoing
+Grand, an old save with a level 20 animal, a nickname and a rare coat surviving each change,
+and no stage change during a fight. Run every other test file too.
+
+**Not in this job:** breeding, baby animals in the wild, new species, new moves, extra power
+from stages, or branching forms. Note ideas in the pull request.
