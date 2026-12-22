@@ -45,4 +45,12 @@ return {
   g_boathouse          = { base = { 40, 265, 270, 355, 410, 275 } },
   g_yellow_house       = { base = { 30, 380, 240, 465, 390, 380 } },   -- filled in by the Mac's edit model
   g_porch_cottage      = { base = { 12, 282, 182, 382, 396, 300 } },
+  -- Hans's Gemini town sheet (2026-12-22, tools/pack_game_art.py; measured by eye).
+  -- The front with the door is the left wall. The hardware store's base takes in its porch.
+  t_school             = { base = { 20, 330, 202, 410, 431, 300 } },
+  t_fire_hall          = { base = { 18, 368, 202, 441, 435, 333 } },
+  t_hardware           = { base = { 5, 333, 183, 411, 430, 298 } },
+  t_library            = { base = { 12, 357, 204, 437, 435, 328 } },
+  t_post_office        = { base = { 20, 312, 213, 397, 427, 292 } },
+  t_machine_shed       = { base = { 10, 235, 180, 309, 437, 185 } },
 }

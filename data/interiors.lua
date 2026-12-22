@@ -18,6 +18,10 @@
 --   things   = furniture, by letter, at { col, row } on the floor: col 1 is
 --              the left, row 1 the back. The front row is the wall, so a
 --              floor has one row fewer than the building is deep.
+--   shelves  = which painted shelves ")" shows, taken in turn: goods, tools, bread,
+--              herbs, cloth, boots, mail, drawers, bottles, grocery (src/furniture.lua)
+--   counter  = which painted counter "(" shows: counter (plain), counter_till
+--              or counter_apothecary
 --     ( = a shop counter (A here = what the building's front used to do: the
 --         shop menu while it's open)
 --     ) = shelves of goods    z = a bookshelf    T = a table    C = a chair
@@ -51,6 +55,7 @@ local interiors = {
 
     -- the general store: 3 wide, 6 deep (floor 3 x 5), the door in the middle
     { building = "base.general_store", region = "in_general_store", door = 2,
+      shelves = { "goods", "grocery" }, counter = "counter_till",
       walls = { "limestone", "sand_light", "driftwood" },
       things = {
         [")"] = { { 1, 1 }, { 2, 1 }, { 3, 1 }, { 1, 2 }, { 1, 3 } },
@@ -59,11 +64,14 @@ local interiors = {
     -- the rest of the shops and public places, each written out row by row
     -- (back row first; H = planks, the floor's letter)
     { building = "base.hardware_store", region = "in_hardware_store",
+      shelves = { "tools", "tools", "goods" }, counter = "counter_till",
       walls = { "fence_light", "fence", "fence_dark" },
       rows = { "))))))", ")HHHH)", ")H((H)", "HHHHHH", "HHHHHH" } },
     { building = "base.post_office", region = "in_post_office",
+      shelves = { "mail" },
       rows = { "))))", "HH((", "HHHH" } },
     { building = "base.bakery", region = "in_bakery",
+      shelves = { "bread" },
       walls = { "cream", "wheat_light", "wheat" },
       rows = { "))))", "HHHH", "(((H", "HHHH", "CTHH", "HHHH", "CTHH", "HHHH", "HHHH" } },
     { building = "base.inn", region = "in_inn",
@@ -81,19 +89,24 @@ local interiors = {
       walls = { "cream", "wheat_light", "barn_red" },
       rows = { "zHTHz", "TCHTC", "HHHHH" } },
     { building = "base.fire_hall", region = "in_fire_hall",
+      shelves = { "tools" },
       walls = { "barn_red", "barn_red", "barn_dark" },
       rows = { "))))))", "HHHHHH", "TCHHHH", "HHHHHH", "HHHHHH" } },
     { at = { 40, 23 }, region = "in_cafe",                    -- the café
+      shelves = { "bread", "goods" },
       walls = { "cream", "lavender_light", "lavender" },
       rows = { "))(((", "CTHTC", "HHHHH" } },
     { at = { 69, 23 }, region = "in_bookbinder",              -- the bookbinder's
       rows = { "zzz", "TCH", "HHH" } },
     { at = { 86, 24 }, region = "in_tailor",                  -- the tailor's
+      shelves = { "cloth" },
       rows = { ")((", "HHH" } },
     { at = { 42, 42 }, region = "in_apothecary",              -- the apothecary
+      shelves = { "herbs", "drawers", "bottles" }, counter = "counter_apothecary",
       walls = { "cream", "leaf", "leaf_dark" },
       rows = { "))))", "HH((", "HHHH" } },
     { at = { 66, 41 }, region = "in_cobbler",                 -- the cobbler's
+      shelves = { "boots" },
       rows = { ")))))", "HHHHH", "((HCH", "HHHHH" } },
     { at = { 107, 49 }, region = "in_town_greenhouse", floor = "s", glass = true,   -- the community greenhouse
       walls = { "cream", "lake_light", "lake" },
@@ -105,6 +118,7 @@ local interiors = {
     -- slip = which floor column is water, opening through the front wall
     -- onto the bay (Hans 2026-12-22: "a boathouse where a boat can be stored")
     { at = { 83, 78 }, region = "in_boathouse", side = "right", door = 3, slip = 1,
+      shelves = { "tools" },
       walls = { "fence_light", "fence", "fence_dark" },
       rows = { "))", "~H", "~H", "~H", "~H" } },   -- (the slip under the painting's big doors: Hans 2026-12-22)
     -- the lighthouse (Hans): round inside, with a spiral staircase (?) up to

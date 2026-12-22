@@ -584,7 +584,7 @@ return {
             closed = "A small red barn. Sheep shuffle and mutter inside." },
     [6] = { id = "base.greystone_house", art = "general_store", name = "Greystone farmhouse", wall = "limestone", roof = "fur_dark", trim = "ink",
             closed = "Gord's farmhouse. The blinds are down. A radio plays somewhere inside." },
-    [7] = { id = "base.greystone_shed", art = "barn", art_flip = true, name = "Machine shed", wall = "fur_grey", roof = "fur_dark", trim = "ink",
+    [7] = { id = "base.greystone_shed", art = "t_machine_shed", art_flip = true, name = "Machine shed", wall = "fur_grey", roof = "fur_dark", trim = "ink",
             closed = "A huge steel shed. Combines and sprayers sit inside in the dark, silent." },
   },
 

@@ -1,6 +1,6 @@
 -- src/yard_draw.lua: the run-down farm's junk, old pump and cold frames,
 -- and the cold frames and tunnels Thea sets down (data/covers.lua).
--- Simple boxes until there are paintings (like the bee hotel). Each kind is
+-- Gemini's paintings where there are some, else simple boxes. Each box kind is
 -- baked into one picture at tile (0, 0) and shown wherever it's needed, so a
 -- piece costs one drawing call.
 -- add, box, bake and vis come from src/world_draw.lua.
@@ -9,9 +9,15 @@ local farm = require("src.farm")
 local map = require("src.map")
 local iso = require("src.iso")
 local clutter = require("src.clutter")
+local furniture = require("src.furniture")
 local T = map.TILE
 
 local yard = {}
+
+-- What Gemini has painted (assets/sprites/painted/outdoor.png). The pump has
+-- paintings too (pump_broken, pump_mended), but it stays boxes for now so
+-- Thea can paint it other colours.
+local PAINTED = { board = true, tin = true, rubble = true, cold_frame_broken = true, cold_frame_mended = true }
 
 -- One tile of low tunnel: see-through plastic over a hoop at each end.
 -- at(a, b) turns "along the tunnel, across it" into a spot on the tile.
@@ -191,7 +197,10 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target)
       local sx, sy = iso.point((col - 1) * T, (row - 1) * T)
       love.graphics.push()
       love.graphics.translate(math.floor(sx + 0.5), math.floor(sy - liftOf(col, row) + 0.5))
-      bake("yard:" .. name, 1, 0, 0, T, T, 38, 1, shapes[name])
+      -- Gemini's painting first (one picture, nothing to bake), else the boxes
+      if not (PAINTED[name] and furniture.outdoor(name, 0, T / 3)) then
+        bake("yard:" .. name, 1, 0, 0, T, T, 38, 1, shapes[name])
+      end
       love.graphics.pop()
     end)
   end
