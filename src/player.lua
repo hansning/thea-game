@@ -405,13 +405,6 @@ local MIRRORED = { down = true, left = true }
 -- Two pictures a step, about two a second (chunky on purpose); she still
 -- glides smoothly across the ground. Watering has its own two pictures; other
 -- tool work shows her standing for now, with the tool moving in front.
--- Which chibi work picture each job uses (data/painted.lua "base.thea_tools")
-local WORK_POSE = { mow = "sickle", loosen = "hoe", rake = "hoe", dig = "hoe", pile = "hoe",
-  chop = "hoe", plant = "hoe", mulch = "hoe", sweep = "net" }
--- The Canva chibi Thea (2026-12-08) has a picture for each tool, seen from the
--- front only (data/painted.lua "base.thea_work"); used when that sheet is in.
-local WORK_POSE_NEW = { mow = "scythe", loosen = "broadfork", rake = "rake", dig = "shovel",
-  pile = "shovel", chop = "axe", plant = "plant", mulch = "plant", sweep = "net" }
 
 -- Front or back picture, and is it mirrored? (The pictures face right.)
 local function sideOf()
@@ -422,21 +415,6 @@ end
 -- The sheet she walks in: her outfit's own, or her usual one
 local function walkSheet()
   return wardrobe.sheet(player.hero) or (heroes[player.hero] or heroes.thea).walk
-end
-
--- Leo's jobs still have the tool painted in (seen from the front, in his usual clothes),
--- until he has pictures with empty hands like Thea's. Returns the sheet and the pose.
-local function paintedWork()
-  local held = heldTools[player.held]
-  if wardrobe.sheet(player.hero) or sideOf() == "back" or (held and held.roll) then return nil end
-  local work = (heroes[player.hero] or heroes.thea).work
-  if sprites.hasPainted(work) then
-    if sprites.painted[work].def.hands then return nil end      -- empty hands: drawHeld fills them
-    local pose = WORK_POSE_NEW[player.action]
-    return pose and work, pose
-  end
-  local pose = WORK_POSE[player.action]
-  return pose and sprites.hasPainted("base.thea_tools") and "base.thea_tools", pose
 end
 
 -- How high she is lifted in her step: 0 as a foot lands, up to 1.5 world
@@ -572,14 +550,8 @@ local function drawPaintedThea(x, feetY)
   local hero = heroes[player.hero] or heroes.thea
   local size = hero.size or 1        -- how big she's drawn (data/heroes.lua)
   local side, flip = sideOf()
-  local sheet, work = paintedWork()
-  if sheet then
-    return sprites.drawPainted(sheet, work, player.actionProgress(), x, feetY, flip, size)
-  end
   local walk, name, time, lift = body()
   if sprites.hasPainted(walk) then
-    -- (Leo was painted looking left from behind)
-    if side == "back" and sprites.painted[walk].def.backLooksLeft then flip = not flip end
     return sprites.drawPainted(walk, name, time, x, feetY - lift * size, flip, size)
   end
   -- batch 1 has one stride picture per direction: she holds it while walking
@@ -636,11 +608,10 @@ function player.draw()
     love.graphics.setColor(palette.get("ink", 0.3))
     love.graphics.ellipse("fill", x, feetY - 2, 8, 3)
   end
-  -- the tool is in the painted picture, or drawHeld draws it before her
+  -- with a painted hero, drawHeld draws the tool
   local inPicture = sprites.hasPainted(walkSheet())
-  local separate = not paintedWork()
   -- pulling back on a tool set in the ground: she and the tool tip back together
-  local tipped = held and held.lean and separate
+  local tipped = held and held.lean
   if tipped then
     local side, flip = sideOf()
     local size = painted.scale * ((heroes[player.hero] or heroes.thea).size or 1)
@@ -651,8 +622,8 @@ function player.draw()
     love.graphics.rotate(-mirror * math.rad(held.lean) * math.sin(math.pi * math.max(0, (t - 0.3) / 0.7)))
     love.graphics.translate(-px, -py)
   end
-  local over = separate and handInFront()
-  if separate and not over then drawHeld(x, feetY) end
+  local over = handInFront()
+  if not over then drawHeld(x, feetY) end
   if toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
   if toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   love.graphics.setColor(1, 1, 1)

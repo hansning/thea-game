@@ -4,8 +4,6 @@
 -- each picture (data/painted.lua "hands"), so the fingers cover the handle and the
 -- tool is beside her instead of across her front (Hans, 2026-12-22). One pair of
 -- poses does every job, so a new outfit or a new tool needs few new pictures.
--- (Leo's jobs seen from the front still use pictures with the tool painted in:
--- data/painted.lua "base.theo_work".)
 --
 --   pose    "work" (bent, hands together), "reach" (crouched), "out" (hands forward),
 --           "grip" (a fist on each of two handles) or
@@ -66,7 +64,7 @@ return {
   sweep  = { pose = "work", swing = true, sheet = CRAFT, icon = "net", grip = { 34, 56 }, head = { 47, 38 }, size = 1.4,
              carry = -72, from = -90, to = 45 },
   -- push the garden fork in, then lean back and lift
-  fork   = { pose = "work", sheet = "base.push_tools", icon = "garden_fork", grip = { 20, 22 }, head = { 48, 56 }, size = 1,
+  fork   = { pose = "work", sheet = "base.push_tools", icon = "garden_fork", grip = { 20, 19 }, head = { 48, 56 }, size = 1,
              carry = -72, carryGrip = { 14, 13 }, from = 80, to = 30 },
   water  = can,
   fill   = can,

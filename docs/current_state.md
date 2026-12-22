@@ -230,8 +230,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   by ID in data/painted.lua toolIcons.
 - The pump has paintings too (pump_broken, pump_mended in outdoor.png) but stays boxes, because
   painting it other colours works on the boxes.
-- On the sheets but not used yet: Leo's ten poses, the garden fork, the big watering can (these wait for
-  PR 179's tool work), the raccoon kit, the sofa seen from the front and back, the armchair's back, creek and marsh pieces, ground textures, Thea at work, the fox's
+- On the sheets but not used yet: the raccoon kit, the sofa seen from the front and back, the armchair's back, creek and marsh pieces, ground textures, Thea at work, the fox's
   back view, the canoe and the extra general store pieces.
 - Test: tests/furniture.lua.
 
@@ -339,10 +338,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   her front (Hans). data/held_tools.lua has the grip, size and angles, for carrying and working.
   Thea's usual clothes have empty-handed job pictures, base.thea_jobs (Hans's Gemini paintings,
   tools/pack_thea_jobs.py): wind-up, stroke, arms out, crouch, hands out, front and back. The older Thea
-  with tools painted in is gone (Hans, 2026-12-22). Leo's front jobs still have the tool painted in
-  (base.theo_work). An outfit without a pose uses its "work" one. Her walking steps are still an older
-  painting: prompt docs/prompts/thea_walk.txt. Leo is painted looking
-  left from behind (`backLooksLeft`), so he's mirrored.
+  with tools painted in is gone (Hans, 2026-12-22). Leo is Hans's Gemini painting too, all
+  ten pictures on one sheet (base.theo_walk, tools/pack_outfit.py): no wind-up, open arms or two-handed grip yet, so
+  he uses "work" for those, and his two front steps are the same picture (Gemini batch 4 asks for these). An outfit without a pose uses its "work" one. Her walking steps are still an older
+  painting: prompt docs/prompts/thea_walk.txt. The garden fork
+  is painted (tools/make_push_tools.py --fork); the bigger can has its own icon but the usual can in her hand.
 - Push tools: push mower, wheel hoe, push seeder (data/tools.lua `row = 3`). One push does the tile
   she faces and the next two straight ahead (farm.rowFrom), each its own farm.apply message; each
   extra tile costs half the energy (farming.rowEffort). They stop at anything they can't do. The

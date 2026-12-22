@@ -114,7 +114,29 @@ def painted(source):
     return out
 
 
-if __name__ == "__main__":
+def painted_fork(sheet):
+    """Hans's garden fork, from Gemini batch 3's insects sheet: third row, third of four."""
+    with Image.open(sheet) as im:
+        w, h = im.size
+        cell = im.convert("RGB").crop((w // 2, h * 2 // 3, w * 3 // 4, h))
+    os.makedirs(pp.PREVIEW_DIR, exist_ok=True)
+    source = os.path.join(pp.PREVIEW_DIR, "garden_fork_cell.png")
+    cell.save(source)
+    art = pp.cut_source(source, 1, False)[0]
+    scale = (SIZE - 4) / max(art.size)
+    small = art.resize((round(art.width * scale), round(art.height * scale)), Image.Resampling.LANCZOS)
+    frame = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    frame.paste(small, (2, SIZE - 2 - small.height))
+    return pp.bleed_edges(frame)
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["--fork"]:
+    # python3 tools/make_push_tools.py --fork <insects sheet>: changes only the fork
+    path = os.path.join(pp.OUTPUT_DIR, "push_tools.png")
+    out = Image.open(path).convert("RGBA")
+    out.paste(painted_fork(sys.argv[2]), (3 * SIZE, 0))
+    out.save(path, optimize=True)
+elif __name__ == "__main__":
     pictures = painted(sys.argv[1]) if len(sys.argv) > 1 else [mower(), wheel_hoe(), seeder()]
     out = Image.new("RGBA", (SIZE * 4, SIZE), (0, 0, 0, 0))
     for i, picture in enumerate(pictures + [garden_fork()]):

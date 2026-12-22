@@ -105,7 +105,8 @@ function wardrobe.dress(heroId, outfitId, look, onlyWalk)
     skin = wardrobe.find("skin", look.skin).colour,
     hair = wardrobe.find("hair", look.hair).colour,
   }
-  local sheets = onlyWalk and { hero.walk } or { hero.walk, hero.work }
+  local sheets = { hero.walk }
+  if not onlyWalk and hero.work ~= hero.walk then sheets[2] = hero.work end
   sheets[#sheets + 1] = wardrobe.sheetOf(outfit.id, heroId)
   for _, sheetId in ipairs(sheets) do
     if not (outfit.hue or colours.skin or colours.hair) then

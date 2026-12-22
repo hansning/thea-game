@@ -121,7 +121,7 @@ local painted = {
   toolIcons = { [1] = "broadfork", [3] = "seeds", [4] = "can", [15] = "shovel", [8] = "firewood",
                 -- Claude's Canva icons (base.craft_icons, 2026-12-08)
                 [2] = "rake", [6] = "scythe", [7] = "mulch", [9] = "stone", [10] = "fibre",
-                [11] = "bee_hotel", [12] = "can", [16] = "earth", [17] = "axe",
+                [11] = "bee_hotel", [12] = "big_can", [16] = "earth", [17] = "axe",
                 [18] = "scarecrow", [19] = "chime",
                 [20] = "push_mower", [21] = "wheel_hoe", [22] = "push_seeder", [23] = "garden_fork",
                 -- Gemini's backpack and crafting icons (base.goods_icons, 2026-12-22)
@@ -362,10 +362,11 @@ local painted = {
                 honey = { row = 3, frames = { 7 } }, perch = { row = 3, frames = { 8 } },
                 spoiled = { row = 4, frames = { 1 } }, bug_net = { row = 4, frames = { 2 } },
                 slat_crate = { row = 4, frames = { 3 } }, paint_tin = { row = 4, frames = { 4 } },
-                eggs = { row = 4, frames = { 5 } }, blue_eggs = { row = 4, frames = { 6 } } },
+                eggs = { row = 4, frames = { 5 } }, blue_eggs = { row = 4, frames = { 6 } },
+                big_can = { row = 4, frames = { 7 } } },
     },
-    -- Push tools and the garden fork, from the side, facing right. The push tools are
-    -- Hans's Gemini painting; the fork is a stand-in (both: tools/make_push_tools.py)
+    -- Push tools and the garden fork, from the side, facing right. All are
+    -- Hans's Gemini paintings (tools/make_push_tools.py)
     ["base.push_tools"] = {
       file = "push_tools.png", frame = { 64, 64 }, anchor = { 32, 60 },
       poses = { push_mower = { row = 1, frames = { 1 } }, wheel_hoe = { row = 1, frames = { 2 } },
@@ -487,32 +488,24 @@ local painted = {
         { { 62, 68 }, { 68, 67 }, { 68, 66 }, { 67, 62 }, { 69, 86 } },
       },
     },
-    -- Leo (ID "theo"), the boy hero (data/heroes.lua), made in Canva to match Thea:
-    -- same rows, poses and sizes as her three sheets above.
+    -- Leo (ID "theo"), the boy hero (data/heroes.lua): Hans's Gemini painting (2026-12-22),
+    -- packed like an outfit (tools/pack_outfit.py), hands empty. His two front steps came out
+    -- the same; a new painting is in Gemini batch 4.
     ["base.theo_walk"] = {
-      file = "theo_walk.png", frame = { 64, 96 }, anchor = { 32, 94 },
+      file = "theo_walk.png", frame = { 96, 100 }, anchor = { 48, 98 },
       poses = {
         stand_front = { row = 1, frames = { 1 } },
-        walk_front  = { row = 1, frames = { 2, 3 }, fps = 4 },
+        walk_front  = { row = 1, frames = { 2, 1, 3, 1 }, fps = 6 },
+        work_front  = { row = 1, frames = { 4 } },
+        reach_front = { row = 1, frames = { 5 } },
         stand_back  = { row = 2, frames = { 1 } },
-        walk_back   = { row = 2, frames = { 2, 3 }, fps = 4 },
-        work_front  = { row = 1, frames = { 2 } },
-        work_back   = { row = 2, frames = { 2 } },
+        walk_back   = { row = 2, frames = { 2, 1, 3, 1 }, fps = 6 },
+        work_back   = { row = 2, frames = { 4 } },
+        reach_back  = { row = 2, frames = { 5 } },
       },
-      backLooksLeft = true,      -- painted the other way round; player.lua mirrors him
-      -- his tool hand, as if every picture faced right
-      hands = { { { 45, 60 }, { 49, 56 }, { 51, 55 } }, { { 44, 59 }, { 48, 55 }, { 48, 54 } } },
-    },
-    ["base.theo_work"] = {
-      file = "theo_work.png", frame = { 128, 100 }, anchor = { 64, 98 },
-      poses = {
-        scythe    = { row = 1, frames = { 1, 2 }, fps = 2 },
-        broadfork = { row = 2, frames = { 1, 2 }, fps = 2 },
-        rake      = { row = 3, frames = { 1, 2 }, fps = 2 },
-        shovel    = { row = 4, frames = { 1, 2 }, fps = 2 },
-        axe       = { row = 5, frames = { 1, 2 }, fps = 2 },
-        net       = { row = 6, frames = { 1, 2 }, fps = 2 },
-        plant     = { row = 7, frames = { 1, 2 }, fps = 2 },
+      hands = {
+        { { 62, 64 }, { 67, 67 }, { 67, 66 }, { 59, 66, front = true }, { 66, 87 } },
+        { { 61, 69 }, { 66, 68 }, { 66, 65 }, { 67, 62 }, { 68, 86 } },
       },
     },
     ["base.thea_water"] = {
