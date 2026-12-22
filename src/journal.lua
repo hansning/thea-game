@@ -135,8 +135,7 @@ local function drawBook(state)
   local page = state.journalPage or 1
   ink("barn_dark")
   love.graphics.rectangle("fill", BX - 10, BY - 10, BW + 20, BH + 20, 16)
-  ink("cream")
-  love.graphics.rectangle("fill", BX, BY, BW, BH, 8)
+  require("src.frame").page(BX, BY, BW, BH)
 
   -- the ribbon: "L   Calendar   R", and the dots underneath
   local f = hud.headFont

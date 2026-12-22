@@ -107,4 +107,16 @@ function input.gamepadpressed(button)
   padDown[button] = true
 end
 
+-- L2 and R2 report how far they're squeezed (0 to 1), not presses. Past
+-- halfway counts as one press; they must be let go before the next one.
+local squeezed = {}
+function input.gamepadaxis(axis, value)
+  if axis ~= "triggerleft" and axis ~= "triggerright" then return end
+  if value > 0.5 and not squeezed[axis] then
+    squeezed[axis], padDown[axis] = true, true
+  elseif value < 0.3 then
+    squeezed[axis] = nil
+  end
+end
+
 return input

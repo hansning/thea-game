@@ -178,13 +178,7 @@ function menus.update(state, input, ctx)
   end
 end
 
-local function panel(x, y, w, h)
-  love.graphics.setColor(palette.get("ink", 0.96))
-  love.graphics.rectangle("fill", x, y, w, h, 14)
-  love.graphics.setColor(palette.get("wheat_dark"))
-  love.graphics.setLineWidth(2)
-  love.graphics.rectangle("line", x, y, w, h, 14)
-end
+local panel = require("src.frame").page      -- a parchment page
 
 local function icon(n, x, y, scale)
   love.graphics.setColor(1, 1, 1)
@@ -247,8 +241,8 @@ end
 local function rowDetails(row, ctx)
   local t = {}
   local function add(colour, text) table.insert(t, { palette.get(colour) }); table.insert(t, text) end
-  local function money(ok, text) add(ok and "sprout" or "apple", text) end
-  local soft = "sand_light"
+  local function money(ok, text) add(ok and "leaf_dark" or "barn_red", text) end
+  local soft = "bark"
   local made = row.recipe or (row.stock and row.stock.recipe)
   local done = made and made.once and bag.built[made.id]
   if row.kind == "rack" then
@@ -256,12 +250,12 @@ local function rowDetails(row, ctx)
   elseif row.kind == "stand" then
     local p = market.price(row.crop)
     local best = freshness.best(row.crop, day.number)
-    add("sprout", market.dollars(p.sell) .. " " .. market.unitText(p))
+    add("leaf_dark", market.dollars(p.sell) .. " " .. market.unitText(p))
     if best then add(soft, ". Newest: " .. best) end
     add(soft, ". A puts them all out.")
   elseif row.kind == "load" then
     local p = market.price(row.crop)
-    add("sprout", "$" .. farmersMarket.price(row.crop) .. " at market " .. market.unitText(p))
+    add("leaf_dark", "$" .. farmersMarket.price(row.crop) .. " at market " .. market.unitText(p))
     local loaded = farmersMarket.inBarrow(row.crop)
     add(soft, ". Barrow " .. #farmersMarket.barrow .. "/" .. marketData.barrowHolds
       .. (loaded > 0 and (", " .. loaded .. " of these") or "") .. ". A loads one.")
@@ -298,7 +292,7 @@ local function rowDetails(row, ctx)
   elseif row.kind == "place" then
     add(soft, "Carry it to an empty spot, then press A.")
   elseif row.kind == "eat" then
-    add("sprout", "+" .. row.meal.energy .. " energy")
+    add("leaf_dark", "+" .. row.meal.energy .. " energy")
     add(soft, ". " .. row.meal.about)
   elseif row.kind == "cook" then
     local m = row.meal
@@ -334,7 +328,7 @@ local function drawList(state, ctx, title)
   panel(x, y, w, h)
   local small, body = hud.smallFont, hud.font
   love.graphics.setFont(hud.headFont)
-  love.graphics.setColor(palette.get("wheat_light"))
+  love.graphics.setColor(palette.get("bark"))
   love.graphics.print(title, x + 24, y + 14)
   local top = y + 14 + hud.headFont:getHeight() + 6
 
@@ -343,12 +337,12 @@ local function drawList(state, ctx, title)
   local shopping = state.menu == "stand" or state.menu == "mail" or state.menu == "shop" or state.menu == "hardware"
   if shopping then
     love.graphics.setFont(body)
-    love.graphics.setColor(palette.get("wheat_light"))
+    love.graphics.setColor(palette.get("bark"))
     love.graphics.printf(market.dollars(ctx.money), x, y + 20, w - 24, "right")
     if state.menu == "stand" then
       local n, value = market.standTotal()
       love.graphics.setFont(small)
-      love.graphics.setColor(palette.get("sand_light"))
+      love.graphics.setColor(palette.get("bark"))
       love.graphics.print("On the stand: " .. n .. (n > 0 and ("  (sells tonight for " .. market.dollars(value) .. ")") or ""), x + 24, top)
       top = top + small:getHeight() + 4
     end
@@ -362,7 +356,7 @@ local function drawList(state, ctx, title)
       local s2 = shown[i]
       local count = tostring(s2[2])
       bx = bx - small:getWidth(count)
-      love.graphics.setColor(palette.get("cream"))
+      love.graphics.setColor(palette.get("ink"))
       love.graphics.print(count, bx, y + 24)
       bx = bx - 34
       if s2[1] == 0 then
@@ -405,7 +399,7 @@ local function drawList(state, ctx, title)
 
   love.graphics.setFont(small)
   if #rows == 0 and state.menu == "stand" then
-    love.graphics.setColor(palette.get("sand_light"))
+    love.graphics.setColor(palette.get("bark"))
     love.graphics.printf("Nothing to sell yet: pick some crops first.", x + 24, listTop + 20, w - 48)
   end
   screen.clip(x, listTop, w, view)
@@ -414,34 +408,35 @@ local function drawList(state, ctx, title)
     if ry + (item.h or 40) >= listTop and ry <= listBottom then
       if item.heading then
         love.graphics.setFont(small)
-        love.graphics.setColor(palette.get("wheat"))
+        love.graphics.setColor(palette.get("fence_dark"))
         love.graphics.print(item.heading, x + 24, ry + 2)
       else
         local row = item.row
         if item.details then
-          love.graphics.setColor(palette.get("bark", 0.9))
-          love.graphics.rectangle("fill", x + 12, ry, w - 24, item.h, 10)
-          love.graphics.setColor(palette.get("wheat_light"))
+          love.graphics.setColor(palette.get("wheat", 0.4))
+          love.graphics.rectangle("fill", x + 18, ry, w - 36, item.h, 10)
+          love.graphics.setColor(palette.get("wheat_dark"))
           love.graphics.setLineWidth(2)
-          love.graphics.rectangle("line", x + 12, ry, w - 24, item.h, 10)
+          love.graphics.rectangle("line", x + 18, ry, w - 36, item.h, 10)
         end
         rowIcon(row, x + 28, ry + 8)
         local name, done = rowName(row)
         love.graphics.setFont(body)
-        love.graphics.setColor(palette.get(done and "driftwood" or "cream"))
+        love.graphics.setColor(palette.get(done and "driftwood" or "ink"))
         love.graphics.print(name, textX, ry + (ROW_H - body:getHeight()) / 2)
         if item.details then
           love.graphics.setFont(small)
+          love.graphics.setColor(1, 1, 1)      -- (the words carry their own colours)
           love.graphics.printf(item.details, textX, ry + ROW_H - 4, textW, "left")
         end
       end
     end
   end
   screen.clip()
-  hud.scrollArrows(x + w - 20, listTop, listBottom, scroll > 0, scroll + view < at)
+  hud.scrollArrows(x + w - 32, listTop, listBottom, scroll > 0, scroll + view < at)
 
   love.graphics.setFont(small)
-  love.graphics.setColor(palette.get("sand_light"))
+  love.graphics.setColor(palette.get("bark"))
   love.graphics.printf("Up/Down choose   A " .. (({ cook = "cook", stand = "sell or load", mail = "order", shop = "buy", hardware = "buy" })[state.menu] or "pick") .. "   B close",
     x, y + h - small:getHeight() - 12, w, "center")
 end

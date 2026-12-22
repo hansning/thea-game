@@ -7,6 +7,8 @@
 -- pad  = gamepad buttons, by SDL's names (on the R36 Max these are the
 --        built-in controls). "a" is the bottom face button, "back" is Select,
 --        "leftshoulder" / "rightshoulder" are L1 / R1.
+--        "triggerleft" / "triggerright" are L2 / R2. These only work for
+--        single presses (input.wasPressed), not for holding down.
 -- keys = keyboard keys, for testing on a PC or in the browser.
 --
 -- One button can do different jobs in different places: B sweeps on the farm
@@ -22,6 +24,7 @@ return {
   nextTool = { pad = { "rightshoulder" }, keys = { "e" } },
   journal  = { pad = { "start" },         keys = { "m", "j" } },   -- the journal (calendar inside)
   minimap  = { pad = { "rightstick" },    keys = { "n" } },   -- show or hide the little map (click the right stick)
+  zoom     = { pad = { "triggerleft" },   keys = { "o" } },   -- step back for a wider view, or come close again (L2)
   fps      = { pad = {},                  keys = { "f1", "tab" } }, -- speed tests are keyboard-only
   pause    = { pad = { "back" },          keys = { "escape" } },
   touchTest = { pad = {},                 keys = { "f2" } },

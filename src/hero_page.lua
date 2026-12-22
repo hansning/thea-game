@@ -167,11 +167,7 @@ end
 function page.draw(state)
   local d = state.heroPage
   local x, y, w, h = 24, 24, screen.W - 48, screen.H - 48
-  love.graphics.setColor(palette.get("cream", 0.96))
-  love.graphics.rectangle("fill", x, y, w, h, 18)
-  love.graphics.setColor(palette.get("wheat_dark"))
-  love.graphics.setLineWidth(2)
-  love.graphics.rectangle("line", x, y, w, h, 18)
+  require("src.frame").page(x, y, w, h)
   love.graphics.setFont(hud.headFont)
   love.graphics.setColor(palette.get("bark"))
   love.graphics.printf(d.typing and "What's your name?" or "Who is coming home?", x, y + 22, w, "center")

@@ -84,6 +84,16 @@ The notes below keep their original wording. Checked against the code on 2026-12
   data/overworld.lua paintedGround).
 - Watercolour paper finish over the world (Hans 2026-12-14): src/paper.lua, strengths in
   data/look.lua (edge mist halved by Hans), pictures from tools/make_paper.py.
+- Parchment frames (Hans, 2026-12-22; no portrait, no hearts): src/frame.lua (page, chip,
+  slots, bubble), picture from tools/make_frames.py. A frame is one drawing call, kept by
+  size. Words on parchment are ink or bark; good/bad prices are leaf_dark/barn_red. Set the
+  colour to white before printf with coloured text, or the colours multiply to black.
+- Wider view (Hans, 2026-12-22): src/wide_view.lua, the "zoom" job (L2 / O / phone "Zoom"),
+  0.7 of normal size, outdoors only. It eases back to close when a roof lifts off. 0.7 is
+  the most the ground pictures' 49 slots can cover on a wide phone. main.lua sets iso.res
+  to the zoomed pixel size so Thea doesn't judder. Test: luajit tests/wide_view.lua.
+- L2 and R2 are squeezes, not presses: input.gamepadaxis turns them into one press.
+- main.lua is close to Lua's 200 top-level locals: put new things in their own file.
 - Minimap top-left: src/minimap.lua (off by default; R3 / N toggles).
 - Screen shows 320 world units (main.lua BASE).
 - Thea: chibi work poses (thea_tools) but batch 1 walk/water until the new ComfyUI walk is

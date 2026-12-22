@@ -36,6 +36,7 @@ local buttons = {
     { label = "Journal", job = "journal", corner = "leftTop", col = 0, row = 0 },
     { label = "Pause", job = "pause", corner = "leftTop", col = 1, row = 0 },
     { label = "Speed", job = "speed", corner = "rightTop", col = 0, row = 0 },
+    { label = "Zoom", job = "zoom", corner = "rightTop", col = 0, row = 1 },
   },
   menu = {
     -- left thumb: a cross of arrows

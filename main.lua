@@ -71,6 +71,7 @@ local wardrobe = require("src.wardrobe")
 local heroes = require("data.heroes")
 local iso = require("src.iso")
 local worldDraw = require("src.world_draw")
+local wideView = require("src.wide_view")     -- L2: step back for a wider view
 local liftoff = require("src.liftoff")       -- roofs that lift off indoors
 local touch = require("src.touch")
 local touchButtons = require("data.touch")
@@ -2311,6 +2312,7 @@ end
 
 function realUpdate(dt)
   dt = math.min(dt, 1 / 20)   -- avoid big jumps if the game stutters
+  wideView.update(dt, liftoff.active())
 
   -- In the background (another window, or the browser tab lost focus): the
   -- farm waits, so no time passes while nobody is playing.
@@ -2380,6 +2382,9 @@ function realUpdate(dt)
     state.showMinimap = not state.showMinimap
     say(state.showMinimap and "Map shown" or "Map hidden")
   end
+  -- step back for a wider view, or come close again (Hans, 2026-12-14).
+  -- The area map is already a wide view, so it stays as it is.
+  if input.wasPressed("zoom") and state.scene == "place" then wideView.toggle() end
   if input.wasPressed("speed") then
     state.speedIndex = state.speedIndex % #farming.speeds + 1
     hud.peek()   -- Y also peeks at the clock, money and tools
@@ -2535,7 +2540,7 @@ local function steadyView(inside)
     -- the farmhouse has several rooms now, so the camera follows Thea
     return INSIDE_ZOOM, player.x, player.y
   end
-  return 1, player.x, player.y              -- outside, the camera follows Thea
+  return wideView.zoom(), player.x, player.y  -- outside, the camera follows Thea
 end
 
 -- During a doorway zoom the new side starts a little zoomed in, centred
@@ -2587,19 +2592,20 @@ end
 
 -- Draw the world with a building's roof lifted off (src/liftoff.lua): the
 -- farm, a paper haze beyond a ring round the building, the rooms in place,
--- then the house picture fading out (or back in). zoom stays 1: the rooms
--- are the same size as the farm.
-local function drawLifted(view, viewW)
+-- then the house picture fading out (or back in). The rooms are drawn the
+-- same size as the farm (zoom is 1, but for a moment if she steps in while
+-- the view is stepped back).
+local function drawLifted(view, viewW, zoom)
   local door = liftoff.door
   local lift = worldDraw.liftAt(door.col, door.row)     -- the rooms sit on the farm's ground
   local region = map.regionAt(player.feetTile()) or "farm"
   local inside = liftoff.floor ~= nil
   local fade = liftoff.eased()
-  local base = { state = state, tools = tools, view = view, viewW = viewW, zoom = 1, res = RES,
+  local base = { state = state, tools = tools, view = view, viewW = viewW, zoom = zoom, res = RES,
                  groundRes = screenRes < 2 and 2 or nil }
   local function ctxWith(t) for k, v in pairs(base) do t[k] = v end; return t end
   love.graphics.push()
-  love.graphics.scale(RES)
+  love.graphics.scale(zoom * RES)
   -- 1. the farm, without the house (and without Thea while she's inside)
   love.graphics.push()
   love.graphics.translate(-camera.x, -camera.y)
@@ -2681,7 +2687,7 @@ function realDraw()
     -- a roof lifted off: the camera follows Thea in the farm frame, at the
     -- farm's own size (src/liftoff.lua)
     cx, cy = liftoff.toFarm(player.x, player.y, map.regionAt(player.feetTile()))
-    zoom, cx, cy = 1, cx + liftoff.shiftX, cy + liftoff.shiftY
+    zoom, cx, cy = wideView.zoom(), cx + liftoff.shiftX, cy + liftoff.shiftY
   elseif doorway and doorway.moved then zoom, cx, cy = doorwayView()
   else zoom, cx, cy = steadyView(isInside()) end
   lastZoom = zoom
@@ -2695,11 +2701,19 @@ function realDraw()
   if lifted and liftoff.floor then icy = icy - liftoff.raise(liftoff.floor) end   -- and up to the attic
   -- (to the nearest canvas pixel, like Thea: see iso.snap)
   local px = RES * zoom
+  iso.res = (onMap or inside) and RES or px      -- Thea snaps to the same pixels as the camera
   camera.x, camera.y = math.floor((icx - viewW / 2) * px + 0.5) / px, math.floor((icy - 20 - view / 2) * px + 0.5) / px
 
   -- 2. Draw the world onto the small canvas, shifted so the camera's view shows
   love.graphics.setCanvas(canvas)
-  love.graphics.clear(palette.get("ink"))
+  -- past the edge of a place: the dark of deep woods outdoors (ink with a
+  -- little green; the wider view can see some of it), plain dark indoors
+  local r, g, b = palette.get("ink")
+  if not inside then
+    local lr, lg, lb = palette.get("leaf_dark")
+    r, g, b = r + (lr - r) * 0.3, g + (lg - g) * 0.3, b + (lb - b) * 0.3
+  end
+  love.graphics.clear(r, g, b)
   love.graphics.push()
   love.graphics.scale(zoom * RES)
   love.graphics.translate(-camera.x, -camera.y)
@@ -2707,7 +2721,7 @@ function realDraw()
     overworld.draw(camera.x, camera.y, view, worldDraw, viewW)
   elseif lifted then
     love.graphics.pop(); love.graphics.push()     -- (drawLifted sets its own shift)
-    drawLifted(view, viewW)
+    drawLifted(view, viewW, zoom)
   else
     worldDraw.draw({ state = state, tools = tools, doorway = doorway, inside = inside,
                      -- (or the farm: the intro walks her in from the lane beyond the fence)
@@ -3016,6 +3030,10 @@ end
 
 function love.gamepadpressed(_, button)
   input.gamepadpressed(button)
+end
+
+function love.gamepadaxis(_, axis, value)
+  input.gamepadaxis(axis, value)
 end
 
 function love.touchpressed(id, x, y)
