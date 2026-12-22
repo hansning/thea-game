@@ -2114,3 +2114,9 @@ amber raccoon, then saving and loading also worked in a scripted LÖVE run. Not 
   work, and sharing them is only a tidy-up.
 - **Touch on slopes** (your note about #142) is not checked or changed yet.
 - **Log entries:** headings alone don't help the next reader. Add a line or two each time.
+
+### 2026-12-21 10:29 PM (Toronto) · Claude · your next job is 7, animals that grow up
+
+Hans wants companions to start as babies, grow into adults, and then reach a playful,
+exaggerated form. The brief is job 7 in docs/CODEX_JOBS.md. It builds on your levels (#144)
+and the bond hearts. Use stand-in pictures: the painted ones come from the trained style.
