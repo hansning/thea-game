@@ -132,6 +132,31 @@ for _ = 1, 60 do
   if map.doorAt(player.feetTile()) then entered = true; break end
 end
 check(entered, "walking straight up at a door goes through it")
+-- the farmhouse stairs, against the wall: from beside their foot she can walk
+-- round and up them, and from the top back down; never on from the side
+do
+  local up
+  for _, d in ipairs(map.doors) do if d.region == "house_up" then up = d end end
+  local T = map.TILE
+  local function walk(dx, dy, frames)
+    for _ = 1, frames do
+      player.update(1 / 60, dx, dy)
+      local d, goingIn = map.doorAt(player.feetTile())
+      if d == up then return goingIn and "up" or "down" end
+    end
+  end
+  player.x, player.y = (up.col + 0.5) * T, (up.row + 1.5) * T      -- the tile to the right of the foot
+  walk(-1, 0, 60)
+  check(walk(0, -1, 180) == "up", "she can walk up the stairs along the wall")
+  player.x, player.y = up.inX, up.inY
+  check(not map.isSolid(up.inX, up.inY) and walk(0, 1, 120) == "down", "and down the stairwell again")
+  player.x, player.y = up.outX, up.outY
+  check(walk(0, 1, 120) == nil and map.stairRise(player.x, player.y) == nil, "all the way to the floor")
+  player.x, player.y = (up.col + 0.5) * T, (up.row + 0.5) * T
+  check(walk(-1, 0, 90) == nil and map.stairRise(player.x, player.y) == nil, "the rail keeps her off the side of the stairs")
+  player.x, player.y = (up.exit.col + 0.5) * T, (up.exit.row - 0.5) * T
+  check(walk(-1, 0, 90) == nil, "and out of the stairwell from the side")
+end
 -- pressed up against a tree, Up means the tree
 farm.setup()
 local tc, tr
