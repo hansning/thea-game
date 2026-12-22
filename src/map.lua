@@ -286,28 +286,69 @@ do
         end
       end
     end
-    -- the door: one already in its front row (the farm's, drawn in Tiled),
-    -- or the one data/interiors.lua asks for (the middle if it doesn't say)
-    local front = place[r2]
-    local doorCol = front:sub(c1, c2 + 1):find("D", 1, true)
-    if doorCol then
-      doorCol = c1 + doorCol - 1
-    else
-      local w = c2 - c1 + 1
-      doorCol = c1 + (entry.door or math.ceil(w / 2)) - 1
-      place[r2] = front:sub(1, doorCol - 1) .. "D" .. front:sub(doorCol + 1)
-    end
     local w, h = c2 - c1 + 1, r2 - r1 + 1
-    -- the room's rows: the back wall, the floor, then the front wall with the way out (E)
-    local rows = { string.rep("W", w + 2) }
-    for _ = 1, h - 1 do rows[#rows + 1] = "W" .. string.rep(entry.floor or "H", w) .. "W" end
-    local exitAt = doorCol - c1 + 2
-    rows[#rows + 1] = string.rep("W", exitAt - 1) .. "E" .. string.rep("W", w + 2 - exitAt)
-    -- (things: letter -> spots, or rows = whole floor rows written out; a home's from its size)
-    for i, line in ipairs(entry.home and interiors.homeRows(w, h - 1) or entry.rows or {}) do
-      assert(#line == w and i < h, "data/interiors.lua " .. entry.region .. ": its floor is " .. w .. " x " .. (h - 1))
-      rows[i + 1] = "W" .. line .. "W"
+    local rows
+    if entry.side == "right" then
+      -- a door in the right-hand side (the boathouse: its front is on the
+      -- water). Then the right wall is the footprint's last column, and the
+      -- back, left and front walls run just outside it: the floor is one
+      -- column narrower than the building, and as deep.
+      local doorRow = r1 + (entry.door or math.ceil(h / 2)) - 1
+      place[doorRow] = place[doorRow]:sub(1, c2 - 1) .. "D" .. place[doorRow]:sub(c2 + 1)
+      rows = { string.rep("W", w + 1) }
+      for i = 1, h do
+        rows[#rows + 1] = "W" .. string.rep(entry.floor or "H", w - 1) .. (r1 + i - 1 == doorRow and "E" or "W")
+      end
+      rows[#rows + 1] = string.rep("W", w + 1)
+      for i, line in ipairs(entry.rows or {}) do
+        assert(#line == w - 1 and i <= h, "data/interiors.lua " .. entry.region .. ": its floor is " .. (w - 1) .. " x " .. h)
+        rows[i + 1] = "W" .. line .. rows[i + 1]:sub(-1)
+      end
+      -- a boat slip (the boathouse): a gap in the front wall where the water
+      -- comes in, so a rowboat can go out onto the bay (src/boat.lua)
+      if entry.slip then
+        local front = rows[#rows]
+        rows[#rows] = front:sub(1, entry.slip) .. "~" .. front:sub(entry.slip + 2)
+        entry.slipOut = { col = c1 + entry.slip - 1, row = r2 + 1 }    -- the water just outside it
+      end
+    elseif entry.wholeFloor then
+      -- the whole footprint is floor, walls just outside it all round, and
+      -- the way out (E) is a floor tile right over the door (the lighthouse:
+      -- too small to give up a row to the front wall)
+      local doorCol = c1 + (entry.door or math.ceil(w / 2)) - 1
+      place[r2] = place[r2]:sub(1, doorCol - 1) .. "D" .. place[r2]:sub(doorCol + 1)
+      rows = { string.rep("W", w + 2) }
+      for i, line in ipairs(entry.rows) do
+        assert(#line == w and i <= h, "data/interiors.lua " .. entry.region .. ": its floor is " .. w .. " x " .. h)
+        rows[#rows + 1] = "W" .. line .. "W"
+      end
+      local last = rows[#rows]
+      local at = doorCol - c1 + 2
+      rows[#rows] = last:sub(1, at - 1) .. "E" .. last:sub(at + 1)
+      rows[#rows + 1] = string.rep("W", w + 2)
+    else
+      -- the door: one already in its front row (the farm's, drawn in Tiled),
+      -- or the one data/interiors.lua asks for (the middle if it doesn't say)
+      local front = place[r2]
+      local doorCol = front:sub(c1, c2 + 1):find("D", 1, true)
+      if doorCol then
+        doorCol = c1 + doorCol - 1
+      else
+        doorCol = c1 + (entry.door or math.ceil(w / 2)) - 1
+        place[r2] = front:sub(1, doorCol - 1) .. "D" .. front:sub(doorCol + 1)
+      end
+      -- the room's rows: the back wall, the floor, then the front wall with the way out (E)
+      rows = { string.rep("W", w + 2) }
+      for _ = 1, h - 1 do rows[#rows + 1] = "W" .. string.rep(entry.floor or "H", w) .. "W" end
+      local exitAt = doorCol - c1 + 2
+      rows[#rows + 1] = string.rep("W", exitAt - 1) .. "E" .. string.rep("W", w + 2 - exitAt)
+      -- (rows = whole floor rows written out; a home's from its size)
+      for i, line in ipairs(entry.home and interiors.homeRows(w, h - 1) or entry.rows or {}) do
+        assert(#line == w and i < h, "data/interiors.lua " .. entry.region .. ": its floor is " .. w .. " x " .. (h - 1))
+        rows[i + 1] = "W" .. line .. "W"
+      end
     end
+    -- (things: letter -> spots)
     for letter, spots in pairs(entry.things or {}) do
       for _, s in ipairs(spots) do
         local line = rows[s[2] + 1]
@@ -318,6 +359,20 @@ do
       farmRooms[entry.region] = { rows = rows, entry = entry }
     else
       table.insert(townRooms, { region = entry.region, rows = rows, entry = entry, col = c1, row = r1 })
+      -- a floor above (the lighthouse's lamp room): the same shape of walls,
+      -- its own floor rows, shown in place above the one below (src/liftoff.lua)
+      local up = entry.upstairs
+      if up then
+        local upRows = {}
+        for i, line in ipairs(rows) do
+          upRows[i] = line:gsub("[^W]", up.floor or "H")
+        end
+        for i, line in ipairs(up.rows) do
+          local old = upRows[i + 1]
+          upRows[i + 1] = old:sub(1, 1) .. line .. old:sub(#line + 2)
+        end
+        table.insert(townRooms, { region = up.region, rows = upRows, entry = up, above = entry.region })
+      end
     end
   end
 end
@@ -416,7 +471,7 @@ end
 for _, t in ipairs(townRooms) do
   local b = bands[t.region]
   map.regions[t.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = false, indoors = true,
-                            liftoff = true, look = t.entry, outside = "village" }
+                            liftoff = true, look = t.entry, outside = "village", above = t.above }
 end
 
 -- Broken things on the farm at the start (data/repairs.lua): fence gaps and
@@ -629,7 +684,11 @@ local PLANT_TRUNK = { { 8, 8, 16, 16 } }   -- a tree from data/plants.lua
 local PLANT_SHRUB = { { 5, 6, 19, 18 } }   -- a shrub: most of its tile
 local plantOfTile = {}                     -- (row * 4096 + col) -> its plant (filled in further down)
 local partShapes = {}     -- (row * 4096 + col) -> extra boxes from building parts (the porch railing, below)
+-- Is this door locked? (src/town_doors.lua fills this in: shops' hours, homes)
+function map.doorLocked(col, row) return false end
 local SHAPES = {
+  -- a front door: walk onto it to go in, unless it's locked
+  D = function(col, row) if map.doorLocked(col, row) then return FULL end end,
   X = FULL, n = FULL,                       -- the house from outside; nothing
   N = { { 6, 9, 18, 15 } },                 -- the village notice board
   G = { { 8, 8, 16, 16 } },                 -- a village gatepost
@@ -669,6 +728,7 @@ local SHAPES = {
     return { { 0, 0, 3, 24 } }
   end,
   ['"'] = { { 2, 2, 22, 22 } },             -- the shower
+  ["\\"] = { { 5, 5, 19, 19 } },            -- the lighthouse's great lamp
   ["("] = { { 3, 1, 19, 23 } },             -- a shop counter (data/interiors.lua)
   [")"] = { { 2, 2, 22, 13 } },             -- shelves of goods
   ["@"] = function(col, row)                 -- the fireplace, against the left or the back wall
@@ -761,9 +821,38 @@ function map.wallStrips(col, row)
   local top, left = r.y / T + 1, r.x / T + 1
   local bottom, right = (r.y + r.h) / T, (r.x + r.w) / T
   local strips = {}
-  if row == top then table.insert(strips, { 0, 0, 24, 6 }) end
+  -- A walk-in building's room (data/interiors.lua) is its footprint with a
+  -- ring of wall tiles just outside it, so those walls hug the floor (the
+  -- inner side of their tile), where the building's painted walls stand
+  -- (Hans 2026-12-22: the boathouse didn't line up inside and out). Its
+  -- front wall is on the footprint's front row (or, with a side door, its
+  -- right wall is on the footprint's last column): those stay at the edge.
+  local look = map.regions[map.regionOfRow(row) or ""]
+  look = look and look.look
+  if look then
+    local side = look.side == "right"
+    local snug = { top = true, left = true, bottom = side, right = not side }
+    local c1, c2 = left + (snug.left and 1 or 0), right - (snug.right and 1 or 0)
+    local r1, r2 = top + (snug.top and 1 or 0), bottom - (snug.bottom and 1 or 0)
+    if row == top and col >= c1 and col <= c2 then table.insert(strips, { 0, 18, 24, 24, top = true }) end
+    if row == bottom and col >= c1 and col <= c2 then
+      table.insert(strips, snug.bottom and { 0, 0, 24, 6 } or { 0, 18, 24, 24 })
+    end
+    if col == left and row >= r1 and row <= r2 then table.insert(strips, { 18, 0, 24, 24, left = true }) end
+    if col == right and row >= r1 and row <= r2 then
+      table.insert(strips, snug.right and { 0, 0, 6, 24 } or { 18, 0, 24, 24 })
+    end
+    -- where two hugging walls meet, a small post fills the corner
+    local function post(b) b.notch = true; table.insert(strips, b) end
+    if row == top and col == left then post({ 18, 18, 24, 24, top = true }) end
+    if row == top and col == right and snug.right then post({ 0, 18, 6, 24, top = true }) end
+    if row == bottom and col == left and snug.bottom then post({ 18, 0, 24, 6, left = true }) end
+    if row == bottom and col == right and snug.bottom and snug.right then post({ 0, 0, 6, 6 }) end
+    return strips
+  end
+  if row == top then table.insert(strips, { 0, 0, 24, 6, top = true }) end
   if row == bottom then table.insert(strips, { 0, 18, 24, 24 }) end
-  if col == left then table.insert(strips, { 0, 0, 6, 24 }) end
+  if col == left then table.insert(strips, { 0, 0, 6, 24, left = true }) end
   if col == right then table.insert(strips, { 18, 0, 24, 24 }) end
   if #strips == 0 then
     -- an inner wall: a thin strip from the middle toward each wall beside it
@@ -1024,9 +1113,11 @@ end
 function map.buildingAt(col, row) return buildingOfTile[row * 4096 + col] end
 -- Each town room knows its building, and the building its room
 for _, t in ipairs(townRooms) do
+ if not t.above then
   local b = buildingOfTile[(map.regions.village.first + t.row - 1) * 4096 + t.col]
   b.inside = t.region
   map.regions[t.region].building = b
+ end
 end
 
 -- Buildings stand on level ground: on a hillside the ground under each one
@@ -1104,7 +1195,12 @@ do
         region = b and (b.inside or (b.def and b.def.inside))
       end
       local e = region and exits[region]
-      if e then
+      if e and map.regions[region].look and map.regions[region].look.side == "right" then
+        -- a door in a right-hand wall: in to the left of the way out, out to the right of the door
+        table.insert(map.doors, { col = d.col, row = d.row, region = region, exit = e, building = b, side = "right",
+          inX = (e.col - 1.4) * map.TILE, inY = (e.row - 0.5) * map.TILE,
+          outX = (d.col + 0.4) * map.TILE, outY = (d.row - 0.5) * map.TILE })
+      elseif e then
         table.insert(map.doors, { col = d.col, row = d.row, region = region, exit = e, building = b,
           inX = (e.col - 0.5) * map.TILE, inY = (e.row - 1.4) * map.TILE,
           outX = (d.col - 0.5) * map.TILE, outY = (d.row + 0.6) * map.TILE })
@@ -1112,6 +1208,19 @@ do
     end
   end
 end
+-- A boat slip works like a door too, but only a rowboat goes through it:
+-- the gap in the boathouse's front wall pairs with the water just outside.
+for name, r in pairs(map.regions) do
+  local out = r.look and r.look.slipOut
+  if out then
+    local v = map.regions[r.outside or "village"]
+    local gap = { col = r.look.slip + 1, row = r.last }
+    table.insert(map.doors, { col = out.col, row = v.first + out.row - 1, region = name, exit = gap, boat = true,
+      inX = (gap.col - 0.5) * map.TILE, inY = (gap.row - 1.5) * map.TILE,
+      outX = (out.col - 0.5) * map.TILE, outY = (v.first + out.row - 0.5) * map.TILE })
+  end
+end
+
 -- The farmhouse's stairs work like a door. Thea walks up the flight (`)
 -- and onto the top step (<): the attic takes over and she comes out just
 -- above the stairwell (>). Stepping into the stairwell brings her back down,
@@ -1125,6 +1234,29 @@ do
     table.insert(map.doors, { col = up.col, row = up.row, region = "house_up", exit = down, stairs = true,
       inX = (down.col - 1) * map.TILE + along, inY = (down.row - 1.4) * map.TILE,
       outX = (up.col - 1) * map.TILE + along, outY = (up.row + (flight and 0.15 or 0.6)) * map.TILE })
+  end
+end
+
+-- A spiral staircase (the lighthouse): stepping onto it ("?") goes up to
+-- the floor above, coming out in front of its hatch ("'"); stepping into the
+-- hatch comes back down, in front of the stairs.
+for name, r in pairs(map.regions) do
+  if r.above then
+    local below = map.regions[r.above]
+    local up, hatch
+    for row = below.first, below.last do
+      local c = layout[row]:find("?", 1, true)
+      if c then up = { col = c, row = row } end
+    end
+    for row = r.first, r.last do
+      local c = layout[row]:find("'", 1, true)
+      if c then hatch = { col = c, row = row } end
+    end
+    if up and hatch then
+      table.insert(map.doors, { col = up.col, row = up.row, region = name, exit = hatch, stairs = true,
+        inX = (hatch.col - 0.5) * map.TILE, inY = (hatch.row + 0.5) * map.TILE,     -- just in front of each
+        outX = (up.col - 0.5) * map.TILE, outY = (up.row + 0.5) * map.TILE })
+    end
   end
 end
 

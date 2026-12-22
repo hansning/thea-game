@@ -66,7 +66,8 @@ function guide.garden()
   local list = {}
   for id, c in pairs(crops) do
     local lines = {}
-    lines[1] = (c.likes == "warm" and "Warm-season: loves summer, killed by frost."
+    lines[1] = (c.flower and "A cut flower: pick it in bloom and sell it in bunches."
+      or c.likes == "warm" and "Warm-season: loves summer, killed by frost."
       or "Cool-season: happiest in spring and autumn.")
       .. " About " .. c.realDays .. " days from seed to harvest."
     local h = c.habit or {}

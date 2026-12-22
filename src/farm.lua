@@ -735,11 +735,11 @@ function farm.passTime(seconds, dryRate, growRate)
   end
 end
 
--- Plots with a crop in them (the raccoon picks from these)
+-- Plots with a crop in them (the raccoon picks from these; it doesn't care for flowers)
 function farm.cropPlots()
   local list = {}
   for _, plot in ipairs(farm.plots) do
-    if plot.crop then table.insert(list, plot) end
+    if plot.crop and not crops[plot.crop].flower then table.insert(list, plot) end
   end
   return list
 end
@@ -798,6 +798,11 @@ function farm.drawCrop(plot)
   local stages = crops[plot.crop].stages
   local picture = (stage >= stages) and 3 or math.min(stage, 2)
   -- its base stands on the plot's ground point (the same spot iso.standAt uses)
+  local flower = crops[plot.crop].flower
+  if flower then
+    sprites.drawPainted(flower[picture][1], flower[picture][2], 0, plot.x, plot.y + 8)
+    return
+  end
   if sprites.drawPainted("base.crops", plot.crop .. "/" .. picture, 0, plot.x, plot.y + 8) then
     return
   end

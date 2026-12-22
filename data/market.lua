@@ -39,6 +39,10 @@ local market = {
     ["base.cilantro"]    = { unit = "bunch", packet = 3, seeds = 10 },
     ["base.corn"]        = { unit = "basket", packet = 4, seeds = 10 },
     ["base.squash"]      = { unit = "each", packet = 4, seeds = 6 },
+    -- cut flowers (2026-12-22), sold in bunches
+    ["base.shasta_daisy"]      = { unit = "bunch", packet = 4, seeds = 8 },
+    ["base.black_eyed_susan"]  = { unit = "bunch", packet = 4, seeds = 8 },
+    ["base.new_england_aster"] = { unit = "bunch", packet = 4, seeds = 8 },
   },
 
   -- Things that aren't crops but sell at the stand and the market, with a

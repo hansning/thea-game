@@ -68,7 +68,32 @@ The notes below keep their original wording. Checked against the code on 2026-12
   interiors.homeRows (bed y, kitchen u/i, dresser q, bookshelf z, table T, chair C, fireplace @;
   the middle column stays clear from the door). interiors.homes.skip closes a home. Town rooms
   sit 3 rows apart at the end of the grid (55 walk-in rooms in all).
-  Not yet: the boathouse (front on the water), the lighthouse.
+  A room can have its door in its right-hand side instead (side = "right", door = the row:
+  the boathouse, whose front is on the water): then the footprint's last column is the right
+  wall with E, the floor is one column narrower, and the door's in/out spots are left/right
+  (map.doors side). Every town building now has a room.
+  Lighthouse (Hans 2026-12-22): wholeFloor = the whole footprint is floor, walls outside it all
+  round, E a floor tile over the door; round = world_draw drawRoundRoom bakes a round flagstone
+  floor and round walls (tall at the back, low at the front) instead of square walls. upstairs =
+  a floor above (in_lighthouse_up, lamp room, glass walls): map.lua copies the wall shape, its
+  region has above = the floor below, and liftoff.raise / offset put it storey (120) higher.
+  The spiral stairs "?" pair with the hatch "'" upstairs like a door (map.doors stairs). "\\" is
+  the great lamp.
+  Boathouse and rowboat (Hans 2026-12-22): slip = which floor column is water ("~"); map.lua
+  opens that column's front wall and adds a boat door (map.doors boat = true) pairing the gap
+  with the bay tile outside, which only a rowboat can reach. src/boat.lua: one canoe, home bow-in in
+  the slip (Hans: she sits near the back and backs out; the D-pad straight away from the bow
+  reverses, any other way turns the bow; she always faces the bow); A beside it gets in, A facing dry land steps out (main.lua findTarget kind "boat");
+  aboard, player.lua fits() only allows "~" tiles. The parked boat is drawn on the water in
+  world.draw; aboard, player.draw draws the hull under her and its near side over her legs.
+  Walls of these rooms (regions with look) hug the floor: map.wallStrips puts the ring tiles'
+  strips on their inner side (front wall / side-door right wall stay on the footprint's edge),
+  with small posts at corners, and nothing is drawn beyond them (2026-12-22, Hans: boathouse).
+  Locked doors (Hans 2026-12-22): data/doors.lua hours (by room), homes (room -> villager id,
+  open at friendship level 2) and neverLocked; src/town_doors.lua lockedWhy(region) and
+  map.doorLocked (a locked "D" is FULL in map SHAPES, so she bumps it; findTarget kind
+  "locked" = Knock, says why). Only village rooms; leaving never locks; testing.on = all open.
+  Where it floats isn't saved (back home on load). For now it stays in Bramblewick's bay.
 - Roofs over farm ground (2026-12-22, for greenhouses Thea builds): src/liftoff.lua roofs =
   a list of { col, row, w, h }; the owner draws each roof with liftoff.roofAlpha(roof); while
   Thea stands under one it fades and liftoff.drawHaze rings it (main.lua). No room band.
@@ -346,6 +371,15 @@ The notes below keep their original wording. Checked against the code on 2026-12
   crops_vine.png). Not built yet: bolting, trellises, tall corn, blocks, bees, companion
   planting.
 
+### Cut flowers (2026-12-22)
+- First version (Hans): one 4x2 bed by the farm stand (data/testing.lua flowerBed, "h" tiles in
+  farm.tmx and tools/farm_layout.py), and three crops: base.shasta_daisy, base.black_eyed_susan,
+  base.new_england_aster. They're ordinary crops with a "flower" field (data/crops.lua): it names
+  their painted pictures and keeps the raccoon away (farm.cropPlots). They also grow in any bed.
+- Pictures: the blooms are the meadow's base.wildflowers; the sprout and leaves borrow the carrot's
+  and cilantro's until they're painted. sprites.drawProduce draws any crop's ripe icon: use it
+  instead of cropsImage. Test: luajit tests/flowers.lua. Not built: more flower beds, bouquets, seed farming.
+
 ### Selling and buying
 - Selling and buying (src/market.lua, data/market.lua): S = farm stand (honour box, sells
   overnight), Q = mailbox (seed catalogue, packets arrive next morning). Seeds are bag items
@@ -523,6 +557,9 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Places that must follow the map: data/repairs.lua, data/farmhouse.lua outside (door, porch,
   chimney), data/terrain.lua start (ponds), data/plants.lua places.farm, data/cutscenes.lua
   intro, data/testing.lua startAt, BEE_YARD in main.lua.
+- Not where it was painted: the house, shed (rows 21-22) and greenhouse (rows 27-32, door 23,32)
+  stand in one row along column 21 (Hans, 2026-12-22; save version 8). The fenced bed that was
+  there ends the row (cols 21-25, rows 35-39, fence round it, way in at 23,34).
 - Older saves: src/farm_move.lua changes the save table before it loads. Crops go to the new
   beds first, then raked and loosened ground, then open grass. Scarecrows, the hive and the
   bee hotel settle near the crops they stood by; taps return to the bag; a booked field is
