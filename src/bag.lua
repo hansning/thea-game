@@ -47,6 +47,13 @@ function bag.craft(recipe)
   return true
 end
 
+-- One-off equipment such as the bug net lives in built, without a stack.
+function bag.craftedMessage(recipe)
+  local message = "Made " .. recipe.name:lower() .. "!"
+  if not recipe.makes then return message end
+  return message .. " I have " .. bag.count(recipe.makes[1]) .. "."
+end
+
 bag.recipes = recipes
 -- The recipes Thea knows (some take a skill)
 function bag.known()

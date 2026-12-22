@@ -55,7 +55,7 @@ return {
         K = { { 2, 2 } }, u = { { 3, 2 } }, i = { { 4, 2 } },     -- the kitchen along the back
         ["@"] = { { 5, 2 } },                                     -- the fireplace, in front of the sofa
         o = { { 5, 4 } }, T = { { 5, 5 } },
-        A = { { 3, 5 } },
+        A = { { 3, 5 }, { 3, 3 } },
       },
     },
     upstairs = {
