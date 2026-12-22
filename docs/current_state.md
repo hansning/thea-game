@@ -470,6 +470,10 @@ batch2-2026-12-22/).
   crops on packed or grassy soil can get weeds. Growth runs at 75% until B
   pulls them. Pulling costs no energy. Mulch prevents new weeds. Loose soil
   and raked beds stay clear. Tune the interval and multiplier in data/farming.lua.
+- Save v14 adds ribbon (mornings left, zero when ready, absent on older farms).
+  Seed Saver lets B mark ripe beans, peas, tomatoes and peppers after wildlife
+  and weeds. A picks food early or gathers six seeds after three mornings,
+  ending the plant. The picked-food recipe still gives two seeds.
 - Save v13 remembers helped and weeds per plot. Older farms start clear until
   the next morning. The ladybug and weeds are one small sheet made when the
   game starts (src/garden_marks.lua), kept in the shared picture beside the crops, so

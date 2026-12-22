@@ -81,6 +81,7 @@ local crops = {
     pests = { "base.cottontail" },
   },
   ["base.tomato"] = {
+    seedNote = "I wait for a fully ripe tomato before I scoop out the seeds.",
     guide = "A tiny green ball is growing where a yellow flower used to be. A tomato is a fruit, seeds and all.",
     name = "Tomato", realDays = 70, stages = 4,
     keeps = 1,
@@ -90,6 +91,7 @@ local crops = {
     pests = { "base.raccoon" },
   },
   ["base.green_bean"] = {
+    seedNote = "I let the beans dry in their pods until they rattle.",
     guide = "I snapped a bean and found a row of tiny bumps. We eat the whole pod while the seeds are young.",
     name = "Green beans", realDays = 55, stages = 3,
     keeps = 1.5,
@@ -99,6 +101,7 @@ local crops = {
     pests = { "base.cottontail" },
   },
   ["base.snow_pea"] = {
+    seedNote = "I let the peas dry in their pods before I shell them.",
     guide = "I held a flat pod up to the sun. You can see the little peas right through it!",
     name = "Snow peas", realDays = 60, stages = 3,
     keeps = 1.5,
@@ -108,6 +111,7 @@ local crops = {
     pests = { "base.cottontail" },
   },
   ["base.pepper"] = {
+    seedNote = "I let the pepper ripen fully before I save its seeds.",
     guide = "I left one green pepper on the plant. Many peppers change colour as they ripen.",
     name = "Pepper", realDays = 70, stages = 4,
     keeps = 2.5,

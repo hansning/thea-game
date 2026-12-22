@@ -2,6 +2,8 @@
 -- Tweak freely.
 
 local farming = {
+  seedMornings = 3,
+  seedYield = 6,
   -- Watering: on a mild day, wet ground stays wet for 8 game hours, so you
   -- water about twice a day (morning and afternoon). Hot days dry it twice
   -- as fast, cloudy days slower, and rain waters everything (data/weather.lua).

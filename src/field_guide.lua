@@ -78,6 +78,7 @@ function guide.garden()
     if h.trellis then lines[#lines + 1] = "A climber: it likes something to climb." end
     if h.needsBees then lines[#lines + 1] = "Needs bees to carry its pollen: a hive or bee hotel close by gives more." end
     if c.harvest == "repeat" then lines[#lines + 1] = "Keeps giving: pick it again and again." end
+    if c.seedNote then lines[#lines+1] = "Saving seed · "..c.seedNote end
     local pair = neighbours.pairs[id]
     if skilled and pair and guide.has(id) and guide.has(pair.helper) then
       lines[#lines+1] = "Good neighbour · "..crops[pair.helper].name.."\n"..pair.reason

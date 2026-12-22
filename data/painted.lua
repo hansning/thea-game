@@ -106,7 +106,7 @@ local painted = {
       { "base.well", 1936, 384 },         -- 64 x 96
       { "base.scarecrow", 1936, 480 },    -- 96 x 112
       { "base.boulder", 1936, 592 },      -- 96 x 80
-      { "garden.marks", 1168, 832 },      -- 144 x 144 (weeds and ladybugs, src/garden_marks.lua)
+      { "garden.marks", 1168, 832 },      -- 144 x 192 (ribbons, weeds and ladybugs, src/garden_marks.lua)
     },
     spare = { 1168, 640, 768, 192 },      -- (16 fence pictures of 96 x 96)
   },

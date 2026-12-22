@@ -4,6 +4,12 @@
 -- data/crops.lua (see docs/DATA_GUIDE.md for every field and the rules).
 -- Keys are the game IDs, so data, sprites and research all match.
 --
+-- Saving seed from green beans, snow peas, tomatoes and peppers:
+-- University of Minnesota Extension, Saving vegetable seeds (reviewed 2024)
+-- https://extension.umn.edu/planting-and-growing-guides/saving-vegetable-seeds
+-- Dry beans and peas in the pod. Take tomato and pepper seeds from fully
+-- ripe fruits. Three mornings and six seeds are game values.
+--
 -- Local climate (Prince Edward County, Ontario): Canadian hardiness zone about 6a.
 -- Nearest listed frost dates are Kingston's: last spring frost about May 2, first
 -- autumn frost about October 10 (tdc.ca). Ontario's planting tables put hardy crops
