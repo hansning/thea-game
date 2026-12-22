@@ -652,15 +652,29 @@ local SHAPES = {
   ["}"] = { { 5, 3, 19, 19 } },             -- the toilet
   ["|"] = { { 6, 2, 20, 14 } },             -- the bathroom sink
   ["$"] = FULL,                             -- broken floorboards: roped off
-  ["`"] = { { 0, 0, 3, 24 } },              -- the flight of stairs: a rail on its left side
-  ["<"] = function(col, row)                 -- the top of the stairs: railed on the left too
-    if map.letter(col, row + 1) == "`" then return { { 0, 0, 3, 24 } } end
+  -- the flight of stairs, with a rail down its right side (against the wall:
+  -- as wide as a doorway, so it's easy to walk into), and its top step
+  ["`"] = function(col, row)
+    if map.onWall(col, row) then return { { 0, 0, 3, 24 }, { 27, 0, 30, 24 } } end
+    return { { 0, 0, 3, 24 } }
   end,
-  [">"] = { { 0, 0, 3, 24 } },              -- the stairwell upstairs: a rail on its left side
+  ["<"] = function(col, row)
+    if map.letter(col, row + 1) ~= "`" then return nil end
+    if map.onWall(col, row) then return { { 0, 0, 3, 24 }, { 27, 0, 30, 24 }, { 0, 0, 27, 3 } } end
+    return { { 0, 0, 3, 24 } }
+  end,
+  -- the stairwell upstairs: railed, but open at the back, where she steps in
+  [">"] = function(col, row)
+    if map.onWall(col, row) then return { { 0, 0, 3, 24 }, { 27, 0, 30, 24 }, { 0, 21, 27, 24 } } end
+    return { { 0, 0, 3, 24 } }
+  end,
   ['"'] = { { 2, 2, 22, 22 } },             -- the shower
   ["("] = { { 3, 1, 19, 23 } },             -- a shop counter (data/interiors.lua)
   [")"] = { { 2, 2, 22, 13 } },             -- shelves of goods
-  ["@"] = { { 0, 1, 14, 23 } },             -- the fireplace, against the wall
+  ["@"] = function(col, row)                 -- the fireplace, against the left or the back wall
+    if map.letter(col, row - 1) == "W" then return { { 1, -10, 23, 6 } } end
+    return { { 0, 1, 14, 23 } }
+  end,
   k = { { 5, 7, 19, 17 } },                 -- a beehive
   J = { { 1, 3, 23, 21 } },                 -- a stopped tractor
   U = { { 3, 3, 21, 21 } },                 -- a grain bin
@@ -730,6 +744,14 @@ function map.isRuined(def) return false end
 
 -- Has this box of junk been sorted out? (src/house.lua fills this in)
 function map.boxGone(col, row) return false end
+
+-- Stairs that stand against a room's left wall, on the wall's own tile?
+-- (Walls are thin, so there's just room for them; the wall is drawn too.)
+function map.onWall(col, row)
+  local ch = map.letter(col, row)
+  if ch ~= "`" and ch ~= "<" and ch ~= ">" then return false end
+  return col == map.roomAt(row).x / map.TILE + 1
+end
 
 -- The wall strips of a wall tile (a corner has two). Outer walls sit on
 -- the house's edge; inner walls run through the middle of their tile,
@@ -1099,9 +1121,10 @@ do
   local up, down = map.find("<")[1], map.find(">")[1]
   if up and down then
     local flight = map.letter(up.col, up.row + 1) == "`"
+    local along = map.onWall(up.col, up.row) and 15 or 12       -- the middle of the steps
     table.insert(map.doors, { col = up.col, row = up.row, region = "house_up", exit = down, stairs = true,
-      inX = (down.col - 0.5) * map.TILE, inY = (down.row - 1.4) * map.TILE,
-      outX = (up.col - 0.5) * map.TILE, outY = (up.row + (flight and 0.15 or 0.6)) * map.TILE })
+      inX = (down.col - 1) * map.TILE + along, inY = (down.row - 1.4) * map.TILE,
+      outX = (up.col - 1) * map.TILE + along, outY = (up.row + (flight and 0.15 or 0.6)) * map.TILE })
   end
 end
 

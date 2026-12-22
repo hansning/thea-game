@@ -263,7 +263,7 @@ return {
                 left_plain = { row = 2, frames = { 1 } }, left_window = { row = 2, frames = { 2 } },
                 left_cracked = { row = 2, frames = { 3 } }, stairs = { row = 2, frames = { 4 } },
                 landing = { row = 2, frames = { 5 } }, fireplace = { row = 2, frames = { 6 } },
-                well = { row = 2, frames = { 7 } } },
+                well = { row = 2, frames = { 7 } }, fireplace_back = { row = 2, frames = { 8 } } },
     },
     ["base.well"] = {
       file = "well.png", frame = { 64, 96 }, anchor = { 32, 90 },

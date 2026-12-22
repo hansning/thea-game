@@ -1712,7 +1712,7 @@ local WINDOW_LOW, WINDOW_HIGH = 12, 26
 -- The greenhouse's walls are glass all round (seen through: glass = true).
 indoorName = "house"
 local ROOMS = {
-  house = { back = { 3 }, left = { 3 },                           -- over the kitchen; by the fireplace
+  house = { back = { 4 }, left = { 5 },                           -- over the kitchen; at the foot of the stairs
             walls = { "sand_light", "limestone", "driftwood" } },
   house_up = { back = { 3 }, left = { 2 },                        -- the bedroom
             walls = { "sand_light", "limestone", "driftwood" } },
@@ -2661,6 +2661,7 @@ local HOUSE_THINGS = {
   -- the flight of stairs: steps rising toward the back wall, one storey
   -- over the tile (Thea is lifted to match: iso.liftAt), with a rail
   ["`"] = function(col, row, x, y)
+    if map.onWall(col, row) then x = x + 3 end       -- right up to the wall
     if world.houseRooms.part("stairs", x, y) then return end
     -- six steps, each a tread with its riser, climbing toward the back
     -- wall; open underneath, on a slim stringer along the right side
@@ -2680,7 +2681,7 @@ local HOUSE_THINGS = {
   end,
   -- the fireplace: a stone hearth and chimney breast with a small fire
   ["@"] = function(col, row, x, y)
-    if world.houseRooms.fireplace(x, y) then return end
+    if world.houseRooms.fireplace(x, y, map.letter(col, row - 1) == "W") then return end
     box(x, y + 1, x + 12, y + 23, 34, 0, "limestone", "sand_light", "driftwood")      -- chimney breast
     box(x + 12, y + 4, x + 16, y + 20, 2, 0, "driftwood", "driftwood", "bark")         -- hearth stone
     local fx, fy = iso.point(x + 12, y + 12)
@@ -2713,6 +2714,7 @@ local HOUSE_THINGS = {
   -- the top step, under the floor above
   ["<"] = function(col, row, x, y)
     if map.letter(col, row + 1) == "`" then
+      if map.onWall(col, row) then x = x + 3 end
       if world.houseRooms.part("landing", x, y) then return end
       -- a landing at the attic's height, on two posts
       box(x + 3, y + 2, x + 21, y + 24, 3, LIFT_DATA.storey - 3, "fence_light", "fence", "fence_dark")
@@ -2725,6 +2727,7 @@ local HOUSE_THINGS = {
   end,
   -- the top of the stairs: a gap in the front wall with the first steps going down
   [">"] = function(col, row, x, y)
+    if map.onWall(col, row) then x = x + 3 end
     if world.houseRooms.part("well", x, y) then return end
     box(x + 2, y, x + 22, y + 4, 1, 0, "fence_dark", "fence_dark", "bark")
     box(x + 2, y + 5, x + 22, y + 9, 1, 0, "bark", "bark", "ink")
@@ -3534,6 +3537,15 @@ local function standingThings(ctx)
           -- stands on it, is always drawn after it)
           local sy = ch == "`" and (row - 1) * T - T or wy
           sadd(wx, sy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
+          -- (stairs against the wall stand on the wall's own tile: the wall goes behind them)
+          if map.onWall(col, row) then
+            sadd(wx, sy - 2 * T, function()
+              local strip = map.wallStrips(col, row)[1]
+              if world.houseRooms.wall(indoorName, col, row, strip, roomWindows(), day.darkness()) then return end
+              local x, y, look = (col - 1) * T, (row - 1) * T, ROOMS[indoorName].walls
+              box(x, y, x + 6, y + T, 36, 0, look[1], look[2], look[3])
+            end)
+          end
         elseif ch == "W" then
           -- thin walls along the room's edge (the same strips that block
           -- walking): back walls stand tall, front walls stay low so we can see in

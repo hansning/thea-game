@@ -135,24 +135,22 @@ class Parts(bf.House):
         dark.putalpha(shade.resize(self.out.size))
         below.alpha_composite(dark)
         self.out.paste(below, (0, 0), inside)
-        # the cut edge of the floor, along the left side
-        self.shape([pt(x0, 0), pt(x0, y1), pt(x0 + 2, y1), pt(x0 + 2, 0)], CAP_DARK, False)
+        # the cut edges of the floor, then a slim rail down the right side, so the steps show through it
         self.shape([pt(x0, -1), pt(x1, -1), pt(x1, 1), pt(x0, 1)], CAP)              # the top step's edge
-        # a railing down the left side (none in front: it would hide the steps)
-        def rail(ax, ay, bx, by, posts):
-            for i in range(posts + 1):
-                x, y = ax + (bx - ax) * i / posts, ay + (by - ay) * i / posts
-                self.shape([pt(x - 0.7, y + 0.7, 13), pt(x + 0.7, y - 0.7, 13), pt(x + 0.7, y - 0.7), pt(x - 0.7, y + 0.7)],
-                           CAP if i in (0, posts) else CAP_DARK)
-            self.shape([pt(ax, ay, 14.5), pt(bx, by, 14.5), pt(bx, by, 12.5), pt(ax, ay, 12.5)], CAP)
-        rail(x0 - 1, 1, x0 - 1, y1, 4)
+        for i in range(5):
+            y = 1 + (y1 - 1) * i / 4
+            half, up = (0.7, 13) if i in (0, 4) else (0.35, 12)
+            self.shape([pt(x1 - half, y + half, up), pt(x1 + half, y - half, up), pt(x1 + half, y - half), pt(x1 - half, y + half)],
+                       CAP if half > 0.5 else CAP_DARK)
+        self.shape([pt(x1, 1, 14), pt(x1, y1, 14), pt(x1, y1, 12.4), pt(x1, 1, 12.4)], CAP)
         self.keep()
 
-    def fireplace(self):
+    def fireplace(self, back=False):
+        """Against the left wall, or the back one (turned round)."""
         self.new()
-        im = self.solid(2, 4, mirror=True)
+        im = self.solid(2, 4, mirror=not back)
         im = im.crop((0, int(im.height * 0.07), im.width, im.height))   # its faded top edge
-        self.stand(im, 13, T, -1, 27)
+        self.stand(im, *((T, 13) if back else (13, T)), -1, 27)
         self.keep()
 
 
@@ -198,6 +196,7 @@ def main():
     parts.landing()
     parts.fireplace()
     parts.well(flight)
+    parts.fireplace(back=True)
     w, h = CELL[0] * FINAL, CELL[1] * FINAL
     sheet = Image.new("RGBA", (w * COLS, h * 2), (0, 0, 0, 0))
     for i, cell in enumerate(parts.cells):

@@ -258,7 +258,7 @@ check(map.isInside(bc, br), "beside the bed is indoors")
 local bed = map.find("B")[1]
 check(map.isSolid((bed.col - 1) * map.TILE, (bed.row - 0.5) * map.TILE), "the bed is solid")
 -- things fill only part of their tile: walls are thin, trees block at the trunk
-local wallCol, wallRow = map.room.x / map.TILE + 1, map.room.y / map.TILE + 3
+local wallCol, wallRow = map.room.x / map.TILE + 1, map.room.y / map.TILE + 2
 check(map.letter(wallCol, wallRow) == "W" and map.isSolid((wallCol - 1) * map.TILE + 2, (wallRow - 0.5) * map.TILE)
   and not map.isSolid((wallCol - 1) * map.TILE + 12, (wallRow - 0.5) * map.TILE), "walls are a thin strip, not a whole tile")
 check(map.thingAt((bed.col - 1) * map.TILE - 10, (bed.row - 0.5) * map.TILE) == bed.col, "the bed can reach past its own tile")

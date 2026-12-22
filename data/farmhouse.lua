@@ -33,8 +33,8 @@ return {
     -- Hans, 2026-12-15: a small two-storey farmhouse, 6 x 6 tiles (walls
     -- included), about the scale of the town's houses, so the roof can lift
     -- off and show each floor in place (src/liftoff.lua lines the way out (E)
-    -- up with the farm's D). Downstairs is one great room: the kitchen along
-    -- the back, the fireplace, a sofa and table, and the stairs. Upstairs, the
+    -- up with the farm's D). Downstairs is one great room: the fireplace and
+    -- the kitchen along the back, a sofa and table, and the stairs up the left wall. Upstairs, the
     -- den at the top of the stairs leads to the bedroom and a four-piece
     -- bathroom (tub, shower, toilet, sink), all open under the roof.
     -- Later the house can be renovated and grow (Hans): add rooms here and
@@ -47,28 +47,30 @@ return {
       exit = { 4, 6 },            -- the front door (E)
       -- the stairs: Thea walks up the flight (`) and steps onto the top (<),
       -- where the upstairs takes over
-      flight = { 5, 4 },
-      stairs = { 5, 3 },
+      -- (Hans, 2026-12-22: against the wall. In column 1 they stand right
+      -- against the left wall, in the gap the thin wall leaves: map.onWall)
+      flight = { 1, 4 },
+      stairs = { 1, 3 },
       things = {
-        K = { { 2, 2 } }, u = { { 3, 2 } }, i = { { 4, 2 } },     -- the kitchen along the back
-        T = { { 4, 3 } },
-        ["@"] = { { 2, 4 } },                                     -- the fireplace
-        o = { { 2, 5 } },
-        A = { { 5, 2 } },
+        ["@"] = { { 2, 2 } },                                     -- the fireplace, under the chimney
+        K = { { 3, 2 } }, u = { { 4, 2 } }, i = { { 5, 2 } },     -- the kitchen along the back
+        o = { { 5, 4 } }, T = { { 5, 5 } },
+        A = { { 3, 5 } },
       },
     },
     upstairs = {
       region = "house_up", w = 6, h = 6,
       rooms = {
         { id = "bedroom",  x = 2, y = 2, w = 3, h = 2, floor = "H" },
-        { id = "bathroom", x = 2, y = 4, w = 3, h = 2, floor = "j" },
-        { id = "den",      x = 5, y = 2, w = 1, h = 4, floor = "H" },   -- the top of the stairs
+        { id = "bathroom", x = 3, y = 4, w = 3, h = 2, floor = "j" },
+        { id = "den",      x = 5, y = 2, w = 1, h = 2, floor = "H" },
+        { id = "landing",  x = 2, y = 4, w = 1, h = 2, floor = "H" },   -- beside the stairwell
       },
-      down = { 5, 4 },            -- the stairwell (>), right over the flight: step in to go down
+      down = { 1, 4 },            -- the stairwell (>), right over the flight: step in to go down
       things = {
         B = { { 2, 2 }, { 2, 3 } }, q = { { 4, 2 } },
-        ["{"] = { { 2, 4 }, { 3, 4 } }, ['"'] = { { 4, 5 } }, ["}"] = { { 2, 5 } }, ["|"] = { { 3, 5 } },
-        A = { { 5, 2 } }, C = { { 5, 5 } },
+        ["{"] = { { 3, 4 }, { 4, 4 } }, ['"'] = { { 5, 5 } }, ["}"] = { { 3, 5 } }, ["|"] = { { 4, 5 } },
+        A = { { 5, 2 } }, C = { { 2, 5 } },
       },
     },
   },

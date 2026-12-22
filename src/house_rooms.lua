@@ -16,7 +16,7 @@ local T = map.TILE
 -- Which walls show old, cracked plaster until the house is mended: tiles
 -- counted from the back corner, along the back wall and down the left one
 local CRACKED = {
-  house    = { back = { [5] = true }, left = { [5] = true } },
+  house    = { back = { [5] = true }, left = { [2] = true } },
   house_up = { back = { [5] = true }, left = { [4] = true } },
 }
 
@@ -78,12 +78,14 @@ function rooms.wall(region, col, row, b, windows, dark)
   return true
 end
 
--- The fireplace, with a small fire flickering in it
-function rooms.fireplace(x, y)
-  if not rooms.part("fireplace", x, y) then return false end
+-- The fireplace, with a small fire flickering in it. back = it stands
+-- against the back wall, not the left one (the same painting, turned round)
+function rooms.fireplace(x, y, back)
+  if back then y = y - 12 end                 -- right up to the thin wall
+  if not rooms.part(back and "fireplace_back" or "fireplace", x, y) then return false end
   local lean = math.floor(love.timer.getTime() * 8) % 2 * 2
-  local fx, fy = iso.point(x + 13, y + 14)
-  fx, fy = fx - 5, fy - 4                     -- (the middle of the painted opening)
+  local fx, fy = iso.point(back and x + 24 or x + 13, back and y + 13 or y + 24)
+  fx, fy = fx + (back and -2 or 2), fy - 7    -- (the middle of the painted opening)
   love.graphics.setColor(palette.get("pumpkin"))
   love.graphics.polygon("fill", fx - 3, fy - 4, fx + 4, fy - 1, fx + lean, fy - 11)
   love.graphics.setColor(palette.get("wheat_light"))
