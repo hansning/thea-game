@@ -81,9 +81,10 @@ def layout():
     rect("d", 26, 38, 26, 41)
     rect("d", 25, 41, 25, 43)
     # the beds: corn behind its fence, the open rows, the little trellis patch
-    rect("h", 21, 27, 25, 31)
-    ring(20, 26, 26, 32, gaps={(26, 29)})
-    put("d", 26, 29)
+    # (the corn bed is west of the greenhouse, which stands where it was painted)
+    rect("h", 14, 27, 18, 31)
+    ring(13, 26, 19, 32, gaps={(16, 32)})
+    put("d", 16, 32)
     rect("h", 28, 26, 34, 32)
     rect("h", 28, 22, 31, 24)
     rect("f", 35, 27, 35, 29)
@@ -96,14 +97,14 @@ def layout():
     # farmhouse, greenhouse, garden shed
     rect("X", 21, 14, 26, 19)
     put("D", 24, 19)
-    # (the greenhouse is south-west of the shed, not where it was painted: Hans, 2026-12-22)
-    rect("2", 14, 27, 18, 32)
-    put("D", 16, 32)
-    rect("3", 21, 23, 22, 24)
+    # (house, shed and greenhouse stand in one row, not as painted: Hans, 2026-12-22)
+    rect("2", 21, 27, 25, 32)
+    put("D", 23, 32)
+    rect("3", 21, 21, 22, 22)           # (close to the house, or the greenhouse hides it)
     # well, mailbox, tool rack, farm stand
     put("w", 30, 34)
     put("Q", 25, 22)
-    put("R", 23, 23)
+    put("R", 23, 22)
     put("S", 38, 23)
     # the trees that stand in the painting...
     for ch, x, y in [

@@ -120,22 +120,48 @@ assert(n == 11 + 435, "no crop is lost from a full farm")
 data = oldSave(); data.version = 8
 assert(not farmMove.update(data) and #data.farm.plots == 43)
 
--- version 7: the greenhouse moves onto ground she may have been using
+-- version 7: the greenhouse takes the fenced bed's place, and the bed moves west
 farm.setup()
-local function set(c, r, crop) table.insert(data.farm.plots, { col = c, row = r, soil = "bed", field = true, crop = crop, growth = 2, wet = 0 }); return data.farm.plots[#data.farm.plots] end
-data = { version = 7, farm = { plots = {} }, bag = { items = {} }, deterrents = { { id = "base.scarecrow", col = 16, row = 30 } },
-         beeHotel = false, bees = { hive = { col = 13, row = 28 } } }
-for c = 14, 18 do for r = 27, 32 do set(c, r, "base.carrot") end end
-data.farm.plots[1].crop = "base.squash"                       -- at 14,27, with a vine outside the spot
-set(13, 27).vineOf = "14,27"
-for c = 18, 24 do for r = 30, 34 do                           -- a poly tunnel half on the spot
-  local p; for _, q in ipairs(data.farm.plots) do if q.col == c and q.row == r then p = q end end
-  p = p or set(c, r); p.cover = "base.poly_tunnel"; if c == 18 and r == 30 then p.coverCorner = true end
+local tiles = {}
+for _, p in ipairs(farm.saveData().plots) do                  -- a real save lists every tile
+  p.soil, p.crop, p.field = "grass", nil, nil
+  tiles[p.col .. "," .. p.row] = p
+end
+data = { version = 7, farm = { plots = {} }, bag = { items = {} }, beeHotel = false,
+         deterrents = { { id = "base.scarecrow", col = 23, row = 29 } }, bees = { hive = { col = 16, row = 28 } } }
+local function set(c, r, crop)
+  local p = { col = c, row = r, soil = "bed", crop = crop, growth = 2, wet = 0, height = 0 }
+  tiles[c .. "," .. r] = p
+  return p
+end
+for c = 21, 25 do for r = 27, 31 do set(c, r, "base.carrot").field = true end end
+set(21, 27, "base.squash"); set(22, 27).vineOf = "21,27"      -- a squash and its vine: 24 crops in the bed
+for c = 14, 18 do set(c, 30, "base.garlic") end               -- 5 crops where the bed goes
+set(22, 21, "base.garlic")                                    -- and 1 where the shed goes
+for c = 18, 24 do for r = 33, 37 do                           -- a poly tunnel clear of it stays...
+  local p = set(c, r); p.cover = "base.poly_tunnel"; p.coverCorner = c == 18 and r == 33 or nil
 end end
-assert(farmMove.update(data)); farm.loadData(data.farm)
-n = 0
-for _, p in ipairs(farm.plots) do if p.crop then n = n + 1 end; assert(not p.cover) end
-assert(n == 30 and farm.plotAt(14, 18).crop == "base.squash" and farm.plotAt(13, 27).vineOf == "14,18")
-assert(data.deterrents[1].row == 21 and farm.plotAt(16, 21) and data.bees.hive.row == 28 and data.bag.items["base.poly_tunnel"] == 1)
+for c = 8, 14 do for r = 24, 28 do                            -- ...one reaching onto it comes down
+  local p = set(c, r); p.cover = "base.poly_tunnel"; p.coverCorner = c == 8 and r == 24 or nil
+end end
+for _, p in pairs(tiles) do table.insert(data.farm.plots, p) end
+assert(farmMove.update(data))
+local seen = {}
+for _, p in ipairs(data.farm.plots) do
+  local key = p.col .. "," .. p.row
+  assert(not seen[key], "two things on tile " .. key); seen[key] = true
+end
+farm.loadData(data.farm)
+local carrots, garlic = 0, 0
+for _, p in ipairs(farm.plots) do
+  if p.crop == "base.carrot" then carrots = carrots + 1; assert(p.col >= 14 and p.col <= 18 and p.row >= 27 and p.row <= 31) end
+  if p.crop == "base.garlic" then garlic = garlic + 1; assert(not p.blocked) end
+end
+assert(carrots == 23 and garlic == 6, "no crop is lost")
+assert(farm.plotAt(14, 27).crop == "base.squash" and farm.plotAt(15, 27).vineOf == "14,27")
+assert(data.deterrents[1].col == 16 and data.deterrents[1].row == 29)
+local hive = data.bees.hive
+assert(farm.plotAt(hive.col, hive.row) and not farm.plotAt(hive.col, hive.row).crop and not farm.plotAt(hive.col, hive.row).field)
+assert(data.bag.items["base.poly_tunnel"] == 1 and farm.plotAt(20, 35).cover and not farm.plotAt(9, 25).cover)
 
 print("All farm move checks passed.")

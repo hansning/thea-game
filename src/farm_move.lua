@@ -31,14 +31,20 @@ local function worth(p)
   if p.crop then return 1 elseif p.soil == "bed" then return 2 elseif p.soil == "loose" then return 3 end
 end
 
--- Before version 8 the greenhouse stood 9 rows higher up, by the house. A crop,
--- bed, scarecrow or hive on its new spot swaps places with it. A poly tunnel
--- reaching onto the spot comes down, back into the bag.
-local SPOT = { c1 = 14, c2 = 18, r1 = 27, r2 = 32, up = 9 }
-local function onSpot(col, row)
-  return col and col >= SPOT.c1 and col <= SPOT.c2 and row >= SPOT.r1 and row <= SPOT.r2
+-- Before version 8 the greenhouse stood west of the house, and the fenced corn
+-- bed stood where the greenhouse is now. The bed moves 7 columns west with all
+-- its crops, and the shed 2 rows closer to the house. Whatever stood on a new
+-- spot moves to the nearest free ground, and a poly tunnel reaching onto one
+-- comes down, back into the bag.
+local BED = { c1 = 21, c2 = 25, r1 = 27, r2 = 31, west = 7 }
+local NEW_BED = { c1 = 13, c2 = 19, r1 = 26, r2 = 32 }      -- with its fence
+local NEW_SHED = { c1 = 21, c2 = 23, r1 = 21, r2 = 22 }     -- with the tool rack
+local function inside(box, col, row)
+  return col and col >= box.c1 and col <= box.c2 and row >= box.r1 and row <= box.r2
 end
-local function swapGreenhouse(data)
+local function cleared(col, row) return inside(NEW_BED, col, row) or inside(NEW_SHED, col, row) end
+local function moveFencedBed(data)
+  farm.setup()                             -- the new layout, untouched
   local plots, byTile = data.farm.plots or {}, {}
   for _, p in pairs(plots) do if p.col then byTile[p.col .. "," .. p.row] = p end end
   for _, corner in pairs(plots) do
@@ -49,7 +55,7 @@ local function swapGreenhouse(data)
       for c = corner.col, corner.col + def.w - 1 do
         for r = corner.row, corner.row + def.h - 1 do
           under[#under + 1] = byTile[c .. "," .. r]
-          hit = hit or onSpot(c, r)
+          hit = hit or cleared(c, r)
         end
       end
       if hit then
@@ -59,20 +65,55 @@ local function swapGreenhouse(data)
       end
     end
   end
-  local function shift(thing)
-    if thing and onSpot(thing.col, thing.row) then thing.row = thing.row - SPOT.up end
-  end
-  for _, p in pairs(plots) do
-    shift(p)
-    if p.vineOf then                       -- a squash vine names its squash's tile
-      local c, r = p.vineOf:match("(%d+),(%d+)")
-      c, r = tonumber(c), tonumber(r)
-      if onSpot(c, r) then p.vineOf = c .. "," .. (r - SPOT.up) end
+
+  -- sort out who moves: the bed's own things go straight across, the rest wait
+  local things = {}
+  for _, p in pairs(plots) do if p.col then things[#things + 1] = p end end
+  local bedStart = #things
+  for _, d in ipairs(data.deterrents or {}) do things[#things + 1] = d end
+  if data.beeHotel then things[#things + 1] = data.beeHotel end
+  if data.bees and data.bees.hive then things[#things + 1] = data.bees.hive end
+  local taken, homeless, movedTo, dropped = {}, {}, {}, {}
+  for i, t in ipairs(things) do
+    if inside(BED, t.col, t.row) then
+      local from = t.col .. "," .. t.row
+      t.col = t.col - BED.west
+      if i <= bedStart then movedTo[from] = t.col .. "," .. t.row end
+    elseif cleared(t.col, t.row) then
+      homeless[#homeless + 1] = { thing = t, plot = i <= bedStart }
+    end
+    -- (a save lists every tile, so wild ground doesn't count as taken)
+    if not (i <= bedStart) or worth(t) or t.vineOf or t.cover or (t.height or 0) ~= 0 then
+      taken[t.col .. "," .. t.row] = true
     end
   end
-  for _, d in ipairs(data.deterrents or {}) do shift(d) end
-  shift(data.beeHotel or nil)
-  shift(data.bees and data.bees.hive or nil)
+  for _, h in ipairs(homeless) do
+    local t, spot = h.thing, nil
+    if not h.plot or worth(t) or t.cover then
+      for _, p in ipairs(farm.plots) do
+        if not p.field and p.height >= 0 and not cleared(p.col, p.row) and not taken[p.col .. "," .. p.row]
+          and not map.repairAt(p.col, p.row) and not clutter.startedAt(p.col, p.row)
+          and (not spot or far(p, t) < far(spot, t)) then spot = p end
+      end
+    end
+    if spot then
+      if h.plot then movedTo[t.col .. "," .. t.row] = spot.col .. "," .. spot.row end
+      if h.plot then                       -- it takes the place of the wild tile there
+        local wild = byTile[spot.col .. "," .. spot.row]
+        if wild then dropped[wild] = true end
+      end
+      t.col, t.row = spot.col, spot.row
+      taken[t.col .. "," .. t.row] = true
+    else
+      dropped[t] = true                    -- (only wild ground: grass, holes)
+    end
+  end
+  local kept = {}
+  for _, t in ipairs(things) do
+    if t.vineOf and movedTo[t.vineOf] then t.vineOf = movedTo[t.vineOf] end
+  end
+  for i = 1, bedStart do if not dropped[things[i]] then kept[#kept + 1] = things[i] end end
+  data.farm.plots = kept
   for _, key in ipairs({ "18,27", "18,30" }) do   -- two shrubs stood there
     if data.plants and data.plants.picked then data.plants.picked[key] = nil end
   end
@@ -81,7 +122,7 @@ end
 
 -- Changes data to suit the new layout. Returns true if it did anything.
 function farmMove.update(data)
-  if data.version == 7 then swapGreenhouse(data); return true end
+  if data.version == 7 then moveFencedBed(data); return true end
   if data.version > 7 then return false end
   farm.setup()                               -- the new layout, untouched
 

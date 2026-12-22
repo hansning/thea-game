@@ -31,8 +31,8 @@ save.VERSION = 8   -- bump this if the save layout ever changes
 --      the rescued raccoon's colour (older residents have the ordinary coat)
 --   7: the farm was laid out again like the painting (2026-12-22): crops and
 --      worked ground move to the new beds (src/farm_move.lua)
---   8: the greenhouse moved south-west of the shed (2026-12-22): anything on
---      its new spot moves to where it stood before (src/farm_move.lua)
+--   8: the house, shed and greenhouse stand in one row (2026-12-22): the fenced
+--      bed that was there moves west with its crops (src/farm_move.lua)
 local OLDEST = 1
 
 -- Turn a Lua value (numbers, strings, true/false, tables) into text
