@@ -194,12 +194,17 @@ local function selectTool(id)
   return false
 end
 
+-- The hero's name: the one the player typed, or Thea / Leo
+local function heroName()
+  return state.heroName or (heroes[state.hero or "thea"] or heroes.thea).name
+end
+
 -- Story lines say {name}, {they}, {them}, {their} for the hero (data/heroes.lua),
 -- so Thea and Leo share one story. Thea is the default.
 local function heroText(text)
   local hero = heroes[state.hero or "thea"] or heroes.thea
   return (text:gsub("{(%a+)}", function(key)
-    local word = hero[key == "name" and "name" or key]
+    local word = key == "name" and heroName() or hero[key]
     return type(word) == "string" and word or nil
   end))
 end
@@ -324,6 +329,7 @@ local function gatherSave()
     explored = chunks.saveData(),          -- where the area map's fog has lifted
     quests = quests.saveData(),            -- tasks: by task ID (data/quests.lua)
     hero = state.hero or "thea",
+    heroName = state.heroName,             -- the name they typed; nil = the hero's own
     wardrobe = wardrobe.saveData(),        -- clothes owned and worn, by outfit ID
     freshness = freshness.saveData(),      -- the day each picked crop was picked, by crop ID
     farmersMarket = farmersMarket.saveData(),  -- reputation and the wheelbarrow, by crop ID
@@ -336,6 +342,7 @@ end
 local function applySave(data)
   day.number = data.day
   state.hero = heroes[data.hero or ""] and data.hero or "thea"
+  state.heroName = require("src.hero_page").cleanName(data.heroName)   -- older saves: nil
   player.hero = state.hero
   wardrobe.loadData(data.wardrobe)       -- older saves: the painted sky-blue shirt
   wardrobe.apply(state.hero)
@@ -1824,9 +1831,8 @@ local function playIntro(replay)
   if travel or doorway then return end
   local back = { x = player.x, y = player.y, facing = player.facing, scene = state.scene }
   state.scene, state.menu = "place", nil
-  local hero = heroes[state.hero or "thea"] or heroes.thea
   cutscene.start("intro", {
-    player = player, map = map, name = hero.name, words = heroText,
+    player = player, map = map, name = heroName(), words = heroText,
     onDone = function()
       if replay then
         player.x, player.y, player.facing, state.scene = back.x, back.y, back.facing, back.scene
@@ -1839,9 +1845,12 @@ local function playIntro(replay)
 end
 
 local function startNewGame(choices)
-  state.hero = choices and heroes[choices.hero or ""] and choices.hero or "thea"
+  choices = choices or {}                 -- from src/hero_page.lua
+  state.hero = heroes[choices.hero or ""] and choices.hero or "thea"
+  state.heroName = choices.name
   player.hero = state.hero
-  wardrobe.reset()
+  wardrobe.reset(choices.shirt)
+  wardrobe.setLook(choices.look)
   wardrobe.apply(state.hero)
   newFarm()
   state.scene, state.menu = "place", nil
@@ -1940,8 +1949,22 @@ local function nextTestScene()
   player.facing = "down"
 end
 
+-- Testing mode's "Change hero": the same farm with another look or name.
+-- nil = they backed out, so dress the hero as before.
+local function changeHero(choices)
+  if choices then
+    state.hero, state.heroName, player.hero = choices.hero, choices.name, choices.hero
+    wardrobe.owned[choices.shirt], wardrobe.worn = true, choices.shirt
+    wardrobe.setLook(choices.look)
+  end
+  wardrobe.apply(state.hero)
+end
+
 local function pauseContext()
   return {
+    onHero = changeHero,
+    hero = { hero = state.hero or "thea", name = state.heroName, shown = heroName(),
+             shirt = wardrobe.worn, look = wardrobe.look },
     options = state.options,
     optionsNote = state.optionsNote,
     onOptionsChanged = saveOptions,
@@ -2027,12 +2050,11 @@ local function menuContext()
            end,
            onOutfit = function(outfit)
              local result = wardrobe.choose(outfit.id, market, state.hero)
-             local hero = heroes[state.hero] or heroes.thea
              if result == "bought" then
                say(villagers.keeperOf(1).def.name .. " folds the " .. outfit.name:lower() .. " into brown paper. "
-                 .. hero.name .. " puts it on.")
+                 .. heroName() .. " puts it on.")
              elseif result == "worn" then
-               say(hero.name .. " changes into the " .. outfit.name:lower() .. ".")
+               say(heroName() .. " changes into the " .. outfit.name:lower() .. ".")
              else
                say("Not enough money yet. I should sell some produce at the farm stand.")
              end
@@ -2324,11 +2346,15 @@ function realUpdate(dt)
   -- (testing mode can keep them from popping up: data/testing.lua skipStory)
   if not state.menu and not travel and not doorway and not (testing.on and testing.skipStory) then
     local page = quests.nextPage()
-    if page then state.letter, state.menu = page, "letter" end
+    if page then
+      page.title, page.text = heroText(page.title or ""), heroText(page.text or "")
+      page.sender = page.sender and heroText(page.sender)
+      state.letter, state.menu = page, "letter"
+    end
   end
   if state.menu then
     if state.menu == "letter" then letter.update(state, input)
-    elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" or state.menu == "trial" then pauseMenu.update(state, input, pauseContext(), dt)
+    elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" or state.menu == "trial" or state.menu == "hero" then pauseMenu.update(state, input, pauseContext(), dt)
     elseif state.menu == "backpack" then backpack.update(state, input, menuContext())
     elseif state.menu == "journal" then journal.update(state, input, menuContext())
     else menus.update(state, input, menuContext()) end
@@ -2730,9 +2756,9 @@ function realDraw()
   if state.menu == "letter" then letter.draw(state)
   elseif state.menu == "backpack" then backpack.draw(state, menuContext())
   elseif state.menu == "journal" then journal.draw(state)
-  elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" or state.menu == "trial" then pauseMenu.draw(state, pauseContext())
+  elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" or state.menu == "trial" or state.menu == "hero" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, menuContext()) end
-  if state.menu and state.menu ~= "letter" then hud.drawMessage(state, screen.H - 70) end
+  if state.menu and state.menu ~= "letter" and state.menu ~= "hero" then hud.drawMessage(state, screen.H - 70) end
   screen.endSquare()
   -- a wide phone screen: dim the world beside the square too while a menu is open
   if state.menu and screen.W > screen.H then

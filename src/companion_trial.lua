@@ -4,8 +4,9 @@ local trial = {}
 local strength, hearts = 6, 3
 local warning, interval = 0.85, 2.6
 
-function trial.new()
-  return { phase = "meet", wild = strength, hearts = hearts, time = 0,
+-- hero = who is playing: { hero = ID in data/heroes.lua, shown = their name }
+function trial.new(hero)
+  return { hero = hero, phase = "meet", wild = strength, hearts = hearts, time = 0,
     strike = interval, pounce = 1.2, dodge = 0, trust = 0, hit = 0 }
 end
 
@@ -20,8 +21,9 @@ function trial.update(s, input, dt)
   if s.phase == "done" then
     if pressed("back") then return true end
     if pressed("confirm") then
+      local fresh = trial.new(s.hero)
       for key in pairs(s) do s[key] = nil end
-      for key, value in pairs(trial.new()) do s[key] = value end
+      for key, value in pairs(fresh) do s[key] = value end
     end
     return
   end
@@ -66,7 +68,7 @@ function trial.update(s, input, dt)
     elseif s.dodge > 0.7 then
       s.message = "Clean dodge!"
     else
-      s.hearts, s.message = s.hearts - 1, "Thea stumbled."
+      s.hearts, s.message = s.hearts - 1, (s.hero and s.hero.shown or "Thea") .. " stumbled."
       if s.hearts == 0 then return finish(s, "Retreated") end
     end
   end
@@ -107,7 +109,8 @@ function trial.draw(s)
     end
   end
   line("At the orchard gate", 46, hud.headFont)
-  meter(72, "Thea", s.hearts, hearts, "leaf")
+  local hero = require("data.heroes")[s.hero and s.hero.hero or "thea"]
+  meter(72, s.hero and s.hero.shown or hero.name, s.hearts, hearts, "leaf")
   meter(w-307, "Raccoon", s.outcome == "Knocked out" and 0 or s.wild, strength, "apple")
   colour("grass_light", 0.6)
   g.ellipse("fill", w/2, 333, 306, 88)
@@ -118,7 +121,7 @@ function trial.draw(s)
   local rx = rush and 541 - (1-s.strike/warning)^3 * 322 or 541
   if s.outcome == "Befriended" then rx = 260 end
   g.setColor(1,1,1)
-  sprites.drawPainted("base.thea_chibi_walk", "stand_front", 0, tx, 356, false, 3)
+  sprites.drawPainted(hero.walk, "stand_front", 0, tx, 356, false, 3)
   if s.fox then
     local x = s.guard and 233 or 318 + 120 * s.hit/0.42
     local sheet = sprites.sheets[require("data.animals")["base.red_fox"].sheet]

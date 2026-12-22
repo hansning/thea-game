@@ -173,6 +173,17 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Tune data/encounter.lua. Run tests/encounter.lua from the game root.
   Farm raids, farm tools and the older pause-menu trial remain separate.
 
+### The hero: look and name
+- New Game opens one page (src/hero_page.lua): Thea or Leo, skin, hair, starting shirt and
+  name. The cursor starts on the last row, so one A keeps the painted hero.
+- Testing mode skips New Game, so the pause menu has "Change hero" (same farm, new look).
+- Colours are in data/looks.lua. src/wardrobe.lua (dress) recolours the walk, work and water
+  sheets once, when something is picked. Hair and skin come from small masks in
+  assets/sprites/masks/, made by tools/make_hero_masks.py. Run that again if a hero sheet changes.
+- Saved as wardrobe.look (IDs) and heroName. Both are optional, so older saves load as the
+  painted hero with the usual name and save.VERSION didn't need to change.
+- Leo's ID and sheets are still "theo". Test: luajit tests/hero.lua.
+
 ### Companion trial (testing only)
 - Pause menu (Select, or Escape on a keyboard), then Companion trial.
   Left rings the bell to summon or recall a scarf-wearing fox. It pounces automatically.

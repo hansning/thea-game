@@ -1,12 +1,14 @@
--- src/wardrobe.lua: the clothes the hero owns and wears (data/outfits.lua).
+-- src/wardrobe.lua: the clothes the hero owns and wears (data/outfits.lua), and
+-- their skin tone and hair colour (data/looks.lua).
 --
 -- Putting an outfit on recolours the hero's painted sheets once (not every
 -- frame): every pixel that is the shirt's pale blue gets the outfit's colour,
--- keeping its light and shade. Everything else (skin, hair, apron, the tools,
--- the water) is left alone.
+-- keeping its light and shade. Hair and skin are found with small masks
+-- (tools/make_hero_masks.py). The apron, the tools and the water are left alone.
 local outfits = require("data.outfits")
 local heroes = require("data.heroes")
 local sprites = require("src.sprites")
+local looks = require("data.looks")
 
 local wardrobe = {
   worn = outfits[1].id,     -- outfit ID being worn
@@ -18,9 +20,22 @@ for _, o in ipairs(outfits) do byId[o.id] = o end
 wardrobe.outfits = outfits
 wardrobe.byId = byId
 
-function wardrobe.reset()
-  wardrobe.worn = outfits[1].id
-  wardrobe.owned = { [outfits[1].id] = true }
+-- A skin tone or hair colour by ID; the painted one if the ID isn't known
+function wardrobe.find(kind, id)
+  for _, l in ipairs(looks[kind]) do if l.id == id then return l end end
+  return looks[kind][1]
+end
+
+function wardrobe.setLook(look)
+  look = type(look) == "table" and look or {}
+  wardrobe.look = { skin = wardrobe.find("skin", look.skin).id, hair = wardrobe.find("hair", look.hair).id }
+end
+
+-- shirt = the outfit ID they arrive in (nil = the first one)
+function wardrobe.reset(shirt)
+  wardrobe.worn = byId[shirt or ""] and shirt or outfits[1].id
+  wardrobe.owned = { [outfits[1].id] = true, [wardrobe.worn] = true }
+  wardrobe.setLook(nil)
 end
 wardrobe.reset()
 
@@ -59,15 +74,71 @@ local function isShirt(h, s, v, a)
   return a > 0.05 and h >= 180 and h <= 235 and s >= 0.08 and s <= 0.55 and v >= 0.3
 end
 
--- Make the hero's sheets show an outfit (any outfit, including the painted one)
-function wardrobe.apply(heroId)
+-- The average colour of the hair and of the skin in each frame of a sheet, so a
+-- picked colour comes out the same in every pose (the paintings vary a bit).
+-- Returns a function (x, y) -> "hair" or "skin" and that frame's average, or nil.
+local function partsOf(sheetId)
+  local mask, picture, frame = sprites.heroMask(sheetId)
+  if not mask then return nil end
+  local sums, across = { hair = {}, skin = {} }, math.ceil(mask:getWidth() / frame[1])
+  local function part(x, y)
+    local hair, skin = mask:getPixel(x, y)
+    local kind = hair > 0.5 and "hair" or skin > 0.5 and "skin"
+    if kind then return kind, math.floor(y / frame[2]) * across + math.floor(x / frame[1]) end
+  end
+  for y = 0, mask:getHeight() - 1 do
+    for x = 0, mask:getWidth() - 1 do
+      local kind, n = part(x, y)
+      if kind then
+        local r, g, b, a = picture:getPixel(x, y)
+        local sum = sums[kind][n] or { 0, 0, 0, 0 }
+        sums[kind][n] = sum
+        sum[1], sum[2], sum[3], sum[4] = sum[1] + r * a, sum[2] + g * a, sum[3] + b * a, sum[4] + a
+      end
+    end
+  end
+  return function(x, y)
+    local kind, n = part(x, y)
+    if kind then return kind, sums[kind][n] end
+  end
+end
+
+-- One hair or skin pixel in its new colour, keeping the painting's light and shade
+local function tint(kind, colour, average, r, g, b)
+  local n = average[4]
+  if kind == "skin" then      -- each channel on its own, so rosy cheeks stay rosy
+    return math.min(1, r * colour[1] * n / average[1]), math.min(1, g * colour[2] * n / average[2]),
+      math.min(1, b * colour[3] * n / average[3])
+  end
+  -- (never much brighter than the average: the soft edge against the face would sparkle)
+  local light = math.min(1.25, (r + g + b) * n / (average[1] + average[2] + average[3]))
+  return math.min(1, colour[1] * light), math.min(1, colour[2] * light), math.min(1, colour[3] * light)
+end
+
+-- Make a hero's sheets show an outfit, a skin tone and a hair colour.
+-- onlyWalk = just the walking pictures (quick, while trying looks on).
+function wardrobe.dress(heroId, outfitId, look, onlyWalk)
   local hero = heroes[heroId] or heroes.thea
-  local outfit = byId[wardrobe.worn] or outfits[1]
-  for _, sheetId in ipairs({ hero.walk, hero.work, hero.water }) do
-    if not outfit.hue then
+  local outfit = byId[outfitId] or outfits[1]
+  local colours = {
+    skin = wardrobe.find("skin", look.skin).colour,
+    hair = wardrobe.find("hair", look.hair).colour,
+  }
+  for _, sheetId in ipairs(onlyWalk and { hero.walk } or { hero.walk, hero.work, hero.water }) do
+    if not (outfit.hue or colours.skin or colours.hair) then
       sprites.recolourPainted(sheetId, nil)          -- back to the picture as painted
     else
+      local partAt = (colours.skin or colours.hair) and partsOf(sheetId)
       sprites.recolourPainted(sheetId, function(x, y, r, g, b, a)
+        if partAt then
+          local kind, average = partAt(x, y)
+          if kind then
+            if not colours[kind] then return r, g, b, a end
+            local nr, ng, nb = tint(kind, colours[kind], average, r, g, b)
+            return nr, ng, nb, a
+          end
+        end
+        if not outfit.hue then return r, g, b, a end
         local h, s, v = toHSV(r, g, b)
         if not isShirt(h, s, v, a) then return r, g, b, a end
         local nr, ng, nb = fromHSV(outfit.hue, math.min(1, s * (outfit.sat or 1)), v)
@@ -75,6 +146,11 @@ function wardrobe.apply(heroId)
       end)
     end
   end
+end
+
+-- Show what the hero owns and wears now
+function wardrobe.apply(heroId)
+  wardrobe.dress(heroId, wardrobe.worn, wardrobe.look)
 end
 
 -- Buy (money from src/market.lua) or put on an outfit you own.
@@ -101,7 +177,7 @@ function wardrobe.saveData()
   local owned = {}
   for id in pairs(wardrobe.owned) do table.insert(owned, id) end
   table.sort(owned)
-  return { worn = wardrobe.worn, owned = owned }
+  return { worn = wardrobe.worn, owned = owned, look = wardrobe.look }
 end
 
 function wardrobe.loadData(data)
@@ -110,6 +186,7 @@ function wardrobe.loadData(data)
   for _, id in ipairs(data.owned or {}) do
     if byId[id] then wardrobe.owned[id] = true end   -- skip outfits that no longer exist
   end
+  wardrobe.setLook(data.look)                         -- saves from before looks: as painted
   if data.worn and wardrobe.owned[data.worn] then wardrobe.worn = data.worn end
 end
 
