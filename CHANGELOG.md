@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Hans's second Gemini batch is in: painted hickories, walnuts, pawpaws and shrubs, backpack icons, church pews and chairs that face the right way, six town buildings in winter, and the Grand raccoon.
 - The browser version's game data is now split into two files, because with the new pictures one file was too big to publish.
 - Hans's Gemini pictures are in: painted furniture in the farmhouse, every home, shop, church and school (each shop has its own goods on the shelves); the barn cat, kitten, baby rabbit, fox kit and Grand rabbit; the school, fire hall, hardware store, library, post office and machine shed; the playground, tractor, grain bins, fox den, beaver lodge, farm stand, mailbox, beehives and the farm's junk. Tables now show up in town rooms (they were missing), and the floor runs under all the furniture.
 - Build a coop and order Chanteclers, Leghorns and Ameraucanas by mail. Gather eggs to sell at the stand.

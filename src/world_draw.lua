@@ -1258,12 +1258,19 @@ end
 -- so the caller draws the old picture. On windy days the crown flips between
 -- its two pictures about once a second (chunky, on purpose); n staggers them.
 local SEASON_KEYS = { "spring", "summer", "autumn", "winter" }
-local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still)
+-- fruit = true: it has something to pick (only the pawpaw shows it).
+local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still, fruit)
   local kind = forestN and treeArt.paintedForest[forestN % #treeArt.paintedForest + 1]
     or treeArt.painted[letter]
   if not kind then return false end
-  if not forestN then scale = scale or treeArt.plantScale[letter] end   -- (data/plants.lua trees' sizes)
   local key = SEASON_KEYS[season]
+  local own = treeArt.own[kind]
+  if own then
+    if key == "winter" then
+      return sprites.drawPainted("base.trees_winter", "bare", 0, sx, sy, false, (scale or 1) * own.winter)
+    end
+    return sprites.drawPainted(own.sheet, fruit and own.fruit or own[key] or own.leaves, 0, sx, sy, false, scale)
+  end
   if kind == "willow" then
     -- one stand-in picture for every season until ComfyUI paints the others
     -- (on windy days it flips between its still and windy rows about once a second)
@@ -3327,9 +3334,8 @@ local function standingThings(ctx)
       -- painted: only a chop shakes it smoothly; the wind steps its pictures
       local shook = shake and shake > 0
       if shook then love.graphics.push(); love.graphics.translate(math.sin((shake or 0) * 60) * shake * 4, 0) end
-      -- (the nut trees and pawpaws of data/plants.lua have no painting yet:
-      -- another painted tree stands in at their own size, data/tree_art.lua)
-      local painted = drawPaintedTree(tree.letter, season, nil, sx, sy + 3, i)
+      local painted = drawPaintedTree(tree.letter, season, nil, sx, sy + 3, i, nil, nil,
+        tree.plant and shrubs.fruit(tree.plant))
       if shook then love.graphics.pop() end
       if tree.plant and not painted then
         local art = tree.plant.def.art

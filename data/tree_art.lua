@@ -20,12 +20,18 @@ return {
   -- Map letter -> which painted tree. Bur oak (O) uses the red oak. evergreen = keeps its needles (summer picture in autumn,
   -- snowy in winter).
   painted = { M = "maple", O = "oak", Y = "birch", P = "pine",
-              -- stand-ins for data/plants.lua's trees until ComfyUI paints
-              -- them (sprite matrix batch 10_shrubs); sizes in plantScale
-              ["base.shagbark_hickory"] = "oak", ["base.black_walnut"] = "maple", ["base.pawpaw"] = "oak",
+              -- data/plants.lua's nut trees and pawpaw have pictures of their own ("own" below)
+              ["base.shagbark_hickory"] = "hickory", ["base.black_walnut"] = "walnut", ["base.pawpaw"] = "pawpaw",
               -- the willow has its own sheet (data/painted.lua "base.willow")
               ["base.black_willow"] = "willow" },
-  plantScale = { ["base.shagbark_hickory"] = 0.95, ["base.black_walnut"] = 0.9, ["base.pawpaw"] = 0.55 },
+  -- Trees on their own sheet, already at their right size (data/painted.lua). leaves = the
+  -- picture in spring and summer (and autumn, if there isn't an "autumn" one); fruit = while
+  -- there's fruit to pick; winter = how big the shared bare winter tree is drawn.
+  own = {
+    hickory = { sheet = "base.nut_trees", leaves = "hickory", autumn = "hickory_autumn", winter = 0.95 },
+    walnut  = { sheet = "base.nut_trees", leaves = "walnut",  autumn = "walnut_autumn",  winter = 0.9 },
+    pawpaw  = { sheet = "base.pawpaw",    leaves = "pawpaw",  fruit = "pawpaw_fruit",    winter = 0.55 },
+  },
   evergreen = { cedar = true, pine = true },
   -- the woods: a mix, maples most often
   paintedForest = { "maple", "maple", "cedar", "pine", "oak", "birch" },
