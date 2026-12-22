@@ -228,7 +228,7 @@ end
 -- plays she can't walk, so it reads clearly. Each has a length in seconds.
 local ACTION_TIME = {
   mow = 0.45, loosen = 0.7, rake = 0.6, plant = 0.4, water = 0.7, mulch = 0.5,
-  dig = 0.7, pile = 0.55, chop = 0.6,
+  dig = 0.7, pile = 0.55, chop = 0.6, fork = 0.6,
   fill = 0.45, pick = 0.35, shoo = 0.35, sweep = 0.4,
 }
 

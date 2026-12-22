@@ -37,6 +37,9 @@ return {
     about = "Piles earth one level up: fill in a pond, or build a mound or a little hill." },
   { id = "base.axe", size = "big", from = "shed", name = "Axe", icon = 17, verb = "Chop", action = "chop",
     about = "Three chops fell a tree for wood. Stumps sprout again." },
+  -- (the broadfork opens new ground; this one only lifts what's grown. Hans, 2026-12-22)
+  { id = "base.garden_fork", size = "big", from = "shed", name = "Garden fork", icon = 23, verb = "Lift", action = "fork",
+    about = "Lifts carrots and onions whole, so none snap off in the ground: one more from every patch." },
   -- Push tools (Hans, 2026-12-22): each does a hand tool's job on a short row,
   -- walking away from her: the tile she faces and the next ones, until something's
   -- in the way. She has one once it's made or bought (data/recipes.lua, same ID).

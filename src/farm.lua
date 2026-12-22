@@ -696,7 +696,7 @@ function farm.apply(action)
     plot.mulched = true   -- straw keeps the ground wet longer
   elseif t == "harvest" then
     local def = crops[plot.crop]
-    farm.lastPicked = farm.yield(plot)   -- so the game can say how many
+    farm.lastPicked = farm.yield(plot) + (action.fork and def.root and farming.forkBonus or 0)   -- so the game can say how many
     farm.lastPickedCrop = plot.crop      -- and what (anything but carrots goes in the bag)
     if plot.crop == "base.carrot" then farm.carrots = farm.carrots + farm.lastPicked end
     -- "repeat" crops (tomatoes, beans...) grow more to pick, a few times over

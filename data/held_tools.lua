@@ -50,6 +50,9 @@ return {
              carry = -72, carryGrip = { 33, 54 }, from = -125, to = 25, hit = 0.55 },   -- (as in player.lua)
   sweep  = { pose = "work", sheet = CRAFT, icon = "net", grip = { 34, 56 }, head = { 47, 38 }, size = 1.4,
              carry = -72, from = -90, to = 45 },
+  -- push the garden fork in, then lean back and lift
+  fork   = { pose = "work", sheet = "base.push_tools", icon = "garden_fork", grip = { 20, 22 }, head = { 48, 56 }, size = 1,
+             carry = -72, carryGrip = { 14, 13 }, from = 80, to = 30 },
   water  = can,
   fill   = can,
   shoo   = { pose = "work" },

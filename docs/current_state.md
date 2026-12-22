@@ -296,6 +296,8 @@ The notes below keep their original wording. Checked against the code on 2026-12
   mower can't cut meadows; the seeder needs loose soil or a bed. Craft them, or buy them at the
   hardware store; they wait on the tool rack. If she carries one, it's picked before the hand tool.
   Pictures are stand-ins (tools/make_push_tools.py; prompt docs/prompts/push_tools.txt).
+- Garden fork (Dad's, from the shed): lifting ripe carrots and onions (`root = true` in
+  data/crops.lua) with it gives farming.forkBonus more. It doesn't work the soil: that's the broadfork.
 - The tool bar shows at most 8 tools and slides along. Test: tests/sim.lua, tests/hero.lua.
 
 ### Companion trial (testing only)

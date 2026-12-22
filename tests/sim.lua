@@ -1441,6 +1441,18 @@ do
 end
 
 
+-- the garden fork lifts one more carrot, but does nothing for tomatoes
+do
+  for crop, more in pairs({ ["base.carrot"] = 1, ["base.tomato"] = 0 }) do
+    local p
+    for _, q in ipairs(farm.plots) do if farm.isReady(q) == false and not q.blocked and not q.vineOf and q.height >= 0 and not q.crop then p = q; break end end
+    p.soil, p.crop, p.growth, p.picks = "bed", crop, 1e9, 0
+    local usual = farm.yield(p)
+    check(farm.apply({ type = "harvest", plot = p.id, fork = true }) and farm.lastPicked == usual + more, "fork on " .. crop)
+    p.crop = nil
+  end
+end
+
 -- push tools: a row straight ahead, stopping at the first tile they can't do
 do
   local row

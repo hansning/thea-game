@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Draw stand-in pictures of the push tools: mower, wheel hoe and seeder.
+"""Draw stand-in pictures of the mower, wheel hoe, seeder and garden fork.
 
     python3 tools/make_push_tools.py
 
-Writes assets/sprites/painted/push_tools.png: three 64x64 pictures side by side,
+Writes assets/sprites/painted/push_tools.png: four 64x64 pictures side by side,
 each seen from the side facing right, handle at the top left, wheels at the bottom
 right. They are drawn eight times bigger and shrunk so the edges are soft. Painted
 ones can replace them in the same places (docs/prompts/push_tools.txt). Needs Pillow.
@@ -75,6 +75,16 @@ def wheel_hoe():
     return p.done()
 
 
+def garden_fork():
+    p = Pen()
+    p.bar((7, 4), (3, 9), WOOD_LIGHT, 2.6)                    # the short crosspiece of the handle
+    p.bar((5, 6), (34, 39), WOOD, 2.4)
+    p.bar((27, 43), (39, 32), IRON, 2.2)
+    for x, y in ((27, 43), (31, 39.3), (35, 35.7), (39, 32)):
+        p.bar((x, y), (x + 15, y + 17), IRON_LIGHT, 1.3)
+    return p.done()
+
+
 def seeder():
     p = Pen()
     p.handle((40, 48))
@@ -88,8 +98,8 @@ def seeder():
 
 
 if __name__ == "__main__":
-    out = Image.new("RGBA", (SIZE * 3, SIZE), (0, 0, 0, 0))
-    for i, make in enumerate((mower, wheel_hoe, seeder)):
+    out = Image.new("RGBA", (SIZE * 4, SIZE), (0, 0, 0, 0))
+    for i, make in enumerate((mower, wheel_hoe, seeder, garden_fork)):
         out.paste(make(), (i * SIZE, 0))
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
     out.save(os.path.join(root, "assets/sprites/painted/push_tools.png"), optimize=True)

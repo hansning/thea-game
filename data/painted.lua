@@ -111,7 +111,7 @@ return {
                 [2] = "rake", [6] = "scythe", [7] = "mulch", [9] = "stone", [10] = "fibre",
                 [11] = "bee_hotel", [12] = "can", [16] = "earth", [17] = "axe",
                 [18] = "scarecrow", [19] = "chime",
-                [20] = "push_mower", [21] = "wheel_hoe", [22] = "push_seeder" },
+                [20] = "push_mower", [21] = "wheel_hoe", [22] = "push_seeder", [23] = "garden_fork" },
 
   sheets = {
     -- Shrubs (data/plants.lua, 2026-12-10). Rows: serviceberry, hazelnut,
@@ -289,11 +289,11 @@ return {
                 chime = { row = 9, frames = { 1 } }, net = { row = 10, frames = { 1 } },
                 crate = { row = 11, frames = { 1 } }, earth = { row = 12, frames = { 1 } } },
     },
-    -- Push tools, from the side, facing right (stand-ins: tools/make_push_tools.py)
+    -- Push tools and the garden fork, from the side, facing right (stand-ins: tools/make_push_tools.py)
     ["base.push_tools"] = {
       file = "push_tools.png", frame = { 64, 64 }, anchor = { 32, 60 },
       poses = { push_mower = { row = 1, frames = { 1 } }, wheel_hoe = { row = 1, frames = { 2 } },
-                push_seeder = { row = 1, frames = { 3 } } },
+                push_seeder = { row = 1, frames = { 3 } }, garden_fork = { row = 1, frames = { 4 } } },
     },
     -- Canva workbench (art_raw/workbench/), not placed in the game yet
     ["base.workbench"] = {

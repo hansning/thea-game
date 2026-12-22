@@ -972,6 +972,9 @@ local function findTarget()
   local soil = plot.soil
   if farm.isReady(plot) then
     t.label, t.action = "Pick x" .. farm.yield(plot), "harvest"   -- any tool can pick
+    if tool.action == "fork" and crops[plot.crop].root then       -- the fork lifts roots whole
+      t.label = "Lift x" .. farm.yield(plot) + farming.forkBonus
+    end
     return t
   end
   local underFoot = plot ~= facingPlot
@@ -1015,6 +1018,8 @@ local function findTarget()
     end
   elseif farm.isWater(plot) then
     t.note = "That's the pond"
+  elseif tool.action == "fork" then
+    t.note = "Dad's fork is for lifting carrots and onions, once they're ready"
   elseif tool.action == "mow" then
     if farm.isTall(plot) and tool.row and soil == "meadow" and not plot.crop then
       t.note = "Too thick for the mower. That's a job for the scythe"
@@ -1087,7 +1092,7 @@ end
 local function playActionEffect(action, plot, tool)
   local x, y = plot.x, plot.y
   local fx = player.facingVector()
-  player.startAction(action == "harvest" and "pick" or action, tool and tool.icon, tool and tool.held)
+  player.startAction(action == "harvest" and (tool and "fork" or "pick") or action, tool and tool.icon, tool and tool.held)
   if action == "mow" then
     wait(0.15, function() effects.clippings(x, y + 2, fx) end)
   elseif action == "loosen" then
@@ -1671,6 +1676,8 @@ local function pressA()
     local tool = currentTool()
     local plot = target.plot
     local action = { type = target.action, plot = plot.id, crop = tool.action == "plant" and state.seed or nil, by = "p1" }
+    -- lifting carrots or onions with the garden fork
+    action.fork = action.type == "harvest" and tool.action == "fork" and crops[plot.crop].root or nil
     local soilBefore = plot.soil
     if farm.apply(action) then
       player.energy = player.energy - energyCost(target.energyKey or action.type)
@@ -1678,7 +1685,7 @@ local function pressA()
       if action.type == "mulch" or action.type == "pile" then bag.take(tool.item) end
       if action.type == "plant" then bag.take(market.seedItem(state.seed)) end
       if action.type == "dig" then bag.add("base.earth") end
-      playActionEffect(action.type, plot, action.type ~= "harvest" and tool or nil)
+      playActionEffect(action.type, plot, (action.type ~= "harvest" or action.fork) and tool or nil)
       if action.type == "harvest" then quests.event("harvest", farm.lastPickedCrop, farm.lastPicked or 1)
       else quests.event(action.type, action.crop) end
       if action.type == "plant" then say(plantMessage({ soil = soilBefore }))
@@ -1756,7 +1763,9 @@ local function bestToolFor(col, row)
   local plot = farm.plotAt(col, row)
   if not plot or plot.blocked then return nil end
   if farm.isWater(plot) then return "base.watering_can" end
-  if farm.isReady(plot) then return nil end                    -- any tool can pick
+  if farm.isReady(plot) then                                   -- any tool can pick
+    return crops[plot.crop].root and "base.garden_fork" or nil   -- (the fork lifts roots best)
+  end
   if plot.crop then return plot.wet <= 0 and "base.watering_can" or nil end
   if farm.isTall(plot) then return "base.scythe" end
   if plot.soil == "grass" or plot.soil == "hard" then

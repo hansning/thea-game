@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Dad's garden fork (Hans), in the shed with the other tools: lift carrots and onions with it for one more from every patch. The broadfork still does the soil. Stand-in picture.
 - Tools are held properly (Hans): in her hand and beside her, never across her front, walking and working, from the front and back. The watering can hangs at her side and pours from there. Working with her back to us now shows her back, and Leo no longer looks the wrong way from behind.
 - Three push tools (Hans asked for a rotary push mower): push mower, wheel hoe and push seeder each do three tiles in a row at a push. Craft them or buy them at the hardware store. Pictures are stand-ins.
 - Thea's first outfit with its own pictures: a yellow raincoat ($90, general store; while testing also under Change hero). One sheet of ten pictures does everything, with each tool drawn separately in her hands (data/held_tools.lua). The pictures are stand-ins until the coat is painted. Hair and skin colours now also fit Thea's new dark-haired pictures (their masks were still for the old ones). Test: tests/hero.lua.
