@@ -2278,9 +2278,9 @@ local function updatePlace(dt, dx, dy)
       -- steps in and the roof fades away around her
       local fromX, fromY = liftoff.toFarm(player.x, player.y, map.regionAt(player.feetTile()))
       if goingIn then
-        player.x, player.y, player.facing = door.inX, door.inY, "up"
+        player.x, player.y, player.facing = door.inX, door.inY, door.side == "right" and "left" or "up"
       else
-        player.x, player.y, player.facing = door.outX, door.outY, "down"
+        player.x, player.y, player.facing = door.outX, door.outY, door.side == "right" and "right" or "down"
       end
       local toX, toY = liftoff.toFarm(player.x, player.y, map.regionAt(player.feetTile()))
       liftoff.walkedThrough(fromX, fromY, toX, toY)

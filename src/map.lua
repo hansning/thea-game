@@ -286,28 +286,47 @@ do
         end
       end
     end
-    -- the door: one already in its front row (the farm's, drawn in Tiled),
-    -- or the one data/interiors.lua asks for (the middle if it doesn't say)
-    local front = place[r2]
-    local doorCol = front:sub(c1, c2 + 1):find("D", 1, true)
-    if doorCol then
-      doorCol = c1 + doorCol - 1
-    else
-      local w = c2 - c1 + 1
-      doorCol = c1 + (entry.door or math.ceil(w / 2)) - 1
-      place[r2] = front:sub(1, doorCol - 1) .. "D" .. front:sub(doorCol + 1)
-    end
     local w, h = c2 - c1 + 1, r2 - r1 + 1
-    -- the room's rows: the back wall, the floor, then the front wall with the way out (E)
-    local rows = { string.rep("W", w + 2) }
-    for _ = 1, h - 1 do rows[#rows + 1] = "W" .. string.rep(entry.floor or "H", w) .. "W" end
-    local exitAt = doorCol - c1 + 2
-    rows[#rows + 1] = string.rep("W", exitAt - 1) .. "E" .. string.rep("W", w + 2 - exitAt)
-    -- (things: letter -> spots, or rows = whole floor rows written out; a home's from its size)
-    for i, line in ipairs(entry.home and interiors.homeRows(w, h - 1) or entry.rows or {}) do
-      assert(#line == w and i < h, "data/interiors.lua " .. entry.region .. ": its floor is " .. w .. " x " .. (h - 1))
-      rows[i + 1] = "W" .. line .. "W"
+    local rows
+    if entry.side == "right" then
+      -- a door in the right-hand side (the boathouse: its front is on the
+      -- water). Then the right wall is the footprint's last column, and the
+      -- back, left and front walls run just outside it: the floor is one
+      -- column narrower than the building, and as deep.
+      local doorRow = r1 + (entry.door or math.ceil(h / 2)) - 1
+      place[doorRow] = place[doorRow]:sub(1, c2 - 1) .. "D" .. place[doorRow]:sub(c2 + 1)
+      rows = { string.rep("W", w + 1) }
+      for i = 1, h do
+        rows[#rows + 1] = "W" .. string.rep(entry.floor or "H", w - 1) .. (r1 + i - 1 == doorRow and "E" or "W")
+      end
+      rows[#rows + 1] = string.rep("W", w + 1)
+      for i, line in ipairs(entry.rows or {}) do
+        assert(#line == w - 1 and i <= h, "data/interiors.lua " .. entry.region .. ": its floor is " .. (w - 1) .. " x " .. h)
+        rows[i + 1] = "W" .. line .. rows[i + 1]:sub(-1)
+      end
+    else
+      -- the door: one already in its front row (the farm's, drawn in Tiled),
+      -- or the one data/interiors.lua asks for (the middle if it doesn't say)
+      local front = place[r2]
+      local doorCol = front:sub(c1, c2 + 1):find("D", 1, true)
+      if doorCol then
+        doorCol = c1 + doorCol - 1
+      else
+        doorCol = c1 + (entry.door or math.ceil(w / 2)) - 1
+        place[r2] = front:sub(1, doorCol - 1) .. "D" .. front:sub(doorCol + 1)
+      end
+      -- the room's rows: the back wall, the floor, then the front wall with the way out (E)
+      rows = { string.rep("W", w + 2) }
+      for _ = 1, h - 1 do rows[#rows + 1] = "W" .. string.rep(entry.floor or "H", w) .. "W" end
+      local exitAt = doorCol - c1 + 2
+      rows[#rows + 1] = string.rep("W", exitAt - 1) .. "E" .. string.rep("W", w + 2 - exitAt)
+      -- (rows = whole floor rows written out; a home's from its size)
+      for i, line in ipairs(entry.home and interiors.homeRows(w, h - 1) or entry.rows or {}) do
+        assert(#line == w and i < h, "data/interiors.lua " .. entry.region .. ": its floor is " .. w .. " x " .. (h - 1))
+        rows[i + 1] = "W" .. line .. "W"
+      end
     end
+    -- (things: letter -> spots)
     for letter, spots in pairs(entry.things or {}) do
       for _, s in ipairs(spots) do
         local line = rows[s[2] + 1]
@@ -1081,7 +1100,12 @@ do
         region = b and (b.inside or (b.def and b.def.inside))
       end
       local e = region and exits[region]
-      if e then
+      if e and map.regions[region].look and map.regions[region].look.side == "right" then
+        -- a door in a right-hand wall: in to the left of the way out, out to the right of the door
+        table.insert(map.doors, { col = d.col, row = d.row, region = region, exit = e, building = b, side = "right",
+          inX = (e.col - 1.4) * map.TILE, inY = (e.row - 0.5) * map.TILE,
+          outX = (d.col + 0.4) * map.TILE, outY = (d.row - 0.5) * map.TILE })
+      elseif e then
         table.insert(map.doors, { col = d.col, row = d.row, region = region, exit = e, building = b,
           inX = (e.col - 0.5) * map.TILE, inY = (e.row - 1.4) * map.TILE,
           outX = (d.col - 0.5) * map.TILE, outY = (d.row + 0.6) * map.TILE })

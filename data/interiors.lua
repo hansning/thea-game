@@ -98,8 +98,18 @@ local interiors = {
     { at = { 107, 49 }, region = "in_town_greenhouse", floor = "s", glass = true,   -- the community greenhouse
       walls = { "cream", "lake_light", "lake" },
       rows = { "::ss::", "::ss::" } },
-    -- not yet: the boathouse (its front is on the water) and the lighthouse
-    -- (too small for a room)
+    -- the boathouse: its front is on the water, so its door is in the
+    -- right-hand side (side = "right": door = which row, counted from the
+    -- back; the floor is one column narrower and as deep). Oars and gear on
+    -- shelves, and a workbench (;)
+    { at = { 83, 78 }, region = "in_boathouse", side = "right", door = 3,
+      walls = { "fence_light", "fence", "fence_dark" },
+      rows = { "))", "HH", "HH", ";H", ";H" } },
+    -- the lighthouse: a small round room at the foot of the tower, the
+    -- keeper's bookshelf and dresser
+    { at = { 120, 81 }, region = "in_lighthouse",
+      walls = { "cream", "limestone", "driftwood" },
+      rows = { "zHq" } },
   },
 
   -- Every home in town has a room too (Hans, 2026-12-22: "the goal should be

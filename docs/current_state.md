@@ -63,7 +63,10 @@ The notes below keep their original wording. Checked against the code on 2026-12
   interiors.homeRows (bed y, kitchen u/i, dresser q, bookshelf z, table T, chair C, fireplace @;
   the middle column stays clear from the door). interiors.homes.skip closes a home. Town rooms
   sit 3 rows apart at the end of the grid (55 walk-in rooms in all).
-  Not yet: the boathouse (front on the water), the lighthouse.
+  A room can have its door in its right-hand side instead (side = "right", door = the row:
+  the boathouse, whose front is on the water): then the footprint's last column is the right
+  wall with E, the floor is one column narrower, and the door's in/out spots are left/right
+  (map.doors side). The lighthouse has a 3 x 1 room. Every town building now has a room.
 - Roofs over farm ground (2026-12-22, for greenhouses Thea builds): src/liftoff.lua roofs =
   a list of { col, row, w, h }; the owner draws each roof with liftoff.roofAlpha(roof); while
   Thea stands under one it fades and liftoff.drawHaze rings it (main.lua). No room band.
