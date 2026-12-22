@@ -710,6 +710,10 @@ local function findTarget()
   -- the market tables on the green: Thea's stall on Saturdays (src/farmers_market.lua)
   if letter == "!" then return stallTarget(fc, fr) end
   local building = map.buildingAt(fc, fr)
+  -- a town shop's counter (data/interiors.lua): it does what knocking at
+  -- the front used to (the shop, while it's open)
+  local counter = letter == "(" and map.regions[map.regionOfRow(fr) or ""]
+  if counter and counter.building then building = counter.building end
   if building and building.def and map.isRuined(building.def) then
     if building.def.ruin == "broken" then
       -- the garden shed: shift the fallen boards from its door
@@ -731,7 +735,8 @@ local function findTarget()
     -- the hardware store keeps set hours instead (data/hardware.lua)
     if def.shop == "hardware" then open = day.hour >= hardware.open and day.hour < hardware.close end
     return { kind = "building", building = def, number = building.number, keeper = keeper, open = open,
-             label = (open and def.shop) and "Go in" or "Knock", note = def.name }
+             label = counter and (open and def.shop and "Shop" or "Ring the bell")
+                     or ((open and def.shop) and "Go in" or "Knock"), note = def.name }
   end
   if letter == "N" then return { kind = "notice", col = fc, row = fr, label = "Read the notice board" } end
   -- something to look at in the neighbouring farms and wild areas
@@ -2656,14 +2661,21 @@ local function drawLifted(view, viewW, zoom)
   local function ctxWith(t) for k, v in pairs(base) do t[k] = v end; return t end
   love.graphics.push()
   love.graphics.scale(zoom * RES)
-  -- 1. the farm, without the house (and without Thea while she's inside)
+  -- 1. outside (the farm or the town), without the building (and without
+  --    Thea while she's inside)
+  local b = door.building                               -- a town building (nil = the farmhouse)
+  local outside = map.regionOfRow(door.row) or "farm"
   love.graphics.push()
   love.graphics.translate(-camera.x, -camera.y)
-  worldDraw.draw(ctxWith({ region = "farm", inside = false, hideHouse = true, noCursor = inside,
+  worldDraw.draw(ctxWith({ region = outside, inside = false, hideHouse = not b, hideBuilding = b, noCursor = inside,
                            camX = camera.x, camY = camera.y }))
   -- 2. the paper haze, centred on the building, a ring of tiles clear around it
   if fade > 0 then
     local h = map.house
+    if b then
+      h = { x = (b.col1 - 1) * map.TILE, y = (b.row1 - 1) * map.TILE,
+            w = (b.col2 - b.col1 + 1) * map.TILE, h = (b.row2 - b.row1 + 1) * map.TILE }
+    end
     local cx, cy = iso.point(h.x + h.w / 2, h.y + h.h / 2)
     -- (the house's diamond is (w + h) tiles x 16 wide; the haze reaches a ring beyond)
     local rx = ((h.w + h.h) / map.TILE * 8 + liftoff.data.ring * 16) * 1.15
@@ -2708,7 +2720,7 @@ local function drawLifted(view, viewW, zoom)
   -- 4. the house picture, fading away as the roof lifts off
   love.graphics.push()
   love.graphics.translate(-camera.x, -camera.y)
-  worldDraw.drawHouseOver(1 - fade)
+  if b then worldDraw.drawBuildingOver(b, 1 - fade) else worldDraw.drawHouseOver(1 - fade) end
   love.graphics.pop()
   love.graphics.pop()
 end

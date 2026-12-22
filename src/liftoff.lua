@@ -26,6 +26,11 @@ local liftoff = {
 
 local T = map.TILE
 
+-- The town rooms (data/interiors.lua) lift off too: src/map.lua marks them
+for name, r in pairs(map.regions) do
+  if r.liftoff and data.buildings[name] == nil then data.buildings[name] = true end
+end
+
 -- The ground floor a region belongs to ("house" for both "house" and "house_up")
 local function groundOf(region)
   local b = region and data.buildings[region]
