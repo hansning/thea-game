@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """tools/web_pack_data.py: used by make-web.sh. Puts game.data inside
-game-data.js (as base64 text) and patches game.js to read it from there."""
+game-data.js and game-data-2.js (as base64 text, half in each) and patches game.js
+to read it from there. Two files because Claude's artifact pages refuse any file
+over 32 MiB; together they leave room for the game to grow to about twice that."""
 import base64
 import os
 import sys
 
 web = sys.argv[1]
 data = open(os.path.join(web, "game.data"), "rb").read()
-with open(os.path.join(web, "game-data.js"), "w") as f:
-    f.write("window.THEA_GAME_DATA = \"%s\";\n" % base64.b64encode(data).decode("ascii"))
+text = base64.b64encode(data).decode("ascii")
+half = len(text) // 2
+LIMIT = 32 * 1024 * 1024  # the biggest single file an artifact page can hold
+for name, part, sign in (("game-data.js", text[:half], "="), ("game-data-2.js", text[half:], "+=")):
+    assert len(part) + 100 < LIMIT, name + " is too big to publish: split the data into more files"
+    with open(os.path.join(web, name), "w") as f:
+        f.write("window.THEA_GAME_DATA %s \"%s\";\n" % (sign, part))
 
 path = os.path.join(web, "game.js")
 js = open(path).read()
@@ -22,4 +29,4 @@ js = js.replace(hook, hook + """
         return;
       }""", 1)
 open(path, "w").write(js)
-print("Packed %d bytes of game data into game-data.js" % len(data))
+print("Packed %d bytes of game data into game-data.js and game-data-2.js" % len(data))
