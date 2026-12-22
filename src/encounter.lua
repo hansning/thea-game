@@ -49,16 +49,16 @@ local function afterBattle(a,player,target,input)
   local close = distance(a,player) <= lasso.reach and clear(player,a)
   local full = pets.get("base.rescue_raccoon")
   target.label,target.bHint,target.note = nil,nil,nil
+  -- B was the dodge button a moment ago. Wait until Thea has let go of it
+  -- for a while, so a dodge pressed late can't knock the animal out.
+  local settling = (a.settle or 0) > 0
+  if settling and input.wasPressed("sweep") then a.settle = rules.settle end
   if a.throw then
     target.note = "Steady..."
   elseif not close then
     target.note = full and "No room for another raccoon. Walk away to let it go."
       or "Move closer for a clear throw or walk away."
   else
-    -- B was the dodge button a moment ago. Wait until Thea has let go of it
-    -- for a while, so a dodge pressed late can't knock the animal out.
-    local settling = (a.settle or 0) > 0
-    if settling and input.wasPressed("sweep") then a.settle = rules.settle end
     target.label = not full and "Lasso" or nil
     target.bHint = not settling and (a.confirm and a.confirm>0 and "Confirm KO" or "Knock out?") or nil
     target.note = full and "One raccoon lives at home. Walk away to spare this one."
