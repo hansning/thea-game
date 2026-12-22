@@ -41,8 +41,23 @@ PLACES = {
     "base.applewood": (900, 725, 2, 2), "base.willowbend": (320, 850, 2, 2),
     "base.greystone": (985, 540, 2, 2), "base.heron_marsh": (1060, 905, 2, 2),
     "base.sandbar_point": (1560, 545, 2, 2), "base.cedar_hollow": (1150, 760, 2, 2),
-    "base.gull_harbour": (470, 485, 2, 2), "base.cedar_crossing": (1390, 1170, 2, 2),
+    "base.gull_harbour": (470, 485, 2, 2), "base.cedar_crossing": (1345, 1086, 2, 2),
 }
+
+def peninsula_only(water):
+    """Turn the mainland into lake (Hans, 2026-12-21: just the peninsula).
+    The one strip where the traced land still joins it is cut, then every
+    piece of land touching the bottom or the sides of the picture goes."""
+    yy, xx = np.mgrid[0:H, 0:W]
+    for (x0, y0), (x1, y1) in zip(NECK, NECK[1:]):
+        dx, dy = x1 - x0, y1 - y0
+        t = np.clip(((xx - x0) * dx + (yy - y0) * dy) / (dx * dx + dy * dy), 0, 1)
+        water = water | (np.hypot(xx - x0 - t * dx, yy - y0 - t * dy) < 1.5)
+    land, _ = nd.label(~water)
+    edges = set(land[-1]) | set(land[:, 0]) | set(land[:, -1])
+    return water | np.isin(land, sorted(edges - {0}))
+
+NECK = [(234, 115), (240, 107), (247, 101)]                      # in traced letters
 
 def trace(path):
     im = Image.open(path).convert("RGB").resize((2000, 1500)).crop((LEFT, TOP, RIGHT, BOTTOM))
@@ -55,6 +70,7 @@ def trace(path):
     compass = box(560, 1235, 735, 1430)
     water &= ~(legend | compass)
     water = nd.binary_opening(water) | (water & nd.binary_dilation(nd.binary_opening(water), iterations=6))
+    water = peninsula_only(water)
     # height from the hue (the hill shading changes only the brightness)
     hsv = np.asarray(small.convert("HSV")).astype(float)
     hue, sat = hsv[..., 0] * 360 / 255, hsv[..., 1] / 255
@@ -88,10 +104,10 @@ def flatten(level):
 
 # roads to route: a list of picture points each passes through
 ROUTES = {
-    "highway: mainland, Cedar Crossing, town": [(1440, 1405), (1405, 1180), (1405, 1160), (1330, 1050), (1120, 850), (853, 811)],
+    "highway: broken bridge, Cedar Crossing, town": [(1349, 1117), (1330, 1080), (1330, 1050), (1120, 850), (853, 811)],
     "highway: town, home, west": [(814, 789), (690, 794), (585, 790), (330, 840)],
     "highway: home, Gull Harbour, the long point": [(746, 742), (795, 600), (915, 435), (740, 330), (482, 480), (240, 505)],
-    "bridge road": [(853, 811), (740, 1080), (740, 1240), (800, 1400)],
+    "south shore road": [(840, 811), (815, 1025), (757, 1081)],
     "north: town, the peninsula, the dunes": [(853, 789), (1130, 640), (1440, 560), (1545, 540)],
     "lane to Greystone": [(853, 789), (930, 600), (975, 545)],
     "lane to Cedar Hollow": [(1130, 640), (1140, 750)],

@@ -2,7 +2,8 @@
 -- Thea walks across it to get from place to place. It's shaped like Prince
 -- Edward County turned upside down (rotated 180 degrees): the long point
 -- reaches out to the north-west, the sand dunes are on the north-east
--- shore, the narrow neck to the mainland is in the south-east, and the bay
+-- shore, a broken bridge in the south-east used to reach the mainland (the
+-- map is the peninsula only: Hans, 2026-12-21), and the bay
 -- runs along the south. Thea's farm is west of the middle, on
 -- the bay at the foot of the biggest mountain; the main town is just east of
 -- it, across the gorge at the head of the bay.
@@ -65,7 +66,7 @@ local overworld = {
     ["base.sandbar_point"]  = { letter = "P", block = { col = 410, row = 141, w = 2, h = 2 } },
     ["base.cedar_hollow"]   = { letter = "O", block = { col = 297, row = 200, w = 2, h = 2 } },
     ["base.gull_harbour"]   = { letter = "A", block = { col = 110, row = 124, w = 2, h = 2 } },
-    ["base.cedar_crossing"] = { letter = "C", block = { col = 363, row = 313, w = 2, h = 2 } },
+    ["base.cedar_crossing"] = { letter = "C", block = { col = 351, row = 290, w = 2, h = 2 } },
     -- the woods just north of home (Hans, 2026-12-08), up a short lane from the gate
     ["base.north_woods"]    = { letter = "N", block = { col = 182, row = 192, w = 4, h = 4 } },
     -- two nearer neighbours (Hans, 2026-12-09): west of home above the bay, and north of town
@@ -77,10 +78,9 @@ local overworld = {
   -- join the points. A road over water is a bridge. They keep to the gentle
   -- ground: tools/make_area_map.py works the routes out from the heights.
   roads = {
-    -- the long highway: in from the mainland, over the narrows by Cedar
-    -- Crossing, round the south-east mountain and up to Bramblewick
-    { { 378, 378 }, { 368, 364 }, { 368, 316 }, { 368, 311 }, { 365, 308 }, { 356, 308 }, { 353, 305 }, { 353, 300 },
-      { 348, 294 }, { 348, 281 }, { 342, 281 }, { 327, 265 }, { 324, 258 }, { 292, 226 }, { 290, 226 }, { 228, 227 },
+    -- the long highway: from the broken bridge past Cedar Crossing, round
+    -- the south-east mountain and up to Bramblewick
+    { { 353, 304 }, { 353, 300 }, { 350, 296 }, { 350, 289 }, { 348, 289 }, { 348, 281 }, { 342, 281 }, { 327, 265 }, { 324, 258 }, { 292, 226 }, { 290, 226 }, { 228, 227 },
       { 218, 221 }, { 211, 215 }, { 211, 209 }, { 206, 209 },
       -- over the gorge, past home's north side, and west along the shore
       { 204, 202 }, { 198, 196 }, { 195, 196 }, { 182, 209 }, { 177, 213 }, { 172, 213 }, { 167, 213 }, { 165, 215 }, { 151, 215 },
@@ -90,13 +90,12 @@ local overworld = {
     { { 184, 207 }, { 184, 196 }, { 187, 196 }, { 203, 179 }, { 203, 159 }, { 201, 157 }, { 212, 145 }, { 214, 131 }, { 221, 126 }, { 234, 113 },
       { 234, 111 }, { 235, 99 }, { 227, 91 }, { 221, 91 }, { 214, 84 }, { 188, 84 }, { 182, 83 }, { 169, 96 }, { 158, 101 },
       { 151, 108 }, { 135, 110 }, { 125, 120 }, { 119, 120 }, { 112, 124 }, { 111, 123 }, { 69, 124 }, { 62, 131 }, { 48, 131 } },
-    -- the bridge road: south from Bramblewick to the mainland
-    { { 211, 215 }, { 206, 225 }, { 206, 273 }, { 190, 289 }, { 185, 289 }, { 184, 316 }, { 187, 319 }, { 187, 328 },
-      { 185, 333 }, { 197, 355 }, { 201, 359 }, { 202, 377 } },
+    -- south from Bramblewick to the south shore
+    { { 211, 215 }, { 206, 225 }, { 206, 273 }, { 190, 289 } },
     -- north from Bramblewick, over the gorge and east to the dunes
     { { 211, 209 }, { 216, 204 }, { 222, 187 }, { 237, 174 }, { 293, 168 }, { 312, 168 }, { 316, 172 }, { 325, 175 }, { 348, 175 },
       { 378, 146 }, { 401, 146 }, { 409, 143 } },
-    { { 368, 311 }, { 364, 312 } },                               -- into Cedar Crossing
+    { { 350, 289 }, { 352, 289 } },                               -- into Cedar Crossing
     -- side roads and lanes to the neighbours and wild places
     { { 237, 174 }, { 238, 157 }, { 238, 155 }, { 250, 142 }, { 251, 140 } },   -- over the gorge to Greystone Acres
     { { 293, 168 }, { 295, 171 }, { 296, 200 } },                 -- Cedar Hollow
@@ -104,13 +103,13 @@ local overworld = {
     { { 218, 197 }, { 228, 192 } },                               -- Applewood Orchard
   },
 
-  -- Smaller rivers on the flat mainland: lines of { col, row, width }.
-  waters = {
-    { { 280, 318, 1.4 }, { 279, 330, 1.2 }, { 246, 347, 1 }, { 221, 382, 1 } },
-    { { 279, 330, 1.2 }, { 280, 349, 1 }, { 268, 382, 1.2 } },
-    { { 350, 312, 1.4 }, { 357, 330, 1 }, { 356, 358, 1 }, { 367, 382, 1.4 } },
-    { { 469, 266, 1.3 }, { 480, 288, 1.2 }, { 477, 321, 1.2 }, { 483, 346, 1.2 }, { 472, 382, 1.6 } },
-  },
+  -- The bridge that used to reach the mainland. The road stops at its broken
+  -- end ("at"), and a few posts still stand in the water beyond. Nobody can cross.
+  brokenBridge = { at = { 353, 304 }, posts = { { 353, 306 }, { 353, 308 }, { 353, 311 } }, near = 4,
+                   note = "The old bridge is down. Nobody's getting across here" },
+
+  -- Smaller rivers with soft banks could go here: lines of { col, row, width }.
+  waters = {},
 
   -- The whole area map, in squares (counted from 1)
   world = {

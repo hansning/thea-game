@@ -1096,13 +1096,30 @@ ow.enter("base.village")
 -- the highway south-east from town to Cedar Crossing
 local cc, cr = at("base.cedar_crossing")
 walkRoad({ { 211, 209 }, { 211, 215 }, { 218, 221 }, { 228, 227 }, { 290, 226 }, { 324, 258 }, { 342, 281 }, { 348, 281 },
-                     { 348, 294 }, { 353, 300 }, { 353, 305 }, { 356, 308 }, { 365, 308 }, { 368, 311 }, { 364, 312 } })
+           { 348, 289 }, { 352, 289 } })
 local col, row = math.floor(ow.x / 24) + 1, math.floor(ow.y / 24) + 1
 check(math.abs(col - cc) < 4 and math.abs(row - cr) < 6, "the highway leads on to Cedar Crossing (" .. col .. "," .. row .. ")")
 check(chunks.count <= (2 * W.keep + 3) ^ 2, "only the chunks around her stay loaded (" .. chunks.count .. ")")
 check(chunks.made > chunks.count, "chunks behind her are let go")
 check(chunks.isSeen(col, row) and chunks.isSeen(290, 226) and not chunks.isSeen(col, row - 40),
   "the fog lifted along her way, and only near it")
+-- the map is the peninsula only: the bridge to the mainland is broken, and
+-- however she walks, she can't get past the end of it
+do
+  local bb = owData.brokenBridge
+  walkRoad({ { 350, 289 }, { 350, 296 }, { 353, 300 }, { bb.at[1], bb.at[2] } })
+  check(ow.placeName() == bb.note, "the broken bridge says it's broken")
+  for _, d in ipairs({ { 0, 1 }, { 0.7, 0.7 }, { -0.7, 0.7 } }) do
+    for _ = 1, 30 * 5 do ow.update(1 / 30, d[1], d[2]) end
+  end
+  check(math.floor(ow.y / 24) + 1 <= bb.at[2], "and nobody can cross it")
+  local far = false
+  for row = 335, W.rows do for c = 1, W.cols do if chunks.letter(c, row) ~= "~" then far = true end end end
+  check(not far, "there is only lake where the mainland was")
+  chunks.loaded, chunks.count = {}, 0
+  ow.update(0, 0, 0)
+end
+col, row = cc, cr - 1
 local before, hBefore = chunks.letter(col + 40, row - 30), chunks.height(col + 40, row - 30)
 chunks.loaded, chunks.count = {}, 0
 check(chunks.letter(col + 40, row - 30) == before and chunks.height(col + 40, row - 30) == hBefore,

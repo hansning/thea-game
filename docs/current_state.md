@@ -337,7 +337,10 @@ The notes below keep their original wording. Checked against the code on 2026-12
   into it per corner): chunks.seen, saved as "explored" (hex per chunk); deep fog is the ink
   background, so it costs nothing to draw. Drifting mist puffs (sprites.makeMist, overworld
   drawMist: one sprite batch) over the fog.
-- Small mainland rivers: data/overworld.lua waters (lines of {col,row,width}). Water is its own
+- The peninsula only (Hans, 2026-12-21): the mainland is traced as lake (make_area_map.py
+  peninsula_only). The highway ends at a broken bridge nobody can cross (data/overworld.lua
+  brokenBridge), just south of Cedar Crossing.
+- Rivers with soft banks can be added in data/overworld.lua waters (lines of {col,row,width}; none now). Water is its own
   untextured mesh in palette blues. Thea comes out of a place on the middle of its north side
   if a road is there.
 - Saves from before version 5 lose their explored fog (it belonged to the old shape).

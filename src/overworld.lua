@@ -156,6 +156,10 @@ end
 function overworld.placeName()
   local here = letterAt(overworld.x, overworld.y)
   for _, p in pairs(data.places) do if p.letter == here then return p.name end end
+  -- by the broken bridge
+  local b = data.brokenBridge
+  local col, row = squareOf(overworld.x, overworld.y)
+  if math.abs(col - b.at[1]) <= b.near and math.abs(row - b.at[2]) <= b.near then return b.note end
 end
 
 -- ---------------------------------------------------------------- drawing
@@ -921,6 +925,24 @@ function overworld.draw(camX, camY, view, world, viewW)
             end)
           end
         end
+      end
+    end
+    -- the broken bridge: splintered planks at its end, and posts left in the water
+    local bb = data.brokenBridge
+    if math.abs(bb.at[1] - qc) < REACH and math.abs(bb.at[2] - qr) < REACH and chunks.isSeen(bb.at[1], bb.at[2]) then
+      local bx, by = (bb.at[1] - 0.5) * T, (bb.at[2] - 0.5) * T
+      add(bx + by, liftAt(bx, by), function()
+        for i, long in ipairs({ 9, 3, 12, 6 }) do                -- planks of uneven length
+          world.box(bx - 9 + i * 4, by + 8, bx - 6 + i * 4, by + 10 + long, 1.5, 0, "fence", "fence_dark", "bark")
+        end
+      end)
+      for i, p in ipairs(bb.posts) do
+        local px, py = (p[1] - 0.5) * T, (p[2] - 0.5) * T
+        add(px + py, 0, function()
+          world.box(px - 9, py - 1, px - 6, py + 2, 10 - i * 2, 0, "fence", "fence_dark", "bark")
+          world.box(px + 6, py - 1, px + 9, py + 2, 5 + i, 0, "fence", "fence_dark", "bark")
+          if i == 1 then world.box(px - 10, py - 1, px + 3, py + 2, 2, 7, "fence", "fence_dark", "bark") end   -- a beam still hanging on
+        end)
       end
     end
     addRoads(qc, qr, REACH)
