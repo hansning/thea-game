@@ -22,6 +22,18 @@ local HEN_HOUSING = "Coop with roosts, one nest box per 4 or 5 hens, 0.3 to 0.5 
 local HEN_FEED = "Layer feed (about 1.4 kg a week per hen), crushed oyster shell, grit; kitchen scraps, insects and greens."
 
 return {
+  ["base.chantecler"] = {
+    status = "used",
+    name = "Chantecler", breeds = { "White Chantecler" },
+    heightCm = { 40, 50 }, weightKg = { 2.5, 2.5 }, -- estimated height; hen about 5.5 lb
+    produce = { item = "egg", perWeek = { 3, 5 }, notes = "Up to 220 pale brown eggs a year. Lays well in winter." },
+    feed = HEN_FEED, housing = HEN_HOUSING,
+    temperament = "Calm when handled gently from a young age.",
+    priceCAD = nil, predators = { "base.red_fox", "base.raccoon" },
+    looks = "White feathers, a low red cushion comb and very small wattles. Developed in Oka, Quebec.",
+    sources = { "The Livestock Conservancy, Chantecler Chicken: https://livestockconservancy.org/chantecler-chicken/", UMN, HWW_FOX },
+  },
+
   ["base.hen_brown"] = {
     status = "checked",
     name = "Brown-egg hen", breeds = { "Rhode Island Red", "Wyandotte", "Barred Plymouth Rock", "Orpington" },

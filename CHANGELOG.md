@@ -5,6 +5,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 ## 2026-12-22
 - The browser version's game data is now split into two files, because with the new pictures one file was too big to publish.
 - Hans's Gemini pictures are in: painted furniture in the farmhouse, every home, shop, church and school (each shop has its own goods on the shelves); the barn cat, kitten, baby rabbit, fox kit and Grand rabbit; the school, fire hall, hardware store, library, post office and machine shed; the playground, tractor, grain bins, fox den, beaver lodge, farm stand, mailbox, beehives and the farm's junk. Tables now show up in town rooms (they were missing), and the floor runs under all the furniture.
+- Build a coop and order Chanteclers, Leghorns and Ameraucanas by mail. Gather eggs to sell at the stand.
+- Buy a tin at the hardware store and paint Dad's mended pump red, green, blue or yellow.
 - Companions grow up when petted at level 5. At level 20 and five hearts, the bell offers an optional Grand look. Rescued raccoons start grown.
 - Companions have personalities, natural talents and occasional rare gifts. Check the bell and the Animals journal.
 - Seedlings (Hans): sow trays on Mum's potting bench in the greenhouse, then plant the seedlings for a head start or sell them by the pot at the farm stand and the Saturday market. Whoever buys one remembers it: some days later Thea can ask how it's doing, and they tell her in three visits, from the first leaves to the harvest. Asking adds friendship (or market reputation, for townsfolk without names). Test: tests/seedlings.lua.

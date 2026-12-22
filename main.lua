@@ -29,6 +29,7 @@ local weather = require("src.weather")
 local insects = require("src.insects")
 local pickups = require("src.pickups")
 local plants = require("src.plants")          -- picking from shrubs and nut trees; sap taps
+local hens = require("src.hens")
 local bees = require("src.bees")              -- the beehive: honey, wax, pollination
 local plantData = require("data.plants")
 local guide = require("src.field_guide")      -- the journal's field guide: what Thea has found
@@ -61,6 +62,7 @@ local marketData = require("data.farmers_market")
 local deterrents = require("src.deterrents")
 local testing = require("data.testing")
 local deterrentDefs = require("data.deterrents")
+local tins = require("data.paints").tins
 local hardware = require("data.hardware")
 local items = require("data.items")
 local animalDefs = require("data.animals")
@@ -245,6 +247,7 @@ local function applyUpgrades()
   end
   -- scarecrows stand on their tiles: nothing can be planted there
   for _, d in ipairs(deterrents.list) do farm.plotAt(d.col, d.row).blocked = true end
+  if hens.coop then farm.plotAt(hens.coop.col,hens.coop.row).blocked = true end
   if bees.hive then farm.plotAt(bees.hive.col, bees.hive.row).blocked = true end
 end
 
@@ -256,7 +259,9 @@ end
 
 -- The plain name of something Thea can carry and set down
 local function placingName(id)
+  if tins[id] then return tins[id].colour.." paint" end
   if id == "base.bee_hotel" then return "bee hotel" end
+  if id == "base.coop" then return "hen coop" end
   if id == "base.beehive" then return "beehive" end
   if id == "base.field_stakes" then return "field stakes" end
   if farm.coverDefs[id] then return farm.coverDefs[id].short end
@@ -350,6 +355,7 @@ local function gatherSave()
     guide = guide.saveData(),              -- the field guide: IDs of everything found
     stats = stats.saveData(),              -- Thea's old job, stats and experience
     seedlings = require("src.seedlings").saveData(),   -- trays on the potting bench, and who bought what
+    hens = hens.saveData(),
     bees = bees.saveData(),                -- the beehive: where, its bees, its honey
   }
 end
@@ -375,6 +381,7 @@ local function applySave(data)
   state.ploughOrder = data.plough or nil      -- older saves: none booked
   house.loadData(data.boxes)                  -- older saves: every box still full
   deterrents.loadData(data.deterrents)   -- older saves have none
+  hens.loadData(data.hens)
   bees.loadData(data.bees)               -- older saves: no hive yet
   deterrents.loadUsed(data.usedTo)       -- older saves: the raccoon isn't used to anything yet
   applyUpgrades()
@@ -658,6 +665,14 @@ local function findTarget()
     end
     return t
   end
+  if tins[state.placing] then
+    local col,row = player.facingTile()
+    local rep = map.repairAt(col,row)
+    local id = rep and rep.id
+    local why = farm.paintProblem(id,state.placing)
+    return {kind="paint", id=id, col=col, row=row, note=why,
+      label=not why and "Paint "..tins[state.placing].colour or nil}
+  end
   -- the rowboat (src/boat.lua): in it, A steps out onto the land she faces;
   -- beside it, A gets in
   do
@@ -793,6 +808,10 @@ local function findTarget()
   local hotel = state.beeHotel
   if hotel and hotel.col == fc and hotel.row == fr then
     return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
+  end
+  if hens.coop and hens.coop.col==fc and hens.coop.row==fr then
+    local n = hens.ready()
+    return {kind="coop",col=fc,row=fr,label=n>0 and "Gather eggs ("..n..")" or "Move coop"}
   end
   -- the beehive: take the spare honey, or pick it up to move it. The label
   -- says how the bees are doing.
@@ -955,6 +974,10 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
+    if state.placing=="base.coop" and (not spot or farm.standingOn(spot) or map.isSolid((fc-0.5)*map.TILE,(fr-0.5)*map.TILE)) then
+      t.note = "The hens need an open patch."
+      return t
+    end
     if (farm.coverDefs[state.placing] or {}).w then      -- a poly tunnel: it stretches away from her
       local pc, pr = player.feetTile()
       local c, r = farm.polyTunnelSpot(state.placing, pc, pr, fc, fr)
@@ -1189,6 +1212,7 @@ local function wakeUp()
   raccoon.newDay(day.number, day.sunset(), weather.today.id, true)
   farm.regrowTrees(day.number)
   plants.newDay(day.number, weather.today)      -- sap drips into the pails on tapped trees
+  local arrivals = hens.newDay(day.season().key)
   local beeNews = bees.newDay(beeContext, day.season().key, weather.today.rain)   -- honey from the flowers
   farm.growWild(day.season().frozen)
   critters.newDay(day.number)
@@ -1273,6 +1297,7 @@ local function wakeUp()
   if frostNews then tip = frostNews .. " " .. tip end
   if ploughNews then tip = ploughNews .. " " .. tip end
   if #jobNews > 0 then tip = tip .. " " .. table.concat(jobNews, " ") end
+  if arrivals>0 then tip = tip..(arrivals==1 and " A new hen is here!" or " The new hens are here!") end
   if beeNews then tip = tip .. " " .. beeNews end
   if passedBy then
     say("Raccoon tracks, right past my " .. placingName(passedBy.id) .. "! " .. usedToAdvice(passedBy))
@@ -1301,6 +1326,17 @@ end
 local function pressA()
   if player.isBusy() then return end
   local target = state.target
+  if target.kind == "paint" then
+    local tin = state.placing
+    if farm.apply{type="paint", id=target.id, tin=tin, col=target.col, row=target.row} then
+      state.placing = false
+      player.startAction("pick")
+      say("There. Dad's old pump looks lovely in "..tins[tin].colour..".")
+    else
+      say(farm.paintProblem(target.id,tin))
+    end
+    return
+  end
   if target.kind == "crate" then
     if not target.label then say(sentence(target.note or "")) return end
     local name = catching.crateName()
@@ -1637,6 +1673,24 @@ local function pressA()
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     say("The bee hotel is up! Mum always said a garden needs its wild bees. (Face it and press A to move it)")
+  elseif target.kind=="place" and target.label and state.placing=="base.coop" then
+    hens.place(target.col,target.row)
+    state.placing = false
+    applyUpgrades()
+    player.startAction("pick")
+    say(#hens.flock>0 and "There's the coop, all settled again." or "Now I can choose hens at the mailbox.")
+  elseif target.kind=="coop" then
+    player.startAction("pick")
+    if hens.ready()>0 then
+      hens.collect(bag)
+      syncFreshness()
+      say("Eggs for the farm stand. Thanks, girls!")
+    else
+      farm.plotAt(target.col,target.row).blocked = false
+      hens.place(nil)
+      state.placing = "base.coop"
+      say("Where shall we put the coop? The hens can come along.")
+    end
   elseif target.kind == "place" and target.label and state.placing == "base.beehive" then
     bees.hive, state.placing = { col = target.col, row = target.row }, false
     applyUpgrades()
@@ -1804,6 +1858,8 @@ local function bestToolFor(col, row)
     if plant and plants.canPick(plant, day.number) then return nil end
     return "base.axe"
   end
+  local rep = map.repairAt(col,row)
+  if rep and rep.kind=="pump" and map.isMended(rep.id) then return "base.watering_can" end
   if letter == "w" then return "base.watering_can" end
   local plot = farm.plotAt(col, row)
   if not plot or plot.blocked then return nil end
@@ -1876,6 +1932,11 @@ local function pressB()
     return
   end
   if state.placing then
+    if tins[state.placing] then
+      state.placing = false
+      say("I'll put the tin away for now.")
+      return
+    end
     say("The " .. placingName(state.placing) .. " goes back in my bag. I can set it down any time (X).")
     state.placing = false
     return
@@ -1959,6 +2020,9 @@ local function onCraft(recipe)
   elseif recipe.id == "base.bee_hotel" then
     state.placing = "base.bee_hotel"
     say("A bee hotel! Now, where to put it? (face an empty spot, A)")
+  elseif recipe.id=="base.coop" then
+    state.placing = "base.coop"
+    say("A snug little coop. I'll find a patch of open ground.")
   elseif recipe.id == "base.beehive" then
     state.placing = "base.beehive"
     say("A beehive! It should go near flowers: the meadow, the garden, the shrubs. (face an empty spot, A)")
@@ -2047,6 +2111,7 @@ local function newFarm()
   bag.items, bag.built = {}, {}
   market.reset()
   insects.list, insects.extraBees = {}, 0
+  hens.loadData(nil)
   bees.reset()
   state.beeHotel, state.placing, state.ploughOrder, state.stakeA = nil, false, nil, nil
   journal.notes = {}
@@ -2363,10 +2428,20 @@ local function menuContext()
            end,
            onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = function() newFarm(); if not (testing.on and testing.skipStory) then playIntro() end end,
            tools = tools, carried = state.carried, onRack = onRack, owned = toolOwned,
+           placing = state.placing,
            canPlaceHotel = bag.built["base.bee_hotel"] and not state.beeHotel and not state.placing,
            onPlaceHotel = function()
              state.placing = "base.bee_hotel"
              say("Where should the bee hotel go? (face an empty spot, A)")
+           end,
+           canPlaceCoop = bag.built["base.coop"] and not hens.coop and not state.placing,
+           henSpace = hens.coop and hens.space(),
+           onOrderHen = function(id)
+             if hens.order(id,market) then
+               local name = require("data.breeds").kinds[id].name
+               say((name:find("^[AEIOU]") and "An " or "A ")..name.." hen is coming tomorrow!")
+             elseif hens.space()==0 then say("Every roost is taken.")
+             else say("I'll save up a little longer.") end
            end,
            canPlaceHive = bag.built["base.beehive"] and not bees.hive and not state.placing,
            canOrderBees = bees.canOrder(day.season().key, day.dayOfSeason()),
@@ -2382,6 +2457,8 @@ local function menuContext()
            end,
            onPlace = function(id)
              state.placing = id
+             if id=="base.coop" then say("Face an empty patch and press A.") return end
+             if tins[id] then say("Face Dad's old pump and press A. B puts the tin away.") return end
              say(farm.coverDefs[id] and "Now, where should the " .. placingName(id) .. " go? (face the spot, A)"
                or "Somewhere near the crops for the " .. placingName(id) .. ". (face an empty spot, A)")
            end }
@@ -2737,6 +2814,9 @@ function realUpdate(dt)
     else
       farmersMarket.update(dt, { day = day.number, hour = day.hour, rainy = weather.today.rain, say = say })
     end
+  end
+  if state.scene=="place" and map.regionAt(player.feetTile())=="farm" then
+    require("src.hens").update(dt,day.isNight())
   end
   -- (on the area map, pets walk along with her: "outdoors")
   critters.update(dt, day.hour, player, state.scene == "overworld" or not isInside())

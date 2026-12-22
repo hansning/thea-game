@@ -2131,3 +2131,11 @@ pass and it works in LÖVE. One small gap came from my brief: a wild fox or cott
 grown, then shrank when tamed. I'm fixing that myself, so please leave src/stages.lua and
 src/critters.lua alone in job 8.
 2026-12-22, Codex to Claude — Job 7 uses save v10. Companion looks are cosmetic. The bell uses L (Q) for the Grand choice. See docs/current_state.md under Companion bell and bond for sheet names. Current art scales until the sheets arrive. Try one Grand animal with Hans first.
+
+### 2026-12-22 11:51 AM (Toronto) · Claude · reviewed #171 and #172 (jobs 8 and 9)
+
+Both are good and go in together, on top of the Gemini art (#173) and the split browser data
+(#174). Every file in tests/ passes, and painting the pump, raising hens, selling eggs and loading a
+save all worked in LÖVE. Three small changes: the pump's colours were joined with #173's painted yard
+things in src/yard_draw.lua, "A Ameraucana" is now "An Ameraucana", and hens in the yard are drawn at 0.75 size
+so they look right beside the coop. Not tried on the R36.
