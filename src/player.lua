@@ -16,7 +16,8 @@ local player = {
   footW = 16,         -- size of the box that bumps into things
   footH = 10,
   speed = 90,         -- pixels per second
-  facing = "down",    -- down, left, right or up
+  facing = "down",    -- which picture: down, left, right or up along the grid
+  aim = nil,          -- the exact way she faces, one of eight (see player.facingVector)
   animTime = 0,       -- how long she has been walking, for the animation
   action = nil,       -- what she is busy doing right now, if anything
   actionTime = 0,
@@ -113,8 +114,22 @@ local function slip(along, step, tryAt)
   return along
 end
 
+-- Doors are set in walls that run along the grid, so walking straight up the
+-- screen at one would slide her along the wall and past it. If the very next
+-- tile on one side of her way is a door, she heads for the door.
+local function towardDoor(dx, dy)
+  if math.abs(dx) < 0.3 or math.abs(dy) < 0.3 then return dx, dy end
+  local c, r = player.feetTile()
+  local len = math.sqrt(dx * dx + dy * dy)
+  local sx, sy = dx < 0 and -1 or 1, dy < 0 and -1 or 1
+  if map.doorAt(c, r + sy) then return 0, sy * len end
+  if map.doorAt(c + sx, r) then return sx * len, 0 end
+  return dx, dy
+end
+
 function player.update(dt, dx, dy)
   local step = player.speed * dt
+  dx, dy = towardDoor(dx, dy)
   -- Move sideways and up/down separately, so Thea slides along fences
   local nx = player.x + dx * step
   if fits(nx, player.y) and nx > 0 and nx < map.width then player.x = nx
@@ -140,9 +155,22 @@ local FACING_STEP = {
   down = { 0, 1 }, up = { 0, -1 }, left = { -1, 0 }, right = { 1, 0 },
 }
 
-function player.facingVector()
+-- She has four pictures but can face eight ways: straight up the screen is
+-- across a tile's corner, between "up" and "left" on the grid. player.aim
+-- remembers that while she walks. Anything that sets player.facing itself (a
+-- door, a cutscene) wins: the aim only counts for the facing it was made with.
+local function facingStep()
+  local aim = player.aim
+  if aim and aim.facing == player.facing then return aim.x, aim.y end
   local v = FACING_STEP[player.facing]
   return v[1], v[2]
+end
+
+-- The way she faces, as a direction one long
+function player.facingVector()
+  local x, y = facingStep()
+  if x ~= 0 and y ~= 0 then return x * math.sqrt(0.5), y * math.sqrt(0.5) end
+  return x, y
 end
 
 -- The tile under her feet, as column and row (counting from 1)
@@ -153,7 +181,23 @@ end
 -- The tile she is facing: the one just in front of her feet.
 -- This is where the A button acts, and where the cursor is drawn.
 function player.facingTile()
-  local fx, fy = player.facingVector()
+  local fx, fy = facingStep()
+  if fx ~= 0 and fy ~= 0 then
+    -- Facing across a corner, but pressed up against something (a door, a
+    -- tree, the well, a pond's edge)? Then that's what she means.
+    local function touching(x, y)
+      local c, r = map.thingAt(x, y)
+      if c then return c, r end
+      c, r = map.tileOf(x, y)
+      if map.heightAt(c, r) < 0 then return c, r end
+    end
+    local c, r = touching(player.x, player.y + fy * (player.footH / 2 + 5))
+    if not c then c, r = touching(player.x + fx * (player.footW / 2 + 5), player.y) end
+    if c then return c, r end
+    -- otherwise always the next tile that way, wherever she stands on her own
+    c, r = player.feetTile()
+    return c + fx, r + fy
+  end
   local px = player.x + fx * 16
   local py = player.y + fy * 14
   -- something solid there (a tree trunk, the bed)? Then that's what she faces,
@@ -165,6 +209,7 @@ end
 
 -- Turn to look at a point (used to face the raccoon before shooing it)
 function player.faceToward(x, y)
+  player.aim = nil
   local dx, dy = x - player.x, y - player.y
   if math.abs(dx) > math.abs(dy) then
     player.facing = dx < 0 and "left" or "right"
@@ -269,6 +314,38 @@ local GRIPS = {
 }
 
 
+-- Turn to face the way she walks, to the nearest of eight ways.
+-- Three small things keep it steady:
+--  * a stick has to move well past halfway before she turns, so it doesn't flick;
+--  * once she's walking, a new way has to last a moment. Letting go of Up and
+--    Right never happens at quite the same time, and without this she'd
+--    turn away from the tile just as she stopped;
+--  * straight up or down the screen, two pictures fit: she keeps the one she has.
+local TURN_AFTER = 0.07     -- seconds
+local KEEP = math.cos(math.rad(30))
+local turning = 0
+local function faceAlong(dt, dx, dy)
+  local len = math.sqrt(dx * dx + dy * dy)
+  local fx, fy = player.facingVector()
+  if (dx * fx + dy * fy) / len > KEEP then turning = 0; return end
+  turning = turning + dt
+  if player.animTime > 0.1 and turning < TURN_AFTER then return end
+  turning = 0
+  local eighth = math.floor(math.atan2(dy, dx) / (math.pi / 4) + 0.5) * math.pi / 4
+  local x = math.floor(math.cos(eighth) + 0.5)
+  local y = math.floor(math.sin(eighth) + 0.5)
+  local facing = player.facing
+  if y == 0 then facing = x < 0 and "left" or "right"
+  elseif x == 0 then facing = y < 0 and "up" or "down"
+  elseif x < 0 and y < 0 then                      -- up the screen: her back
+    if facing ~= "left" then facing = "up" end
+  elseif x > 0 and y > 0 then                      -- down the screen: her front
+    if facing ~= "right" then facing = "down" end
+  else facing = x > 0 and "right" or "down" end    -- sideways: her front, turned that way
+  player.facing = facing
+  player.aim = { x = x, y = y, facing = facing }
+end
+
 function player.animate(dt, dx, dy)
   if player.action then
     player.actionTime = player.actionTime + dt
@@ -276,22 +353,10 @@ function player.animate(dt, dx, dy)
     return
   end
   if dx ~= 0 or dy ~= 0 then
-    -- Face the way she is mostly moving. Walking (nearly) diagonally on the
-    -- grid, which is straight up, down, left or right on screen, both ways
-    -- are about equal: she keeps facing whichever of the two she already
-    -- faces, so the picture doesn't flick between them with every wobble of
-    -- the stick (Hans, 2026-12-09: "it sort of glitches").
-    local h = dx < 0 and "left" or "right"
-    local v = dy < 0 and "up" or "down"
-    local ax, ay = math.abs(dx), math.abs(dy)
-    if ax > ay * 1.5 then player.facing = h
-    elseif ay > ax * 1.5 then player.facing = v
-    elseif player.facing ~= h and player.facing ~= v then
-      player.facing = ax > ay and h or v
-    end
+    faceAlong(dt, dx, dy)
     player.animTime = player.animTime + dt
   else
-    player.animTime = 0   -- standing still
+    player.animTime, turning = 0, 0   -- standing still
   end
 end
 
@@ -310,7 +375,7 @@ local function drawBroom(x, feetY)
 end
 
 -- Which way "facing" points on screen. In the isometric view the grid is
--- turned, so facing up (along the grid) looks up and to the right.
+-- turned, so "up" along the grid looks up and to the right.
 local function screenFacing()
   local fx, fy = player.facingVector()
   local sx, sy = (fx - fy) * 0.9, (fx + fy) * 0.45
