@@ -34,6 +34,7 @@ local testing = require("data.testing")
 local clutter = require("src.clutter")
 
 local paints = require("data.paints")
+local compost = require("src.compost")
 local farm = {}
 
 farm.plots = {}      -- list of plots; each is { col, row, x, y, soil, wet, crop, growth }
@@ -64,6 +65,7 @@ function farm.setup()
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
   farm.trees = {}
+  farm.bin = nil
   farm.colours = {}
   farm.rebuilt = {}                                     -- the barn starts as a ruin
   for letter, soil in pairs(START_SOIL) do
@@ -300,7 +302,7 @@ end
 -- For saving: everything about each plot that can change, by plot id.
 -- (Its place on the map never changes, so that isn't saved.)
 local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
-                       "height", "wild", "helped", "weeds", "ribbon", "picks", "vineOf", "vines", "field",
+                       "height", "wild", "composted", "helped", "weeds", "ribbon", "picks", "vineOf", "vines", "field",
                        "cover", "frameBed", "coverCorner" }
 
 function farm.saveData()
@@ -317,7 +319,7 @@ function farm.saveData()
   local cleared = {}
   for id in pairs(farm.cleared) do cleared[#cleared + 1] = id end
   table.sort(cleared)
-  return { carrots = farm.carrots, plots = plots, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours }
+  return { carrots = farm.carrots, plots = plots, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -339,6 +341,7 @@ for _, t in ipairs(terrain.retired or {}) do retiredHeight[t[2] * 4096 + t[1]] =
 
 function farm.loadData(data, treesWerePlots, version)
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
+  farm.bin = data.bin   -- absent through v14, scraps stay in the bag
   farm.colours = data.colours or {}
   farm.carrots = data.carrots or 0
   farm.trees = data.trees or {}
@@ -430,6 +433,7 @@ end
 -- poly tunnel keep going, slowly.
 local function growSpeed(def, plot, growRate)
   local soilSpeed = farming.soils[plot.soil].growth
+  if plot.composted then soilSpeed = soilSpeed * farming.compost.growth end
   if plot.weeds and farming.weeds.soils[plot.soil] then soilSpeed = soilSpeed*farming.weeds.growth end
   local winter = farm.season == "winter" and plot.cover and coverDefs[plot.cover].winter
   if winter then
@@ -471,6 +475,7 @@ end
 
 -- The crop is gone (picked, eaten or frosted): its vines wither too
 local function clearCrop(plot)
+  plot.composted = nil
   if plot.vines then
     local key = plotKey(plot)
     for _, d in ipairs(NEIGHBOURS) do
@@ -515,6 +520,7 @@ end
 
 -- Once per morning, after frost. Never use the order of the harvest to decide help.
 local function morning(day)
+  compost.morning(farm.bin, farm.season)
   local skilled = stats.has("base.good_neighbours")
   local weeds = farming.weeds
   for _,p in ipairs(farm.plots) do
@@ -590,6 +596,9 @@ function farm.canApply(action)
   local plot = farm.plots[action.plot]
   if not plot then return false end
   local t = action.type
+  if t=="setBin" or t=="moveBin" or t=="bin" or t=="spread" then
+    return compost.can(farm,plot,t)
+  end
   -- The soil can't be worked while something is growing in it
   if plot.blocked or farm.standingOn(plot) then return false end   -- something is built or lying here
   if plot.vineOf and t ~= "water" and t ~= "mulch" then return false end   -- squash vines lie here
@@ -684,6 +693,7 @@ function farm.apply(action)
     farm.version = farm.version + 1
     return true
   elseif action.type == "weed" then
+    require("src.bag").add("base.compost")
     farm.plots[action.plot].weeds = nil
     farm.version = farm.version + 1
     return true
@@ -691,6 +701,10 @@ function farm.apply(action)
   farm.version = farm.version + 1
   local p = action.plot and farm.plots[action.plot]
   noteChange(p and p.col or action.col, p and p.row or action.row)
+  if action.type=="setBin" or action.type=="moveBin" or action.type=="bin" or action.type=="spread" then
+    compost.apply(farm,p,action.type)
+    return true
+  end
   if action.type == "paint" then
     require("src.bag").take(action.tin)
     farm.colours[action.id] = action.tin

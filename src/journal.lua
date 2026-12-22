@@ -533,6 +533,8 @@ local function guideChapter(kind, title, list, hint, y)
 end
 
 local function gardenPage(y)
+  y = heading("Compost", LEFT_X, y)
+  y = para("I mix scraps and fibre. In warm weather a tended pile takes two to four months. Left alone it can take a year or more. Compost helps sandy soil hold water and nutrients and heavy soil drain.", LEFT_X, y, "ink") + 8
   return guideChapter("garden", "Garden", guide.garden(), "Grow, buy or pick a crop to add it.", y)
 end
 local function plantsPage(y)

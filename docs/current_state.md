@@ -486,6 +486,10 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   crops on packed or grassy soil can get weeds. Growth runs at 75% until B
   pulls them. Pulling costs no energy. Mulch prevents new weeds. Loose soil
   and raked beds stay clear. Tune the interval and multiplier in data/farming.lua.
+- Save v15 keeps a single compost bin and composted plots. Craft with six wood,
+  A adds available scraps and fibre up to four and two. B moves an empty bin.
+  Five non-winter mornings give four portions. Spread from the bag for 25%
+  faster growth through all picks of one crop. Pulled weeds give one scrap.
 - Save v14 adds ribbon (mornings left, zero when ready, absent on older farms).
   Seed Saver lets B mark ripe beans, peas, tomatoes and peppers after wildlife
   and weeds. A picks food early or gathers six seeds after three mornings,

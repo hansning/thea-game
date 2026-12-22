@@ -92,6 +92,18 @@ end
 local function pressA()
   if player.isBusy() then return end
   local target = state.target
+  if target.kind=="bin" or target.binAction then
+    local p = farm.plotAt(target.col,target.row)
+    local action = target.binAction or "bin"
+    if target.label and farm.apply{type=action,plot=p.id} then
+      state.placing = false
+      player.startAction("pick")
+      if action=="spread" then game.say("The next crop will grow a little faster.")
+      elseif action=="bin" and farm.bin.scraps==0 then game.say("Lovely dark compost for my beds.")
+      else game.say(require("src.compost").target(farm.bin,p).note) end
+    elseif target.note then game.say(target.note) end
+    return
+  end
   if target.kind == "paint" then
     local tin = state.placing
     if farm.apply{type="paint", id=target.id, tin=tin, col=target.col, row=target.row} then

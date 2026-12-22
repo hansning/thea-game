@@ -4,6 +4,7 @@
 local farming = {
   runSpeed = 1.6,  -- times walking speed, including touch
   runEnergyPerSecond = 1,
+  compost = {scraps=4, fibre=2, mornings=5, yield=4, growth=1.25},
   seedMornings = 3,  -- a plant with a ribbon ripens its seed this long
   seedYield = 6,     -- and gives this many
   -- Watering: on a mild day, wet ground stays wet for 8 game hours, so you

@@ -158,6 +158,7 @@ local function menuContext()
              state.placing = "base.bee_hotel"
              game.say("Where should the bee hotel go? (face an empty spot, A)")
            end,
+           canPlaceBin = bag.built["base.compost_bin"] and not farm.bin and not state.placing,
            canPlaceCoop = bag.built["base.coop"] and not hens.coop and not state.placing,
            henSpace = hens.coop and hens.space(),
            onOrderHen = function(id)
@@ -181,6 +182,7 @@ local function menuContext()
            end,
            onPlace = function(id)
              state.placing = id
+             if id=="base.finished_compost" then game.say("Face an empty bed or loose soil and press A.") return end
              if id=="base.coop" then game.say("Face an empty patch and press A.") return end
              if tins[id] then game.say("Face what you want to paint and press A. B puts the tin away.") return end
              game.say(farm.coverDefs[id] and "Now, where should the " .. game.placingName(id) .. " go? (face the spot, A)"
