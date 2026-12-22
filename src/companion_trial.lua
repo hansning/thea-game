@@ -36,7 +36,13 @@ function trial.update(s, input, dt)
   if pressed("left") then
     s.fox = not s.fox
     s.guard = false
-    if s.fox then s.phase = "fight" end
+    -- Recalling ends the rush. Ring again to resume with a full warning.
+    s.phase = s.fox and "fight" or "recalled"
+    s.strike, s.dodge, s.message = interval, 0, nil
+    return
+  end
+  if s.phase == "recalled" then
+    if pressed("back") then return true end
     return
   end
   if s.phase == "meet" then
@@ -50,7 +56,8 @@ function trial.update(s, input, dt)
 
   if s.fox and pressed("right") then s.guard = not s.guard end
   s.dodge = math.max(0, s.dodge - dt)
-  if pressed("back") and s.dodge == 0 then s.dodge = 1.3 end
+  -- Every frame labelled "Dodge now" must be a safe time to dodge.
+  if pressed("back") and s.strike <= warning then s.dodge = s.strike + 0.85 end
   s.strike = s.strike - dt
   if s.strike <= 0 then
     s.strike = interval
@@ -138,8 +145,12 @@ function trial.draw(s)
     line("The raccoon is tired.", 444, hud.font)
     line("A / Z  Throw lasso", 514)
     line("Down  Scare off       Right  Knock out", 568)
+  elseif s.phase == "recalled" then
+    line("Your fox is back. The raccoon waits.", 444, hud.font)
+    line("Left  Ring bell to resume", 514)
+    line("Down  Scare off       B / X  Leave", 568)
   elseif fighting then
-    line(rush and (s.guard and "Guard ready" or "Rush! Dodge now!") or
+    line(rush and (s.guard and "Guard ready" or dodge and "Dodging!" or "Rush! Dodge now!") or
       (s.guard and "Guarding" or s.message or "Watch for the rush."), 433, hud.font)
     line(s.fox and "Left  Recall fox" or "Left  Ring bell", 505)
     line("B / X  Dodge       Right  Guard / attack", 551)
