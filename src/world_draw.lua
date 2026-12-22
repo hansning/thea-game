@@ -1589,7 +1589,7 @@ local function drawStructure(name, wx, wy, lift, mirror, alpha)
   local sx, sy = iso.point(wx, wy)
   love.graphics.setColor(1, 1, 1, alpha or 1)
   local k = 0.5                        -- the pictures are at 2x
-  love.graphics.draw(art.image, math.floor(sx + 0.5), math.floor(sy - (lift or 0) + 0.5), 0,
+  love.graphics.draw(sprites.yardPaint(name) or art.image, math.floor(sx + 0.5), math.floor(sy - (lift or 0) + 0.5), 0,
     mirror and -k or k, k, art.def.anchor[1], art.def.anchor[2])
   love.graphics.setColor(1, 1, 1, 1)
   return true

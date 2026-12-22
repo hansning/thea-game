@@ -81,7 +81,7 @@ end
 local paints = require("data.paints")
 for id,tin in pairs(paints.tins) do
   items[id] = {name=tin.colour:gsub("^%l",string.upper).." paint", icon=id,
-    about="One coat for Dad's mended pump. Brush included."}
+    about="One coat for the pump, mailbox, stand or shed door. Brush included."}
 end
 
 return items
