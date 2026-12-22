@@ -268,6 +268,9 @@ local painted = {
     -- Who uses which row: "painted" in data/villagers.lua.
     ["base.villagers"] = {
       file = "villagers.png", frame = { 80, 112 }, anchor = { 40, 110 },
+      -- how big they're drawn. Thea is 0.66 (data/heroes.lua), about as high as a door;
+      -- at full size the grown-ups were nearly twice her height, so she looked like a child
+      size = 0.6,
       poses = {
         marguerite = { row = 1, frames = { 1 } }, marguerite_talk = { row = 1, frames = { 2 } },
         owen = { row = 2, frames = { 1 } },       owen_talk = { row = 2, frames = { 2 } },

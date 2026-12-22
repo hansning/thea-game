@@ -3476,7 +3476,8 @@ local function standingThings(ctx)
             sy = sy - groundLift(v.x, v.y)
             love.graphics.setColor(1, 1, 1)
             local pose = (v.talking or 0) > 0 and v.def.painted .. "_talk" or v.def.painted
-            sprites.drawPainted("base.villagers", pose, 0, sx, sy - bob * 1.5, not v.facingRight)
+            sprites.drawPainted("base.villagers", pose, 0, sx, sy - bob * 1.5, not v.facingRight,
+              paintedData.sheets["base.villagers"].size)
             return
           end
           local l = v.def.look
