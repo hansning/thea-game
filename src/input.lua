@@ -34,7 +34,8 @@ local function isDown(action)
   return false
 end
 
--- Returns the direction Thea should move, as dx, dy between -1 and 1.
+-- Which way the D-pad or stick points on SCREEN, as dx, dy between -1 and 1
+-- (up is -y). iso.walkDirection turns it into a direction on the grid.
 function input.getMove()
   local dx, dy = 0, 0
   if input.isDown("left") then dx = dx - 1 end

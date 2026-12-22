@@ -2388,7 +2388,9 @@ function realUpdate(dt)
   -- Game time runs faster or slower than real time (Y button)
   local gameDt = dt * farming.speeds[state.speedIndex]
 
-  local dx, dy = input.getMove()
+  -- the D-pad and stick go by the screen; a tapped walk already knows its way on the grid
+  local dx, dy = iso.walkDirection(input.getMove())
+  if touch.walkX then dx, dy = touch.walkX, touch.walkY end
   if player.isBusy() or doorway or travel then dx, dy = 0, 0 end   -- stand still while busy
   if state.scene == "overworld" then
     -- On the area map: walk across the county; step onto a place to go there

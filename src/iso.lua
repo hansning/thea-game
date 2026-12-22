@@ -30,6 +30,19 @@ function iso.toWorld(sx, sy)
   return (a + b) / 2, (b - a) / 2
 end
 
+-- Which way to walk on the grid so she goes the way the D-pad points on
+-- screen (Hans, 2026-12-22: "down is down, and up is up"). It's an eighth of
+-- a turn: Up walks straight up the screen, across the corners of the tiles,
+-- and Up + Right walks along a row of tiles.
+local TURN = math.sqrt(0.5)
+local ALONG_ROW = 0.2      -- a stick pushed nearly along a row goes exactly along it
+function iso.walkDirection(sx, sy)
+  local x, y = (sx + sy) * TURN, (sy - sx) * TURN
+  if math.abs(x) < math.abs(y) * ALONG_ROW then x = 0
+  elseif math.abs(y) < math.abs(x) * ALONG_ROW then y = 0 end
+  return x, y
+end
+
 -- How far "in front" a world point is. Things further in front are drawn
 -- later, on top of things behind them.
 function iso.depth(x, y)

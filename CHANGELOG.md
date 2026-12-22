@@ -2,6 +2,9 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-22
+- Up on the D-pad now walks straight up the screen, Down straight down, Left and Right straight across (Hans). Two directions together walk along a crop row. Thea faces eight ways, using the same four pictures, and heads through a door she's walking up to.
+
 ## 2026-12-21
 - Make your own hero at New Game: Thea or Leo, six skin tones, six hair colours, a starting shirt and your own name. Letters and villagers use the name. While testing, the pause menu has "Change hero".
 - The boy hero is now called Leo instead of Theo (Hans). Old saves still work.

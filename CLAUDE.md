@@ -43,7 +43,8 @@ and point out any clash with an earlier decision.
 Isometric 2.5D view ("a 3D feel without 3D"), plan approved 2026-12-05 in
 TECHNICAL_ARCHITECTURE.md. The rules work on a flat grid of 24x24 world pixels; src/iso.lua
 turns world points into screen points (32x16 diamonds) and src/world_draw.lua draws them.
-The D-pad moves along the grid (Up looks up-right on screen). Ground has heights
+The D-pad goes by the screen (Hans, 2026-12-22): Up is straight up; Up + Right walks along a row
+of tiles (iso.walkDirection). Ground has heights
 (data/terrain.lua), one per tile in the rules. Natural hills never stop Thea
 (2026-12-16); only earth she piles up makes steps, one level at a time. She can't enter water.
 Keep grid, world and screen positions separate; only drawing code converts to screen.

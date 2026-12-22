@@ -147,6 +147,19 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Thea carries 2 big tools (data/tools.lua size) plus the can; the tool rack (R) swaps them,
   and the right tool is picked automatically.
 
+### Walking and facing (2026-12-22)
+- The D-pad and stick go by the screen. input.getMove gives a screen direction, main.lua turns
+  it into a grid one with iso.walkDirection. Everything after that (player.update, fights, the
+  area map) works in grid directions. Diagonals on the D-pad walk along rows of tiles.
+- Thea faces eight ways (player.aim) but has four pictures (player.facing). Setting
+  player.facing by hand still works: an aim only counts for the facing it was made with.
+- player.facingTile: straight up on screen is the tile across the corner. Pressed up against
+  something (tree, wall, water), it's that thing instead.
+- A new way must last 0.07 s before she turns, so letting go of a diagonal keeps her aim.
+- player.lua towardDoor: with a door on the very next tile, she goes in instead of
+  sliding along the wall.
+- Tapped walks (src/touch.lua) set touch.walkX, walkY in grid directions and skip the D-pad.
+
 ### Light, collisions and regrowth
 - Sun shadows move left to right (world_draw sunlight()).
 - Solid things block only their shape (map.lua SHAPES, boxes in pixels that may spill into
