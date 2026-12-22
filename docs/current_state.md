@@ -469,8 +469,20 @@ batch2-2026-12-22/).
 - Crop habits (src/farm.lua): frost kills tender crops (farm.apply "frost" in wakeUp);
   seasonFit slows warm crops in spring/autumn and cool ones in summer; "repeat" crops regrow
   after picking (plot.picks); squash spreads vines into empty neighbours (plot.vineOf/vines,
-  crops_vine.png). Not built yet: bolting, trellises, tall corn, blocks, bees, companion
-  planting.
+  crops_vine.png). Not built yet: bolting, trellises, tall corn or blocks.
+- Good Neighbours needs Observation 2 and Intelligence 2. Testing mode grants it.
+  Each morning after frost, crops check the four shared edges for the helper in
+  data/good_neighbours.lua. A ladybug means one extra per pick until the crop
+  is removed. The Garden page explains a pairing once both crops are known.
+- Each morning outside winter a rotating third of unmulched, still-growing
+  crops on packed or grassy soil can get weeds. Growth runs at 75% until B
+  pulls them. Pulling costs no energy. Mulch prevents new weeds. Loose soil
+  and raked beds stay clear. Tune the interval and multiplier in data/farming.lua.
+- Save v13 remembers helped and weeds per plot. Older farms start clear until
+  the next morning. The ladybug and weeds are one small sheet made when the
+  game starts (src/garden_marks.lua), kept in the shared picture beside the crops, so
+  marked crops are still drawn in groups (src/stills.lua). Shooing an animal comes before
+  weeding when both are in reach.
 
 ### Cut flowers (2026-12-22)
 - First version (Hans): one 4x2 bed by the farm stand (data/testing.lua flowerBed, "h" tiles in

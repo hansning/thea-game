@@ -31,7 +31,6 @@
 --                feedsSoil = leaves the ground better for the next crop (beans, peas)
 --                needsBees = needs pollinators (a beehive or bee hotel nearby gives more; src/bees.lua)
 --   pests      wild animals that come for it (animal IDs)                   later
---   friends    good neighbours (companion planting)                         later
 --   flower     a cut flower, not food (2026-12-22): raccoons leave it alone, and it's
 --              drawn with these pictures from data/painted.lua (sprout, growing,
 --              in bloom) instead of its row in crops.png: { sheet, pose }
@@ -52,7 +51,7 @@ local crops = {
     name = "Carrot", root = true, realDays = 70, stages = 3,
     keeps = 23,
     likes = "cool", frost = "hardy", water = "medium", harvest = "once", yield = 3,
-    pests = { "base.cottontail" }, friends = { "base.onion", "base.green_onion" },
+    pests = { "base.cottontail" },
   },
   ["base.bok_choy"] = {
     guide = "The stalks curve like little soup spoons. Both the crunchy stalks and the green leaves are edible.",
@@ -60,7 +59,7 @@ local crops = {
     keeps = 3,
     likes = "cool", frost = "hardy", water = "high", harvest = "once", yield = 2,
     habit = { bolts = true },
-    pests = { "base.cottontail" }, friends = { "base.cilantro", "base.onion" },
+    pests = { "base.cottontail" },
   },
   ["base.cauliflower"] = {
     guide = "I found a cloud tucked inside the leaves. Gardeners call that tight head a curd.",
@@ -70,7 +69,7 @@ local crops = {
     -- fussy: it needs steady water, and its leaves are tied over the head
     -- to keep it white (a small extra step before picking)
     habit = { bolts = true },
-    pests = { "base.cottontail" }, friends = { "base.onion" },
+    pests = { "base.cottontail" },
   },
   ["base.gai_lan"] = {
     guide = "I watch for the first little flower buds. Gai lan is tender when picked just before they open.",
@@ -79,7 +78,7 @@ local crops = {
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
     regrowHours = 6, picks = 3, yield = 2,     -- cut the main stem, side shoots follow
     habit = { bolts = true },
-    pests = { "base.cottontail" }, friends = { "base.cilantro" },
+    pests = { "base.cottontail" },
   },
   ["base.tomato"] = {
     guide = "A tiny green ball is growing where a yellow flower used to be. A tomato is a fruit, seeds and all.",
@@ -88,7 +87,7 @@ local crops = {
     likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
     regrowHours = 4, picks = 6, yield = 2,
     habit = { trellis = true },                -- staked or caged; sprawls without
-    pests = { "base.raccoon" }, friends = { "base.cilantro", "base.onion" },
+    pests = { "base.raccoon" },
   },
   ["base.green_bean"] = {
     guide = "I snapped a bean and found a row of tiny bumps. We eat the whole pod while the seeds are young.",
@@ -97,7 +96,7 @@ local crops = {
     likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
     regrowHours = 3, picks = 5, yield = 2,
     habit = { feedsSoil = true },              -- bush beans: no trellis needed
-    pests = { "base.cottontail" }, friends = { "base.corn", "base.squash" },
+    pests = { "base.cottontail" },
   },
   ["base.snow_pea"] = {
     guide = "I held a flat pod up to the sun. You can see the little peas right through it!",
@@ -106,7 +105,7 @@ local crops = {
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
     regrowHours = 3, picks = 5, yield = 2,
     habit = { trellis = true, feedsSoil = true },
-    pests = { "base.cottontail" }, friends = { "base.carrot" },
+    pests = { "base.cottontail" },
   },
   ["base.pepper"] = {
     guide = "I left one green pepper on the plant. Many peppers change colour as they ripen.",
@@ -114,14 +113,14 @@ local crops = {
     keeps = 2.5,
     likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
     regrowHours = 5, picks = 5, yield = 1,
-    pests = {}, friends = { "base.tomato", "base.onion" },
+    pests = {},
   },
   ["base.onion"] = {
     guide = "I counted rings until my eyes watered. Each juicy layer is the base of a leaf.",
     name = "Onion", root = true, realDays = 100, stages = 3,
     keeps = 30, cured = true,
     likes = "cool", frost = "hardy", water = "low", harvest = "once", yield = 1,
-    pests = {}, friends = { "base.carrot", "base.tomato" },   -- its smell confuses pests
+    pests = {},
   },
   ["base.green_onion"] = {
     guide = "I snipped a green tip and found a tiny tunnel. Green onion leaves are hollow.",
@@ -129,7 +128,7 @@ local crops = {
     keeps = 3.5,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
     regrowHours = 10, picks = 3, yield = 2,    -- cut and come again
-    pests = {}, friends = { "base.carrot" },
+    pests = {},
   },
   ["base.cilantro"] = {
     guide = "I let a patch flower and saved the seeds. In the spice cupboard they go by another name, coriander.",
@@ -138,7 +137,7 @@ local crops = {
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
     regrowHours = 6, picks = 2, yield = 2,
     habit = { bolts = true },                  -- bolted cilantro gives coriander seed
-    pests = {}, friends = { "base.tomato", "base.bok_choy" },
+    pests = {},
   },
   ["base.corn"] = {
     guide = "I tried counting the silky threads on an ear. Each one leads to a spot where a kernel can grow.",
@@ -146,7 +145,7 @@ local crops = {
     keeps = 1,
     likes = "warm", frost = "tender", water = "high", harvest = "once", yield = 2,
     habit = { tall = 2, block = 3 },           -- wind-pollinated: plant in blocks
-    pests = { "base.raccoon" }, friends = { "base.green_bean", "base.squash" },
+    pests = { "base.raccoon" },
   },
   ["base.squash"] = {
     guide = "I peeked under a yellow blossom. A tiny swelling beneath a female flower can grow into a squash.",
@@ -154,7 +153,7 @@ local crops = {
     keeps = 11, cured = true,
     likes = "warm", frost = "tender", water = "medium", harvest = "once", yield = 3,
     habit = { spreads = 1, needsBees = true }, -- winter squash: big vines, keeps all winter
-    pests = { "base.raccoon" }, friends = { "base.corn", "base.green_bean" },
+    pests = { "base.raccoon" },
   },
 
   -- Cut flowers (Hans, 2026-12-22), one for each growing season: daisies in early
@@ -167,7 +166,7 @@ local crops = {
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
     regrowHours = 6, picks = 3, yield = 3,     -- cutting makes it bloom more
     flower = { { "base.crops", "base.carrot/1" }, { "base.crops", "base.cilantro/2" }, { "base.wildflowers", "daisy" } },
-    pests = {}, friends = {},
+    pests = {},
   },
   ["base.black_eyed_susan"] = {
     guide = "The leaves feel like a cat's tongue. This one grows wild in our meadow, and it hardly minds a dry week.",
@@ -176,7 +175,7 @@ local crops = {
     likes = "warm", frost = "hardy", water = "low", harvest = "repeat",
     regrowHours = 6, picks = 3, yield = 3,
     flower = { { "base.crops", "base.carrot/1" }, { "base.crops", "base.cilantro/2" }, { "base.wildflowers", "susan" } },
-    pests = {}, friends = {},
+    pests = {},
   },
   ["base.new_england_aster"] = {
     guide = "Everything else is winding down, and the asters are just getting started. Monarchs stop here to fill up before the long flight south.",
@@ -185,7 +184,7 @@ local crops = {
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
     regrowHours = 8, picks = 2, yield = 3,
     flower = { { "base.crops", "base.carrot/1" }, { "base.crops", "base.cilantro/2" }, { "base.wildflowers", "aster" } },
-    pests = {}, friends = {},
+    pests = {},
   },
 }
 

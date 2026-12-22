@@ -14,6 +14,7 @@
 --     and each morning), so nothing needs reporting from all over the game.
 
 local crops = require("data.crops")
+local neighbours = require("data.good_neighbours")
 local trees = require("data.trees")
 local plantData = require("data.plants")
 local tools = require("data.tools")
@@ -64,6 +65,7 @@ local function cap(s) return s:sub(1, 1):upper() .. s:sub(2) end
 
 function guide.garden()
   local list = {}
+  local skilled = require("src.stats").has("base.good_neighbours")
   for id, c in pairs(crops) do
     local lines = {}
     lines[1] = (c.flower and "A cut flower: pick it in bloom and sell it in bunches."
@@ -76,6 +78,10 @@ function guide.garden()
     if h.trellis then lines[#lines + 1] = "A climber: it likes something to climb." end
     if h.needsBees then lines[#lines + 1] = "Needs bees to carry its pollen: a hive or bee hotel close by gives more." end
     if c.harvest == "repeat" then lines[#lines + 1] = "Keeps giving: pick it again and again." end
+    local pair = neighbours.pairs[id]
+    if skilled and pair and guide.has(id) and guide.has(pair.helper) then
+      lines[#lines+1] = "Good neighbour · "..crops[pair.helper].name.."\n"..pair.reason
+    end
     if c.guide then table.insert(lines, 1, c.guide) end
     list[#list + 1] = { id = id, name = c.name, lines = lines, order = c.row or 0 }
   end

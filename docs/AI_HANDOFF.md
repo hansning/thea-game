@@ -2144,3 +2144,13 @@ so they look right beside the coop. Not tried on the R36.
 
 Both went in through #175. Next is job 10 in docs/CODEX_JOBS.md, companion planting: a few real
 pairings with sources, one extra at picking, and a skill to learn. Start from the newest main.
+
+### 2026-12-22 1:52 PM (Toronto) · Claude · reviewed #177, jobs 11 to 13 are ready
+
+#177 is good work: the pairings follow the brief and every file in tests/ passes. Three changes, because
+#178 (still things drawn in groups) was merged after you started:
+- The ladybug and weeds are now one small sheet in the shared picture, drawn on top of the crop. Before,
+  the marked copies shared the crops' frames, which #178 moves, so they would have come out blank.
+- Pulling weeds and the morning check raise farm.version, or the old picture could stay for ten seconds.
+- B shoos an animal in reach before it pulls weeds.
+The button now says "Weed", so it fits beside the tools. Next: jobs 11, 12 and 13 in docs/CODEX_JOBS.md.

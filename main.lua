@@ -1008,6 +1008,9 @@ local function findTarget()
     if tool.action == "fork" and crops[plot.crop].root then       -- the fork lifts roots whole
       t.label = "Lift x" .. farm.yield(plot) + farming.forkBonus
     end
+    local pair = farm.helped(plot)
+    if pair then t.note = pair.reason end
+    if plot.weeds then t.bHint = "Weed" end
     return t
   end
   local underFoot = plot ~= facingPlot
@@ -1119,6 +1122,14 @@ local function findTarget()
       t.label = t.label or tool.verb
     end
   end
+  if plot == facingPlot and t.action == "plant" then t.note = farm.plantHint(plot, state.seed) end
+  if plot.weeds then
+    t.bHint = "Weed"
+    if t.action or not t.note then t.note = "Weeds slow growth in poor soil. Mulch keeps new ones down." end
+  elseif plot.helped and math.floor(love.timer.getTime()) % 12 < 4 then
+    local pair = farm.helped(plot)
+    if pair and (t.action or not t.note) then t.note = pair.reason end
+  end
   return t
 end
 
@@ -1220,9 +1231,9 @@ local function wakeUp()
   pickups.newDay(day.number, day.season().frozen, weather.today.wind)
   if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
   -- a frosty or snowy night, or the first day of winter: tender crops die
+  farm.season = day.season().key
   local frostNews
   if weather.today.id == "base.frost" or weather.today.snow or day.season().frozen then
-    farm.season = day.season().key
     farm.apply({ type = "frost", by = "weather" })
     local lost = {}
     for id, n in pairs(farm.lastFrosted) do table.insert(lost, n .. " " .. crops[id].name:lower()) end
@@ -1231,6 +1242,7 @@ local function wakeUp()
       frostNews = "Frost in the night... I lost " .. table.concat(lost, ", ") .. ". Warm crops just can't take it."
     end
   end
+  farm.apply({ type = "gardenMorning", day = day.number })
   -- the neighbour's horses plough the new field at dawn (one action per tile)
   local ploughNews
   if state.ploughOrder then
@@ -1975,6 +1987,14 @@ local function pressB()
     effects.sparkle(bug.x, bug.y - 16)
     say(catching.netBug(bug))
     quests.event("net", bug.id)
+    return
+  end
+  local target = state.target
+  if target.kind == "plot" and target.plot and target.plot.weeds
+      and not raccoon.inReach(player) and not critters.inReach(player)     -- (they come first)
+      and farm.apply({ type = "weed", plot = target.plot.id, by = "p1" }) then
+    player.startAction("pick")
+    say("There. A little more room to grow.")
     return
   end
   if raccoon.inReach(player) then player.faceToward(raccoon.x, raccoon.y)
