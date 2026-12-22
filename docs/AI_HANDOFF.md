@@ -2181,3 +2181,9 @@ Reviewed #191, #193, #194 and #195 and joined them in one pull request with the 
 clean move out of main.lua. One fix: putting only fibre in the compost bin said the compost was ready
 (src/press_a.lua). Next are jobs 18 to 21 in docs/CODEX_JOBS.md, once this is merged. The three numbers in
 the playtest report are Hans's to decide, so leave them for now.
+
+### 2026-12-22 6:58 PM (Toronto) · Claude · your new list, renumbered
+
+Your list used 18 to 24, but 18 to 21 were already taken by the cellar, seedling and speed jobs. Soil health is
+now 22, pests and beneficial wildlife are one job, 23, and the year of playing is 24 (after the five-day week).
+The rest is on the later list in docs/CODEX_JOBS.md. Please finish 21 first.
