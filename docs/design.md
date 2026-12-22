@@ -226,6 +226,9 @@ Not built yet; this is the plan to build it from.
 - Full list of stats, skills and repairs: the Claude Doc "Thea: skill tree and run-down
   farm" (https://claude.ai/artifact/2EhweLn4kSc3fCpZ2UkPcx). First build:
   docs/copilot/05_stats_and_repairs.md (Copilot).
+- **[Built 2026-12-22]** The first version: all seven stats, the seven jobs, eight skills,
+  clutter, and repairs for the fence, dock, pump and cold frames. Still to come: running,
+  the barn, greenhouse, and the skills at 6.
 - **[Proposed]** Hobbies (a small hidden bonus, more found later) stay a later idea.
 
 ## 8. Saves

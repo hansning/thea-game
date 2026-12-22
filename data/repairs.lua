@@ -4,14 +4,17 @@
 -- farm's top-left corner (map.regions.farm.first is row 1 here).
 --
 -- Broken until mended: farm.rebuilt[id] (the same saved list as the barn
--- and the garden shed). How each is mended (skills, materials) comes with
--- the stats and skills (docs/copilot/05_stats_and_repairs.md). For now
--- testing mode mends one at once with A; older saves start with them mended.
+-- and the garden shed). Saves from before 2026-12-09 have the fence and dock
+-- whole. The rules for mending are in src/repairs.lua; "kinds" below says what
+-- each kind takes (skill: data/stats.lua, cost: items from the bag).
 --
 -- kind "fence_gap": a fence span that has fallen down. Its tiles can be
 --   walked through, which lets animals in too.
 -- kind "dock": the old wooden dock on the lake. Only its first plank can be
 --   stood on until it's mended.
+-- kind "pump": an old hand pump. Mended, it fills the can like the well.
+-- kind "cold_frame": a wooden frame with a glass lid over one tile. Mended,
+--   it's a raked bed that frost and cool weather can't hurt.
 
 return {
   -- the top fence (row 1), east of the barn
@@ -27,6 +30,31 @@ return {
   { id = "base.fence_gap_8", kind = "fence_gap", tiles = { { 60, 30 }, { 60, 31 } } },
   -- the dock: from the little beach south of the field, out over the lake
   -- (its tiles are "=" in src/map.lua FARM)
-  { id = "base.home_dock", kind = "dock", tiles = { { 25, 44 }, { 25, 45 }, { 25, 46 } },
-    text = "The old dock. Most of its planks have rotted through. Mum and Dad used to swim from the end of it." },
+  { id = "base.home_dock", kind = "dock", tiles = { { 25, 44 }, { 25, 45 }, { 25, 46 } } },
+  -- an old hand pump by the lane, nearer the far fields than the well is
+  { id = "base.old_pump", kind = "pump", tiles = { { 30, 14 } } },
+  -- Mum's cold frames, just east of the old field
+  { id = "base.cold_frame_1", kind = "cold_frame", tiles = { { 22, 14 } } },
+  { id = "base.cold_frame_2", kind = "cold_frame", tiles = { { 23, 14 } } },
+  { id = "base.cold_frame_3", kind = "cold_frame", tiles = { { 24, 14 } } },
+
+  -- What each kind takes, what it's called on the fix-it list, what Thea
+  -- thinks when she looks at a broken one, and what she says once it's mended
+  kinds = {
+    fence_gap = { name = "Fence gaps", skill = "base.clear_rubble", cost = { { "base.wood", 2 } },
+      keepsOut = 0.06,       -- each one mended keeps the raccoon out this much of the time (all 8: about half)
+      look = "This bit of fence has fallen down. Animals can wander right in.",
+      done = "Post up, rails on. That should keep the raccoon guessing." },
+    dock = { name = "The old dock", skill = "base.tinkerer", cost = { { "base.wood", 6 } },
+      look = "The old dock. Most of its planks have rotted through. Mum and Dad used to swim from the end of it.",
+      done = "New planks, all the way out. I can almost hear Mum and Dad splashing." },
+    pump = { name = "The old pump", skill = "base.tinkerer", cost = { { "base.stone", 3 }, { "base.wood", 2 } },
+      look = "Dad's old hand pump. Rusted solid.",
+      done = "Creak... gurgle... water! Dad would be pleased. I can fill the can here now." },
+    cold_frame = { name = "Cold frames", skill = "base.tinkerer", cost = { { "base.wood", 3 }, { "base.fibre", 1 } },
+      look = "One of Mum's cold frames, all broken glass and weeds.",
+      done = "Good as new. Mum started her tomatoes in here while there was still frost about." },
+  },
+  -- the order they're written on Dad's list
+  listOrder = { "fence_gap", "pump", "cold_frame", "dock" },
 }

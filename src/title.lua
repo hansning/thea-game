@@ -4,6 +4,7 @@ local screen = require("src.screen")
 local palette = require("data.palette")
 local hud = require("src.hud")
 local heroPage = require("src.hero_page")
+local jobPage = require("src.job_page")
 
 local title = {}
 
@@ -78,9 +79,21 @@ function title.update(state, input, ctx)
 
   -- New Game: who comes home to the farm? (src/hero_page.lua)
   if state.titlePage == "hero" then
+    local filledIn = state.heroPage       -- (kept, in case they come back from the job page)
     heroPage.update(state, input,
-      function(choices) state.titlePage = "menu"; ctx.onNewGame(choices) end,
+      function(choices) state.titlePage, state.newHero, state.newHeroPage = "job", choices, filledIn end,
       function() state.titlePage = "menu" end)
+    return
+  end
+  -- and what did they do in the city? (src/job_page.lua)
+  if state.titlePage == "job" then
+    jobPage.update(state, input,
+      function(job)
+        state.titlePage = "menu"
+        state.newHero.job = job
+        ctx.onNewGame(state.newHero)
+      end,
+      function() state.titlePage, state.heroPage = "hero", state.newHeroPage end)
     return
   end
 
@@ -172,6 +185,8 @@ function title.draw(state, ctx)
     title.drawOptions(state, ctx)
   elseif state.titlePage == "hero" then
     heroPage.draw(state)
+  elseif state.titlePage == "job" then
+    jobPage.draw(state)
   else
     title.drawMenu(state, ctx)
   end

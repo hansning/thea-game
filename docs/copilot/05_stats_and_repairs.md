@@ -5,6 +5,10 @@ Design (agreed with Hans, 2026-12-08; seven stats since 2026-12-09): the Claude 
 summarised in `docs/design.md` section 7. Build only the first-build part below. The barn,
 the greenhouse and the other skills come in later briefs.
 
+**Built by Claude, 2026-12-22.** The code and docs/current_state.md ("Skills and the run-down
+farm") win over this brief. Left out: the porch steps (the house is one painting) and scrap
+metal (tins hold $1 instead).
+
 ## Paste this into Copilot (agent mode)
 > Read CLAUDE.md, docs/copilot/README.md and docs/copilot/05_stats_and_repairs.md. Build
 > brief 05 exactly as written, on a new branch copilot/stats from the latest main. Follow

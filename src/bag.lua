@@ -2,6 +2,7 @@
 -- she has built. Crafting (data/recipes.lua) happens here too.
 
 local recipes = require("data.recipes")
+local stats = require("src.stats")
 
 local bag = {
   items = {},    -- item id -> how many, e.g. items["base.wood"] = 3
@@ -20,11 +21,17 @@ function bag.take(id, n)
   return true
 end
 
+-- Picked carrots are counted by the farm, not in the bag. main.lua fills these in.
+bag.carrots = { count = function() return 0 end, take = function(n) end }
+-- How many Thea has to craft with, carrots included
+function bag.have(id) return id == "base.carrot" and bag.carrots.count() or bag.count(id) end
+
 -- Can this recipe be made right now? (enough of everything, not built yet)
 function bag.canCraft(recipe)
   if recipe.once and bag.built[recipe.id] then return false end
+  if recipe.skill and not stats.has(recipe.skill) then return false end
   for _, need in ipairs(recipe.needs) do
-    if bag.count(need[1]) < need[2] then return false end
+    if bag.have(need[1]) < need[2] then return false end
   end
   return true
 end
@@ -32,11 +39,21 @@ end
 -- Make it: use up the materials, then add the result. Returns true if it worked.
 function bag.craft(recipe)
   if not bag.canCraft(recipe) then return false end
-  for _, need in ipairs(recipe.needs) do bag.take(need[1], need[2]) end
+  for _, need in ipairs(recipe.needs) do
+    if need[1] == "base.carrot" then bag.carrots.take(need[2]) else bag.take(need[1], need[2]) end
+  end
   if recipe.makes then bag.add(recipe.makes[1], recipe.makes[2]) end
   if recipe.once then bag.built[recipe.id] = true end
   return true
 end
 
 bag.recipes = recipes
+-- The recipes Thea knows (some take a skill)
+function bag.known()
+  local list = {}
+  for _, r in ipairs(recipes) do
+    if not r.skill or stats.has(r.skill) then list[#list + 1] = r end
+  end
+  return list
+end
 return bag

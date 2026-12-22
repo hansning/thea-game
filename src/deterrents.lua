@@ -17,6 +17,7 @@
 local defs = require("data.deterrents")
 local animals = require("data.animals")
 local weather = require("src.weather")
+local stats = require("src.stats")
 
 local deterrents = {
   list = {},   -- every deterrent standing on the farm (saved)
@@ -111,9 +112,11 @@ function deterrents.endNight(animalId, metKind)
   if not pest then return end
   local used = deterrents.used[animalId] or {}
   deterrents.used[animalId] = used
+  -- (Thea's Scarecrow Whisperer skill makes it learn half as fast)
+  local step = stats.has("base.scarecrow_whisperer") and 0.5 or 1
   for kind in pairs(pest.learn) do
     if kind == metKind then
-      used[kind] = math.min(pest.learn[kind], (used[kind] or 0) + 1)
+      used[kind] = math.min(pest.learn[kind], (used[kind] or 0) + step)
     else
       used[kind] = math.max(0, (used[kind] or 0) - pest.forget)
       if used[kind] == 0 then used[kind] = nil end   -- keeps the save small

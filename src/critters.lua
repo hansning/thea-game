@@ -537,7 +537,7 @@ function critters.saveData()
     out[a.id] = {
       shiny = a.shiny, nickname = a.nickname, fedDay = a.fedDay, bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
       fightXP = a.fightXP, careDay = a.careDay, bell = critters.bell, fightStamina = a.fightStamina,
-      trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil,
+      gentleDay = a.gentleDay, trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil,
       skill = a.skill, lessons = a.lessons, lastLesson = a.lastLesson,
     }
   end
@@ -552,6 +552,7 @@ function critters.loadData(data, dayNumber)
     if saved then
       if a.def.rescue then a.shiny = saved.shiny==true or nil end
       a.fedDay = saved.fedDay
+      a.gentleDay = saved.gentleDay
       a.trust = saved.trust or 0
       a.tame = saved.tame == true or a.def.startsTame == true
       -- Before version 6, companions used their species name.

@@ -424,6 +424,7 @@ local freshContext = {
 }
 title.update(freshMenu, pressed("confirm"), freshContext)
 title.update(freshMenu, pressed("confirm"), freshContext)
+title.update(freshMenu, pressed("confirm"), freshContext)       -- (her old job: the first one)
 check(startedFresh, "New Game starts directly when no save exists")
 end
 local quitCalled = false
@@ -452,6 +453,7 @@ check(savedMenu.titlePage == "confirm" and not startedAfterConfirm,
 title.update(savedMenu, pressed("up"), savedContext)
 title.update(savedMenu, pressed("confirm"), savedContext)
 title.update(savedMenu, pressed("confirm"), savedContext) -- then pick the hero (Thea)
+title.update(savedMenu, pressed("confirm"), savedContext) -- and the old job (the first one)
 check(startedAfterConfirm, "confirming Yes starts the selected new-game hook")
 local optionState = { optionsIndex = 1 }
 local adjustable = { music = 10, sound = 0, showHints = true }

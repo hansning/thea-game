@@ -398,6 +398,28 @@ The notes below keep their original wording. Checked against the code on 2026-12
   show as a page (src/letter.lua, state.menu "letter"); the journal's first page is "To do".
   Saved by task ID ("quests"). Test: luajit tests/quests.lua.
 
+### Skills and the run-down farm (2026-12-22)
+- Numbers in data/stats.lua, rules in src/stats.lua. Seven stats, 0 to 10. New Game asks for
+  the hero's old city job after the hero page (src/job_page.lua): 5 starting points, plus 3
+  free (30 in testing mode, which skips the title and so has no job).
+- Every quests.event also calls stats.event through quests.hooks.did; main.lua adds "chop",
+  "chat", "feed", "train", "crate", "forage", "clear" and "repair". Experience per kind is in
+  data.xp (default 1, 0 for things that could be repeated for free).
+- Skills are never saved: ask stats.has("base.tinkerer"). Thea's levels have no number on
+  screen, so they can't be mixed up with companion levels (src/growth.lua).
+- Helpers to use instead of the raw numbers: stats.energyMax(), stats.energyCost(n),
+  stats.wakeHour(), stats.shopPrice(price) (town shops only, not the mail).
+- Clutter (data/clutter.lua, src/clutter.lua): boards, tins and rubble in the same spots on
+  every new farm; farm.apply "clear", saved as farm.cleared. Older saves start tidy.
+- Repairs (data/repairs.lua, src/repairs.lua): repairs.target says what A does;
+  farm.apply "rebuild" mends. The pump fills the can. A cold frame is a bed safe from frost
+  (plot.glass, worked out from farm.rebuilt). Each mended fence gap keeps the raccoon away 6%
+  of nights (repairs.fenceHolds). farm.standingOn(plot) = something is in the way.
+- Journal pages Skills and Fix-it list (the list is found in the first box sorted).
+- Stand-in boxes drawn by src/yard_draw.lua, one baked picture per kind.
+- Not built: porch steps, barn and greenhouse repairs, running, the skills at stat 6.
+- Test: luajit tests/stats.lua.
+
 ### North Woods (2026-12-08)
 - North Woods (Hans, 2026-12-08, grown to 72x56 with hills up to 12 levels 2026-12-09;
   data/places.lua base.north_woods): the first wild area with real height, on the area map

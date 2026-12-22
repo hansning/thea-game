@@ -39,6 +39,8 @@ table.sort(goodsIds)
 for _, id in ipairs(goodsIds) do table.insert(sellIds, id) end
 local function sellName(id) return crops[id] and crops[id].name or items[id].name end
 
+local stats = require("src.stats")
+
 local menus = {}
 
 -- The rows of the bag menu: food you can eat right now, then the recipes.
@@ -50,7 +52,7 @@ local function bagRows(ctx)
     local have = meal.raw and ctx.carrots or bag.count(meal.id)
     if have > 0 then table.insert(rows, { kind = "eat", meal = meal, have = have }) end
   end
-  for _, r in ipairs(bag.recipes) do table.insert(rows, { kind = "craft", recipe = r }) end
+  for _, r in ipairs(bag.known()) do table.insert(rows, { kind = "craft", recipe = r }) end
   return rows
 end
 
@@ -265,16 +267,21 @@ local function rowDetails(row, ctx)
     local o = row.outfit
     if wardrobe.worn == o.id then add(soft, "You're wearing it.")
     elseif wardrobe.owned[o.id] then add(soft, "Yours: A puts it on.")
-    else money(ctx.money >= o.price, "$" .. o.price) end
+    else
+      local cost = stats.shopPrice(o.price)
+      money(ctx.money >= cost, market.dollars(cost))
+    end
   elseif row.kind == "order" or row.kind == "buy" then
     local p = market.price(row.crop)
-    money(ctx.money >= p.packet, "$" .. p.packet)
+    local cost = row.kind == "buy" and stats.shopPrice(p.packet) or p.packet      -- (no haggling by mail)
+    money(ctx.money >= cost, market.dollars(cost))
     local extra = " for " .. p.seeds .. " seeds. You have " .. market.seeds(row.crop) .. "."
     if market.orderedCount(row.crop) > 0 then extra = extra .. " " .. market.orderedCount(row.crop) .. " packet(s) coming." end
     if row.kind == "order" then extra = extra .. " Arrives tomorrow." end
     add(soft, extra)
   elseif row.stock then
-    money(done or ctx.money >= row.stock.price, "$" .. row.stock.price)
+    local cost = stats.shopPrice(row.stock.price)
+    money(done or ctx.money >= cost, market.dollars(cost))
     if row.stock.item then add(soft, ". You have " .. bag.count(row.stock.item) .. ".")
     else
       add(soft, ". " .. (made.about or ""))

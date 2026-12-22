@@ -159,8 +159,9 @@ function wardrobe.choose(id, market, heroId)
   local o = byId[id]
   if not o then return nil end
   if not wardrobe.owned[id] then
-    if market.money < o.price then return nil, "money" end
-    market.money = market.money - o.price
+    local cost = require("src.stats").shopPrice(o.price)
+    if market.money < cost then return nil, "money" end
+    market.money = market.money - cost
     wardrobe.owned[id] = true
     wardrobe.worn = id
     wardrobe.apply(heroId)

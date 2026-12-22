@@ -38,6 +38,7 @@ quests.hooks = {
   say = function(text) end,                   -- a line at the bottom of the screen
   have = function(what) return 0 end,         -- how many of an item (or "veg") Thea has
   take = function(what, n) end,               -- take them from her bag
+  did = function(kind) end,                   -- every event passes through here (Thea's experience, src/stats.lua)
   tally = function(name) return 0 end,        -- a running total for "needs" ("standSold": bunches sold at the stand)
 }
 
@@ -151,6 +152,7 @@ end
 -- n = how many (default 1), where = the place it happened (for "look")
 function quests.event(kind, what, n, where)
   n = n or 1
+  if quests.hooks.did then quests.hooks.did(kind) end
   for _, q in ipairs(list) do
     local st = quests.status[q.id]
     if st and st.state == "active" then
