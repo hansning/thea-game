@@ -1,37 +1,13 @@
 local data = require("data.companion_skills")
 local bond = require("src.bond")
-local skills = {}
-
-function skills.level(a)
-  for i=#data.levels,1,-1 do
-    if (a.fightXP or 0) >= data.levels[i] then return i end
-  end
-  return 1
-end
-
-function skills.capacity(a)
-  local def = data.companions[a.id]
-  if not def then return end
-  local level = skills.level(a)
-  return def.stamina + (level >= 2 and 1 or 0) + (level >= 4 and 1 or 0)
-end
-
-function skills.finish(a)
-  local old = skills.level(a)
-  a.fightXP = math.min(data.levels[#data.levels], (a.fightXP or 0)+1)
-  a.fightMax = skills.capacity(a)
-  local level = skills.level(a)
-  if level>old then
-    local d = data.companions[a.id]
-    local gain = level==3 and (d.move.." improved") or level==5 and d.trait or "+1 stamina"
-    return a.def.name.." reached level "..level.."! "..gain.."."
-  end
-end
+local growth = require("src.growth")
+local skills = {level=growth.level, capacity=growth.capacity, finish=growth.award}
 
 function skills.begin(s)
   local a = s.partner
   s.moves, s.level, s.hearts = data.companions[a.id], skills.level(a), bond.hearts(a)
   s.guard = s.level >= 5 and s.moves.effect == "leaves"
+  growth.prepare(s)
   s.commandWait = 0
 end
 
@@ -84,7 +60,7 @@ function skills.update(s, dt, player)
         s.enemy,s.mark,s.clock = "rest",nil,s.rival.rest + (s.level>=3 and 1 or 0)
         if master then s.resolve=math.min(3,s.resolve+1) end
       end
-      s.commandWait = data.cooldown
+      s.commandWait = s.commandRest
     end
   end
   if s.decoy and s.enemy=="warn" then distract(s,player) end
@@ -97,7 +73,7 @@ function skills.hit(s)
     local a = s.partner
     a.fightStamina = math.min(a.fightMax,a.fightStamina+1)
   end
-  s.hp,s.flash = math.max(0,s.hp-(bonus and 2 or 1)),0.22
+  s.hp,s.flash = math.max(0,s.hp-s.power*(bonus and 2 or 1)),0.22
 end
 
 function skills.rush(s)

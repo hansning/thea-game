@@ -116,7 +116,7 @@ local function spawn(patch, region, entry, seed)
     local home = table.remove(choices, roll(#choices))
     territory(home, spec.range, region)
     if #home.links >= 2 then
-      wild.list[#wild.list+1] = { id=patch.id, pattern=patch.pattern, trust=0, spec=spec, def=animals[patch.id] or spec,
+      wild.list[#wild.list+1] = { id=patch.id, level=patch.level, terrain=patch.terrain, pattern=patch.pattern, trust=0, spec=spec, def=animals[patch.id] or spec,
         x=home.x, y=home.y, home=home, node=home, state="idle", timer=0.8, think=0 }
       return
     end
@@ -132,7 +132,14 @@ local function enter(name, day)
   for i, patch in ipairs(patches) do
     local before = #wild.list
     spawn(patch, region, entry, day*48271 + region.first*997 + i*7919)
-    if #wild.list > before then wild.list[#wild.list].patch = name.."."..i end
+    if #wild.list > before then
+      local a = wild.list[#wild.list]
+      a.patch = name.."."..i
+      local visitor = patch.visitor
+      if visitor and day % visitor.every == 0 then
+        a.level,a.pattern = visitor.level,visitor.pattern
+      end
+    end
   end
   -- Remove only after placement so the other homes keep their spacing.
   for i=#wild.list,1,-1 do

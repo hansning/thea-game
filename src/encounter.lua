@@ -101,7 +101,15 @@ function fight.controls(player, target, input)
     end
   end
   if not choice then return false end
-  if partner.fightStamina < moves.cost then
+  local effort = require("src.growth").effort(partner,choice)
+  local cost = moves.cost+effort
+  target.rivalLevel = choice.level
+  target.effort = effort
+  if cost > partner.fightMax then
+    target.note = "Too strong for now. We can come back later."
+    return input.wasPressed("sweep") and not input.wasPressed("use")
+  end
+  if partner.fightStamina < cost then
     target.note = partner.def.name.." is catching its breath."
     return input.wasPressed("sweep") and not input.wasPressed("use")
   end
@@ -135,6 +143,11 @@ function fight.dodge(dt,player,dx,dy,input)
   return true
 end
 
+-- A five-heart cat waives the basic cost, but still works harder against a stronger rival.
+local function attackCost(s)
+  return s.effort + (s.free and 0 or s.moves.cost)
+end
+
 local function pounce(s,dt)
   local partner,a,c = s.partner,s.wild,s.moves
   partner.moving = false
@@ -147,11 +160,11 @@ local function pounce(s,dt)
     s.blocked = 0
     if distance(partner,a) > c.range then
       step(partner,a,partner.def.runSpeed*dt)
-    elseif s.free or partner.fightStamina >= c.cost then
+    elseif partner.fightStamina >= attackCost(s) then
       s.phase,s.wait = "crouch",c.windup
     end
   elseif s.phase == "crouch" and s.wait <= 0 then
-    if not s.free then partner.fightStamina = partner.fightStamina-c.cost end
+    partner.fightStamina = partner.fightStamina-attackCost(s)
     s.free = nil
     s.phase,s.wait = "dash",c.dash
     s.launch = {x=partner.x,y=partner.y}
@@ -166,7 +179,7 @@ local function pounce(s,dt)
       local hit = open and distance(partner,a) <= 18 and clear(partner,a)
       if hit then skills.hit(s) end
       local quick = not hit and s.level>=5 and c.effect=="decoy"
-      partner.jump,s.aim,s.phase,s.wait = nil,nil,"recover",quick and c.rest/2 or c.rest
+      partner.jump,s.aim,s.phase,s.wait = nil,nil,"recover",quick and s.recovery/2 or s.recovery
     end
   elseif s.phase == "recover" then
     -- Spring back along the clear launch path, leaving room for the next rush.
@@ -185,8 +198,8 @@ local function defend(s,dt,player)
       if step(a,a.goal,a.def.walkSpeed*dt) then a.node,a.goal = a.goal,nil end
       return
     end
-    s.warning = r.warning
-    s.enemy,s.clock,s.mark = "warn",r.warning,{x=player.x,y=player.y}
+    s.warning = r.warning+s.notice
+    s.enemy,s.clock,s.mark = "warn",s.warning,{x=player.x,y=player.y}
   elseif s.enemy == "warn" then
     s.clock = s.clock-dt
     if s.clock <= 0 then s.enemy,s.steps,s.hit = "rush",r.steps,false end
@@ -241,7 +254,7 @@ function fight.update(dt,player)
   skills.update(s,dt,player)
   pounce(s,dt)
   if s.hp <= 0 then stop(true); return "The raccoon is tired. Move close or let it go." end
-  if s.phase == "recover" and not s.free and s.partner.fightStamina < s.moves.cost then
+  if s.phase == "recover" and s.partner.fightStamina < attackCost(s) then
     stop(false)
     return s.partner.def.name.." needs a breather."
   end

@@ -155,6 +155,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
   weedy wildflower meadow after 10; meadow flowers change with the season.
 
 ### Outdoor combat
+- Companions reach level 30 through completed encounters and daily care. Wild levels belong to habitat patches. Cedar Hollow can host a level 30 veteran every third day. See tests/growth.lua for the three-year pace check.
 - In North Woods, Heron Marsh or Cedar Hollow, approach a roaming raccoon with
   a tame companion following. B (X) engages when the path is clear. Once engaged,
   B dodges in the movement direction or backsteps at rest. A (Z) recalls the

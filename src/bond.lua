@@ -1,4 +1,5 @@
 -- The first two hearts come from existing farm trust. Old saves keep that progress.
+local growth = require("src.growth")
 local bond = {}
 function bond.points(a)
   if not a.tame then return math.floor(40*a.trust/a.def.trustNeeded) end
@@ -17,6 +18,7 @@ function bond.pet(a, day)
   if a.petDay == day then return false end
   a.petDay, a.pettedToday = day, true
   bond.earn(a, 5)
+  growth.care(a,day)
   return true
 end
 
@@ -29,7 +31,10 @@ function bond.walk(a, x, y, scene, day)
     local d = math.sqrt((x-a.lastX)^2+(y-a.lastY)^2)
     if d < 24 then
       a.walked = a.walked+d
-      if a.walked >= 480 then bond.earn(a,5) end
+      if a.walked >= 480 then
+        bond.earn(a,5)
+        growth.care(a,day)
+      end
     end
   end
   a.lastX, a.lastY, a.lastScene = x, y, scene

@@ -439,6 +439,7 @@ function critters.practise(a, dayNumber)
   if (a.skill or 0) >= maxSkill then return "max" end
   a.lastLesson = dayNumber
   bond.earn(a, 5)
+  require("src.growth").care(a,dayNumber)
   a.lessons = (a.lessons or 0) + 1
   local needed = training.lessonsPerLevel or 1
   if a.lessons >= needed then
@@ -533,7 +534,7 @@ function critters.saveData()
   for _, a in ipairs(critters.list) do
     out[a.id] = {
       fedDay = a.fedDay, bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
-      fightXP = a.fightXP, bell = critters.bell, fightStamina = a.fightStamina,
+      fightXP = a.fightXP, careDay = a.careDay, bell = critters.bell, fightStamina = a.fightStamina,
       trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil,
       skill = a.skill, lessons = a.lessons, lastLesson = a.lastLesson,
     }
@@ -555,6 +556,7 @@ function critters.loadData(data, dayNumber)
       a.bond, a.petDay = saved.bond, saved.petDay
       a.walkDay, a.walked = saved.walkDay, saved.walked or 0
       if saved.bell == false or (saved.bell == a.id and a.tame) then critters.bell = saved.bell end
+      a.careDay = saved.careDay
       a.fightXP = saved.fightXP or 0
       a.fightMax = skills.capacity(a)
       if a.fightMax then a.fightStamina = math.min(saved.fightStamina or a.fightMax, a.fightMax) end

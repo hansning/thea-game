@@ -215,6 +215,7 @@ end
 -- for a while (a finished task's line waits behind what a villager says)
 local sayQueue = {}
 local function sayNext(text) table.insert(sayQueue, text) end
+require("src.growth").onCareLevel = sayNext
 
 -- Run fn after a short delay: used so clods fly when the fork hits the ground,
 -- not the moment the button is pressed

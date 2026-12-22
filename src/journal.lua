@@ -245,9 +245,12 @@ local function animalsPage(y)
     if a.tame and move then
       local level = require("src.companion_skills").level(a)
       local nextXP = data.levels[level+1]
-      local progress = nextXP and ("   ·   "..a.fightXP.."/"..nextXP.." encounters") or "   ·   Mastered"
+      local progress = nextXP and ("   ·   "..a.fightXP.."/"..nextXP.." XP") or "   ·   Mastered"
       y = line(move.role.."   ·   Level "..level..progress, LEFT_X,y)
-      y = para(move.basic.." costs "..move.cost.." stamina. R (E) "..move.move..". "..move.tip, LEFT_X,y)
+      y = para("Stamina "..a.fightMax.."   ·   At home in "..move.habitat, LEFT_X,y,"bark")
+      y = para("Strength "..move.strength.."   Agility "..move.agility.."   Resilience "..move.resilience
+        .."\nAwareness "..move.awareness.."   Cunning "..move.cunning, LEFT_X,y)
+      y = para(move.basic.." starts at "..move.cost.." stamina. R (E) "..move.move..". "..move.tip, LEFT_X,y)
       y = para("Level 3   "..move.upgrade, LEFT_X,y,level>=3 and "ink" or "bark")
       y = para("Level 5   "..move.trait..". "..move.passive, LEFT_X,y,level>=5 and "ink" or "bark")
       y = para("Five hearts   "..move.teamwork, LEFT_X,y,"bark")
@@ -257,7 +260,9 @@ local function animalsPage(y)
   end
   y = line("Working together", LEFT_X, y)
   y = para("At three hearts, L (Q) guards against one rush. Guard and R share a rest. At four hearts, your companion responds right away.",LEFT_X,y)
-  y = para("Catch, spare or let a rival nap for the same practice. Levels 2 and 4 each add one stamina.",LEFT_X,y)
+  y = para("Earn 1 XP each day you pet, practise or take a long walk together. Each finished encounter earns 1 XP, however it ends.",LEFT_X,y)
+  y = para("Stronger rivals cost extra stamina per attack. Familiar ground saves one point of that extra effort.",LEFT_X,y)
+  y = para("After level 5, strength adds power, agility shortens recovery and resilience builds stamina. Awareness gives earlier warnings and cunning brings commands back sooner.",LEFT_X,y)
   y = line("Night raider", LEFT_X, y)
   return para("Raids crops at night. Scarecrows, a guard fox, or the crate keep it off.", LEFT_X, y, "bark")
 end
