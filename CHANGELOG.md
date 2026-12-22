@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Up on the D-pad now walks straight up the screen, Down straight down, Left and Right straight across (Hans). Two directions together walk along a crop row. Thea faces eight ways, using the same four pictures, and heads through a door she's walking up to.
 - Parchment frames (Hans): the menus, shops, journal, letters, speech box, tool bar, clock and hints sit on old paper with an ink edge. No portrait and no hearts. The phone's buttons match.
 - Step back for a wider view with L2 (O on a keyboard, "Zoom" on a phone); press again to come close. Going into the farmhouse comes close by itself.
 - Past the edge of a place is now the dark green of deep woods instead of near-black.

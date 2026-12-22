@@ -41,6 +41,7 @@ end
 
 function touch.cancelWalk()
   destination, previousPosition = nil, nil
+  touch.walkX, touch.walkY = nil, nil
   touch.running = false
 end
 
@@ -52,8 +53,10 @@ function touch.walkTo(x, y, run, onArrive)
   touch.running = run or false
 end
 
--- Before the game's update: press the arrow jobs that lead toward the spot.
+-- Before the game's update: work out which way on the grid leads to the spot.
+-- main.lua walks her that way (touch.walkX, touch.walkY; nil = not walking).
 function touch.beforeUpdate(x, y, canWalk)
+  touch.walkX, touch.walkY = nil, nil
   if not destination then return end
   if not canWalk then touch.cancelWalk(); return end
 
@@ -61,8 +64,10 @@ function touch.beforeUpdate(x, y, canWalk)
   if math.sqrt(dx * dx + dy * dy) <= 5 then touch.arrive(); return end
 
   previousPosition = { x = x, y = y }
-  if dx < -4 then input.press("left") elseif dx > 4 then input.press("right") end
-  if dy < -4 then input.press("up") elseif dy > 4 then input.press("down") end
+  local wx = dx < -4 and -1 or dx > 4 and 1 or 0
+  local wy = dy < -4 and -1 or dy > 4 and 1 or 0
+  if wx ~= 0 and wy ~= 0 then wx, wy = wx * math.sqrt(0.5), wy * math.sqrt(0.5) end  -- no faster on a slant
+  touch.walkX, touch.walkY = wx, wy
 end
 
 -- She's there (or stuck): stop, and do what the tap asked for.

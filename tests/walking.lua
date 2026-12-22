@@ -61,4 +61,100 @@ if clear then
   check(player.x > tx + 12, "she slips round a tree trunk instead of stopping dead")
 end
 
+-- Hans, 2026-12-22: "down is down, and up is up" on screen
+local iso = require("src.iso")
+local function near(a, b) return math.abs(a - b) < 0.01 end
+for name, way in pairs({ up = { 0, -1 }, down = { 0, 1 }, left = { -1, 0 }, right = { 1, 0 } }) do
+  local wx, wy = iso.walkDirection(way[1], way[2])
+  local sx, sy = iso.point(wx, wy)
+  local ok
+  if way[1] == 0 then ok = near(sx, 0) and sy * way[2] > 0 else ok = near(sy, 0) and sx * way[1] > 0 end
+  check(ok, name .. " on the D-pad goes straight " .. name .. " on screen")
+end
+local h = math.sqrt(0.5)
+local wx, wy = iso.walkDirection(h, -h)
+check(near(wx, 0) and near(wy, -1), "up and right together walk along a row of tiles")
+wx, wy = iso.walkDirection(0.75, -0.66)
+check(wx == 0, "a stick pushed nearly along a row goes exactly along it")
+
+-- facing: on open ground she faces the tile straight above her on screen
+local col, row
+for r0 = 3, map.farmRows - 3 do
+  for c0 = 3, 40 do
+    local open = true
+    for r1 = r0 - 2, r0 + 2 do
+      for c1 = c0 - 2, c0 + 2 do
+        if #map.shapeOf(c1, r1) > 0 or map.heightAt(c1, r1) < 0 then open = false end
+      end
+    end
+    if open and not col then col, row = c0, r0 end
+  end
+end
+local function press(sx, sy, frames)
+  for _ = 1, frames do player.animate(1 / 60, iso.walkDirection(sx, sy)) end
+end
+local function faces(dc, dr)
+  local c, r1 = player.facingTile()
+  return c == col + dc and r1 == row + dr
+end
+player.x, player.y = (col - 0.5) * map.TILE, (row - 0.5) * map.TILE
+player.action = nil
+press(0, 0, 1); press(0, -1, 1)
+check(faces(-1, -1), "a tap of Up faces the tile straight above on screen")
+press(0, 0, 1); press(0, 1, 1)
+check(faces(1, 1), "a tap of Down faces the tile straight below")
+press(0, 0, 1); press(1, 0, 1)
+check(faces(1, -1), "a tap of Right faces the tile straight to the right")
+press(0, 0, 1); press(-1, 0, 1)
+check(faces(-1, 1), "a tap of Left faces the tile straight to the left")
+press(h, -h, 30); press(1, 0, 2); press(0, 0, 1)
+check(faces(0, -1), "letting go of Up a moment before Right doesn't turn her away")
+press(h, -h, 30); press(1, 0, 10)
+check(faces(1, -1), "holding on to Right does turn her")
+player.faceToward(player.x, player.y - 50)
+check(faces(0, -1), "turning to a tapped tile faces exactly that tile")
+local steady = true
+for ox = 1, 23, 2 do
+  for oy = 1, 23, 2 do
+    player.x, player.y = (col - 1) * map.TILE + ox, (row - 1) * map.TILE + oy
+    press(0, 0, 1); press(0, -1, 1)
+    steady = steady and faces(-1, -1)
+  end
+end
+check(steady, "Up faces the same tile wherever she stands on her own")
+-- walking straight up at the farmhouse door goes in, not along the wall
+local door
+for _, d in ipairs(map.doors) do if d.region == "house" and not d.stairs then door = d end end
+player.x, player.y = door.outX, door.outY
+local entered = false
+for _ = 1, 60 do
+  player.update(1 / 60, iso.walkDirection(0, -1))
+  if map.doorAt(player.feetTile()) then entered = true; break end
+end
+check(entered, "walking straight up at a door goes through it")
+-- pressed up against a tree, Up means the tree
+farm.setup()
+local tc, tr
+for _, t in ipairs(map.trees) do
+  local clear = map.regionOfRow(t.row) == "farm"
+  for r1 = t.row - 1, t.row + 2 do
+    for c1 = t.col - 1, t.col + 2 do
+      if (c1 ~= t.col or r1 ~= t.row) and (#map.shapeOf(c1, r1) > 0 or map.heightAt(c1, r1) < 0) then clear = false end
+    end
+  end
+  if clear then tc, tr = t.col, t.row; break end
+end
+check(tc ~= nil, "there's a tree standing in the open")
+player.x, player.y = (tc + 0.4) * map.TILE, (tr + 0.4) * map.TILE   -- straight below it on screen
+press(0, 0, 1)
+local faced = false
+for _ = 1, 60 do
+  local dx, dy = iso.walkDirection(0, -1)
+  player.update(1 / 60, dx, dy); player.animate(1 / 60, dx, dy)
+  local c, r1 = player.facingTile()
+  if c == tc and r1 == tr then faced = true end
+end
+check(faced, "walking up into a tree faces the tree")
+check(player.y < (tr - 1) * map.TILE, "and she slides on past it")
+
 print("All walking checks passed.")
