@@ -712,6 +712,10 @@ local function findTarget()
   -- the market tables on the green: Thea's stall on Saturdays (src/farmers_market.lua)
   if letter == "!" then return stallTarget(fc, fr) end
   local building = map.buildingAt(fc, fr)
+  -- a town shop's counter (data/interiors.lua): it does what knocking at
+  -- the front used to (the shop, while it's open)
+  local counter = letter == "(" and map.regions[map.regionOfRow(fr) or ""]
+  if counter and counter.building then building = counter.building end
   if building and building.def and map.isRuined(building.def) then
     if building.def.ruin == "broken" then
       -- the garden shed: shift the fallen boards from its door
@@ -733,7 +737,8 @@ local function findTarget()
     -- the hardware store keeps set hours instead (data/hardware.lua)
     if def.shop == "hardware" then open = day.hour >= hardware.open and day.hour < hardware.close end
     return { kind = "building", building = def, number = building.number, keeper = keeper, open = open,
-             label = (open and def.shop) and "Go in" or "Knock", note = def.name }
+             label = counter and (open and def.shop and "Shop" or "Ring the bell")
+                     or ((open and def.shop) and "Go in" or "Knock"), note = def.name }
   end
   if letter == "N" then return { kind = "notice", col = fc, row = fr, label = "Read the notice board" } end
   -- something to look at in the neighbouring farms and wild areas
@@ -2217,7 +2222,7 @@ end
 local function updatePlace(dt, dx, dy)
   if not require("src.encounter").dodge(dt,player,dx,dy,input) then player.update(dt,dx,dy) end
   player.animate(dt, dx, dy)
-  liftoff.update(dt, map.regionAt(player.feetTile()))
+  do local fc, fr = player.feetTile(); liftoff.update(dt, map.regionAt(fc, fr), fc, fr) end
 
   -- Walking into tall grass: it rustles, and a few seeds fly up
   local fc, fr = player.feetTile()
@@ -2652,27 +2657,6 @@ touchDraw = function()
   state.perfDraw = drawMs
 end
 
--- The paper haze round a building with its roof lifted off: clear in the
--- middle, fading to paper toward the edges (made once, stretched to fit)
-local hazeImage
-local function liftHaze()
-  if hazeImage then return hazeImage end
-  local size = 64
-  local data = love.image.newImageData(size, size)
-  local r, g, b = palette.get("cream")
-  for y = 0, size - 1 do
-    for x = 0, size - 1 do
-      local dx, dy = (x + 0.5) / size * 2 - 1, (y + 0.5) / size * 2 - 1
-      local d = math.sqrt(dx * dx + dy * dy)          -- 0 in the middle, 1 at the edge
-      local a = math.min(1, math.max(0, (d - 0.75) / 0.25))
-      data:setPixel(x, y, r, g, b, a * a * (3 - 2 * a))
-    end
-  end
-  hazeImage = love.graphics.newImage(data)
-  hazeImage:setFilter("linear", "linear")
-  return hazeImage
-end
-
 -- Draw the world with a building's roof lifted off (src/liftoff.lua): the
 -- farm, a paper haze beyond a ring round the building, the rooms in place,
 -- then the house picture fading out (or back in). The rooms are drawn the
@@ -2689,28 +2673,22 @@ local function drawLifted(view, viewW, zoom)
   local function ctxWith(t) for k, v in pairs(base) do t[k] = v end; return t end
   love.graphics.push()
   love.graphics.scale(zoom * RES)
-  -- 1. the farm, without the house (and without Thea while she's inside)
+  -- 1. outside (the farm or the town), without the building (and without
+  --    Thea while she's inside)
+  local b = door.building                               -- a town building (nil = the farmhouse)
+  local outside = map.regionOfRow(door.row) or "farm"
   love.graphics.push()
   love.graphics.translate(-camera.x, -camera.y)
-  worldDraw.draw(ctxWith({ region = "farm", inside = false, hideHouse = true, noCursor = inside,
+  worldDraw.draw(ctxWith({ region = outside, inside = false, hideHouse = not b, hideBuilding = b, noCursor = inside,
                            camX = camera.x, camY = camera.y }))
   -- 2. the paper haze, centred on the building, a ring of tiles clear around it
   if fade > 0 then
     local h = map.house
-    local cx, cy = iso.point(h.x + h.w / 2, h.y + h.h / 2)
-    -- (the house's diamond is (w + h) tiles x 16 wide; the haze reaches a ring beyond)
-    local rx = ((h.w + h.h) / map.TILE * 8 + liftoff.data.ring * 16) * 1.15
-    local img = liftHaze()
-    love.graphics.setColor(1, 1, 1, fade * liftoff.data.paper)
-    love.graphics.draw(img, cx - rx, cy - lift - rx * 0.6, 0, rx * 2 / img:getWidth(), rx * 1.2 / img:getHeight())
-    -- beyond the haze picture's edges: plain paper
-    local x1, y1, x2, y2 = cx - rx, cy - lift - rx * 0.6, cx + rx, cy - lift + rx * 0.6
-    local vx1, vy1, vx2, vy2 = camera.x - 2, camera.y - 2, camera.x + viewW + 2, camera.y + view + 2
-    love.graphics.setColor(palette.get("cream", fade * liftoff.data.paper))
-    love.graphics.rectangle("fill", vx1, vy1, vx2 - vx1, math.max(0, y1 - vy1))
-    love.graphics.rectangle("fill", vx1, y2, vx2 - vx1, math.max(0, vy2 - y2))
-    love.graphics.rectangle("fill", vx1, y1, math.max(0, x1 - vx1), y2 - y1)
-    love.graphics.rectangle("fill", x2, y1, math.max(0, vx2 - x2), y2 - y1)
+    if b then
+      h = { x = (b.col1 - 1) * map.TILE, y = (b.row1 - 1) * map.TILE,
+            w = (b.col2 - b.col1 + 1) * map.TILE, h = (b.row2 - b.row1 + 1) * map.TILE }
+    end
+    liftoff.drawHaze(h, lift, fade, camera.x, camera.y, viewW, view)
   end
   love.graphics.pop()
   -- 3. the rooms, shifted onto the house's spot: the ground floor, and the
@@ -2741,7 +2719,7 @@ local function drawLifted(view, viewW, zoom)
   -- 4. the house picture, fading away as the roof lifts off
   love.graphics.push()
   love.graphics.translate(-camera.x, -camera.y)
-  worldDraw.drawHouseOver(1 - fade)
+  if b then worldDraw.drawBuildingOver(b, 1 - fade) else worldDraw.drawHouseOver(1 - fade) end
   love.graphics.pop()
   love.graphics.pop()
 end
@@ -2811,6 +2789,14 @@ function realDraw()
                      region = map.regionAt(player.feetTile()) or "farm",
                      camX = camera.x, camY = camera.y, view = view, viewW = viewW, zoom = zoom, res = RES,
                      groundRes = screenRes < 2 and 2 or nil })
+    -- under a roof that lifts off where it stands (a greenhouse Thea built):
+    -- the paper haze rings it (src/liftoff.lua roofs)
+    local roof = liftoff.roof
+    if roof then
+      liftoff.drawHaze({ x = (roof.col - 1) * map.TILE, y = (roof.row - 1) * map.TILE,
+                         w = roof.w * map.TILE, h = roof.h * map.TILE },
+                       worldDraw.liftAt(roof.col, roof.row), liftoff.eased(), camera.x, camera.y, viewW, view)
+    end
   end
   love.graphics.pop()
 

@@ -43,6 +43,22 @@ The notes below keep their original wording. Checked against the code on 2026-12
   the stairs are a walkable flight, map.stairRise).
 - Hans wants the house renovatable later: rooms added to the plan grow the house outside
   too. Lift-off buildings need layered paintings (floor and back walls, front walls, roof).
+- Walk-in buildings everywhere (Hans 2026-12-22): the barn, the greenhouse and the town's
+  shops and public places are listed in data/interiors.lua. src/map.lua makes each one's room
+  from its footprint (back and side walls just outside it, the front wall with E on its front
+  row, floor = footprint minus that row), adds the room as a band at the end of the grid, and
+  sets the door (D) in the front row (or keeps the farm's D from Tiled). Rows are written out
+  per room (letters: ( counter, ) shelves, z bookshelf, T, C, : beds, ; bench, % hay ...).
+  map.regions[room] has liftoff = true, look (walls, windows, glass), outside, and building
+  (the town building; building.inside = the room). drawLifted draws the outside region with
+  hideBuilding, the haze round the footprint, the room, then world.drawBuildingOver fading.
+  A town shop's counter "(" works like knocking at its front did (the shop while open).
+  Speed: a room's floor is baked into one picture ("room:<name>:floor"), counters, shelves,
+  bookshelves, beds, benches and hay too; they're let go 5 s after Thea leaves the room.
+  Not yet: homes (Hans: every home later), the boathouse (front on the water), the lighthouse.
+- Roofs over farm ground (2026-12-22, for greenhouses Thea builds): src/liftoff.lua roofs =
+  a list of { col, row, w, h }; the owner draws each roof with liftoff.roofAlpha(roof); while
+  Thea stands under one it fades and liftoff.drawHaze rings it (main.lua). No room band.
 - A forest ring beyond the fence is decoration only.
 - Ground has heights (data/terrain.lua; -1 = pond, up to 2). The rules use one height per
   tile, but the ground is drawn through its corners (average of the four tiles meeting
