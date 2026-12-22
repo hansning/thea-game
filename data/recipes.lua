@@ -22,6 +22,13 @@ local recipes = {
   { id = "base.wind_chime", name = "Wind chime", icon = 19,
     needs = { { "base.wood", 2 }, { "base.fibre", 1 }, { "base.stone", 1 } }, makes = { "base.wind_chime", 1 },
     about = "Startles the raccoon with a clatter. Swap it with the scarecrow so it doesn't get used to either." },
+  -- glass and plastic over the beds (data/covers.lua, Hans 2026-12-22). Stand-in icons.
+  { id = "base.cold_frame", name = "Cold frame", icon = 8, skill = "base.tinkerer",
+    needs = { { "base.wood", 3 }, { "base.fibre", 1 } }, makes = { "base.cold_frame", 1 },
+    about = "A bed under glass: no frost, and spring and autumn feel like summer." },
+  { id = "base.tunnel", name = "Caterpillar tunnel", icon = 10,
+    needs = { { "base.wood", 2 }, { "base.fibre", 6 } }, makes = { "base.tunnel", 3 },
+    about = "3 sections of hoops and cover. Keeps frost off a row, but rain too." },
   -- beekeeping (data/bees.lua, 2026-12-11). Stand-in icon.
   { id = "base.beehive", name = "Beehive", icon = 118, once = true,
     needs = { { "base.wood", 6 }, { "base.stone", 2 } },

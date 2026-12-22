@@ -36,6 +36,7 @@ local drawRuin           -- a burnt-down building's foundation (written further 
 local drawBrokenShed     -- the garden shed before Thea clears it (further down)
 local drawBaked          -- draw something once into a picture, then reuse it (further down)
 local bakeArea           -- the same, for a world rectangle (further down)
+local forgetOldRooms     -- lets go of rooms Thea has left (further down)
 local LIFT_DATA = require("data.liftoff")   -- (the storey height, for the stairs)
 local indoorName         -- the room Thea is in indoors: "house", "barn" or "greenhouse" (set by world.draw)
 
@@ -151,7 +152,7 @@ local function groundName(col, row)
   if ch == "H" or ch == "B" or ch == "y" or ch == "o" or ch == "z" or ch == "q" or ch == "A" then return "floor" end
   -- the bathroom's tiles (lino), and the stairs and rotten boards (wood)
   if ch == "{" or ch == "}" or ch == "|" or ch == '"' then return "lino" end
-  if ch == "@" then return "floor" end
+  if ch == "@" or ch == "(" or ch == ")" then return "floor" end   -- (and a shop's counter and shelves)
   if ch == "<" or ch == ">" or ch == "$" or ch == "`" then return "floor" end
   -- the barn: an earth floor (under its hay, trough and nesting boxes too);
   -- the greenhouse: stone flags (under its beds and bench too)
@@ -890,7 +891,16 @@ local function drawGroundCached(ctx)
   local res = ctx.groundRes or ctx.res or 1
   plantsBaked = false
   if ctx.inside then
-    drawGroundLayer(ctx.camX, ctx.camY, ctx.view, ctx.inside, ctx.viewW)
+    -- a room's floor never moves: drawn once, whole, into a picture
+    -- (tile by tile it cost as much as half the town)
+    local h = map.regions[indoorName]
+    forgetOldRooms(indoorName)
+    bakeArea("room:" .. indoorName .. ":floor", farm.version, 0, (h.first - 1) * T, h.cols * T, h.last * T, 8, 1, function()
+      local r1, r2, c1, c2 = vis.r1, vis.r2, vis.c1, vis.c2
+      vis.r1, vis.r2, vis.c1, vis.c2 = h.first, h.last, 1, h.cols
+      drawGroundLayer(-100000, -100000, 200000, ctx.inside, 200000)
+      vis.r1, vis.r2, vis.c1, vis.c2 = r1, r2, c1, c2
+    end)
     return
   end
   -- a new place, or other settings: start again
@@ -1699,11 +1709,17 @@ local ROOMS = {
             walls = { "sand_light", "limestone", "driftwood" } },
   house_up = { back = { 3 }, left = { 2 },                        -- the bedroom
             walls = { "sand_light", "limestone", "driftwood" } },
-  barn = { back = { 3, 7, 12 }, left = { 3, 8 },
-           walls = { "barn_red", "barn_dark", "barn_dark" } },
-  greenhouse = { back = {}, left = {}, glass = true,
-                 walls = { "cream", "sky", "lake" } },
+  -- (the barn, the greenhouse and the town rooms: data/interiors.lua, below)
 }
+-- The town rooms (data/interiors.lua) bring their own wall colours
+setmetatable(ROOMS, { __index = function(_, name)
+  local r = map.regions[name]
+  local look = r and r.look or {}
+  local found = { back = look.windowsBack or {}, left = look.windowsLeft or {}, glass = look.glass,
+                  walls = look.walls or { "sand_light", "limestone", "driftwood" } }
+  rawset(ROOMS, name, found)      -- (worked out once)
+  return found
+end })
 local roomWindowCache = {}
 local function roomWindows()
   if roomWindowCache[indoorName] then return roomWindowCache[indoorName] end
@@ -2211,6 +2227,24 @@ WILD_THINGS = {
 -- changes (something about it changed) or the sharpness (drawRes) does.
 -- id = a name for the thing; x0, y0, w, h = the screen box it fits in.
 local baked = {}
+-- Rooms' baked pictures (their floors and furniture, ids "room:<name>:...")
+-- are let go once Thea hasn't been in that room for a while, so walking
+-- through every shop in town doesn't fill the handheld's memory.
+local roomSeen = {}
+forgetOldRooms = function(name)
+  local now = love.timer.getTime()
+  roomSeen[name] = now
+  for other, t in pairs(roomSeen) do
+    if now - t > 5 then
+      local prefix = "room:" .. other .. ":"
+      for id, b in pairs(baked) do
+        if id:sub(1, #prefix) == prefix then b.canvas:release(); baked[id] = nil end
+      end
+      roomSeen[other] = nil
+    end
+  end
+end
+
 drawBaked = function(id, stamp, x0, y0, w, h, alpha, drawFn)
   local b = baked[id]
   if not b or b.stamp ~= stamp or b.res ~= drawRes or b.x0 ~= x0 or b.y0 ~= y0 then
@@ -2647,6 +2681,26 @@ local HOUSE_THINGS = {
     love.graphics.setColor(palette.get(flicker == 0 and "pumpkin" or "carrot"))
     love.graphics.polygon("fill", fx, fy - 2, fx + 4, fy, fx + 4, fy - 6, fx, fy - 9)
   end,
+  -- a shop counter: a wooden top on a panelled front (data/interiors.lua)
+  -- (both are baked into one picture each: a few boxes become one drawing call)
+  ["("] = function(col, row, x, y)
+    bakeArea("room:" .. indoorName .. ":counter:" .. col .. "," .. row, 1, x, y, x + T, y + T, 20, 1, function()
+      box(x + 3, y + 1, x + 19, y + 23, 15, 0, "fence", "fence_light", "fence_dark")
+      box(x + 2, y, x + 20, y + 24, 2, 15, "bark", "fence_dark", "bark")
+    end)
+  end,
+  -- shelves of goods: a tall wooden case with jars, sacks and tins on it
+  [")"] = function(col, row, x, y)
+   bakeArea("room:" .. indoorName .. ":shelves:" .. col .. "," .. row, 1, x, y, x + T, y + T, 34, 1, function()
+    box(x + 2, y + 2, x + 22, y + 13, 30, 0, "fence_light", "fence", "fence_dark")
+    -- (one row of goods per shelf, so it stays cheap to draw)
+    local goods = { "pumpkin", "wheat", "lake_light", "apple", "leaf", "cream" }
+    for shelf = 0, 2 do
+      local c = goods[(col + row + shelf * 2) % #goods + 1]
+      box(x + 4, y + 9, x + 20, y + 13, 5, 3 + shelf * 9, c, c, "ink")
+    end
+   end)
+  end,
   -- the top step, under the floor above
   ["<"] = function(col, row, x, y)
     if map.letter(col, row + 1) == "`" then
@@ -2682,6 +2736,16 @@ local HOUSE_THINGS = {
     if n == 0 then box(x + 7, y + 7, x + 15, y + 15, 7, 14, "wheat_light", "wheat", "wheat_dark") end   -- one stacked on top
   end,
 }
+
+-- Furniture that never changes is baked into a picture each: one drawing
+-- call instead of several boxes (the church's pews, the barn's hay)
+for _, ch in ipairs({ "z", ":", ";", "%" }) do
+  local draw = HOUSE_THINGS[ch]
+  HOUSE_THINGS[ch] = function(col, row, x, y)
+    bakeArea("room:" .. indoorName .. ":" .. ch .. col .. "," .. row, 1, x, y, x + T, y + T, 40, 1,
+      function() draw(col, row, x, y) end)
+  end
+end
 
 -- A burnt-down building (the barn at the start, Hans 2026-12-08): ash and
 -- weeds inside, a strong limestone foundation round the edge with a gap at
@@ -2797,9 +2861,9 @@ end
 -- standing things. The dock is sorted at its landward end so Thea, walking
 -- on it, is always drawn on top. (Its own function: standingThings can't
 -- hold any more names.)
-local function addYardThings(add)
+local function addYardThings(add, ctx)
   add((wellTile.col - 0.5) * T, (wellTile.row - 0.5) * T, function() drawWellBox(wellTile.col, wellTile.row) end)
-  if here == map.regions.farm then require("src.yard_draw")(add, box, bakeArea, vis, liftOf) end   -- junk, pump, cold frames
+  if here == map.regions.farm then require("src.yard_draw").draw(add, box, bakeArea, vis, liftOf, ctx.state.placing, ctx.state.target) end   -- junk, pump, cold frames
   if here ~= map.regions.farm or not (sprites.structures and sprites.structures.dock_mended) then return end
   for _, rep in ipairs(map.repairs) do
     if rep.kind == "dock" then
@@ -2937,7 +3001,7 @@ local function standingThings(ctx)
   -- the well, the furniture and the bee hotel
   -- the well and the furniture, as simple boxes in the isometric view
   local function at(col, row) return (col - 1) * T, (row - 1) * T end
-  addYardThings(add)
+  addYardThings(add, ctx)
   do
     local x, y = at(tableTile.col, tableTile.row)
     add(x + 12, y + 12, function()
@@ -3063,7 +3127,7 @@ local function standingThings(ctx)
   end
   -- while carrying the bee hotel or a deterrent: a preview where it would go
   local t = ctx.state.target
-  if t.kind == "place" and not ctx.doorway then
+  if t.kind == "place" and not ctx.doorway and not farm.coverDefs[ctx.state.placing or ""] then
     add((t.col - 0.5) * T, (t.row - 0.5) * T, function()
       if not t.label then return end
       if ctx.state.placing == "base.bee_hotel" then hotel(t.col, t.row)
@@ -3303,7 +3367,8 @@ local function standingThings(ctx)
         local x2, y2 = b.col2 * T - 2, b.row2 * T - 2
         -- on a hillside it stands on its levelled ground (src/map.lua)
         local lift = (b.height or 0) * LEVEL * (here.lift or 1)
-        sadd((x1 + x2) / 2, (y1 + y2) / 2, function()
+        -- (the building whose roof is lifted off is drawn later, fading: main.lua drawLifted)
+        if b ~= sctx.hideBuilding then sadd((x1 + x2) / 2, (y1 + y2) / 2, function()
           love.graphics.push()
           love.graphics.translate(0, -math.floor(lift + 0.5))
           local fx, fy = iso.point((x1 + x2) / 2, y2)
@@ -3357,7 +3422,7 @@ local function standingThings(ctx)
           end
           boxAlpha = 1
           love.graphics.pop()
-        end)
+        end) end
       end
     end
 
@@ -3522,7 +3587,8 @@ function world.draw(ctx)
   if not isoSheet then loadTiles() end
   -- the outdoor place Thea is in (the farm when she's in the house)
   local r = map.regions[ctx.region]
-  here = (r and r.outdoors) and r or map.regions.farm
+  -- (a town room's is the village: data/interiors.lua; switching "here" resets caches)
+  here = (r and r.outdoors) and r or map.regions[r and r.outside or "farm"]
   if cornerCache.region ~= here or cornerCache.version ~= farm.version then
     cornerCache = { region = here, version = farm.version }
     waterside.wetAt, waterside.dipAt = {}, {}
@@ -3655,6 +3721,21 @@ function world.drawHouseOver(alpha)
   if not drawFarmhouse(h, alpha) then
     drawBuildingArt("farmhouse", false, h.x, h.y, h.x + h.w, h.y + h.h, alpha)
   end
+  love.graphics.setColor(1, 1, 1)
+end
+
+-- A town building's painting over its lifted-off room, fading (main.lua drawLifted)
+function world.drawBuildingOver(b, alpha)
+  if alpha <= 0 then return end
+  local def = b.def
+  local x1, y1 = (b.col1 - 1) * T, (b.row1 - 1) * T
+  local x2, y2 = b.col2 * T, b.row2 * T
+  local r = map.regions[b.region]
+  local lift = (b.height or 0) * LEVEL * (r and r.lift or 1)
+  love.graphics.push()
+  love.graphics.translate(0, -math.floor(lift + 0.5))
+  drawBuildingArt(def.art, def.art_flip, x1, y1, x2, y2, alpha)
+  love.graphics.pop()
   love.graphics.setColor(1, 1, 1)
 end
 

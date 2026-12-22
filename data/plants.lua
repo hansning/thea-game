@@ -106,20 +106,23 @@ plants.pailHolds = 12   -- a pail on the tree holds this many pails' worth befor
 -- region's top-left tile (tests/plants.lua checks each is on open ground).
 plants.places = {
   farm = {
-    -- the old pawpaw patch behind the front yard, and lilacs by the house
-    { "base.pawpaw", 2, 15 }, { "base.pawpaw", 4, 16 },
-    { "base.lilac", 9, 2 }, { "base.lilac", 9, 5 },
-    -- nut trees out in the old fields
-    { "base.shagbark_hickory", 44, 24 }, { "base.shagbark_hickory", 20, 27 },
-    { "base.black_walnut", 54, 36 }, { "base.black_walnut", 12, 32 },
-    -- shrubs along the fences and down by the shore
-    { "base.american_hazelnut", 58, 9 }, { "base.american_hazelnut", 58, 13 }, { "base.american_hazelnut", 33, 40 },
-    { "base.serviceberry", 3, 26 }, { "base.serviceberry", 59, 27 }, { "base.serviceberry", 40, 8 },
-    { "base.prickly_ash", 59, 20 }, { "base.prickly_ash", 2, 30 },
+    -- (placed like the farm painting's trees and bushes, 2026-12-22)
+    -- lilacs by the porch and the greenhouse, and the old pawpaw patch behind them
+    { "base.lilac", 26, 11 }, { "base.lilac", 20, 19 },
+    { "base.pawpaw", 12, 20 }, { "base.pawpaw", 13, 16 },
+    -- nut trees out in the wild land
+    { "base.shagbark_hickory", 47, 23 }, { "base.shagbark_hickory", 12, 29 },
+    { "base.black_walnut", 53, 33 }, { "base.black_walnut", 6, 18 },
+    -- shrubs round the yard and the beds
+    { "base.serviceberry", 18, 27 }, { "base.american_hazelnut", 34, 24 }, { "base.staghorn_sumac", 36, 31 },
+    { "base.red_osier_dogwood", 32, 36 }, { "base.serviceberry", 22, 35 }, { "base.american_hazelnut", 18, 30 },
+    { "base.staghorn_sumac", 20, 10 }, { "base.prickly_ash", 42, 22 },
+    -- along the fences and down by the shore
+    { "base.american_hazelnut", 58, 13 }, { "base.prickly_ash", 2, 30 }, { "base.serviceberry", 42, 6 },
     { "base.staghorn_sumac", 47, 42 }, { "base.staghorn_sumac", 16, 41 },
     { "base.red_osier_dogwood", 12, 43 }, { "base.red_osier_dogwood", 36, 43 },
     -- willows by the ponds and at the river mouth (2026-12-11)
-    { "base.black_willow", 2, 19 }, { "base.black_willow", 48, 32 }, { "base.black_willow", 46, 33 },
+    { "base.black_willow", 2, 19 }, { "base.black_willow", 46, 28 }, { "base.black_willow", 7, 21 },
     { "base.black_willow", 55, 41 },
   },
   north_woods = {

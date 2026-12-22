@@ -133,8 +133,8 @@ local state = {
 }
 
 -- Old saves (from before the bee hotel could be moved) had it here
-local OLD_BEE_HOTEL = { col = 10, row = 7 }
-local BEE_YARD = { x = 7 * 24, y = 8 * 24 }   -- where bees buzz about otherwise
+local OLD_BEE_HOTEL = { col = 10, row = 7 }   -- (on the farm's old layout)
+local BEE_YARD = { x = 25 * 24, y = 22 * 24 }   -- where bees buzz about otherwise
 
 local doorway = nil       -- while walking through a door: { t = 0 to 1, ... }
 local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
@@ -258,6 +258,7 @@ local function placingName(id)
   if id == "base.bee_hotel" then return "bee hotel" end
   if id == "base.beehive" then return "beehive" end
   if id == "base.field_stakes" then return "field stakes" end
+  if farm.coverDefs[id] then return farm.coverDefs[id].short end
   if animalDefs[id] then return animalDefs[id].name:lower() end   -- a tame fox on guard
   return deterrentDefs[id].name:lower()
 end
@@ -352,6 +353,8 @@ local function gatherSave()
 end
 
 local function applySave(data)
+  if data.beeHotel == nil and data.bag.built and data.bag.built["base.bee_hotel"] then data.beeHotel = OLD_BEE_HOTEL end
+  require("src.farm_move").update(data)    -- before version 7 the farm was laid out another way
   day.number = data.day
   state.hero = heroes[data.hero or ""] and data.hero or "thea"
   state.heroName = require("src.hero_page").cleanName(data.heroName)   -- older saves: nil
@@ -366,7 +369,6 @@ local function applySave(data)
   bag.items = data.bag.items or {}
   bag.built = data.bag.built or {}
   state.beeHotel = data.beeHotel or nil
-  if data.beeHotel == nil and bag.built["base.bee_hotel"] then state.beeHotel = OLD_BEE_HOTEL end
   state.placing = false
   state.ploughOrder = data.plough or nil      -- older saves: none booked
   house.loadData(data.boxes)                  -- older saves: every box still full
@@ -710,6 +712,10 @@ local function findTarget()
   -- the market tables on the green: Thea's stall on Saturdays (src/farmers_market.lua)
   if letter == "!" then return stallTarget(fc, fr) end
   local building = map.buildingAt(fc, fr)
+  -- a town shop's counter (data/interiors.lua): it does what knocking at
+  -- the front used to (the shop, while it's open)
+  local counter = letter == "(" and map.regions[map.regionOfRow(fr) or ""]
+  if counter and counter.building then building = counter.building end
   if building and building.def and map.isRuined(building.def) then
     if building.def.ruin == "broken" then
       -- the garden shed: shift the fallen boards from its door
@@ -731,7 +737,8 @@ local function findTarget()
     -- the hardware store keeps set hours instead (data/hardware.lua)
     if def.shop == "hardware" then open = day.hour >= hardware.open and day.hour < hardware.close end
     return { kind = "building", building = def, number = building.number, keeper = keeper, open = open,
-             label = (open and def.shop) and "Go in" or "Knock", note = def.name }
+             label = counter and (open and def.shop and "Shop" or "Ring the bell")
+                     or ((open and def.shop) and "Go in" or "Knock"), note = def.name }
   end
   if letter == "N" then return { kind = "notice", col = fc, row = fr, label = "Read the notice board" } end
   -- something to look at in the neighbouring farms and wild areas
@@ -907,7 +914,14 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
-    if spot and not spot.crop and not spot.blocked and not spot.vineOf and not farm.isWater(spot) then t.label = "Set " .. placingName(state.placing) .. " here"
+    if farm.coverDefs[state.placing] then      -- a cold frame or tunnel section (data/covers.lua)
+      if spot and farm.canApply({ type = "cover", plot = spot.id, cover = state.placing }) then
+        t.label = "Set " .. placingName(state.placing) .. " here (" .. bag.count(state.placing) .. ")"
+      elseif spot and farm.underCover(spot) then t.note = "This bit is covered already"
+      elseif spot and farm.isTall(spot) then t.note = "Too tall to cover. I should mow it first"
+      else t.note = "It won't fit here" end
+    elseif spot and not spot.crop and not spot.blocked and not spot.vineOf and not farm.isWater(spot)
+        and not farm.underCover(spot) then t.label = "Set " .. placingName(state.placing) .. " here"
     else t.note = "I need an empty patch of ground for this" end
     return t
   end
@@ -923,6 +937,15 @@ local function findTarget()
     return t
   end
   local underFoot = plot ~= facingPlot
+  -- the shovel lifts a cold frame or tunnel section off again
+  if farm.underCover(plot) and (tool.action == "dig" or tool.action == "pile") then
+    if not plot.cover then t.note = "Mum's cold frame stays right here"
+    elseif tool.action == "pile" then t.note = "No piling earth in here"
+    elseif farm.canApply({ type = "uncover", plot = plot.id }) then
+      t.kind, t.label = "cover", "Lift the " .. farm.coverDefs[plot.cover].short
+    else t.note = "I'll move the frame once this is picked" end
+    return t
+  end
   if (tool.action == "dig" or tool.action == "pile") and underFoot then
     t.note = "Which bit of ground should I reshape?"
   elseif tool.action == "dig" and plot.field and (soil == "hard" or soil == "grass") and not plot.crop then
@@ -1271,7 +1294,7 @@ local function pressA()
     player.energy = player.energy - energyCost("repair")
     -- (she may have been standing in the gap: step her out, onto the farm side)
     if target.repair.kind == "fence_gap" then
-      player.unstick(30 * map.TILE, (map.regions.farm.first + 20) * map.TILE)
+      player.unstick(27 * map.TILE, (map.regions.farm.first + 24) * map.TILE)
     end
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
@@ -1507,6 +1530,22 @@ local function pressA()
       say("The hive's in its new spot. The bees are buzzing, but they'll soon find their way home.")
     else
       say("The beehive is up! Now it needs bees. I can order a colony by mail in spring or early summer (mailbox).")
+    end
+  elseif target.kind == "place" and target.label and farm.coverDefs[state.placing] then
+    -- a cold frame or tunnel section; with more in the bag she carries on to the next
+    local id = state.placing
+    if bag.take(id) and farm.apply({ type = "cover", plot = farm.plotAt(target.col, target.row).id, cover = id, by = "p1" }) then
+      player.startAction("pick")
+      effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+      say(farm.coverDefs[id].placed)
+    end
+    if bag.count(id) <= 0 then state.placing = false end
+  elseif target.kind == "cover" and target.label then
+    local id = target.plot.cover
+    if farm.apply({ type = "uncover", plot = target.plot.id, by = "p1" }) then
+      bag.add(id)
+      player.startAction("pick")
+      say("Up it comes, and into my bag. (X to set it down again)")
     end
   elseif target.kind == "place" and target.label then
     -- a scarecrow or wind chime: it comes out of the bag and starts fresh in its new spot
@@ -1774,6 +1813,10 @@ local function onCraft(recipe)
   elseif recipe.id == "base.beehive" then
     state.placing = "base.beehive"
     say("A beehive! It should go near flowers: the meadow, the garden, the shrubs. (face an empty spot, A)")
+  elseif farm.coverDefs[recipe.id] then
+    state.placing = recipe.id
+    say(recipe.id == "base.tunnel" and "Three sections of tunnel! End to end over a bed, like a big caterpillar. (face the bed, A)"
+      or "A cold frame! Any open spot will do. (face an empty spot, A)")
   elseif deterrentDefs[recipe.id] then
     state.placing = recipe.id
     say("A " .. placingName(recipe.id) .. "! It should go near the crops. (face an empty spot, A)")
@@ -1787,7 +1830,7 @@ end
 -- version can't do.)
 -- Testing mode's head start for a new game (data/testing.lua): every crop's
 -- seeds, materials, and a big garden of raked beds. The beds are made with the
--- same farm actions the game uses (plough, then rake), so they're ordinary beds.
+-- same farm actions the game uses (loosen, then rake), so they're ordinary beds.
 local function testingKit()
   if not testing.on then return end
   if testing.seeds then
@@ -1799,28 +1842,22 @@ local function testingKit()
   local g = testing.garden
   if g then
     local top = map.regions.farm.first
-    for c = g.col, g.col + g.w - 1 do
-      for r = top + g.row - 1, top + g.row + g.h - 2 do
-        local p = farm.plotAt(c, r)
-        local junk = farm.clutterAt(c, r)
-        if junk then farm.apply({ type = "clear", id = junk.id, by = "testing" }) end
-        -- (trees, rocks and ponds inside the patch are left as they are)
-        local solid = map.isSolid((c - 0.5) * map.TILE, (r - 0.5) * map.TILE)
-        if p and not solid and map.heightAt(c, r) >= 0 then
-          farm.apply({ type = "plough", plot = p.id, by = "testing" })
-          farm.apply({ type = "rake", plot = p.id, by = "testing" })
-          if g.planted then
-            -- every crop in turn, two rows each; a little over half ready to
-            -- pick and the rest part-grown, so there's something at every stage
-            local ids = {}
-            for id in pairs(crops) do ids[#ids + 1] = id end
-            table.sort(ids)   -- the same garden every time
-            local id = ids[math.floor((r - top) / 2) % #ids + 1]
-            farm.apply({ type = "plant", plot = p.id, crop = id, by = "testing" })
-            local ready = (c * 7 + r * 3) % 10 < 6
-            p.growth = crops[id].growTime * (ready and 1 or 0.3 + ((c + r) % 5) * 0.12)
-            p.wet = farming.wetTime
-          end
+    for _, p in ipairs(farm.plots) do
+      if p.field and p.height >= 0 then
+        local c, r = p.col, p.row
+        farm.apply({ type = "loosen", plot = p.id, by = "testing" })
+        farm.apply({ type = "rake", plot = p.id, by = "testing" })
+        if g.planted then
+          -- every crop in turn, a row each; a little over half ready to
+          -- pick and the rest part-grown, so there's something at every stage
+          local ids = {}
+          for id in pairs(crops) do ids[#ids + 1] = id end
+          table.sort(ids)   -- the same garden every time
+          local id = ids[(r - top) % #ids + 1]
+          farm.apply({ type = "plant", plot = p.id, crop = id, by = "testing" })
+          local ready = (c * 7 + r * 3) % 10 < 6
+          p.growth = crops[id].growTime * (ready and 1 or 0.3 + ((c + r) % 5) * 0.12)
+          p.wet = farming.wetTime
         end
       end
     end
@@ -2170,7 +2207,8 @@ local function menuContext()
            end,
            onPlace = function(id)
              state.placing = id
-             say("Somewhere near the crops for the " .. placingName(id) .. ". (face an empty spot, A)")
+             say(farm.coverDefs[id] and "Now, where should the " .. placingName(id) .. " go? (face the spot, A)"
+               or "Somewhere near the crops for the " .. placingName(id) .. ". (face an empty spot, A)")
            end }
 end
 
@@ -2184,7 +2222,7 @@ end
 local function updatePlace(dt, dx, dy)
   if not require("src.encounter").dodge(dt,player,dx,dy,input) then player.update(dt,dx,dy) end
   player.animate(dt, dx, dy)
-  liftoff.update(dt, map.regionAt(player.feetTile()))
+  do local fc, fr = player.feetTile(); liftoff.update(dt, map.regionAt(fc, fr), fc, fr) end
 
   -- Walking into tall grass: it rustles, and a few seeds fly up
   local fc, fr = player.feetTile()
@@ -2619,27 +2657,6 @@ touchDraw = function()
   state.perfDraw = drawMs
 end
 
--- The paper haze round a building with its roof lifted off: clear in the
--- middle, fading to paper toward the edges (made once, stretched to fit)
-local hazeImage
-local function liftHaze()
-  if hazeImage then return hazeImage end
-  local size = 64
-  local data = love.image.newImageData(size, size)
-  local r, g, b = palette.get("cream")
-  for y = 0, size - 1 do
-    for x = 0, size - 1 do
-      local dx, dy = (x + 0.5) / size * 2 - 1, (y + 0.5) / size * 2 - 1
-      local d = math.sqrt(dx * dx + dy * dy)          -- 0 in the middle, 1 at the edge
-      local a = math.min(1, math.max(0, (d - 0.75) / 0.25))
-      data:setPixel(x, y, r, g, b, a * a * (3 - 2 * a))
-    end
-  end
-  hazeImage = love.graphics.newImage(data)
-  hazeImage:setFilter("linear", "linear")
-  return hazeImage
-end
-
 -- Draw the world with a building's roof lifted off (src/liftoff.lua): the
 -- farm, a paper haze beyond a ring round the building, the rooms in place,
 -- then the house picture fading out (or back in). The rooms are drawn the
@@ -2656,28 +2673,22 @@ local function drawLifted(view, viewW, zoom)
   local function ctxWith(t) for k, v in pairs(base) do t[k] = v end; return t end
   love.graphics.push()
   love.graphics.scale(zoom * RES)
-  -- 1. the farm, without the house (and without Thea while she's inside)
+  -- 1. outside (the farm or the town), without the building (and without
+  --    Thea while she's inside)
+  local b = door.building                               -- a town building (nil = the farmhouse)
+  local outside = map.regionOfRow(door.row) or "farm"
   love.graphics.push()
   love.graphics.translate(-camera.x, -camera.y)
-  worldDraw.draw(ctxWith({ region = "farm", inside = false, hideHouse = true, noCursor = inside,
+  worldDraw.draw(ctxWith({ region = outside, inside = false, hideHouse = not b, hideBuilding = b, noCursor = inside,
                            camX = camera.x, camY = camera.y }))
   -- 2. the paper haze, centred on the building, a ring of tiles clear around it
   if fade > 0 then
     local h = map.house
-    local cx, cy = iso.point(h.x + h.w / 2, h.y + h.h / 2)
-    -- (the house's diamond is (w + h) tiles x 16 wide; the haze reaches a ring beyond)
-    local rx = ((h.w + h.h) / map.TILE * 8 + liftoff.data.ring * 16) * 1.15
-    local img = liftHaze()
-    love.graphics.setColor(1, 1, 1, fade * liftoff.data.paper)
-    love.graphics.draw(img, cx - rx, cy - lift - rx * 0.6, 0, rx * 2 / img:getWidth(), rx * 1.2 / img:getHeight())
-    -- beyond the haze picture's edges: plain paper
-    local x1, y1, x2, y2 = cx - rx, cy - lift - rx * 0.6, cx + rx, cy - lift + rx * 0.6
-    local vx1, vy1, vx2, vy2 = camera.x - 2, camera.y - 2, camera.x + viewW + 2, camera.y + view + 2
-    love.graphics.setColor(palette.get("cream", fade * liftoff.data.paper))
-    love.graphics.rectangle("fill", vx1, vy1, vx2 - vx1, math.max(0, y1 - vy1))
-    love.graphics.rectangle("fill", vx1, y2, vx2 - vx1, math.max(0, vy2 - y2))
-    love.graphics.rectangle("fill", vx1, y1, math.max(0, x1 - vx1), y2 - y1)
-    love.graphics.rectangle("fill", x2, y1, math.max(0, vx2 - x2), y2 - y1)
+    if b then
+      h = { x = (b.col1 - 1) * map.TILE, y = (b.row1 - 1) * map.TILE,
+            w = (b.col2 - b.col1 + 1) * map.TILE, h = (b.row2 - b.row1 + 1) * map.TILE }
+    end
+    liftoff.drawHaze(h, lift, fade, camera.x, camera.y, viewW, view)
   end
   love.graphics.pop()
   -- 3. the rooms, shifted onto the house's spot: the ground floor, and the
@@ -2708,7 +2719,7 @@ local function drawLifted(view, viewW, zoom)
   -- 4. the house picture, fading away as the roof lifts off
   love.graphics.push()
   love.graphics.translate(-camera.x, -camera.y)
-  worldDraw.drawHouseOver(1 - fade)
+  if b then worldDraw.drawBuildingOver(b, 1 - fade) else worldDraw.drawHouseOver(1 - fade) end
   love.graphics.pop()
   love.graphics.pop()
 end
@@ -2778,6 +2789,14 @@ function realDraw()
                      region = map.regionAt(player.feetTile()) or "farm",
                      camX = camera.x, camY = camera.y, view = view, viewW = viewW, zoom = zoom, res = RES,
                      groundRes = screenRes < 2 and 2 or nil })
+    -- under a roof that lifts off where it stands (a greenhouse Thea built):
+    -- the paper haze rings it (src/liftoff.lua roofs)
+    local roof = liftoff.roof
+    if roof then
+      liftoff.drawHaze({ x = (roof.col - 1) * map.TILE, y = (roof.row - 1) * map.TILE,
+                         w = roof.w * map.TILE, h = roof.h * map.TILE },
+                       worldDraw.liftAt(roof.col, roof.row), liftoff.eased(), camera.x, camera.y, viewW, view)
+    end
   end
   love.graphics.pop()
 
