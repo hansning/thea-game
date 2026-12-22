@@ -1,6 +1,7 @@
 -- Combat and daily care share growth. Hearts and farm lessons keep their own rules.
 local data = require("data.companion_skills")
 local growth = {}
+local profile = require("src.personality")
 
 function growth.level(a)
   for i=#data.levels,2,-1 do
@@ -13,8 +14,8 @@ function growth.capacity(a)
   local d = data.companions[a.id]
   if not d then return end
   local level = growth.level(a)
-  local resilience = math.floor(math.max(0,level-5)*d.resilience/20)
-  return d.stamina + (level>=2 and 1 or 0) + (level>=4 and 1 or 0) + resilience
+  local resilience = math.floor(math.max(0,level-5)*profile.stat(a,d,"resilience")/20)
+  return d.stamina + (level>=2 and (profile.has(a,"stamina") and 2 or 1) or 0) + (level>=4 and 1 or 0) + resilience
 end
 
 function growth.award(a)
@@ -50,10 +51,17 @@ function growth.prepare(s)
   local d = s.moves
   local training = math.max(0,s.level-5)
   s.effort = growth.effort(s.partner,s.wild)
-  s.power = 1 + math.floor(training*d.strength/66)
-  s.recovery = d.rest*(1-training*d.agility/500)
-  s.notice = training*d.awareness/600
-  s.commandRest = data.cooldown*(1-training*d.cunning/500)
+  local a = s.partner
+  s.pace = 1+(profile.has(a,"brave") and 0.15 or 0)+(profile.has(a,"fleet") and 0.1 or 0)
+  s.evadeBonus = profile.has(a,"gentle") and 0.08 or 0
+  s.secondWind = profile.has(a,"wind")
+  s.power = 1 + math.floor(training*profile.stat(a,d,"strength")/66)
+  s.recovery = d.rest*(1-training*profile.stat(a,d,"agility")/500)
+  if profile.has(a,"coat") and require("src.day").seasonOf(s.day or 1).frozen then
+    s.recovery = s.recovery*0.85
+  end
+  s.notice = training*d.awareness/600+(profile.has(a,"cautious") and 0.15 or 0)
+  s.commandRest = data.cooldown*(1-training*d.cunning/500)*(profile.has(a,"loyal") and 0.9 or 1)
 end
 
 return growth

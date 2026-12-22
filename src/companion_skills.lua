@@ -19,7 +19,7 @@ function skills.request(s, guard)
   if (action=="ambush" and s.ambush) or (action=="decoy" and s.decoy) then return end
   if action=="leaves" and s.enemy~="warn" and s.enemy~="rush" then return end
   s.pending = action
-  s.delay = s.hearts >= 4 and 0 or data.hesitation
+  s.delay = s.hearts >= 4 and 0 or data.hesitation*(require("src.personality").has(s.partner,"loyal") and 0.5 or 1)
 end
 
 local function distract(s, player)

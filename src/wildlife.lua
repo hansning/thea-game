@@ -144,6 +144,9 @@ local function enter(name, day)
     if #wild.list > before then
       local a = wild.list[#wild.list]
       a.patch = name.."."..i
+      if a.id=="base.raccoon" then
+        a.profile = require("src.personality").roll(a.patch,day)
+      end
       a.shiny = shiny.roll(a.patch,day)
       if patch==data.winterGoose then a.flock=wild.list[1] end
       local visitor = patch.visitor
@@ -251,12 +254,13 @@ local function decide(a, player, gap)
   end
 end
 
-function wild.update(dt, name, player, day)
+function wild.update(dt, name, player, day, pet)
   day = day or 1
   if name ~= wild.region or day ~= wild.day then enter(name, day) end
+  local sight = pet and require("src.personality").has(pet,"nose") and 6 or 4
   for _, a in ipairs(wild.list) do
     local gap = distance(a, player)
-    if a.shiny and not a.seen and gap<=4*T and senses.visible(a,player,gap) then
+    if a.shiny and not a.seen and gap<=sight*T and senses.visible(a,player,gap) then
       a.seen = true
       local found = shiny.record(a.id)
       if found then wild.discovery = found end

@@ -11,7 +11,7 @@ function bond.hearts(a)
 end
 
 function bond.earn(a, amount)
-  if a.tame then a.bond = math.min(100, bond.points(a)+amount) end
+  if a.tame then a.bond = math.min(100, bond.points(a)+amount+(require("src.personality").has(a,"playful") and 1 or 0)) end
 end
 
 function bond.pet(a, day)
@@ -34,6 +34,7 @@ function bond.walk(a, x, y, scene, day)
       if a.walked >= 480 then
         bond.earn(a,5)
         growth.care(a,day)
+        return require("src.personality").has(a,"curious")
       end
     end
   end

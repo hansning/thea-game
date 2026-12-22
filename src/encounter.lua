@@ -63,7 +63,7 @@ local function afterBattle(a,player,target,input)
     target.label = not full and "Lasso" or nil
     target.bHint = not settling and (a.confirm and a.confirm>0 and "Confirm KO" or "Knock out?") or nil
     target.note = full and "One raccoon lives at home. Walk away to spare this one."
-      or "Walk away to let it go."
+      or (a.profile and require("src.personality").name(a.profile).." · " or "").."Walk away to let it go."
     if input.wasPressed("use") and not full then
       a.throw, a.confirm = lasso.flight,nil
     elseif input.wasPressed("sweep") and not settling then
@@ -132,7 +132,7 @@ function fight.dodge(dt,player,dx,dy,input)
   s.cooldown = math.max(0,s.cooldown-dt)
   if input.wasPressed("sweep") and s.cooldown == 0 then
     if dx==0 and dy==0 then dx,dy = player.facingVector(); dx,dy = -dx,-dy end
-    s.dx,s.dy,s.evade,s.cooldown = dx,dy,rules.dodge.duration,rules.dodge.cooldown
+    s.dx,s.dy,s.evade,s.cooldown = dx,dy,rules.dodge.duration+s.evadeBonus,rules.dodge.cooldown
   end
   if s.evade <= 0 then return false end
   local time = math.min(dt,s.evade)
@@ -159,12 +159,16 @@ local function pounce(s,dt)
     end
     s.blocked = 0
     if distance(partner,a) > c.range then
-      step(partner,a,partner.def.runSpeed*dt)
+      step(partner,a,partner.def.runSpeed*s.pace*dt)
     elseif partner.fightStamina >= attackCost(s) then
       s.phase,s.wait = "crouch",c.windup
     end
   elseif s.phase == "crouch" and s.wait <= 0 then
     partner.fightStamina = partner.fightStamina-attackCost(s)
+    if s.secondWind and partner.fightStamina<=partner.fightMax/2 then
+      partner.fightStamina = math.min(partner.fightMax,partner.fightStamina+2)
+      s.secondWind = false
+    end
     s.free = nil
     s.phase,s.wait = "dash",c.dash
     s.launch = {x=partner.x,y=partner.y}
@@ -238,7 +242,7 @@ function fight.update(dt,player)
       a.throw = a.throw-dt
       if a.throw <= 0 then
         a.throw = nil
-        if distance(a,player)<=rules.lasso.reach and clear(player,a) and pets.adoptRaccoon(a.shiny) then
+        if distance(a,player)<=rules.lasso.reach and clear(player,a) and pets.adoptRaccoon(a.shiny,a.profile) then
           wild.resolve(a,"caught")
           return "Caught! Look near the farmhouse. Bring a carrot each day."
         end
