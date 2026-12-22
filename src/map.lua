@@ -684,7 +684,11 @@ local PLANT_TRUNK = { { 8, 8, 16, 16 } }   -- a tree from data/plants.lua
 local PLANT_SHRUB = { { 5, 6, 19, 18 } }   -- a shrub: most of its tile
 local plantOfTile = {}                     -- (row * 4096 + col) -> its plant (filled in further down)
 local partShapes = {}     -- (row * 4096 + col) -> extra boxes from building parts (the porch railing, below)
+-- Is this door locked? (src/town_doors.lua fills this in: shops' hours, homes)
+function map.doorLocked(col, row) return false end
 local SHAPES = {
+  -- a front door: walk onto it to go in, unless it's locked
+  D = function(col, row) if map.doorLocked(col, row) then return FULL end end,
   X = FULL, n = FULL,                       -- the house from outside; nothing
   N = { { 6, 9, 18, 15 } },                 -- the village notice board
   G = { { 8, 8, 16, 16 } },                 -- a village gatepost

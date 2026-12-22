@@ -635,6 +635,7 @@ local function growRate()
   return rate
 end
 
+require("src.town_doors")      -- (sets map.doorLocked: town doors keep hours)
 local function findTarget()
   -- carrying a crate (both hands): A lets the animal go, nothing else
   if catching.crate then
@@ -735,6 +736,11 @@ local function findTarget()
   if job then return job end
   -- the market tables on the green: Thea's stall on Saturdays (src/farmers_market.lua)
   if letter == "!" then return stallTarget(fc, fr) end
+  -- a locked town door (src/town_doors.lua: opening hours, friends' homes)
+  if letter == "D" and map.doorLocked(fc, fr) then
+    local why = require("src.town_doors").lockedWhy(map.doorAt(fc, fr).region)
+    return { kind = "locked", col = fc, row = fr, label = "Knock", text = why }
+  end
   local building = map.buildingAt(fc, fr)
   -- a town shop's counter (data/interiors.lua): it does what knocking at
   -- the front used to (the shop, while it's open)
@@ -1374,6 +1380,9 @@ local function pressA()
     else
       say(target.building.ruinText)
     end
+    return
+  elseif target.kind == "locked" then
+    say(target.text .. ".")
     return
   elseif target.kind == "boat_none" then
     return                               -- (rowing: hands are on the oars)

@@ -84,6 +84,10 @@ The notes below keep their original wording. Checked against the code on 2026-12
   Walls of these rooms (regions with look) hug the floor: map.wallStrips puts the ring tiles'
   strips on their inner side (front wall / side-door right wall stay on the footprint's edge),
   with small posts at corners, and nothing is drawn beyond them (2026-12-22, Hans: boathouse).
+  Locked doors (Hans 2026-12-22): data/doors.lua hours (by room), homes (room -> villager id,
+  open at friendship level 2) and neverLocked; src/town_doors.lua lockedWhy(region) and
+  map.doorLocked (a locked "D" is FULL in map SHAPES, so she bumps it; findTarget kind
+  "locked" = Knock, says why). Only village rooms; leaving never locks; testing.on = all open.
   Where it floats isn't saved (back home on load). For now it stays in Bramblewick's bay.
 - Roofs over farm ground (2026-12-22, for greenhouses Thea builds): src/liftoff.lua roofs =
   a list of { col, row, w, h }; the owner draws each roof with liftoff.roofAlpha(roof); while
