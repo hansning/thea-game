@@ -36,6 +36,7 @@ local drawRuin           -- a burnt-down building's foundation (written further 
 local drawBrokenShed     -- the garden shed before Thea clears it (further down)
 local drawBaked          -- draw something once into a picture, then reuse it (further down)
 local bakeArea           -- the same, for a world rectangle (further down)
+local forgetOldRooms     -- lets go of rooms Thea has left (further down)
 local LIFT_DATA = require("data.liftoff")   -- (the storey height, for the stairs)
 local indoorName         -- the room Thea is in indoors: "house", "barn" or "greenhouse" (set by world.draw)
 
@@ -893,7 +894,8 @@ local function drawGroundCached(ctx)
     -- a room's floor never moves: drawn once, whole, into a picture
     -- (tile by tile it cost as much as half the town)
     local h = map.regions[indoorName]
-    bakeArea("floor:" .. indoorName, farm.version, 0, (h.first - 1) * T, h.cols * T, h.last * T, 8, 1, function()
+    forgetOldRooms(indoorName)
+    bakeArea("room:" .. indoorName .. ":floor", farm.version, 0, (h.first - 1) * T, h.cols * T, h.last * T, 8, 1, function()
       local r1, r2, c1, c2 = vis.r1, vis.r2, vis.c1, vis.c2
       vis.r1, vis.r2, vis.c1, vis.c2 = h.first, h.last, 1, h.cols
       drawGroundLayer(-100000, -100000, 200000, ctx.inside, 200000)
@@ -1701,17 +1703,16 @@ local ROOMS = {
             walls = { "sand_light", "limestone", "driftwood" } },
   house_up = { back = { 3 }, left = { 2 },                        -- the bedroom
             walls = { "sand_light", "limestone", "driftwood" } },
-  barn = { back = { 3, 7, 12 }, left = { 3, 8 },
-           walls = { "barn_red", "barn_dark", "barn_dark" } },
-  greenhouse = { back = {}, left = {}, glass = true,
-                 walls = { "cream", "sky", "lake" } },
+  -- (the barn, the greenhouse and the town rooms: data/interiors.lua, below)
 }
 -- The town rooms (data/interiors.lua) bring their own wall colours
 setmetatable(ROOMS, { __index = function(_, name)
   local r = map.regions[name]
   local look = r and r.look or {}
-  return { back = look.windowsBack or {}, left = look.windowsLeft or {},
-           walls = look.walls or { "sand_light", "limestone", "driftwood" } }
+  local found = { back = look.windowsBack or {}, left = look.windowsLeft or {}, glass = look.glass,
+                  walls = look.walls or { "sand_light", "limestone", "driftwood" } }
+  rawset(ROOMS, name, found)      -- (worked out once)
+  return found
 end })
 local roomWindowCache = {}
 local function roomWindows()
@@ -2219,6 +2220,24 @@ WILD_THINGS = {
 -- changes (something about it changed) or the sharpness (drawRes) does.
 -- id = a name for the thing; x0, y0, w, h = the screen box it fits in.
 local baked = {}
+-- Rooms' baked pictures (their floors and furniture, ids "room:<name>:...")
+-- are let go once Thea hasn't been in that room for a while, so walking
+-- through every shop in town doesn't fill the handheld's memory.
+local roomSeen = {}
+forgetOldRooms = function(name)
+  local now = love.timer.getTime()
+  roomSeen[name] = now
+  for other, t in pairs(roomSeen) do
+    if now - t > 5 then
+      local prefix = "room:" .. other .. ":"
+      for id, b in pairs(baked) do
+        if id:sub(1, #prefix) == prefix then b.canvas:release(); baked[id] = nil end
+      end
+      roomSeen[other] = nil
+    end
+  end
+end
+
 drawBaked = function(id, stamp, x0, y0, w, h, alpha, drawFn)
   local b = baked[id]
   if not b or b.stamp ~= stamp or b.res ~= drawRes or b.x0 ~= x0 or b.y0 ~= y0 then
@@ -2658,14 +2677,14 @@ local HOUSE_THINGS = {
   -- a shop counter: a wooden top on a panelled front (data/interiors.lua)
   -- (both are baked into one picture each: a few boxes become one drawing call)
   ["("] = function(col, row, x, y)
-    bakeArea("counter:" .. col .. "," .. row, 1, x, y, x + T, y + T, 20, 1, function()
+    bakeArea("room:" .. indoorName .. ":counter:" .. col .. "," .. row, 1, x, y, x + T, y + T, 20, 1, function()
       box(x + 3, y + 1, x + 19, y + 23, 15, 0, "fence", "fence_light", "fence_dark")
       box(x + 2, y, x + 20, y + 24, 2, 15, "bark", "fence_dark", "bark")
     end)
   end,
   -- shelves of goods: a tall wooden case with jars, sacks and tins on it
   [")"] = function(col, row, x, y)
-   bakeArea("shelves:" .. col .. "," .. row, 1, x, y, x + T, y + T, 34, 1, function()
+   bakeArea("room:" .. indoorName .. ":shelves:" .. col .. "," .. row, 1, x, y, x + T, y + T, 34, 1, function()
     box(x + 2, y + 2, x + 22, y + 13, 30, 0, "fence_light", "fence", "fence_dark")
     -- (one row of goods per shelf, so it stays cheap to draw)
     local goods = { "pumpkin", "wheat", "lake_light", "apple", "leaf", "cream" }
@@ -2710,6 +2729,16 @@ local HOUSE_THINGS = {
     if n == 0 then box(x + 7, y + 7, x + 15, y + 15, 7, 14, "wheat_light", "wheat", "wheat_dark") end   -- one stacked on top
   end,
 }
+
+-- Furniture that never changes is baked into a picture each: one drawing
+-- call instead of several boxes (the church's pews, the barn's hay)
+for _, ch in ipairs({ "z", ":", ";", "%" }) do
+  local draw = HOUSE_THINGS[ch]
+  HOUSE_THINGS[ch] = function(col, row, x, y)
+    bakeArea("room:" .. indoorName .. ":" .. ch .. col .. "," .. row, 1, x, y, x + T, y + T, 40, 1,
+      function() draw(col, row, x, y) end)
+  end
+end
 
 -- A burnt-down building (the barn at the start, Hans 2026-12-08): ash and
 -- weeds inside, a strong limestone foundation round the edge with a gap at

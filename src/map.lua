@@ -225,27 +225,38 @@ local VILLAGE = {
 -- stands (src/liftoff.lua). Here each building's footprint is found, its
 -- room's rows are made, and its door ("D") is set into its front row.
 local townRooms = {}
+local farmRooms = {}      -- region -> its rows (the barn, the greenhouse)
 do
   local villageData = require("data.village")
   local interiors = require("data.interiors")
-  -- the building's first tile in the village rows
+  -- the building's first tile: on the farm (its number), or in the village
+  -- (its top-left tile, or its number from its id in data/village.lua)
   local function startOf(entry)
-    if entry.at then return entry.at[1], entry.at[2] end
+    if entry.farm then
+      local digit = tostring(entry.farm)
+      for r, line in ipairs(FARM) do
+        local c = line:find(digit, 1, true)
+        if c then return FARM, c, r end
+      end
+      return FARM
+    end
+    if entry.at then return VILLAGE, entry.at[1], entry.at[2] end
     for n, def in pairs(villageData.buildings) do
       if def.id == entry.building then
         local digit = tostring(n)
         for r, line in ipairs(VILLAGE) do
           local c = line:find(digit, 1, true)
-          if c then return c, r end
+          if c then return VILLAGE, c, r end
         end
       end
     end
+    return VILLAGE
   end
   for _, entry in ipairs(interiors.rooms) do
-    local c0, r0 = startOf(entry)
-    assert(c0, "data/interiors.lua: can't find " .. tostring(entry.building or entry.region) .. " on the town map")
+    local place, c0, r0 = startOf(entry)
+    assert(c0, "data/interiors.lua: can't find " .. tostring(entry.building or entry.region) .. " on its map")
     -- its footprint: the patch of the same letter around that tile
-    local ch = VILLAGE[r0]:sub(c0, c0)
+    local ch = place[r0]:sub(c0, c0)
     local c1, r1, c2, r2 = c0, r0, c0, r0
     local seen, todo = { [r0 * 4096 + c0] = true }, { { c0, r0 } }
     while #todo > 0 do
@@ -254,30 +265,50 @@ do
       c1, r1, c2, r2 = math.min(c1, c), math.min(r1, r), math.max(c2, c), math.max(r2, r)
       for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
         local nc, nr = c + d[1], r + d[2]
-        if VILLAGE[nr] and VILLAGE[nr]:sub(nc, nc) == ch and not seen[nr * 4096 + nc] then
+        if place[nr] and place[nr]:sub(nc, nc) == ch and not seen[nr * 4096 + nc] then
           seen[nr * 4096 + nc] = true
           todo[#todo + 1] = { nc, nr }
         end
       end
     end
+    -- the door: one already in its front row (the farm's, drawn in Tiled),
+    -- or the one data/interiors.lua asks for (the middle if it doesn't say)
+    local front = place[r2]
+    local doorCol = front:sub(c1, c2 + 1):find("D", 1, true)
+    if doorCol then
+      doorCol = c1 + doorCol - 1
+    else
+      local w = c2 - c1 + 1
+      doorCol = c1 + (entry.door or math.ceil(w / 2)) - 1
+      place[r2] = front:sub(1, doorCol - 1) .. "D" .. front:sub(doorCol + 1)
+    end
     local w, h = c2 - c1 + 1, r2 - r1 + 1
-    local doorCol = c1 + (entry.door or math.ceil(w / 2)) - 1
     -- the room's rows: the back wall, the floor, then the front wall with the way out (E)
     local rows = { string.rep("W", w + 2) }
     for _ = 1, h - 1 do rows[#rows + 1] = "W" .. string.rep(entry.floor or "H", w) .. "W" end
     local exitAt = doorCol - c1 + 2
     rows[#rows + 1] = string.rep("W", exitAt - 1) .. "E" .. string.rep("W", w + 2 - exitAt)
+    -- (things: letter -> spots, or rows = whole floor rows written out)
+    for i, line in ipairs(entry.rows or {}) do
+      assert(#line == w and i < h, "data/interiors.lua " .. entry.region .. ": its floor is " .. w .. " x " .. (h - 1))
+      rows[i + 1] = "W" .. line .. "W"
+    end
     for letter, spots in pairs(entry.things or {}) do
       for _, s in ipairs(spots) do
         local line = rows[s[2] + 1]
         rows[s[2] + 1] = line:sub(1, s[1]) .. letter .. line:sub(s[1] + 2)
       end
     end
-    -- the door, in the building's front row
-    VILLAGE[r2] = VILLAGE[r2]:sub(1, doorCol - 1) .. "D" .. VILLAGE[r2]:sub(doorCol + 1)
-    table.insert(townRooms, { region = entry.region, rows = rows, entry = entry, col = c1, row = r1 })
+    if entry.farm then
+      farmRooms[entry.region] = { rows = rows, entry = entry }
+    else
+      table.insert(townRooms, { region = entry.region, rows = rows, entry = entry, col = c1, row = r1 })
+    end
   end
 end
+-- the barn's and greenhouse's rooms come from data/interiors.lua too
+BARN = farmRooms.barn and farmRooms.barn.rows or BARN
+GREENHOUSE = farmRooms.greenhouse and farmRooms.greenhouse.rows or GREENHOUSE
 
 local layout = {}
 -- every row is as wide as the widest place (narrower ones are padded with "n")
@@ -361,6 +392,11 @@ map.regions = {
 }
 -- the farms and wild areas from data/places.lua (further down)
 for name, r in pairs(extraRegions) do map.regions[name] = r end
+-- the barn and the greenhouse lift off too, when data/interiors.lua has them
+for name, t in pairs(farmRooms) do
+  local r = map.regions[name]
+  r.liftoff, r.look, r.outside = true, t.entry, "farm"
+end
 -- the town rooms (above): indoors, and their roofs lift off (src/liftoff.lua)
 for _, t in ipairs(townRooms) do
   local b = bands[t.region]

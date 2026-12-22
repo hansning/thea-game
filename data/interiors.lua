@@ -23,6 +23,32 @@
 --     ) = shelves of goods    z = a bookshelf    T = a table    C = a chair
 return {
   rooms = {
+    -- On the farm (Hans 2026-12-22; the farm's layout: docs/current_state.md).
+    -- farm = its number on the farm map (data/places.lua farmBuildings). Its door
+    -- is the "D" drawn in Tiled. rows = the floor written out, back row first.
+    -- The barn, 7 x 6: an earth floor (x) with a plank aisle (H) up the middle,
+    -- stalls waiting for animals, hay (%), a feed trough (_) and nesting boxes (#)
+    { farm = 1, region = "barn", floor = "x", windowsBack = { 2, 6 }, windowsLeft = { 2 },
+      walls = { "barn_red", "barn_dark", "barn_dark" },
+      rows = {
+        "#xxHxx%",
+        "xxxHxxx",
+        "%xxHx_x",
+        "xxxHxxx",
+        "%xxHxx_",
+      } },
+    -- the greenhouse, 5 x 6: glass walls, a stone floor (s), raised beds (:)
+    -- and a potting bench (;)
+    { farm = 2, region = "greenhouse", floor = "s", glass = true,
+      walls = { "cream", "lake_light", "lake" },
+      rows = {
+        "::s::",
+        "::s::",
+        "sssss",
+        ";ss::",
+        ";ss::",
+      } },
+
     -- the general store: 3 wide, 6 deep (floor 3 x 5), the door in the middle
     { building = "base.general_store", region = "in_general_store", door = 2,
       walls = { "limestone", "sand_light", "driftwood" },
@@ -30,5 +56,49 @@ return {
         [")"] = { { 1, 1 }, { 2, 1 }, { 3, 1 }, { 1, 2 }, { 1, 3 } },
         ["("] = { { 3, 3 }, { 3, 4 } },
       } },
+    -- the rest of the shops and public places, each written out row by row
+    -- (back row first; H = planks, the floor's letter)
+    { building = "base.hardware_store", region = "in_hardware_store",
+      walls = { "fence_light", "fence", "fence_dark" },
+      rows = { "))))))", ")HHHH)", ")H((H)", "HHHHHH", "HHHHHH" } },
+    { building = "base.post_office", region = "in_post_office",
+      rows = { "))))", "HH((", "HHHH" } },
+    { building = "base.bakery", region = "in_bakery",
+      walls = { "cream", "wheat_light", "wheat" },
+      rows = { "))))", "HHHH", "(((H", "HHHH", "CTHH", "HHHH", "CTHH", "HHHH", "HHHH" } },
+    { building = "base.inn", region = "in_inn",
+      walls = { "sand_light", "fence_light", "fence" },
+      rows = { "@H((", "HHHH", "CTHH", "HHHH" } },
+    { building = "base.community_hall", region = "in_community_hall",
+      rows = { "TCHCT", "HHHHH" } },
+    { building = "base.library", region = "in_library",
+      walls = { "sand_light", "fence_light", "fence" },
+      rows = { "zzz", "THH" } },
+    { building = "base.church", region = "in_church",
+      walls = { "limestone", "limestone", "driftwood" },
+      rows = { "zHHTTTTHHz", "HHHHHHHHHH", "CCCCHHCCCC", "CCCCHHCCCC", "CCCCHHCCCC", "CCCCHHCCCC", "HHHHHHHHHH" } },
+    { building = "base.school", region = "in_school",
+      walls = { "cream", "wheat_light", "barn_red" },
+      rows = { "zHTHz", "TCHTC", "HHHHH" } },
+    { building = "base.fire_hall", region = "in_fire_hall",
+      walls = { "barn_red", "barn_red", "barn_dark" },
+      rows = { "))))))", "HHHHHH", "TCHHHH", "HHHHHH", "HHHHHH" } },
+    { at = { 40, 23 }, region = "in_cafe",                    -- the café
+      walls = { "cream", "lavender_light", "lavender" },
+      rows = { "))(((", "CTHTC", "HHHHH" } },
+    { at = { 69, 23 }, region = "in_bookbinder",              -- the bookbinder's
+      rows = { "zzz", "TCH", "HHH" } },
+    { at = { 86, 24 }, region = "in_tailor",                  -- the tailor's
+      rows = { ")((", "HHH" } },
+    { at = { 42, 42 }, region = "in_apothecary",              -- the apothecary
+      walls = { "cream", "leaf", "leaf_dark" },
+      rows = { "))))", "HH((", "HHHH" } },
+    { at = { 66, 41 }, region = "in_cobbler",                 -- the cobbler's
+      rows = { ")))))", "HHHHH", "((HCH", "HHHHH" } },
+    { at = { 107, 49 }, region = "in_town_greenhouse", floor = "s", glass = true,   -- the community greenhouse
+      walls = { "cream", "lake_light", "lake" },
+      rows = { "::ss::", "::ss::" } },
+    -- not yet: the boathouse (its front is on the water), the lighthouse
+    -- (too small for a room), and the homes (Hans: every home, later)
   },
 }

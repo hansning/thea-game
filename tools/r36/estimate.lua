@@ -39,7 +39,7 @@ do
       elseif scene == "store" then
         -- inside the general store, roof lifted off (data/interiors.lua)
         for _, d in ipairs(map.doors) do
-          if d.region == "in_general_store" then player.x, player.y = d.inX, d.inY end
+          if d.region == (os.getenv("R36_ROOM") or "in_general_store") then player.x, player.y = d.inX, d.inY end
         end
       end
     end
