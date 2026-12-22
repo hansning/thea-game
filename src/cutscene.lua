@@ -12,6 +12,7 @@
 local screen = require("src.screen")
 local palette = require("data.palette")
 local hud = require("src.hud")
+local frame = require("src.frame")
 local scenes = require("data.cutscenes")
 
 local cutscene = { active = false }
@@ -225,19 +226,18 @@ function cutscene.draw()
     local nameH = hud.smallFont:getHeight()
     local h = textH + pad * 2
     local y = H - BAR - 20 - h
-    love.graphics.setColor(palette.get("ink", 0.82))
-    love.graphics.rectangle("fill", x, y, w, h, 14)
+    frame.chip(x, y, w, h)
     -- the speaker's name on a tab above the box
     local name = ctx.name or ""
     local tabW = hud.smallFont:getWidth(name) + 28
-    love.graphics.setColor(palette.get("bark"))
-    love.graphics.rectangle("fill", x + 20, y - nameH - 6, tabW, nameH + 12, 8)
+    frame.chip(x + 20, y - nameH - 10, tabW, nameH + 12)
     love.graphics.setFont(hud.smallFont)
-    love.graphics.setColor(palette.get("cream"))
-    love.graphics.print(name, x + 34, y - nameH - 1)
+    love.graphics.setColor(palette.get("bark"))
+    love.graphics.print(name, x + 34, y - nameH - 5)
     -- the words, typed out letter by letter (whole lines wrap from the
     -- start, so words don't jump from one line to the next as they type)
     love.graphics.setFont(f)
+    love.graphics.setColor(palette.get("ink"))
     local lines = hud.wrap(f, line.text, w - pad * 2)
     local left = math.floor(line.shown)
     for i, l in ipairs(lines) do

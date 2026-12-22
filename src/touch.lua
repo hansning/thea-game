@@ -275,9 +275,9 @@ function touch.draw(menuOpen, font)
   for _, button in ipairs(touch.layout(menuOpen)) do
     local r = button.size / 2
     local cx, cy = button.x + r, button.y + r
-    love.graphics.setColor(palette.get("ink", 0.75))
+    love.graphics.setColor(palette.get("cream", 0.85))
     love.graphics.circle("fill", cx, cy, r)
-    love.graphics.setColor(palette.get("wheat_light", 0.9))
+    love.graphics.setColor(palette.get("bark"))
     love.graphics.setLineWidth(button.big and 3 or 2)
     love.graphics.circle("line", cx, cy, r)
     love.graphics.setFont(font)

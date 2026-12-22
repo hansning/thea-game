@@ -851,6 +851,9 @@ local function drawGroundCached(ctx)
   local j1, j2 = math.floor(ctx.camY / SQUARE), math.floor((ctx.camY + ctx.view) / SQUARE)
   local a1, a2 = math.floor((ctx.camX - AHEAD) / SQUARE), math.floor((ctx.camX + viewW + AHEAD) / SQUARE)
   local b1, b2 = math.floor((ctx.camY - AHEAD) / SQUARE), math.floor((ctx.camY + ctx.view + AHEAD) / SQUARE)
+  -- stepped back on a wide phone, the view alone nearly fills the atlas: then
+  -- don't paint ahead, or squares would be dropped and repainted every frame
+  if (a2 - a1 + 1) * (b2 - b1 + 1) > SLOTS * SLOTS then a1, a2, b1, b2 = i1, i2, j1, j2 end
   local function make(i, j)
     if #freeSlots == 0 then
       -- all slots in use: give up the oldest square that isn't in view
