@@ -82,14 +82,14 @@ local painted = {
   -- right like the tile grid, made by tools/pack_fence.py. base = where its
   -- upper-right post stands in the picture; the lower-left post is one tile away.
   -- One shared picture (2026-12-11): sheets that are drawn mixed together
-  -- (trees, shrubs, fences) are copied side by side into one 1024 x 1024
-  -- picture when the game starts. The graphics chip can then draw a tree, a
+  -- (trees, shrubs, crops, fences, yard things) are copied side by side into
+  -- one 2048 x 1024 picture when the game starts. The graphics chip can then draw a tree, a
   -- shrub and a fence one after another in a single batch, instead of a new
   -- batch each time the picture changes (iPhone: 99 batches, 17 fps south of
   -- the greenhouse). x, y = where each sheet's top-left corner goes; spare =
   -- the room left over (the fence pictures go there when they fit).
   shared = {
-    size = 1024,
+    w = 2048, h = 1024,
     sheets = {
       { "base.trees_summer", 0, 0 },      -- 336 x 1008
       { "base.trees_autumn", 336, 0 },    -- 336 x 756
@@ -99,8 +99,15 @@ local painted = {
       { "base.scenery", 672, 976 },       -- 288 x 48 (reeds and cattails)
       { "base.willow", 864, 48 },         -- 160 x 400 (the black willow)
       { "base.white_pine", 864, 576 },    -- 160 x 400
+      -- the right half (2026-12-22)
+      { "base.outdoor", 1024, 0 },        -- 896 x 384 (yard things and junk)
+      { "base.crops", 1024, 384 },        -- 144 x 624
+      { "base.house_rooms", 1168, 384 },  -- 768 x 256 (the farmhouse's walls)
+      { "base.well", 1936, 384 },         -- 64 x 96
+      { "base.scarecrow", 1936, 480 },    -- 96 x 112
+      { "base.boulder", 1936, 592 },      -- 96 x 80
     },
-    spare = { 672, 576, 192, 400 },
+    spare = { 1168, 640, 768, 192 },      -- (16 fence pictures of 96 x 96)
   },
   fenceSpan = { file = "fence_span.png", base = { 35.6, 38.4 } },
 
@@ -111,14 +118,21 @@ local painted = {
                 [2] = "rake", [6] = "scythe", [7] = "mulch", [9] = "stone", [10] = "fibre",
                 [11] = "bee_hotel", [12] = "can", [16] = "earth", [17] = "axe",
                 [18] = "scarecrow", [19] = "chime",
-                [20] = "push_mower", [21] = "wheel_hoe", [22] = "push_seeder", [23] = "garden_fork" },
+                [20] = "push_mower", [21] = "wheel_hoe", [22] = "push_seeder", [23] = "garden_fork",
+                -- Gemini's backpack and crafting icons (base.goods_icons, 2026-12-22)
+                [13] = "roast_carrots", [14] = "carrot_soup",
+                [101] = "hickory_nuts", [102] = "black_walnuts", [103] = "hazelnuts", [104] = "pawpaws",
+                [105] = "serviceberries", [106] = "prickly_ash", [107] = "sumac", [108] = "lilac",
+                [109] = "sap_pail", [110] = "sap_pail", [111] = "maple_syrup", [112] = "birch_syrup",
+                [113] = "sap_tap", [114] = "sumac_ade", [116] = "honey", [117] = "beeswax",
+                [118] = "beehive", [119] = "honey_carrots", [120] = "cold_frame", [121] = "low_tunnel",
+                [122] = "poly_tunnel", [123] = "wheelbarrow", [124] = "slat_crate", [125] = "bug_net",
+                [126] = "spoiled" },
 
   sheets = {
     -- Shrubs (data/plants.lua, 2026-12-10). Rows: serviceberry, hazelnut,
     -- prickly ash, sumac, dogwood, lilac. Gemini painted the serviceberry,
-    -- sumac and dogwood; the other three are recoloured stand-ins
-    -- (tools/make_shrub_standins.py) until ComfyUI paints them (batch
-    -- 10_shrubs in tools/local_art/sprite_matrix.csv). Each kind has a plain
+    -- all six (hazelnut, prickly ash and lilac: tools/pack_game_art.py). Each kind has a plain
     -- pose and "<kind>_fruit" (berries, nuts or flowers in season).
     ["base.shrubs"] = {
       file = "shrubs.png", frame = { 96, 96 }, anchor = { 48, 94 },
@@ -130,6 +144,16 @@ local painted = {
         dogwood = { row = 5, frames = { 1 } },      dogwood_fruit = { row = 5, frames = { 1 } },
         lilac = { row = 6, frames = { 1 } },        lilac_fruit = { row = 6, frames = { 2 } },
       },
+    },
+    -- Nut trees and the pawpaw (tools/pack_game_art.py; which season shows which: data/tree_art.lua "own")
+    ["base.nut_trees"] = {
+      file = "nut_trees.png", frame = { 176, 184 }, anchor = { 88, 182 },
+      poses = { hickory = { row = 1, frames = { 1 } }, hickory_autumn = { row = 1, frames = { 2 } },
+                walnut = { row = 2, frames = { 1 } }, walnut_autumn = { row = 2, frames = { 2 } } },
+    },
+    ["base.pawpaw"] = {
+      file = "pawpaw.png", frame = { 112, 104 }, anchor = { 56, 102 },
+      poses = { pawpaw = { row = 1, frames = { 1 } }, pawpaw_fruit = { row = 1, frames = { 2 } } },
     },
     -- Gemini's 13 crop rows (packed from art_raw/crops_*.png, 2026-12-08)
     ["base.crops"] = {
@@ -281,8 +305,8 @@ local painted = {
                 shovel = { row = 1, frames = { 3 } }, seeds = { row = 1, frames = { 4 } },
                 firewood = { row = 1, frames = { 5 } } },
     },
-    -- Claude's Canva icons (art_raw/icons_canva/, one row each). net and
-    -- crate are ready for when the bug net and crate get their own icon numbers.
+    -- Claude's Canva icons (art_raw/icons_canva/, one row each). The bug net
+    -- and crate now use Hans's paintings in base.goods_icons instead.
     ["base.craft_icons"] = {
       file = "craft_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
       poses = { rake = { row = 1, frames = { 1 } }, scythe = { row = 2, frames = { 1 } },
@@ -291,6 +315,25 @@ local painted = {
                 bee_hotel = { row = 7, frames = { 1 } }, scarecrow = { row = 8, frames = { 1 } },
                 chime = { row = 9, frames = { 1 } }, net = { row = 10, frames = { 1 } },
                 crate = { row = 11, frames = { 1 } }, earth = { row = 12, frames = { 1 } } },
+    },
+    -- Gemini's backpack and crafting icons (tools/pack_game_art.py "ICONS"). perch and
+    -- paint_tin wait for a use: paint tins in the shop show their own colour instead.
+    ["base.goods_icons"] = {
+      file = "goods_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
+      poses = { hickory_nuts = { row = 1, frames = { 1 } }, black_walnuts = { row = 1, frames = { 2 } },
+                hazelnuts = { row = 1, frames = { 3 } }, pawpaws = { row = 1, frames = { 4 } },
+                serviceberries = { row = 1, frames = { 5 } }, prickly_ash = { row = 1, frames = { 6 } },
+                sumac = { row = 1, frames = { 7 } }, lilac = { row = 1, frames = { 8 } },
+                sap_pail = { row = 2, frames = { 1 } }, maple_syrup = { row = 2, frames = { 2 } },
+                birch_syrup = { row = 2, frames = { 3 } }, beeswax = { row = 2, frames = { 4 } },
+                roast_carrots = { row = 2, frames = { 5 } }, carrot_soup = { row = 2, frames = { 6 } },
+                honey_carrots = { row = 2, frames = { 7 } }, sumac_ade = { row = 2, frames = { 8 } },
+                cold_frame = { row = 3, frames = { 1 } }, low_tunnel = { row = 3, frames = { 2 } },
+                poly_tunnel = { row = 3, frames = { 3 } }, wheelbarrow = { row = 3, frames = { 4 } },
+                beehive = { row = 3, frames = { 5 } }, sap_tap = { row = 3, frames = { 6 } },
+                honey = { row = 3, frames = { 7 } }, perch = { row = 3, frames = { 8 } },
+                spoiled = { row = 4, frames = { 1 } }, bug_net = { row = 4, frames = { 2 } },
+                slat_crate = { row = 4, frames = { 3 } }, paint_tin = { row = 4, frames = { 4 } } },
     },
     -- Push tools and the garden fork, from the side, facing right. The push tools are
     -- Hans's Gemini painting; the fork is a stand-in (both: tools/make_push_tools.py)

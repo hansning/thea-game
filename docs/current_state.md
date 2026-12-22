@@ -188,21 +188,44 @@ The notes below keep their original wording. Checked against the code on 2026-12
   grows faster and yields more (data/farming.lua). Watering can and well; crops grow only
   while wet.
 
+### Still things drawn in groups (speed, 2026-12-22)
+- src/stills.lua keeps the pictures of things that stay put (crops, fences, trees, shrubs,
+  the well, junk) in SpriteBatches: each one's drawing function runs once while
+  stills.listening is true, then whole runs of neighbours are one drawing call. Tall things
+  Thea is behind are still drawn alone, see-through (stills.near).
+- world_draw standingThings keeps one list for outdoors and one per room. It's made again
+  when the view nears its edge, on farm.version, a crop's next picture (statics.checkGrowth),
+  a new day, wind, or after 10 s (rooms 1 s); 50 things a frame, so no frame is late.
+- To add a still thing: put it in stills.addThings (or use keepable) and draw it only with
+  sprites.drawPainted or stills.sprite. box, baked pictures and wind refuse by themselves;
+  any other drawing must call stills.refuse() and return while stills.listening. Things that
+  change every frame (animals, previews, the poly tunnels) go through plain add.
+- Crops, yard things, house walls, the well and fences share the trees' picture, now
+  2048 x 1024 (data/painted.lua "shared"), so mixed neighbours stay in one group.
+- Straw mulch is painted into the ground squares. Buildings off screen aren't drawn.
+- Tests: luajit tests/stills.lua. Guesses before and after (tools/r36/estimate.sh): farm 31 to
+  51 fps, farmhouse 26 to 51, store 40 to 58, town 50 to 58, area map unchanged at 52.
+
 ### Painted furniture and outdoor things (2026-12-22)
-Hans's Gemini sheets (originals in /mnt/project-files/thea/gemini-art/game-art-2026-12-22/).
-- tools/pack_game_art.py <folder> cuts them into furniture.png, outdoor.png and the companions'
+Hans's Gemini sheets (originals in /mnt/project-files/thea/gemini-art/, game-art-2026-12-22/ and
+batch2-2026-12-22/).
+- tools/pack_game_art.py <folder> <folder> (give it both) cuts them into furniture.png, outdoor.png and the companions'
   sheets, writes data/furniture_art.lua, and puts the town buildings in art_raw/buildings/t_*.png
   (then run tools/pack_buildings.py; their bases are in data/building_base.lua, by eye).
 - src/furniture.lua draws them. world_draw asks it first for each furniture letter and falls back to
   its boxes. Each piece's "sides" (its two ground sides added up) sets its size, and its lowest
   point stands on the footprint's front corner. Pieces two tiles long are drawn as one strip per
   tile, so Thea is sorted properly at both ends.
-- All pieces face the lower left; against a left wall they're mirrored. No piece has a back view yet,
-  so the church's pews face away from the altar.
+- All pieces face the lower left; against a left wall they're mirrored. The pews and chairs
+  also have back views (pew_back, chair_back): pews face the altar, and a chair turns to its table.
+- Second batch: goods_icons.png (backpack icons 101 and up, numbers in data/painted.lua toolIcons),
+  nut_trees.png and pawpaw.png (data/tree_art.lua "own": plain, in fruit and autumn; in winter they
+  use the shared bare tree), painted shrubs, the Grand raccoon, and winter pictures of six town
+  buildings (t_*_winter).
 - A shop's shelves and counter: "shelves" and "counter" in data/interiors.lua.
 - The pump has paintings too (pump_broken, pump_mended in outdoor.png) but stays boxes, because
   painting it other colours works on the boxes.
-- On the sheets but not cut yet: the icons, creek and marsh pieces, ground textures, Thea at work, the fox's
+- On the sheets but not used yet: the sofa seen from the front and back, the armchair's back, creek and marsh pieces, ground textures, Thea at work, the fox's
   back view, the canoe and the extra general store pieces.
 - Test: tests/furniture.lua.
 

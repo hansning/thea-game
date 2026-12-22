@@ -231,6 +231,7 @@ end
 -- isn't there yet is skipped, and the game keeps the old picture.
 
 local painted = require("data.painted")
+local stills = require("src.stills")     -- (lets a drawing be kept: see there)
 local iso = require("src.iso")
 -- true while Thea is drawn: she's already placed on a canvas pixel
 -- (iso.standSmooth), so her pictures aren't rounded again
@@ -310,22 +311,22 @@ function sprites.makeShared()
   local def = painted.shared
   sharedData, sharedImage, sharedUsers = nil, nil, {}
   if not def then return end
-  local size = def.size
-  sharedData = love.image.newImageData(size, size)
+  local allW, allH = def.w, def.h
+  sharedData = love.image.newImageData(allW, allH)
   for _, entry in ipairs(def.sheets) do
     local id, x, y = entry[1], entry[2], entry[3]
     local sheet = sprites.painted[id]
     if sheet then
       local data = love.image.newImageData(PAINTED_DIR .. sheet.def.file)
       local w, h = data:getDimensions()
-      if x + w <= size and y + h <= size then
+      if x + w <= allW and y + h <= allH then
         sharedData:paste(data, x, y, 0, 0, w, h)
         sheet.image:release()
         -- the same frames, cut from where the sheet now sits
         local fw, fh = sheet.def.frame[1], sheet.def.frame[2]
         for row = 1, h / fh do
           for col = 1, w / fw do
-            sheet.quads[row][col] = love.graphics.newQuad(x + (col - 1) * fw, y + (row - 1) * fh, fw, fh, size, size)
+            sheet.quads[row][col] = love.graphics.newQuad(x + (col - 1) * fw, y + (row - 1) * fh, fw, fh, allW, allH)
           end
         end
         sharedUsers[#sharedUsers + 1] = sheet
@@ -424,7 +425,7 @@ function sprites.drawPainted(id, poseName, time, x, y, flip, scale)
   local s = painted.scale * (scale or 1)
   -- positions are rounded to whole canvas pixels; the smoothing hides the rest
   if not sprites.exact then x, y = iso.snap(x), iso.snap(y) end
-  love.graphics.draw(sheet.image, quad, x, y, 0,
+  stills.sprite(sheet.image, quad, x, y, 0,
     flip and -s or s, s, sheet.def.anchor[1], sheet.def.anchor[2])
   return true
 end
@@ -434,21 +435,21 @@ end
 -- 16x16 picture. Returns image, quad and f: multiply the scale by f and
 -- divide the origin by f, so callers keep sizes as if it were 16x16.
 function sprites.toolIcon(n)
-  -- 101 and up: the foraging icons (32x32, so half the scale)
-  if n >= 101 and sprites.forage and sprites.forage[n - 100] then
-    return sprites.forageImage, sprites.forage[n - 100], 0.5
-  end
   local pose = painted.toolIcons and painted.toolIcons[n]
   -- look in Gemini's tool icons first, then Claude's craft icons and push tools
   local sheet, p
-  for _, id in ipairs({ "base.tool_icons", "base.craft_icons", "base.push_tools" }) do
+  for _, id in ipairs({ "base.tool_icons", "base.craft_icons", "base.push_tools", "base.goods_icons" }) do
     local s = pose and sprites.painted[id]
     if s and s.def.poses[pose] then sheet, p = s, s.def.poses[pose]; break end
   end
   if p then
     return sheet.image, sheet.quads[p.row][p.frames[1]], 16 / sheet.def.frame[1]
   end
-  return sprites.toolsImage, sprites.tools[n], 1
+  -- 101 and up without a painting: the simple foraging icons (32x32, so half the scale)
+  if n >= 101 and sprites.forage and sprites.forage[n - 100] then
+    return sprites.forageImage, sprites.forage[n - 100], 0.5
+  end
+  return sprites.toolsImage, sprites.tools[n] or sprites.tools[8], 1      -- (8 = wood, for a new icon with no old picture)
 end
 
 -- Draw a tool icon like love.graphics.draw(toolsImage, tools[n], ...) would

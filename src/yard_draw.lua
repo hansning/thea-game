@@ -184,7 +184,9 @@ function yard.tunnelShape(col, row)
   return "tunnel_row"
 end
 
-function yard.draw(add, box, bake, vis, liftOf, placing, target)
+-- still = true: the things that stay put; false: hens, tunnels that turn
+-- see-through, and what Thea is about to set down (these change every frame)
+function yard.draw(add, box, bake, vis, liftOf, placing, target, still)
   if not shapes then makeShapes(box) end
   -- behind = sorted at the tile's back corner, so a crop on it is drawn on top
   -- (front = sorted at the front corner, so the crop and Thea show through it)
@@ -211,9 +213,28 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target)
     end)
   end
 
+  local function putCover(id, col, row)
+    if id == "base.tunnel" then put(yard.tunnelShape(col, row), col, row, false, true)
+    else put("cold_frame_mended", col, row, true) end
+  end
+  local function drawStill()
+    for _, c in ipairs(clutter.list) do
+      if not farm.cleared[c.id] then put(c.def.kind, c.col, c.row) end
+    end
+    for _, rep in ipairs(map.repairs) do
+      if rep.kind == "pump" or rep.kind == "cold_frame" then
+        put(rep.kind .. (map.isMended(rep.id) and "_mended" or "_broken"), rep.tiles[1][1],
+          map.regions.farm.first + rep.tiles[1][2] - 1, rep.kind == "cold_frame", false,
+          rep.kind == "pump" and map.isMended(rep.id) and farm.paintOf(rep.id))
+      end
+    end
+    for _, p in ipairs(farm.covers) do putCover(p.cover, p.col, p.row) end
+  end
+
   local coop = require("src.hens").coop
+  if still and coop then put("coop",coop.col,coop.row) end
+  if still then drawStill(); return end
   if coop then
-    put("coop",coop.col,coop.row)
     local sx,sy = iso.point((coop.col-0.5)*T,(coop.row-0.5)*T)
     local margin = require("data.breeds").radius+24
     if sx>=vis.x0-margin and sx<=vis.x1+margin and sy>=vis.y0-margin and sy<=vis.y1+margin then
@@ -222,21 +243,6 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target)
   elseif placing=="base.coop" and target.kind=="place" and target.label then
     put("coop",target.col,target.row)
   end
-  for _, c in ipairs(clutter.list) do
-    if not farm.cleared[c.id] then put(c.def.kind, c.col, c.row) end
-  end
-  for _, rep in ipairs(map.repairs) do
-    if rep.kind == "pump" or rep.kind == "cold_frame" then
-      put(rep.kind .. (map.isMended(rep.id) and "_mended" or "_broken"), rep.tiles[1][1],
-        map.regions.farm.first + rep.tiles[1][2] - 1, rep.kind == "cold_frame", false,
-        rep.kind == "pump" and map.isMended(rep.id) and farm.paintOf(rep.id))
-    end
-  end
-  local function putCover(id, col, row)
-    if id == "base.tunnel" then put(yard.tunnelShape(col, row), col, row, false, true)
-    else put("cold_frame_mended", col, row, true) end
-  end
-  for _, p in ipairs(farm.covers) do putCover(p.cover, p.col, p.row) end
   -- the walk-in poly tunnels (alpha = how solid; they fade while she's inside)
   local function putPoly(t, alpha)
     local width = t.h * T

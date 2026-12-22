@@ -40,6 +40,8 @@ return {
     spiral_stairs = { row = 4, frames = { 5 }, sides = 40 },
     lamp = { row = 4, frames = { 6 }, sides = 34 },
     hatch = { row = 4, frames = { 7 }, sides = 46 },
+    pew_back = { row = 4, frames = { 8 }, sides = 54 },
+    chair_back = { row = 4, frames = { 9 }, sides = 25 },
   },
   outdoor = {
     pump_broken = { row = 1, frames = { 1 }, sides = 22 },

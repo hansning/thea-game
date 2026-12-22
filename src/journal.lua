@@ -498,7 +498,10 @@ local function guidePicture(kind, e, x, y)
     else
       local letter = e.id
       for l, def in pairs(require("data.trees")) do if def.id == e.id then letter = l end end
-      sprites.drawPainted("base.trees_summer", treeArt.painted[letter] or "maple", 0, x, y, false, 0.5)
+      local tree = treeArt.painted[letter] or "maple"
+      local own = treeArt.own[tree]
+      sprites.drawPainted(own and own.sheet or "base.trees_summer", own and (own.fruit or own.leaves) or tree, 0, x, y, false,
+        own and own.fruit and 0.75 or 0.5)      -- (the pawpaw is a small tree: a bit bigger here)
     end
   elseif kind == "tools" then
     sprites.drawToolIcon(e.icon, x - 24, y - 50, 0, 3, 3)

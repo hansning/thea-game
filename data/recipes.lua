@@ -22,36 +22,36 @@ local recipes = {
   { id = "base.wind_chime", name = "Wind chime", icon = 19,
     needs = { { "base.wood", 2 }, { "base.fibre", 1 }, { "base.stone", 1 } }, makes = { "base.wind_chime", 1 },
     about = "Startles the raccoon with a clatter. Swap it with the scarecrow so it doesn't get used to either." },
-  -- glass and plastic over the beds (data/covers.lua, Hans 2026-12-22). Stand-in icons.
-  { id = "base.cold_frame", name = "Cold frame", icon = 8, skill = "base.tinkerer",
+  -- glass and plastic over the beds (data/covers.lua, Hans 2026-12-22).
+  { id = "base.cold_frame", name = "Cold frame", icon = 120, skill = "base.tinkerer",
     needs = { { "base.wood", 3 }, { "base.fibre", 1 } }, makes = { "base.cold_frame", 1 },
     about = "A bed under glass: no frost, and spring and autumn feel like summer." },
-  { id = "base.tunnel", name = "Low tunnel", icon = 10,
+  { id = "base.tunnel", name = "Low tunnel", icon = 121,
     needs = { { "base.wood", 2 }, { "base.fibre", 6 } }, makes = { "base.tunnel", 3 },
     about = "3 sections of hoops and cover. Keeps frost off a row, but rain too." },
-  { id = "base.poly_tunnel", name = "Poly tunnel", icon = 8, skill = "base.tinkerer",
+  { id = "base.poly_tunnel", name = "Poly tunnel", icon = 122, skill = "base.tinkerer",
     needs = { { "base.wood", 12 }, { "base.stone", 4 }, { "base.fibre", 20 } }, makes = { "base.poly_tunnel", 1 },
     about = "Walk-in, unheated. No frost, and hardy crops grow slowly in winter." },
-  -- beekeeping (data/bees.lua, 2026-12-11). Stand-in icon.
+  -- beekeeping (data/bees.lua, 2026-12-11).
   { id = "base.coop", name = "Hen coop", icon = 8, once = true,
     needs = require("data.breeds").needs,
     about = "A snug roost for four hens. Choose their breeds at the mailbox." },
   { id = "base.beehive", name = "Beehive", icon = 118, once = true,
     needs = { { "base.wood", 6 }, { "base.stone", 2 } },
     about = "Stacked boxes for honeybees. Set it down near flowers, then order a colony at the mailbox in spring." },
-  -- catching gear (data/catching.lua). Stand-in icons until ChatGPT draws them.
-  { id = "base.bug_net", name = "Bug net", icon = 10, once = true,
+  -- catching gear (data/catching.lua).
+  { id = "base.bug_net", name = "Bug net", icon = 125, once = true,
     needs = { { "base.wood", 1 }, { "base.fibre", 3 } },
     about = "Catch a bug (A) for a close look, then let it go." },
-  { id = "base.crate", name = "Crate", icon = 8, once = true,
+  { id = "base.crate", name = "Crate", icon = 124, once = true,
     needs = { { "base.wood", 4 } },
     about = "Tire a small or medium animal out, then crate it (B). Let it go at the gate, or on the farm." },
-  -- tapping maples and birches for sap (data/plants.lua, 2026-12-10). Stand-in icon.
+  -- tapping maples and birches for sap (data/plants.lua, 2026-12-10).
   { id = "base.sap_tap", name = "Sap tap and pail", icon = 113,
     needs = { { "base.wood", 2 }, { "base.stone", 1 } }, makes = { "base.sap_tap", 1 },
     about = "A spout and a pail for a sugar maple (end of winter) or a paper birch (early spring)." },
-  -- the Saturday farmers market (data/farmers_market.lua). Stand-in icon.
-  { id = "base.wheelbarrow", name = "Wheelbarrow", icon = 8, once = true,
+  -- the Saturday farmers market (data/farmers_market.lua).
+  { id = "base.wheelbarrow", name = "Wheelbarrow", icon = 123, once = true,
     needs = { { "base.wood", 6 }, { "base.stone", 2 } },
     about = "Load produce at the farm stand and bring 24 bunches to Saturday market." },
   -- push tools (data/tools.lua, same IDs); a big tool, so it waits on the tool rack
