@@ -3535,11 +3535,11 @@ local function standingThings(ctx)
           -- the farmhouse furniture and the boxes of junk
           -- (the flight of stairs is sorted by its back corner, so Thea, who
           -- stands on it, is always drawn after it)
-          local sy = ch == "`" and (row - 1) * T - T or wy
+          local sy = ch == "`" and (row - 1) * T - (map.onWall(col, row) and 9 or T) or wy
           sadd(wx, sy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
           -- (stairs against the wall stand on the wall's own tile: the wall goes behind them)
           if map.onWall(col, row) then
-            sadd((col - 1) * T + 3, wy - 2 * T, function()
+            sadd((col - 1) * T + 3, wy - 13, function()
               local strip = map.wallStrips(col, row)[1]
               if world.houseRooms.wall(indoorName, col, row, strip, roomWindows(), day.darkness()) then return end
               local x, y, look = (col - 1) * T, (row - 1) * T, ROOMS[indoorName].walls
@@ -3555,8 +3555,8 @@ local function standingThings(ctx)
             -- inner walls between rooms are half height, so Thea can be seen over them
             local height = b.inner and 16 or (back and 36 or 6)
             local look = ROOMS[indoorName]
-            -- (the farmhouse's whole left wall goes behind the stairs that stand on it)
-            local behind = b[1] == 0 and b[3] == 6 and world.houseRooms.has(indoorName) and 2 * T or 0
+            -- (the farmhouse's left wall goes a little sooner, behind the stairs that stand on it)
+            local behind = b[1] == 0 and b[3] == 6 and row > rowFrom and world.houseRooms.has(indoorName) and 13 or 0
             sadd(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2 - behind, function()
               if world.houseRooms.wall(indoorName, col, row, b, roomWindows(), day.darkness()) then return end   -- the painted farmhouse
               -- (the greenhouse's glass: see-through, with a thin frame on top)
