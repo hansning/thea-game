@@ -9,6 +9,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Thea at work in her usual clothes is now the same Thea as when she stands still, from Hans's Gemini paintings, front and back. She winds up and swings the scythe, axe and net, closes a fist round each handle of the broadfork with a boot on its crossbar, and crouches to plant.
 - The yellow raincoat, push mower, wheel hoe and push seeder are Hans's Gemini paintings now, instead of stand-ins. In the coat, Thea closes both hands over the handle when she works.
 - The axe is the right way up: its blade cuts downward, and Thea carries it low, held behind the head. The broadfork is taller, carried upright, and its tines sink into the soil before she leans back on it.
+- Seed Saver lets you tie a ribbon on ripe beans, peas, tomatoes or peppers and gather six seeds three mornings later.
 - Faster farm, farmhouse, shops and town, looking the same: crops, fences, trees and shrubs are remembered and drawn in groups instead of worked out one by one every frame. R36 guess from the cloud machine: farm 31 to 51 fps, farmhouse 26 to 51 (not checked on the handheld yet).
 - Hans's second Gemini batch is in: painted hickories, walnuts, pawpaws and shrubs, backpack icons, church pews and chairs that face the right way, six town buildings in winter, and the Grand raccoon.
 - Good Neighbours rewards crops that grow well together. Pull weeds with B on poor soil or spread mulch to keep them down.

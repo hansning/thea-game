@@ -25,6 +25,8 @@ return {
   -- A head start for a NEW game in testing mode (Hans, 2026-12-09: "give me
   -- all the tools, all the seeds, have a big garden well prepped"). Loading an
   -- older save doesn't add these: start a New Game to get them.
+  -- skills Thea already has while testing (IDs from data/stats.lua)
+  knows = { ["base.good_neighbours"] = true, ["base.seed_saver"] = true },
   allTools = true,       -- Thea carries every big tool at once (no tool rack swaps)
   seeds = 20,            -- packets of every crop's seed in the bag
   materials = 20,        -- wood, stone and fibre in the bag

@@ -372,7 +372,7 @@ local function applySave(data)
   stats.loadData(data.stats)             -- older saves: no old job, and the free points to spend
   -- version 1 saves made before the trees (they have no beeHotel entry)
   -- remember plots by list position, back when tree tiles were plots too
-  farm.loadData(data.farm, data.version == 1 and data.beeHotel == nil)
+  farm.loadData(data.farm, data.version == 1 and data.beeHotel == nil, data.version)
   bag.items = data.bag.items or {}
   bag.built = data.bag.built or {}
   state.beeHotel = data.beeHotel or nil
@@ -1008,7 +1008,17 @@ local function findTarget()
     end
     local pair = farm.helped(plot)
     if pair then t.note = pair.reason end
-    if plot.weeds then t.bHint = "Weed" end
+    if plot.ribbon == 0 then
+      t.label, t.action = "Gather seed", "gatherSeed"
+      t.note = "I'll put these in one of Mum's envelopes."
+    elseif plot.ribbon then
+      t.note = "I can still pick it. Seed in "..plot.ribbon..(plot.ribbon == 1 and " morning." or " mornings.")
+    elseif plot.weeds then
+      t.bHint = "Weed"
+    elseif plot == facingPlot and farm.canApply{type="saveSeed", plot=plot.id} then
+      t.bHint, t.saveSeed = "Save seed", true
+      t.note = "I remember Mum's little seed envelopes."
+    end
     return t
   end
   local underFoot = plot ~= facingPlot
@@ -1782,6 +1792,13 @@ local function pressA()
   elseif target.kind == "plot" and target.action then
     local tool = currentTool()
     local plot = target.plot
+    if target.action == "gatherSeed" then
+      if farm.apply{type="gatherSeed", plot=plot.id, by="p1"} then
+        player.startAction("pick")
+        say("I've saved "..farming.seedYield.." seeds for next time.")
+      end
+      return
+    end
     local action = { type = target.action, plot = plot.id, crop = tool.action == "plant" and state.seed or nil,
                      seedling = target.seedling or nil, by = "p1" }
     -- lifting carrots or onions with the garden fork
@@ -1993,6 +2010,13 @@ local function pressB()
       and farm.apply({ type = "weed", plot = target.plot.id, by = "p1" }) then
     player.startAction("pick")
     say("There. A little more room to grow.")
+    return
+  end
+  if target.kind == "plot" and target.saveSeed
+      and not raccoon.inReach(player) and not critters.inReach(player)
+      and farm.apply{type="saveSeed", plot=target.plot.id, by="p1"} then
+    player.startAction("pick")
+    say("I'll leave this one for "..farming.seedMornings.." mornings, like Mum did.")
     return
   end
   if raccoon.inReach(player) then player.faceToward(raccoon.x, raccoon.y)

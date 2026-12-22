@@ -64,7 +64,7 @@ function stats.newDay() stats.today = 0 end
 
 -- ------------------------------------------------------------ skills
 local function met(skill)
-  if testing.on and skill.id=="base.good_neighbours" then return true end
+  if testing.on and testing.knows[skill.id] then return true end
   for id, n in pairs(skill.needs) do if stats.value(id) < n then return false end end
   return true
 end

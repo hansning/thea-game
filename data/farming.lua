@@ -4,6 +4,8 @@
 local farming = {
   runSpeed = 1.6,  -- times walking speed, including touch
   runEnergyPerSecond = 1,
+  seedMornings = 3,  -- a plant with a ribbon ripens its seed this long
+  seedYield = 6,     -- and gives this many
   -- Watering: on a mild day, wet ground stays wet for 8 game hours, so you
   -- water about twice a day (morning and afternoon). Hot days dry it twice
   -- as fast, cloudy days slower, and rain waters everything (data/weather.lua).
