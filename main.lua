@@ -308,6 +308,9 @@ local function onCraft(recipe)
   elseif recipe.id == "base.bee_hotel" then
     state.placing = "base.bee_hotel"
     say("A bee hotel! Now, where to put it? (face an empty spot, A)")
+  elseif recipe.id=="base.cellar" then
+    state.placing = recipe.id
+    say("I'll find open ground for the cellar.")
   elseif recipe.id=="base.compost_bin" then
     state.placing = recipe.id
     say("I'll put the bin on open ground.")

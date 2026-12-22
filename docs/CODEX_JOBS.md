@@ -485,7 +485,7 @@ Spring Supper. Hans can't tell yet if a player can reach the end of the first st
 
 **Hand in:** a second part in docs/playtests/first_spring.md, half a page.
 
-## Job 19 brief: a cold cellar
+## Job 19 [x] brief: a cold cellar
 
 **What's there now:** each crop has a keeping time for cold storage (data/crops.lua `keeps`). In the bag it
 lasts half as long (`freshness.keepsOut` in src/freshness.lua). There is no cold place to put it.

@@ -728,6 +728,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Test: luajit tests/farm_move.lua (also floods the farm to check everything can be reached).
 
 ### Farmers market (2026-12-09)
+- Save v17 adds a single outdoor cold cellar (8 wood, 6 stone). A moves one vegetable at a time, oldest first. B moves the empty cellar. Only bag contents count for sales, tasks and cooking. Each cold night uses 1/keeps of a batch, each warm night 1/keepsOut. The market keeps mixed batches separate inside a sale unit. See tests/cellar.lua.
 - Saturday farmers market (Hans, 2026-12-09; docs/design.md 5a): days have weekday names
   (day.weekday; day 1 is a Monday). src/freshness.lua keeps the day each picked crop was
   picked beside the bag (synced, oldest used first; data/crops.lua "keeps"); spoiled produce
