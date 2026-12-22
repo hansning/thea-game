@@ -20,7 +20,7 @@
 --
 -- Add  go = true  to a step to start the next one at the same time (the
 -- camera can pan while a line of words is showing).
--- {name} in the words becomes the hero's name (Thea or Theo).
+-- {name} in the words becomes the hero's name (Thea or Leo).
 
 return {
   -- The intro (Hans, 2026-12-14): a new game opens with Thea coming home.
