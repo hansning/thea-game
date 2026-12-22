@@ -72,7 +72,11 @@ local function liftAt(x, y)
   local a, b = cornerLift(col, row), cornerLift(col + 1, row)
   local c, d = cornerLift(col, row + 1), cornerLift(col + 1, row + 1)
   local top, bottom = a + (b - a) * fx, c + (d - c) * fx
-  return top + (bottom - top) * fy
+  local ground = top + (bottom - top) * fy
+  -- on a bridge over a gorge she's up on its deck, not down on the river
+  local deck = chunks.deck(col, row)
+  if deck then return math.max(ground, deck * LEVEL) end
+  return ground
 end
 
 -- The square Thea is on
@@ -563,6 +567,7 @@ end
 -- What shows under a road square: the land beside it (the first neighbour
 -- that isn't road), or "~" under a bridge (water on two sides or more)
 roadUnder = function(col, row)
+  if chunks.overWater(col, row) then return "~" end
   local wet, land = 0, nil
   for _, d in ipairs({ { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }) do
     local ch = overworld.letter(col + d[1], row + d[2])
@@ -721,7 +726,8 @@ function overworld.draw(camX, camY, view, world, viewW)
   -- zoom), so only those are looked at: the big map costs no more to draw
   -- than the small one did.
   local qc, qr = squareOf(overworld.x, overworld.y)
-  local REACH = 32
+  -- (a few more from high up, where she looks out over the low land)
+  local REACH = 34 + math.ceil((overworld.lift or 0) / 16)
   local now = love.timer.getTime()
   -- Worked out again only when the view nears the edge of what was worked
   -- out, the season changes, or new land comes out of the fog (at most a few
@@ -777,13 +783,15 @@ function overworld.draw(camX, camY, view, world, viewW)
       local h = cornerAt(col, row)
       local gx = cornerAt(col + 1, row) - cornerAt(col - 1, row)
       local gy = cornerAt(col, row + 1) - cornerAt(col, row - 1)
-      return 0.86 + h / LEVEL * 0.03 + (gx * 0.16 + gy * 0.10) / LEVEL
+      -- (kept within limits, so steep mountainsides don't go black or burn out)
+      return math.max(0.5, math.min(1.3, 0.86 + math.min(h / LEVEL, 5) * 0.03 + (gx * 0.16 + gy * 0.10) / LEVEL))
     end
     for row = qr - REACH, qr + REACH do
       for col = qc - REACH, qc + REACH do
         local x, y = (col - 1) * T, (row - 1) * T
         local sx, sy = iso.point(x, y)
-        local onScreen = sx + 16 >= vx and sx - 16 <= vx + vw and sy + 32 >= vy and sy - 60 <= vy + vh
+        local onScreen = sx + 16 >= vx and sx - 16 <= vx + vw and sy - corner(col, row) + 80 >= vy
+          and sy - corner(col, row) - 60 <= vy + vh          -- (where it's drawn: lifted by its height)
         local seen = onScreen and chunks.isSeen(col, row)
         local edge = onScreen and not seen and (chunks.isSeen(col - 1, row) or chunks.isSeen(col + 1, row)
           or chunks.isSeen(col, row - 1) or chunks.isSeen(col, row + 1))

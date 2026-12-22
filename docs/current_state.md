@@ -320,25 +320,27 @@ The notes below keep their original wording. Checked against the code on 2026-12
   nobody lives there yet.
 
 ### Big area map (2026-12-06)
-- Big area map (Hans, 2026-12-06): 512x512 squares shaped like Prince Edward County turned
-  180 degrees (data/overworld.lua "sketch", 8 squares per letter; whole lake shore around
-  it). Farm near the centre (236,236), main town Bramblewick (8x5 squares, drawn as a tiny
-  copy of the real town) just south-east of it, neighbour farms 100+ squares away, two more
-  towns (Gull Harbour A, Cedar Crossing C) and the wild woods Cedar Hollow O, all enterable
-  regions in data/places.lua; roads follow the County's main roads (data/overworld.lua
-  roads).
+- Shape (Hans, 2026-12-21): 512x384 squares traced from his topographical picture (Prince
+  Edward County turned 180 degrees, with made-up mountains). tools/make_area_map.py reads the
+  picture's colours into data/area_land.lua (one letter per 2x2 squares: water, dunes, or a
+  height in half levels) and prints road routes that keep to gentle ground. The picture is in
+  the project files, thea/area-map/. Its labels are wrong and are not used.
+- Farm at (170,214) on the bay at the foot of the biggest mountain, Bramblewick at (203,210)
+  across the gorge at the bay's head; ten more places in data/overworld.lua, all on roads.
 - Made in 16x16 chunks (src/chunks.lua: only 5x5 around Thea kept, two new a frame). Heights
-  0-6 per square (chunks.height; a ridge line adds 3), drawn 8 px per level through the
-  square corners (overworld cornerLift: smooth slopes, no steps; all ground in one mesh, one
-  draw call).
+  0 to about 15 per square, drawn 8 px per level through the square corners (overworld
+  cornerLift: smooth slopes, no steps). The camera rises with Thea. Up the mountains it goes
+  woods, bare rock (k), white tops (w); their ground pictures come from tools/make_mountain_ground.py.
+- Gorges (data/overworld.lua gorges): river at the bottom, rock rim beside it. Roads cross on
+  bridges at the rim's height (chunks.deck). She can climb every mountain; only water stops her.
 - Fog of war (new games know only home and the town, data/overworld.lua known; land fades
   into it per corner): chunks.seen, saved as "explored" (hex per chunk); deep fog is the ink
   background, so it costs nothing to draw. Drifting mist puffs (sprites.makeMist, overworld
   drawMist: one sprite batch) over the fog.
-- Bays and rivers (data/overworld.lua waters: lines of {col,row,width}) cut into the sketch;
-  the farm's south side and Bramblewick (at the bay's head, like a small Picton) are on the
-  bay. Water is its own untextured mesh in palette blues. Thea comes out of a place on the
-  middle of its north side if a road is there.
+- Small mainland rivers: data/overworld.lua waters (lines of {col,row,width}). Water is its own
+  untextured mesh in palette blues. Thea comes out of a place on the middle of its north side
+  if a road is there.
+- Saves from before version 5 lose their explored fog (it belonged to the old shape).
 - Buildings are numbered within their own region (map.buildingAt; building.def).
 
 ### Tasks (2026-12-08)
