@@ -55,7 +55,12 @@ The notes below keep their original wording. Checked against the code on 2026-12
   A town shop's counter "(" works like knocking at its front did (the shop while open).
   Speed: a room's floor is baked into one picture ("room:<name>:floor"), counters, shelves,
   bookshelves, beds, benches and hay too; they're let go 5 s after Thea leaves the room.
-  Not yet: homes (Hans: every home later), the boathouse (front on the water), the lighthouse.
+  Homes (2026-12-22): every data/village.lua "more" building whose name starts with "A ",
+  "Two " or "The old Pell" gets a room named home_<col>_<row>, furnished from its size by
+  interiors.homeRows (bed y, kitchen u/i, dresser q, bookshelf z, table T, chair C, fireplace @;
+  the middle column stays clear from the door). interiors.homes.skip closes a home. Town rooms
+  sit 3 rows apart at the end of the grid (55 walk-in rooms in all).
+  Not yet: the boathouse (front on the water), the lighthouse.
 - Roofs over farm ground (2026-12-22, for greenhouses Thea builds): src/liftoff.lua roofs =
   a list of { col, row, w, h }; the owner draws each roof with liftoff.roofAlpha(roof); while
   Thea stands under one it fades and liftoff.drawHaze rings it (main.lua). No room band.

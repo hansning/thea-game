@@ -285,9 +285,10 @@ end
 do
   local liftoff = require("src.liftoff")
   local ok, bad = true, nil
-  for _, entry in ipairs(require("data.interiors").rooms) do
+  for name, r in pairs(map.regions) do
+   if r.liftoff then
+    local entry = { region = name }
     local d = liftoff.doorFor(entry.region)
-    local r = map.regions[entry.region]
     if not (d and d.building) then ok, bad = false, entry.region
     else
       local b = d.building
@@ -295,7 +296,10 @@ do
       -- the room's first floor tile (column 2, its second row) lands on the building's top-left tile
       local fx, fy = map.TILE + ox, r.first * map.TILE + oy
       if fx ~= (b.col1 - 1) * map.TILE or fy ~= (b.row1 - 1) * map.TILE then ok, bad = false, entry.region end
+      -- and Thea can stand in front of its door
+      if map.isSolid(d.outX, d.outY) then ok, bad = false, entry.region .. "'s door is blocked" end
     end
+   end
   end
   check(ok, "every walk-in building's room sits on its footprint" .. (bad and (" (not " .. bad .. ")") or ""))
 end
