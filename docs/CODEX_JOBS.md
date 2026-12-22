@@ -34,8 +34,9 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 7. [x] **Companions that grow up, then grow grand** (2026-12-22). Stand-ins until the sheets arrive.
 8. [x] **Paint things a new colour**, starting with the old pump (Hans, 2026-12-22). Brief below.
 9. [x] **Chickens in three breeds**, sharing the hero's recolour tool (Hans, 2026-12-22). Brief below.
+10. [ ] **Companion planting**, a few real pairings (Hans, 2026-12-22). Brief below.
 
-New game features only go on this list when Hans picks them (jobs 6 to 9 were his).
+New game features only go on this list when Hans picks them (jobs 6 to 10 were his).
 
 ## Job 7 brief: companions that grow up, then grow grand
 
@@ -189,3 +190,68 @@ load. Run tests/hero.lua and every other file too.
 
 **Not in this job:** chicks or breeding, feed, illness, predators, dogs, cats, cows, or paying
 someone to look after them. Note ideas in the pull request.
+
+## Job 10 brief: companion planting
+
+**Hans's idea:** crops that help each other when they grow side by side, true to real farming.
+Pairings come from research. Numbers and wording marked (proposed) are Claude's suggestions:
+keep them easy to change in data/.
+
+**What's there now:** data/crops.lua has a `friends` list on every crop, but nothing uses it and
+several pairs have no source. Replace it with one table, data/good_neighbours.lua (companions already means animals), so there is only one
+list to trust, and take `friends` out of data/crops.lua. Read "Crops" in docs/current_state.md first.
+
+**The pairings (all of them use crops already in the game)**
+
+| Helped | By | Why (for the journal) | Source |
+| --- | --- | --- | --- |
+| Carrot | Onion | fewer carrot flies | Uvah and Coaker 1984 |
+| Onion | Carrot | fewer thrips | Uvah and Coaker 1984 |
+| Cauliflower | Onion | fewer cabbageworms (shown on broccoli and cabbage, its close relatives) | UMN Extension |
+| Green beans | Corn | a stalk to climb | USDA library |
+| Corn | Squash | big leaves shade the soil and keep it moist | USDA library |
+
+- Uvah and Coaker, Entomologia Experimentalis et Applicata 36, 159-167:
+  https://agris.fao.org/search/en/records/65deb2ea0f3e94b9e5d08c14
+- UMN Extension, Companion planting in home gardens:
+  https://extension.umn.edu/planting-and-growing-guides/companion-planting-home-gardens
+- USDA National Agricultural Library, The Three Sisters:
+  https://www.nal.usda.gov/collections/stories/three-sisters
+
+Put the sources in research/crops.lua (docs/DATA_GUIDE.md). Don't add pairs without one. The
+UMN page also says green onions against flea beetles don't hold up, so leave bok choy out.
+
+**What to build (smallest version)**
+- A helped crop gives one more when picked (proposed), never more than one, however many
+  friends it has. It goes in farm.yield, beside the bees' bonus. "Pick x4" then shows it.
+- Friends touch on one of the four sides. Check each morning: if a friend is growing next door,
+  the plant remembers it (`helped` on the plot) until it's pulled up. So picking the onions first
+  never costs the carrots their bonus. A crop picked again and again keeps it.
+- **You can see it:** a helped plant has one tiny ladybug or hoverfly on it, drawn from palette
+  colours, only for plots on screen. Facing it, the hero says why, once in a while: "The onions
+  are keeping the carrot flies away."
+- **Before planting:** with seeds in hand, facing a spot beside a friend, the note says so:
+  "Carrots would like it here, next to the onions."
+- The journal's Garden page lists a crop's friends and the reason, once both have been found.
+- **It's a skill.** Hans decided on 2026-12-09 that companion planting comes as a skill
+  (docs/design.md). Add a ninth to data/stats.lua: Good Neighbours, needs observation 2 and
+  intelligence 2 (proposed). Without it nothing changes. In testing mode it's already known,
+  so Hans can try it straight away.
+
+**Keep it kind:** friends only ever help. No bad neighbours, no insect damage and no penalty for
+planting alone.
+
+**The Three Sisters:** corn, beans and squash together come from Indigenous farmers, among
+them the Haudenosaunee. Don't use the name or make up a story about it in the game. Suggest one
+short, respectful journal line with that credit in the pull request, for Hans to decide.
+
+**Saves:** `helped` is a new field on a plot. Take the next save number (13 if `main` is still at
+12). Older saves simply have nobody helped until the next morning.
+
+**Tests:** each pairing helps only the crop in the Helped column, a corner touch that doesn't count, two friends giving
+only one extra, picking the friend first, replanting (the help is forgotten), with and without the
+skill, squash beside corn still getting its bees bonus, and save and load. Check with
+tools/r36/estimate.sh that a full garden is no slower.
+
+**Not in this job:** insect pests, crop rotation, new crops, trap crops, marigolds or nasturtiums,
+or beans climbing the corn on screen. Note ideas in the pull request.
