@@ -302,6 +302,17 @@ do
    end
   end
   check(ok, "every walk-in building's room sits on its footprint" .. (bad and (" (not " .. bad .. ")") or ""))
+  -- the lighthouse's spiral stairs go up to the lamp room, and the
+  -- boathouse slip lets the rowboat out onto the bay (src/boat.lua)
+  local stairs, slip
+  for _, d in ipairs(map.doors) do
+    if d.region == "in_lighthouse_up" and d.stairs then stairs = d end
+    if d.region == "in_boathouse" and d.boat then slip = d end
+  end
+  check(stairs ~= nil, "the lighthouse has spiral stairs up to the lamp")
+  local boat = require("src.boat")
+  check(slip ~= nil and boat.water(map.tileOf(slip.outX, slip.outY)) and boat.water(map.tileOf(slip.inX, slip.inY))
+    and boat.water(map.tileOf(boat.x, boat.y)), "the rowboat waits in the boathouse slip, which opens onto the bay")
 end
 check(#map.find("K") == 1, "there's a stove to cook on")
 local meals = require("data.meals")

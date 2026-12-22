@@ -100,16 +100,24 @@ local interiors = {
       rows = { "::ss::", "::ss::" } },
     -- the boathouse: its front is on the water, so its door is in the
     -- right-hand side (side = "right": door = which row, counted from the
-    -- back; the floor is one column narrower and as deep). Oars and gear on
-    -- shelves, and a workbench (;)
-    { at = { 83, 78 }, region = "in_boathouse", side = "right", door = 3,
+    -- back; the floor is one column narrower and as deep). Gear on shelves,
+    -- a walkway (H) beside the slip of water (~) where the rowboat is kept;
+    -- slip = which floor column is water, opening through the front wall
+    -- onto the bay (Hans 2026-12-22: "a boathouse where a boat can be stored")
+    { at = { 83, 78 }, region = "in_boathouse", side = "right", door = 3, slip = 2,
       walls = { "fence_light", "fence", "fence_dark" },
-      rows = { "))", "HH", "HH", ";H", ";H" } },
-    -- the lighthouse: a small round room at the foot of the tower, the
-    -- keeper's bookshelf and dresser
-    { at = { 120, 81 }, region = "in_lighthouse",
+      rows = { "))", "H~", "H~", "H~", "H~" } },
+    -- the lighthouse (Hans): round inside, with a spiral staircase (?) up to
+    -- the lamp room. wholeFloor = the whole footprint is floor (walls just
+    -- outside it), with the way out right over the door. round = round walls.
+    -- upstairs = a floor above: its rows, and how high up it's shown (storey).
+    -- In the lamp room: the hatch down (') and the great lamp (\).
+    { at = { 120, 81 }, region = "in_lighthouse", wholeFloor = true, round = true, floor = "j",
       walls = { "cream", "limestone", "driftwood" },
-      rows = { "zHq" } },
+      rows = { "?Hz", "HHH" },
+      upstairs = { region = "in_lighthouse_up", round = true, glass = true, storey = 120, floor = "j",
+                   walls = { "cream", "lake_light", "lake" },
+                   rows = { "'\\H", "HHH" } } },
   },
 
   -- Every home in town has a room too (Hans, 2026-12-22: "the goal should be

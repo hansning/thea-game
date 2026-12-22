@@ -66,7 +66,21 @@ The notes below keep their original wording. Checked against the code on 2026-12
   A room can have its door in its right-hand side instead (side = "right", door = the row:
   the boathouse, whose front is on the water): then the footprint's last column is the right
   wall with E, the floor is one column narrower, and the door's in/out spots are left/right
-  (map.doors side). The lighthouse has a 3 x 1 room. Every town building now has a room.
+  (map.doors side). Every town building now has a room.
+  Lighthouse (Hans 2026-12-22): wholeFloor = the whole footprint is floor, walls outside it all
+  round, E a floor tile over the door; round = world_draw drawRoundRoom bakes a round flagstone
+  floor and round walls (tall at the back, low at the front) instead of square walls. upstairs =
+  a floor above (in_lighthouse_up, lamp room, glass walls): map.lua copies the wall shape, its
+  region has above = the floor below, and liftoff.raise / offset put it storey (120) higher.
+  The spiral stairs "?" pair with the hatch "'" upstairs like a door (map.doors stairs). "\\" is
+  the great lamp.
+  Boathouse and rowboat (Hans 2026-12-22): slip = which floor column is water ("~"); map.lua
+  opens that column's front wall and adds a boat door (map.doors boat = true) pairing the gap
+  with the bay tile outside, which only a rowboat can reach. src/boat.lua: one boat, home in the
+  slip; A beside it gets in, A facing dry land steps out (main.lua findTarget kind "boat");
+  aboard, player.lua fits() only allows "~" tiles. The parked boat is drawn on the water in
+  world.draw; aboard, player.draw draws the hull under her and its near side over her legs.
+  Where it floats isn't saved (back home on load). For now it stays in Bramblewick's bay.
 - Roofs over farm ground (2026-12-22, for greenhouses Thea builds): src/liftoff.lua roofs =
   a list of { col, row, w, h }; the owner draws each roof with liftoff.roofAlpha(roof); while
   Thea stands under one it fades and liftoff.drawHaze rings it (main.lua). No room band.

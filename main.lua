@@ -654,6 +654,29 @@ local function findTarget()
     end
     return t
   end
+  -- the rowboat (src/boat.lua): in it, A steps out onto the land she faces;
+  -- beside it, A gets in
+  do
+    local boat = require("src.boat")
+    local fc, fr = player.facingTile()
+    if boat.aboard then
+      -- the tile she faces, or (facing across a corner) the one beside or
+      -- ahead of her that way: the first one that's dry land she can stand on
+      local vx, vy = player.facingVector()
+      local c, r = player.feetTile()
+      local sx, sy = vx > 0.3 and 1 or vx < -0.3 and -1 or 0, vy > 0.3 and 1 or vy < -0.3 and -1 or 0
+      for _, t in ipairs({ { fc, fr }, { c + sx, r }, { c, r + sy } }) do
+        local tc, tr = t[1], t[2]
+        if not boat.water(tc, tr) and not map.isSolid((tc - 0.5) * map.TILE, (tr - 0.5) * map.TILE)
+            and map.letter(tc, tr) ~= "W" and map.heightAt(tc, tr) >= 0 then
+          return { kind = "boat", col = tc, row = tr, label = "Step out" }
+        end
+      end
+      return { kind = "boat_none", col = fc, row = fr }
+    elseif boat.near(player.x, player.y) then
+      return { kind = "boat", col = fc, row = fr, label = "Get in the boat" }
+    end
+  end
   if raccoon.inReach(player) then
     return { kind = "raccoon", label = "Shoo" }
   end
@@ -1349,6 +1372,20 @@ local function pressA()
       say("Testing mode: " .. target.building.name:lower() .. " is rebuilt.")
     else
       say(target.building.ruinText)
+    end
+    return
+  elseif target.kind == "boat_none" then
+    return                               -- (rowing: hands are on the oars)
+  elseif target.kind == "boat" then
+    local boat = require("src.boat")
+    if boat.aboard then
+      boat.leave(player, target.col, target.row)
+    else
+      boat.board(player)
+      if not state.rowedOnce then
+        state.rowedOnce = true
+        say("Dad's old rowboat. He used to row me round the bay on Sunday mornings (walk to row; face the shore, A to step out).")
+      end
     end
     return
   elseif target.kind == "notice" then
@@ -2238,6 +2275,7 @@ end
 -- village): doors, what's in front of Thea, the buttons, and the ways out.
 local function updatePlace(dt, dx, dy)
   if not require("src.encounter").dodge(dt,player,dx,dy,input) then player.update(dt,dx,dy) end
+  require("src.boat").follow(player, dt, dx ~= 0 or dy ~= 0)   -- (the rowboat goes where she rows)
   player.animate(dt, dx, dy)
   do local fc, fr = player.feetTile(); liftoff.update(dt, map.regionAt(fc, fr), fc, fr) end
 

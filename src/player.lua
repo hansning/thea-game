@@ -39,6 +39,9 @@ end
 
 local function fits(x, y)
   local hw, hh = player.footW / 2, player.footH / 2
+  -- in the rowboat (src/boat.lua): only open water will do
+  local boat = package.loaded["src.boat"]
+  if boat and boat.aboard then return boat.fits(x, y, hw, hh) end
   local c0, r0 = map.tileOf(player.x, player.y)
   local here = map.heightAt(c0, r0)
   if here >= 0 then        -- (if she's somehow standing in water already, let her walk out)
@@ -510,9 +513,17 @@ function player.draw()
   local feetY = player.y
   local x = player.x
   local toolBehind = player.facing == "up"   -- facing away, her body hides the tool
-  -- soft shadow under her feet
-  love.graphics.setColor(palette.get("ink", 0.3))
-  love.graphics.ellipse("fill", x, feetY - 2, 8, 3)
+  -- in the rowboat: the hull under her, and she sits a little lower in it
+  local boat = package.loaded["src.boat"]
+  local rowing = boat and boat.aboard
+  if rowing then
+    boat.draw(x, feetY, player.facing, "back")
+    feetY = feetY + 4
+  else
+    -- soft shadow under her feet
+    love.graphics.setColor(palette.get("ink", 0.3))
+    love.graphics.ellipse("fill", x, feetY - 2, 8, 3)
+  end
   -- the painted picture holds the tool itself
   local inPicture = paintedWork() or ((player.action == "water" or player.action == "fill")
     and sprites.hasPainted("base.thea_water"))
@@ -530,6 +541,7 @@ function player.draw()
   if not toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
   if not toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   drawCarried(x, feetY, frame, true)
+  if rowing then boat.draw(x, player.y, player.facing, "front", boat.stroke) end
 end
 
 -- A faint copy of Thea drawn over everything, when a tree crown or a roof
