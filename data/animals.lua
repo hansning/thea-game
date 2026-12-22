@@ -21,7 +21,7 @@ return {
     -- Raccoons don't truly hibernate, but they stay in their dens through
     -- cold snaps and snowy nights.
     staysHomeIn = { ["base.snow"] = true, ["base.frost"] = true },
-    eatTime = 5,           -- seconds it must stay at the crop to eat it
+    eatTime = 8,           -- seconds it must stay at the crop to eat it (was 5; playtest, Hans 2026-12-22)
     reach = 48,            -- how close Thea's feet must be to shoo (A) or sweep (B) it, about 2 tiles
     spookDistance = 36,    -- how close to a crop guarded by a scarecrow it gets before the fright (1.5 tiles)
     -- It raids crops, so deterrents work on it (data/deterrents.lua, src/deterrents.lua).
