@@ -407,14 +407,14 @@ local function walkSheet()
   return wardrobe.sheet(player.hero) or (heroes[player.hero] or heroes.thea).walk
 end
 
--- Is she showing a painted work picture right now, with the tool painted in?
--- Only in her usual clothes, seen from the front: there are no others.
--- Returns the sheet and the pose.
+-- Leo's jobs still have the tool painted in (seen from the front, in his usual clothes),
+-- until he has pictures with empty hands like Thea's. Returns the sheet and the pose.
 local function paintedWork()
   local held = heldTools[player.held]
   if wardrobe.sheet(player.hero) or sideOf() == "back" or (held and held.roll) then return nil end
   local work = (heroes[player.hero] or heroes.thea).work
   if sprites.hasPainted(work) then
+    if sprites.painted[work].def.hands then return nil end      -- empty hands: drawHeld fills them
     local pose = WORK_POSE_NEW[player.action]
     return pose and work, pose
   end
@@ -430,21 +430,38 @@ local function stepLift(sheet, poseName)
   return 1.5 * math.abs(math.sin(player.animTime * fps * math.pi))
 end
 
--- Which picture of the walking sheet shows now: the pose's name, its time, and
--- how high her step lifts her. Jobs use the sheet's "work" and "reach" poses.
-local function bodyPose(sheet)
-  local side = sideOf()
+-- The first of these poses that a sheet has
+local function firstPose(sheet, side, names)
+  local def = sprites.painted[sheet] and sprites.painted[sheet].def
+  for _, name in ipairs(def and names or {}) do
+    if def.poses[name .. "_" .. side] then return name .. "_" .. side end
+  end
+end
+
+-- Which picture of her shows now: the sheet, the pose's name, its time, and how high
+-- her step lifts her. Jobs use her job pictures (data/heroes.lua "work"), or the
+-- outfit's own; a sheet without the pose a tool asks for uses its "work" picture.
+local function body()
+  local side, sheet = sideOf(), walkSheet()
   if player.action then
     local held = heldTools[player.held]
-    local name = (held and held.pose or "stand") .. "_" .. side
-    if not sprites.painted[sheet].def.poses[name] then name = "stand_" .. side end
-    return name, 0, 0
+    local want = held and held.pose or "stand"
+    local names = want == "stand" and { "stand" } or { want, "work" }
+    if held and held.swing and ease(math.min(1, player.actionProgress() / (held.hit or 1))) < 0.5 then
+      table.insert(names, 1, "windup")
+    end
+    local jobs = (heroes[player.hero] or heroes.thea).work
+    if not wardrobe.sheet(player.hero) and sprites.hasPainted(jobs) and sprites.painted[jobs].def.hands then
+      local name = firstPose(jobs, side, names)
+      if name then return jobs, name, 0, 0 end
+    end
+    return sheet, firstPose(sheet, side, names) or "stand_" .. side, 0, 0
   elseif player.animTime > 0 then
     -- a soft rise and fall with each step (one step per picture), so the
     -- step pictures read as walking rather than flicking
-    return "walk_" .. side, player.animTime, stepLift(sheet, "walk_" .. side)
+    return sheet, "walk_" .. side, player.animTime, stepLift(sheet, "walk_" .. side)
   end
-  return "stand_" .. side, 0, 0
+  return sheet, "stand_" .. side, 0, 0
 end
 
 -- Drops falling from the watering can's spout, at (x, y) on screen
@@ -456,45 +473,77 @@ local function drawDrops(x, y, ahead, s)
   end
 end
 
+-- Is her hand in front of her body in the picture showing now?
+local function handInFront()
+  local sheet, name, time = body()
+  local def = sprites.painted[sheet] and sprites.painted[sheet].def
+  if not (def and def.hands) then return false end
+  local pose = def.poses[name]
+  return def.hands[pose.row][sprites.poseFrame(pose, time)].front == true
+end
+
+local handQuad
 -- The tool in her hand, working or walking about. It's a separate picture
--- (data/held_tools.lua), drawn BEFORE her, so her hand closes over the handle
+-- (data/held_tools.lua), drawn BEFORE her (unless handInFront), so her hand closes over the handle
 -- and the tool is beside her, never across her front (Hans, 2026-12-22).
 local function drawHeld(x, feetY)
-  local sheet = walkSheet()
+  local sheet, name, time, lift = body()
   local held = heldTools[player.action and player.held or player.carry]
   local tool = held and held.icon and sprites.painted[held.sheet]
   local def = sprites.painted[sheet] and sprites.painted[sheet].def
   if not (tool and def and def.hands) or (player.action and held.bag) then return end
-  local name, time, lift = bodyPose(sheet)
   local pose = def.poses[name]
   local hand = def.hands[pose.row][sprites.poseFrame(pose, time)]
   local side, flip = sideOf()
 
   local degrees, grip, out, t = held.carry, held.carryGrip or held.grip, 0, 0
+  local stage = held.icon
   if player.action then
     t, grip = player.actionProgress(), held.grip
-    degrees = held.from + (held.to - held.from) * ease(math.min(1, t / (held.hit or 1)))
+    if held.from then degrees = held.from + (held.to - held.from) * ease(math.min(1, t / (held.hit or 1))) end
     out = (held.push or 0) * math.sin(t * math.pi * 4)
     -- facing away, "ahead" is up the screen, so a long tool points a little higher
     if side == "back" and not (held.level or held.back) then degrees = degrees - 35 end
   end
+  -- hands in front of her: raise the tool ahead of her, not across her face
+  if player.action and hand.front and not name:find("windup") then degrees = math.max(degrees, -50) end
   local big = held.size
   if held.back and side == "back" then degrees, big = held.back[1], held.back[2] end
-  local turn = math.rad(degrees)
   local s = painted.scale * ((heroes[player.hero] or heroes.thea).size or 1)
   local mirror = flip and -1 or 1
+  local gx, gy = held.head[1] - held.grip[1], held.head[2] - held.grip[2]
+  if player.action and held.ground then
+    -- it stands in the ground, sinking in a first push, and she holds on
+    local spot = held.ground[side]
+    degrees, stage = 90, held.stages[t < 0.2 and 1 or 2]
+    local sunk = t < 0.2 and 5 or 1                -- how far the crossbar still is above the soil
+    grip = { spot[1], held.head[2] - (spot[2] - sunk - (hand[2] - def.anchor[2])) / big }
+  end
+  local turn = math.rad(degrees)
   local hx = x + mirror * (hand[1] - def.anchor[1] + math.cos(turn) * out) * s
   local hy = feetY + (hand[2] - def.anchor[2] + math.sin(turn) * out) * s
     - lift * ((heroes[player.hero] or heroes.thea).size or 1)
-  local gx, gy = held.head[1] - held.grip[1], held.head[2] - held.grip[2]
-  local rot = turn - math.atan2(gy, gx)
-  local picture = tool.def.poses[held.icon]
+  local over = held.flip and -1 or 1
+  local rot = turn - math.atan2(gy, gx * over)
+  local picture = tool.def.poses[held.sides and stage .. "_" .. side or stage]
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(tool.image, tool.quads[picture.row][picture.frames[1]], hx, hy, rot * mirror,
-    s * big * mirror, s * big, grip[1], grip[2])
+    s * big * mirror * over, s * big, grip[1], grip[2])
   if player.action == "water" and t > 0.25 then
     local reach = math.sqrt(gx * gx + gy * gy) * held.size * s      -- from her hand to the spout
     drawDrops(hx + mirror * math.cos(turn) * reach, hy + math.sin(turn) * reach, mirror, s)
+  end
+  if def.poses[name .. "_over"] and player.action then    -- her fists and boot, painted for this
+    sprites.drawPainted(sheet, name .. "_over", 0, x, feetY, flip, (heroes[player.hero] or heroes.thea).size)
+  elseif hand.front then            -- her hands once more, over the handle
+    local image = sprites.painted[sheet].image
+    local fx, fy = sprites.painted[sheet].quads[pose.row][sprites.poseFrame(pose, time)]:getViewport()
+    handQuad = handQuad or love.graphics.newQuad(0, 0, 1, 1, 1, 1)
+    handQuad:setViewport(fx + hand[1] - 7, fy + hand[2] - 4, 13, 8,
+      image:getDimensions())
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(image, handQuad, hx - mirror * math.cos(turn) * out * s, hy - math.sin(turn) * out * s, 0,
+      s * mirror, s, 7, 4)
   end
 end
 
@@ -506,9 +555,8 @@ local function drawPaintedThea(x, feetY)
   if sheet then
     return sprites.drawPainted(sheet, work, player.actionProgress(), x, feetY, flip, size)
   end
-  local walk = walkSheet()
+  local walk, name, time, lift = body()
   if sprites.hasPainted(walk) then
-    local name, time, lift = bodyPose(walk)
     -- (Leo was painted looking left from behind)
     if side == "back" and sprites.painted[walk].def.backLooksLeft then flip = not flip end
     return sprites.drawPainted(walk, name, time, x, feetY - lift * size, flip, size)
@@ -567,7 +615,21 @@ function player.draw()
   end
   -- the tool is in the painted picture, or drawHeld draws it before her
   local inPicture = sprites.hasPainted(walkSheet())
-  if not paintedWork() then drawHeld(x, feetY) end
+  local separate = not paintedWork()
+  -- pulling back on a tool set in the ground: she and the tool tip back together
+  local tipped = held and held.lean and separate
+  if tipped then
+    local side, flip = sideOf()
+    local size = painted.scale * ((heroes[player.hero] or heroes.thea).size or 1)
+    local spot, mirror = held.ground[side], flip and -1 or 1
+    local px, py = x + mirror * spot[1] * size, feetY + spot[2] * size
+    love.graphics.push()
+    love.graphics.translate(px, py)
+    love.graphics.rotate(-mirror * math.rad(held.lean) * math.sin(math.pi * math.max(0, (t - 0.3) / 0.7)))
+    love.graphics.translate(-px, -py)
+  end
+  local over = separate and handInFront()
+  if separate and not over then drawHeld(x, feetY) end
   if toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
   if toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   love.graphics.setColor(1, 1, 1)
@@ -578,6 +640,8 @@ function player.draw()
     -- the old sprite is 24x48; its feet are at the bottom, 2 pixels up from the edge
     love.graphics.draw(sprites.theaImage, sprites.thea[player.facing][frame], x - 12, feetY - 46)
   end
+  if over then drawHeld(x, feetY) end
+  if tipped then love.graphics.pop() end
   if not toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
   if not toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   if rowing then boat.draw(player.x, player.y, boat.facing, "front", boat.stroke) end
