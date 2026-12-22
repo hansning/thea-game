@@ -21,7 +21,7 @@ cp web/index.html build/web/index.html
 rm -rf build/web/theme     # love.js's own styles; our page doesn't use them
 
 # Claude's artifact pages can't serve a .data file, so the game's files go
-# inside a script instead (game-data.js), and game.js is taught to read them
+# inside two scripts instead (game-data.js, game-data-2.js), and game.js is taught to read them
 # from there rather than downloading game.data.
 python3 tools/web_pack_data.py build/web
 rm build/web/game.data
