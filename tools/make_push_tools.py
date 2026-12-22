@@ -12,7 +12,7 @@ ones can replace them in the same places (docs/prompts/push_tools.txt). Needs Pi
 import os
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 import pack_painted as pp
 
@@ -107,7 +107,8 @@ def broadfork():
     icons = Image.open(os.path.join(pp.OUTPUT_DIR, "tool_icons.png")).convert("RGBA")
     big = icons.crop((SIZE, 0, SIZE * 2, SIZE)).resize((SIZE * 4, SIZE * 4), Image.Resampling.LANCZOS)
     big = big.rotate(16, Image.Resampling.BICUBIC, expand=True)
-    big = big.crop(big.getbbox())
+    # turned around, so the tines curve away from her: she pulls back and they lift (Hans)
+    big = ImageOps.mirror(big.crop(big.getbbox()))
     h = SIZE - 4
     w = round(big.width * h / big.height * 0.72)
     small = big.resize((w, h), Image.Resampling.LANCZOS)
