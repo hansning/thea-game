@@ -416,6 +416,24 @@ The notes below keep their original wording. Checked against the code on 2026-12
   overnight), Q = mailbox (seed catalogue, packets arrive next morning). Seeds are bag items
   ("base.tomato_seeds") and run out. Saves v4 add money, stand, orders and mail.
 
+### Seedlings and customer memories (2026-12-22)
+- data/seedlings.lua (numbers and words), src/seedlings.lua (rules). Hans: at his real market he and
+  his customers ask each other how a seedling is doing.
+- The potting bench (";" in the greenhouse) holds 2 trays: 6 seeds, 3 nights, 6 seedlings. Six crops
+  that growers really transplant. A seedling is a bag item, "base.tomato_seedling", and one of
+  data/market.lua's goods, so the stand, the wheelbarrow and the market treat it like honey.
+- The seed pouch plants seedlings of the chosen crop before seeds; they start 35% grown.
+- They only sell in their planting seasons (seedlings.wanted); otherwise they wait on the stand.
+  The stand puts out one pot per press, so some can be kept for planting.
+- seedlings.bought = the memory, one per villager ID. At the stand up to two of the named villagers
+  buy each night (a note in the honour box says who). At the market it's the townsperson the
+  customer is drawn as. After 2, 5 and 9 days "Talk to" becomes "Ask about the tomato"
+  (villagers.talk's news). If winter comes before the harvest, the frost gets it. Then they can buy again.
+- Saved as "seedlings"; older saves start with an empty bench (no version bump).
+- Testing mode: one night a tray, news every day, a ready tray on the bench and pots on the stand.
+- Not built: watering or losing trays, flower seedlings, people bringing back what they grew,
+  Thea's own answers. Pictures are the old young-plant sprites. Test: tests/seedlings.lua.
+
 ### Raccoon deterrents
 - Raccoon deterrents (data/deterrents.lua, src/deterrents.lua): a craftable scarecrow (kind
   "sight") guards crops within 3 tiles, a wind chime ("sound", as good as new on windy days)

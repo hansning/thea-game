@@ -104,6 +104,11 @@ for id, p in pairs(market.crops) do
   end
 end
 
+-- Seedlings are goods too (data/seedlings.lua)
+for id, s in pairs(require("data.seedlings").kinds) do
+  market.goods[id .. "_seedling"] = { unit = "pot", per = 1, sell = s.sell }
+end
+
 -- The goods (honey...) sell like produce from here on
 for id, g in pairs(market.goods) do market.crops[id] = g end
 

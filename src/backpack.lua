@@ -103,7 +103,7 @@ local function bagEntries(ctx)
   -- foraged things that aren't eaten as they are: sap, spice, sprigs, taps
   for _, id in ipairs(FORAGED) do
     if bag.count(id) > 0 then
-      table.insert(list, { name = items[id].name, count = bag.count(id), icon = items[id].icon, about = items[id].about })
+      table.insert(list, { name = items[id].name, count = bag.count(id), icon = items[id].icon, crop = items[id].seedlingOf and id, about = items[id].about })
     end
   end
   return list

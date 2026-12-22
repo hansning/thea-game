@@ -26,6 +26,7 @@ local calendar = require("data.calendar")
 local crops = require("data.crops")
 local prices = require("data.market")
 local freshness = require("src.freshness")
+local seedlings = require("src.seedlings")
 local villagers = require("src.villagers")
 local map = require("src.map")
 
@@ -58,7 +59,11 @@ function fm.open(dayNumber, hour)
 end
 
 -- ------------------------------------------------------------------- words
-local function cropWord(id) return data.say[id] or crops[id].name:lower() end
+local function cropWord(id)
+  local young = seedlings.cropOf(id)
+  if young then return crops[young].name:lower() .. " seedlings" end
+  return data.say[id] or crops[id].name:lower()
+end
 
 -- "a bunch of carrots", "2 quarts of tomatoes", "a squash"
 function fm.phrase(id, n)
@@ -209,6 +214,7 @@ function fm.packUp(today)
 end
 
 local function addRep(n) fm.reputation = math.max(0, math.min(100, fm.reputation + n)) end
+fm.addRep = addRep     -- (main.lua: a happy seedling owner tells the neighbours)
 
 -- --------------------------------------------------------------- customers
 local function tableXY()
@@ -240,10 +246,11 @@ function fm.front()
 end
 
 -- What someone wants: one or two different things, mostly from the table
-local function makeOrder(regular)
+local function makeOrder(regular, today)
   local onTable, all = {}, {}
-  for _, c in ipairs(fm.stall.crates) do if c.crop and #c.units > 0 then table.insert(onTable, c.crop) end end
-  for id in pairs(prices.crops) do table.insert(all, id) end
+  for _, c in ipairs(fm.stall.crates) do if c.crop and #c.units > 0 and seedlings.wanted(c.crop, today) then table.insert(onTable, c.crop) end end
+  -- (nobody asks for seedlings they can't see)
+  for id in pairs(prices.crops) do if not seedlings.cropOf(id) then table.insert(all, id) end end
   table.sort(all)
   local wants, used = {}, {}
   local n = math.random(data.asks[1], data.asks[2])
@@ -319,7 +326,7 @@ function fm.update(dt, ctx)
     if villagers.walkTo(p, tx, ty, dt) then
       p.facingRight = false
       if k == 1 and p.state ~= "waiting" then
-        p.state, p.wants = "waiting", makeOrder(p.regular)
+        p.state, p.wants = "waiting", makeOrder(p.regular, ctx.day)
         p.talking = 3
         local says = p.regular and data.lines.regular or data.lines.ask
         -- now and then a bit of small talk first: the stall, or the weather
@@ -355,7 +362,7 @@ end
 function fm.serve(today)
   local p = fm.front()
   if not p then return nil end
-  local paid, got, tired = 0, 0, false
+  local paid, got, tired, pots = 0, 0, false, 0
   for _, w in ipairs(p.wants) do
     for _, c in ipairs(fm.stall.crates) do
       while c.crop == w.crop and #c.units > 0 and w.n > 0 do
@@ -366,6 +373,10 @@ function fm.serve(today)
         if label == "tired" then tired = true end
         local price = fm.price(w.crop)
         paid, got, w.n = paid + price, got + 1, w.n - 1
+        if seedlings.cropOf(w.crop) then
+          pots = pots + 1
+          seedlings.soldAtMarket(w.crop, p.def.painted)      -- they'll remember it
+        end
       end
     end
   end
@@ -377,7 +388,7 @@ function fm.serve(today)
   fm.stall.sold = fm.stall.sold + got
   fm.stall.earned = fm.stall.earned + paid
   fm.hooks.pay(paid)
-  local words = tired and pick(data.lines.tiredSold) or pick(data.lines.thanks)
+  local words = pots == got and pick(data.lines.seedlingThanks) or tired and pick(data.lines.tiredSold) or pick(data.lines.thanks)
   return words .. " (+$" .. paid .. ")", paid
 end
 

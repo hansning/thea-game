@@ -443,6 +443,10 @@ function sprites.drawProduce(id, x, y, s)
     end
   elseif crop then
     love.graphics.draw(sprites.cropsImage, sprites.crops[crop.row][4], x, y, 0, s, s)
+  elseif require("data.items")[id] and require("data.items")[id].seedlingOf then
+    -- a seedling: the crop's young plant
+    local def = require("data.crops")[require("data.items")[id].seedlingOf]
+    love.graphics.draw(sprites.cropsImage, sprites.crops[def.row][2], x, y, 0, s, s)
   else
     local item = require("data.items")[id]
     -- a 16x16 icon drawn 1.5x bigger fills the same 24x24 square, a little in

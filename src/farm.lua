@@ -655,7 +655,8 @@ function farm.apply(action)
     plot.soil, plot.mowed, plot.mulched = "loose", true, false
   elseif t == "plant" then
     plot.crop = action.crop
-    plot.growth = 0
+    -- a seedling from the potting bench has a head start on a seed
+    plot.growth = action.seedling and crops[action.crop].growTime * require("data.seedlings").headStart or 0
   elseif t == "water" then
     plot.wet = farming.wetTime
   elseif t == "dig" then             -- the shovel: one level down

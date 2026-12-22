@@ -48,5 +48,10 @@ return {
   freshStart = true,
   -- The farm stand starts full: this many of each of these crops (picked
   -- produce, before bunching), and they sell overnight as usual
+  -- Seedlings (2026-12-22): trays take one night, and buyers have news every day. A
+  -- ready tray and a growing one wait on the greenhouse's potting bench, and
+  -- some pots are on the stand, so villagers buy them the first night.
+  seedlings = { nights = 1, tellAfter = { 1, 2, 3 }, bench = { "base.tomato", "base.squash" },
+                stand = { "base.tomato", "base.pepper", "base.bok_choy" } },
   stand = { count = 12, crops = { "base.tomato", "base.squash", "base.bok_choy", "base.corn", "base.green_bean", "base.shasta_daisy" } },
 }
