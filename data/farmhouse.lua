@@ -76,13 +76,15 @@ return {
   -- The outside, on the farm: the walls stand on the house's X tiles in
   -- src/map.lua FARM. Heights are in screen pixels at world scale (Thea is 48).
   outside = {
-    -- ComfyUI's painting of the outside (Hans 2026-12-14, the watercolour look):
-    -- made from the game's own baked house (tools/farmhouse_guide.py, then
-    -- tools/pack_farmhouse.py), so it only fits while the house keeps this
-    -- size and spot. x0, y0 = its top-left corner in screen units, w, h = its
-    -- size in screen units (the picture is twice that). If the plan changes
-    -- and the box no longer matches, the game draws the parts instead.
-    painted = { file = "assets/sprites/painted/farmhouse.png", x0 = -95, y0 = -125, w = 221, h = 257 },
+    -- The outside, put together from Hans's flat Gemini panels by
+    -- tools/build_farmhouse.py (2026-12-21) for a house of cols x rows tiles.
+    -- left, top = the picture's top-left corner in screen units from the
+    -- house's back corner; w, h = its size (the picture is twice that).
+    -- If the plan is another size, the game draws the plain parts instead,
+    -- until the script is run again with the new size.
+    -- farmhouse_mended.png beside it is the same house with everything fixed.
+    painted = { file = "assets/sprites/painted/farmhouse.png", cols = 6, rows = 6,
+                left = -124, top = -140, w = 234, h = 262 },
     storey = 32,                  -- one floor's height (doors about the town's height)
     storeys = 2,
     roof = 34,                    -- the roof's rise from the eaves to the ridge

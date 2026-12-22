@@ -2486,17 +2486,17 @@ drawFarmhouse = function(h, alpha, railOnly)
   local x1 = math.ceil(math.max(unpack(xs))) + 8
   local y0 = math.floor(math.min(unpack(ys)) - top) - 8
   local y1 = math.ceil(math.max(unpack(ys))) + 8
-  -- ComfyUI's painting of it, when it fits this exact box (data/farmhouse.lua
-  -- outside.painted); otherwise the house is drawn from its parts
+  -- the painted house, when the plan is the size it was made for
+  -- (data/farmhouse.lua outside.painted); otherwise it's drawn from its parts
   farmhouseBox = { x0, y0, x1 - x0, y1 - y0 }
   local p = o.painted
-  farmhouseBox.painted = false
-  if sprites.farmhousePainted and p.x0 == x0 and p.y0 == y0 and p.w == x1 - x0 and p.h == y1 - y0 then
+  if sprites.farmhousePainted and p and p.cols * T == h.w and p.rows * T == h.h then
+    local sx, sy = iso.point(h.x, h.y)
+    farmhouseBox = { sx + p.left, sy - lift + p.top, p.w, p.h, painted = true }
     love.graphics.setColor(1, 1, 1, alpha)
     local img = sprites.farmhousePainted
-    love.graphics.draw(img, x0, y0, 0, p.w / img:getWidth(), p.h / img:getHeight())
+    love.graphics.draw(img, farmhouseBox[1], farmhouseBox[2], 0, p.w / img:getWidth(), p.h / img:getHeight())
     love.graphics.setColor(1, 1, 1)
-    farmhouseBox.painted = true
     return true
   end
   drawBaked("farmhouse", farm.version, x0, y0, x1 - x0, y1 - y0, alpha,
