@@ -456,8 +456,19 @@ local function drawDrops(x, y, ahead, s)
   end
 end
 
+-- Is her hand in front of her body in the picture showing now?
+local function handInFront()
+  local sheet = walkSheet()
+  local def = sprites.painted[sheet] and sprites.painted[sheet].def
+  if not (def and def.hands) then return false end
+  local name, time = bodyPose(sheet)
+  local pose = def.poses[name]
+  return def.hands[pose.row][sprites.poseFrame(pose, time)].front == true
+end
+
+local handQuad
 -- The tool in her hand, working or walking about. It's a separate picture
--- (data/held_tools.lua), drawn BEFORE her, so her hand closes over the handle
+-- (data/held_tools.lua), drawn BEFORE her (unless handInFront), so her hand closes over the handle
 -- and the tool is beside her, never across her front (Hans, 2026-12-22).
 local function drawHeld(x, feetY)
   local sheet = walkSheet()
@@ -478,6 +489,8 @@ local function drawHeld(x, feetY)
     -- facing away, "ahead" is up the screen, so a long tool points a little higher
     if side == "back" and not (held.level or held.back) then degrees = degrees - 35 end
   end
+  -- hands in front of her: raise the tool ahead of her, not across her face
+  if player.action and hand.front then degrees = math.max(degrees, -50) end
   local big = held.size
   if held.back and side == "back" then degrees, big = held.back[1], held.back[2] end
   local turn = math.rad(degrees)
@@ -495,6 +508,16 @@ local function drawHeld(x, feetY)
   if player.action == "water" and t > 0.25 then
     local reach = math.sqrt(gx * gx + gy * gy) * held.size * s      -- from her hand to the spout
     drawDrops(hx + mirror * math.cos(turn) * reach, hy + math.sin(turn) * reach, mirror, s)
+  end
+  if hand.front then            -- her hands once more, over the handle
+    local image = sprites.painted[sheet].image
+    local fx, fy = sprites.painted[sheet].quads[pose.row][sprites.poseFrame(pose, time)]:getViewport()
+    handQuad = handQuad or love.graphics.newQuad(0, 0, 1, 1, 1, 1)
+    handQuad:setViewport(fx + hand[1] - 7, fy + hand[2] - 4, 13, 8,
+      image:getDimensions())
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(image, handQuad, hx - mirror * math.cos(turn) * out * s, hy - math.sin(turn) * out * s, 0,
+      s * mirror, s, 7, 4)
   end
 end
 
@@ -567,7 +590,9 @@ function player.draw()
   end
   -- the tool is in the painted picture, or drawHeld draws it before her
   local inPicture = sprites.hasPainted(walkSheet())
-  if not paintedWork() then drawHeld(x, feetY) end
+  local separate = not paintedWork()
+  local over = separate and handInFront()
+  if separate and not over then drawHeld(x, feetY) end
   if toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
   if toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   love.graphics.setColor(1, 1, 1)
@@ -578,6 +603,7 @@ function player.draw()
     -- the old sprite is 24x48; its feet are at the bottom, 2 pixels up from the edge
     love.graphics.draw(sprites.theaImage, sprites.thea[player.facing][frame], x - 12, feetY - 46)
   end
+  if over then drawHeld(x, feetY) end
   if not toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
   if not toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   if rowing then boat.draw(player.x, player.y, boat.facing, "front", boat.stroke) end

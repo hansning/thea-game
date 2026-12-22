@@ -294,9 +294,12 @@ Hans's Gemini sheets (originals in /mnt/project-files/thea/gemini-art/game-art-2
 - data/outfits.lua `sheet` names the sheet per hero; data/painted.lua "base.thea_raincoat" has its
   poses and `hands` points; data/held_tools.lua says how each tool is gripped and swung;
   src/player.lua drawHeld draws it. Only Thea has a raincoat, so Leo isn't offered it.
-- The raincoat is a stand-in (Thea's own pictures in yellow). To swap in the painting: save it as
-  art_raw/outfits/raincoat_yellow.png, run tools/pack_outfit.py on it, then
-  tools/make_hero_masks.py, then set the `hands` points from build/preview/thea_raincoat.png.
+- The raincoat is Hans's Gemini painting (originals in
+  /mnt/project-files/thea/gemini-art/game-art-2026-12-22/: ..._27e69e21 the coat, ..._4bbe4c02 the
+  push tools). For another outfit: run tools/pack_outfit.py on the painting, add it to
+  tools/make_hero_masks.py and run that, then set the `hands` points from build/preview/. A hand painted
+  in front of her body gets front = true: the tool goes over her, and the hand over the tool.
+  Its two front steps are painted alike (same foot forward), so a repaint of one would help.
   The Gemini prompt is docs/prompts/outfit_raincoat.txt.
 - In testing, wear it from the pause menu's Change hero (Shirt row), or buy it at the general store.
 - Test: luajit tests/hero.lua.
@@ -313,7 +316,7 @@ Hans's Gemini sheets (originals in /mnt/project-files/thea/gemini-art/game-art-2
   extra tile costs half the energy (farming.rowEffort). They stop at anything they can't do. The
   mower can't cut meadows; the seeder needs loose soil or a bed. Craft them, or buy them at the
   hardware store; they wait on the tool rack. If she carries one, it's picked before the hand tool.
-  Pictures are stand-ins (tools/make_push_tools.py; prompt docs/prompts/push_tools.txt).
+  Pictures: Hans's Gemini painting, packed by tools/make_push_tools.py; the garden fork is still a stand-in.
 - Garden fork (Dad's, from the shed): lifting ripe carrots and onions (`root = true` in
   data/crops.lua) with it gives farming.forkBonus more. It doesn't work the soil: that's the broadfork.
 - The tool bar shows at most 8 tools and slides along. Test: tests/sim.lua, tests/hero.lua.

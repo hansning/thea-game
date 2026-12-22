@@ -292,7 +292,8 @@ local painted = {
                 chime = { row = 9, frames = { 1 } }, net = { row = 10, frames = { 1 } },
                 crate = { row = 11, frames = { 1 } }, earth = { row = 12, frames = { 1 } } },
     },
-    -- Push tools and the garden fork, from the side, facing right (stand-ins: tools/make_push_tools.py)
+    -- Push tools and the garden fork, from the side, facing right. The push tools are
+    -- Hans's Gemini painting; the fork is a stand-in (both: tools/make_push_tools.py)
     ["base.push_tools"] = {
       file = "push_tools.png", frame = { 64, 64 }, anchor = { 32, 60 },
       poses = { push_mower = { row = 1, frames = { 1 } }, wheel_hoe = { row = 1, frames = { 2 } },
@@ -376,7 +377,9 @@ local painted = {
     -- tools/pack_outfit.py). Rows: front, back. Pictures: standing, step, other
     -- step, work, reach. hands = her tool hand in each picture, by row (pixels in the
     -- frame); the tool is drawn just behind it (data/held_tools.lua).
-    -- The raincoat is a stand-in: Thea's own pictures in yellow, until it's painted.
+    -- front = true: that hand is in front of her body, so the tool is drawn over
+    -- her and the hand once more over the tool (src/player.lua).
+    -- The raincoat is Hans's Gemini painting (2026-12-22).
     ["base.thea_raincoat"] = {
       file = "thea_raincoat.png", frame = { 96, 100 }, anchor = { 48, 98 },
       poses = {
@@ -390,8 +393,8 @@ local painted = {
         reach_back  = { row = 2, frames = { 5 } },
       },
       hands = {
-        { { 63, 66 }, { 67, 64 }, { 60, 62 }, { 67, 63 }, { 61, 90 } },
-        { { 63, 66 }, { 69, 63 }, { 72, 56 }, { 69, 63 }, { 63, 66 } },
+        { { 63, 67 }, { 68, 66 }, { 68, 66 }, { 59, 67, front = true }, { 66, 87 } },
+        { { 62, 68 }, { 68, 67 }, { 68, 66 }, { 67, 62 }, { 69, 86 } },
       },
     },
     -- Leo (ID "theo"), the boy hero (data/heroes.lua), made in Canva to match Thea:

@@ -29,8 +29,8 @@ local can = { pose = "stand", sheet = ICONS, icon = "can", grip = { 31, 21 }, he
               carry = 23, from = 23, to = 62, hit = 0.3, level = true }
 local shovel = { sheet = ICONS, icon = "shovel", grip = { 48, 26 }, head = { 35, 55 }, size = 1.15,
                  carry = -72, carryGrip = { 53, 16 } }
-local PUSH = { pose = "work", sheet = "base.push_tools", grip = { 8, 10 }, head = { 47, 50 }, size = 1,
-               carry = 58, from = 58, to = 58, back = { 24, 0.85 }, roll = 10 }
+local PUSH = { pose = "work", sheet = "base.push_tools", size = 1.12,
+               carry = 58, from = 58, to = 58, back = { 24, 0.95 }, roll = 10 }
 local function with(base, more)
   local out = {}
   for k, v in pairs(base) do out[k] = v end
@@ -62,7 +62,7 @@ return {
   mulch  = { pose = "reach", bag = true, sheet = CRAFT, icon = "mulch", grip = { 32, 26 }, head = { 32, 60 },
              size = 0.6, carry = 90 },
   pick   = { pose = "reach" },
-  push_mower  = with(PUSH, { icon = "push_mower" }),
-  wheel_hoe   = with(PUSH, { icon = "wheel_hoe" }),
-  push_seeder = with(PUSH, { icon = "push_seeder" }),
+  push_mower  = with(PUSH, { icon = "push_mower", grip = { 9, 11 }, head = { 35, 55 } }),
+  wheel_hoe   = with(PUSH, { icon = "wheel_hoe", grip = { 7, 12 }, head = { 51, 51 } }),
+  push_seeder = with(PUSH, { icon = "push_seeder", grip = { 6, 11 }, head = { 40, 57 } }),
 }
