@@ -18,6 +18,7 @@ local farm = require("src.farm")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
 
+local shiny = require("src.shiny")
 local bond = require("src.bond")
 local skills = require("src.companion_skills")
 local critters = {}
@@ -160,9 +161,10 @@ function critters.follower()
 end
 
 -- One resident slot. Keep it close to the farmhouse while it settles in.
-function critters.adoptRaccoon()
+function critters.adoptRaccoon(rare)
   if critters.get("base.rescue_raccoon") then return false end
   local a = newAnimal("base.rescue_raccoon")
+  a.shiny = rare or nil
   a.resident, a.state = true, "wander"
   a.x, a.y = randomSpot({x=map.startX,y=map.startY})
   critters.list[#critters.list+1] = a
@@ -533,7 +535,7 @@ function critters.saveData()
   local out = {}
   for _, a in ipairs(critters.list) do
     out[a.id] = {
-      nickname = a.nickname, fedDay = a.fedDay, bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
+      shiny = a.shiny, nickname = a.nickname, fedDay = a.fedDay, bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
       fightXP = a.fightXP, careDay = a.careDay, bell = critters.bell, fightStamina = a.fightStamina,
       trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil,
       skill = a.skill, lessons = a.lessons, lastLesson = a.lastLesson,
@@ -548,6 +550,7 @@ function critters.loadData(data, dayNumber)
   for _, a in ipairs(critters.list) do
     local saved = data and data[a.id]
     if saved then
+      if a.def.rescue then a.shiny = saved.shiny==true or nil end
       a.fedDay = saved.fedDay
       a.trust = saved.trust or 0
       a.tame = saved.tame == true or a.def.startsTame == true
@@ -603,7 +606,7 @@ local function drawPainted(a, x, y)
   if toward then flip = screenX > 0 else flip = screenX < 0 end
   local moving = a.moving or a.state == "startled"
   local pose = (moving and "hop_" or "sit_") .. (toward and "front" or "back")
-  love.graphics.setColor(1, 1, 1)
+  shiny.tint(a)
   return sprites.drawPainted(a.def.painted, pose, love.timer.getTime(), x, y + 2, flip)
 end
 
@@ -612,7 +615,7 @@ function critters.drawOne(a)
   local x, y = math.floor(a.x + 0.5), math.floor(a.y + 0.5)
   y = y - (a.jump or 0) + ((a.combat and a.combat.phase=="crouch") and 2 or 0)
   if a.def.rescue then
-    love.graphics.setColor(1,1,1)
+    shiny.tint(a)
     if not sprites.drawPainted("base.raccoon_painted",a.moving and "prowl" or "sit",
         love.timer.getTime(),x,y,not a.facingRight) then
       love.graphics.draw(sprites.raccoonImage,sprites.raccoon[1],x,y,0,a.facingRight and -1 or 1,1,12,22)
@@ -633,11 +636,12 @@ function critters.drawOne(a)
     end
     local hop = a.state == "startled" and math.floor(math.sin((0.4 - a.timer) / 0.4 * math.pi) * 6) or 0
     local sx = a.facingRight and -1 or 1          -- the pictures face left
-    love.graphics.setColor(1, 1, 1)
+    shiny.tint(a)
     love.graphics.draw(sprites.critterImage, sprites.critters[(a.def.frame - 1) * 3 + frame],
       x, y - 10 - hop, 0, sx, 1, 12, 12)
   end
 
+  if a.shiny then shiny.glint(x-17,y-22) end
   if a.combat then
     love.graphics.setColor(palette.get("ink"))
     love.graphics.rectangle("fill",x-12,y-30,24,4)

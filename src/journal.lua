@@ -206,6 +206,25 @@ end
 local function outAndAboutPage(y)
   local season = day.season()
   y = heading("Out and about this " .. season.name:lower(), LEFT_X, y)
+  local wildlife = require("data.wildlife")
+  local shiny = require("src.shiny")
+  local count = 0
+  for _,id in ipairs(wildlife.collection) do
+    if shiny.found(id) then count=count+1 end
+  end
+  y = line("Shiny sightings   "..count.." / "..#wildlife.collection, LEFT_X, y)
+  y = para("Watch for a little gold star. Get a clear view within four tiles to record a colour. No need to catch it.",LEFT_X,y,"bark")
+  for _,id in ipairs(wildlife.collection) do
+    local variant = wildlife.colours[id]
+    if shiny.found(id) then
+      shiny.glint(LEFT_X+10,y+14)
+      y = para(variant.name, LEFT_X+26, y, "ink", PAGE_W-26)
+    else
+      y = para("? ? ?   "..variant.clue, LEFT_X, y, "driftwood")
+    end
+  end
+  y = line("On the trail",LEFT_X,y+8)
+  y = para(wildlife.tips[season.key],LEFT_X,y,"bark")
   local lines = {}
   for _, def in ipairs(insects.thisSeason()) do table.insert(lines, def.name .. ": " .. def.about .. ".") end
   local r = animals["base.raccoon"]
@@ -234,7 +253,8 @@ local function animalsPage(y)
     ink("ink")
     love.graphics.print(a.nickname or a.def.name, LEFT_X, y)
     hearts(require("src.bond").hearts(a), 5, LEFT_X + PAGE_W - 130, y + 8)
-    y = para((a.nickname and a.def.name.." · " or "")..animalStatus(a), LEFT_X, y + hud.font:getHeight() + 2, "bark")
+    local label = a.shiny and require("data.wildlife").colours["base.raccoon"].name or a.nickname and a.def.name
+    y = para((label and label.." · " or "")..animalStatus(a), LEFT_X, y + hud.font:getHeight() + 2, "bark")
     if a.tame and a.def.job and a.def.training then
       local training = a.def.training
       y = para("Training: " .. (a.skill or 0) .. " / " .. training.maxSkill

@@ -238,7 +238,7 @@ function fight.update(dt,player)
       a.throw = a.throw-dt
       if a.throw <= 0 then
         a.throw = nil
-        if distance(a,player)<=rules.lasso.reach and clear(player,a) and pets.adoptRaccoon() then
+        if distance(a,player)<=rules.lasso.reach and clear(player,a) and pets.adoptRaccoon(a.shiny) then
           wild.resolve(a,"caught")
           return "Caught! Look near the farmhouse. Bring a carrot each day."
         end

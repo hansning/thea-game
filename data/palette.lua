@@ -7,6 +7,9 @@
 -- 42 colours (keep it under 48). Values are hex codes, like in a paint program.
 
 local hex = {
+  rosecoat = "ffadd4",
+  ambercoat = "ffb35c",
+  icecoat = "83dfff",
   -- Darks and neutrals (outlines, shadows, text)
   ink          = "2b1e1a",  -- warm near-black for outlines
   bark         = "4a3428",

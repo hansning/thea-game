@@ -6,6 +6,10 @@ local senses = {}
 function senses.detect(a, player, gap)
   if gap <= a.spec.hearing*T then return true end
   if gap > a.spec.notice*T then return false end
+  return senses.visible(a,player,gap)
+end
+
+function senses.visible(a,player,gap)
   -- Check intervening tree tiles, not the tiles beneath either animal or Thea.
   -- Water blocks feet but leaves a clear view across a pond.
   local ac, ar = map.tileOf(a.x,a.y)

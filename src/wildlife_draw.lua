@@ -3,13 +3,14 @@ local palette = require("data.palette")
 local critters = require("src.critters")
 local iso = require("src.iso")
 local T = require("src.map").TILE
+local shiny = require("src.shiny")
 local wildlife = require("src.wildlife")
 local function drawVisitor(a)
   local g, t = love.graphics, love.timer.getTime()
   local x, y = a.x, a.y
   g.setColor(palette.get("ink", 0.24))
   g.ellipse("fill", x, y, 8, 2)
-  g.setColor(1,1,1)
+  shiny.tint(a)
   local bob = a.moving and math.abs(math.sin(t * 10)) * 1.5 or 0
   if a.id == "base.cottontail" then
     critters.drawOne(a)
@@ -21,6 +22,7 @@ local function drawVisitor(a)
   else
     sprites.drawPainted(a.id, "stand", t, x, y-bob, a.facingRight)
   end
+  if a.shiny and a.id~="base.cottontail" then shiny.glint(x-17,y-22) end
   if a.tired then
     local fraction = math.max(0,a.tired/require("data.encounter").tired)
     g.setColor(palette.get("ink"))
@@ -28,7 +30,7 @@ local function drawVisitor(a)
     g.setColor(palette.get("wheat_light"))
     g.rectangle("fill",x-14,y-29,28*fraction,3)
     g.ellipse("line",x,y,13,6)
-  elseif a.sleeping then
+  elseif a.sleeping or a.dozing then
     g.setColor(palette.get("ink"))
     g.print("z",x+4,y-33,0,0.4,0.4)
   elseif a.combat then

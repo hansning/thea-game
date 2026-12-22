@@ -2422,7 +2422,12 @@ function realUpdate(dt)
     farm.update(farmTime, dryRate(), growRate())
     farmTime = 0
   end
-  require("src.wildlife").update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player, day.number)
+  local visitors = require("src.wildlife")
+  visitors.update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player, day.number)
+  if visitors.discovery then
+    sayNext(visitors.discovery.." added to your journal!")
+    visitors.discovery = nil
+  end
   raccoon.update(dt, day.hour)
   villagers.update(dt, day.hour)
   -- the Saturday market: customers come while the stall is up; leaving town packs it up

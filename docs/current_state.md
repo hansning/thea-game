@@ -196,6 +196,13 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - data/wildlife.lua sets habitat patches, warning times and ranges. src/wildlife.lua builds
   short connected routes on arrival, sleeps distant visitors and drops them on exit.
   src/wildlife_draw.lua submits them to the normal depth sort.
+- In winter the marsh goose joins the sandbar flock. Geese rest after dusk,
+  raccoons around midday and cottontails on hot afternoons. Rain quiets land
+  animals and snow quiets everyone. Autumn feeding takes three seconds.
+- src/shiny.lua rolls once per patch and day (1 in 48). A clear view within
+  four tiles adds the colour to Out and about via the field guide. No fight
+  needed. Only the raccoon can come home. Save v6 keeps its coat as well
+  as its nickname. Run tests/ecology.lua for seasonal and collection checks.
 - src/wildlife_senses.lua checks tree cover outside each animal's hearing radius.
   Fleeing and pursuing animals look up to four steps ahead around obstacles.
   The goose shows a shrinking warning bar, then pursues the last known position
