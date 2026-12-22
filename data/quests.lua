@@ -126,7 +126,7 @@ return {
       .. "Put some on your farm stand by the road. People take what they want and leave "
       .. "money in the honour box. It's how your dad did it.",
     steps = {
-      { kind = "harvest", count = 6, text = "Pick 6 vegetables" },
+      { kind = "harvest", count = 5, text = "Pick 5 vegetables" },
       { kind = "earn", count = 20, text = "Earn $20 at the farm stand (it sells overnight)" },
     },
     done = "$20 in the honour box! Marguerite sends a packet of bok choy seeds to say well done.",

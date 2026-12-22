@@ -81,7 +81,7 @@ pages()
 check(quests.talk("base.marguerite") ~= nil and state("base.q_stand") == "active", "Marguerite asks about the stand")
 quests.event("harvest", "base.carrot", 4); quests.event("harvest", "base.tomato", 3)
 quests.event("earn", nil, 12); quests.event("earn", nil, 12)
-check(state("base.q_stand") == "done", "picked 6 and earned $20")
+check(state("base.q_stand") == "done", "picked 5 and earned $20")
 check(state("base.q_woods") == "waiting", "Marguerite has another favour")
 
 quests.talk("base.owen")

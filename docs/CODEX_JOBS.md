@@ -480,7 +480,8 @@ Spring Supper. Hans can't tell yet if a player can reach the end of the first st
 - What happens when spring ends before the supper does? The task must still be possible.
 - Check that the invitation to the Saturday market can be reached.
 - Fix only clear bugs and unclear hints, each with a test. **Don't change prices, growth, energy or
-  counts.** The three numbers in the first report are waiting for Hans.
+  counts.** Hans took two of the first report's numbers: the raccoon now
+  eats for 8 seconds and the stand task asks for 5 vegetables. Hens stay at $30. Play with those.
 
 **Hand in:** a second part in docs/playtests/first_spring.md, half a page.
 
