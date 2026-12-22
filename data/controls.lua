@@ -19,7 +19,8 @@ return {
   use      = { pad = { "a" },             keys = { "z", "space", "return" } },
   sweep    = { pad = { "b" },             keys = { "x" } },
   menu     = { pad = { "x" },             keys = { "c" } },   -- the backpack
-  speed    = { pad = { "y" },             keys = { "v" } },   -- world time speed
+  run      = { pad = { "y" },             keys = { "lshift", "rshift" } },
+  speed    = { pad = { "triggerright" },  keys = { "v" } },   -- world time speed
   prevTool = { pad = { "leftshoulder" },  keys = { "q" } },
   nextTool = { pad = { "rightshoulder" }, keys = { "e" } },
   journal  = { pad = { "start" },         keys = { "m", "j" } },   -- the journal (calendar inside)

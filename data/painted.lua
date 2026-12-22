@@ -355,6 +355,8 @@ local painted = {
         windy = { row = 1, frames = { 1, 2 }, fps = 1 },
       },
     },
+    -- Optional run_bottomleft, run_topleft, run_bottomright, run_topright
+    -- (run_front/back on chibi sheets). Until painted, double the walk cadence.
     ["base.thea_walk"] = {
       file = "thea_walk.png", frame = { 64, 96 }, anchor = { 32, 94 },
       -- rows face bottom-left, top-left, bottom-right, top-right

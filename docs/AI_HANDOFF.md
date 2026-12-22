@@ -2154,3 +2154,5 @@ pairings with sources, one extra at picking, and a skill to learn. Start from th
 - Pulling weeds and the morning check raise farm.version, or the old picture could stay for ten seconds.
 - B shoos an animal in reach before it pulls weeds.
 The button now says "Weed", so it fits beside the tools. Next: jobs 11, 12 and 13 in docs/CODEX_JOBS.md.
+
+- Running needs two frames per direction for each hero and outfit, matching the walk sheet layout. Until then the walk plays twice as fast.

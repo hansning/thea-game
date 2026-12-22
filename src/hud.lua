@@ -142,7 +142,7 @@ local PEEK_SHOW, PEEK_FADE = 2.5, 0.4
 local CLOCK_EVENING_HOURS = 2   -- the clock shows itself this long before bedtime
 local toolbarKey, peekedAt = nil, -100
 
--- Show the tool bar, clock and money for a moment (main.lua calls this for Y)
+-- Show the tool bar, clock and money for a moment (main.lua calls this for R2)
 function hud.peek() peekedAt = love.timer.getTime() end
 
 -- How visible the hiding parts are now (0 hidden .. 1 shown). A change of
@@ -256,7 +256,7 @@ local function drawHints(target, y, right, talking)
   end
   if target.bHint then x = drawButtonHint(x, y, "B", target.bHint, "lake_light") end
   -- (Thea's thought hides while a message bubble is up: one bit of talk at a time)
-  local note = target.note
+  local note = require("src.player").tooTired and "Too tired to run" or target.note
   if target.rivalLevel then
     if require("src.encounter").active then return y end
     note = "Lv "..target.rivalLevel.."  "..(note or "Raccoon")

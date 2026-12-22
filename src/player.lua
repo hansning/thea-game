@@ -133,8 +133,21 @@ local function towardDoor(dx, dy)
   return dx, dy
 end
 
-function player.update(dt, dx, dy)
+function player.update(dt, dx, dy, run)
+  local x0, y0 = player.x, player.y
   local step = player.speed * dt
+  local cost
+  player.running, player.tooTired = false, false
+  if run and (dx ~= 0 or dy ~= 0) and not player.action and not map.isInside(player.feetTile()) then
+    local rules, testing = require("data.farming"), require("data.testing")
+    local price = (testing.on and testing.freeEnergy) and 0
+      or require("src.stats").energyCost(rules.runEnergyPerSecond) * dt
+    if player.energy >= price then
+      step, cost = step * rules.runSpeed, price
+    else
+      player.tooTired = true
+    end
+  end
   dx, dy = towardDoor(dx, dy)
   -- Move sideways and up/down separately, so Thea slides along fences
   local nx = player.x + dx * step
@@ -149,6 +162,10 @@ function player.update(dt, dx, dy)
   elseif dy ~= 0 and dx == 0 then
     local x = slip(player.x, step, function(o) return fits(player.x + o, ny) end)
     if x ~= player.x and fits(x, player.y) then player.x = x end
+  end
+  if cost and (player.x ~= x0 or player.y ~= y0) then
+    player.running = true
+    player.energy = player.energy - cost
   end
 end
 
@@ -338,7 +355,7 @@ function player.animate(dt, dx, dy)
   end
   if dx ~= 0 or dy ~= 0 then
     faceAlong(dt, dx, dy)
-    player.animTime = player.animTime + dt
+    player.animTime = player.animTime + dt * (player.running and 2 or 1)
   else
     player.animTime, turning = 0, 0   -- standing still
   end
@@ -442,6 +459,10 @@ local function bodyPose(sheet)
   elseif player.animTime > 0 then
     -- a soft rise and fall with each step (one step per picture), so the
     -- step pictures read as walking rather than flicking
+    local run = "run_" .. side
+    if player.running and sprites.painted[sheet].def.poses[run] then
+      return run, player.animTime / 2, 0
+    end
     return "walk_" .. side, player.animTime, stepLift(sheet, "walk_" .. side)
   end
   return "stand_" .. side, 0, 0
@@ -519,8 +540,10 @@ local function drawPaintedThea(x, feetY)
   local dir = PAINTED_FACING[player.facing]
   local walking = not player.action and player.animTime > 0
   local bob = walking and math.floor(player.animTime * 3) % 2 or 0
-  return sprites.drawPainted("base.thea_walk", (walking and "walk_" or "stand_") .. dir,
-    player.animTime, x, feetY - bob, MIRRORED[player.facing], size)
+  local run = walking and player.running and painted.sheets["base.thea_walk"].poses["run_" .. dir]
+  local pose = run and "run_" or walking and "walk_" or "stand_"
+  return sprites.drawPainted("base.thea_walk", pose .. dir,
+    run and player.animTime / 2 or player.animTime, x, feetY - bob, MIRRORED[player.facing], size)
 end
 
 function player.draw()

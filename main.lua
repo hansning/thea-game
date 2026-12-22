@@ -78,7 +78,6 @@ local worldDraw = require("src.world_draw")
 local wideView = require("src.wide_view")     -- L2: step back for a wider view
 local liftoff = require("src.liftoff")       -- roofs that lift off indoors
 local touch = require("src.touch")
-local touchButtons = require("data.touch")
 
 -- The screen shows 320x320 world units (Hans, 2026-12-08: zoomed in twice
 -- from 400), drawn on a 640x640 canvas (each unit = 2x2 pixels), then
@@ -2492,7 +2491,12 @@ end
 -- One frame of walking and working in a place (the farm, the house or the
 -- village): doors, what's in front of Thea, the buttons, and the ways out.
 local function updatePlace(dt, dx, dy)
-  if not require("src.encounter").dodge(dt,player,dx,dy,input) then player.update(dt,dx,dy) end
+  local encounter = require("src.encounter")
+  if not encounter.dodge(dt,player,dx,dy,input) then
+    local run = (touch.running or input.isDown("run")) and not encounter.active
+      and not catching.crate and not currentTool().row and not require("src.boat").aboard
+    player.update(dt,dx,dy,run)
+  end
   require("src.boat").follow(player, dt, dx ~= 0 or dy ~= 0)   -- (the rowboat goes where she rows)
   player.animate(dt, dx, dy)
   do local fc, fr = player.feetTile(); liftoff.update(dt, map.regionAt(fc, fr), fc, fr) end
@@ -2653,17 +2657,8 @@ touchUpdate = function(dt)
   touch.update(dt, touchHold)          -- a held finger turns into a run
   touch.beforeUpdate(x, y, not state.menu and not paused
     and not sleepTimer and not player.isBusy() and not doorway and not travel)
-  -- running (touch and hold): faster, and it costs a little energy.
-  -- Too tired to run? She walks.
-  local walkSpeed = player.speed
-  local runCost = (testing.on and testing.freeEnergy) and 0 or touchButtons.runEnergy * dt
-  local running = touch.running and state.scene ~= "overworld" and player.energy >= runCost
-  if running then player.speed = walkSpeed * touchButtons.runSpeed end
+  player.running, player.tooTired = false, false
   realUpdate(dt)
-  player.speed = walkSpeed
-  if running and (player.x ~= x or player.y ~= y) then
-    player.energy = math.max(0, player.energy - runCost)
-  end
   x = state.scene == "overworld" and overworld.x or player.x
   y = state.scene == "overworld" and overworld.y or player.y
   touch.afterUpdate(x, y)
@@ -2748,10 +2743,10 @@ function realUpdate(dt)
   if input.wasPressed("zoom") and state.scene == "place" then wideView.toggle() end
   if input.wasPressed("speed") then
     state.speedIndex = state.speedIndex % #farming.speeds + 1
-    hud.peek()   -- Y also peeks at the clock, money and tools
+    hud.peek()   -- R2 also peeks at the clock, money and tools
     say("Time speed: " .. farming.speeds[state.speedIndex] .. "x")
   end
-  -- Game time runs faster or slower than real time (Y button)
+  -- Game time runs faster or slower than real time (R2 or V)
   local gameDt = dt * farming.speeds[state.speedIndex]
 
   -- the D-pad and stick go by the screen; a tapped walk already knows its way on the grid
