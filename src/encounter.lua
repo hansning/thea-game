@@ -36,7 +36,7 @@ local function stop(tired)
   a.combat,a.think = nil,0
   -- Keep any unfinished step so navigation resumes on the same walkable edge.
   a.state,a.timer = "idle",0
-  if tired then a.tired = rules.tired end
+  if tired then a.tired,a.settle = rules.tired,rules.settle end
   fight.active = nil
 end
 fight.stop = stop
@@ -55,13 +55,17 @@ local function afterBattle(a,player,target,input)
     target.note = full and "No room for another raccoon. Walk away to let it go."
       or "Move closer for a clear throw or walk away."
   else
+    -- B was the dodge button a moment ago. Wait until Thea has let go of it
+    -- for a while, so a dodge pressed late can't knock the animal out.
+    local settling = (a.settle or 0) > 0
+    if settling and input.wasPressed("sweep") then a.settle = rules.settle end
     target.label = not full and "Lasso" or nil
-    target.bHint = a.confirm and a.confirm>0 and "Confirm KO" or "Knock out?"
+    target.bHint = not settling and (a.confirm and a.confirm>0 and "Confirm KO" or "Knock out?") or nil
     target.note = full and "One raccoon lives at home. Walk away to spare this one."
       or "Walk away to let it go."
     if input.wasPressed("use") and not full then
       a.throw, a.confirm = lasso.flight,nil
-    elseif input.wasPressed("sweep") then
+    elseif input.wasPressed("sweep") and not settling then
       if a.confirm and a.confirm>0 then
         wild.resolve(a,"nap")
         fight.message = "The raccoon curls up for a nap."

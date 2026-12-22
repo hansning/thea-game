@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-21
+- After a fight, B waits until it has been left alone for a second before it offers a knock-out, so late dodges can't cause one. The goose no longer stands on a strip of sand.
+- docs/CODEX_JOBS.md: the big jobs ChatGPT can take on, in order (Hans).
 - Kept shopkeepers at their posts during shifts and moved Owen off the market table.
 - Lasso a tired wilderness raccoon, let it escape or confirm a knock-out. Care at home unlocks the bell.
 - The barn cat can pounce on a roaming raccoon while Thea moves, dodges or calls it back.

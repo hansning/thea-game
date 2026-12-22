@@ -39,4 +39,5 @@ for the game. Don't paint or edit pictures, and don't change game code or any ot
 When unsure, choose `redo`. A repaint is free; a bad sprite in the game is not.
 
 ## Anything other than judging art
-Read `CLAUDE.md` first: it holds the project's rules.
+Read `CLAUDE.md` first: it holds the project's rules. If Hans says "do the next job", the list is
+in `docs/CODEX_JOBS.md`. (The "only that file" limits above are for art judging.)

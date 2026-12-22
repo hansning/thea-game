@@ -14,7 +14,7 @@ end
 
 function wild.resolve(a, outcome)
   wild.resolved[a.patch] = wild.day
-  a.tired, a.throw, a.confirm = nil, nil, nil
+  a.tired, a.throw, a.confirm, a.settle = nil, nil, nil, nil
   if outcome == "caught" then
     for i,visitor in ipairs(wild.list) do
       if visitor == a then table.remove(wild.list,i); break end
@@ -223,6 +223,7 @@ function wild.update(dt, name, player, day)
       -- Hold still until the throw lands or the area unloads.
     elseif a.tired then
       a.confirm = a.confirm and math.max(0,a.confirm-dt)
+      a.settle = a.settle and math.max(0,a.settle-dt)
       a.tired = a.tired-dt
       if a.tired <= 0 or gap > require("data.encounter").retreat then wild.resolve(a,"escape") end
     elseif not a.combat and (gap < 16*T or a.state == "chase" or a.state == "return") then

@@ -164,7 +164,8 @@ The notes below keep their original wording. Checked against the code on 2026-12
   pounce, including misses. Three hits open an eight-second capture window.
 - Move within three tiles with a clear path and tap A (Z) to throw the reusable lasso.
   Stay in range until it lands. Walk away or wait to let the raccoon escape.
-  Press B (X) twice within two seconds for a knock-out. It rests until the area unloads.
+  Press B (X) twice within two seconds for a knock-out. B does nothing until it has been
+  left alone for a second after the fight (settle), since it was the dodge button. It rests until the area unloads.
   Resolved patches stay empty on re-entry until the next day.
 - One wilderness raccoon can live near the farmhouse. Offer one carrot on each
   of three days for two hearts, a scarf and bell access. This resident is independent

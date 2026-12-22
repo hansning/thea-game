@@ -64,6 +64,14 @@ local function weaken()
 end
 
 weaken()
+-- Dodging on after the win must not knock the raccoon out.
+for i=1,60 do
+  frame(i%8==0 and "b" or nil)
+  assert(not raccoon.confirm and not raccoon.sleeping)
+end
+weaken()
+for i=1,21 do assert(not frame().bHint or not raccoon.settle or raccoon.settle==0) end
+assert(frame().bHint=="Knock out?")
 frame("b")
 assert(raccoon.confirm and raccoon.tired)
 frame("b")
