@@ -554,7 +554,7 @@ function critters.loadData(data, dayNumber)
       a.fedDay = saved.fedDay
       a.trust = saved.trust or 0
       a.tame = saved.tame == true or a.def.startsTame == true
-      -- Before version 5, companions used their species name.
+      -- Before version 6, companions used their species name.
       if a.tame then a.nickname = require("src.companion_names").clean(saved.nickname) end
       a.resident = saved.resident == true          -- older saves: nobody lives here yet
       a.awayUntil = saved.awayUntil
