@@ -134,8 +134,6 @@ local state = {
 
 local game = { state = state }
 
--- Old saves (from before the bee hotel could be moved) had it here
-local OLD_BEE_HOTEL = { col = 10, row = 7 }   -- (on the farm's old layout)
 local BEE_YARD = { x = 25 * 24, y = 22 * 24 }   -- where bees buzz about otherwise
 
 local doorway = nil       -- while walking through a door: { t = 0 to 1, ... }
@@ -223,151 +221,7 @@ end
 
 require("src.yard_names")(game)
 
--- Picked produce: carrots are counted on their own (farm.carrots), the rest in the bag
-local function picked(id) return id == "base.carrot" and farm.carrots or bag.count(id) end
-local function takePicked(id, n)
-  if id == "base.carrot" then farm.carrots = math.max(0, farm.carrots - n) else bag.take(id, n) end
-end
-local function givePicked(id, n)
-  if id == "base.carrot" then farm.carrots = farm.carrots + n else bag.add(id, n) end
-end
-bag.carrots = { count = function() return farm.carrots end, take = function(n) takePicked("base.carrot", n) end }
--- Bring the freshness notebook in line with the bag (src/freshness.lua):
--- anything new counts as picked today, anything gone was the oldest
-local function syncFreshness()
-  for _, id in ipairs(freshness.kinds) do freshness.sync(id, picked(id), day.number) end
-end
--- What the field guide (src/field_guide.lua) looks at to see what Thea has found
-local function guideContext()
-  return {
-    cropKnown = function(id)
-      if picked(id) > 0 or market.seeds(id) > 0 then return true end
-      for _, p in ipairs(farm.plots) do if p.crop == id then return true end end
-      return false
-    end,
-    toolOwned = game.toolOwned,
-    hasGear = function(id) return bag.built[id] ~= nil or bag.count(id) > 0 end,
-    animals = critters.list,
-    bugs = catching.bugs,
-  }
-end
-
--- what the Saturday market (src/farmers_market.lua) needs from the rest of the game
-farmersMarket.hooks = {
-  count = picked, take = takePicked, give = givePicked,
-  pay = function(dollars) market.money = market.money + dollars end,
-}
-
--- Everything that makes up a saved game, as one plain table.
--- (Weather, seasons and where branches lie come from the day number,
--- so they don't need saving.)
-local function gatherSave()
-  syncFreshness()
-  return {
-    day = day.number,
-    farm = farm.saveData(),
-    bag = { items = bag.items, built = bag.built },
-    pickups = pickups.list,
-    water = state.water,
-    toolIndex = state.toolIndex,
-    carried = state.carried,
-    learned = state.learned,               -- tools learned as skills (the broadfork)
-    speedIndex = state.speedIndex,
-    beeHotel = state.beeHotel or false,   -- false = built but not set down yet
-    plough = state.ploughOrder or false,  -- a field the neighbour will plough tomorrow
-    boxes = house.saveData(),              -- boxes of junk already sorted in the house
-    animals = critters.saveData(),         -- trust and who's tame, by animal ID
-    seed = state.seed,                     -- what the seed pouch plants
-    market = market.saveData(),            -- money, the stand, seed orders
-    deterrents = deterrents.saveData(),    -- scarecrows: where, and since which day
-    usedTo = deterrents.saveUsed(),        -- kinds of deterrent each animal is used to
-    catching = catching.saveData(),        -- what's in the crate, bugs netted
-    villagers = villagers.saveData(),      -- friendships, by villager ID
-    explored = chunks.saveData(),          -- where the area map's fog has lifted
-    quests = quests.saveData(),            -- tasks: by task ID (data/quests.lua)
-    hero = state.hero or "thea",
-    heroName = state.heroName,             -- the name they typed; nil = the hero's own
-    wardrobe = wardrobe.saveData(),        -- clothes owned and worn, by outfit ID
-    freshness = freshness.saveData(),      -- the day each picked crop was picked, by crop ID
-    farmersMarket = farmersMarket.saveData(),  -- reputation and the wheelbarrow, by crop ID
-    plants = plants.saveData(),            -- picked shrubs and sap taps, by "col,row"
-    guide = guide.saveData(),              -- the field guide: IDs of everything found
-    stats = stats.saveData(),              -- Thea's old job, stats and experience
-    seedlings = require("src.seedlings").saveData(),   -- trays on the potting bench, and who bought what
-    hens = hens.saveData(),
-    bees = bees.saveData(),                -- the beehive: where, its bees, its honey
-  }
-end
-
-local function applySave(data)
-  if data.beeHotel == nil and data.bag.built and data.bag.built["base.bee_hotel"] then data.beeHotel = OLD_BEE_HOTEL end
-  require("src.farm_move").update(data)    -- before version 7 the farm was laid out another way
-  day.number = data.day
-  state.hero = heroes[data.hero or ""] and data.hero or "thea"
-  state.heroName = require("src.hero_page").cleanName(data.heroName)   -- older saves: nil
-  player.hero = state.hero
-  wardrobe.loadData(data.wardrobe)       -- older saves: the painted sky-blue shirt
-  wardrobe.apply(state.hero)
-  weather.setDay(day.number)
-  stats.loadData(data.stats)             -- older saves: no old job, and the free points to spend
-  -- version 1 saves made before the trees (they have no beeHotel entry)
-  -- remember plots by list position, back when tree tiles were plots too
-  farm.loadData(data.farm, data.version == 1 and data.beeHotel == nil, data.version)
-  bag.items = data.bag.items or {}
-  bag.built = data.bag.built or {}
-  state.beeHotel = data.beeHotel or nil
-  state.placing = false
-  state.ploughOrder = data.plough or nil      -- older saves: none booked
-  house.loadData(data.boxes)                  -- older saves: every box still full
-  deterrents.loadData(data.deterrents)   -- older saves have none
-  hens.loadData(data.hens)
-  bees.loadData(data.bees)               -- older saves: no hive yet
-  deterrents.loadUsed(data.usedTo)       -- older saves: the raccoon isn't used to anything yet
-  applyUpgrades()
-  pickups.list = data.pickups or {}
-  state.water = math.min(data.water or state.canCapacity, state.canCapacity)
-  state.carried = data.carried or { "base.scythe", "base.broadfork" }
-  state.learned = data.learned
-  if not state.learned then
-    -- older saves (before the shovel-and-can start, 2026-12-09) keep every
-    -- tool: the broadfork is known, and the shed counts as cleared
-    state.learned = { ["base.broadfork"] = true }
-    farm.rebuilt[game.SHED] = true
-    for _, rep in ipairs(map.repairs) do                 -- the fence and the dock are whole
-      if rep.kind == "fence_gap" or rep.kind == "dock" then farm.rebuilt[rep.id] = true end
-    end
-  end
-  state.toolIndex = data.toolIndex or 1
-  state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
-  require("src.encounter").stop(false)
-  critters.loadData(data.animals, data.day)   -- older saves have none: the barn cat starts tame
-  catching.loadData(data.catching)            -- older saves have none: nothing caught yet
-  villagers.loadData(data.villagers)          -- older saves: nobody met yet
-  -- (before version 5 the area map had another shape, so what was explored
-  -- of it starts over: only home and the town are known)
-  chunks.loadData(data.version >= 5 and data.explored or nil)
-  state.seed = crops[data.seed or ""] and data.seed or "base.carrot"
-  market.loadData(data.market)      -- older saves: starting money and carrot seeds
-  quests.loadData(data.quests, data.day)   -- older saves: the first tasks start now
-  freshness.loadData(data.freshness)       -- older saves: everything picked counts as picked today
-  farmersMarket.loadData(data.farmersMarket)   -- older saves: a new market-goer
-  require("src.seedlings").loadData(data.seedlings)   -- older saves: an empty bench
-  plants.loadData(data.plants)             -- older saves: nothing picked or tapped yet
-  guide.loadData(data.guide)               -- older saves: found again as Thea looks around
-  syncFreshness()
-  villagers.marketDay = farmersMarket.isMarketDay(day.number)
-end
-
--- Save, and say so (or say plainly if it didn't work)
-local function saveGame()
-  local ok, err = save.write(gatherSave())
-  if not ok then
-    print("Save failed: " .. tostring(err))   -- shows in ports/thea/log.txt on the handheld
-    return "(The game couldn't be saved this time.)"
-  end
-  state.hasSave = true
-  return "Game saved."
-end
+require("src.game_save")(game)
 
 -- What src/quests.lua needs to know about the rest of the game
 local function vegCount()
@@ -1162,7 +1016,7 @@ local function wakeUp()
   local scaredBy = raccoon.lastNight == "scared" and raccoon.scaredBy
 
   local seasonBefore = day.season()
-  syncFreshness()                        -- what was picked yesterday counts as picked yesterday
+  game.syncFreshness()                        -- what was picked yesterday counts as picked yesterday
   if farmersMarket.stall then farmersMarket.packUp(day.number) end   -- (never left up overnight)
   day.nextMorning()
   day.hour = stats.wakeHour()            -- (earlier with the Early Riser skill)
@@ -1208,7 +1062,7 @@ local function wakeUp()
   -- produce past its keeping time goes on the compost (src/freshness.lua)
   local spoiled, spoiledN = {}, 0
   for id, n in pairs(freshness.spoil(day.number)) do
-    takePicked(id, n)
+    game.takePicked(id, n)
     spoiled[id], spoiledN = n, spoiledN + n
   end
   local barrowSpoiled = farmersMarket.spoil(day.number)
@@ -1219,12 +1073,12 @@ local function wakeUp()
   if earned > 0 then quests.event("earn", nil, earned) end
   if scaredBy then quests.event("turned") end   -- the raccoon turned back in the night
   quests.morning(day.number)             -- letters under the door
-  guide.scan(guideContext())
+  guide.scan(game.guideContext())
   player.energy = stats.energyMax()
   player.x, player.y, player.facing = map.bedsideX, map.bedsideY, "down"
   player.action = nil
   -- Every morning the game saves (a small note shows at the top)
-  state.saveNote, state.saveNoteTimer = saveGame(), 4
+  state.saveNote, state.saveNoteTimer = game.saveGame(), 4
   local tip = weather.today.tip or "A mild day. Good for farming."
   if day.season() ~= seasonBefore then
     tip = SEASON_NEWS[day.season().key] .. " " .. (weather.today.tip or "")
@@ -1315,7 +1169,7 @@ local function pressA()
   if target.kind == "stall" then
     if not target.label then if target.note then say(sentence(target.note)) end return end
     if not farmersMarket.stall then
-      syncFreshness()
+      game.syncFreshness()
       local ok = farmersMarket.setUp(day.number, bag.built["base.wheelbarrow"])
       if ok then
         quests.event("stall")
@@ -1643,7 +1497,7 @@ local function pressA()
     player.startAction("pick")
     if hens.ready()>0 then
       hens.collect(bag)
-      syncFreshness()
+      game.syncFreshness()
       say("Eggs for the farm stand. Thanks, girls!")
     else
       farm.plotAt(target.col,target.row).blocked = false
@@ -2089,7 +1943,7 @@ local function continueGame()
     return
   end
   farm.setup()
-  applySave(data)
+  game.applySave(data)
   day.hour = stats.wakeHour()
   player.energy = stats.energyMax()
   player.action = nil
@@ -2121,7 +1975,7 @@ local function saveOptions(options)
 end
 
 local function saveAndQuitToTitle()
-  local ok, err = save.write(gatherSave())
+  local ok, err = save.write(game.gatherSave())
   if not ok then
     state.pauseNote = "Could not save: " .. tostring(err)
     print("Save failed: " .. tostring(err))
@@ -2250,11 +2104,11 @@ local function menuContext()
            end,
            hasBarrow = bag.built["base.wheelbarrow"],
            onLoad = function(cropId)
-             syncFreshness()
+             game.syncFreshness()
              local ok, why = farmersMarket.load(cropId, true, day.number)
              local p = market.price(cropId)
              if ok then
-               syncFreshness()
+               game.syncFreshness()
                say("Loaded " .. farmersMarket.phrase(cropId, 1) .. ". The wheelbarrow holds "
                  .. #farmersMarket.barrow .. " of " .. marketData.barrowHolds .. ".")
              elseif why == "full" then
@@ -2613,7 +2467,7 @@ function realUpdate(dt)
     return
   end
   if input.wasPressed("menu") then state.menu, state.menuIndex = "backpack", 1 end
-  if input.wasPressed("journal") then state.menu = "journal"; guide.scan(guideContext()) end
+  if input.wasPressed("journal") then state.menu = "journal"; guide.scan(game.guideContext()) end
   -- the little map in the corner: hidden until the player wants it (Hans, 2026-12-09)
   if input.wasPressed("minimap") then
     state.showMinimap = not state.showMinimap
@@ -3225,7 +3079,7 @@ local function backgroundChanged()
   paused = not (hasFocus and isVisible)
   if paused and not wasPaused and state.scene ~= "title"
       and not sleepTimer and not travel and not doorway then
-    local ok, err = save.write(gatherSave())
+    local ok, err = save.write(game.gatherSave())
     if ok then state.hasSave = true else print("Save failed: " .. tostring(err)) end
   end
 end
@@ -3287,4 +3141,5 @@ function love.mousereleased(_, _, _, istouch)
   if not istouch and touch.test then touch.released("mouse", touchTap) end
 end
 
+game.applyUpgrades = applyUpgrades
 game.say = say
