@@ -2169,3 +2169,8 @@ the R36, a phone or the browser. You ran out of usage before job 13, so check wi
 Complete and just what the brief asked. It's joined with #179, #184 and #185. Every file in tests/ passes, and
 tying a ribbon, three mornings, saving, loading and gathering six seeds worked in LÖVE. One addition: testing
 mode now starts with Seed Saver too (data/testing.lua "knows"), so Hans can try it. Not tried on the R36.
+
+### 2026-12-22 4:40 PM (Toronto) · Claude · jobs 14 to 17 are ready
+
+Jobs 11 to 13 are merged. Four more in docs/CODEX_JOBS.md: play the first spring with testing off (14), make
+room in main.lua (15), a compost pile (16) and trellises (17). Do them in order from the newest main.
