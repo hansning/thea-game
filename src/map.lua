@@ -656,6 +656,7 @@ local SHAPES = {
   ["<"] = function(col, row)                 -- the top of the stairs: railed on the left too
     if map.letter(col, row + 1) == "`" then return { { 0, 0, 3, 24 } } end
   end,
+  [">"] = { { 0, 0, 3, 24 } },              -- the stairwell upstairs: a rail on its left side
   ['"'] = { { 2, 2, 22, 22 } },             -- the shower
   ["("] = { { 3, 1, 19, 23 } },             -- a shop counter (data/interiors.lua)
   [")"] = { { 2, 2, 22, 13 } },             -- shelves of goods

@@ -2725,6 +2725,7 @@ local HOUSE_THINGS = {
   end,
   -- the top of the stairs: a gap in the front wall with the first steps going down
   [">"] = function(col, row, x, y)
+    if world.houseRooms.part("well", x, y) then return end
     box(x + 2, y, x + 22, y + 4, 1, 0, "fence_dark", "fence_dark", "bark")
     box(x + 2, y + 5, x + 22, y + 9, 1, 0, "bark", "bark", "ink")
   end,

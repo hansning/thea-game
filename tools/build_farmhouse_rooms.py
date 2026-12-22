@@ -11,13 +11,13 @@ Needs Python 3 and Pillow. Uses the same tilting as tools/build_farmhouse.py.
 import os
 import sys
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw
 
 import build_farmhouse as bf
 import pack_gemini_pieces as gp
 
 T, STOREY, WALL, LOW, THICK = 24, 32, 36, 6, 6   # world units; WALL and LOW match src/world_draw.lua
-CELL, COLS = (48, 64), 7                         # one part's box in screen units, and parts to a row
+CELL, COLS = (48, 64), 8                         # one part's box in screen units, and parts to a row
 ORIGIN = (24, 46)                                # where the tile's back corner sits in it
 BIG, FINAL = bf.BIG, 2
 LAP = 0.8      # each wall piece reaches a little over the one before it, so no pale line shows at the join
@@ -117,6 +117,37 @@ class Parts(bf.House):
         self.shape([pt(21, T, top), pt(21, 2, top), pt(21, 2, under), pt(21, T, under)], CAP_DARK)
         self.keep()
 
+    def well(self, stairs):
+        """The opening upstairs, right over the flight: the same flight seen through it, one storey down."""
+        self.new()
+        x0, x1, y1 = 3, 21, T - 1
+        hole = [pt(x0, 0), pt(x1, 0), pt(x1, y1), pt(x0, y1)]
+        inside = Image.new("L", self.out.size, 0)
+        ImageDraw.Draw(inside).polygon(hole, fill=255)
+        below = Image.new("RGBA", self.out.size, (58, 44, 36, 255))
+        below.alpha_composite(ImageChops.offset(stairs, 0, STOREY * BIG))
+        # darker the further down it goes
+        shade = Image.new("L", (1, self.out.height), 0)
+        top, foot = pt(x1, 0)[1], pt(x0, y1)[1]
+        for y in range(self.out.height):
+            shade.putpixel((0, y), round(110 * max(0, min(1, (y - top) / (foot - top)))))
+        dark = Image.new("RGBA", self.out.size, (40, 30, 26, 255))
+        dark.putalpha(shade.resize(self.out.size))
+        below.alpha_composite(dark)
+        self.out.paste(below, (0, 0), inside)
+        # the cut edge of the floor, along the left side
+        self.shape([pt(x0, 0), pt(x0, y1), pt(x0 + 2, y1), pt(x0 + 2, 0)], CAP_DARK, False)
+        self.shape([pt(x0, -1), pt(x1, -1), pt(x1, 1), pt(x0, 1)], CAP)              # the top step's edge
+        # a railing down the left side (none in front: it would hide the steps)
+        def rail(ax, ay, bx, by, posts):
+            for i in range(posts + 1):
+                x, y = ax + (bx - ax) * i / posts, ay + (by - ay) * i / posts
+                self.shape([pt(x - 0.7, y + 0.7, 13), pt(x + 0.7, y - 0.7, 13), pt(x + 0.7, y - 0.7), pt(x - 0.7, y + 0.7)],
+                           CAP if i in (0, posts) else CAP_DARK)
+            self.shape([pt(ax, ay, 14.5), pt(bx, by, 14.5), pt(bx, by, 12.5), pt(ax, ay, 12.5)], CAP)
+        rail(x0 - 1, 1, x0 - 1, y1, 4)
+        self.keep()
+
     def fireplace(self):
         self.new()
         im = self.solid(2, 4, mirror=True)
@@ -153,7 +184,7 @@ def main():
     # (a sliver off each side, where the grey paper shows)
     plain, window, door, cracked = (im.crop((im.width // 25, 0, im.width - im.width // 25, im.height))
                                     for im in (plain, window, door, cracked))
-    # row 1: walls along the back, then the front walls; row 2: walls down the left, then the big parts
+    # eight parts to a row, in the order of data/painted.lua
     parts.back(plain, corner=True)
     for im in (plain, window, cracked, door):
         parts.back(im)
@@ -163,8 +194,10 @@ def main():
     for im in (plain, window, cracked):
         parts.left(im)
     parts.stairs()
+    flight = parts.out
     parts.landing()
     parts.fireplace()
+    parts.well(flight)
     w, h = CELL[0] * FINAL, CELL[1] * FINAL
     sheet = Image.new("RGBA", (w * COLS, h * 2), (0, 0, 0, 0))
     for i, cell in enumerate(parts.cells):
