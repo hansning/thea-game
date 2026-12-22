@@ -1440,4 +1440,36 @@ do
   vill.reset()
 end
 
+
+-- the garden fork lifts one more carrot, but does nothing for tomatoes
+do
+  for crop, more in pairs({ ["base.carrot"] = 1, ["base.tomato"] = 0 }) do
+    local p
+    for _, q in ipairs(farm.plots) do if farm.isReady(q) == false and not q.blocked and not q.vineOf and q.height >= 0 and not q.crop then p = q; break end end
+    p.soil, p.crop, p.growth, p.picks = "bed", crop, 1e9, 0
+    local usual = farm.yield(p)
+    check(farm.apply({ type = "harvest", plot = p.id, fork = true }) and farm.lastPicked == usual + more, "fork on " .. crop)
+    p.crop = nil
+  end
+end
+
+-- push tools: a row straight ahead, stopping at the first tile they can't do
+do
+  local row
+  for _, p in ipairs(farm.plots) do
+    local a, b = farm.plotAt(p.col + 1, p.row), farm.plotAt(p.col + 2, p.row)
+    if a and b and p.height == a.height and a.height == b.height and not (p.blocked or a.blocked or b.blocked)
+      and not (p.vineOf or a.vineOf or b.vineOf) and p.height >= 0 then row = { p, a, b }; break end
+  end
+  for _, p in ipairs(row) do p.crop, p.soil = nil, "fallow" end
+  check(#farm.rowFrom(row[1], "mow", "right", 3) == 2, "the push mower reaches two tiles past the first")
+  row[3].soil = "meadow"
+  check(#farm.rowFrom(row[1], "mow", "right", 3) == 1, "and stops at a meadow")
+  row[2].crop = "base.carrot"
+  check(#farm.rowFrom(row[1], "mow", "right", 3) == 0, "and never runs over a crop")
+  for _, p in ipairs(row) do p.crop, p.soil = nil, "bed" end
+  check(#farm.rowFrom(row[1], "plant", "right", 3) == 2, "the seeder sows beds in a row")
+  row[2].soil = "grass"
+  check(#farm.rowFrom(row[1], "plant", "right", 3) == 0, "but not grass")
+end
 print("All checks passed")

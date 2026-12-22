@@ -410,9 +410,9 @@ function sprites.toolIcon(n)
     return sprites.forageImage, sprites.forage[n - 100], 0.5
   end
   local pose = painted.toolIcons and painted.toolIcons[n]
-  -- look in Gemini's tool icons first, then Claude's craft icons
+  -- look in Gemini's tool icons first, then Claude's craft icons and push tools
   local sheet, p
-  for _, id in ipairs({ "base.tool_icons", "base.craft_icons" }) do
+  for _, id in ipairs({ "base.tool_icons", "base.craft_icons", "base.push_tools" }) do
     local s = pose and sprites.painted[id]
     if s and s.def.poses[pose] then sheet, p = s, s.def.poses[pose]; break end
   end

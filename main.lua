@@ -172,6 +172,7 @@ local function toolOwned(t)
   if testing.on and testing.allTools then return true end   -- data/testing.lua
   if t.from == "shed" then return farm.rebuilt[SHED] == true end
   if t.from == "skill" then return state.learned[t.id] == true end
+  if t.from == "made" then return bag.built[t.id] == true end
   return true
 end
 local function handTools()
@@ -981,6 +982,9 @@ local function findTarget()
   local soil = plot.soil
   if farm.isReady(plot) then
     t.label, t.action = "Pick x" .. farm.yield(plot), "harvest"   -- any tool can pick
+    if tool.action == "fork" and crops[plot.crop].root then       -- the fork lifts roots whole
+      t.label = "Lift x" .. farm.yield(plot) + farming.forkBonus
+    end
     return t
   end
   local underFoot = plot ~= facingPlot
@@ -1024,8 +1028,12 @@ local function findTarget()
     end
   elseif farm.isWater(plot) then
     t.note = "That's the pond"
+  elseif tool.action == "fork" then
+    t.note = "Dad's fork is for lifting carrots and onions, once they're ready"
   elseif tool.action == "mow" then
-    if farm.isTall(plot) and not plot.crop then t.action = "mow"
+    if farm.isTall(plot) and tool.row and soil == "meadow" and not plot.crop then
+      t.note = "Too thick for the mower. That's a job for the scythe"
+    elseif farm.isTall(plot) and not plot.crop then t.action = "mow"
     elseif plot.crop then t.note = "Whoa, not my crop!"
     else t.note = "Already nice and short" end
   elseif tool.action == "loosen" then
@@ -1042,14 +1050,16 @@ local function findTarget()
     elseif plot.crop then t.note = "Something is growing here"
     else t.note = "Dad always loosened the soil first. I could dig it over with the shovel" end
   elseif tool.action == "plant" then
-    local young = bag.count(state.seed .. "_seedling")     -- seedlings go in before seeds
+    local young = tool.row and 0 or bag.count(state.seed .. "_seedling")     -- seedlings go in before seeds (the push seeder only takes seeds)
     if not plot.crop and market.seeds(state.seed) <= 0 and young <= 0 then
       t.note = "I'm out of " .. crops[state.seed].name:lower() .. " seeds. I could order more at the mailbox"
     elseif plot.vineOf then
       t.note = "Squash vines are growing here"
+    elseif tool.row and not plot.crop and not farm.rowTile("plant", plot) then
+      t.note = "The seeder needs loose soil to roll through. I should dig this over first"
     elseif not plot.crop then
       t.action, t.seedling = "plant", young > 0
-      t.label = "Plant " .. crops[state.seed].name:lower()
+      t.label = (tool.row and "Sow a row of " or "Plant ") .. crops[state.seed].name:lower()
         .. (young > 0 and " seedling (" .. young or " (" .. market.seeds(state.seed)) .. ")"
     else t.note = plot.wet > 0 and "Growing nicely..." or "Looks thirsty. Time for the can" end
   elseif tool.action == "water" then
@@ -1094,7 +1104,7 @@ end
 local function playActionEffect(action, plot, tool)
   local x, y = plot.x, plot.y
   local fx = player.facingVector()
-  player.startAction(action == "harvest" and "pick" or action, tool and tool.icon)
+  player.startAction(action == "harvest" and (tool and "fork" or "pick") or action, tool and tool.icon, tool and tool.held)
   if action == "mow" then
     wait(0.15, function() effects.clippings(x, y + 2, fx) end)
   elseif action == "loosen" then
@@ -1708,6 +1718,8 @@ local function pressA()
     local plot = target.plot
     local action = { type = target.action, plot = plot.id, crop = tool.action == "plant" and state.seed or nil,
                      seedling = target.seedling or nil, by = "p1" }
+    -- lifting carrots or onions with the garden fork
+    action.fork = action.type == "harvest" and tool.action == "fork" and crops[plot.crop].root or nil
     local soilBefore = plot.soil
     if farm.apply(action) then
       player.energy = player.energy - energyCost(target.energyKey or action.type)
@@ -1715,7 +1727,7 @@ local function pressA()
       if action.type == "mulch" or action.type == "pile" then bag.take(tool.item) end
       if action.type == "plant" then bag.take(action.seedling and state.seed .. "_seedling" or market.seedItem(state.seed)) end
       if action.type == "dig" then bag.add("base.earth") end
-      playActionEffect(action.type, plot, action.type ~= "harvest" and tool or nil)
+      playActionEffect(action.type, plot, (action.type ~= "harvest" or action.fork) and tool or nil)
       if action.type == "harvest" then quests.event("harvest", farm.lastPickedCrop, farm.lastPicked or 1)
       else quests.event(action.type, action.crop) end
       if action.seedling then say("In you go. A nice head start on the season, little " .. crops[action.crop].name:lower() .. ".")
@@ -1735,6 +1747,28 @@ local function pressA()
           for _ = 1, farming.wild.meadowFibre do bag.add("base.fibre") end
           say("Swish! +" .. farming.wild.meadowFibre .. " fibre from the meadow.")
         else bag.add("base.fibre") end
+      end
+      -- a push tool carries on to the next tiles in the row
+      if tool.row and tool.action == action.type then
+        local n = 1
+        for _, nextPlot in ipairs(farm.rowFrom(plot, action.type, player.facing, tool.row)) do
+          if action.type == "plant" and market.seeds(state.seed) <= 0 then break end
+          if not farm.apply({ type = action.type, plot = nextPlot.id, crop = action.crop, by = "p1" }) then break end
+          n = n + 1
+          player.energy = math.max(0, player.energy - energyCost(action.type) * farming.rowEffort)
+          if action.type == "plant" then bag.take(market.seedItem(state.seed)) end
+          if action.type == "mow" then bag.add("base.fibre") end
+          quests.event(action.type, action.crop)
+          wait(n * 0.1, function()
+            if action.type == "mow" then effects.clippings(nextPlot.x, nextPlot.y + 2, 0)
+            else effects.dust(nextPlot.x, nextPlot.y + 4) end
+          end)
+        end
+        if n > 1 then
+          say(action.type == "mow" and "Whirr! " .. n .. " patches at a push. +" .. n .. " fibre."
+            or action.type == "rake" and n .. " beds, smooth and level, at a push."
+            or n .. " patches sown in a row. Now a good drink of water, or they won't grow.")
+        end
       end
       if action.type == "loosen" and plot.id % 3 == 0 and not plot.gaveStone then
         plot.gaveStone = true
@@ -1772,7 +1806,9 @@ local function bestToolFor(col, row)
   local plot = farm.plotAt(col, row)
   if not plot or plot.blocked then return nil end
   if farm.isWater(plot) then return "base.watering_can" end
-  if farm.isReady(plot) then return nil end                    -- any tool can pick
+  if farm.isReady(plot) then                                   -- any tool can pick
+    return crops[plot.crop].root and "base.garden_fork" or nil   -- (the fork lifts roots best)
+  end
   if plot.crop then return plot.wet <= 0 and "base.watering_can" or nil end
   if farm.isTall(plot) then return "base.scythe" end
   if plot.soil == "grass" or plot.soil == "hard" then
@@ -1794,6 +1830,11 @@ local function autoPickTool()
   if state.manualTile == key then return end      -- she chose for herself
   state.manualTile = nil
   local id = bestToolFor(fc, fr)
+  -- a push tool for the same job, if she brought one along and it can work here
+  local best, plot = id and toolById(id), farm.plotAt(fc, fr)
+  for _, t in ipairs(best and plot and handTools() or {}) do
+    if t.row and t.action == best.action and farm.rowTile(t.action, plot) then id = t.id end
+  end
   if not id or currentTool().id == id then return end
   if not selectTool(id) then state.missingTool = toolById(id) end
 end
@@ -1924,6 +1965,8 @@ local function onCraft(recipe)
     say(recipe.id == "base.tunnel" and "Three sections of low tunnel! End to end over a bed, like a caterpillar. (face the bed, A)"
       or recipe.id == "base.poly_tunnel" and "A whole poly tunnel! It needs a big, flat, open spot. The grass east of the lane, maybe? (face the spot, A)"
       or "A cold frame! Any open spot will do. (face an empty spot, A)")
+  elseif toolById(recipe.id) then
+    say("A " .. recipe.name:lower() .. "! It's waiting on the tool rack.")
   elseif deterrentDefs[recipe.id] then
     state.placing = recipe.id
     say("A " .. placingName(recipe.id) .. "! It should go near the crops. (face an empty spot, A)")
@@ -2211,7 +2254,7 @@ end
 
 -- What the menus need to know and do
 local function menuContext()
-  return { carrots = farm.carrots, water = state.water, seed = state.seed, money = market.money,
+  return { hero = state.hero or "thea", carrots = farm.carrots, water = state.water, seed = state.seed, money = market.money,
            onPutOut = function(cropId)
              local n
              if cropId == "base.carrot" then n = farm.carrots; farm.carrots = 0
@@ -2420,8 +2463,8 @@ local function updatePlace(dt, dx, dy)
     elseif m.from == "shed" then state.target.note = "This needs the " .. m.name:lower() .. ". Maybe Dad left it in the garden shed?"
     else state.target.note = m.missing or ("This needs the " .. m.name:lower() .. ". I'll have to learn how first") end
   end
-  -- the tool in her hands while she walks (how she holds it: data/tools.lua)
-  player.carry = { icon = currentTool().icon, grip = currentTool().grip }
+  -- the tool in her hand while she walks (how she holds it: data/held_tools.lua)
+  player.carry = currentTool().held or currentTool().action
   local fighting = require("src.encounter").active
   if fighting or (not travel and not doorway and not catching.crate and not state.placing and not player.isBusy()) then
     fighting = require("src.encounter").controls(player,state.target,input)

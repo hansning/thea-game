@@ -49,7 +49,7 @@ local HOURS_PER_REAL_DAY = 24 / 70
 local crops = {
   ["base.carrot"] = {
     guide = "I tugged up a whole sunset by its feathery top. The orange part is a root that stores food for the plant.",
-    name = "Carrot", realDays = 70, stages = 3,
+    name = "Carrot", root = true, realDays = 70, stages = 3,
     keeps = 23,
     likes = "cool", frost = "hardy", water = "medium", harvest = "once", yield = 3,
     pests = { "base.cottontail" }, friends = { "base.onion", "base.green_onion" },
@@ -118,7 +118,7 @@ local crops = {
   },
   ["base.onion"] = {
     guide = "I counted rings until my eyes watered. Each juicy layer is the base of a leaf.",
-    name = "Onion", realDays = 100, stages = 3,
+    name = "Onion", root = true, realDays = 100, stages = 3,
     keeps = 30, cured = true,
     likes = "cool", frost = "hardy", water = "low", harvest = "once", yield = 1,
     pests = {}, friends = { "base.carrot", "base.tomato" },   -- its smell confuses pests
