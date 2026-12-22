@@ -133,6 +133,8 @@ local state = {
   stakeA = nil,                     -- while marking a field: the first corner stake { col, row }
 }
 
+local game = { state = state }
+
 -- Old saves (from before the bee hotel could be moved) had it here
 local OLD_BEE_HOTEL = { col = 10, row = 7 }   -- (on the farm's old layout)
 local BEE_YARD = { x = 25 * 24, y = 22 * 24 }   -- where bees buzz about otherwise
@@ -161,43 +163,7 @@ local function installTouchMode()
   love.update, love.draw = touchUpdate, touchDraw
 end
 
--- What Thea has in hand: the two big tools she chose at the rack, the
--- watering can, and the seeds and materials in her bag (data/tools.lua, size)
-local function toolById(id)
-  for _, t in ipairs(tools) do if t.id == id then return t end end
-end
--- Does Thea have this tool yet? (data/tools.lua "from": a new game starts
--- with the shovel and the can; the shed holds the scythe, rake and axe)
-local SHED = "base.garden_shed"
-local function toolOwned(t)
-  if testing.on and testing.allTools then return true end   -- data/testing.lua
-  if t.from == "shed" then return farm.rebuilt[SHED] == true end
-  if t.from == "skill" then return state.learned[t.id] == true end
-  if t.from == "made" then return bag.built[t.id] == true end
-  return true
-end
-local function handTools()
-  local list = {}
-  for _, t in ipairs(tools) do
-    local carried = false
-    for _, id in ipairs(state.carried) do if id == t.id then carried = true end end
-    if testing.on and testing.allTools then carried = true end   -- data/testing.lua
-    if not toolOwned(t) then carried = false end
-    if t.size ~= "big" or carried then table.insert(list, t) end
-  end
-  return list
-end
-local function currentTool()
-  state.hand = handTools()
-  state.toolIndex = math.max(1, math.min(state.toolIndex, #state.hand))
-  return state.hand[state.toolIndex]
-end
-local function selectTool(id)
-  for i, t in ipairs(handTools()) do
-    if t.id == id then state.toolIndex = i; return true end
-  end
-  return false
-end
+require("src.held_tools_context")(game)
 
 -- The hero's name: the one the player typed, or Thea / Leo
 local function heroName()
@@ -238,7 +204,7 @@ end
 local function applyUpgrades()
   if bag.built["base.big_can"] then
     state.canCapacity = farming.bigCanCapacity
-    toolById("base.watering_can").icon = 12   -- show the bigger can in the tool bar
+    game.toolById("base.watering_can").icon = 12   -- show the bigger can in the tool bar
   end
   if bag.built["base.bee_hotel"] then
     if state.beeHotel then farm.plotAt(state.beeHotel.col, state.beeHotel.row).blocked = true end
@@ -305,7 +271,7 @@ local function guideContext()
       for _, p in ipairs(farm.plots) do if p.crop == id then return true end end
       return false
     end,
-    toolOwned = toolOwned,
+    toolOwned = game.toolOwned,
     hasGear = function(id) return bag.built[id] ~= nil or bag.count(id) > 0 end,
     animals = critters.list,
     bugs = catching.bugs,
@@ -392,7 +358,7 @@ local function applySave(data)
     -- older saves (before the shovel-and-can start, 2026-12-09) keep every
     -- tool: the broadfork is known, and the shed counts as cleared
     state.learned = { ["base.broadfork"] = true }
-    farm.rebuilt[SHED] = true
+    farm.rebuilt[game.SHED] = true
     for _, rep in ipairs(map.repairs) do                 -- the fence and the dock are whole
       if rep.kind == "fence_gap" or rep.kind == "dock" then farm.rebuilt[rep.id] = true end
     end
@@ -443,7 +409,7 @@ quests.hooks = {
   already = function(step)
     local what = step.what
     if step.kind == "sort" then return house.sortedCount() end
-    if step.kind == "shed" then return farm.rebuilt[SHED] and 1 or 0 end
+    if step.kind == "shed" then return farm.rebuilt[game.SHED] and 1 or 0 end
     if step.kind == "tame" then
       local a = critters.get(what)
       return (a and a.tame) and 1 or 0
@@ -736,7 +702,7 @@ local function findTarget()
     end
     return t
   end
-  local tool = currentTool()
+  local tool = game.currentTool()
   local fc, fr = player.facingTile()
   local letter = map.letter(fc, fr)
 
@@ -1658,7 +1624,7 @@ local function pressA()
     if farm.apply({ type = "chop", col = col, row = row, day = day.number, by = "p1" }) then
       player.energy = player.energy - energyCost("chop")
       stats.event("chop")
-      player.startAction("chop", currentTool().icon)
+      player.startAction("chop", game.currentTool().icon)
       local felled = farm.lastFelled
       -- the hit lands partway through the swing (see chop in src/player.lua)
       wait(0.33, function()
@@ -1786,11 +1752,11 @@ local function pressA()
     else say("+1 " .. items[item].name:lower() .. ". I could make something with this (X).") end
   elseif target.kind == "well" and target.label then
     state.water = state.canCapacity
-    player.startAction("fill", currentTool().icon)
+    player.startAction("fill", game.currentTool().icon)
     wait(0.2, function() effects.splash((target.col - 0.5) * map.TILE, (target.row - 0.8) * map.TILE) end)
     say("The can's full of cool well water.")
   elseif target.kind == "plot" and target.action then
-    local tool = currentTool()
+    local tool = game.currentTool()
     local plot = target.plot
     if target.action == "gatherSeed" then
       if farm.apply{type="gatherSeed", plot=plot.id, by="p1"} then
@@ -1860,88 +1826,6 @@ local function pressA()
       end
     end
   end
-end
-
--- L and R: switch tools
-local function switchTool(step)
-  local n = #handTools()
-  state.toolIndex = (state.toolIndex - 1 + step) % n + 1
-  -- she chose this herself: don't swap it automatically while she faces this tile
-  local fc, fr = player.facingTile()
-  state.manualTile = fc .. "," .. fr
-  say(currentTool().name)
-end
-
--- The tool that fits what Thea is facing (the next step for that ground).
--- Returns a tool id, or nil if any tool will do.
-local function bestToolFor(col, row)
-  local letter = map.letter(col, row)
-  if map.isTree(col, row) then
-    if farm.isStump(col, row) then return nil end
-    -- (no axe when there's sap to tap or collect, or nuts or fruit to gather)
-    local def, plant = map.treeDef(col, row), map.plantAt(col, row)
-    if plants.tapAt(col, row) then return nil end
-    if plants.sapRunning(def.id, day.number) and bag.count("base.sap_tap") > 0 then return nil end
-    if plant and plants.canPick(plant, day.number) then return nil end
-    return "base.axe"
-  end
-  local rep = map.repairAt(col,row)
-  if rep and rep.kind=="pump" and map.isMended(rep.id) then return "base.watering_can" end
-  if letter == "w" then return "base.watering_can" end
-  local plot = farm.plotAt(col, row)
-  if not plot or plot.blocked then return nil end
-  if farm.isWater(plot) then return "base.watering_can" end
-  if farm.isReady(plot) then                                   -- any tool can pick
-    return crops[plot.crop].root and "base.garden_fork" or nil   -- (the fork lifts roots best)
-  end
-  if plot.crop then return plot.wet <= 0 and "base.watering_can" or nil end
-  if farm.isTall(plot) then return "base.scythe" end
-  if plot.soil == "grass" or plot.soil == "hard" then
-    -- the broadfork once she knows it; until then the shovel digs farmland over
-    local knows = state.learned["base.broadfork"] or (testing.on and testing.allTools)
-    if not plot.field then return knows and "base.broadfork" or nil end   -- (it says "not farmland")
-    return knows and "base.broadfork" or "base.shovel"
-  end
-  if plot.soil == "loose" then return "base.rake" end
-  if plot.soil == "bed" then return "base.carrot_seeds" end
-end
-
--- Every frame: pick the right tool for what she faces, if she has it.
--- If she doesn't, remember which one she'd need, to say so.
-local function autoPickTool()
-  state.missingTool = nil
-  local fc, fr = player.facingTile()
-  local key = fc .. "," .. fr
-  if state.manualTile == key then return end      -- she chose for herself
-  state.manualTile = nil
-  local id = bestToolFor(fc, fr)
-  -- a push tool for the same job, if she brought one along and it can work here
-  local best, plot = id and toolById(id), farm.plotAt(fc, fr)
-  for _, t in ipairs(best and plot and handTools() or {}) do
-    if t.row and t.action == best.action and farm.rowTile(t.action, plot) then id = t.id end
-  end
-  if not id or currentTool().id == id then return end
-  if not selectTool(id) then state.missingTool = toolById(id) end
-end
-
--- At the tool rack: take a big tool, or put one back. Two at most: taking a
--- third puts back the one she's had longest.
-local function onRack(tool)
-  for i, id in ipairs(state.carried) do
-    if id == tool.id then
-      table.remove(state.carried, i)
-      say("I hang the " .. tool.name:lower() .. " back on the rack.")
-      return
-    end
-  end
-  local note = ""
-  if #state.carried >= 2 then
-    local old = toolById(table.remove(state.carried, 1))
-    note = " (and put back the " .. old.name:lower() .. ")"
-  end
-  table.insert(state.carried, tool.id)
-  selectTool(tool.id)
-  say("I take the " .. tool.name:lower() .. note .. ".")
 end
 
 -- B button: a gentle sweep with the broom. It works anywhere (it's fun),
@@ -2073,7 +1957,7 @@ local function onCraft(recipe)
     say(recipe.id == "base.tunnel" and "Three sections of low tunnel! End to end over a bed, like a caterpillar. (face the bed, A)"
       or recipe.id == "base.poly_tunnel" and "A whole poly tunnel! It needs a big, flat, open spot. The grass east of the lane, maybe? (face the spot, A)"
       or "A cold frame! Any open spot will do. (face an empty spot, A)")
-  elseif toolById(recipe.id) then
+  elseif game.toolById(recipe.id) then
     say("A " .. recipe.name:lower() .. "! It's waiting on the tool rack.")
   elseif deterrentDefs[recipe.id] then
     state.placing = recipe.id
@@ -2159,7 +2043,7 @@ local function newFarm()
   journal.notes = {}
   house.reset()
   deterrents.reset()
-  toolById("base.watering_can").icon = 4   -- the small can again
+  game.toolById("base.watering_can").icon = 4   -- the small can again
   state.carried, state.learned = { "base.shovel" }, {}   -- the shed holds the rest
   state.canCapacity = farming.canCapacity
   state.water = state.canCapacity
@@ -2469,7 +2353,7 @@ local function menuContext()
              say(crops[id].name .. " seeds in my pouch, ready to plant (seed pouch, L / R).")
            end,
            onCraft = onCraft, onEat = onEat, onCook = onCook, onNewFarm = function() newFarm(); if not (testing.on and testing.skipStory) then playIntro() end end,
-           tools = tools, carried = state.carried, onRack = onRack, owned = toolOwned,
+           tools = tools, carried = state.carried, onRack = game.onRack, owned = game.toolOwned,
            placing = state.placing,
            canPlaceHotel = bag.built["base.bee_hotel"] and not state.beeHotel and not state.placing,
            onPlaceHotel = function()
@@ -2517,7 +2401,7 @@ local function updatePlace(dt, dx, dy)
   local encounter = require("src.encounter")
   if not encounter.dodge(dt,player,dx,dy,input) then
     local run = (touch.running or input.isDown("run")) and not encounter.active
-      and not catching.crate and not currentTool().row and not require("src.boat").aboard
+      and not catching.crate and not game.currentTool().row and not require("src.boat").aboard
     player.update(dt,dx,dy,run)
   end
   require("src.boat").follow(player, dt, dx ~= 0 or dy ~= 0)   -- (the rowboat goes where she rows)
@@ -2570,7 +2454,7 @@ local function updatePlace(dt, dx, dy)
     elseif door then doorway = { t = 0, goingIn = goingIn, door = door } end
   end
 
-  autoPickTool()
+  game.autoPickTool()
   state.target = findTarget()
   -- B is the wildlife button: crate a tired animal, or net a bug
   if not catching.crate and not state.placing then
@@ -2585,12 +2469,12 @@ local function updatePlace(dt, dx, dy)
   end
   if state.missingTool and not state.target.action and not state.target.label then
     local m = state.missingTool
-    if toolOwned(m) then state.target.note = "This needs the " .. m.name:lower() .. ". It's in the tool shed"
+    if game.toolOwned(m) then state.target.note = "This needs the " .. m.name:lower() .. ". It's in the tool shed"
     elseif m.from == "shed" then state.target.note = "This needs the " .. m.name:lower() .. ". Maybe Dad left it in the garden shed?"
     else state.target.note = m.missing or ("This needs the " .. m.name:lower() .. ". I'll have to learn how first") end
   end
   -- the tool in her hand while she walks (how she holds it: data/held_tools.lua)
-  player.carry = currentTool().held or currentTool().action
+  player.carry = game.currentTool().held or game.currentTool().action
   local fighting = require("src.encounter").active
   if fighting or (not travel and not doorway and not catching.crate and not state.placing and not player.isBusy()) then
     fighting = require("src.encounter").controls(player,state.target,input)
@@ -2598,8 +2482,8 @@ local function updatePlace(dt, dx, dy)
   if not fighting then
     if input.wasPressed("use") then pressA() end
     if input.wasPressed("sweep") then pressB() end
-    if input.wasPressed("prevTool") then switchTool(-1) end
-    if input.wasPressed("nextTool") then switchTool(1) end
+    if input.wasPressed("prevTool") then game.switchTool(-1) end
+    if input.wasPressed("nextTool") then game.switchTool(1) end
   end
   if input.wasPressed("fps") then cyclePerf() end
   if testing.on and input.wasPressed("sprites") then require("src.sprite_browser").open(state, true) end
@@ -3428,3 +3312,5 @@ end
 function love.mousereleased(_, _, _, istouch)
   if not istouch and touch.test then touch.released("mouse", touchTap) end
 end
+
+game.say = say
