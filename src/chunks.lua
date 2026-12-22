@@ -401,6 +401,9 @@ end
 
 -- goes up whenever a square comes out of the fog (src/overworld.lua redraws then)
 chunks.seenVersion = 0
+-- the squares that did, for the area map to take (it works out only those
+-- again): col, row, col, row... all = true after loading a save
+chunks.lifted = { all = true }
 local function markSeen(col, row)
   if col < 1 or col > W.cols or row < 1 or row > W.rows then return end
   local cx, cy = chunkOf(col, row)
@@ -414,6 +417,8 @@ local function markSeen(col, row)
   if s[i] ~= 1 then
     s[i] = 1
     chunks.seenVersion = chunks.seenVersion + 1   -- the map's picture needs the new land
+    local l = chunks.lifted
+    l[#l + 1], l[#l + 2] = col, row
   end
 end
 
@@ -450,6 +455,7 @@ end
 function chunks.loadData(saved)
   chunks.seen = {}
   chunks.seenVersion = chunks.seenVersion + 1
+  chunks.lifted = { all = true }
   for k, text in pairs(saved or {}) do
     local cx, cy = tostring(k):match("^(%-?%d+),(%-?%d+)$")
     if cx and type(text) == "string" and #text == N * N / 4 then

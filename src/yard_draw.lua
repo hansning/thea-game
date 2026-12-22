@@ -62,7 +62,8 @@ return function(add, box, bake, vis, liftOf)
   if not shapes then makeShapes(box) end
   -- behind = sorted at the tile's back corner, so a crop on it is drawn on top
   local function put(name, col, row, behind)
-    if col < vis.c1 - 1 or col > vis.c2 + 1 or row < vis.r1 - 1 or row > vis.r2 + 1 then return end
+    local across, down = (col - row) * 16, (col + row - 1) * 8       -- its middle on screen
+    if across < vis.x0 or across > vis.x1 or down < vis.y0 or down > vis.y1 then return end
     local wx, wy = (col - 0.5) * T, (row - 0.5) * T
     if behind then wx, wy = wx - 6, wy - 6 end
     add(wx, wy, function()
