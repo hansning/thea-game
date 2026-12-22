@@ -3,6 +3,7 @@
 local screen = require("src.screen")
 local palette = require("data.palette")
 local hud = require("src.hud")
+local frame = require("src.frame")
 local title = require("src.title")
 
 local browser = require("src.sprite_browser")
@@ -123,8 +124,7 @@ function pause.draw(state, ctx)
     return
   end
   if state.menu == "trial" then
-    love.graphics.setColor(palette.get("cream", 0.96))
-    love.graphics.rectangle("fill", 20, 24, screen.W - 40, screen.H - 48, 18)
+    frame.page(20, 24, screen.W - 40, screen.H - 48)
     trial.draw(state.trial)
     return
   end
@@ -133,11 +133,7 @@ function pause.draw(state, ctx)
   local ROW = math.min(56, math.floor((screen.H - 250) / #ITEMS))   -- one row of the list, top to top
   local w, h = screen.W - 180, state.bellIndex and 590 or 230 + #ITEMS * ROW
   local x, y = 90, (screen.H - h) / 2
-  love.graphics.setColor(palette.get("cream", 0.96))
-  love.graphics.rectangle("fill", x, y, w, h, 16)
-  love.graphics.setColor(palette.get("wheat_dark"))
-  love.graphics.setLineWidth(2)
-  love.graphics.rectangle("line", x, y, w, h, 16)
+  frame.page(x, y, w, h)
   love.graphics.setFont(hud.headFont)
   love.graphics.setColor(palette.get("bark"))
   if state.bellIndex then

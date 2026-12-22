@@ -2,6 +2,9 @@
 local function noop() end
 love={math={random=math.random}, graphics=setmetatable({}, {__index=function() return noop end}),
   timer={getTime=function() return 0 end}}
+-- (the parchment frames ask for a picture: a stand-in will do)
+love.graphics.newImage=function() return {setFilter=noop,getDimensions=function() return 256,192 end} end
+love.graphics.newSpriteBatch=function() return {add=noop} end
 local pets=require("src.critters")
 local bond=require("src.bond")
 local map=require("src.map")
