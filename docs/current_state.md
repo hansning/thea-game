@@ -81,6 +81,9 @@ The notes below keep their original wording. Checked against the code on 2026-12
   reverses, any other way turns the bow; she always faces the bow); A beside it gets in, A facing dry land steps out (main.lua findTarget kind "boat");
   aboard, player.lua fits() only allows "~" tiles. The parked boat is drawn on the water in
   world.draw; aboard, player.draw draws the hull under her and its near side over her legs.
+  Walls of these rooms (regions with look) hug the floor: map.wallStrips puts the ring tiles'
+  strips on their inner side (front wall / side-door right wall stay on the footprint's edge),
+  with small posts at corners, and nothing is drawn beyond them (2026-12-22, Hans: boathouse).
   Where it floats isn't saved (back home on load). For now it stays in Bramblewick's bay.
 - Roofs over farm ground (2026-12-22, for greenhouses Thea builds): src/liftoff.lua roofs =
   a list of { col, row, w, h }; the owner draws each roof with liftoff.roofAlpha(roof); while
