@@ -18,9 +18,13 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 
 6. [ ] **Custom main character, smallest version.** At New Game the player changes how
    Thea or Leo looks, using the pictures we already have. Don't paint anything new.
-   - **Choices:** body (Thea or Leo), skin tone, hair colour and shirt colour. About 5 or 6 tones for skin and for hair. The first
+   - **Choices:** body (Thea or Leo), skin tone, hair colour, shirt colour
+     and name. About 5 or 6 tones for skin and for hair. The first
      choices are Thea and Leo exactly as now, so nobody has to customise.
-   - **Names stay fixed** (Hans, 2026-12-21): Thea and Leo, with the pronouns in data/heroes.lua.
+   - **Names:** Thea and Leo are only the defaults, already filled in (Hans, 2026-12-21). The
+     player can keep them or type their own by D-pad, no keyboard. Reuse the companion naming
+     screen from #145 if it is on `main` by then. An empty name goes back to the default. Keep
+     names short enough for every place they show. Pronouns still come from data/heroes.lua.
      Leo's ID and sheet names are still "theo". Don't rename them: saves use the ID.
    - **Build on what's there:** data/heroes.lua (the two heroes and their words),
      src/title.lua (the "hero" page), src/wardrobe.lua (recolours the shirt once, when it
@@ -32,10 +36,10 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
      the front and the back, in one screenshot sheet in the pull request.
    - **Clothes:** the shirt colour is the starting outfit. Buying clothes at the general store
      must still work, and must not reset hair or skin.
-   - **Words:** every story line must use the hero's name and pronouns through heroText in
-     main.lua. Search for "Thea" typed straight into lines the player sees when playing as Leo.
+   - **Words:** every story line must use the chosen name and the hero's pronouns through heroText in
+     main.lua. Search for "Thea" typed straight into lines the player sees.
    - **Saves:** store choices by ID with safe defaults. Old saves load as the same Thea or
-     Leo. Bump save.VERSION and add a migration if the shape changes. Test both.
+     Leo, with the default name. Bump save.VERSION and add a migration if the shape changes. Test both.
    - **Testing mode** starts straight on the farm, so also add a "Change hero" row to the
      pause menu there, or Hans can't reach it.
    - **Not in this job:** new hairstyles, body shapes, hats, glasses or new paintings.
