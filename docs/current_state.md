@@ -53,6 +53,8 @@ The notes below keep their original wording. Checked against the code on 2026-12
   cattails and lily pads on sheltered water (world_draw "waterside", baked into ground
   squares); the farm river runs outside the east fence (data/terrain.lua "river"), its mouth
   is in farm.tmx; willows are data/plants.lua base.black_willow.
+  Willow, white pine, boulder, scarecrow, raccoon and goose are cut from Hans's Gemini sheets by
+  tools/pack_gemini_pieces.py (2026-12-21). In winter the pine uses the snowy conifer.
 
 ### Canvas and zoom (2026-12-04, replaced by the painted world below)
 - The world is drawn on a 400x400 canvas (about 16.7x16.7 tiles) and shown at 720x720

@@ -131,7 +131,7 @@ function trial.draw(s)
     g.setColor(1,1,1)
   end
   if s.outcome ~= "Scared off" then
-    sprites.drawPainted("base.raccoon_painted", s.wild == 1 and "sit" or "prowl", 0, rx, 356, false, 4)
+    sprites.drawPainted("base.raccoon_painted", s.wild == 1 and "sit" or "prowl", 0, rx, 356, true, 4)
     if s.outcome == "Caught" then
       colour("wheat_dark")
       g.setLineWidth(4)

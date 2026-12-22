@@ -5,7 +5,7 @@ local draw=require("src.wildlife_draw")
 local sprites=require("src.sprites")
 sprites.painted={}
 for id,def in pairs(require("data.painted").sheets) do
-  sprites.painted[id]={def=def,image=true,quads={{1,2,3},{1,2,3}}}
+  sprites.painted[id]={def=def,image=true,quads={{1,2,3,4},{1,2,3,4}}}
 end
 local w=require("src.wildlife")
 local map=require("src.map")
