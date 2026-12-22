@@ -523,8 +523,14 @@ for i = 1, 3 do farm.apply({ type = "chop", col = tree.col, row = tree.row, day 
 check(farm.isStump(tree.col, tree.row) and farm.lastFelled, "three chops fell a tree")
 check(not farm.apply({ type = "chop", col = tree.col, row = tree.row, day = 4 }), "a stump can't be chopped")
 local data = farm.saveData()
-farm.setup()
-farm.loadData(data)
+do
+  local raised = farm.version
+  farm.setup()
+  check(farm.version ~= raised, "a new farm invalidates cached heights")
+  local fresh = farm.version
+  farm.loadData(data)
+  check(farm.version ~= fresh, "loading raised ground invalidates cached heights")
+end
 check(farm.plotAt(20, 5).height == 1 and farm.isStump(tree.col, tree.row), "heights and stumps are saved")
 farm.regrowTrees(4 + farming.tree.regrowDays)
 check(not farm.isStump(tree.col, tree.row), "the stump grows back into a tree")

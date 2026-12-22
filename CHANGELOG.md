@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-21
+- Reuse ground heights between frames in the current area. Changing the farm or loading a save refreshes them.
 - After a fight, B waits until it has been left alone for a second before it offers a knock-out, so late dodges can't cause one. The goose no longer stands on a strip of sand.
 - docs/CODEX_JOBS.md: the big jobs ChatGPT can take on, in order (Hans).
 - Made trial dodges match the prompt, stopped rushes on recall and protected tired wildlife from stray dodge taps.

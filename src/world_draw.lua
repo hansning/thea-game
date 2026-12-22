@@ -44,9 +44,8 @@ local indoorName         -- the room Thea is in indoors: "house", "barn" or "gre
 -- the four tiles that meet there, so a raised tile becomes a gentle slope,
 -- wedge or ridge instead of a block. (Ponds count as level ground here;
 -- the water is drawn a little lower on its own.)
--- Worked out once a frame per corner and kept in cornerCache (cleared at the
--- start of each world.draw): the handheld's CPU is slow, and the same corner
--- is asked for many times (by each tile around it and by everything standing).
+-- Neighbouring tiles and standing objects share corners. Keep their heights
+-- between frames for just the current place, until the farm changes.
 local cornerCache = {}
 local here       -- the outdoor place being drawn (set further down, and by world.draw)
 local max, heightAt = math.max, nil
@@ -3411,10 +3410,12 @@ world.drawBuildingArt = function(...) return drawBuildingArt(...) end
 function world.draw(ctx)
   drawRes = ctx.res or 1
   if not isoSheet then loadTiles() end
-  cornerCache = {}      -- heights may have changed since last frame (digging)
   -- the outdoor place Thea is in (the farm when she's in the house)
   local r = map.regions[ctx.region]
   here = (r and r.outdoors) and r or map.regions.farm
+  if cornerCache.region ~= here or cornerCache.version ~= farm.version then
+    cornerCache = { region = here, version = farm.version }
+  end
   -- the room Thea is in, when she's indoors (the house, the barn or the greenhouse)
   if r and r.indoors then indoorName = ctx.region end
   findVisible(ctx)
