@@ -38,8 +38,13 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 11. [x] **Paint more things**: the mailbox, farm stand and shed door (Hans's to-do list, 2026-12-22). Brief below.
 12. [x] **Hold Y to run** (Hans, 2026-12-08). Brief below.
 13. [x] **Leave a plant for seed** (Hans, 2026-12-10). Brief below.
+14. [ ] **Play the first spring for real**, with testing mode off (2026-12-22). Brief below.
+15. [ ] **Make room in main.lua** (2026-12-22). Brief below.
+16. [ ] **A compost pile** for produce that went off (2026-12-22). Brief below.
+17. [ ] **Trellises** for tomatoes and snow peas (2026-12-22). Brief below.
 
-New game features only go on this list when Hans picks them (jobs 6 to 13 were his).
+New game features only go on this list when Hans picks them. Jobs 6 to 13 were his. He asked Claude to
+find 14 to 17 (2026-12-22): they come from plans and notes already in the repo, and he can strike any out.
 
 ## Job 7 brief: companions that grow up, then grow grand
 
@@ -345,3 +350,108 @@ full of ribbons is no slower (tools/r36/estimate.sh).
 
 **Not in this job:** selling seed, mixed or odd seed, squash, corn, brassicas, coriander, or crops
 that bolt by themselves.
+
+## Jobs 14 to 17: do them in order, one pull request each
+
+Each may start from the branch before it if that one isn't merged yet. Say so at the top of the pull
+request. Things marked (proposed) are Claude's suggestions: keep them easy to change in data/. Take the
+next save number after `main`'s if a job needs one. Crop pictures are drawn in groups: read the top of
+src/stills.lua before you change how anything on the farm looks.
+
+## Job 14 brief: play the first spring for real
+
+**Why:** Hans always plays in testing mode: fast crops, free energy, $5,000, every tool and a planted
+garden. Nobody has checked lately that a real new game works and feels fair.
+
+**What to do**
+- Set testing.on to false in your own copy only. Never commit that change.
+- Play the ten days of spring from New Game with scripted button presses, not by calling the
+  farm's functions directly. Do one careful player and one who forgets to water and sleeps late.
+- Follow the 12 tasks (data/quests.lua). Can each one be finished without testing's extras? Note the day.
+- Each day, write down money, energy left at bedtime, what was picked and sold, crops lost, skill
+  points and hours with nothing useful to do.
+- Try the newest things too: running, weeds, good neighbours, saving seed, hens and paint. How early
+  can a real player reach each one?
+- Save, close and load on days 1, 5 and 10.
+- Fix only clear bugs, each with a test: a task that can't finish, a crash, a wrong hint.
+  **Don't change prices, energy, growth or skill numbers.**
+
+**Hand in:** docs/playtests/first_spring.md, one page: a table of the days, the three things that felt
+worst, and for each one number to change, with its file. Hans decides on those.
+
+## Job 15 brief: make room in main.lua
+
+**Why:** main.lua is over 3,400 lines and close to Lua's limit of 200 local names in one file. When it
+goes over, the game won't start. New jobs already work around it.
+
+**What to do**
+- Move whole, self-contained parts into src/ files, one part per commit. Good first ones: what Thea is
+  facing (findTarget), the A and B buttons (pressA, pressB) and waking up (wakeUp).
+- Keep names, comments and behaviour exactly as they are. No renaming, restyling or new features.
+- Shared things go through one small table that main.lua fills in, as menuContext does now. No new
+  global names.
+- Stop once main.lua has at least 60 local names to spare. It doesn't have to be perfect.
+
+**Tests:** every file in tests/, plus a scripted run before and after with the same button presses: a day on
+the farm, shops, sleep, save and load, the area map and a fight. The two end saves must match.
+Add a small test that counts main.lua's top-level locals and fails above 170.
+
+**Clashes:** other work also edits main.lua. Start from the newest `main`, finish in one go, and say in
+the pull request that it should be merged soon.
+
+## Job 16 brief: a compost pile
+
+**What's there now:** produce that goes off already becomes "Compost scraps" in the bag, "saved for a
+compost pile". Nothing uses them yet (data/items.lua, src/freshness.lua, docs/design.md 5a, phase 2).
+
+**What to build (smallest version)**
+- One compost bin, crafted from wood (proposed: 6) and set down like the coop. It can be moved when empty.
+- A adds scraps and straw together: 4 scraps and 2 fibre fill it (proposed). The note says what's missing.
+- It's ready after five mornings (proposed; winter mornings don't count). Then A takes 4 finished compost.
+- Finished compost is a new item. Don't rename base.compost, which older saves hold as scraps.
+- Spread it on a loosened or raked tile with no crop: the next crop there grows a quarter faster (proposed).
+  It never makes a crop bigger, so it doesn't compete with good neighbours and bees. One crop uses it up.
+- You can see it: the bin looks empty, full or ready, and a composted tile is a little darker.
+  Simple stand-ins in palette colours. List the pictures needed.
+- Too few scraps shouldn't stop anyone: weeds she pulls give one scrap each too (proposed).
+
+**Real facts, for the journal:** a well-kept pile in warm weather is ready in two to four months, and one
+left alone can take a year or more. It helps sandy soil hold water and nutrients, and heavy soil drain.
+Source: https://extension.umn.edu/managing-soil-and-nutrients/composting-home-gardens
+(put it in research/crops.lua).
+
+**Tests:** filling in parts, too few scraps, each morning, winter, a full bag, moving it empty and full,
+using it up on one crop, a repeat crop, save and load halfway, and an older save with scraps in the bag.
+
+**Not in this job:** smells, animals raiding it, turning it, worms, several bins, selling compost,
+or a cold cellar.
+
+## Job 17 brief: trellises
+
+**What's there now:** tomatoes and snow peas are marked `trellis = true` in data/crops.lua and the journal
+says they like something to climb. There is no trellis. The price formula already pays a little extra for
+the work of one (data/market.lua `care`).
+
+**What to build (smallest version)**
+- A trellis, crafted from 2 wood and 1 fibre (proposed), set on a tile before planting or while the
+  crop is still a sprout. It stays when the crop is done and can be picked up from an empty tile.
+- A tomato or snow pea on a trellis gives one more at each picking (proposed).
+- Without one they grow exactly as they do today. No penalty: **don't lower any yield.**
+- With a good neighbour and a trellis both count, so check that the pick label is right.
+- Anything else planted there simply grows as usual. Squash vines don't creep into it.
+- With seeds in hand, facing a trellis: "The peas would love this." Facing a tomato or pea with no
+  trellis, with one in the bag, the note suggests it.
+- It's drawn behind the plant in the same group, as a simple stand-in on the marks sheet or
+  another small sheet in the shared picture. Check there's room first (data/painted.lua "shared").
+- Take the prices as they are. Say in the pull request what a tomato plant now earns
+  against one without a trellis.
+
+**Real facts, for the journal:** many peas need something to climb, and vining tomatoes sprawl along the
+ground without support. Held up, their fruit is cleaner and less likely to rot.
+Source: https://extension.umn.edu/planting-and-growing-guides/trellises-and-cages (put it in research/crops.lua).
+
+**Tests:** both crops with and without one, a crop that doesn't climb, setting it too late, picking it up,
+picking several times, a frost, the raccoon, a good neighbour, a ribbon for seed, a cold frame or tunnel
+on the same tile, the push seeder, save and load, and tools/r36/estimate.sh with a garden full of them.
+
+**Not in this job:** beans climbing corn, tall corn, corn blocks, bolting, stakes and cages, or trellised squash.
