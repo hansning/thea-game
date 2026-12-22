@@ -348,8 +348,10 @@ local function animalsPage(y)
       local nextXP = data.levels[level+1]
       local progress = nextXP and ("   ·   "..a.fightXP.."/"..nextXP.." XP") or "   ·   Mastered"
       y = line(move.role.."   ·   Level "..level..progress, LEFT_X,y)
+      local profile = require("src.personality")
+      y = para(profile.summary(a.profile), LEFT_X,y,"bark")
       y = para("Stamina "..a.fightMax.."   ·   At home in "..move.habitat, LEFT_X,y,"bark")
-      y = para("Strength "..move.strength.."   Agility "..move.agility.."   Resilience "..move.resilience
+      y = para("Strength "..profile.stat(a,move,"strength").."   Agility "..profile.stat(a,move,"agility").."   Resilience "..profile.stat(a,move,"resilience")
         .."\nAwareness "..move.awareness.."   Cunning "..move.cunning, LEFT_X,y)
       y = para(move.basic.." starts at "..move.cost.." stamina. R (E) "..move.move..". "..move.tip, LEFT_X,y)
       y = para("Level 3   "..move.upgrade, LEFT_X,y,level>=3 and "ink" or "bark")

@@ -68,11 +68,12 @@ function critters.petMode(a)
   return pet[critters.place]
 end
 
-local function newAnimal(id)
+local function newAnimal(id,seed)
   local def = animals[id]
   local capacity = skills.capacity({id=id})
   return {
     id = id, def = def,
+    profile = capacity and require("src.personality").roll(id,seed),
     fightXP = 0, fightMax = capacity, fightStamina = capacity,
     trust = 0,
     tame = def.startsTame == true,
@@ -99,11 +100,11 @@ local function allowed(id)
   return false
 end
 
-function critters.reset()
+function critters.reset(seed)
   critters.bell, critters.engaged = nil, 0
   critters.list = {}
   for _, id in ipairs(ORDER) do
-    if allowed(id) then table.insert(critters.list, newAnimal(id)) end
+    if allowed(id) then table.insert(critters.list, newAnimal(id,seed)) end
   end
 end
 critters.reset()
@@ -161,9 +162,10 @@ function critters.follower()
 end
 
 -- One resident slot. Keep it close to the farmhouse while it settles in.
-function critters.adoptRaccoon(rare)
+function critters.adoptRaccoon(rare,profile)
   if critters.get("base.rescue_raccoon") then return false end
   local a = newAnimal("base.rescue_raccoon")
+  a.profile = profile or a.profile
   a.shiny = rare or nil
   a.resident, a.state = true, "wander"
   a.x, a.y = randomSpot({x=map.startX,y=map.startY})
@@ -535,7 +537,7 @@ function critters.saveData()
   local out = {}
   for _, a in ipairs(critters.list) do
     out[a.id] = {
-      shiny = a.shiny, nickname = a.nickname, fedDay = a.fedDay, bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
+      profile = a.profile, shiny = a.shiny, nickname = a.nickname, fedDay = a.fedDay, bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
       fightXP = a.fightXP, careDay = a.careDay, bell = critters.bell, fightStamina = a.fightStamina,
       gentleDay = a.gentleDay, trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil,
       skill = a.skill, lessons = a.lessons, lastLesson = a.lastLesson,
@@ -550,6 +552,7 @@ function critters.loadData(data, dayNumber)
   for _, a in ipairs(critters.list) do
     local saved = data and data[a.id]
     if saved then
+      a.profile = saved.profile or a.profile
       if a.def.rescue then a.shiny = saved.shiny==true or nil end
       a.fedDay = saved.fedDay
       a.gentleDay = saved.gentleDay

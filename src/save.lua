@@ -17,7 +17,7 @@ local save = {}
 local FILES = { "thea-slot1.sav", "thea-slot2.sav" }
 local END_MARK = "-- end of save"
 local OPTIONS_FILE = "thea-options.txt"
-save.VERSION = 8   -- bump this if the save layout ever changes
+save.VERSION = 9   -- bump this if the save layout ever changes
 -- Version history (older saves still load; see farm.loadData):
 --   1: plots saved in list order
 --   2: plots saved with their column and row (so new trees or map changes
@@ -33,6 +33,7 @@ save.VERSION = 8   -- bump this if the save layout ever changes
 --      worked ground move to the new beds (src/farm_move.lua)
 --   8: the house, shed and greenhouse stand in one row (2026-12-22): the fenced
 --      bed that was there moves to the end of the row with its crops (src/farm_move.lua)
+--   9: individual companion profiles (older animals get a species default)
 local OLDEST = 1
 
 -- Turn a Lua value (numbers, strings, true/false, tables) into text

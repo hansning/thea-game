@@ -2062,7 +2062,7 @@ local function newFarm()
   pickups.newDay(1, false, weather.today.wind)
   raccoon.newDay(1, day.sunset(), weather.today.id)
   require("src.encounter").stop(false)
-  critters.reset()
+  critters.reset(love.math.random(1,1000000))
   critters.newDay(day.number)
   catching.reset()
   villagers.reset()
@@ -2720,7 +2720,7 @@ function realUpdate(dt)
     farmTime = 0
   end
   local visitors = require("src.wildlife")
-  visitors.update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player, day.number)
+  visitors.update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player, day.number, critters.follower())
   if visitors.discovery then
     sayNext(visitors.discovery.." added to your journal!")
     visitors.discovery = nil
@@ -2748,7 +2748,10 @@ function realUpdate(dt)
   local companion = critters.follower()
   if companion then
     local walker = state.scene == "overworld" and overworld or player
-    require("src.bond").walk(companion, walker.x, walker.y, state.scene, day.number)
+    if require("src.bond").walk(companion, walker.x, walker.y, state.scene, day.number) then
+      bag.add("base.wood",1)
+      sayNext((companion.nickname or companion.def.name).." found a fallen branch!")
+    end
   end
   -- bees gather round the bee hotel if there is one, or else the flowery yard
   if not (testing.on and testing.insects == false) then          -- data/testing.lua

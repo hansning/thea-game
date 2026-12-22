@@ -161,8 +161,9 @@ function pause.draw(state, ctx)
       local selected = mode == "follow" or mode == "come"
       love.graphics.setFont(small)
       love.graphics.setColor(palette.get("bark"))
-      love.graphics.print(not a.tame and "Needs two hearts" or
-        (selected and "A  Send home" or "A  Call to my side"), x+36,top+36)
+      local mood = a.profile and require("src.personality").name(a.profile).."  ·  " or ""
+      local action = not a.tame and "Needs two hearts" or (selected and "A  Send home" or "A  Call")
+      love.graphics.print(mood..action, x+36,top+36)
     end
     love.graphics.setColor(palette.get("bark"))
     local pet = critters.list[state.bellIndex]

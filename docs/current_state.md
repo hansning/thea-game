@@ -336,6 +336,15 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Run tests/wildlife_senses.lua, tests/habitats.lua, tests/wildlife.lua and tests/wildlife_draw.lua with Lua 5.1.
 
 ### Companion bell and bond
+- The bell shows personality. Journal > Animals explains its effect, natural
+  talent and occasional gift. A tired raccoon reveals its personality at lasso
+  range. Its home patch and day determine the profile independently of colour.
+  New farms roll their starters once. Save v9 stores named keys on each animal.
+  Older saves use species defaults without a rare gift (data/personalities.lua).
+- Strength, agility and resilience feed the existing growth formulas. The
+  stamina talent adds one from level two. Rare gifts occur on 1 in 8 rolls.
+  Keen nose extends clear sightings from four to six tiles. Second wind gives
+  back two stamina once per encounter at half stamina or less. See tests/personalities.lua.
 - Select a tame animal and press R (E on a keyboard) to name it. Pick letters with the direction pad and A, erase with L, finish with R or cancel with B. On a keyboard, type and press Enter. Clear then Done restores the species label. The usual farm save keeps up to 12 characters per animal. Older saves start with no nicknames.
 - Pause > Companion bell. Choose a pet with Up/Down and press A to call or send home.
   The barn cat starts at two hearts. The cottontail and fox qualify through existing
@@ -344,7 +353,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
   bell choice. A recall keeps everyone home. On the county map the companion follows
   Thea's recent steps. Indoors it waits off screen. Bond never decays.
 - Twenty points per heart. Existing tame animals start at 40. A daily pet, lesson
-  and 20 tiles walked together each add five, up to 100. Farm skills stay separate.
+  and 20 tiles walked together each add five (six for playful companions), up to 100. Farm skills stay separate.
   Animal saves store daily credit, bond and bell choice. Testing still uses freshStart.
 - Run tests/companions.lua. Future moves are proposed in docs/companion_skills.md.
 
