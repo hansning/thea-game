@@ -13,6 +13,16 @@ local bug = {
   ".krkrkk.",
   "..kkkk..",
 }
+local ribbon = {
+  "kkk.....kkk",
+  "kcckkkkkcck",
+  "kcrrcccrrck",
+  "krrrcccrrrk",
+  "kkkkrrrkkkk",
+  "...kckck...",
+  "..kck.kck..",
+  "..kk...kk..",
+}
 local tuft = {
   ".....s.....",
   "..s..g...s.",
@@ -48,15 +58,26 @@ end
 -- a marked crop is still drawn in the same group as its neighbours.
 local kinds = { "help", "weeds", "both" }
 function marks.load(sprites)
-  local data = love.image.newImageData(144, 144)
+  local data = love.image.newImageData(144, 192)
   local quads, poses = {}, {}
   for row, kind in ipairs(kinds) do
     quads[row] = {}
     for stage = 1, 3 do
       local x, y = (stage - 1) * 48, (row - 1) * 48
       decorate(data, x, y, stage, kind ~= "weeds", kind ~= "help")
-      quads[row][stage] = love.graphics.newQuad(x, y, 48, 48, 144, 144)
+      quads[row][stage] = love.graphics.newQuad(x, y, 48, 48, 144, 192)
       poses[kind .. "/" .. stage] = { row = row, frames = { stage } }
+    end
+  end
+  -- Ribbons only go on mature crops. Share one overlay with the ladybug.
+  quads[4] = {}
+  for col=1,3 do
+    local x = (col-1)*48
+    quads[4][col] = love.graphics.newQuad(x,144,48,48,144,192)
+    if col <= 2 then
+      stamp(data,ribbon,x+8,144+12)
+      if col == 2 then stamp(data,bug,x+28,144+10) end
+      poses[col == 1 and "seed/3" or "seedHelp/3"] = {row=4,frames={col}}
     end
   end
   local image = love.graphics.newImage(data)

@@ -300,7 +300,7 @@ end
 -- For saving: everything about each plot that can change, by plot id.
 -- (Its place on the map never changes, so that isn't saved.)
 local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
-                       "height", "wild", "helped", "weeds", "picks", "vineOf", "vines", "field",
+                       "height", "wild", "helped", "weeds", "ribbon", "picks", "vineOf", "vines", "field",
                        "cover", "frameBed", "coverCorner" }
 
 function farm.saveData()
@@ -337,7 +337,7 @@ end
 local retiredHeight = {}
 for _, t in ipairs(terrain.retired or {}) do retiredHeight[t[2] * 4096 + t[1]] = t[3] end
 
-function farm.loadData(data, treesWerePlots)
+function farm.loadData(data, treesWerePlots, version)
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.colours = data.colours or {}
   farm.carrots = data.carrots or 0
@@ -363,6 +363,10 @@ function farm.loadData(data, treesWerePlots)
     if plot then
       local startHeight = plot.height
       for _, f in ipairs(SAVED_FIELDS) do plot[f] = saved[f] end
+      -- v13 and earlier: even a fully ripe crop is still for food.
+      if (version and version < 14) or not (crops[plot.crop] and crops[plot.crop].seedNote) then
+        plot.ribbon = nil
+      end
       plot.wet = plot.wet or 0
       plot.growth = plot.growth or 0
       plot.wild = plot.wild or 0          -- older saves: the grass starts growing back now
@@ -474,7 +478,7 @@ local function clearCrop(plot)
       if n and n.vineOf == key then n.vineOf = nil end
     end
   end
-  plot.helped, plot.weeds = nil, nil
+  plot.helped, plot.weeds, plot.ribbon = nil, nil, nil
   plot.crop, plot.growth, plot.picks, plot.vines = nil, 0, nil, nil
 end
 
@@ -515,6 +519,7 @@ local function morning(day)
   local weeds = farming.weeds
   for _,p in ipairs(farm.plots) do
     if p.crop then
+      if p.ribbon and p.ribbon > 0 then p.ribbon = p.ribbon - 1 end
       if skilled and not p.helped and beside(p,p.crop) then p.helped = true end
       if weeds.soils[p.soil] and not p.mulched and not farm.isReady(p)
           and farm.season~="winter" and (p.col+2*p.row+day)%weeds.interval==0 then
@@ -616,6 +621,11 @@ function farm.canApply(action)
   end
   if t == "pile" then return not plot.crop and plot.height < terrain.highest end
   if plot.height < 0 then return false end              -- nothing else works in a pond
+  if t == "saveSeed" then
+    return farm.isReady(plot) and not plot.weeds and not plot.ribbon
+      and crops[plot.crop].seedNote ~= nil and stats.has("base.seed_saver")
+  end
+  if t == "gatherSeed" then return plot.ribbon == 0 and farm.isReady(plot) end
   if t == "weed" then return plot.crop ~= nil and plot.weeds == true end
   if t == "mow" then return farm.isTall(plot) and not plot.crop end
   if t == "mulch" then return not farm.isTall(plot) and not plot.mulched end
@@ -625,7 +635,7 @@ function farm.canApply(action)
   if t == "plough" then return not plot.field and not plot.crop end
   if t == "plant" then return not plot.crop and not plot.vineOf end
   if t == "water" then return plot.crop ~= nil or plot.soil == "bed" end
-  if t == "harvest" then return farm.isReady(plot) end
+  if t == "harvest" then return plot.ribbon ~= 0 and farm.isReady(plot) end
   if t == "eaten" then return plot.crop ~= nil end
   return false
 end
@@ -745,7 +755,7 @@ function farm.apply(action)
     plot.field = true
     plot.soil, plot.mowed, plot.mulched = "loose", true, false
   elseif t == "plant" then
-    plot.helped, plot.weeds = nil, nil
+    plot.helped, plot.weeds, plot.ribbon = nil, nil, nil
     plot.crop = action.crop
     -- a seedling from the potting bench has a head start on a seed
     plot.growth = action.seedling and crops[action.crop].growTime * require("data.seedlings").headStart or 0
@@ -787,7 +797,13 @@ function farm.apply(action)
     listCovers()
   elseif t == "mulch" then
     plot.mulched = true   -- straw keeps the ground wet longer
+  elseif t == "saveSeed" then
+    plot.ribbon = farming.seedMornings
+  elseif t == "gatherSeed" then
+    require("src.bag").add(require("src.market").seedItem(plot.crop), farming.seedYield)
+    clearCrop(plot)
   elseif t == "harvest" then
+    plot.ribbon = nil  -- even repeat crops lose the ribbon on an early pick
     local def = crops[plot.crop]
     farm.lastPicked = farm.yield(plot) + (action.fork and def.root and farming.forkBonus or 0)   -- so the game can say how many
     farm.lastPickedCrop = plot.crop      -- and what (anything but carrots goes in the bag)
@@ -924,6 +940,7 @@ function farm.drawCrop(plot)
   -- weeds and the helpful ladybug go on top (src/garden_marks.lua)
   local helped = farm.helped(plot)
   local mark = plot.weeds and (helped and "both" or "weeds") or (helped and "help")
+  if plot.ribbon then mark = helped and "seedHelp" or "seed" end
   if mark then sprites.drawPainted("garden.marks", mark .. "/" .. picture, 0, plot.x, plot.y + 8) end
 end
 
