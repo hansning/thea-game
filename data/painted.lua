@@ -366,6 +366,25 @@ return {
         water_back  = { row = 2, frames = { 1, 2 }, fps = 2 },
       },
     },
+    -- Outfits with their own pictures (data/outfits.lua "sheet", packed by
+    -- tools/pack_outfit.py). Rows: front, back. Pictures: standing, step, other
+    -- step, work, reach. hands = where a tool sits in the work and reach pictures
+    -- (pixels in the frame); the tool is drawn on top (data/held_tools.lua).
+    -- The raincoat is a stand-in: Thea's own pictures in yellow, until it's painted.
+    ["base.thea_raincoat"] = {
+      file = "thea_raincoat.png", frame = { 96, 100 }, anchor = { 48, 98 },
+      poses = {
+        stand_front = { row = 1, frames = { 1 } },
+        walk_front  = { row = 1, frames = { 2, 1, 3, 1 }, fps = 6 },
+        work_front  = { row = 1, frames = { 4 } },
+        reach_front = { row = 1, frames = { 5 } },
+        stand_back  = { row = 2, frames = { 1 } },
+        walk_back   = { row = 2, frames = { 2, 1, 3, 1 }, fps = 6 },
+        work_back   = { row = 2, frames = { 4 } },
+        reach_back  = { row = 2, frames = { 5 } },
+      },
+      hands = { work_front = { 67, 63 }, work_back = { 69, 63 } },
+    },
     -- Leo (ID "theo"), the boy hero (data/heroes.lua), made in Canva to match Thea:
     -- same rows, poses and sizes as her three sheets above.
     ["base.theo_walk"] = {

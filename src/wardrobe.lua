@@ -26,6 +26,26 @@ function wardrobe.find(kind, id)
   return looks[kind][1]
 end
 
+-- An outfit's own pictures for a hero, or nil if it's a recoloured shirt (or the
+-- pictures aren't there: then they show in the plain shirt).
+function wardrobe.sheetOf(outfitId, heroId)
+  local o = byId[outfitId]
+  local id = o and o.sheet and o.sheet[heroId]
+  return id and sprites.hasPainted(id) and id or nil
+end
+
+-- The pictures the hero is wearing now, or nil for the usual ones
+function wardrobe.sheet(heroId) return wardrobe.sheetOf(wardrobe.worn, heroId) end
+
+-- The outfits a hero can wear. A new game starts in a shirt: shirtsOnly = true.
+function wardrobe.outfitsFor(heroId, shirtsOnly)
+  local list = {}
+  for _, o in ipairs(outfits) do
+    if not o.sheet or (o.sheet[heroId] and not shirtsOnly) then list[#list + 1] = o end
+  end
+  return list
+end
+
 function wardrobe.setLook(look)
   look = type(look) == "table" and look or {}
   wardrobe.look = { skin = wardrobe.find("skin", look.skin).id, hair = wardrobe.find("hair", look.hair).id }
@@ -124,7 +144,9 @@ function wardrobe.dress(heroId, outfitId, look, onlyWalk)
     skin = wardrobe.find("skin", look.skin).colour,
     hair = wardrobe.find("hair", look.hair).colour,
   }
-  for _, sheetId in ipairs(onlyWalk and { hero.walk } or { hero.walk, hero.work, hero.water }) do
+  local sheets = onlyWalk and { hero.walk } or { hero.walk, hero.work, hero.water }
+  sheets[#sheets + 1] = wardrobe.sheetOf(outfit.id, heroId)
+  for _, sheetId in ipairs(sheets) do
     if not (outfit.hue or colours.skin or colours.hair) then
       sprites.recolourPainted(sheetId, nil)          -- back to the picture as painted
     else

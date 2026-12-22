@@ -23,6 +23,7 @@ SHEETS = {
     "thea_chibi_walk": (64, 96), "theo_walk": (64, 96),
     "thea_chibi_water": (128, 100), "theo_water": (128, 100),
     "thea_work": (128, 100), "theo_work": (128, 100),
+    "thea_raincoat": (96, 100),          # outfits (tools/pack_outfit.py)
 }
 AROUND = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
 
@@ -32,8 +33,10 @@ def hsv(p):
     return h * 360, s, v
 
 
-def hairy(p):
+def hairy(p, dark):
     h, s, v = hsv(p)
+    if dark and p[3] > 60 and v <= 0.47:      # near-black hair (Thea since 2026-12-21)
+        return True
     return p[3] > 12 and (h <= 31 or h >= 350) and s >= 0.42 and v <= 0.76
 
 
@@ -72,14 +75,14 @@ def box(px):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def frame_masks(im):
+def frame_masks(im, dark=False):
     """The hair pixels and the skin pixels of one frame."""
     w, h = im.size
     at = {(x, y): im.getpixel((x, y)) for x in range(w) for y in range(h)}
     solid = {q for q, p in at.items() if p[3] > 12}
     if not solid:
         return set(), set()
-    brown = {q for q in solid if hairy(at[q])}
+    brown = {q for q in solid if hairy(at[q], dark)}
     cores = [g for g in patches(erode(brown)) if len(g) >= 4]
     head = max((g for g in cores if box(g)[1] < h * 0.45), key=len)
     x0, y0, x1, y1 = box(head)
@@ -131,7 +134,7 @@ def main():
         mask = Image.new("RGB", im.size)
         for top in range(0, im.height, fh):
             for left in range(0, im.width, fw):
-                hair, skin = frame_masks(im.crop((left, top, left + fw, top + fh)))
+                hair, skin = frame_masks(im.crop((left, top, left + fw, top + fh)), dark=name.startswith("thea"))
                 for x, y in skin:
                     mask.putpixel((left + x, top + y), (0, 255, 0))
                 for x, y in hair:

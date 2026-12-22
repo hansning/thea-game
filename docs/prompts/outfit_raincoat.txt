@@ -1,0 +1,21 @@
+Use the attached picture as the exact reference for this girl: same face, same head size, same body proportions, dark brown hair in a high ponytail with a red tie, same thin brown ink outlines and soft storybook watercolour shading.
+
+Paint one sprite sheet of her wearing a yellow raincoat: a warm mustard-yellow, knee-length raincoat with long sleeves, a row of wooden toggle buttons and the hood folded down behind her neck so her ponytail shows. Under it, dark grey trousers and brown rubber boots. No apron, no bag, no hat, no logos.
+
+Layout: a wide landscape picture with ten separate full-body figures, 2 rows of 5, evenly spaced. Every figure is the same girl at the same scale. Nothing overlaps or touches, with a wide empty gap around each figure and between the rows.
+
+Top row, seen from the front and slightly above, turned toward the lower RIGHT (three-quarter view):
+1. standing still, arms relaxed
+2. walking, left foot forward
+3. walking, right foot forward
+4. working: standing with feet apart, leaning a little forward, both hands together in front at waist height, on the right side of her body, closed as if gripping a handle, but EMPTY
+5. crouching low, one hand reaching down to touch the ground in front of her on the right, hand empty
+
+Bottom row, the same five poses in the same order, seen from BEHIND and slightly above, turned toward the upper RIGHT, so we see the back of her head and the folded hood:
+6. standing still
+7. walking, left foot forward
+8. walking, right foot forward
+9. working, both empty hands together out to the right side at waist height, visible past her body
+10. crouching low, one empty hand reaching to the ground on the right
+
+Her hands must be empty in every picture: no tools, no handles. Plain flat light grey background (#D0D0D0). No ground, no shadows, no glow, no rain, no text, no numbers, no borders.

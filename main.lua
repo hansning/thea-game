@@ -2160,7 +2160,7 @@ end
 
 -- What the menus need to know and do
 local function menuContext()
-  return { carrots = farm.carrots, water = state.water, seed = state.seed, money = market.money,
+  return { hero = state.hero or "thea", carrots = farm.carrots, water = state.water, seed = state.seed, money = market.money,
            onPutOut = function(cropId)
              local n
              if cropId == "base.carrot" then n = farm.carrots; farm.carrots = 0

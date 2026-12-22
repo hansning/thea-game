@@ -7,6 +7,9 @@ local map = require("src.map")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
 local heroes = require("data.heroes")
+local wardrobe = require("src.wardrobe")
+local heldTools = require("data.held_tools")
+local painted = require("data.painted")
 
 local player = {
   hero = "thea",        -- who's playing (data/heroes.lua); main.lua sets it from the save
@@ -448,10 +451,47 @@ local function stepLift(sheet, poseName)
   return 1.5 * math.abs(math.sin(player.animTime * fps * math.pi))
 end
 
+-- Front or back picture, and is it mirrored? (The pictures face right.)
+local function sideOf()
+  return (player.facing == "down" or player.facing == "right") and "front" or "back",
+    player.facing == "down" or player.facing == "left"
+end
+
+-- An outfit with its own pictures: the tool is a separate picture, turned about
+-- her hands (data/held_tools.lua says how).
+local function drawHeld(sheetId, x, feetY)
+  local held = heldTools[player.action]
+  local tool = held and held.icon and sprites.painted[held.sheet]
+  local side, flip = sideOf()
+  local def = sprites.painted[sheetId].def
+  local hands = held and def.hands[held.pose .. "_" .. side]
+  if not (tool and hands) then return end
+  local t = player.actionProgress()
+  local turn = math.rad(held.from + (held.to - held.from) * ease(math.min(1, t / (held.hit or 1))))
+  -- facing away, "ahead" is up the screen, so the tool points a little higher
+  if side == "back" then turn = turn - math.rad(35) end
+  local out = (held.push or 0) * math.sin(t * math.pi * 4)
+  local s = painted.scale * ((heroes[player.hero] or heroes.thea).size or 1)
+  local mirror = flip and -1 or 1
+  local hx = x + mirror * (hands[1] - def.anchor[1] + math.cos(turn) * out) * s
+  local hy = feetY + (hands[2] - def.anchor[2] + math.sin(turn) * out) * s
+  local rot = turn - math.atan2(held.head[2] - held.grip[2], held.head[1] - held.grip[1])
+  local pose = tool.def.poses[held.icon]
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(tool.image, tool.quads[pose.row][pose.frames[1]], hx, hy, rot * mirror,
+    s * held.size * mirror, s * held.size, held.grip[1], held.grip[2])
+end
+
 local function drawPaintedThea(x, feetY, move)
   local dir = PAINTED_FACING[player.facing]
   local hero = heroes[player.hero] or heroes.thea
   local size = hero.size or 1        -- how big she's drawn (data/heroes.lua)
+  local outfit = wardrobe.sheet(player.hero)
+  if outfit and player.action then
+    local side, flip = sideOf()
+    local held = heldTools[player.action]
+    return sprites.drawPainted(outfit, (held and held.pose or "stand") .. "_" .. side, 0, x, feetY, flip, size)
+  end
   local sheet, work = paintedWork()
   if sheet then
     -- the pictures face right; mirror them when she looks to the left
@@ -473,13 +513,13 @@ local function drawPaintedThea(x, feetY, move)
   local walking = not player.action and player.animTime > 0
   -- chibi Thea walking (Canva frames, 2026-12-08): front or back picture,
   -- mirrored for the left-hand directions
-  if sprites.hasPainted(hero.walk) then
-    local side = (player.facing == "down" or player.facing == "right") and "front" or "back"
-    local flip = player.facing == "down" or player.facing == "left"
+  local walk = outfit or hero.walk
+  if sprites.hasPainted(walk) then
+    local side, flip = sideOf()
     -- a soft rise and fall with each step (one step per picture), so the
     -- two step pictures read as walking rather than flicking
-    local lift = walking and stepLift(hero.walk, "walk_" .. side) or 0
-    return sprites.drawPainted(hero.walk, (walking and "walk_" or "stand_") .. side,
+    local lift = walking and stepLift(walk, "walk_" .. side) or 0
+    return sprites.drawPainted(walk, (walking and "walk_" or "stand_") .. side,
       player.animTime, x, feetY - lift * size, flip, size)
   end
   -- batch 1 has one stride picture per direction: she holds it while walking
@@ -525,8 +565,11 @@ function player.draw()
     love.graphics.setColor(palette.get("ink", 0.3))
     love.graphics.ellipse("fill", x, feetY - 2, 8, 3)
   end
-  -- the painted picture holds the tool itself
-  local inPicture = paintedWork() or ((player.action == "water" or player.action == "fill")
+  local outfit = player.action and wardrobe.sheet(player.hero)
+  local away = player.facing == "up" or player.facing == "left"     -- we see her back
+  if outfit and away then drawHeld(outfit, x, feetY) end
+  -- the painted picture holds the tool itself (or drawHeld does)
+  local inPicture = outfit or paintedWork() or ((player.action == "water" or player.action == "fill")
     and sprites.hasPainted("base.thea_water"))
   if toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
   if toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
@@ -539,6 +582,7 @@ function player.draw()
     -- the old sprite is 24x48; its feet are at the bottom, 2 pixels up from the edge
     love.graphics.draw(sprites.theaImage, sprites.thea[player.facing][frame], x - 12, feetY - 46)
   end
+  if outfit and not away then drawHeld(outfit, x, feetY) end
   if not toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
   if not toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   drawCarried(x, feetY, frame, true)
