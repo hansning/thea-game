@@ -112,6 +112,26 @@ function marks.load(sprites)
       poses[col == 1 and "seed/3" or "seedHelp/3"] = {row=4,frames={col}}
     end
   end
+  -- The third cell next to the two ribbon poses was unused. A pair of
+  -- stakes with three sloping rails, behind the plant in its own batch.
+  local function wood(x,y,colour)
+    data:setPixel(96+x,144+y,palette.get(colour))
+  end
+  for _,x in ipairs({10,34}) do
+    for y=3,34 do
+      wood(x,y+math.floor(x/3),"fence_dark")
+      wood(x+1,y+math.floor(x/3),"fence_light")
+    end
+  end
+  for _,y in ipairs({6,14,22}) do
+    for x=7,38 do
+      local h = y+math.floor(x/3)
+      wood(x,h,"fence_light")
+      wood(x,h+1,"fence")
+      wood(x,h+2,"fence_dark")
+    end
+  end
+  poses.trellis = {row=4,frames={3}}
   local image = love.graphics.newImage(data)
   image:setFilter("linear", "linear")
   sprites.painted["garden.marks"] = { image = image, quads = quads, data = data,

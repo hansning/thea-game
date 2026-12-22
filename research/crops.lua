@@ -10,6 +10,11 @@
 -- Dry beans and peas in the pod. Take tomato and pepper seeds from fully
 -- ripe fruits. Three mornings and six seeds are game values.
 --
+-- Compost timing and soil benefits in the Garden journal:
+-- https://extension.umn.edu/managing-soil-and-nutrients/composting-home-gardens
+-- Five warm mornings is the compressed game time.
+-- Peas and vining tomatoes, cleaner fruit and less rot with support:
+-- https://extension.umn.edu/planting-and-growing-guides/trellises-and-cages
 -- Local climate (Prince Edward County, Ontario): Canadian hardiness zone about 6a.
 -- Nearest listed frost dates are Kingston's: last spring frost about May 2, first
 -- autumn frost about October 10 (tdc.ca). Ontario's planting tables put hardy crops

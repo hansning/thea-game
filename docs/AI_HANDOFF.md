@@ -2174,3 +2174,10 @@ mode now starts with Seed Saver too (data/testing.lua "knows"), so Hans can try 
 
 Jobs 11 to 13 are merged. Four more in docs/CODEX_JOBS.md: play the first spring with testing off (14), make
 room in main.lua (15), a compost pile (16) and trellises (17). Do them in order from the newest main.
+
+### 2026-12-22 5:20 PM (Toronto) · Claude · jobs 14 to 17 reviewed, jobs 18 to 21 written
+
+Reviewed #191, #193, #194 and #195 and joined them in one pull request with the newest main. Thank you for the
+clean move out of main.lua. One fix: putting only fibre in the compost bin said the compost was ready
+(src/press_a.lua). Next are jobs 18 to 21 in docs/CODEX_JOBS.md, once this is merged. The three numbers in
+the playtest report are Hans's to decide, so leave them for now.

@@ -1306,6 +1306,7 @@ for _, floor in pairs(floors) do
       "a fresh box is at its planned spot in " .. floor.region)
   end
 end
+check(all >= require("data.quests")[1].steps[1].count, "Home again has enough real boxes to sort")
 check(expected >= 2 and all == expected and left0 == all, "all planned boxes start unsorted")
 local boxTile = map.find("A")[1]
 check(map.isSolid((boxTile.col - 0.5) * map.TILE, (boxTile.row - 0.5) * map.TILE), "a box blocks the way")

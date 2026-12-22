@@ -24,7 +24,7 @@
 --   yield      how many it gives in a raked bed (lower in rougher ground)   later
 --   habit      how it grows, the things that make it feel real            later:
 --                spreads = vines reach into this many neighbouring tiles
---                trellis = needs a support (stake, trellis) or yields less
+--                trellis = gives an extra fruit on a trellis
 --                tall    = tiles high: hides what's behind it, shades its neighbours
 --                bolts   = in summer heat it flowers and turns bitter if not picked
 --                block   = grows better with this many of its own kind next to it

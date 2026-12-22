@@ -6,14 +6,15 @@ local items = {
   ["base.stone"] = { name = "Stone", icon = 9,  about = "Turns up when you loosen the soil, or lies about the farm." },
   ["base.fibre"] = { name = "Fibre", icon = 10, about = "Cut grass. You get some every time you mow." },
   ["base.earth"] = { name = "Earth", icon = 16, about = "Dug up with the shovel. Pile it up to raise the ground, or fill a pond." },
+  ["base.trellis"] = {name="Trellis",icon=8,about="Set before planting or beside a sprout. Lift with B when empty."},
   ["base.mulch"] = { name = "Straw mulch", icon = 7, about = "Spread it on a plot to keep it wet longer." },
   ["base.scarecrow"] = { name = "Scarecrow", icon = 18, about = "Set it down near your crops (A). Move it every few days." },
   ["base.cold_frame"] = { name = "Cold frame", icon = 120, about = "Set it down on open ground (A)." },
   ["base.tunnel"] = { name = "Low tunnel section", icon = 121, about = "Set them end to end over a bed (A)." },
   ["base.poly_tunnel"] = { name = "Poly tunnel", icon = 122, about = "Set it down on flat, open ground (A)." },
   ["base.wind_chime"] = { name = "Wind chime", icon = 19, about = "Set it down near your crops (A). Best on windy days." },
-  -- spoiled produce (src/freshness.lua); a compost pile to use it comes later.
-  ["base.compost"] = { name = "Compost scraps", icon = 126, about = "Produce that went off. Saved for a compost pile." },
+  ["base.finished_compost"] = { name="Finished compost", icon=126, about="Spread on loose soil or a bed before planting." },
+  ["base.compost"] = { name = "Compost scraps", icon = 126, about = "Weeds and spoiled produce for the compost bin." },
   ["base.roast_carrots"] = { name = "Roasted carrots", icon = 13, about = "Eat for energy." },
   ["base.carrot_soup"] = { name = "Carrot soup", icon = 14, about = "Eat for energy." },
 

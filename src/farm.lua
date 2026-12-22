@@ -34,6 +34,7 @@ local testing = require("data.testing")
 local clutter = require("src.clutter")
 
 local paints = require("data.paints")
+local compost = require("src.compost")
 local farm = {}
 
 farm.plots = {}      -- list of plots; each is { col, row, x, y, soil, wet, crop, growth }
@@ -64,6 +65,7 @@ function farm.setup()
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
   farm.trees = {}
+  farm.bin = nil
   farm.colours = {}
   farm.rebuilt = {}                                     -- the barn starts as a ruin
   for letter, soil in pairs(START_SOIL) do
@@ -300,7 +302,7 @@ end
 -- For saving: everything about each plot that can change, by plot id.
 -- (Its place on the map never changes, so that isn't saved.)
 local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
-                       "height", "wild", "helped", "weeds", "ribbon", "picks", "vineOf", "vines", "field",
+                       "height", "wild", "trellis", "composted", "helped", "weeds", "ribbon", "picks", "vineOf", "vines", "field",
                        "cover", "frameBed", "coverCorner" }
 
 function farm.saveData()
@@ -317,7 +319,7 @@ function farm.saveData()
   local cleared = {}
   for id in pairs(farm.cleared) do cleared[#cleared + 1] = id end
   table.sort(cleared)
-  return { carrots = farm.carrots, plots = plots, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours }
+  return { carrots = farm.carrots, plots = plots, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -339,6 +341,7 @@ for _, t in ipairs(terrain.retired or {}) do retiredHeight[t[2] * 4096 + t[1]] =
 
 function farm.loadData(data, treesWerePlots, version)
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
+  farm.bin = data.bin   -- absent through v14, scraps stay in the bag
   farm.colours = data.colours or {}
   farm.carrots = data.carrots or 0
   farm.trees = data.trees or {}
@@ -430,6 +433,7 @@ end
 -- poly tunnel keep going, slowly.
 local function growSpeed(def, plot, growRate)
   local soilSpeed = farming.soils[plot.soil].growth
+  if plot.composted then soilSpeed = soilSpeed * farming.compost.growth end
   if plot.weeds and farming.weeds.soils[plot.soil] then soilSpeed = soilSpeed*farming.weeds.growth end
   local winter = farm.season == "winter" and plot.cover and coverDefs[plot.cover].winter
   if winter then
@@ -452,7 +456,7 @@ local NEIGHBOURS = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }
 local function plotKey(plot) return plot.col .. "," .. plot.row end
 
 local function freeForVine(p)
-  return p and not p.crop and not p.blocked and not p.vineOf and p.height >= 0 and not farm.standingOn(p)
+  return p and not p.crop and not p.trellis and not p.blocked and not p.vineOf and p.height >= 0 and not farm.standingOn(p)
 end
 
 local function spreadVines(plot, def)
@@ -471,6 +475,7 @@ end
 
 -- The crop is gone (picked, eaten or frosted): its vines wither too
 local function clearCrop(plot)
+  plot.composted = nil
   if plot.vines then
     local key = plotKey(plot)
     for _, d in ipairs(NEIGHBOURS) do
@@ -504,6 +509,7 @@ local function beside(plot,id)
 end
 
 function farm.plantHint(plot,id)
+  if plot.trellis and not plot.crop then return "The peas would love this." end
   if plot.crop or not stats.has("base.good_neighbours") then return end
   local pair = beside(plot,id)
   return pair and pair.hint
@@ -515,6 +521,7 @@ end
 
 -- Once per morning, after frost. Never use the order of the harvest to decide help.
 local function morning(day)
+  compost.morning(farm.bin, farm.season)
   local skilled = stats.has("base.good_neighbours")
   local weeds = farming.weeds
   for _,p in ipairs(farm.plots) do
@@ -536,6 +543,7 @@ function farm.yield(plot)
   if farm.helped(plot) then n = n + neighbours.bonus end
   -- a spreading crop (squash) that had no room for its vines gives less
   local def = plot.crop and crops[plot.crop]
+  if plot.trellis and def and def.habit and def.habit.trellis then n = n + farming.trellisBonus end
   local spreads = def and def.habit and def.habit.spreads
   if spreads and (plot.vines or 0) < spreads then n = math.max(1, n - 1) end
   -- a crop that needs bees (squash) sets more fruit with bees close by: the
@@ -590,6 +598,9 @@ function farm.canApply(action)
   local plot = farm.plots[action.plot]
   if not plot then return false end
   local t = action.type
+  if t=="setBin" or t=="moveBin" or t=="bin" or t=="spread" then
+    return compost.can(farm,plot,t)
+  end
   -- The soil can't be worked while something is growing in it
   if plot.blocked or farm.standingOn(plot) then return false end   -- something is built or lying here
   if plot.vineOf and t ~= "water" and t ~= "mulch" then return false end   -- squash vines lie here
@@ -615,6 +626,7 @@ function farm.canApply(action)
   end
   if t == "uncover" then return plot.cover ~= nil and not (coverDefs[plot.cover].bed and plot.crop) end
   if farm.underCover(plot) and (t == "dig" or t == "pile" or t == "plough") then return false end
+  if plot.trellis and (t=="dig" or t=="pile") then return false end
   if t == "dig" then
     return not plot.crop and plot.height > terrain.lowest
       and (plot.height > 0 or map.groundHeight(plot.col, plot.row) < 0.3)
@@ -626,6 +638,11 @@ function farm.canApply(action)
       and crops[plot.crop].seedNote ~= nil and stats.has("base.seed_saver")
   end
   if t == "gatherSeed" then return plot.ribbon == 0 and farm.isReady(plot) end
+  if t=="setTrellis" then
+    return not plot.trellis and (not plot.crop or farm.stage(plot)==1)
+      and require("src.bag").count("base.trellis")>0
+  end
+  if t=="liftTrellis" then return plot.trellis and not plot.crop end
   if t == "weed" then return plot.crop ~= nil and plot.weeds == true end
   if t == "mow" then return farm.isTall(plot) and not plot.crop end
   if t == "mulch" then return not farm.isTall(plot) and not plot.mulched end
@@ -684,6 +701,7 @@ function farm.apply(action)
     farm.version = farm.version + 1
     return true
   elseif action.type == "weed" then
+    require("src.bag").add("base.compost")
     farm.plots[action.plot].weeds = nil
     farm.version = farm.version + 1
     return true
@@ -691,6 +709,10 @@ function farm.apply(action)
   farm.version = farm.version + 1
   local p = action.plot and farm.plots[action.plot]
   noteChange(p and p.col or action.col, p and p.row or action.row)
+  if action.type=="setBin" or action.type=="moveBin" or action.type=="bin" or action.type=="spread" then
+    compost.apply(farm,p,action.type)
+    return true
+  end
   if action.type == "paint" then
     require("src.bag").take(action.tin)
     farm.colours[action.id] = action.tin
@@ -743,7 +765,13 @@ function farm.apply(action)
   local plot = farm.plots[action.plot]
   local t = action.type
   plot.wild = 0                     -- any work keeps the wild grass back
-  if t == "mow" then
+  if t=="setTrellis" then
+    require("src.bag").take("base.trellis")
+    plot.trellis = true
+  elseif t=="liftTrellis" then
+    require("src.bag").add("base.trellis")
+    plot.trellis = nil
+  elseif t == "mow" then
     farm.lastMowedMeadow = plot.soil == "meadow"
     plot.soil = "grass"
     plot.mowed = true
@@ -922,9 +950,10 @@ function farm.drawVine(plot)
 end
 
 function farm.drawCrop(plot)
+  love.graphics.setColor(1, 1, 1)
+  if plot.trellis then sprites.drawPainted("garden.marks","trellis",0,plot.x,plot.y+8) end
   local stage = farm.stage(plot)
   if not stage then return end
-  love.graphics.setColor(1, 1, 1)
   -- The painted crops (data/painted.lua) have three pictures: sprout, growing
   -- and ready. A crop with four stages shows "growing" for its middle two.
   local stages = crops[plot.crop].stages

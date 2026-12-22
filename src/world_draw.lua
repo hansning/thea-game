@@ -3160,7 +3160,7 @@ function stills.addThings(add, ctx, watch)
     end
     local stage = farm.stage(plot)
     if plot.crop and watch then watch[#watch + 1] = { plot = plot, stage = stage } end
-    if stage then
+    if stage or plot.trellis then
       add(plot.x, plot.y, function()
         iso.standAt(plot.x, plot.y + 8, function() farm.drawCrop(plot) end)
       end)
@@ -3894,10 +3894,17 @@ world.drawBuildingArt = function(...) return drawBuildingArt(...) end
 -- Straw mulch lying on plots (painted into the ground squares: paintSquare)
 function world.drawMulch()
   eachVisiblePlot(function(plot)
-    if plot.mulched then
+    if plot.mulched or plot.composted then
       love.graphics.push()
       love.graphics.translate(0, -liftOf(plot.col, plot.row))
-      iso.flat(function() farm.drawMulch(plot) end)
+      iso.flat(function()
+        if plot.composted then
+          love.graphics.setColor(palette.get("soil_dark",0.32))
+          love.graphics.rectangle("fill",plot.x-12,plot.y-12,24,24)
+          love.graphics.setColor(1,1,1,1)
+        end
+        if plot.mulched then farm.drawMulch(plot) end
+      end)
       love.graphics.pop()
     end
   end)
