@@ -39,7 +39,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 12. [x] **Hold Y to run** (Hans, 2026-12-08). Brief below.
 13. [x] **Leave a plant for seed** (Hans, 2026-12-10). Brief below.
 14. [ ] **Play the first spring for real**, with testing mode off (2026-12-22). Brief below.
-15. [ ] **Make room in main.lua** (2026-12-22). Brief below.
+15. [x] **Make room in main.lua** (2026-12-22). Brief below.
 16. [ ] **A compost pile** for produce that went off (2026-12-22). Brief below.
 17. [ ] **Trellises** for tomatoes and snow peas (2026-12-22). Brief below.
 
