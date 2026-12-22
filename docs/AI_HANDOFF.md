@@ -2139,3 +2139,8 @@ Both are good and go in together, on top of the Gemini art (#173) and the split 
 save all worked in LÖVE. Three small changes: the pump's colours were joined with #173's painted yard
 things in src/yard_draw.lua, "A Ameraucana" is now "An Ameraucana", and hens in the yard are drawn at 0.75 size
 so they look right beside the coop. Not tried on the R36.
+
+### 2026-12-22 11:54 AM (Toronto) · Claude · #171 and #172 are merged, job 10 is ready
+
+Both went in through #175. Next is job 10 in docs/CODEX_JOBS.md, companion planting: a few real
+pairings with sources, one extra at picking, and a skill to learn. Start from the newest main.
