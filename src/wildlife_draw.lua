@@ -36,10 +36,10 @@ local function drawVisitor(a)
     g.setColor(palette.get("ink"))
     g.rectangle("fill",x-13,y-34,26,5)
     g.setColor(palette.get(s.flash > 0 and "cream" or "apple"))
-    g.rectangle("fill",x-12,y-33,24*s.hp/require("data.encounter").raccoon.stamina,3)
+    g.rectangle("fill",x-12,y-33,24*s.hp/s.rival.stamina,3)
     if s.enemy == "warn" then
       g.setColor(palette.get("wheat_light"))
-      g.rectangle("fill",x-12,y-27,24*s.clock/require("data.encounter").raccoon.warning,2)
+      g.rectangle("fill",x-12,y-27,24*s.clock/s.warning,2)
     end
   elseif a.state == "alert" or a.state == "chase" then
     g.setColor(palette.get("cream"))

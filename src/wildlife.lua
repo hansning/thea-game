@@ -10,9 +10,15 @@ local wild = { list = {}, resolved = {} }
 function wild.restore(history)
   wild.list, wild.region, wild.day = {}, nil, nil
   wild.resolved = history or {}
+  wild.reward = nil
 end
 
 function wild.resolve(a, outcome)
+  -- The partner that finished the fight earns the same practice for every ending.
+  if a.partner and wild.resolved[a.patch] ~= wild.day then
+    wild.reward = require("src.companion_skills").finish(a.partner)
+    a.partner = nil
+  end
   wild.resolved[a.patch] = wild.day
   a.tired, a.throw, a.confirm, a.settle = nil, nil, nil, nil
   if outcome == "caught" then
@@ -110,7 +116,7 @@ local function spawn(patch, region, entry, seed)
     local home = table.remove(choices, roll(#choices))
     territory(home, spec.range, region)
     if #home.links >= 2 then
-      wild.list[#wild.list+1] = { id=patch.id, trust=0, spec=spec, def=animals[patch.id] or spec,
+      wild.list[#wild.list+1] = { id=patch.id, pattern=patch.pattern, trust=0, spec=spec, def=animals[patch.id] or spec,
         x=home.x, y=home.y, home=home, node=home, state="idle", timer=0.8, think=0 }
       return
     end

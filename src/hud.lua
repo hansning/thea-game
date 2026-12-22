@@ -409,7 +409,8 @@ function hud.draw(state, carrots, energy)
   local encounter = require("src.encounter").active
   local toolsLeft = (encounter or state.target.outcome) and screen.W or drawToolbar(state, y, fade)
   if encounter then
-    local warning = encounter.enemy == "warn" and "Rush!" or "Footing"
+    local warning = (encounter.enemy=="warn" or encounter.enemy=="rush") and "Rush!"
+      or encounter.enemy=="rest" and "Resting" or "Footing"
     local text = warning .. "  " .. encounter.resolve .. "/3"
     local w = smallFont:getWidth(text)+28
     pill(screen.W-w-12,y,w,HINT_H)
@@ -418,8 +419,18 @@ function hud.draw(state, carrots, energy)
     love.graphics.print(text,screen.W-w+2,y+5)
   end
   local top = y
+  if encounter then
+    local text = "Lv "..encounter.level.."   "..require("src.companion_skills").hint(encounter)
+    local w = smallFont:getWidth(text)+28
+    top = y-HINT_H-6
+    pill(10,top,w,HINT_H)
+    love.graphics.setFont(smallFont)
+    love.graphics.setColor(palette.get("sand_light"))
+    love.graphics.print(text,24,top+5)
+  end
   if not state.options or state.options.showHints then
-    top = drawHints(state.target, y + (TOOL - HINT_H) / 2, toolsLeft, state.messageTimer > 0)
+    local hints = drawHints(state.target, y + (TOOL - HINT_H) / 2, toolsLeft, state.messageTimer > 0)
+    top = encounter and math.min(top,hints) or hints
   end
 
   hud.drawMessage(state, top - 10)

@@ -156,12 +156,15 @@ The notes below keep their original wording. Checked against the code on 2026-12
 
 ### Outdoor combat
 - In North Woods, Heron Marsh or Cedar Hollow, approach a roaming raccoon with
-  the barn cat following. B (X) engages when the path is clear. Once engaged,
+  a tame companion following. B (X) engages when the path is clear. Once engaged,
   B dodges in the movement direction or backsteps at rest. A (Z) recalls the
-  cat to Thea. The bell sends it home. Walking eight tiles away ends combat.
+  companion. The bell sends it home. Walking eight tiles away ends combat.
 - The red ring marks the raccoon's aim. A rush can cost one of three footing
-  points. Losing all three ends the encounter. The cat spends stamina on every
-  pounce, including misses. Three hits open an eight-second capture window.
+  points. Losing all three ends the encounter. Companions spend stamina even on misses.
+  A tired raccoon gives Thea eight seconds to catch it. Quick raccoons rush more often.
+  Bold ones have an extra stamina point and rest longer after a long rush.
+- R (E) calls the companion's special move. L (Q) guards from three hearts.
+  See docs/companion_skills.md for the four roles, combat levels and bond bonuses.
 - Move within three tiles with a clear path and tap A (Z) to throw the reusable lasso.
   Stay in range until it lands. Walk away or wait to let the raccoon escape.
   Press B (X) twice within two seconds for a knock-out. B does nothing until it has been
@@ -169,7 +172,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
   Resolved patches stay empty on re-entry until the next day.
 - One wilderness raccoon can live near the farmhouse. Offer one carrot on each
   of three days for two hearts, a scarf and bell access. This resident is independent
-  of the nightly crop raider. It can follow but has no fighting moves yet.
+  of the nightly crop raider. Its leaf toss interrupts wild rushes.
 - Tune data/encounter.lua. Run tests/encounter.lua from the game root.
   Farm raids, farm tools and the older pause-menu trial remain separate.
 

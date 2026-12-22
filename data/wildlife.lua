@@ -20,15 +20,15 @@ return {
       { id="base.cottontail", terrain="woodland", bounds={7,25,9,29} },
       { id="base.raccoon", terrain="woodland", bounds={13,24,17,30} },
       { id="base.cottontail", terrain="woodland", bounds={19,15,24,22} },
-      { id="base.raccoon", terrain="woodland", bounds={34,21,41,28} },
+      { id="base.raccoon", terrain="woodland", bounds={34,21,41,28}, pattern="bold" },
     },
     marsh = {
       { id="base.canada_goose", terrain="shallows", bounds={9,5,10,9} },
-      { id="base.raccoon", terrain="shallows", bounds={14,13,22,15} },
+      { id="base.raccoon", terrain="shallows", bounds={14,13,22,15}, pattern="quick" },
     },
     cedar_hollow = {
       { id="base.cottontail", terrain="meadow", bounds={7,10,13,15} },
-      { id="base.raccoon", terrain="shallows", bounds={12,4,22,8}, chance=75 },
+      { id="base.raccoon", terrain="shallows", bounds={12,4,22,8}, pattern="bold", chance=75 },
     },
     sandbar = {
       { id="base.canada_goose", terrain="beach", bounds={9,12,23,17} },

@@ -2179,9 +2179,9 @@ local function updatePlace(dt, dx, dy)
   if not fighting then
     if input.wasPressed("use") then pressA() end
     if input.wasPressed("sweep") then pressB() end
+    if input.wasPressed("prevTool") then switchTool(-1) end
+    if input.wasPressed("nextTool") then switchTool(1) end
   end
-  if input.wasPressed("prevTool") then switchTool(-1) end
-  if input.wasPressed("nextTool") then switchTool(1) end
   if input.wasPressed("fps") then cyclePerf() end
   if testing.on and input.wasPressed("sprites") then require("src.sprite_browser").open(state, true) end
 
@@ -2431,6 +2431,11 @@ function realUpdate(dt)
   -- (on the area map, pets walk along with her: "outdoors")
   critters.update(dt, day.hour, player, state.scene == "overworld" or not isInside())
   local result = require("src.encounter").update(dt,player)
+  local reward = require("src.wildlife").reward
+  if reward then
+    result = result and (result.." "..reward) or reward
+    require("src.wildlife").reward = nil
+  end
   if result then say(result) end
   local companion = critters.follower()
   if companion then

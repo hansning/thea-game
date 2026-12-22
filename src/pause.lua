@@ -111,7 +111,7 @@ function pause.draw(state, ctx)
 
   local small = hud.smallFont
   local ROW = 56           -- one row of the list, top to top
-  local w, h = screen.W - 180, 230 + #ITEMS * ROW
+  local w, h = screen.W - 180, state.bellIndex and 590 or 230 + #ITEMS * ROW
   local x, y = 90, (screen.H - h) / 2
   love.graphics.setColor(palette.get("cream", 0.96))
   love.graphics.rectangle("fill", x, y, w, h, 16)
@@ -147,7 +147,13 @@ function pause.draw(state, ctx)
         (selected and "A  Send home" or "A  Call to my side"), x+36,top+36)
     end
     love.graphics.setColor(palette.get("bark"))
-    love.graphics.printf("Pet, practise and walk together to grow closer.",x+32,y+h-130,w-64,"center")
+    local pet = critters.list[state.bellIndex]
+    local moves = pet and require("data.companion_skills").companions[pet.id]
+    local detail = "Pet, practise and walk together to grow closer."
+    if moves and pet.tame then
+      detail = moves.role.."   ·   Lv "..require("src.companion_skills").level(pet).."   ·   "..moves.move
+    end
+    love.graphics.printf(detail,x+12,y+h-115,w-24,"center")
     love.graphics.printf("Up/Down choose   A ring   B back",x,y+h-62,w,"center")
     return
   end

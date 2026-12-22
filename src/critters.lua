@@ -19,7 +19,7 @@ local palette = require("data.palette")
 local sprites = require("src.sprites")
 
 local bond = require("src.bond")
-local catRules = require("data.encounter").cat
+local skills = require("src.companion_skills")
 local critters = {}
 
 local T = map.TILE
@@ -69,9 +69,10 @@ end
 
 local function newAnimal(id)
   local def = animals[id]
+  local capacity = skills.capacity({id=id})
   return {
     id = id, def = def,
-    fightStamina = id == "base.barn_cat" and catRules.stamina or nil,
+    fightXP = 0, fightMax = capacity, fightStamina = capacity,
     trust = 0,
     tame = def.startsTame == true,
     skill = 0,
@@ -265,10 +266,10 @@ function critters.update(dt, hour, player, outdoors)
     end
 
     if a.fightStamina and (not a.combat or a.combat.phase == "approach") then
-      a.fightStamina = math.min(catRules.stamina,a.fightStamina+dt)
+      a.fightStamina = math.min(a.fightMax,a.fightStamina+dt)
     end
     if a.combat then
-      -- Only the encounter moves the cat until it returns to Thea.
+      -- Only the encounter moves the companion until it returns to Thea.
     elseif a.state == "wander" then
       local mode = critters.petMode(a)
       if (mode == "follow" or mode == "come") and outdoors then
@@ -532,7 +533,7 @@ function critters.saveData()
   for _, a in ipairs(critters.list) do
     out[a.id] = {
       fedDay = a.fedDay, bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
-      bell = critters.bell, fightStamina = a.fightStamina,
+      fightXP = a.fightXP, bell = critters.bell, fightStamina = a.fightStamina,
       trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil,
       skill = a.skill, lessons = a.lessons, lastLesson = a.lastLesson,
     }
@@ -554,7 +555,9 @@ function critters.loadData(data, dayNumber)
       a.bond, a.petDay = saved.bond, saved.petDay
       a.walkDay, a.walked = saved.walkDay, saved.walked or 0
       if saved.bell == false or (saved.bell == a.id and a.tame) then critters.bell = saved.bell end
-      a.fightStamina = saved.fightStamina or a.fightStamina
+      a.fightXP = saved.fightXP or 0
+      a.fightMax = skills.capacity(a)
+      if a.fightMax then a.fightStamina = math.min(saved.fightStamina or a.fightMax, a.fightMax) end
       a.skill = saved.skill or 0
       a.lessons = saved.lessons or 0
       a.lastLesson = saved.lastLesson
@@ -635,7 +638,7 @@ function critters.drawOne(a)
     love.graphics.setColor(palette.get("ink"))
     love.graphics.rectangle("fill",x-12,y-30,24,4)
     love.graphics.setColor(palette.get("lake_light"))
-    love.graphics.rectangle("fill",x-11,y-29,22*a.fightStamina/catRules.stamina,2)
+    love.graphics.rectangle("fill",x-11,y-29,22*a.fightStamina/a.fightMax,2)
   end
   if a.tame and bond.hearts(a) >= 2 then
     local side = (a.dirX or 1) >= (a.dirY or 0) and 1 or -1

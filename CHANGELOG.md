@@ -8,6 +8,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Made trial dodges match the prompt, stopped rushes on recall and protected tired wildlife from stray dodge taps.
 - Kept shopkeepers at their posts during shifts and moved Owen off the market table.
 - Lasso a tired wilderness raccoon, let it escape or confirm a knock-out. Care at home unlocks the bell.
+- Four companions now fight in the wild, learn through five levels and gain teamwork bonuses from hearts. The bell shows roles and the journal explains moves.
 - The barn cat can pounce on a roaming raccoon while Thea moves, dodges or calls it back.
 - Added a companion bell, five bond hearts, scarves and a travelling pet on the county map.
 - Trees hide Thea beyond hearing range. Wildlife takes detours and the goose shows a warning countdown.
