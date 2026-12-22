@@ -122,11 +122,13 @@ local pieces = {
   C = function(col, row, x, y, room)
     if room and room.region == "in_church" then
       local i, n = run("C", col, row, 1, 0)
-      return alongRow("pew", i, n, x, y + 13)
+      return alongRow("pew_back", i, n, x, y + 11)        -- facing the altar
     elseif room and room.region == "in_school" then
       return put("school_desk", x + 12, y + 12)
     end
-    -- beside a table on its right, a chair turns to face it
+    -- a chair turns to face the table beside it
+    if map.letter(col, row - 1) == "T" then return put("chair_back", x + 12, y + 12) end
+    if map.letter(col - 1, row) == "T" then return put("chair_back", x + 12, y + 12, true) end
     return put("chair", x + 12, y + 12, map.letter(col + 1, row) == "T")
   end,
   z = function(col, row, x, y)

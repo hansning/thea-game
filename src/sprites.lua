@@ -435,21 +435,21 @@ end
 -- 16x16 picture. Returns image, quad and f: multiply the scale by f and
 -- divide the origin by f, so callers keep sizes as if it were 16x16.
 function sprites.toolIcon(n)
-  -- 101 and up: the foraging icons (32x32, so half the scale)
-  if n >= 101 and sprites.forage and sprites.forage[n - 100] then
-    return sprites.forageImage, sprites.forage[n - 100], 0.5
-  end
   local pose = painted.toolIcons and painted.toolIcons[n]
   -- look in Gemini's tool icons first, then Claude's craft icons and push tools
   local sheet, p
-  for _, id in ipairs({ "base.tool_icons", "base.craft_icons", "base.push_tools" }) do
+  for _, id in ipairs({ "base.tool_icons", "base.craft_icons", "base.push_tools", "base.goods_icons" }) do
     local s = pose and sprites.painted[id]
     if s and s.def.poses[pose] then sheet, p = s, s.def.poses[pose]; break end
   end
   if p then
     return sheet.image, sheet.quads[p.row][p.frames[1]], 16 / sheet.def.frame[1]
   end
-  return sprites.toolsImage, sprites.tools[n], 1
+  -- 101 and up without a painting: the simple foraging icons (32x32, so half the scale)
+  if n >= 101 and sprites.forage and sprites.forage[n - 100] then
+    return sprites.forageImage, sprites.forage[n - 100], 0.5
+  end
+  return sprites.toolsImage, sprites.tools[n] or sprites.tools[8], 1      -- (8 = wood, for a new icon with no old picture)
 end
 
 -- Draw a tool icon like love.graphics.draw(toolsImage, tools[n], ...) would

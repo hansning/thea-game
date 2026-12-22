@@ -8,19 +8,19 @@ local items = {
   ["base.earth"] = { name = "Earth", icon = 16, about = "Dug up with the shovel. Pile it up to raise the ground, or fill a pond." },
   ["base.mulch"] = { name = "Straw mulch", icon = 7, about = "Spread it on a plot to keep it wet longer." },
   ["base.scarecrow"] = { name = "Scarecrow", icon = 18, about = "Set it down near your crops (A). Move it every few days." },
-  ["base.cold_frame"] = { name = "Cold frame", icon = 8, about = "Set it down on open ground (A)." },
-  ["base.tunnel"] = { name = "Low tunnel section", icon = 10, about = "Set them end to end over a bed (A)." },
-  ["base.poly_tunnel"] = { name = "Poly tunnel", icon = 8, about = "Set it down on flat, open ground (A)." },
+  ["base.cold_frame"] = { name = "Cold frame", icon = 120, about = "Set it down on open ground (A)." },
+  ["base.tunnel"] = { name = "Low tunnel section", icon = 121, about = "Set them end to end over a bed (A)." },
+  ["base.poly_tunnel"] = { name = "Poly tunnel", icon = 122, about = "Set it down on flat, open ground (A)." },
   ["base.wind_chime"] = { name = "Wind chime", icon = 19, about = "Set it down near your crops (A). Best on windy days." },
-  -- spoiled produce (src/freshness.lua); a compost pile to use it comes later. Stand-in icon.
-  ["base.compost"] = { name = "Compost scraps", icon = 16, about = "Produce that went off. Saved for a compost pile." },
+  -- spoiled produce (src/freshness.lua); a compost pile to use it comes later.
+  ["base.compost"] = { name = "Compost scraps", icon = 126, about = "Produce that went off. Saved for a compost pile." },
   ["base.roast_carrots"] = { name = "Roasted carrots", icon = 13, about = "Eat for energy." },
   ["base.carrot_soup"] = { name = "Carrot soup", icon = 14, about = "Eat for energy." },
 
   -- Foraged from trees and shrubs (data/plants.lua, 2026-12-10). forage =
   -- true puts them on the backpack's Bag page. keeps = days it stays good
   -- in the cold (src/freshness.lua; half that out in the bag), like crops.
-  -- Icons 101 and up are tools/make_forage_icons.py's stand-ins.
+  -- Icons 101 and up are painted (data/painted.lua toolIcons).
   ["base.hickory_nuts"] = { name = "Hickory nuts", icon = 101, forage = true,
     about = "Sweet nuts from the shagbark hickory. Eat a handful for energy." },
   ["base.black_walnuts"] = { name = "Black walnuts", icon = 102, forage = true,

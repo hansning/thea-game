@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Pack Hans's Gemini "game-art" sheets (light grey background, 2026-12-22).
 
-Use: python3 tools/pack_game_art.py <folder with the sheets>
-(kept in /mnt/project-files/thea/gemini-art/game-art-2026-12-22/)
+Use: python3 tools/pack_game_art.py <folder> [more folders]
+(kept in /mnt/project-files/thea/gemini-art/: game-art-2026-12-22 and batch2-2026-12-22)
 
 Each sheet is an even grid of separate pictures. This cuts out the ones listed
 below, takes the grey away and saves them at game size:
   assets/sprites/painted/furniture.png      furniture for houses and shops
   assets/sprites/painted/outdoor.png        yard, playground and countryside things
   assets/sprites/painted/barn_cat_grown.png and the other animals
+  assets/sprites/painted/goods_icons.png    backpack and crafting icons
+  assets/sprites/painted/nut_trees.png, pawpaw.png, and three rows of shrubs.png
   art_raw/buildings/t_*.png                 town buildings (then run pack_buildings.py)
 It also writes data/furniture_art.lua: where each picture is on its sheet.
 Needs Python 3 and Pillow.
@@ -28,6 +30,10 @@ SHEETS = {
     "store": ("d86e3fc2", 4, 3), "farm": ("f7e1b1f9", 4, 3), "play": ("509684e4", 3, 3),
     "light": ("b61ecb4c", 3, 2), "town": ("75194e1f", 3, 2), "cats": ("6f389eba", 4, 3),
     "babies": ("df64a9ae", 4, 3), "grand": ("e14beeb1", 2, 2),
+    "icons": ("c5561b44", 4, 4),
+    # batch 2
+    "trees": ("631ed084", 4, 3), "back": ("ee9831fc", 3, 2), "winter": ("9028b93a", 3, 2),
+    "icons2": ("2159f9dd", 4, 3), "grand2": ("e8e9a32f", 4, 3),
 }
 
 # name: sheet, row, column, footprint (its two ground sides added up, in world
@@ -40,7 +46,7 @@ FURNITURE = [
     ("bookshelf", "house", 3, 1, 30), ("box", "house", 3, 2, 32), ("boxes", "house", 3, 3, 34),
     ("tub", "bath", 1, 1, 64, "mirror"), ("toilet", "bath", 1, 2, 27), ("sink", "bath", 1, 3, 26),
     ("shower", "bath", 1, 4, 42), ("bed", "bath", 2, 1, 64), ("stove", "bath", 2, 2, 38),
-    ("raised_bed", "bath", 2, 3, 48), ("potting_bench", "bath", 2, 4, 60),
+    ("raised_bed", "bath", 2, 3, 48), ("potting_bench", "back", 2, 3, 60),
     ("counter", "shop", 1, 1, 60), ("shelf_goods", "shop", 1, 2, 34), ("shelf_tools", "shop", 1, 3, 34),
     ("shelf_bread", "shop", 1, 4, 34), ("shelf_herbs", "shop", 2, 1, 34), ("shelf_cloth", "shop", 2, 2, 34),
     ("shelf_boots", "shop", 2, 3, 34), ("shelf_mail", "shop", 2, 4, 34),
@@ -50,6 +56,8 @@ FURNITURE = [
     ("shelf_bottles", "store", 1, 3, 34), ("counter_till", "store", 2, 2, 62, "mirror"),
     ("shelf_grocery", "store", 2, 4, 34),
     ("spiral_stairs", "light", 2, 1, 40), ("lamp", "light", 2, 2, 34), ("hatch", "light", 2, 3, 46),
+    # seen from behind, facing the upper right
+    ("pew_back", "back", 1, 1, 54), ("chair_back", "back", 1, 2, 25),
 ]
 OUTDOOR = [
     ("pump_broken", "farm", 1, 2, 22), ("pump_mended", "farm", 1, 3, 28), ("mailbox", "farm", 1, 4, 24),
@@ -61,23 +69,64 @@ OUTDOOR = [
     ("sandbox", "play", 2, 1, 72), ("tractor", "play", 2, 2, 84), ("grain_bin", "play", 2, 3, 60),
     ("fox_den", "play", 3, 1, 60), ("beaver_lodge", "play", 3, 2, 56), ("snag", "play", 3, 3, 44),
 ]
+# in the order of data/painted.lua "base.goods_icons": 4 across, name: sheet, row, column
+ICONS = [("icons", row, col) for row in range(1, 5) for col in range(1, 5)] + \
+        [("icons2", row, col) for row in range(1, 4) for col in range(1, 5)]
 TOWN = ["school", "fire_hall", "hardware", "library", "post_office", "machine_shed"]
 SHIFT = {("town", 2, 3): -24}       # a picture that hangs over its cell's left edge (sheet pixels)
 
 
-def piece(folder, sheet, row, col, mirror=False, half=True):
+ROWS = {"trees": (0, 0.436, 0.72, 1)}   # where the rows start and end, if they aren't even
+
+
+def piece(folders, sheet, row, col, mirror=False, half=True, loose=False):
+    """One picture off a sheet. loose = keep every part, not just the biggest."""
     tag, cols, rows = SHEETS[sheet]
-    with Image.open(glob.glob(os.path.join(folder, "*" + tag + ".*"))[0]) as opened:
+    found = [f for folder in folders for f in glob.glob(os.path.join(folder, "*" + tag + ".*"))]
+    with Image.open(found[0]) as opened:
         im = opened.convert("RGBA")
     w, h, dx = im.width / cols, im.height / rows, SHIFT.get((sheet, row, col), 0)
-    im = im.crop((int((col - 1) * w) + 4 + dx, int((row - 1) * h) + 4, int(col * w) - 4, int(row * h) - 4))
-    pp.remove_background(im, pp.background_colour(im), True, pockets=True)
+    top, bottom = (row - 1) * h, row * h
+    if sheet in ROWS:
+        top, bottom = (int(part * im.height) for part in ROWS[sheet][row - 1:row + 1])
+    im = im.crop((int((col - 1) * w) + 4 + dx, int(top) + 4, int(col * w) - 4, int(bottom) - 4))
+    # (leaves have grey showing in hundreds of tiny gaps: there, every grey pixel goes)
+    pp.remove_background(im, pp.background_colour(im), sheet != "trees", pockets=True)
     im.putalpha(im.getchannel("A").point(lambda a: 0 if a <= pp.FAINT else a))
     im = im.crop(im.getbbox())
     if half:
         im = im.resize((im.width // 2, im.height // 2), Image.Resampling.LANCZOS)
-    im = biggest_shape(im)
+    if not loose:
+        im = biggest_shape(im)
     return ImageOps.mirror(im) if mirror else im
+
+
+def icons(folder, name, items, size, cols):
+    """Small pictures, each filling its square."""
+    out = Image.new("RGBA", (size * cols, size * -(-len(items) // cols)), (0, 0, 0, 0))
+    for i, where in enumerate(items):
+        art = piece(folder, *where, loose=True)
+        scale = (size - 4) / max(art.size)
+        art = art.resize((max(1, round(art.width * scale)), max(1, round(art.height * scale))), Image.Resampling.LANCZOS)
+        out.paste(art, (i % cols * size + (size - art.width) // 2, i // cols * size + (size - art.height) // 2))
+    save(out, name)
+
+
+def plants(folder):
+    """Trees and shrubs: each pair keeps one scale, so nothing jumps with the season."""
+    def pair(row, col, fw, fh, high, order=(0, 1)):
+        arts = [piece(folder, "trees", row, col + i) for i in order]
+        scale = min(high / arts[0].height, (fw - 4) / max(a.width for a in arts), (fh - 4) / max(a.height for a in arts))
+        return pp.pack_row(arts, fw, fh, scale=scale, centre=lambda a: a.width / 2)
+    save(stack([pair(1, 1, 176, 184, 176), pair(1, 3, 176, 184, 162)]), "nut_trees")    # hickory, walnut: summer, autumn
+    save(pair(2, 1, 112, 104, 96), "pawpaw")                                            # plain, with fruit
+    # hazelnut, prickly ash, lilac: rows 2, 3 and 6 of the shrub sheet
+    path = os.path.join(pp.ROOT, "assets", "sprites", "painted", "shrubs.png")
+    with Image.open(path) as opened:
+        sheet = opened.convert("RGBA")
+    for row, art in ((2, pair(2, 3, 96, 96, 82)), (3, pair(3, 1, 96, 96, 82, (1, 0))), (6, pair(3, 3, 96, 96, 82))):
+        sheet.paste(art, (0, (row - 1) * 96))
+    save(sheet, "shrubs")
 
 
 def atlas(folder, name, items, frame, cols):
@@ -111,7 +160,7 @@ def animal(folder, name, front, back, size, high):
 
 
 def main():
-    folder = sys.argv[1]
+    folder = sys.argv[1:]
     lines = ["-- data/furniture_art.lua: where each piece is on its painted sheet, written by",
              "-- tools/pack_game_art.py (don't edit by hand: run the tool). sides = its two",
              "-- ground sides added up, in world pixels (a one-tile box is 24 + 24 = 48).", "return {", "  furniture = {"]
@@ -131,9 +180,16 @@ def main():
     animal(folder, "cottontail_grand", [("grand", 1, 1), ("grand", 1, 2), ("grand", 2, 1)],
            [("grand", 2, 2)] * 3, 96, 84)
 
+    animal(folder, "rescue_raccoon_grand", [("grand2", 3, 1), ("grand2", 3, 2), ("grand2", 3, 3)],
+           [("grand2", 3, 4)] * 3, 96, 80)
+    icons(folder, "goods_icons", ICONS, 64, 8)
+    plants(folder)
+
     for i, name in enumerate(TOWN):
         im = piece(folder, "town", i // 3 + 1, i % 3 + 1, half=False)
         im.save(os.path.join(pp.ROOT, "art_raw", "buildings", "t_" + name + ".png"))
+        im = piece(folder, "winter", i // 3 + 1, i % 3 + 1, half=False)
+        im.save(os.path.join(pp.ROOT, "art_raw", "buildings", "t_" + name + "_winter.png"))
 
 
 if __name__ == "__main__":
