@@ -72,6 +72,7 @@ farm stand and tool rack can move too (keep exactly one of each).
 
 **Ask Claude first** (other parts of the game count on where they are):
 - the house, barn, greenhouse and shed, and their doors
+- the porch, ponds, pump and cold frames (their places are also written in data files)
 - the gap in the top fence (the lane out) and the broken fence spots
 - the dock
 - the map's size: it must stay **60 x 48**, because saves remember the farm

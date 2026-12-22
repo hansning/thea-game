@@ -88,26 +88,26 @@ farm.apply({ type = "clear", id = rubble.id }); assert(not map.isSolid(middle(ru
 
 -- ------------------------------------------------------------ mending
 local top = map.regions.farm.first - 1
-local target = repairs.target(30, top + 14, 100, free)
+local target = repairs.target(38, top + 19, 100, free)
 assert(target.repair.id == "base.old_pump" and not target.ready and target.note:find("Tinkerer"))
 stats.values.dexterity = 3
-target = repairs.target(30, top + 14, 100, free)
+target = repairs.target(38, top + 19, 100, free)
 assert(not target.ready and target.note:find("3 stone"))
 bag.add("base.stone", 3); bag.add("base.wood", 2)
-target = repairs.target(30, top + 14, 100, free)
+target = repairs.target(38, top + 19, 100, free)
 assert(target.ready)
 farm.apply({ type = "rebuild", id = "base.old_pump" }); repairs.pay(target.repair)
 assert(bag.count("base.stone") == 0 and bag.count("base.wood") == 0)
-local pump = farm.plotAt(30, top + 14)
+local pump = farm.plotAt(38, top + 19)
 assert(farm.standingOn(pump) == "pump" and not farm.canApply({ type = "plant", plot = pump.id }))
 
 -- a cold frame: a bed that shrugs off frost and cool weather
-local frame = farm.plotAt(22, top + 14)
+local frame = farm.plotAt(28, top + 20)
 assert(not farm.canApply({ type = "plant", plot = frame.id }))
 farm.apply({ type = "rebuild", id = "base.cold_frame_1" })
 assert(frame.soil == "bed" and farm.apply({ type = "plant", plot = frame.id, crop = "base.tomato" }))
-local open = farm.plotAt(26, top + 14)
-farm.apply({ type = "plough", plot = open.id }); farm.apply({ type = "rake", plot = open.id })
+local open = farm.plotAt(30, top + 23)
+farm.apply({ type = "loosen", plot = open.id }); farm.apply({ type = "rake", plot = open.id })
 farm.apply({ type = "plant", plot = open.id, crop = "base.tomato" })
 farm.season = "spring"
 assert(math.abs(farm.hoursLeft(open, 1) / farm.hoursLeft(frame, 1) - 2) < 1e-6)
@@ -143,9 +143,9 @@ assert(deterrents.used["base.raccoon"].sight == 0.5)
 stats.job = "base.engineer"
 local savedFarm, savedStats = farm.saveData(), stats.saveData()
 farm.setup(); stats.newGame()
-assert(farm.clutterAt(board.col, board.row) and not farm.plotAt(22, top + 14).glass)
+assert(farm.clutterAt(board.col, board.row) and not farm.plotAt(28, top + 20).glass)
 farm.loadData(savedFarm); stats.loadData(savedStats)
-assert(not farm.clutterAt(board.col, board.row) and farm.plotAt(22, top + 14).glass)
+assert(not farm.clutterAt(board.col, board.row) and farm.plotAt(28, top + 20).glass)
 assert(farm.clutterAt(clutter.byId.tin_1.col, clutter.byId.tin_1.row), "the rest is still there")
 assert(stats.value("empathy") == 4 and stats.jobName() == "Engineer")
 -- a save from before all this: a tidy farm, and free points

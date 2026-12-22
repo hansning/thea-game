@@ -167,7 +167,7 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
 ## Testing mode
 data/testing.lua has on = true while Hans tests (fast growth, free energy, lots of money;
 a new game also gets every tool, every seed and a big garden of raked beds). Since 2026-12-16 (Hans) it also
-starts a fresh farm every launch (freshStart), skips the intro and letters (skipStory), plants the 29x15 garden,
+starts a fresh farm every launch (freshStart), skips the intro and letters (skipStory), plants every bed on the farm,
 starts Thea in it (startAt) and fills the farm stand.
 The real values stay in data/; turn testing off before real play. tests/sim.lua switches it off.
 
@@ -187,4 +187,4 @@ Step 2, farm basics (in progress). Built so far, each with a section in docs/cur
 Not built yet, according to those notes (check the code first): bolting, trellises, tall
 corn, blocks, companion planting, lasso (large animals), birds, animals walking in the North Woods, a hardware store keeper, people at the
 neighbour farms, and a painting for the burnt barn. Ask before starting any of these.
-Newest changes: CHANGELOG.md. Saves are at version 6 (save.VERSION in src/save.lua).
+Newest changes: CHANGELOG.md. Saves are at version 7 (save.VERSION in src/save.lua).
