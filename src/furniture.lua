@@ -191,6 +191,17 @@ end
 function furniture.outdoor(pose, sx, sy, flip, alpha)
   if not sprites.painted["base.outdoor"] then return false end
   love.graphics.setColor(1, 1, 1, alpha or 1)
+  local image = sprites.yardPaint(pose)
+  if image then
+    local stills = require("src.stills")
+    if stills.listening then stills.refuse(); return true end
+    local anchor = sprites.painted["base.outdoor"].def.anchor
+    sy = sy + art.outdoor[pose].sides / 6
+    if not sprites.exact then sx, sy = iso.snap(sx), iso.snap(sy) end
+    local s = painted.scale
+    love.graphics.draw(image, sx, sy, 0, flip and -s or s, s, anchor[1], anchor[2])
+    return true
+  end
   return furniture.at("outdoor", pose, sx, sy, flip)
 end
 

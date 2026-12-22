@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Paint the mailbox, farm stand, cleared shed door and mended pump with the four hardware tins.
+- Hold Y or Shift to run outdoors, or hold a touch. R2 or V cycles world time. Running costs energy and alerts shy rabbits sooner.
 - Thea at work in her usual clothes is now the same Thea as when she stands still, from Hans's Gemini paintings, front and back. She winds up and swings the scythe, axe and net, closes a fist round each handle of the broadfork with a boot on its crossbar, and crouches to plant.
 - The yellow raincoat, push mower, wheel hoe and push seeder are Hans's Gemini paintings now, instead of stand-ins. In the coat, Thea closes both hands over the handle when she works.
 - The axe is the right way up: its blade cuts downward, and Thea carries it low, held behind the head. The broadfork is taller, carried upright, and its tines sink into the soil before she leans back on it.

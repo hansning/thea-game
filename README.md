@@ -38,7 +38,7 @@ Read [CLAUDE.md](CLAUDE.md) for the design rules and the current step.
   bees): carry it to any empty spot and press A, and face it and press A to move it.
 - **Insects** follow their real cycles: bumblebees on warm days from spring to mid-autumn,
   monarch butterflies in summer until they fly south, fireflies on summer evenings.
-- **Time speed** (Y, or V on a keyboard): 0.5x, 1x, 1.5x, 2x or 3x. At 1x a day is about 5 minutes.
+- **Time speed** (R2, or V on a keyboard): 0.5x, 1x, 1.5x, 2x or 3x. At 1x a day is about 5 minutes.
 - **Energy** (top left): tools use a little. When you're too tired, rest in bed.
 - **Clock** (top right): the day runs 6 AM to 10 PM. The bar shows the
   daylight left; it gets dark after sunset. At 10 PM Thea goes to bed by herself. Face the
@@ -71,7 +71,8 @@ the day), `data/weather.lua` and `data/tools.lua`. Colours: `data/palette.lua`.
 | Sweep with the broom | B | X |
 | Bag: eat and craft | X | C |
 | Calendar | Start | M |
-| Time speed (0.5x to 3x) | Y | V |
+| Run outdoors | Hold Y | Hold Shift |
+| Time speed (0.5x to 3x) | R2 | V |
 | Show frame rate | Select | F1 or Tab |
 | Quit | Start + Select | Esc |
 

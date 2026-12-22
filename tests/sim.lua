@@ -1472,4 +1472,37 @@ do
   row[2].soil = "grass"
   check(#farm.rowFrom(row[1], "plant", "right", 3) == 0, "but not grass")
 end
+-- A second of real movement on a clear strip, regardless of world time.
+do
+  require("data.testing").on = false
+  require("src.stats").newGame()
+  map.isSolid = function() return false end
+  map.heightAt = function() return 0 end
+  map.stepAt = function() return 0 end
+  local function stride(run, energy, inside, speed)
+    player.x, player.y, player.energy = 300,300,energy
+    map.isInside = function() return inside end
+    local hours = 0
+    for i=1,30 do
+      hours = hours + speed/30
+      player.update(1/30,1,0,run)
+    end
+    check(math.abs(hours-speed)<0.001, "world time advances separately")
+    return math.floor(player.x-300+0.5)
+  end
+  check(stride(false,5,false,1)==90 and player.energy==5, "walk")
+  check(stride(true,5,false,1)==144 and math.abs(player.energy-4)<0.001, "run")
+  check(stride(true,0,false,1)==90, "tired")
+  check(stride(true,5,true,1)==90, "indoors")
+  check(stride(true,5,false,3)==144, "run at triple world speed")
+  critters.reset()
+  local rabbit = critters.get("base.cottontail")
+  rabbit.state,rabbit.x,rabbit.y,rabbit.timer="wander",player.x+100,player.y,2
+  player.running=false
+  critters.update(0.02,12,player,true)
+  check(rabbit.state=="wander","walking past at 100 pixels")
+  player.x,player.running=player.x+1,true
+  critters.update(0.02,12,player,true)
+  check(rabbit.state=="startled","running past alerts the rabbit")
+end
 print("All checks passed")
