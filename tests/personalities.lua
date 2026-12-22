@@ -108,6 +108,7 @@ for i=1,10 do fight.update(.05,player) end
 assert(profile.summary(pets.get(id).profile)==before)
 assert(save.write{day=44,animals=pets.saveData()})
 local saved=assert(save.load())
+assert(saved.version==9, "companion profiles use save version 9")
 pets.loadData(saved.animals,44)
 assert(pets.get(id).shiny and profile.summary(pets.get(id).profile)==before)
 assert(pets.get(cat).profile.gift=="wind")

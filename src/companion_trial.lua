@@ -121,7 +121,8 @@ function trial.draw(s)
   local rx = rush and 541 - (1-s.strike/warning)^3 * 322 or 541
   if s.outcome == "Befriended" then rx = 260 end
   g.setColor(1,1,1)
-  sprites.drawPainted(hero.walk, "stand_front", 0, tx, 356, false, 3)
+  local worn = require("src.wardrobe").sheet(s.hero and s.hero.hero or "thea")
+  sprites.drawPainted(worn or hero.walk, "stand_front", 0, tx, 356, false, 3)
   if s.fox then
     local x = s.guard and 233 or 318 + 120 * s.hit/0.42
     if not sprites.drawPainted("base.red_fox_painted", s.guard and "sit" or "stand", 0, x, 372, false, 3) then

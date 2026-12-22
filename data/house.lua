@@ -27,7 +27,6 @@ return {
     _ = "A feed trough with a little old hay in it. Nobody to feed yet.",
     ["#"] = "Nesting boxes for hens, lined with straw. Empty for now.",
     [":"] = "A raised bed of dark, crumbly soil. Nothing grows in it yet.",
-    [";"] = "Mum's potting bench: clay pots, a trowel, and seed trays stacked high.",
   },
 
   keepsakes = {

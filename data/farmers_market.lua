@@ -77,6 +77,10 @@ return {
       "A treat for the kitchen. Thanks!", "Much obliged!", "You've made supper easy.",
       "Thanks! Have a good market.",
     },
+    seedlingThanks = {      -- they only bought seedlings
+      "I know just the spot for it. Thanks!", "I'll let you know how it does!",
+      "Sun and water, right? Thanks!", "Wish me luck with it!",
+    },
     tiredSold = {
       "Hmm, a bit tired, but it'll do for soup.", "A little soft, but fine for soup.",
       "These can go in the stew.", "I'll cook them up tonight.", "A bit weary, but still tasty.",
@@ -122,6 +126,7 @@ return {
   -- How people say a crop when they ask for it (the rest: its name in small letters)
   say = { ["base.honey"] = "honey", ["base.beeswax"] = "beeswax", ["base.carrot"] = "carrots", ["base.tomato"] = "tomatoes", ["base.green_bean"] = "green beans",
           ["base.snow_pea"] = "snow peas", ["base.pepper"] = "peppers", ["base.onion"] = "onions",
-          ["base.green_onion"] = "green onions" },
+          ["base.green_onion"] = "green onions", ["base.shasta_daisy"] = "daisies",
+          ["base.black_eyed_susan"] = "black-eyed Susans", ["base.new_england_aster"] = "asters" },
   plural = { bunch = "bunches", head = "heads", quart = "quarts", pint = "pints", basket = "baskets" },
 }

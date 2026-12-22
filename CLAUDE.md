@@ -178,7 +178,7 @@ Step 2, farm basics (in progress). Built so far, each with a section in docs/cur
   and cold frames and tunnels to set down.
 - **Skills:** Thea's old city job, seven stats, eight skills, clutter and Dad's fix-it list.
 - **Wildlife:** taming, pets, farm jobs, catching, and raccoon deterrents.
-- **Growing more:** beekeeping, and trees and shrubs that give food.
+- **Growing more:** seedlings to plant or sell, a cut-flower bed, beekeeping, and trees and shrubs that give food.
 - **People and money:** farm stand, mailbox, two shops, the Saturday farmers market, villagers
   with routines and friendship.
 - **Places:** walk-in house (roof lifts off), Bramblewick, neighbour farms, North Woods, and the
@@ -188,4 +188,4 @@ Step 2, farm basics (in progress). Built so far, each with a section in docs/cur
 Not built yet, according to those notes (check the code first): bolting, trellises, tall
 corn, blocks, companion planting, lasso (large animals), birds, animals walking in the North Woods, a hardware store keeper, people at the
 neighbour farms, and a painting for the burnt barn. Ask before starting any of these.
-Newest changes: CHANGELOG.md. Saves are at version 8 (save.VERSION in src/save.lua).
+Newest changes: CHANGELOG.md. Saves are at version 9 (save.VERSION in src/save.lua).

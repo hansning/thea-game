@@ -76,17 +76,19 @@ def layout():
     rect("d", 24, 21, 40, 21)             # the house to the lane
     rect("d", 24, 20, 24, 21)             # the porch steps
     rect("d", 12, 25, 40, 25)             # across the yard, past Thea
-    rect("d", 27, 10, 27, 38)             # up to the pasture, down toward the dock
+    rect("d", 27, 10, 27, 41)             # up to the pasture, down toward the dock
     rect("d", 10, 33, 39, 33)             # below the beds
-    rect("d", 26, 38, 26, 41)
+    put("d", 26, 41)
     rect("d", 25, 41, 25, 43)
     # the beds: corn behind its fence, the open rows, the little trellis patch
-    rect("h", 21, 27, 25, 31)
-    ring(20, 26, 26, 32, gaps={(26, 29)})
-    put("d", 26, 29)
+    # (the corn bed is at the end of the row, past the greenhouse, which stands where it was painted)
+    rect("h", 21, 35, 25, 39)
+    ring(20, 34, 26, 40, gaps={(23, 34)})
+    put("d", 23, 34)
     rect("h", 28, 26, 34, 32)
     rect("h", 28, 22, 31, 24)
     rect("f", 35, 27, 35, 29)
+    rect("h", 33, 22, 36, 23)             # the cut-flower bed, by the farm stand (2026-12-22)
     # the barn in its fenced pen, where the painting has the hen house
     rect("d", 29, 17, 36, 18)
     ring(28, 10, 37, 19, gaps={(32, 19), (33, 19)})
@@ -96,30 +98,33 @@ def layout():
     # farmhouse, greenhouse, garden shed
     rect("X", 21, 14, 26, 19)
     put("D", 24, 19)
-    rect("2", 14, 18, 18, 23)
-    put("D", 16, 23)
-    put("d", 16, 24)
-    rect("3", 21, 23, 22, 24)
+    # (house, shed, greenhouse and corn bed stand in one row, not as painted: Hans, 2026-12-22)
+    rect("2", 21, 27, 25, 32)
+    put("D", 23, 32)
+    rect("3", 21, 21, 22, 22)           # (close to the house, or the greenhouse hides it)
     # well, mailbox, tool rack, farm stand
     put("w", 30, 34)
     put("Q", 25, 22)
-    put("R", 23, 23)
+    put("R", 23, 22)
     put("S", 38, 23)
     # the trees that stand in the painting...
     for ch, x, y in [
             ("M", 350, 190), ("M", 1190, 880), ("M", 265, 1090), ("Y", 660, 270), ("Y", 840, 80),
-            ("Y", 1140, 1000), ("P", 570, 110), ("P", 110, 390), ("P", 230, 290), ("P", 130, 950),
+            ("Y", 1140, 1000), ("P", 570, 110), ("P", 110, 390), ("P", 230, 290),
             ("P", 1130, 270), ("P", 740, 340), ("P", 40, 450), ("P", 1210, 560),
-            ("O", 120, 300), ("O", 790, 150), ("O", 1000, 150), ("P", 30, 230), ("M", 30, 1000),
+            ("O", 120, 300), ("O", 790, 150), ("O", 1000, 150), ("P", 30, 230),
             ("P", 1240, 1150), ("O", 760, 1180)]:
         put(ch, *at(x, y), only="gm")
-    put("P", 31, 41, only="gm")            # (in front of the beds: a little further off than painted, since
-    # the game's trees are taller and would hide them)
+    # these three stand further east than painted: the game's trees are taller,
+    # and would hide the beds and the fenced corn bed
+    put("P", 43, 33, only="gm")
+    put("P", 38, 40, only="gm")
+    put("M", 36, 42, only="gm")
     # ...and more of the same out in the wild land round it
     for ch, c, r in [
             ("P", 4, 5), ("O", 9, 4), ("Y", 14, 7), ("M", 5, 14), ("P", 10, 11), ("P", 5, 25), ("M", 10, 21),
             ("O", 4, 34), ("P", 9, 37), ("Y", 15, 36), ("P", 44, 5), ("M", 49, 4), ("O", 56, 9), ("Y", 55, 13),
-            ("P", 56, 18), ("O", 45, 22), ("M", 56, 29), ("P", 50, 28), ("Y", 47, 40), ("P", 56, 38), ("O", 22, 39)]:
+            ("P", 56, 18), ("O", 45, 22), ("M", 56, 29), ("P", 50, 28), ("Y", 47, 40), ("P", 56, 38), ("O", 17, 38)]:
         put(ch, c, r, only="gm")
     # the lake shore, as before
     for r, row in shore_rows().items():

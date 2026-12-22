@@ -7,6 +7,9 @@ local map = require("src.map")
 local palette = require("data.palette")
 local sprites = require("src.sprites")
 local heroes = require("data.heroes")
+local wardrobe = require("src.wardrobe")
+local heldTools = require("data.held_tools")
+local painted = require("data.painted")
 
 local player = {
   hero = "thea",        -- who's playing (data/heroes.lua); main.lua sets it from the save
@@ -39,6 +42,9 @@ end
 
 local function fits(x, y)
   local hw, hh = player.footW / 2, player.footH / 2
+  -- in the rowboat (src/boat.lua): only open water will do
+  local boat = package.loaded["src.boat"]
+  if boat and boat.aboard then return boat.fits(x, y, hw, hh) end
   local c0, r0 = map.tileOf(player.x, player.y)
   local here = map.heightAt(c0, r0)
   if here >= 0 then        -- (if she's somehow standing in water already, let her walk out)
@@ -222,13 +228,15 @@ end
 -- plays she can't walk, so it reads clearly. Each has a length in seconds.
 local ACTION_TIME = {
   mow = 0.45, loosen = 0.7, rake = 0.6, plant = 0.4, water = 0.7, mulch = 0.5,
-  dig = 0.7, pile = 0.55, chop = 0.6,
+  dig = 0.7, pile = 0.55, chop = 0.6, fork = 0.6,
   fill = 0.45, pick = 0.35, shoo = 0.35, sweep = 0.4,
 }
 
 -- icon (optional) = the tool picture from tools.png she uses
-function player.startAction(kind, icon)
+-- held (optional) = how she holds it (data/held_tools.lua), if not as the job usually does
+function player.startAction(kind, icon, held)
   player.action = kind
+  player.held = held or kind
   player.actionTime = 0
   player.actionIcon = icon
 end
@@ -289,30 +297,6 @@ local TOOL_MOVES = {
     return CROUCH, 12, -2 + 4 * ease((t - 0.55) / 0.45), 1.4 - 0.6 * ease((t - 0.55) / 0.45)
   end,
 }
-
--- How she holds each tool while walking about (see grip in data/tools.lua):
---   shoulder: long tools rest over her shoulder, the head behind her
---   side:     held down at her side in one hand (the can, the seed pouch)
---   front:    carried in front in both arms (straw, earth)
--- Returns x offset, y offset (from her feet), turn, and whether it's in
--- front of her body.
-local GRIPS = {
-  shoulder = function(side, facing)
-    if facing == "down" then return 8, -22, -0.6, true end     -- held across her front
-    if facing == "up" then return -8, -25, 0.9, true end
-    return -side * 3, -31, -side * 0.9, false
-  end,
-  side = function(side, facing)
-    if facing == "up" then return -7, -16, 0, false end
-    if facing == "down" then return 8, -16, 0, true end
-    return side * 6, -16, 0, true
-  end,
-  front = function(side, facing)
-    if facing == "up" then return 0, -22, 0, false end
-    return side * 4, -22, 0, true
-  end,
-}
-
 
 -- Turn to face the way she walks, to the nearest of eight ways.
 -- Three small things keep it steady:
@@ -393,20 +377,7 @@ local function drawTool(x, feetY, move, t)
   sprites.drawToolIcon(player.actionIcon, px, py, rot * flip, flip, 1, 8, 8)
 end
 
--- The tool in her hands while she walks about (player.carry = { icon, grip })
-local function drawCarried(x, feetY, frame, inFront)
-  local c = player.carry
-  if not c or player.action then return end
-  local side = (player.facing == "left") and -1 or 1
-  local ox, oy, rot, front = GRIPS[c.grip or "side"](side, player.facing)
-  if front ~= inFront then return end
-  local bob = (frame == 2 or frame == 3) and 1 or 0       -- bobs with her steps
-  local size = (heroes[player.hero] or heroes.thea).size or 1   -- as small as she's drawn
-  love.graphics.setColor(1, 1, 1)
-  sprites.drawToolIcon(c.icon, x + ox * size, feetY + (oy + bob) * size, rot, side * size, size, 8, 8)
-end
-
--- Gemini's painted Thea (data/painted.lua "base.thea_walk" / "base.thea_water").
+-- Gemini's painted Thea (data/painted.lua "base.thea_walk").
 -- Facing on the grid -> which diagonal she looks along on screen.
 -- Gemini's batch 1 left-facing rows actually face right (its own note), so
 -- the left-hand directions use the right-facing rows, mirrored.
@@ -420,14 +391,28 @@ local MIRRORED = { down = true, left = true }
 -- Which chibi work picture each job uses (data/painted.lua "base.thea_tools")
 local WORK_POSE = { mow = "sickle", loosen = "hoe", rake = "hoe", dig = "hoe", pile = "hoe",
   chop = "hoe", plant = "hoe", mulch = "hoe", sweep = "net" }
--- The Canva chibi Thea (2026-12-08) has a picture for each tool
--- (data/painted.lua "base.thea_work"); used when that sheet is in.
+-- The Canva chibi Thea (2026-12-08) has a picture for each tool, seen from the
+-- front only (data/painted.lua "base.thea_work"); used when that sheet is in.
 local WORK_POSE_NEW = { mow = "scythe", loosen = "broadfork", rake = "rake", dig = "shovel",
   pile = "shovel", chop = "axe", plant = "plant", mulch = "plant", sweep = "net" }
 
--- Is she showing a painted work picture right now (with the tool in it)?
+-- Front or back picture, and is it mirrored? (The pictures face right.)
+local function sideOf()
+  return (player.facing == "down" or player.facing == "right") and "front" or "back",
+    player.facing == "down" or player.facing == "left"
+end
+
+-- The sheet she walks in: her outfit's own, or her usual one
+local function walkSheet()
+  return wardrobe.sheet(player.hero) or (heroes[player.hero] or heroes.thea).walk
+end
+
+-- Is she showing a painted work picture right now, with the tool painted in?
+-- Only in her usual clothes, seen from the front: there are no others.
 -- Returns the sheet and the pose.
 local function paintedWork()
+  local held = heldTools[player.held]
+  if wardrobe.sheet(player.hero) or sideOf() == "back" or (held and held.roll) then return nil end
   local work = (heroes[player.hero] or heroes.thea).work
   if sprites.hasPainted(work) then
     local pose = WORK_POSE_NEW[player.action]
@@ -445,43 +430,94 @@ local function stepLift(sheet, poseName)
   return 1.5 * math.abs(math.sin(player.animTime * fps * math.pi))
 end
 
-local function drawPaintedThea(x, feetY, move)
-  local dir = PAINTED_FACING[player.facing]
+-- Which picture of the walking sheet shows now: the pose's name, its time, and
+-- how high her step lifts her. Jobs use the sheet's "work" and "reach" poses.
+local function bodyPose(sheet)
+  local side = sideOf()
+  if player.action then
+    local held = heldTools[player.held]
+    local name = (held and held.pose or "stand") .. "_" .. side
+    if not sprites.painted[sheet].def.poses[name] then name = "stand_" .. side end
+    return name, 0, 0
+  elseif player.animTime > 0 then
+    -- a soft rise and fall with each step (one step per picture), so the
+    -- step pictures read as walking rather than flicking
+    return "walk_" .. side, player.animTime, stepLift(sheet, "walk_" .. side)
+  end
+  return "stand_" .. side, 0, 0
+end
+
+-- Drops falling from the watering can's spout, at (x, y) on screen
+local function drawDrops(x, y, ahead, s)
+  love.graphics.setColor(palette.get("lake_light"))
+  for i = 0, 5 do
+    local fall = (player.actionTime * 2.5 + i / 6) % 1
+    love.graphics.circle("fill", x + ahead * (6 + i % 3 * 5) * fall * s, y + 34 * fall * fall * s, 1.6 * s)
+  end
+end
+
+-- The tool in her hand, working or walking about. It's a separate picture
+-- (data/held_tools.lua), drawn BEFORE her, so her hand closes over the handle
+-- and the tool is beside her, never across her front (Hans, 2026-12-22).
+local function drawHeld(x, feetY)
+  local sheet = walkSheet()
+  local held = heldTools[player.action and player.held or player.carry]
+  local tool = held and held.icon and sprites.painted[held.sheet]
+  local def = sprites.painted[sheet] and sprites.painted[sheet].def
+  if not (tool and def and def.hands) or (player.action and held.bag) then return end
+  local name, time, lift = bodyPose(sheet)
+  local pose = def.poses[name]
+  local hand = def.hands[pose.row][sprites.poseFrame(pose, time)]
+  local side, flip = sideOf()
+
+  local degrees, grip, out, t = held.carry, held.carryGrip or held.grip, 0, 0
+  if player.action then
+    t, grip = player.actionProgress(), held.grip
+    degrees = held.from + (held.to - held.from) * ease(math.min(1, t / (held.hit or 1)))
+    out = (held.push or 0) * math.sin(t * math.pi * 4)
+    -- facing away, "ahead" is up the screen, so a long tool points a little higher
+    if side == "back" and not (held.level or held.back) then degrees = degrees - 35 end
+  end
+  local big = held.size
+  if held.back and side == "back" then degrees, big = held.back[1], held.back[2] end
+  local turn = math.rad(degrees)
+  local s = painted.scale * ((heroes[player.hero] or heroes.thea).size or 1)
+  local mirror = flip and -1 or 1
+  local hx = x + mirror * (hand[1] - def.anchor[1] + math.cos(turn) * out) * s
+  local hy = feetY + (hand[2] - def.anchor[2] + math.sin(turn) * out) * s
+    - lift * ((heroes[player.hero] or heroes.thea).size or 1)
+  local gx, gy = held.head[1] - held.grip[1], held.head[2] - held.grip[2]
+  local rot = turn - math.atan2(gy, gx)
+  local picture = tool.def.poses[held.icon]
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(tool.image, tool.quads[picture.row][picture.frames[1]], hx, hy, rot * mirror,
+    s * big * mirror, s * big, grip[1], grip[2])
+  if player.action == "water" and t > 0.25 then
+    local reach = math.sqrt(gx * gx + gy * gy) * held.size * s      -- from her hand to the spout
+    drawDrops(hx + mirror * math.cos(turn) * reach, hy + math.sin(turn) * reach, mirror, s)
+  end
+end
+
+local function drawPaintedThea(x, feetY)
   local hero = heroes[player.hero] or heroes.thea
   local size = hero.size or 1        -- how big she's drawn (data/heroes.lua)
+  local side, flip = sideOf()
   local sheet, work = paintedWork()
   if sheet then
-    -- the pictures face right; mirror them when she looks to the left
-    local flip = player.facing == "down" or player.facing == "left"
     return sprites.drawPainted(sheet, work, player.actionProgress(), x, feetY, flip, size)
   end
-  if (player.action == "water" or player.action == "fill") and sprites.hasPainted(hero.water) then
-    -- the Canva chibi Thea: front or back, mirrored for the left-hand directions (like her walk)
-    local side = (player.facing == "down" or player.facing == "right") and "front" or "back"
-    local flip = player.facing == "down" or player.facing == "left"
-    return sprites.drawPainted(hero.water, "water_" .. side, player.actionTime, x, feetY, flip, size)
-  end
-  if player.action == "water" or player.action == "fill" then
-    if sprites.drawPainted("base.thea_water", "water_" .. dir, player.actionTime, x, feetY,
-        MIRRORED[player.facing], size) then
-      return true
-    end
-  end
-  local walking = not player.action and player.animTime > 0
-  -- chibi Thea walking (Canva frames, 2026-12-08): front or back picture,
-  -- mirrored for the left-hand directions
-  if sprites.hasPainted(hero.walk) then
-    local side = (player.facing == "down" or player.facing == "right") and "front" or "back"
-    local flip = player.facing == "down" or player.facing == "left"
-    -- a soft rise and fall with each step (one step per picture), so the
-    -- two step pictures read as walking rather than flicking
-    local lift = walking and stepLift(hero.walk, "walk_" .. side) or 0
-    return sprites.drawPainted(hero.walk, (walking and "walk_" or "stand_") .. side,
-      player.animTime, x, feetY - lift * size, flip, size)
+  local walk = walkSheet()
+  if sprites.hasPainted(walk) then
+    local name, time, lift = bodyPose(walk)
+    -- (Leo was painted looking left from behind)
+    if side == "back" and sprites.painted[walk].def.backLooksLeft then flip = not flip end
+    return sprites.drawPainted(walk, name, time, x, feetY - lift * size, flip, size)
   end
   -- batch 1 has one stride picture per direction: she holds it while walking
   -- and bobs a pixel three times a second, so there's no standing picture
   -- between steps (Hans) until the chibi left / right steps arrive
+  local dir = PAINTED_FACING[player.facing]
+  local walking = not player.action and player.animTime > 0
   local bob = walking and math.floor(player.animTime * 3) % 2 or 0
   return sprites.drawPainted("base.thea_walk", (walking and "walk_" or "stand_") .. dir,
     player.animTime, x, feetY - bob, MIRRORED[player.facing], size)
@@ -509,19 +545,34 @@ function player.draw()
   -- it. Hans, 2026-12-14.)
   local feetY = player.y
   local x = player.x
+  -- a push tool: she walks forward with it, and back again
+  local held = player.action and heldTools[player.held]
+  if held and held.roll then
+    local sx, sy = screenFacing()
+    local along = held.roll * math.sin(t * math.pi)
+    x, feetY = x + sx * along, feetY + sy * along
+  end
   local toolBehind = player.facing == "up"   -- facing away, her body hides the tool
-  -- soft shadow under her feet
-  love.graphics.setColor(palette.get("ink", 0.3))
-  love.graphics.ellipse("fill", x, feetY - 2, 8, 3)
-  -- the painted picture holds the tool itself
-  local inPicture = paintedWork() or ((player.action == "water" or player.action == "fill")
-    and sprites.hasPainted("base.thea_water"))
+  -- in the rowboat: the hull under her, and she sits a little lower in it
+  local boat = package.loaded["src.boat"]
+  local rowing = boat and boat.aboard
+  if rowing then
+    boat.draw(x, feetY, boat.facing, "back")
+    local sx, sy = boat.seat(boat.facing)          -- she sits near the stern
+    x, feetY = x + sx, feetY + sy + 4
+  else
+    -- soft shadow under her feet
+    love.graphics.setColor(palette.get("ink", 0.3))
+    love.graphics.ellipse("fill", x, feetY - 2, 8, 3)
+  end
+  -- the tool is in the painted picture, or drawHeld draws it before her
+  local inPicture = sprites.hasPainted(walkSheet())
+  if not paintedWork() then drawHeld(x, feetY) end
   if toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
   if toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
-  drawCarried(x, feetY, frame, false)
   love.graphics.setColor(1, 1, 1)
   sprites.exact = true
-  local painted = drawPaintedThea(x, feetY, move)
+  local painted = drawPaintedThea(x, feetY)
   sprites.exact = false
   if not painted then
     -- the old sprite is 24x48; its feet are at the bottom, 2 pixels up from the edge
@@ -529,7 +580,7 @@ function player.draw()
   end
   if not toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
   if not toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
-  drawCarried(x, feetY, frame, true)
+  if rowing then boat.draw(player.x, player.y, boat.facing, "front", boat.stroke) end
 end
 
 -- A faint copy of Thea drawn over everything, when a tree crown or a roof
@@ -539,7 +590,7 @@ end
 function player.drawGhost(alpha)
   love.graphics.setColor(1, 1, 1, alpha)
   sprites.exact = true
-  local painted = drawPaintedThea(player.x, player.y, player.action and TOOL_MOVES[player.action])
+  local painted = drawPaintedThea(player.x, player.y)
   sprites.exact = false
   if not painted then
     love.graphics.draw(sprites.theaImage, sprites.thea[player.facing][STAND], player.x - 12, player.y - 46)

@@ -410,9 +410,9 @@ function sprites.toolIcon(n)
     return sprites.forageImage, sprites.forage[n - 100], 0.5
   end
   local pose = painted.toolIcons and painted.toolIcons[n]
-  -- look in Gemini's tool icons first, then Claude's craft icons
+  -- look in Gemini's tool icons first, then Claude's craft icons and push tools
   local sheet, p
-  for _, id in ipairs({ "base.tool_icons", "base.craft_icons" }) do
+  for _, id in ipairs({ "base.tool_icons", "base.craft_icons", "base.push_tools" }) do
     local s = pose and sprites.painted[id]
     if s and s.def.poses[pose] then sheet, p = s, s.def.poses[pose]; break end
   end
@@ -434,8 +434,19 @@ end
 -- icon at the same size. Same arguments as drawing the crop picture.
 function sprites.drawProduce(id, x, y, s)
   local crop = require("data.crops")[id]
-  if crop then
+  if crop and crop.flower then
+    -- a cut flower's bloom: a painted 48x48 picture, at half size
+    local sheet = sprites.painted[crop.flower[3][1]]
+    local pose = sheet and sheet.def.poses[crop.flower[3][2]]
+    if pose then
+      love.graphics.draw(sheet.image, sheet.quads[pose.row][pose.frames[1]], x, y, 0, s * painted.scale, s * painted.scale)
+    end
+  elseif crop then
     love.graphics.draw(sprites.cropsImage, sprites.crops[crop.row][4], x, y, 0, s, s)
+  elseif require("data.items")[id] and require("data.items")[id].seedlingOf then
+    -- a seedling: the crop's young plant
+    local def = require("data.crops")[require("data.items")[id].seedlingOf]
+    love.graphics.draw(sprites.cropsImage, sprites.crops[def.row][2], x, y, 0, s, s)
   else
     local item = require("data.items")[id]
     -- a 16x16 icon drawn 1.5x bigger fills the same 24x24 square, a little in

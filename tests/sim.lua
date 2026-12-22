@@ -103,7 +103,7 @@ end
 local counts = {}
 for _, p in ipairs(farm.plots) do counts[p.soil] = (counts[p.soil] or 0) + 1 end
 check(counts.fallow > #farm.plots / 2, "most of the farm is fallow (" .. counts.fallow .. " of " .. #farm.plots .. ")")
-check(counts.hard == 86, "the beds have 86 tiles of packed soil")
+check(counts.hard == 94, "the beds have 94 tiles of packed soil")
 local function firstWith(soil)
   for _, p in ipairs(farm.plots) do if p.soil == soil and not p.crop then return p end end
 end
@@ -258,7 +258,7 @@ check(map.isInside(bc, br), "beside the bed is indoors")
 local bed = map.find("B")[1]
 check(map.isSolid((bed.col - 1) * map.TILE, (bed.row - 0.5) * map.TILE), "the bed is solid")
 -- things fill only part of their tile: walls are thin, trees block at the trunk
-local wallCol, wallRow = map.room.x / map.TILE + 1, map.room.y / map.TILE + 3
+local wallCol, wallRow = map.room.x / map.TILE + 1, map.room.y / map.TILE + 2
 check(map.letter(wallCol, wallRow) == "W" and map.isSolid((wallCol - 1) * map.TILE + 2, (wallRow - 0.5) * map.TILE)
   and not map.isSolid((wallCol - 1) * map.TILE + 12, (wallRow - 0.5) * map.TILE), "walls are a thin strip, not a whole tile")
 check(map.thingAt((bed.col - 1) * map.TILE - 10, (bed.row - 0.5) * map.TILE) == bed.col, "the bed can reach past its own tile")
@@ -302,6 +302,17 @@ do
    end
   end
   check(ok, "every walk-in building's room sits on its footprint" .. (bad and (" (not " .. bad .. ")") or ""))
+  -- the lighthouse's spiral stairs go up to the lamp room, and the
+  -- boathouse slip lets the rowboat out onto the bay (src/boat.lua)
+  local stairs, slip
+  for _, d in ipairs(map.doors) do
+    if d.region == "in_lighthouse_up" and d.stairs then stairs = d end
+    if d.region == "in_boathouse" and d.boat then slip = d end
+  end
+  check(stairs ~= nil, "the lighthouse has spiral stairs up to the lamp")
+  local boat = require("src.boat")
+  check(slip ~= nil and boat.water(map.tileOf(slip.outX, slip.outY)) and boat.water(map.tileOf(slip.inX, slip.inY))
+    and boat.water(map.tileOf(boat.x, boat.y)), "the rowboat waits in the boathouse slip, which opens onto the bay")
 end
 check(#map.find("K") == 1, "there's a stove to cook on")
 local meals = require("data.meals")
@@ -1400,4 +1411,65 @@ for id, def in pairs(require("data.painted").sheets) do
   end
 end
 
+-- Town doors keep hours, and homes open to friends (src/town_doors.lua)
+do
+  local doorsMod = require("src.town_doors")
+  local dayMod = require("src.day")
+  local vill = require("src.villagers")
+  vill.reset()
+  local saved = dayMod.hour
+  dayMod.hour = 6
+  check(doorsMod.lockedWhy("in_general_store") ~= nil, "the general store is shut at 6 AM")
+  dayMod.hour = 12
+  check(doorsMod.lockedWhy("in_general_store") == nil, "and open at noon")
+  check(doorsMod.lockedWhy("in_fire_hall") == nil, "the fire hall is always open")
+  check(doorsMod.lockedWhy("home_6_4") == nil, "the old Pell farmhouse is never locked")
+  check(doorsMod.lockedWhy("home_3_23") ~= nil, "a stranger's home is locked")
+  check(doorsMod.lockedWhy("home_20_21") ~= nil, "Marguerite's home is locked before we're friendly")
+  vill.get("base.marguerite").friendship = 10
+  check(doorsMod.lockedWhy("home_20_21") == nil, "and open once we're friends")
+  for name in pairs(require("data.doors").homes) do check(map.regions[name] ~= nil, name .. " is a real home") end
+  for name in pairs(require("data.doors").hours) do check(map.regions[name] ~= nil, name .. " is a real room") end
+  local d
+  for _, x in ipairs(map.doors) do if x.region == "home_3_23" then d = x end end
+  check(map.isSolid((d.col - 0.5) * map.TILE, (d.row - 0.5) * map.TILE), "a locked door can't be walked through")
+  require("data.testing").on = true
+  check(doorsMod.lockedWhy("home_3_23") == nil, "testing mode leaves every door open")
+  require("data.testing").on = false
+  dayMod.hour = saved
+  vill.reset()
+end
+
+
+-- the garden fork lifts one more carrot, but does nothing for tomatoes
+do
+  for crop, more in pairs({ ["base.carrot"] = 1, ["base.tomato"] = 0 }) do
+    local p
+    for _, q in ipairs(farm.plots) do if farm.isReady(q) == false and not q.blocked and not q.vineOf and q.height >= 0 and not q.crop then p = q; break end end
+    p.soil, p.crop, p.growth, p.picks = "bed", crop, 1e9, 0
+    local usual = farm.yield(p)
+    check(farm.apply({ type = "harvest", plot = p.id, fork = true }) and farm.lastPicked == usual + more, "fork on " .. crop)
+    p.crop = nil
+  end
+end
+
+-- push tools: a row straight ahead, stopping at the first tile they can't do
+do
+  local row
+  for _, p in ipairs(farm.plots) do
+    local a, b = farm.plotAt(p.col + 1, p.row), farm.plotAt(p.col + 2, p.row)
+    if a and b and p.height == a.height and a.height == b.height and not (p.blocked or a.blocked or b.blocked)
+      and not (p.vineOf or a.vineOf or b.vineOf) and p.height >= 0 then row = { p, a, b }; break end
+  end
+  for _, p in ipairs(row) do p.crop, p.soil = nil, "fallow" end
+  check(#farm.rowFrom(row[1], "mow", "right", 3) == 2, "the push mower reaches two tiles past the first")
+  row[3].soil = "meadow"
+  check(#farm.rowFrom(row[1], "mow", "right", 3) == 1, "and stops at a meadow")
+  row[2].crop = "base.carrot"
+  check(#farm.rowFrom(row[1], "mow", "right", 3) == 0, "and never runs over a crop")
+  for _, p in ipairs(row) do p.crop, p.soil = nil, "bed" end
+  check(#farm.rowFrom(row[1], "plant", "right", 3) == 2, "the seeder sows beds in a row")
+  row[2].soil = "grass"
+  check(#farm.rowFrom(row[1], "plant", "right", 3) == 0, "but not grass")
+end
 print("All checks passed")

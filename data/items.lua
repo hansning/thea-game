@@ -66,4 +66,12 @@ for id, crop in pairs(require("data.crops")) do
     about = "Plant with the seed pouch. Order more at the mailbox." }
 end
 
+-- Seedlings from the potting bench (data/seedlings.lua): "base.tomato_seedling".
+-- They're drawn as the crop's young plant, and don't go off (keeps, as for honey).
+for id in pairs(require("data.seedlings").kinds) do
+  local name = require("data.crops")[id].name
+  items[id .. "_seedling"] = { name = name .. " seedling", icon = 3, seedlingOf = id, forage = true, keeps = 3650, cured = true,
+    about = "Started on Mum's potting bench. Plant it with the seed pouch, or sell it at the farm stand." }
+end
+
 return items

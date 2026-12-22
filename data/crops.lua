@@ -32,6 +32,9 @@
 --                needsBees = needs pollinators (a beehive or bee hotel nearby gives more; src/bees.lua)
 --   pests      wild animals that come for it (animal IDs)                   later
 --   friends    good neighbours (companion planting)                         later
+--   flower     a cut flower, not food (2026-12-22): raccoons leave it alone, and it's
+--              drawn with these pictures from data/painted.lua (sprout, growing,
+--              in bloom) instead of its row in crops.png: { sheet, pose }
 --   keeps      game days it stays sellable once picked, kept cold (a cellar).
 --              One real week of cold storage = one game day (research/crops.lua
 --              storage). Out in the bag or the wheelbarrow it keeps half as long
@@ -46,7 +49,7 @@ local HOURS_PER_REAL_DAY = 24 / 70
 local crops = {
   ["base.carrot"] = {
     guide = "I tugged up a whole sunset by its feathery top. The orange part is a root that stores food for the plant.",
-    name = "Carrot", realDays = 70, stages = 3,
+    name = "Carrot", root = true, realDays = 70, stages = 3,
     keeps = 23,
     likes = "cool", frost = "hardy", water = "medium", harvest = "once", yield = 3,
     pests = { "base.cottontail" }, friends = { "base.onion", "base.green_onion" },
@@ -115,7 +118,7 @@ local crops = {
   },
   ["base.onion"] = {
     guide = "I counted rings until my eyes watered. Each juicy layer is the base of a leaf.",
-    name = "Onion", realDays = 100, stages = 3,
+    name = "Onion", root = true, realDays = 100, stages = 3,
     keeps = 30, cured = true,
     likes = "cool", frost = "hardy", water = "low", harvest = "once", yield = 1,
     pests = {}, friends = { "base.carrot", "base.tomato" },   -- its smell confuses pests
@@ -153,11 +156,43 @@ local crops = {
     habit = { spreads = 1, needsBees = true }, -- winter squash: big vines, keeps all winter
     pests = { "base.raccoon" }, friends = { "base.corn", "base.green_bean" },
   },
+
+  -- Cut flowers (Hans, 2026-12-22), one for each growing season: daisies in early
+  -- summer, black-eyed Susans in summer, asters in autumn. Real facts:
+  -- research/crops.lua. The leaves borrow vegetable pictures until they're painted.
+  ["base.shasta_daisy"] = {
+    guide = "I pulled one petal at a time until I noticed the middle. The yellow button is hundreds of tiny flowers packed together.",
+    name = "Daisies", realDays = 75, stages = 3,
+    keeps = 2,
+    likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
+    regrowHours = 6, picks = 3, yield = 3,     -- cutting makes it bloom more
+    flower = { { "base.crops", "base.carrot/1" }, { "base.crops", "base.cilantro/2" }, { "base.wildflowers", "daisy" } },
+    pests = {}, friends = {},
+  },
+  ["base.black_eyed_susan"] = {
+    guide = "The leaves feel like a cat's tongue. This one grows wild in our meadow, and it hardly minds a dry week.",
+    name = "Black-eyed Susans", realDays = 80, stages = 3,
+    keeps = 2,
+    likes = "warm", frost = "hardy", water = "low", harvest = "repeat",
+    regrowHours = 6, picks = 3, yield = 3,
+    flower = { { "base.crops", "base.carrot/1" }, { "base.crops", "base.cilantro/2" }, { "base.wildflowers", "susan" } },
+    pests = {}, friends = {},
+  },
+  ["base.new_england_aster"] = {
+    guide = "Everything else is winding down, and the asters are just getting started. Monarchs stop here to fill up before the long flight south.",
+    name = "Asters", realDays = 100, stages = 3,
+    keeps = 2,
+    likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
+    regrowHours = 8, picks = 2, yield = 3,
+    flower = { { "base.crops", "base.carrot/1" }, { "base.crops", "base.cilantro/2" }, { "base.wildflowers", "aster" } },
+    pests = {}, friends = {},
+  },
 }
 
 -- The order crops are listed in (the seed pouch, and their rows of pictures)
 local ORDER = { "carrot", "bok_choy", "cauliflower", "gai_lan", "tomato", "green_bean",
-                "snow_pea", "pepper", "onion", "green_onion", "cilantro", "corn", "squash" }
+                "snow_pea", "pepper", "onion", "green_onion", "cilantro", "corn", "squash",
+                "shasta_daisy", "black_eyed_susan", "new_england_aster" }
 for i, key in ipairs(ORDER) do crops["base." .. key].row = i end
 
 -- growHours and growTime (real seconds, which is what the game counts in)

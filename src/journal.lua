@@ -409,7 +409,10 @@ local function peoplePage(y)
       ink("bark")
       love.graphics.print(villagers.levelName(v), LEFT_X + heartsW + 14, y - 3)
     end
-    y = para(met and v.def.about or "Not met yet.", LEFT_X, y + 28, "bark") + 8
+    local about = met and v.def.about or "Not met yet."
+    local pot = met and require("src.seedlings").growing(v.id)
+    if pot then about = about .. " Growing a " .. pot .. " I started." end
+    y = para(about, LEFT_X, y + 28, "bark") + 8
    end
   end
   if not anyone then y = para("Say hello in the village. A chat a day makes friends.", LEFT_X, y, "driftwood") end
@@ -476,7 +479,7 @@ local function guidePicture(kind, e, x, y)
   sprites.exact = true                 -- (screen pixels here, not the world canvas)
   if kind == "garden" then
     if not sprites.drawPainted("base.crops", e.id .. "/3", 0, x, y, false, 2.4) then
-      love.graphics.draw(sprites.cropsImage, sprites.crops[crops[e.id].row][4], x - 24, y - 48, 0, 2, 2)
+      sprites.drawProduce(e.id, x - 24, y - 48, 2)
     end
   elseif kind == "plants" then
     local p = require("data.plants").kinds[e.id]

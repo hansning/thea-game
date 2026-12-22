@@ -33,6 +33,9 @@ return {
   -- pick and some still growing. 2026-12-22: the beds of the farm painting,
   -- instead of one big square)
   garden = { planted = true },
+  -- the bed by the farm stand is planted with cut flowers instead (2026-12-22;
+  -- columns and rows from the farm's top-left corner, as in data/maps/farm.tmx)
+  flowerBed = { c1 = 33, c2 = 36, r1 = 22, r2 = 23 },
   -- Start where Thea stands in the farm painting, not on the porch (tiles
   -- from the farm's top-left corner)
   startAt = { col = 26, row = 23 },
@@ -45,5 +48,10 @@ return {
   freshStart = true,
   -- The farm stand starts full: this many of each of these crops (picked
   -- produce, before bunching), and they sell overnight as usual
-  stand = { count = 12, crops = { "base.tomato", "base.squash", "base.bok_choy", "base.corn", "base.green_bean" } },
+  -- Seedlings (2026-12-22): trays take one night, and buyers have news every day. A
+  -- ready tray and a growing one wait on the greenhouse's potting bench, and
+  -- some pots are on the stand, so villagers buy them the first night.
+  seedlings = { nights = 1, tellAfter = { 1, 2, 3 }, bench = { "base.tomato", "base.squash" },
+                stand = { "base.tomato", "base.pepper", "base.bok_choy" } },
+  stand = { count = 12, crops = { "base.tomato", "base.squash", "base.bok_choy", "base.corn", "base.green_bean", "base.shasta_daisy" } },
 }

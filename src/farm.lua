@@ -555,6 +555,28 @@ function farm.canApply(action)
   return false
 end
 
+-- Can a push tool (data/tools.lua "row") do its job on this tile? The mower can't
+-- cut meadows, and the seeder needs loosened soil or a bed.
+function farm.rowTile(action, plot)
+  if action == "mow" and plot.soil == "meadow" then return false end
+  if action == "plant" and plot.soil ~= "loose" and plot.soil ~= "bed" then return false end
+  return farm.canApply({ type = action, plot = plot.id })
+end
+
+-- The tiles after this one that a push tool works too, straight ahead along the
+-- grid (facing: "up", "down", "left", "right"), length tiles in all. It stops at
+-- the first tile it can't do, or where the ground steps up or down.
+local AHEAD = { up = { 0, -1 }, down = { 0, 1 }, left = { -1, 0 }, right = { 1, 0 } }
+function farm.rowFrom(plot, action, facing, length)
+  local list, step = {}, AHEAD[facing]
+  for i = 1, length - 1 do
+    local p = farm.plotAt(plot.col + step[1] * i, plot.row + step[2] * i)
+    if not p or p.height ~= plot.height or not farm.rowTile(action, p) then break end
+    list[#list + 1] = p
+  end
+  return list
+end
+
 -- The one place farm changes happen. Returns true if the action worked.
 farm.version = 0   -- goes up with every change, so the drawing code knows to redraw the ground
 -- Which tiles changed since the drawing code last looked: { {col, row}, ... },
@@ -633,7 +655,8 @@ function farm.apply(action)
     plot.soil, plot.mowed, plot.mulched = "loose", true, false
   elseif t == "plant" then
     plot.crop = action.crop
-    plot.growth = 0
+    -- a seedling from the potting bench has a head start on a seed
+    plot.growth = action.seedling and crops[action.crop].growTime * require("data.seedlings").headStart or 0
   elseif t == "water" then
     plot.wet = farming.wetTime
   elseif t == "dig" then             -- the shovel: one level down
@@ -674,7 +697,7 @@ function farm.apply(action)
     plot.mulched = true   -- straw keeps the ground wet longer
   elseif t == "harvest" then
     local def = crops[plot.crop]
-    farm.lastPicked = farm.yield(plot)   -- so the game can say how many
+    farm.lastPicked = farm.yield(plot) + (action.fork and def.root and farming.forkBonus or 0)   -- so the game can say how many
     farm.lastPickedCrop = plot.crop      -- and what (anything but carrots goes in the bag)
     if plot.crop == "base.carrot" then farm.carrots = farm.carrots + farm.lastPicked end
     -- "repeat" crops (tomatoes, beans...) grow more to pick, a few times over
@@ -735,11 +758,11 @@ function farm.passTime(seconds, dryRate, growRate)
   end
 end
 
--- Plots with a crop in them (the raccoon picks from these)
+-- Plots with a crop in them (the raccoon picks from these; it doesn't care for flowers)
 function farm.cropPlots()
   local list = {}
   for _, plot in ipairs(farm.plots) do
-    if plot.crop then table.insert(list, plot) end
+    if plot.crop and not crops[plot.crop].flower then table.insert(list, plot) end
   end
   return list
 end
@@ -798,6 +821,11 @@ function farm.drawCrop(plot)
   local stages = crops[plot.crop].stages
   local picture = (stage >= stages) and 3 or math.min(stage, 2)
   -- its base stands on the plot's ground point (the same spot iso.standAt uses)
+  local flower = crops[plot.crop].flower
+  if flower then
+    sprites.drawPainted(flower[picture][1], flower[picture][2], 0, plot.x, plot.y + 8)
+    return
+  end
   if sprites.drawPainted("base.crops", plot.crop .. "/" .. picture, 0, plot.x, plot.y + 8) then
     return
   end

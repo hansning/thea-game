@@ -40,6 +40,8 @@ for _, id in ipairs(goodsIds) do table.insert(sellIds, id) end
 local function sellName(id) return crops[id] and crops[id].name or items[id].name end
 
 local stats = require("src.stats")
+local seedlings = require("src.seedlings")
+local seedlingData = require("data.seedlings")
 
 local menus = {}
 
@@ -96,7 +98,7 @@ function menus.rows(state, ctx)
     for _, id in ipairs(cropIds) do table.insert(rows, { kind = kind, crop = id }) end
     -- the general store also sells clothes (data/outfits.lua, src/wardrobe.lua)
     if state.menu == "shop" then
-      for _, o in ipairs(wardrobe.outfits) do table.insert(rows, { kind = "outfit", outfit = o }) end
+      for _, o in ipairs(wardrobe.outfitsFor(ctx.hero)) do table.insert(rows, { kind = "outfit", outfit = o }) end
     end
     return rows
   end
@@ -108,6 +110,16 @@ function menus.rows(state, ctx)
     return rows
   end
   if state.menu == "cook" then return stoveRows() end
+  if state.menu == "bench" then
+    -- the potting bench: the trays on it, then what could be sown
+    local rows = {}
+    for i = 1, seedlingData.benchHolds do
+      local t = seedlings.trays[i]
+      if t then table.insert(rows, { kind = "tray", crop = seedlings.item(t.crop), tray = t }) end
+    end
+    for _, id in ipairs(seedlings.kinds) do table.insert(rows, { kind = "sow", crop = id }) end
+    return rows
+  end
   if state.menu == "rack" then
     -- the big tools: Thea carries two at a time
     local rows = {}
@@ -150,6 +162,8 @@ function menus.update(state, input, ctx)
       ctx.onRack(row.tool)
     elseif row.kind == "stand" then
       ctx.onPutOut(row.crop)
+    elseif row.kind == "sow" then
+      ctx.onSow(row.crop)
     elseif row.kind == "load" then
       ctx.onLoad(row.crop)
     elseif row.kind == "unload" then
@@ -215,6 +229,7 @@ end
 local HEADINGS = { place = "Build", eat = "Eat", cook = "Cook",
                    rack = "Carry two big tools", stand = "Put out to sell",
                    load = "Load for Saturday market", unload = "Load for Saturday market",
+                   tray = "On the bench", sow = "Sow a tray",
                    order = "Seeds by mail", bees = "Bees by mail", plough = "Help from " .. farming.plough.who,
                    buy = "Seeds to take home", outfit = "Clothes",
                    material = "Materials", readymade = "Ready-made" }
@@ -249,12 +264,23 @@ local function rowDetails(row, ctx)
   local done = made and made.once and bag.built[made.id]
   if row.kind == "rack" then
     add(soft, row.tool.about)
+  elseif row.kind == "tray" then
+    local nights = row.tray.ready - day.number
+    add(soft, nights > 0 and ("Ready in " .. nights .. (nights == 1 and " night." or " nights.")) or "Ready to pot up.")
+  elseif row.kind == "sow" then
+    local have = market.seeds(row.crop)
+    money(have >= seedlingData.trayHolds, seedlingData.trayHolds .. " seeds")
+    add(soft, ". I have " .. have .. ". A pot sells for "
+      .. market.dollars(market.price(seedlings.item(row.crop)).sell) .. ".")
   elseif row.kind == "stand" then
     local p = market.price(row.crop)
     local best = freshness.best(row.crop, day.number)
     add("leaf_dark", market.dollars(p.sell) .. " " .. market.unitText(p))
-    if best then add(soft, ". Newest: " .. best) end
-    add(soft, ". A puts them all out.")
+    local pots = seedlings.cropOf(row.crop)
+    if best and not pots then add(soft, ". Newest: " .. best) end
+    if pots and not seedlings.wanted(row.crop) then add("barn_red", ". Nobody's planting these now")
+    elseif pots and (market.stand[row.crop] or 0) > 0 then add(soft, ". " .. market.stand[row.crop] .. " out") end
+    add(soft, pots and ". A puts one out." or ". A puts them all out.")
   elseif row.kind == "load" then
     local p = market.price(row.crop)
     add("leaf_dark", "$" .. farmersMarket.price(row.crop) .. " at market " .. market.unitText(p))
@@ -353,7 +379,7 @@ local function drawList(state, ctx, title)
       love.graphics.print("On the stand: " .. n .. (n > 0 and ("  (sells tonight for " .. market.dollars(value) .. ")") or ""), x + 24, top)
       top = top + small:getHeight() + 4
     end
-  else
+  elseif state.menu ~= "bench" then
     local shown = { { 0, ctx.carrots }, { items["base.wood"].icon, bag.count("base.wood") },
       { items["base.stone"].icon, bag.count("base.stone") }, { items["base.fibre"].icon, bag.count("base.fibre") },
       { items["base.mulch"].icon, bag.count("base.mulch") } }
@@ -444,7 +470,7 @@ local function drawList(state, ctx, title)
 
   love.graphics.setFont(small)
   love.graphics.setColor(palette.get("bark"))
-  love.graphics.printf("Up/Down choose   A " .. (({ cook = "cook", stand = "sell or load", mail = "order", shop = "buy", hardware = "buy" })[state.menu] or "pick") .. "   B close",
+  love.graphics.printf("Up/Down choose   A " .. (({ cook = "cook", bench = "sow", stand = "sell or load", mail = "order", shop = "buy", hardware = "buy" })[state.menu] or "pick") .. "   B close",
     x, y + h - small:getHeight() - 12, w, "center")
 end
 
@@ -453,6 +479,7 @@ function menus.draw(state, ctx)
   love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
   if state.menu == "craft" then drawList(state, ctx, "Bag")
   elseif state.menu == "cook" then drawList(state, ctx, "Wood stove")
+  elseif state.menu == "bench" then drawList(state, ctx, "Potting bench")
   elseif state.menu == "rack" then drawList(state, ctx, "Tool rack")
   elseif state.menu == "stand" then drawList(state, ctx, "Farm stand")
   elseif state.menu == "mail" then drawList(state, ctx, "Seed catalogue")

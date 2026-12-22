@@ -87,7 +87,9 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
 - **[Proposed]** Later: organic matter, nutrients, compaction, soil life, crop health,
   irrigation, rotation, companion planting, pests and helpers, habitat. Plots
   remember their history. Farming is satisfying but never forced.
-- **[Proposed 2026-12-10, not scheduled]** Flower farming and seed farming, both at
+- **[Confirmed 2026-12-22, first version built]** One bed of cut flowers, sold in bunches at
+  the farm stand. The rest of this entry is still proposed:
+- **[Proposed 2026-12-10]** Flower farming and seed farming, both at
   market-garden scale (Hans): small intensive beds, not big fields. Flowers: cut-flower
   beds (the front yard was widened for the first one), picked and sold in bunches at the
   stand and the market. Seeds: not a new system but a branch off the existing "gone bad"

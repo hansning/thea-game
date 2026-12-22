@@ -109,10 +109,10 @@ function effects.hearts(x, y)
   end
 end
 
--- A picked crop pops up and fades. row = the crop's row of pictures
--- (data/crops.lua); its last column is the ripe one.
-function effects.pickUp(x, y, row)
-  table.insert(popups, { x = x, y = y, ox = x, oy = y, t = 0, life = 0.7, row = row or 1 })
+-- A picked crop pops up and fades. crop = the crop's ID
+-- (data/crops.lua), drawn ripe.
+function effects.pickUp(x, y, crop)
+  table.insert(popups, { x = x, y = y, ox = x, oy = y, t = 0, life = 0.7, crop = crop or "base.carrot" })
 end
 
 function effects.update(dt)
@@ -147,8 +147,7 @@ function effects.draw()
     local k = p.t / p.life
     local x, y = screen(p)
     love.graphics.setColor(1, 1, 1, 1 - k * k)
-    love.graphics.draw(sprites.cropsImage, sprites.crops[p.row][4],
-      math.floor(x - 12), math.floor(y - 14 - k * 18))
+    sprites.drawProduce(p.crop, math.floor(x - 12), math.floor(y - 14 - k * 18), 1)
   end
 end
 

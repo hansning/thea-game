@@ -27,7 +27,7 @@
 -- the picture from the crop's stage.
 local cropPoses = {}
 for id, crop in pairs(require("data.crops")) do
-  for picture = 1, 3 do
+  for picture = 1, crop.flower and 0 or 3 do   -- (flowers name their own pictures)
     cropPoses[id .. "/" .. picture] = { row = crop.row, frames = { picture } }
   end
 end
@@ -66,6 +66,8 @@ return {
     [25] = { file = "raked_bed", tiles = 2 },
     [61] = { file = "cobbles", tiles = 2 },
     [63] = { file = "slabs", tiles = 2 },
+    -- the farmhouse's floors (tools/build_farmhouse_rooms.py)
+    [102] = { file = "house_boards", tiles = 2 }, [103] = { file = "house_lino", tiles = 2 },
     -- the area map's mountains (tools/make_mountain_ground.py)
     [100] = { file = "rock", tiles = 4 }, [101] = { file = "peak", tiles = 4 },
     -- tall wild grass (Claude's code-painted grass, already in the game's view)
@@ -108,7 +110,8 @@ return {
                 -- Claude's Canva icons (base.craft_icons, 2026-12-08)
                 [2] = "rake", [6] = "scythe", [7] = "mulch", [9] = "stone", [10] = "fibre",
                 [11] = "bee_hotel", [12] = "can", [16] = "earth", [17] = "axe",
-                [18] = "scarecrow", [19] = "chime" },
+                [18] = "scarecrow", [19] = "chime",
+                [20] = "push_mower", [21] = "wheel_hoe", [22] = "push_seeder", [23] = "garden_fork" },
 
   sheets = {
     -- Shrubs (data/plants.lua, 2026-12-10). Rows: serviceberry, hazelnut,
@@ -247,6 +250,22 @@ return {
       poses = { fridge = { row = 1, frames = { 1 } }, chair = { row = 2, frames = { 1 } },
                 dresser = { row = 3, frames = { 1 } } },
     },
+    -- The farmhouse's rooms, in parts one tile wide (tools/build_farmhouse_rooms.py,
+    -- from Hans's flat Gemini panels). The anchor is the tile's back corner.
+    -- back_ and left_ are the tall walls; low_ the cut-down front ones.
+    -- back_door is for later, when the house gets inner rooms. well = the
+    -- opening upstairs, with the flight showing through it.
+    ["base.house_rooms"] = {
+      file = "house_rooms.png", frame = { 96, 128 }, anchor = { 48, 92 },
+      poses = { back_corner = { row = 1, frames = { 1 } }, back_plain = { row = 1, frames = { 2 } },
+                back_window = { row = 1, frames = { 3 } }, back_cracked = { row = 1, frames = { 4 } },
+                back_door = { row = 1, frames = { 5 } }, low_front = { row = 1, frames = { 6 } },
+                low_side = { row = 1, frames = { 7 } }, left_corner = { row = 1, frames = { 8 } },
+                left_plain = { row = 2, frames = { 1 } }, left_window = { row = 2, frames = { 2 } },
+                left_cracked = { row = 2, frames = { 3 } }, stairs = { row = 2, frames = { 4 } },
+                landing = { row = 2, frames = { 5 } }, fireplace = { row = 2, frames = { 6 } },
+                well = { row = 2, frames = { 7 } }, fireplace_back = { row = 2, frames = { 8 } } },
+    },
     ["base.well"] = {
       file = "well.png", frame = { 64, 96 }, anchor = { 32, 90 },
       poses = { still = { row = 1, frames = { 1 } } },
@@ -269,6 +288,12 @@ return {
                 bee_hotel = { row = 7, frames = { 1 } }, scarecrow = { row = 8, frames = { 1 } },
                 chime = { row = 9, frames = { 1 } }, net = { row = 10, frames = { 1 } },
                 crate = { row = 11, frames = { 1 } }, earth = { row = 12, frames = { 1 } } },
+    },
+    -- Push tools and the garden fork, from the side, facing right (stand-ins: tools/make_push_tools.py)
+    ["base.push_tools"] = {
+      file = "push_tools.png", frame = { 64, 64 }, anchor = { 32, 60 },
+      poses = { push_mower = { row = 1, frames = { 1 } }, wheel_hoe = { row = 1, frames = { 2 } },
+                push_seeder = { row = 1, frames = { 3 } }, garden_fork = { row = 1, frames = { 4 } } },
     },
     -- Canva workbench (art_raw/workbench/), not placed in the game yet
     ["base.workbench"] = {
@@ -312,7 +337,11 @@ return {
         walk_front  = { row = 1, frames = { 2, 1, 3, 1 }, fps = 6 },   -- step, together, step, together
         stand_back  = { row = 2, frames = { 1 } },
         walk_back   = { row = 2, frames = { 2, 1, 3, 1 }, fps = 6 },
+        work_front  = { row = 1, frames = { 2 } },     -- (most tools: base.thea_work)
+        work_back   = { row = 2, frames = { 2 } },
       },
+      -- her tool hand in each picture, by row (pixels in the frame; data/held_tools.lua)
+      hands = { { { 47, 62 }, { 51, 60 }, { 44, 58 } }, { { 47, 62 }, { 53, 59 }, { 56, 52 } } },
     },
     -- Gemini's simpler chibi Thea at work (art_raw/thea_chibi/): she faces
     -- right; the game mirrors her for left. 1 = wind-up, 2 = the stroke.
@@ -340,12 +369,26 @@ return {
         plant     = { row = 7, frames = { 1, 2 }, fps = 2 },
       },
     },
-    -- Canva chibi Thea watering: 1 = can held up, 2 = pouring; front and back
-    ["base.thea_chibi_water"] = {
-      file = "thea_chibi_water.png", frame = { 128, 100 }, anchor = { 64, 98 },
+    -- Outfits with their own pictures (data/outfits.lua "sheet", packed by
+    -- tools/pack_outfit.py). Rows: front, back. Pictures: standing, step, other
+    -- step, work, reach. hands = her tool hand in each picture, by row (pixels in the
+    -- frame); the tool is drawn just behind it (data/held_tools.lua).
+    -- The raincoat is a stand-in: Thea's own pictures in yellow, until it's painted.
+    ["base.thea_raincoat"] = {
+      file = "thea_raincoat.png", frame = { 96, 100 }, anchor = { 48, 98 },
       poses = {
-        water_front = { row = 1, frames = { 1, 2 }, fps = 2 },
-        water_back  = { row = 2, frames = { 1, 2 }, fps = 2 },
+        stand_front = { row = 1, frames = { 1 } },
+        walk_front  = { row = 1, frames = { 2, 1, 3, 1 }, fps = 6 },
+        work_front  = { row = 1, frames = { 4 } },
+        reach_front = { row = 1, frames = { 5 } },
+        stand_back  = { row = 2, frames = { 1 } },
+        walk_back   = { row = 2, frames = { 2, 1, 3, 1 }, fps = 6 },
+        work_back   = { row = 2, frames = { 4 } },
+        reach_back  = { row = 2, frames = { 5 } },
+      },
+      hands = {
+        { { 63, 66 }, { 67, 64 }, { 60, 62 }, { 67, 63 }, { 61, 90 } },
+        { { 63, 66 }, { 69, 63 }, { 72, 56 }, { 69, 63 }, { 63, 66 } },
       },
     },
     -- Leo (ID "theo"), the boy hero (data/heroes.lua), made in Canva to match Thea:
@@ -357,7 +400,12 @@ return {
         walk_front  = { row = 1, frames = { 2, 3 }, fps = 4 },
         stand_back  = { row = 2, frames = { 1 } },
         walk_back   = { row = 2, frames = { 2, 3 }, fps = 4 },
+        work_front  = { row = 1, frames = { 2 } },
+        work_back   = { row = 2, frames = { 2 } },
       },
+      backLooksLeft = true,      -- painted the other way round; player.lua mirrors him
+      -- his tool hand, as if every picture faced right
+      hands = { { { 45, 60 }, { 49, 56 }, { 51, 55 } }, { { 44, 59 }, { 48, 55 }, { 48, 54 } } },
     },
     ["base.theo_work"] = {
       file = "theo_work.png", frame = { 128, 100 }, anchor = { 64, 98 },
@@ -369,13 +417,6 @@ return {
         axe       = { row = 5, frames = { 1, 2 }, fps = 2 },
         net       = { row = 6, frames = { 1, 2 }, fps = 2 },
         plant     = { row = 7, frames = { 1, 2 }, fps = 2 },
-      },
-    },
-    ["base.theo_water"] = {
-      file = "theo_water.png", frame = { 128, 100 }, anchor = { 64, 98 },
-      poses = {
-        water_front = { row = 1, frames = { 1, 2 }, fps = 2 },
-        water_back  = { row = 2, frames = { 1, 2 }, fps = 2 },
       },
     },
     ["base.thea_water"] = {
