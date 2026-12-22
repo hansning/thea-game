@@ -1,5 +1,6 @@
--- Tiny marks on a crop, in palette colours: a ladybug (a good neighbour is
--- helping) and tufts of weeds. Drawn once, when the game starts.
+-- Tiny marks on a crop: a ladybug (a good neighbour is helping), weeds (both from Hans's
+-- Gemini painting, small_things.png) and a seed ribbon in palette colours. Put together
+-- once, when the game starts. Without the painting, the ladybug and weeds are little patterns.
 local palette = require("data.palette")
 local marks = {}
 
@@ -43,7 +44,34 @@ local function stamp(data,pattern,x,y)
   end
 end
 
+-- Lay one of the four small things (48x32 cells) on the sheet, see-through edges and all.
+-- x, y = where its cell's top-left corner goes; left, top, right, bottom = the mark's own
+-- square, so nothing spills into the next one.
+local small
+local function lay(data, cell, x, y, left, top, right, bottom)
+  for row = 0, 31 do
+    for col = 0, 47 do
+      local px, py = x + col, y + row
+      local r, g, b, a = small:getPixel((cell - 1) * 48 + col, row)
+      if a > 0 and px >= left and px < right and py >= top and py < bottom then
+        local r0, g0, b0, a0 = data:getPixel(px, py)
+        local all = a + a0 * (1 - a)
+        local function mix(new, old) return (new * a + old * a0 * (1 - a)) / all end
+        data:setPixel(px, py, mix(r, r0), mix(g, g0), mix(b, b0), all)
+      end
+    end
+  end
+end
+
 local function decorate(data,x,y,stage,helped,weeds)
+  if small then
+    if weeds then
+      lay(data, 3, x - 12, y + 16, x, y, x + 48, y + 48)
+      lay(data, 3, x + 13, y + 13, x, y, x + 48, y + 48)
+    end
+    if helped then lay(data, 4, x + 8, y + 8 - stage * 6, x, y, x + 48, y + 48) end
+    return
+  end
   if weeds then
     stamp(data,tuft,x+1,y+32)
     stamp(data,tuft,x+7,y+39)
@@ -59,6 +87,8 @@ end
 local kinds = { "help", "weeds", "both" }
 function marks.load(sprites)
   local data = love.image.newImageData(144, 192)
+  local file = "assets/sprites/painted/small_things.png"
+  small = love.filesystem.getInfo(file) and love.image.newImageData(file) or nil
   local quads, poses = {}, {}
   for row, kind in ipairs(kinds) do
     quads[row] = {}
@@ -76,7 +106,9 @@ function marks.load(sprites)
     quads[4][col] = love.graphics.newQuad(x,144,48,48,144,192)
     if col <= 2 then
       stamp(data,ribbon,x+8,144+12)
-      if col == 2 then stamp(data,bug,x+28,144+10) end
+      if col == 2 then
+        if small then lay(data, 4, x+8, 144-10, x, 144, x+48, 192) else stamp(data,bug,x+28,144+10) end
+      end
       poses[col == 1 and "seed/3" or "seedHelp/3"] = {row=4,frames={col}}
     end
   end

@@ -23,6 +23,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(__file__))
 from pack_buildings import bleed  # noqa: E402
+from pack_painted import body_x  # noqa: E402
 
 FRAME_W, FRAME_H = 80, 112          # villagers: each frame (2x size)
 # (row) person: the two pose files, and how tall they stand (2x pixels)
@@ -36,6 +37,7 @@ PEOPLE = [
     ("girl", ["crowd_girl", "crowd_girl"], 70),
     ("grandma", ["crowd_grandma", "crowd_grandma"], 92),
 ]
+WALKS = ("step", "back", "back_step")    # after the two above: a step, seen from behind, a step from behind
 PROP_W, PROP_H = 128, 112          # props: each frame (2x size)
 # prop name, file, how wide it is in the game (2x pixels)
 PROPS = [
@@ -59,7 +61,7 @@ def fit(path, height=None, width=None):
 
 
 def main():
-    sheet = Image.new("RGBA", (FRAME_W * 2, FRAME_H * len(PEOPLE)))
+    sheet = Image.new("RGBA", (FRAME_W * (2 + len(WALKS)), FRAME_H * len(PEOPLE)))
     for row, (name, poses, tall) in enumerate(PEOPLE):
         for i, pose in enumerate(poses):
             im = fit("art_raw/villagers/%s.png" % pose, height=tall)
@@ -68,6 +70,15 @@ def main():
             x = i * FRAME_W + (FRAME_W - im.width) // 2
             y = row * FRAME_H + FRAME_H - 2 - im.height       # feet 2 px above the frame's bottom
             sheet.paste(im, (x, y), im)
+        # Hans's Gemini paintings of them walking (tools/pack_game_art.py cuts them out).
+        # They share one scale, set by the picture where they stand still.
+        still = Image.open("art_raw/villagers/%s_back.png" % name)
+        scale = tall / still.height
+        for i, pose in enumerate(WALKS):
+            im = Image.open("art_raw/villagers/%s_%s.png" % (name, pose)).convert("RGBA")
+            im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+            x = (2 + i) * FRAME_W + round(FRAME_W / 2 - body_x(im))
+            sheet.paste(im, (x, row * FRAME_H + FRAME_H - 2 - im.height), im)
         print(name, "ok")
     bleed(sheet).save("assets/sprites/painted/villagers.png", optimize=True)
 

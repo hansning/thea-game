@@ -30,6 +30,13 @@ return {
   cottage_sign         = { base = { 30, 330, 205, 390, 345, 330 } },
   shop_twostorey       = { base = { 37, 325, 217, 385, 382, 320 } },
   church               = { base = { 84, 340, 204, 410, 354, 340 } },
+  -- the same houses in snow, worked out by tools/pack_game_art.py (winter_homes)
+  house_deck_winter     = { base = { 51, 320, 206, 390, 387, 300 } },
+  house_awning_winter   = { base = { 44, 409, 204, 499, 394, 409 } },
+  shop_twostorey_winter = { base = { 42, 322, 220, 381, 384, 317 } },
+  cottage_sign_winter   = { base = { 32, 328, 206, 388, 346, 328 } },
+  house_red_winter      = { base = { 24, 370, 232, 455, 393, 375 } },
+  church_winter         = { base = { 80, 350, 204, 422, 359, 350 } },
   boathouse_open       = { base = { 70, 220, 170, 265, 385, 200 } },
   lighthouse_rock      = { base = { 160, 430, 245, 460, 330, 430 } },
   house_red            = { base = { 25, 370, 232, 455, 392, 375 } },

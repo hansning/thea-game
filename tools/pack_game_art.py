@@ -19,6 +19,7 @@ Needs Python 3 and Pillow.
 """
 import glob
 import os
+import re
 import sys
 
 from PIL import Image, ImageOps
@@ -39,6 +40,9 @@ SHEETS = {
     # batch 3
     "hens": ("61fbc4d0", 4, 3), "farm3": ("c040b73b", 3, 2), "young": ("0beb355f", 4, 3),
     "grand3": ("0c21483e", 4, 3), "bugs": ("c0dd6d89", 4, 3),
+    # batch 4
+    "people1": ("43f94b8b", 4, 3), "people2": ("26a2eb01", 4, 3), "homes": ("cd5a5bfc", 3, 2),
+    "meadow": ("ec5c8240", 4, 3),
 }
 
 # name: sheet, row, column, footprint (its two ground sides added up, in world
@@ -79,10 +83,12 @@ ICONS = [("icons", row, col) for row in range(1, 5) for col in range(1, 5)] + \
         [("icons2", row, col) for row in range(1, 4) for col in range(1, 5)] + \
         [("bugs", 3, 1), ("bugs", 3, 2), ("bugs", 3, 4)]
 TOWN = ["school", "fire_hall", "hardware", "library", "post_office", "machine_shed"]
+HOMES = ["house_deck", "house_awning", "shop_twostorey", "cottage_sign", "house_red", "church"]   # the winter town homes sheet
 SHIFT = {("town", 2, 3): -24}       # a picture that hangs over its cell's left edge (sheet pixels)
 
 
-ROWS = {"trees": (0, 0.436, 0.72, 1), "grand3": (0, 0.335, 0.7, 1), "young": (0, 0.362, 0.668, 1)}   # where the rows start and end, if they aren't even
+ROWS = {"trees": (0, 0.436, 0.72, 1), "grand3": (0, 0.335, 0.7, 1), "young": (0, 0.362, 0.668, 1),
+        "meadow": (0, 0.355, 0.69, 1)}   # where the rows start and end, if they aren't even
 
 
 def piece(folders, sheet, row, col, mirror=False, half=True, loose=False):
@@ -183,6 +189,65 @@ def batch3(folder):
     save(stack(lines), "insects")
 
 
+def winter_homes(folder):
+    """Six town buildings in snow. The painter kept every wall where it was in the
+    reference picture (art_raw/refs/town_homes.jpg, made from our summer pictures), so each
+    one's ground corners (data/building_base.lua) can be worked out from the summer ones.
+    Prints the lines to paste there; run tools/pack_buildings.py afterwards."""
+    buildings = os.path.join(pp.ROOT, "art_raw", "buildings")
+    with open(os.path.join(pp.ROOT, "data", "building_base.lua")) as f:
+        base = {m[0]: [float(n) for n in m[1].split(",")]
+                for m in re.findall(r"^  (\w+) += { base = {([^}]+)}", f.read(), re.M)}
+    found = glob.glob(os.path.join(folder[0], "*" + SHEETS["homes"][0] + ".*"))[0]
+    with Image.open(found) as a, Image.open(os.path.join(pp.ROOT, "art_raw", "refs", "town_homes.jpg")) as b:
+        snowy, plain = a.convert("RGBA"), b.convert("RGBA")
+    grow = snowy.width / plain.width
+    for i, name in enumerate(HOMES):
+        def cell(im, edge=4):
+            w, h = im.width / 3, im.height / 2
+            x, y = i % 3 * w + edge, i // 3 * h + edge
+            part = im.crop((round(x), round(y), round(x + w - 2 * edge), round(y + h - 2 * edge)))
+            pp.remove_background(part, pp.background_colour(part), True, pockets=True)
+            part.putalpha(part.getchannel("A").point(lambda v: 0 if v <= 40 else v))
+            return part, part.getchannel("A").getbbox(), (round(x), round(y))
+        part, box, (x, y) = cell(snowy)
+        _, was, (ox, oy) = cell(plain)
+        k = (was[2] - was[0]) / 448 * grow              # one packed summer pixel, in snowy sheet pixels
+        size = 448 / (box[2] - box[0])
+        left, top = (ox + was[0]) * grow - x - box[0], (oy + was[1]) * grow - y - box[1]
+        numbers = [round((n * k + (top if j % 2 else left)) * size) for j, n in enumerate(base[name])]
+        part.crop(box).save(os.path.join(buildings, name + "_winter.png"))
+        print("  %s = { base = { %s } }," % (name + "_winter", ", ".join(map(str, numbers))))
+
+
+def batch4(folder):
+    """The villagers' steps and backs, snowy town homes, dead winter plants, small things."""
+    for sheet, names in (("people1", ("marguerite", "owen", "paloma", "fisher")),
+                         ("people2", ("botanist", "farmer", "girl", "grandma"))):
+        for col, name in enumerate(names):
+            for row, pose in enumerate(("step", "back", "back_step")):
+                # (tools/pack_town.py puts them on the villagers' sheet)
+                piece(folder, sheet, row + 1, col + 1).save(
+                    os.path.join(pp.ROOT, "art_raw", "villagers", name + "_" + pose + ".png"))
+    winter_homes(folder)
+    meadow(folder)
+
+
+def meadow(folder):
+    # milkweed, black-eyed Susan, bergamot, goldenrod, aster, bluestem (the order of
+    # sprites.meadow), then tall grass upright and bent
+    arts = [piece(folder, "meadow", r, c, loose=True) for r in (1, 2) for c in range(1, 5)]
+    scale = min(44 / max(a.height for a in arts), 46 / max(a.width for a in arts))
+    save(pp.pack_row(arts, 48, 48, scale=scale, centre=lambda a: a.width / 2), "winter_meadow")
+    # a fallen branch, a field stone, weeds, a ladybug: how wide each is
+    out = Image.new("RGBA", (48 * 4, 32), (0, 0, 0, 0))
+    for i, wide in enumerate((36, 20, 22, 9)):
+        art = piece(folder, "meadow", 3, i + 1, loose=True)
+        art = art.resize((wide, max(1, round(art.height * wide / art.width))), Image.Resampling.LANCZOS)
+        out.paste(art, (i * 48 + (48 - wide) // 2, 30 - art.height))
+    save(out, "small_things")
+
+
 def animal(folder, name, front, back, size, high):
     """The cottontail's layout: walk, walk, sit facing us (left), then facing
     away (right). high = how tall the sitting animal is, in sheet pixels."""
@@ -220,6 +285,7 @@ def main():
         animal(folder, name + "_grand", [("grand3", row, 1), ("grand3", row, 2), ("grand3", row, 3)],
                [("grand3", row, 4)] * 3, 96, 80)
     batch3(folder)
+    batch4(folder)
     icons(folder, "goods_icons", ICONS, 64, 8)
     plants(folder)
 
