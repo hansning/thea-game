@@ -13,6 +13,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Wildlife now chooses daily home tiles by habitat, including Cedar Hollow and Sandbar Point.
 - Added roaming wildlife in North Woods and Heron Marsh, including a goose that warns before chasing.
 
+- Updated the farmhouse checks for the two-storey plan, front door and both sorting boxes.
 - Art tools: after each ComfyUI batch, numbered contact sheets go to the art-review branch for Codex to judge (tools/review_batch.py, AGENTS.md). The packer reads its verdicts.csv, packs the keepers and lists the repaints. draw_batch.py can paint with Thea's own LoRA (--lora thea_wc2). No game changes.
 - Added a replayable fox and raccoon companion trial (ChatGPT, PR 131), opened from the pause menu in testing mode. The game still starts straight on the farm.
 
