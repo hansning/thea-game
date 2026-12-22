@@ -371,6 +371,10 @@ return {
         water_topright    = { row = 4, frames = { 1, 2 }, fps = 2 },
       },
     },
+    ["base.canada_goose"] = {
+      file = "canada_goose.png", frame = {64,64}, anchor = {32,62},
+      poses = { stand = {row=1, frames={1}} },
+    },
     -- Gemini's raccoon: 1 sitting up, 2 on all fours (walks)
     ["base.raccoon_painted"] = {
       file = "raccoon.png", frame = { 64, 48 }, anchor = { 32, 46 },

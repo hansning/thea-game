@@ -154,6 +154,25 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Grass grows back (farm.growWild, data/farming.lua wild): mowed -> tall after 4 days ->
   weedy wildflower meadow after 10; meadow flowers change with the season.
 
+### Outdoor combat
+- In North Woods, Heron Marsh or Cedar Hollow, approach a roaming raccoon with
+  the barn cat following. B (X) engages when the path is clear. Once engaged,
+  B dodges in the movement direction or backsteps at rest. A (Z) recalls the
+  cat to Thea. The bell sends it home. Walking eight tiles away ends combat.
+- The red ring marks the raccoon's aim. A rush can cost one of three footing
+  points. Losing all three ends the encounter. The cat spends stamina on every
+  pounce, including misses. Three hits open an eight-second capture window.
+- Move within three tiles with a clear path and tap A (Z) to throw the reusable lasso.
+  Stay in range until it lands. Walk away or wait to let the raccoon escape.
+  Press B (X) twice within two seconds for a knock-out. B does nothing until it has been
+  left alone for a second after the fight (settle), since it was the dodge button. It rests until the area unloads.
+  Resolved patches stay empty on re-entry until the next day.
+- One wilderness raccoon can live near the farmhouse. Offer one carrot on each
+  of three days for two hearts, a scarf and bell access. This resident is independent
+  of the nightly crop raider. It can follow but has no fighting moves yet.
+- Tune data/encounter.lua. Run tests/encounter.lua from the game root.
+  Farm raids, farm tools and the older pause-menu trial remain separate.
+
 ### Companion trial (testing only)
 - Pause menu (Select, or Escape on a keyboard), then Companion trial.
   Left rings the bell to summon or recall a scarf-wearing fox. It pounces automatically.
@@ -162,6 +181,37 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - The trial lives in src/companion_trial.lua. Leaving goes back to the pause menu
   and discards the encounter. The fox is still the old pixel one: there is no painted fox yet.
   Farm wildlife, crates and saves are unchanged. Run tests/companion_trial.lua with Lua.
+
+### Roaming wildlife
+- North Woods has cottontails and raccoons. Heron Marsh has a territorial Canada goose
+  and a raccoon. Cedar Hollow has a cottontail and sometimes a raccoon (75%).
+  Sandbar Point has a goose and sometimes a cottontail (60%). These are trial rates.
+  Enter by road or use Pause > Test scenes (stops three through six, in that order).
+  Daily placement uses local terrain and shoreline rules. Re-entry restores the same
+  home tiles with fresh behaviour. No extra save data or global random rolls.
+- data/wildlife.lua sets habitat patches, warning times and ranges. src/wildlife.lua builds
+  short connected routes on arrival, sleeps distant visitors and drops them on exit.
+  src/wildlife_draw.lua submits them to the normal depth sort.
+- src/wildlife_senses.lua checks tree cover outside each animal's hearing radius.
+  Fleeing and pursuing animals look up to four steps ahead around obstacles.
+  The goose shows a shrinking warning bar, then pursues the last known position
+  for up to 0.65 seconds after losing sight inside its territory.
+- Move close to startle a rabbit or raccoon. Back off during the goose warning to
+  avoid pursuit. Leave its territory and it walks home. The goose cannot be captured.
+  Farm raids and training still use src/raccoon.lua and src/critters.lua.
+- Run tests/wildlife_senses.lua, tests/habitats.lua, tests/wildlife.lua and tests/wildlife_draw.lua with Lua 5.1.
+
+### Companion bell and bond
+- Pause > Companion bell. Choose a pet with Up/Down and press A to call or send home.
+  The barn cat starts at two hearts. The cottontail and fox qualify through existing
+  farm trust. A red scarf marks a bonded animal. The test build now includes all three.
+- One travelling companion. The cat retains its old automatic routine until the first
+  bell choice. A recall keeps everyone home. On the county map the companion follows
+  Thea's recent steps. Indoors it waits off screen. Bond never decays.
+- Twenty points per heart. Existing tame animals start at 40. A daily pet, lesson
+  and 20 tiles walked together each add five, up to 100. Farm skills stay separate.
+  Animal saves store daily credit, bond and bell choice. Testing still uses freshStart.
+- Run tests/companions.lua. Future moves are proposed in docs/companion_skills.md.
 
 ### Animals: pets, taming, jobs and catching
 - The cursor is thin and glides; animals are targeted only in front of Thea, and pets follow
@@ -232,6 +282,9 @@ The notes below keep their original wording. Checked against the code on 2026-12
   needed).
 
 ### Villagers and shops
+- Shopkeepers stay at their work spots from arrival until the shift ends. They can
+  still wander off duty. Owen meets people just west of the market table.
+  tests/schedules.lua follows the three keepers on weekdays and Saturdays.
 - Villagers (data/villagers.lua, src/villagers.lua): three people with daily routines (walk
   in by the road, work spot, square, home at night), A = talk; the first chat of the day
   adds friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1)

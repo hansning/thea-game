@@ -2805,6 +2805,7 @@ local function standingThings(ctx)
       box(x - 6, y - 6, x + 6, y + 6, 1, lift + 4, "fence_dark", "fence_dark", "fence_dark")   -- a slat gap
     end
   end)
+  require("src.wildlife_draw")(add, player)
   add(raccoon.x, raccoon.y, function() iso.standAt(raccoon.x, raccoon.y, raccoon.draw) end)
   for _, a in ipairs(critters.list) do
     if a.state ~= "away" then

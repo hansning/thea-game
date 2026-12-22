@@ -99,12 +99,13 @@ function catching.letOut(x, y)
 end
 
 function catching.saveData()
-  return { crate = catching.crate or false, bugs = catching.bugs, raccoonAway = raccoon.awayUntil or false }
+  return { resolved = require("src.wildlife").resolved, crate = catching.crate or false, bugs = catching.bugs, raccoonAway = raccoon.awayUntil or false }
 end
 
 -- data = what saveData gave, or nil for older saves (nothing caught yet)
 function catching.loadData(data)
   data = data or {}
+  require("src.wildlife").restore(data.resolved)
   catching.crate = data.crate or nil
   catching.bugs = data.bugs or {}
   raccoon.inCrate = catching.crate == raccoon.id

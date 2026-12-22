@@ -57,7 +57,7 @@ return {
     ["base.owen"] = {
       name = "Owen", building = 2,
       about = "Runs the community hall, and the potlucks, when there are any.",
-      spots = { work = { 60.7, 26.7 }, square = { 59.3, 40.2 } },
+      spots = { work = { 60.7, 26.7 }, square = { 58.5, 40.5 } },
       painted = "owen",
       day = { { 10, 12, "square" }, { 12, 18, "work" }, { 18, 20, "square" } },
       look = { shirt = "lake", trousers = "bark", skin = "soil_light", hair = "ink" },

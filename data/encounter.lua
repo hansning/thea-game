@@ -1,0 +1,9 @@
+-- First outdoor encounter. Seconds, world pixels and stamina points.
+return {
+  reach = 120, retreat = 192, tired = 8,
+  settle = 1,   -- B must be left alone this long after a fight before it offers a knock-out
+  lasso = { reach = 72, flight = 0.35, confirm = 2 },
+  cat = { stamina = 10, cost = 2, range = 54, windup = 0.35, dash = 0.2, rest = 0.8 },
+  raccoon = { stamina = 3, warning = 0.85, speed = 156, rest = 1.2 },
+  dodge = { duration = 0.2, speed = 190, cooldown = 0.85 },
+}

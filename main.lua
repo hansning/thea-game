@@ -367,6 +367,7 @@ local function applySave(data)
   end
   state.toolIndex = data.toolIndex or 1
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
+  require("src.encounter").stop(false)
   critters.loadData(data.animals, data.day)   -- older saves have none: the barn cat starts tame
   catching.loadData(data.catching)            -- older saves have none: nothing caught yet
   villagers.loadData(data.villagers)          -- older saves: nobody met yet
@@ -641,6 +642,10 @@ local function findTarget()
       else
         t.label = "Pet the " .. animal.def.name:lower()
       end
+    elseif animal.def.rescue then
+      if animal.fedDay == day.number then t.note = "Another carrot tomorrow."
+      elseif farm.carrots > 0 then t.label = "Offer a carrot"
+      else t.note = "Bring a carrot for the raccoon." end
     elseif farm.carrots > 0 then
       t.label = "Offer a carrot"
       t.bHint = "Tire out"
@@ -1313,8 +1318,7 @@ local function pressA()
         end
         -- Practised today or fully trained: fall through to petting below.
       end
-      if not a.pettedToday then
-        a.pettedToday = true
+      if require("src.bond").pet(a,day.number) then
         player.energy = math.min(farming.energyMax, player.energy + (a.def.petEnergy or 0))
         say("I scratch the " .. name .. "'s ears. +" .. (a.def.petEnergy or 0) .. " energy.")
         quests.event("pet", a.id)      -- counts once a day
@@ -1323,6 +1327,10 @@ local function pressA()
       end
       effects.hearts(a.x, a.y - 14)
     else
+      if a.def.rescue and (a.fedDay == day.number or farm.carrots < 1) then
+        say(target.note)
+        return
+      end
       farm.carrots = farm.carrots - 1
       local result = critters.feed(a)
       effects.hearts(a.x, a.y - 14)
@@ -1672,7 +1680,7 @@ local function pressB()
   end
   -- a gentle sweep tires a wild animal out; a tired one sits down to rest
   local a = critters.inReach(player)
-  if a and not a.tame then
+  if a and not a.tame and not a.def.rescue then
     player.faceToward(a.x, a.y)
     local result = critters.tire(a, player.x, player.y)
     critters.callPets()
@@ -1790,6 +1798,7 @@ local function newFarm()
   player.energy, player.action = farming.energyMax, nil
   pickups.newDay(1, false, weather.today.wind)
   raccoon.newDay(1, day.sunset(), weather.today.id)
+  require("src.encounter").stop(false)
   critters.reset()
   critters.newDay(day.number)
   catching.reset()
@@ -1907,7 +1916,7 @@ end
 -- Test scenes (testing mode, Hans 2026-12-15): places laid out like the
 -- target paintings (data/places.lua test = true). The pause menu's "Test
 -- scenes" row hops to the next one, then back home.
-local TEST_SCENES = { "scene_woods", "scene_farm" }
+local TEST_SCENES = { "scene_woods", "scene_farm", "north_woods", "marsh", "cedar_hollow", "sandbar" }
 local function nextTestScene()
   local here = map.regionAt(player.feetTile())
   local at
@@ -1917,7 +1926,12 @@ local function nextTestScene()
   if nextName then
     local r = map.regions[nextName]
     local start = placesData.places[r.place].start
-    player.x, player.y = (start[1] - 0.5) * map.TILE, (r.first - 1 + start[2] - 0.5) * map.TILE
+    if start then
+      player.x, player.y = (start[1] - 0.5) * map.TILE, (r.first - 1 + start[2] - 0.5) * map.TILE
+    else
+      player.x, player.y = map.entryOf(nextName)
+      say(placesData.places[r.place].arrive)
+    end
   else
     player.x, player.y = map.startX, map.startY
   end
@@ -2087,7 +2101,7 @@ end
 -- One frame of walking and working in a place (the farm, the house or the
 -- village): doors, what's in front of Thea, the buttons, and the ways out.
 local function updatePlace(dt, dx, dy)
-  player.update(dt, dx, dy)
+  if not require("src.encounter").dodge(dt,player,dx,dy,input) then player.update(dt,dx,dy) end
   player.animate(dt, dx, dy)
   liftoff.update(dt, map.regionAt(player.feetTile()))
 
@@ -2158,8 +2172,14 @@ local function updatePlace(dt, dx, dy)
   end
   -- the tool in her hands while she walks (how she holds it: data/tools.lua)
   player.carry = { icon = currentTool().icon, grip = currentTool().grip }
-  if input.wasPressed("use") then pressA() end
-  if input.wasPressed("sweep") then pressB() end
+  local fighting = require("src.encounter").active
+  if fighting or (not travel and not doorway and not catching.crate and not state.placing and not player.isBusy()) then
+    fighting = require("src.encounter").controls(player,state.target,input)
+  end
+  if not fighting then
+    if input.wasPressed("use") then pressA() end
+    if input.wasPressed("sweep") then pressB() end
+  end
   if input.wasPressed("prevTool") then switchTool(-1) end
   if input.wasPressed("nextTool") then switchTool(1) end
   if input.wasPressed("fps") then cyclePerf() end
@@ -2396,6 +2416,7 @@ function realUpdate(dt)
     farm.update(farmTime, dryRate(), growRate())
     farmTime = 0
   end
+  require("src.wildlife").update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player, day.number)
   raccoon.update(dt, day.hour)
   villagers.update(dt, day.hour)
   -- the Saturday market: customers come while the stall is up; leaving town packs it up
@@ -2409,6 +2430,13 @@ function realUpdate(dt)
   end
   -- (on the area map, pets walk along with her: "outdoors")
   critters.update(dt, day.hour, player, state.scene == "overworld" or not isInside())
+  local result = require("src.encounter").update(dt,player)
+  if result then say(result) end
+  local companion = critters.follower()
+  if companion then
+    local walker = state.scene == "overworld" and overworld or player
+    require("src.bond").walk(companion, walker.x, walker.y, state.scene, day.number)
+  end
   -- bees gather round the bee hotel if there is one, or else the flowery yard
   if not (testing.on and testing.insects == false) then          -- data/testing.lua
     -- honeybees fly from the hive once the bees have moved in
