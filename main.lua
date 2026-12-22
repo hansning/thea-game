@@ -914,7 +914,14 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
-    if farm.coverDefs[state.placing] then      -- a cold frame or tunnel section (data/covers.lua)
+    if (farm.coverDefs[state.placing] or {}).w then      -- a poly tunnel: it stretches away from her
+      local pc, pr = player.feetTile()
+      local c, r = farm.polyTunnelSpot(state.placing, pc, pr, fc, fr)
+      t.note = farm.polyTunnelProblem(state.placing, c, r)
+      if not t.note then
+        t.corner, t.label = farm.plotAt(c, r), "Set " .. placingName(state.placing) .. " here"
+      end
+    elseif farm.coverDefs[state.placing] then      -- a cold frame or tunnel section (data/covers.lua)
       if spot and farm.canApply({ type = "cover", plot = spot.id, cover = state.placing }) then
         t.label = "Set " .. placingName(state.placing) .. " here (" .. bag.count(state.placing) .. ")"
       elseif spot and farm.underCover(spot) then t.note = "This bit is covered already"
@@ -938,11 +945,20 @@ local function findTarget()
   end
   local underFoot = plot ~= facingPlot
   -- the shovel lifts a cold frame or tunnel section off again
-  if farm.underCover(plot) and (tool.action == "dig" or tool.action == "pile") then
+  local poly = farm.polyTunnelAt(plot.col, plot.row)
+  if poly and farm.polyTunnelAt(player.feetTile()) == poly then
+    -- inside a poly tunnel the shovel only digs the soil over
+    if tool.action == "pile" or (tool.action == "dig" and (plot.crop or (soil ~= "hard" and soil ~= "grass"))) then
+      t.note = tool.action == "pile" and "No piling earth in here" or "This is dug over already"
+      if plot.crop then t.note = "Something is growing here" end
+      return t
+    end
+  elseif farm.underCover(plot) and (tool.action == "dig" or tool.action == "pile") then
     if not plot.cover then t.note = "Mum's cold frame stays right here"
     elseif tool.action == "pile" then t.note = "No piling earth in here"
     elseif farm.canApply({ type = "uncover", plot = plot.id }) then
-      t.kind, t.label = "cover", "Lift the " .. farm.coverDefs[plot.cover].short
+      t.kind, t.label = "cover", (poly and "Take down" or "Lift") .. " the " .. farm.coverDefs[plot.cover].short
+    elseif poly then t.note = "I'll take it down once everything in there is picked"
     else t.note = "I'll move the frame once this is picked" end
     return t
   end
@@ -1016,7 +1032,7 @@ local function findTarget()
         or "Resting until spring")
   end
   -- winter: the ground is frozen solid
-  if day.season().frozen and (t.action == "loosen" or t.action == "rake" or t.action == "plant"
+  if day.season().frozen and farm.freezes(plot) and (t.action == "loosen" or t.action == "rake" or t.action == "plant"
       or t.action == "dig" or t.action == "pile") then
     t.action, t.label, t.note = nil, nil, "Frozen solid. It'll have to wait for spring"
   end
@@ -1534,7 +1550,7 @@ local function pressA()
   elseif target.kind == "place" and target.label and farm.coverDefs[state.placing] then
     -- a cold frame or tunnel section; with more in the bag she carries on to the next
     local id = state.placing
-    if bag.take(id) and farm.apply({ type = "cover", plot = farm.plotAt(target.col, target.row).id, cover = id, by = "p1" }) then
+    if bag.take(id) and farm.apply({ type = "cover", plot = (target.corner or farm.plotAt(target.col, target.row)).id, cover = id, by = "p1" }) then
       player.startAction("pick")
       effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
       say(farm.coverDefs[id].placed)
@@ -1815,7 +1831,8 @@ local function onCraft(recipe)
     say("A beehive! It should go near flowers: the meadow, the garden, the shrubs. (face an empty spot, A)")
   elseif farm.coverDefs[recipe.id] then
     state.placing = recipe.id
-    say(recipe.id == "base.tunnel" and "Three sections of tunnel! End to end over a bed, like a big caterpillar. (face the bed, A)"
+    say(recipe.id == "base.tunnel" and "Three sections of low tunnel! End to end over a bed, like a caterpillar. (face the bed, A)"
+      or recipe.id == "base.poly_tunnel" and "A whole poly tunnel! It needs a big, flat, open spot. The grass east of the lane, maybe? (face the spot, A)"
       or "A cold frame! Any open spot will do. (face an empty spot, A)")
   elseif deterrentDefs[recipe.id] then
     state.placing = recipe.id

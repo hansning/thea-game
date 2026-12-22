@@ -14,6 +14,7 @@ local bag = require("src.bag")
 local stats = require("src.stats")
 local farming = require("data.farming")
 local yard = require("src.yard_draw")
+local top = map.regions.farm.first - 1
 stats.newGame(); farm.setup()
 
 -- three free tiles in a row, on grass that was never ploughed
@@ -97,4 +98,57 @@ if down then
   down.cover = "base.tunnel"
   assert(yard.tunnelShape(a.col, a.row) == "tunnel_col")
 end
-print("PASS cold frames and tunnels")
+
+-- ------------------------------------------------------------ the poly tunnel
+local POLY = { cover = "base.poly_tunnel" }
+farm.setup(); farm.season = nil
+local col, row = 45, top + 9
+for r = row, row + 4 do                  -- (clear any junk off the spot)
+  for c = col, col + 6 do
+    local junk = farm.clutterAt(c, r)
+    if junk then farm.apply({ type = "clear", id = junk.id }) end
+  end
+end
+local corner, middle = farm.plotAt(col, row), farm.plotAt(col + 3, row + 2)
+local function wallAt(c, r, x, y) return map.isSolid((c - 1) * 24 + x, (r - 1) * 24 + y) end
+
+-- it stretches away from her, whichever way she faces
+local c1, r1 = farm.polyTunnelSpot("base.poly_tunnel", 44, row + 2, 45, row + 2)
+assert(c1 == col and r1 == row)
+c1, r1 = farm.polyTunnelSpot("base.poly_tunnel", 48, row + 5, 48, row + 4)
+assert(c1 == col and r1 == row)
+
+middle.blocked = true
+assert(not act("cover", corner, POLY)); middle.blocked = nil
+assert(act("cover", corner, POLY) and #farm.polyTunnels == 1 and #farm.covers == 0)
+assert(middle.cover and middle.soil == "loose" and act("rake", middle) and not act("dig", middle))
+assert(not act("cover", farm.plotAt(col + 6, row), POLY), "no two in one place")
+assert(farm.polyTunnelAt(col + 6, row + 4) and not farm.polyTunnelAt(col + 7, row + 4))
+-- walls all round, and a doorway in the middle of each end
+assert(wallAt(col + 2, row, 12, 1) and wallAt(col + 2, row + 4, 12, 22))
+assert(wallAt(col, row + 1, 1, 12) and wallAt(col + 6, row + 3, 22, 12))
+assert(not wallAt(col, row + 2, 1, 12) and not wallAt(col + 6, row + 2, 22, 12))
+
+-- winter: hardy crops creep along inside, warm ones and anything outside don't
+farm.season = "winter"
+local hot, out = farm.plotAt(col + 4, row + 2), farm.plotAt(col - 1, row)
+act("plant", middle, { crop = "base.carrot" }); act("plant", hot, { crop = "base.tomato" })
+act("mow", out); act("plant", out, { crop = "base.carrot" })
+for _, p in ipairs({ middle, hot, out }) do act("water", p) end
+farm.update(1, 1, 0)
+assert(middle.growth > 0 and hot.growth == 0 and out.growth == 0)
+assert(farm.hoursLeft(middle, 0) and not farm.hoursLeft(out, 0))
+assert(not farm.freezes(middle) and farm.freezes(out))
+
+-- saved, walls and all; taken down only once it's empty
+saved = farm.saveData()
+farm.setup()
+assert(#farm.polyTunnels == 0 and not wallAt(col + 2, row, 12, 1))
+farm.loadData(saved)
+middle, hot = farm.plotAt(col + 3, row + 2), farm.plotAt(col + 4, row + 2)
+assert(#farm.polyTunnels == 1 and wallAt(col + 2, row, 12, 1) and middle.crop)
+assert(not act("uncover", middle))
+middle.crop, hot.crop = nil, nil
+assert(act("uncover", middle) and #farm.polyTunnels == 0 and not middle.cover)
+assert(middle.soil == "grass" and not middle.field and not wallAt(col + 2, row, 12, 1))
+print("PASS cold frames, low tunnels and poly tunnels")
