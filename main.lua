@@ -2438,7 +2438,8 @@ local function menuContext()
            henSpace = hens.coop and hens.space(),
            onOrderHen = function(id)
              if hens.order(id,market) then
-               say("A "..require("data.breeds").kinds[id].name.." hen is coming tomorrow!")
+               local name = require("data.breeds").kinds[id].name
+               say((name:find("^[AEIOU]") and "An " or "A ")..name.." hen is coming tomorrow!")
              elseif hens.space()==0 then say("Every roost is taken.")
              else say("I'll save up a little longer.") end
            end,

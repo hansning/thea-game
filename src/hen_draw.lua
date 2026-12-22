@@ -80,7 +80,7 @@ function art.add(add)
   if require("src.day").isNight() then return end
   for i,w in ipairs(hens.walk) do
     add(w.x,w.y,function()
-      iso.standAt(w.x,w.y,function() art.bird(hens.flock[i].breed,w.x,w.y,1,w) end)
+      iso.standAt(w.x,w.y,function() art.bird(hens.flock[i].breed,w.x,w.y,0.75,w) end)   -- small enough for the coop
     end)
   end
 end
