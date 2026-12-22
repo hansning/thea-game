@@ -2862,6 +2862,16 @@ for _, ch in ipairs({ "z", ":", ";", "%" }) do
   HOUSE_THINGS[ch] = function(col, row, x, y)
     bakeArea("room:" .. indoorName .. ":" .. ch .. col .. "," .. row, 1, x, y, x + T, y + T, 40, 1,
       function() draw(col, row, x, y) end)
+    -- seedlings coming up on Mum's potting bench: a tray for each of its tiles
+    local tray = ch == ";" and indoorName == "greenhouse"
+      and require("src.seedlings").trays[map.letter(col, row - 1) == ";" and 2 or 1]
+    if tray then
+      local px, py = iso.point(x + 7, y + 12)
+      love.graphics.setColor(1, 1, 1)
+      for i = -1, 1, 2 do
+        sprites.drawProduce(tray.crop .. "_seedling", math.floor(px) - 9 + i * 3, math.floor(py) - 13 - 14 + i * 2, 0.75)
+      end
+    end
   end
 end
 

@@ -299,7 +299,9 @@ end
 -- Talk: returns what they say. The first chat of the day adds a friendship
 -- point (today = the day number). Returns the line, and true if a new
 -- friendship level was reached.
-function villagers.talk(v, today)
+-- news = what they say about a seedling they bought (src/seedlings.lua), if
+-- Thea asked after one: it takes the place of the usual line and adds a bit more.
+function villagers.talk(v, today, news)
   local dialogue = v.def.lines
   -- Keep the first introduction for named neighbours.
   if today >= 1 and today <= require("data.calendar").daysPerSeason
@@ -308,6 +310,7 @@ function villagers.talk(v, today)
   end
   v.talking = 4                      -- seconds they stop and chat (their talking picture)
   if v.def.townsfolk then
+    if news then return news, false end
     -- townsfolk just say hello: a line each time, taking turns
     local line = dialogue[v.chats % #dialogue + 1]
     v.chats = v.chats + 1
@@ -317,6 +320,10 @@ function villagers.talk(v, today)
   if v.talkedDay ~= today then
     v.talkedDay = today
     v.friendship = v.friendship + 1
+  end
+  if news then
+    v.friendship = v.friendship + require("data.seedlings").friendship
+    return news, villagers.level(v) > before
   end
   local lines = dialogue[villagers.level(v)]
   local line = lines[v.chats % #lines + 1]

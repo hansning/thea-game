@@ -77,6 +77,10 @@ return {
       "A treat for the kitchen. Thanks!", "Much obliged!", "You've made supper easy.",
       "Thanks! Have a good market.",
     },
+    seedlingThanks = {      -- they only bought seedlings
+      "I know just the spot for it. Thanks!", "I'll let you know how it does!",
+      "Sun and water, right? Thanks!", "Wish me luck with it!",
+    },
     tiredSold = {
       "Hmm, a bit tired, but it'll do for soup.", "A little soft, but fine for soup.",
       "These can go in the stew.", "I'll cook them up tonight.", "A bit weary, but still tasty.",

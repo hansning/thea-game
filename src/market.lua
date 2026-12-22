@@ -10,6 +10,7 @@
 
 local prices = require("data.market")
 local bag = require("src.bag")
+local seedlings = require("src.seedlings")      -- who bought one, and when people want them
 local stats = require("src.stats")      -- the shops' prices (Haggler)
 
 local market = {
@@ -59,7 +60,7 @@ end
 function market.standTotal()
   local count, value = 0, 0
   for id, n in pairs(market.stand) do
-    local b = market.bunches(id, n)
+    local b = seedlings.wanted(id) and market.bunches(id, n) or 0
     count = count + b
     value = value + b * market.price(id).sell
   end
@@ -107,21 +108,24 @@ function market.orderedCount(cropId) return market.ordered[cropId] or 0 end
 
 -- Each morning: the stand's takings go in the money box, and yesterday's
 -- orders arrive in the mailbox. Odd ones that don't make a full bunch stay
--- on the stand for next time. Returns the money earned overnight.
+-- on the stand for next time, and so do seedlings out of season. Returns the
+-- money earned overnight, and which villagers took a seedling home.
 function market.overnight()
   local count, earned = market.standTotal()
   market.money = market.money + earned
   market.sold = market.sold + count
-  local left = {}
+  local left, pots = {}, {}
   for id, n in pairs(market.stand) do
     local _, rest = market.bunches(id, n)
+    if not seedlings.wanted(id) then rest = n
+    elseif seedlings.cropOf(id) then pots[id] = n end
     if rest > 0 then left[id] = rest end
   end
   market.stand = left
   for id, n in pairs(market.ordered) do market.mail[id] = (market.mail[id] or 0) + n end
   market.ordered = {}
   topUp()
-  return earned
+  return earned, seedlings.soldAtStand(pots)
 end
 
 function market.hasMail() return next(market.mail) ~= nil end

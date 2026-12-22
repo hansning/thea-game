@@ -407,7 +407,10 @@ local function peoplePage(y)
       ink("bark")
       love.graphics.print(villagers.levelName(v), LEFT_X + heartsW + 14, y - 3)
     end
-    y = para(met and v.def.about or "Not met yet.", LEFT_X, y + 28, "bark") + 8
+    local about = met and v.def.about or "Not met yet."
+    local pot = met and require("src.seedlings").growing(v.id)
+    if pot then about = about .. " Growing a " .. pot .. " I started." end
+    y = para(about, LEFT_X, y + 28, "bark") + 8
    end
   end
   if not anyone then y = para("Say hello in the village. A chat a day makes friends.", LEFT_X, y, "driftwood") end
