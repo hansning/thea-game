@@ -45,12 +45,6 @@ local pauseMenu = require("src.pause")
 local house = require("src.house")
 local crops = require("data.crops")
 local beeData = require("data.bees")
--- what the hive (src/bees.lua) looks at to count the flowers round it
-local beeContext = {
-  plotAt = function(col, row) return farm.plotAt(col, row) end,
-  plantAt = function(col, row) return map.plantAt(col, row) end,
-  growth = function(plot) return plot.growth / crops[plot.crop].growTime end,
-}
 local market = require("src.market")
 local freshness = require("src.freshness")
 local farmersMarket = require("src.farmers_market")
@@ -138,7 +132,7 @@ local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
 -- It works like the doorway: keep a snapshot, move, then the old picture
 -- shrinks away (out) or rushes past (in) while the new view settles.
 local farmTime = 0       -- game time since the farm was last updated (see love.update)
-local travel = nil
+game.travel = nil
 local TRAVEL_TIME = 0.6   -- a plain fade out, then in (Hans 2026-12-14: the zoom was too much for the handheld)
 state.scene = "title"    -- "title", "place" (farm, house or village), or "overworld"
 local sleepTimer = nil    -- counts up while the screen fades out and back in for sleep
@@ -285,14 +279,6 @@ end
 
 require("src.find_target")(game)
 
--- What Thea notices on the first morning of each season
-local SEASON_NEWS = {
-  spring = "Spring! I can smell the ground thawing.",
-  summer = "Summer already. Long, warm days ahead.",
-  autumn = "Autumn. The days are getting shorter... better make the most of them.",
-  winter = "Winter. The ground's frozen solid until spring.",
-}
-
 -- Sleep: fade out, start a new morning, fade back in
 local function goToSleep(why)
   if sleepTimer then return end
@@ -305,133 +291,7 @@ local function dryRate()
   return weather.today.dry * (day.isNight() and farming.nightDrying or 1)
 end
 
-local function wakeUp()
-  state.scene, travel = "place", nil    -- she always wakes up at home
-  villagers.newDay()
-  -- The night passes: crops in wet ground keep growing until it dries
-  local hoursAsleep = 24 - day.hour + stats.wakeHour()
-  farm.season = day.season().key
-  farm.passTime(hoursAsleep * farming.secondsPerHour, weather.today.dry * farming.nightDrying, growRate())
-  -- If the raccoon hadn't come yet, it helped itself while Thea slept
-  local raided = raccoon.raidWhileAsleep()
-  -- remember why, before the new day clears it: a scarecrow it ignored, or one that scared it
-  local passedBy = raided and raccoon.passedBy
-  local scaredBy = raccoon.lastNight == "scared" and raccoon.scaredBy
-
-  local seasonBefore = day.season()
-  game.syncFreshness()                        -- what was picked yesterday counts as picked yesterday
-  if farmersMarket.stall then farmersMarket.packUp(day.number) end   -- (never left up overnight)
-  day.nextMorning()
-  day.hour = stats.wakeHour()            -- (earlier with the Early Riser skill)
-  stats.newDay()
-  weather.setDay(day.number)
-  raccoon.newDay(day.number, day.sunset(), weather.today.id, true)
-  farm.regrowTrees(day.number)
-  plants.newDay(day.number, weather.today)      -- sap drips into the pails on tapped trees
-  local arrivals = hens.newDay(day.season().key)
-  local beeNews = bees.newDay(beeContext, day.season().key, weather.today.rain)   -- honey from the flowers
-  farm.growWild(day.season().frozen)
-  critters.newDay(day.number)
-  local jobNews = critters.morningJobs(day.season().frozen, day.number)   -- tame animals help out
-  pickups.newDay(day.number, day.season().frozen, weather.today.wind)
-  if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
-  -- a frosty or snowy night, or the first day of winter: tender crops die
-  farm.season = day.season().key
-  local frostNews
-  if weather.today.id == "base.frost" or weather.today.snow or day.season().frozen then
-    farm.apply({ type = "frost", by = "weather" })
-    local lost = {}
-    for id, n in pairs(farm.lastFrosted) do table.insert(lost, n .. " " .. crops[id].name:lower()) end
-    if #lost > 0 then
-      table.sort(lost)
-      frostNews = "Frost in the night... I lost " .. table.concat(lost, ", ") .. ". Warm crops just can't take it."
-    end
-  end
-  farm.apply({ type = "gardenMorning", day = day.number })
-  -- the neighbour's horses plough the new field at dawn (one action per tile)
-  local ploughNews
-  if state.ploughOrder then
-    local o, n = state.ploughOrder, 0
-    local w, h = game.fieldSize(o)
-    for c = o.col, o.col + w - 1 do
-      for r = o.row, o.row + h - 1 do
-        local p = farm.plotAt(c, r)
-        if p and farm.apply({ type = "plough", plot = p.id, by = "neighbour" }) then n = n + 1 end
-      end
-    end
-    state.ploughOrder = nil
-    ploughNews = farming.plough.who .. "'s horses ploughed my new field at dawn (" .. n .. " tiles)! Time to rake it into beds."
-  end
-  -- produce past its keeping time goes on the compost (src/freshness.lua)
-  local spoiled, spoiledN = {}, 0
-  for id, n in pairs(freshness.spoil(day.number)) do
-    game.takePicked(id, n)
-    spoiled[id], spoiledN = n, spoiledN + n
-  end
-  local barrowSpoiled = farmersMarket.spoil(day.number)
-  spoiledN = spoiledN + barrowSpoiled
-  if spoiledN > 0 then bag.add("base.compost", spoiledN) end
-  villagers.marketDay = farmersMarket.isMarketDay(day.number)
-  local earned, buyers = market.overnight()      -- the stand's takings; seed orders arrive
-  if earned > 0 then quests.event("earn", nil, earned) end
-  if scaredBy then quests.event("turned") end   -- the raccoon turned back in the night
-  quests.morning(day.number)             -- letters under the door
-  guide.scan(game.guideContext())
-  player.energy = stats.energyMax()
-  player.x, player.y, player.facing = map.bedsideX, map.bedsideY, "down"
-  player.action = nil
-  -- Every morning the game saves (a small note shows at the top)
-  state.saveNote, state.saveNoteTimer = game.saveGame(), 4
-  local tip = weather.today.tip or "A mild day. Good for farming."
-  if day.season() ~= seasonBefore then
-    tip = SEASON_NEWS[day.season().key] .. " " .. (weather.today.tip or "")
-  end
-  if earned > 0 then tip = "The honour box at the stand has " .. market.dollars(earned) .. " in it! " .. tip end
-  -- a note in the honour box from whoever took a seedling home
-  local notes = {}
-  for _, b in ipairs(buyers) do
-    table.insert(notes, villagers.get(b.id).def.name .. " took a " .. crops[b.crop].name:lower() .. " seedling")
-  end
-  if #notes > 0 then
-    tip = tip .. " There's a note in the box: " .. table.concat(notes, ", ") .. ". I'll have to ask how "
-      .. (#notes > 1 and "they do." or "it does.")
-  end
-  local potted, pottedNames = require("src.seedlings").ready()
-  if potted > 0 then tip = tip .. " The " .. pottedNames .. " seedlings on Mum's bench are ready." end
-  if market.hasMail() then tip = tip .. " And the mail's come... seeds!" end
-  if farmersMarket.isMarketDay(day.number) then
-    tip = "Saturday! Market day on Bramblewick's green, 8 AM to 1 PM. " .. tip
-  elseif farmersMarket.isMarketDay(day.number + 1) then
-    tip = tip .. " Market's tomorrow. I should pick today and load the wheelbarrow at the stand."
-  end
-  if spoiledN > 0 then
-    local names = {}
-    for id, n in pairs(spoiled) do table.insert(names, n .. " " .. items[id].name:lower()) end
-    if barrowSpoiled > 0 then table.insert(names, barrowSpoiled .. " in the wheelbarrow") end
-    table.sort(names)
-    tip = tip .. " Ugh, some produce went off (" .. table.concat(names, ", ") .. "). Into the compost scraps it goes."
-  end
-  if frostNews then tip = frostNews .. " " .. tip end
-  if ploughNews then tip = ploughNews .. " " .. tip end
-  if #jobNews > 0 then tip = tip .. " " .. table.concat(jobNews, " ") end
-  if arrivals>0 then tip = tip..(arrivals==1 and " A new hen is here!" or " The new hens are here!") end
-  if beeNews then tip = tip .. " " .. beeNews end
-  if passedBy then
-    say("Raccoon tracks, right past my " .. game.placingName(passedBy.id) .. "! " .. game.usedToAdvice(passedBy))
-    state.morningTip = tip
-  elseif raided then
-    say("Raccoon tracks! It ate one of my crops in the night.")
-    state.morningTip = tip
-  elseif scaredBy and scaredBy.animal then
-    say(game.guardName(scaredBy.id) .. " chased the raccoon off in the night. Good job!")
-    state.morningTip = tip
-  elseif scaredBy then
-    say("Raccoon tracks by the " .. game.placingName(scaredBy.id) .. ", but it turned back. Phew, the crops are safe.")
-    state.morningTip = tip
-  else
-    say("Morning! " .. tip)
-  end
-end
+require("src.wake_up")(game)
 
 require("src.press_a")(game)
 
@@ -582,7 +442,7 @@ end
 -- on every new farm; the pause menu can play it again (replay = true), and
 -- then Thea goes back to wherever she was.
 local function playIntro(replay)
-  if travel or doorway then return end
+  if game.travel or doorway then return end
   local back = { x = player.x, y = player.y, facing = player.facing, scene = state.scene }
   state.scene, state.menu = "place", nil
   cutscene.start("intro", {
@@ -626,7 +486,7 @@ local function continueGame()
   player.energy = stats.energyMax()
   player.action = nil
   sleepTimer = nil
-  travel = nil
+  game.travel = nil
   player.x, player.y = map.bedsideX, map.bedsideY
   state.scene, state.menu = "place", nil
   state.titleNote = nil
@@ -688,7 +548,7 @@ local function nextTestScene()
   local at
   for i, name in ipairs(TEST_SCENES) do if name == here then at = i end end
   local nextName = TEST_SCENES[(at or 0) + 1]       -- (after the last one: home)
-  state.menu, state.scene, travel = nil, "place", nil
+  state.menu, state.scene, game.travel = nil, "place", nil
   if nextName then
     local r = map.regions[nextName]
     local start = placesData.places[r.place].start
@@ -982,7 +842,7 @@ local function updatePlace(dt, dx, dy)
   -- the tool in her hand while she walks (how she holds it: data/held_tools.lua)
   player.carry = game.currentTool().held or game.currentTool().action
   local fighting = require("src.encounter").active
-  if fighting or (not travel and not doorway and not catching.crate and not state.placing and not player.isBusy()) then
+  if fighting or (not game.travel and not doorway and not catching.crate and not state.placing and not player.isBusy()) then
     fighting = require("src.encounter").controls(player,state.target,input)
   end
   if not fighting then
@@ -996,14 +856,14 @@ local function updatePlace(dt, dx, dy)
 
   -- Leaving: through the gap in the farm fence, or along the road out of
   -- the village. The view zooms out to the area map.
-  if not travel and not doorway then
+  if not game.travel and not doorway then
     local col, row = player.feetTile()
     local region = map.regionAt(col, row)
     if region == "farm" and row <= 1 and map.letter(col, row) == "d" then   -- the gap in the top fence
-      travel = { t = 0, mode = "out", from = "base.farm" }
+      game.travel = { t = 0, mode = "out", from = "base.farm" }
     elseif map.letter(col, row) == "Z" and map.regions[region].place then
       -- the road out of the village, a neighbour's farm or a wild area
-      travel = { t = 0, mode = "out", from = map.regions[region].place }
+      game.travel = { t = 0, mode = "out", from = map.regions[region].place }
     end
   end
 end
@@ -1069,7 +929,7 @@ touchUpdate = function(dt)
   local y = state.scene == "overworld" and overworld.y or player.y
   touch.update(dt, touchHold)          -- a held finger turns into a run
   touch.beforeUpdate(x, y, not state.menu and not paused
-    and not sleepTimer and not player.isBusy() and not doorway and not travel)
+    and not sleepTimer and not player.isBusy() and not doorway and not game.travel)
   player.running, player.tooTired = false, false
   realUpdate(dt)
   x = state.scene == "overworld" and overworld.x or player.x
@@ -1100,7 +960,7 @@ function realUpdate(dt)
   if sleepTimer then
     local before = sleepTimer
     sleepTimer = sleepTimer + dt
-    if before < SLEEP_FADE / 2 and sleepTimer >= SLEEP_FADE / 2 then wakeUp() end
+    if before < SLEEP_FADE / 2 and sleepTimer >= SLEEP_FADE / 2 then game.wakeUp() end
     if sleepTimer >= SLEEP_FADE then sleepTimer = nil end
     state.messageTimer = state.messageTimer - dt
     state.saveNoteTimer = (state.saveNoteTimer or 0) - dt
@@ -1121,7 +981,7 @@ function realUpdate(dt)
   -- A menu is open (crafting or the calendar): the game waits
   -- A letter or a task to read (src/quests.lua): shown as a page, one at a time
   -- (testing mode can keep them from popping up: data/testing.lua skipStory)
-  if not state.menu and not travel and not doorway and not (testing.on and testing.skipStory) then
+  if not state.menu and not game.travel and not doorway and not (testing.on and testing.skipStory) then
     local page = quests.nextPage()
     if page then
       page.title, page.text = heroText(page.title or ""), heroText(page.text or "")
@@ -1165,12 +1025,12 @@ function realUpdate(dt)
   -- the D-pad and stick go by the screen; a tapped walk already knows its way on the grid
   local dx, dy = iso.walkDirection(input.getMove())
   if touch.walkX then dx, dy = touch.walkX, touch.walkY end
-  if player.isBusy() or doorway or travel then dx, dy = 0, 0 end   -- stand still while busy
+  if player.isBusy() or doorway or game.travel then dx, dy = 0, 0 end   -- stand still while busy
   if state.scene == "overworld" then
     -- On the area map: walk across the county; step onto a place to go there
     overworld.update(dt, dx, dy)
     player.animate(dt, dx, dy)
-    if not travel and overworld.arrived then travel = { t = 0, mode = "in", to = overworld.arrived } end
+    if not game.travel and overworld.arrived then game.travel = { t = 0, mode = "in", to = overworld.arrived } end
     state.target = { note = overworld.placeName() or "Where to?" }
     if input.wasPressed("fps") then cyclePerf() end
     if testing.on and input.wasPressed("sprites") then require("src.sprite_browser").open(state, true) end
@@ -1181,23 +1041,23 @@ function realUpdate(dt)
 
   -- Travelling: fade out (travel.fade 0 -> 1), move Thea, then fade back
   -- in (travel.t 0 -> 1). Hans, 2026-12-14: a plain fade, no zoom.
-  if travel and not travel.moved and not travel.captured then
-    travel.fade = (travel.fade or 0) + dt / (TRAVEL_TIME / 2)
-    if travel.fade >= 1 then travel.captured = true end
+  if game.travel and not game.travel.moved and not game.travel.captured then
+    game.travel.fade = (game.travel.fade or 0) + dt / (TRAVEL_TIME / 2)
+    if game.travel.fade >= 1 then game.travel.captured = true end
   end
-  if travel then
-    if travel.captured and not travel.moved then
-      travel.moved = true
-      if travel.mode == "out" then
+  if game.travel then
+    if game.travel.captured and not game.travel.moved then
+      game.travel.moved = true
+      if game.travel.mode == "out" then
         state.scene = "overworld"
-        overworld.enter(travel.from)
+        overworld.enter(game.travel.from)
         player.facing = "down"
-        local from = overworldData.places[travel.from]
+        local from = overworldData.places[game.travel.from]
         say(from.leave or "Back on the road.")
       else
         state.scene = "place"
-        local to = overworldData.places[travel.to]
-        quests.event("visit", travel.to)
+        local to = overworldData.places[game.travel.to]
+        quests.event("visit", game.travel.to)
         if to.region then
           -- the village, a neighbour's farm or a wild area: in along its road
           player.x, player.y = map.entryOf(to.region)
@@ -1208,9 +1068,9 @@ function realUpdate(dt)
         end
         critters.bringPets(player.x, player.y)   -- pets at her side come along
       end
-    elseif travel.moved then
-      travel.t = travel.t + dt / (TRAVEL_TIME / 2)
-      if travel.t >= 1 then travel = nil end
+    elseif game.travel.moved then
+      game.travel.t = game.travel.t + dt / (TRAVEL_TIME / 2)
+      if game.travel.t >= 1 then game.travel = nil end
     end
   end
   -- Pets stay home on the farm and follow Thea everywhere else
@@ -1489,8 +1349,8 @@ function realDraw()
 
   -- Travelling: a plain fade to dark and back (Hans 2026-12-14; the old
   -- zoom and snapshot were too slow on the handheld)
-  if travel then
-    local dark = travel.moved and (1 - math.min(1, travel.t)) or math.min(1, travel.fade or 0)
+  if game.travel then
+    local dark = game.travel.moved and (1 - math.min(1, game.travel.t)) or math.min(1, game.travel.fade or 0)
     love.graphics.setCanvas(canvas)
     love.graphics.origin()
     love.graphics.setColor(palette.get("ink", ease(dark)))
@@ -1627,7 +1487,7 @@ end
 
 -- Can the player do anything with a tap right now?
 local function touchBlocked()
-  return state.menu or paused or sleepTimer or player.isBusy() or doorway or travel
+  return state.menu or paused or sleepTimer or player.isBusy() or doorway or game.travel
 end
 
 -- An animal, person or the raccoon drawn under the finger, or nil. Their
@@ -1756,7 +1616,7 @@ local function backgroundChanged()
   local wasPaused = paused
   paused = not (hasFocus and isVisible)
   if paused and not wasPaused and state.scene ~= "title"
-      and not sleepTimer and not travel and not doorway then
+      and not sleepTimer and not game.travel and not doorway then
     local ok, err = save.write(game.gatherSave())
     if ok then state.hasSave = true else print("Save failed: " .. tostring(err)) end
   end
