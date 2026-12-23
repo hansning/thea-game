@@ -1007,7 +1007,8 @@ end
 -- 25b. Every place: its own rows, a safe way in and out, and on the area map
 for id, def in pairs(placesData.places) do
   -- (the test scenes, data/places.lua test = true, have no road in or out)
-  if not def.test then
+  -- (nor has a cave: tests/cave.lua walks through its mouth)
+  if not def.test and not def.cave then
   local r = map.regions[def.region]
   check(r and r.outdoors and r.place == id and r.last - r.first + 1 == #def.ground, def.name .. " has its own rows")
   local ex, ey = map.entryOf(def.region)

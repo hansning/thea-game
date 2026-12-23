@@ -1031,7 +1031,7 @@ end
 local function doorwayView()
   local e = ease(math.min(1, doorway.t))          -- 0 -> 1
   local zoom, cx, cy = steadyView(isInside())
-  local door = isInside() and doorway.door.exit or doorway.door
+  local door = doorway.goingIn and doorway.door.exit or doorway.door
   local dx, dy = (door.col - 0.5) * map.TILE, (door.row - 0.5) * map.TILE
   return zoom * (1 + 0.7 * (1 - e)), dx + (cx - dx) * e, dy + (cy - dy) * e
 end
@@ -1176,7 +1176,9 @@ function realDraw()
   -- past the edge of a place: the dark of deep woods outdoors (ink with a
   -- little green; the wider view can see some of it), plain dark indoors
   local r, g, b = palette.get("ink")
-  if not inside then
+  local region = not onMap and map.regions[map.regionAt(player.feetTile()) or ""]
+  local underground = region and region.cave         -- in a cave: plain dark all round
+  if not inside and not underground then
     local lr, lg, lb = palette.get("leaf_dark")
     r, g, b = r + (lr - r) * 0.3, g + (lg - g) * 0.3, b + (lb - b) * 0.3
   end
@@ -1223,7 +1225,7 @@ function realDraw()
     love.graphics.clear(0, 0, 0, 0)
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(canvas)
-    local door = isInside() and doorway.door.exit or doorway.door
+    local door = doorway.goingIn and doorway.door or doorway.door.exit
     local dx, dy = iso.point((door.col - 0.5) * map.TILE, (door.row - 0.5) * map.TILE)
     doorway.sx = (dx - camera.x) * zoom * RES
     doorway.sy = (dy - camera.y) * zoom * RES
@@ -1248,7 +1250,7 @@ function realDraw()
   screen.begin()
   love.graphics.draw(canvas, 0, 0, 0, screen.W / CANVAS_W, screen.H / CANVAS)
   -- the watercolour-on-paper finish over the world (src/paper.lua, data/look.lua)
-  paper.draw(0, 0, screen.W, screen.H)
+  paper.draw(0, 0, screen.W, screen.H, underground)
 
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp

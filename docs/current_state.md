@@ -658,6 +658,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   town's picture (overworld paintTown, SPOTS, drawSmall). "crop" (data/overworld.lua) puts little
   plants on the fields round a farm; rockyShores turns a stretch of shore to bare rock.
 - Test: luajit tests/far_places.lua (walks round every place, and along the roads from home).
+- The sea cave (2026-12-23), a place with `cave = true` and no road: Ironwood's `mouth = { col, row, into }` makes a door
+  (src/map.lua, `cave = true` on it) and the view zooms through like a room's door. "X" is rock: round a mouth it's
+  invisible under the one mouth picture; inside, src/cave.lua draws tall rock behind the floor and low boulders in front.
+  A cave has no woods, weather, bugs or night, just a steady dark with `lights` (data/places.lua; day = daylight
+  that fades in the evening). Pictures: tools/make_cave.py, from the painted boulder. Checks: tests/cave.lua.
 - Whistling Dunes (2026-12-22): "dunes = true" makes "r" dune grass on sand that Thea can walk
   through. Sand is now one big painting (ground_world/sand.png, tools/make_mountain_ground.py), here,
   on the beaches and on the area map. The hills are kept gentle.
@@ -675,7 +680,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (src/plants.lua "starts", version 22); anything new saved by row outside the farm must do the same.
 - Next (Hans, 2026-12-22): three towns, each with its own architecture. Cedar Crossing is the second
   (stone and brick, craft workshops: Hans's pick; laid out 2026-12-22 with borrowed pictures, nobody lives
-  there yet and its doors only knock), Gull Harbour the third (not grown yet). Proposed, not agreed: a sea cave at Ironwood Bluffs, and a mountain trail
+  there yet and its doors only knock), Gull Harbour the third (not grown yet). Next: a mountain trail
   that ends at a natural hot spring (square 193, 138, between the two summits).
   Picture: project files, thea/overworld-plan/.
 

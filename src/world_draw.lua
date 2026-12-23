@@ -31,6 +31,7 @@ local palette = require("data.palette")
 
 local world = {}
 world.furniture = require("src.furniture")     -- the painted furniture and outdoor things
+world.caves = require("src.cave")               -- the sea cave: rock, dark and light
 world.houseRooms = require("src.house_rooms")   -- the farmhouse's painted rooms (this file is at Lua's limit of 200 locals)
 local T = map.TILE
 local LEVEL = 6          -- screen pixels per level of raised ground
@@ -156,7 +157,8 @@ local function groundName(col, row)
     if name then return name end
   end
   if ch == "g" or ch == "m" or ch == "h" then return farm.tileName(col, row, grassTile(col, row)) end
-  if ch == "." or (here.rocky and (ch == "L" or ch == "e")) then return "limestone" end
+  if here.cave and ch == "X" then return nil end          -- solid rock: dark (src/cave.lua)
+  if ch == "." or (here.rocky and (ch == "L" or ch == "e")) or (here.cave and ch == "E") then return "limestone" end
   if here.dunes then           -- dune grass, the buried tree, and trees standing out in the sand
     if ch == "r" or ch == "V" then return "sand" end
     if ch == "t" and map.letter(col, row + 1) ~= "a" and map.letter(col - 1, row) ~= "a" then return "sand" end
@@ -740,7 +742,7 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
           else
             love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8, 0, K, K)
           end
-        else
+        elseif not here.cave then
           pile.flush()
           love.graphics.setColor(0.85, 0.9, 0.85)    -- a little shadier under the trees
           love.graphics.draw(isoSheet, isoQuads[FOREST_FLOOR[hash(col, row) % #FOREST_FLOOR + 1]], sx - 16, sy - 8, 0, K, K)
@@ -882,7 +884,7 @@ local function paintSquare(sq, res)
   local area = { camX = x, camY = y, view = SQUARE }
   findVisible(area)
   drawGroundLayer(x, y, SQUARE, false)
-  drawWash(x, y, SQUARE)
+  if not here.cave then drawWash(x, y, SQUARE) end
   -- the clumps and flowers, back to front, on top of the ground
   local plants = {}
   local function addPlant(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end
@@ -1217,6 +1219,7 @@ local function forestTrees()
   local list = forestCache[here]
   if list then return list end
   list = {}
+  if here.cave then forestCache[here] = list; return list end      -- (no woods underground)
   local F = ringOf(here)
   -- (by a lake the ground is drawn 12 tiles further, drawGroundLayer, so the
   -- woods on the right go as far: the wide view would show a bare field)
@@ -3792,7 +3795,9 @@ local function standingThings(ctx)
       for col = math.max(1, vis.c1), math.min(here.cols, vis.c2) do
         local ch = map.letter(col, row)
         local wx, wy = (col - 0.5) * T, (row - 0.5) * T
-        if WILD_THINGS[ch] then
+        if ch == "X" and here.place then
+          world.caves.rock(here, col, row, sadd)                  -- a cave's walls, or its mouth
+        elseif WILD_THINGS[ch] then
           -- trees, hives, machines and logs in the farms and wild areas
           local sx, sy = iso.point(wx, wy)
           sy = sy - liftOf(col, row)       -- standing on a hill (the North Woods)
@@ -4088,14 +4093,15 @@ function world.draw(ctx)
   effects.draw()
 
   if not ctx.inside then
-    insects.draw()
-    weather.draw(ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view)   -- rain, snow, or a warm or grey wash
+    if here.cave then world.caves.draw(here, ctx)
+    else insects.draw(); weather.draw(ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view)   -- rain, snow, or a warm or grey wash
+    end
   end
 
   -- Evening and night: a blue wash over the world (softer indoors, by the fire)
   -- (night = how strong, when main.lua drawLifted shares it out itself)
   local dark = ctx.night or day.darkness() * (ctx.inside and 0.5 or 1)
-  if dark > 0 then
+  if dark > 0 and not (here.cave and not ctx.inside) then      -- (a cave is as dark by day)
     love.graphics.setColor(palette.get("lake_dark", dark))
     if ctx.roomOnly then
       -- the rooms drawn in place over the farm (roof lifted off): the farm

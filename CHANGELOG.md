@@ -2,6 +2,9 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-23
+- A sea cave under Ironwood Bluffs: walk into the dark mouth in the rocks at the edge of the limestone. Inside there are pools that glow a little, a hole in the roof that lets daylight in, and fossils to look at. The rock is made from the painted boulder until there's a painting for it.
+
 ## 2026-12-22
 - Handhelds and PC windows that are wider than tall are filled by the farm now, instead of black bars at the sides. The menus stay in the middle, and the R36 Max's square screen looks the same.
 - Cedar Crossing has its own buildings, painted by Hans and Gemini: pottery, glassworks, stonemason, wheelwright, township hall and feed store, with snow and lit windows in winter.

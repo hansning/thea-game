@@ -422,14 +422,15 @@ local PLACE_ORDER = { "base.willowbend", "base.greystone", "base.heron_marsh", "
                       "base.north_woods", "base.saltwind", "base.applewood",
                       "base.scene_woods", "base.scene_farm",   -- (test scenes, Hans 2026-12-15)
                       "base.frostgate", "base.clover_hill", "base.purple_rise", "base.bramble_corners",
-                      "base.ironwood", "base.whistling_dunes", "base.west_light", "base.east_light" }
+                      "base.ironwood", "base.whistling_dunes", "base.west_light", "base.east_light",
+                      "base.sea_cave" }
 local extraRegions = {}
 for _, id in ipairs(PLACE_ORDER) do
   local place = placesData.places[id]
   addBand(place.region, place.ground, GAP)
   local b = bands[place.region]
   extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore,
-                                  ring = place.ring, lift = place.lift, shade = place.shade, rows = place.rows, rocky = place.rocky, fossils = place.fossils, northShore = place.northShore, dunes = place.dunes, orchard = place.orchard }
+                                  ring = place.ring, lift = place.lift, shade = place.shade, rows = place.rows, rocky = place.rocky, fossils = place.fossils, northShore = place.northShore, dunes = place.dunes, orchard = place.orchard, cave = place.cave }
 end
 -- The barn's and the greenhouse's insides go last, so nothing above moves
 addBand("barn", BARN, GAP)
@@ -701,7 +702,7 @@ function map.doorLocked(col, row) return false end
 local SHAPES = {
   -- a front door: walk onto it to go in, unless it's locked
   D = function(col, row) if map.doorLocked(col, row) then return FULL end end,
-  X = FULL, n = FULL,                       -- the house from outside; nothing
+  X = FULL, n = FULL,                       -- the house from outside, a cave's rock; nothing
   N = { { 6, 9, 18, 15 } },                 -- the village notice board
   G = { { 8, 8, 16, 16 } },                 -- a village gatepost
   M = { { 8, 8, 16, 16 } },                 -- tree trunks
@@ -1276,6 +1277,23 @@ for name, r in pairs(map.regions) do
     table.insert(map.doors, { col = out.col, row = v.first + out.row - 1, region = name, exit = gap, boat = true,
       inX = (gap.col - 0.5) * map.TILE, inY = (gap.row - 1.5) * map.TILE,
       outX = (out.col - 0.5) * map.TILE, outY = (v.first + out.row - 0.5) * map.TILE })
+  end
+end
+
+-- A cave's mouth works like a door too (data/places.lua "mouth"), though the
+-- cave has no room to look into: the view zooms through (main.lua doorway).
+for name, r in pairs(map.regions) do
+  local mouth = r.place and placesData.places[r.place] and placesData.places[r.place].mouth
+  if mouth then
+    local cave, exit = map.regions[mouth.into], nil
+    for row = cave.first, cave.last do
+      local col = layout[row]:find("E", 1, true)
+      if col then exit = { col = col, row = row } end
+    end
+    local row = r.first + mouth[2] - 1
+    table.insert(map.doors, { col = mouth[1], row = row, region = mouth.into, exit = exit, cave = true,
+      inX = (exit.col - 0.5) * map.TILE, inY = (exit.row - 1.4) * map.TILE,
+      outX = (mouth[1] + 0.3) * map.TILE, outY = (row + 0.3) * map.TILE })
   end
 end
 

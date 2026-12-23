@@ -302,6 +302,16 @@ local painted = {
       poses = { pine = { row = 1, frames = { 1 } }, pine_wind = { row = 2, frames = { 1 } } },
     },
     -- Gemini's mossy boulder and scarecrow (tools/pack_gemini_pieces.py)
+    -- the sea cave (tools/make_cave.py): three heaps of dark rock and its mouth from outside
+    ["base.cave"] = {
+      file = "cave.png", frame = { 224, 176 }, anchor = { 112, 168 },
+      poses = { wall1 = { row = 1, frames = { 1 } }, wall2 = { row = 1, frames = { 2 } },
+                wall3 = { row = 2, frames = { 1 } }, mouth = { row = 2, frames = { 2 } } },
+    },
+    ["base.cave_light"] = {
+      file = "cave_light.png", frame = { 128, 128 }, anchor = { 64, 64 },
+      poses = { glow = { row = 1, frames = { 1 } } },
+    },
     ["base.boulder"] = {
       file = "boulder.png", frame = { 96, 80 }, anchor = { 48, 74 },
       poses = { still = { row = 1, frames = { 1 } } },

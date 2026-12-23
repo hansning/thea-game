@@ -509,12 +509,57 @@ local data = {
         { "k", 45, 72 }, { "k", 49, 72 }, { "k", 53, 72 }, { "e", 66, 40 }, { "e", 41, 53 },
       },
     },
+    -- The sea cave under the bluffs (2026-12-23): no road leads here, only the
+    -- mouth in the rocks at Ironwood Bluffs ("mouth" above), and out again by its E.
+    -- cave = no sky: no woods, weather or bugs, always dim (src/cave.lua draws it).
+    -- lights = { col, row, how wide in pixels, palette colour, strength, day = daylight }
+    ["base.sea_cave"] = {
+      region = "sea_cave", name = "The sea cave", cave = true, rocky = true, fossils = true,
+      arrive = "", leave = "",
+      lights = {
+        { 14, 22, 190, "wheat_light", 0.32, day = true },     -- the way out
+        { 10, 6, 170, "cream", 0.34, day = true },             -- a hole in the roof
+        { 20, 11, 210, "lake_light", 0.34 },                          -- the glowing pool
+        { 6, 16, 110, "lake_light", 0.28 },
+      },
+      looks = {
+        e = { any = "Shells, all turned to stone. The whole wall was a sea floor once. Mum would have been in here for hours." },
+        L = { any = "Driftwood, this far in. The big autumn storms must send waves right up the passage." },
+      },
+      ground = {
+        "XXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+        "XXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+        "XXXXXXXX...XXXXXXXXXXXXXXXXX",
+        "XXXXXX.......XXXXXXXXXXXXXXX",
+        "XXXXX..e......XXXXXXXXXXXXXX",
+        "XXXXX..........XXXXXXXXXXXXX",
+        "XXXXX.........XXXXX....XXXXX",
+        "XXXXXX.......XXXX........XXX",
+        "XXXXXXXX....XXXX...~~~...eXX",
+        "XXXXXXXXX...XXX...~~~~~...XX",
+        "XXXXXXXXX...XX...~~~~~~~..XX",
+        "XXXXXXXX..........~~~~~...XX",
+        "XXXXXX.............~~~...XXX",
+        "XXXX.........X..........XXXX",
+        "XXX..~~......XXX.....e.XXXXX",
+        "XXX.~~~~.....XXXXX...XXXXXXX",
+        "XXX..~~.......XXXXXXXXXXXXXX",
+        "XXXX..........XXXXXXXXXXXXXX",
+        "XXXXXe.........XXXXXXXXXXXXX",
+        "XXXXXXXX...L...XXXXXXXXXXXXX",
+        "XXXXXXXXXX.....XXXXXXXXXXXXX",
+        "XXXXXXXXXXXX...XXXXXXXXXXXXX",
+        "XXXXXXXXXXXXXEXXXXXXXXXXXXXX",
+        "XXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+      },
+    },
     ["base.ironwood"] = {
       region = "ironwood", name = "Ironwood Bluffs",
       arrive = "Ironwood Bluffs. Flat grey stone steps down into the clearest water you've ever seen.",
       leave = "Back up from the bluffs. Bramblewick is north.",
       shore = true, rocky = true, fossils = true, lift = 1.6, shade = 2,
       hills = { { 34, 4, 10, 6 }, { 22, 2, 9, 4 }, { 45, 6, 7, 5 } },
+      mouth = { 30, 10, into = "sea_cave" },   -- the sea cave's way in (the X rocks round it)
       looks = {
         e = { any = "A slab of limestone, full of little spiral shells. They're fossils: this was the bottom of a sea once.",
               winter = "A slab of limestone, glazed with ice from the spray." },
@@ -528,9 +573,9 @@ local data = {
         "tattaaaaataaaaattaaaaaaaaaaaaaaaataaatttataaaa",
         "ataaaaaattaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaat",
         "Gaaaaaaataaaaataaaaaaaaaaaaaaaaattaataaaaaaaaa",
-        "Zdddddddtaaaaaaaaatataaaaaaaaaaaaaaaaaaaaaaaaa",
-        "Zdddddddddda...aaaaaaaataaaaaataaaaaaataaatata",
-        "Gaaaaaaaddddddd...aaaaaaaaa......taaaaaaaaaaat",
+        "ZdddddddtaaaaaaaaatataaaaaaaXXXaaaaaaaaaaaaaaa",
+        "Zdddddddddda...aaaaaaaataaaaX...aaaaaataaatata",
+        "Gaaaaaaaddddddd...aaaaaaaaa.X....taaaaaaaaaaat",
         "aaaaataa...dddddddd.taaa...........aaaaaaaaaaa",
         "aaaataa........dddddddd.............ataaataaa.",
         "..aaa..............dddd...........e...aaaaa...",
