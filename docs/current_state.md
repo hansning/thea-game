@@ -628,9 +628,13 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   "tables" says which picture stands where; fm.stallPose picks stocked (Fivesday mornings), closed or snowy.
   A seller walks to their "stall" spot behind it, then steps in by "stepIn" (src/villagers.lua stepIn),
   because the whole stall is solid.
-- The Harbour Street row (Hans: Montreal duplexes and triplexes): data/village.lua "more" with size = { 6, 5 },
-  which lets "&" buildings touch without counting as one. The flats are a home, so the lower one has a room (door = 2). Five more paintings, not used yet, are in
-  /mnt/project-files/thea/gemini-art/batch14/ready/ (m_mansard, m_dark_stone, m_brown_brick, m_grey_stone, m_porch).
+- The Harbour Street row and the square (Hans: Montreal duplexes and triplexes; attached townhouses on the
+  square's northeast and northwest sides, 2026-12-23): data/village.lua "more" with size = { 6, 5 } lets "&"
+  buildings touch without counting as one. Homes in them get a room (door = 2 is the tile along the front);
+  shops' rooms are in data/interiors.lua. On the square's west side the paintings are mirrored (art_flip, 5 x 6),
+  so the fronts face the stalls and the room's door is side = "right". All nine of batch 14's paintings are used.
+- tools/make-web.sh leaves out building paintings nothing uses, because the private page has a size limit
+  (64 MB for one upload, 32 MB a file).
 - The pictures: tools/pack_town_things.py cuts the things out of the shop paintings, takes the ones blocking
   the doors off the apothecary and general store, and trims the town hall. tools/pack_buildings.py would undo
   that cleaning: run pack_town_things.py after it.

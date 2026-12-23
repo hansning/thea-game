@@ -17,7 +17,7 @@ return {
   -- Where they stop, in village tiles (row 1 = the village's top row).
   -- Clear of the line at Thea's market table.
   market = { { 48, 38 }, { 50, 38 }, { 53, 38 }, { 48, 43 }, { 50, 42 }, { 53, 42 }, { 55, 43 }, { 60, 42 } },
-  shops = { { 50, 28 }, { 57, 28 }, { 62, 28 }, { 35, 28 }, { 42, 34 }, { 64, 36 }, { 26, 28 }, { 72, 28 } },
+  shops = { { 50, 28 }, { 57, 28 }, { 62, 28 }, { 35, 28 }, { 46, 35 }, { 64, 36 }, { 26, 28 }, { 72, 28 } },
 
   -- Who they look like: the painted townspeople, washed with a pale colour
   -- (data/palette.lua) so they don't look like twins. Pictures of their own can come later.
