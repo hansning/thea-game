@@ -134,7 +134,7 @@ return {
       },
       lines = { "Perch are biting off the end of the dock. Patience, that's all it takes.",
                 "Saturdays I bring the morning's perch up to the green. Gone by ten.",
-                "Lighthouse lamp runs on oil now. I wind the clockwork every dusk.",
+                "Both lighthouses run on oil now. The old one's away past the mountain, right where the road ends.",
                 "Saw a loon out past the point this morning. Haunting, that call." },
     },
     ["base.townsfolk_botanist"] = {

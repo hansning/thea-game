@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Whistling Dunes to explore, painted sand on every beach, two lighthouses out on the points (the old one left Bramblewick), and Gull Harbour moved to the north shore.
 - Five new places on the big map: a vineyard, a dairy, a lavender farm, a pumpkin and berry farm, and Ironwood Bluffs, a limestone beach. Farms and small towns show their own buildings on the map, and the invisible fences at Saltwind and Cedar Crossing are fixed.
 - An easier start, from the first playtest (Hans): the raccoon takes 8 seconds to eat a crop, not 5, and the farm stand task asks for 5 vegetables, not 6.
 - Hans's fourth Gemini batch is in: villagers and market customers take real steps and show their backs when they walk away, six kinds of town building (the inn, the church and many homes) have snow in winter, the winter meadow has painted seed heads and dry grass, and branches, stones, weeds and ladybugs are painted.

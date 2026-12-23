@@ -95,8 +95,9 @@ return {
       closed = "A cottage with a crooked chimney. It smells of woodsmoke and apples." },
     { at = { 83, 78 }, art = "g_boathouse", art_flip = true, name = "The boathouse",
       closed = "The boathouse. Canoes and a rowboat inside, oars hung neatly on the wall." },
-    { at = { 120, 81 }, art = "lighthouse_rock", name = "The lighthouse",
-      closed = "The old lighthouse. Its lamp is oil now, the way it was a hundred years ago." },
+    -- (the lighthouse stood here until Hans moved it out to the point, 2026-12-22)
+    { at = { 120, 78 }, art = "g_red_cottage", name = "A fisherman's cottage",
+      closed = "A cottage at the end of the beach. Nets are drying on the rail, and it smells of perch." },
     -- infill cottages (tools/infill_town.py, 2026-12-15)
     { at = { 52, 2 }, art = "house_deck", name = "A cottage",
       closed = "A cottage. Herbs dry in bunches by the door." },

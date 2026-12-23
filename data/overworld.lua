@@ -70,7 +70,7 @@ local overworld = {
     ["base.heron_marsh"]    = { letter = "H", block = { col = 273, row = 240, w = 2, h = 2 } },
     ["base.sandbar_point"]  = { letter = "P", block = { col = 410, row = 141, w = 2, h = 2 } },
     ["base.cedar_hollow"]   = { letter = "O", block = { col = 297, row = 200, w = 2, h = 2 } },
-    ["base.gull_harbour"]   = { letter = "A", block = { col = 110, row = 124, w = 2, h = 2 } },
+    ["base.gull_harbour"]   = { letter = "A", block = { col = 336, row = 138, w = 2, h = 2 } },
     ["base.cedar_crossing"] = { letter = "C", block = { col = 351, row = 290, w = 2, h = 2 } },
     -- the woods just north of home (Hans, 2026-12-08), up a short lane from the gate
     ["base.north_woods"]    = { letter = "N", block = { col = 182, row = 192, w = 4, h = 4 } },
@@ -84,6 +84,10 @@ local overworld = {
     ["base.purple_rise"]     = { letter = "U", block = { col = 336, row = 173, w = 2, h = 2 }, crop = { "base.wildflowers", "aster" } },
     ["base.bramble_corners"] = { letter = "B", block = { col = 318, row = 250, w = 2, h = 2 }, crop = { "base.crops", "base.squash/3" } },
     ["base.ironwood"]        = { letter = "I", block = { col = 188, row = 309, w = 2, h = 2 } },
+    ["base.whistling_dunes"] = { letter = "J", block = { col = 418, row = 124, w = 2, h = 2 }, wild = true },
+    -- the two lighthouses, at the far west and east ends (Hans, 2026-12-22)
+    ["base.west_light"]      = { letter = "L", block = { col = 36, row = 130, w = 2, h = 2 }, wild = true },
+    ["base.east_light"]      = { letter = "E", block = { col = 468, row = 161, w = 2, h = 2 }, wild = true },
   },
 
   -- The roads, each a list of turning points { col, row }. Straight lines
@@ -98,10 +102,10 @@ local overworld = {
       { 204, 202 }, { 198, 196 }, { 195, 196 }, { 182, 209 }, { 177, 213 }, { 172, 213 }, { 167, 213 }, { 165, 215 }, { 151, 215 },
       { 143, 209 }, { 115, 214 }, { 109, 218 }, { 105, 218 }, { 96, 225 }, { 75, 225 }, { 71, 224 } },
     -- the mountain road: past the North Woods just up from home, then north between the big mountain and the gorge, then
-    -- west along the long point, past Gull Harbour to a ferry landing
+    -- west along the long point to Lighthouse Point
     { { 184, 207 }, { 184, 196 }, { 187, 196 }, { 203, 179 }, { 203, 159 }, { 201, 157 }, { 212, 145 }, { 214, 131 }, { 221, 126 }, { 234, 113 },
       { 234, 111 }, { 235, 99 }, { 227, 91 }, { 221, 91 }, { 214, 84 }, { 188, 84 }, { 182, 83 }, { 169, 96 }, { 158, 101 },
-      { 151, 108 }, { 135, 110 }, { 125, 120 }, { 119, 120 }, { 112, 124 }, { 111, 123 }, { 69, 124 }, { 62, 131 }, { 48, 131 } },
+      { 151, 108 }, { 135, 110 }, { 125, 120 }, { 119, 120 }, { 112, 124 }, { 111, 123 }, { 69, 124 }, { 62, 131 }, { 38, 131 } },
     -- south from Bramblewick to the south shore
     { { 211, 215 }, { 206, 225 }, { 206, 273 }, { 190, 289 }, { 190, 304 }, { 189, 308 } },
     -- north from Bramblewick, over the gorge and east to the dunes
@@ -113,6 +117,9 @@ local overworld = {
     { { 293, 168 }, { 295, 171 }, { 296, 200 } },                 -- Cedar Hollow
     { { 290, 226 }, { 275, 239 } },                               -- Heron Marsh
     { { 218, 197 }, { 228, 192 } },                               -- Applewood Orchard
+    { { 409, 143 }, { 412, 143 }, { 412, 128 }, { 417, 125 } },   -- north through the sand to Whistling Dunes
+    { { 366, 158 }, { 352, 144 }, { 342, 139 }, { 338, 139 } },   -- off the dunes road to Gull Harbour (Hans moved it to the north shore)
+    { { 409, 143 }, { 424, 152 }, { 432, 158 }, { 455, 161 }, { 467, 162 } },   -- and on along the shore to the East Light
   },
 
   -- The bridge that used to reach the mainland. The road stops at its broken
@@ -146,9 +153,9 @@ local overworld = {
   -- (road squares show the land beside them; roads are drawn on top as
   -- smooth ribbons, roadPaint below)
   paintedGround = {
-    { letters = "b", file = "dirt_path" },                     -- the shore
+    { letters = "bPJ", file = "sand" },                     -- the shore
     { letters = "AC", file = "cobbles" },                      -- the other towns
-    { letters = "gFVmYDUBI", file = "short_grass" },                -- open grass, home, the main town
+    { letters = "gFVmYDUBILE", file = "short_grass" },                -- open grass, home, the main town
     { letters = "r", file = "meadow" },                        -- marsh
     { letters = "k", file = "rock" },                          -- bare rock
     { letters = "w", file = "peak" },                          -- the white tops

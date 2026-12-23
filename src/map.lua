@@ -108,12 +108,12 @@ local GREENHOUSE = {
 -- Market meet. Around it, homes with yards along Mill Lane and between Water
 -- and Harbour Streets; at the edges an old farm and hayfield, meadows, the
 -- Lookout park and pond (west), Church Hill (north-east), the greenhouse and
--- garden, and the harbour: beach, dock, boathouse and lighthouse point.
+-- garden, and the harbour: beach, dock, boathouse and the fisherman's point.
 -- Made by a small generator (each building's footprint matches its
 -- painting's shape, data/building_base.lua). Hills: data/village.lua "hills".
 --   l = lawn   c = cobbled street   s = the stone square   N = notice board
 --   1 to 9, 0 = named buildings (data/village.lua)   & = other buildings: shops,
---       homes, the greenhouse, the boathouse, the lighthouse (data/village.lua "more")
+--       homes, the greenhouse, the boathouse (data/village.lua "more")
 --   * = a shade tree   ! = a market table   - = a bench with a signpost
 --   a = meadow and hayfield   ~ = water (the bay and the pond)   b = sand
 --   = = the wooden dock   r = reeds   L = driftwood   e = a boulder
@@ -201,11 +201,11 @@ local VILLAGE = {
   "llll*lllllllll*llll*lll*lllll*lllllllbbbblll*llllllllllllllllllllllllllllllllllllllllllllllllllll*lllllllllll*lll*lllllbbbblllllll*",
   "lllllllllllllllllllllllllllllllllllbbbbbbbbbbbblllllllllllllllllllllllllllllllllllbbbbbbbblll*lllllllbbbbbbllllll*llllbbbbbb*lllll*",
   "lllllllllllllllllllllllllllllllllllbbbbbbbbbbbblllllllllllllllllllllllllllllllllllbbbbbbbblllllllllllbbbbbblllllllllllbbbbbbbllllll",
-  "lllllllllllllllllllllllllll*llbbbbbbbbbbbbbbbbbbbbbbbblllllllllllllllllllllllllllb&&&bbbbbbbbbbbbbbbbbbbbbbbbblbllllbbbbbbbbbblllll",
-  "bbbbbrbbbbbbbbbbblllllllllllbbbbbbb~~~~~~bbbLbbbbbbbbbbbbbb===bllllllllllllbbbbbbb&&&bbbbbbbbbbbbbbbb~~~~rrbbbbbbbbbbbbbbbbbbbbllbb",
-  "bbbbbrbbbbbbbbbLblllllllllllbbbbbbb~~~~~~bbbbbbbbbbbbbbbbbb===bllll**llllllbbbbbbb&&&bbbbbbbbbbbLbbbb~~~~rrbbbbbbbbbbbbbbbbbbbbllbb",
+  "lllllllllllllllllllllllllll*llbbbbbbbbbbbbbbbbbbbbbbbblllllllllllllllllllllllllllb&&&bbbbbbbbbbbbbbbbbbbbbbbbblbllllbbb&&&bbbblllll",
+  "bbbbbrbbbbbbbbbbblllllllllllbbbbbbb~~~~~~bbbLbbbbbbbbbbbbbb===bllllllllllllbbbbbbb&&&bbbbbbbbbbbbbbbb~~~~rrbbbbbbbbbbbb&&&bbbbbllbb",
+  "bbbbbrbbbbbbbbbLblllllllllllbbbbbbb~~~~~~bbbbbbbbbbbbbbbbbb===bllll**llllllbbbbbbb&&&bbbbbbbbbbbLbbbb~~~~rrbbbbbbbbbbbb&&&bbbbbllbb",
   "bbbbbbrbbbbbbbbbbbbbbbbbbbbbbb~~~~~r~~~~~~~~~~~bbbbbbbbbbbb===bbbbllllllllbbbbbbbb&&&~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbb&&&bbbbbbbbb",
-  "bbbbbbbbbbbbbbbbbbbbbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~bbbbbbbbbbbbbbb~~~~&&&~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbb&&&bbbbbbb~~",
+  "bbbbbbbbbbbbbbbbbbbbbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~bbbbbbbbbbbbbbb~~~~&&&~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbbbbbbbbbb~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~~~~bbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbbbbb~~~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~~~~bbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbbbbb~~~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbbb~~~~~",
@@ -239,6 +239,14 @@ do
         if c then return FARM, c, r end
       end
       return FARM
+    end
+    if entry.place then                    -- in a farm, wild place or smaller town (data/places.lua)
+      local ground, digit = require("data.places").places[entry.place].ground, tostring(entry.number)
+      for r, line in ipairs(ground) do
+        local c = line:find(digit, 1, true)
+        if c then return ground, c, r end
+      end
+      return ground
     end
     if entry.at then return VILLAGE, entry.at[1], entry.at[2] end
     for n, def in pairs(villageData.buildings) do
@@ -355,10 +363,11 @@ do
         rows[s[2] + 1] = line:sub(1, s[1]) .. letter .. line:sub(s[1] + 2)
       end
     end
+    local outside = entry.place and require("data.places").places[entry.place].region or "village"
     if entry.farm then
       farmRooms[entry.region] = { rows = rows, entry = entry }
     else
-      table.insert(townRooms, { region = entry.region, rows = rows, entry = entry, col = c1, row = r1 })
+      table.insert(townRooms, { region = entry.region, rows = rows, entry = entry, col = c1, row = r1, outside = outside })
       -- a floor above (the lighthouse's lamp room): the same shape of walls,
       -- its own floor rows, shown in place above the one below (src/liftoff.lua)
       local up = entry.upstairs
@@ -371,7 +380,7 @@ do
           local old = upRows[i + 1]
           upRows[i + 1] = old:sub(1, 1) .. line .. old:sub(#line + 2)
         end
-        table.insert(townRooms, { region = up.region, rows = upRows, entry = up, above = entry.region })
+        table.insert(townRooms, { region = up.region, rows = upRows, entry = up, above = entry.region, outside = outside })
       end
     end
   end
@@ -412,14 +421,14 @@ local PLACE_ORDER = { "base.willowbend", "base.greystone", "base.heron_marsh", "
                       "base.north_woods", "base.saltwind", "base.applewood",
                       "base.scene_woods", "base.scene_farm",   -- (test scenes, Hans 2026-12-15)
                       "base.frostgate", "base.clover_hill", "base.purple_rise", "base.bramble_corners",
-                      "base.ironwood" }
+                      "base.ironwood", "base.whistling_dunes", "base.west_light", "base.east_light" }
 local extraRegions = {}
 for _, id in ipairs(PLACE_ORDER) do
   local place = placesData.places[id]
   addBand(place.region, place.ground, GAP)
   local b = bands[place.region]
   extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore,
-                                  ring = place.ring, lift = place.lift, shade = place.shade, rows = place.rows, rocky = place.rocky }
+                                  ring = place.ring, lift = place.lift, shade = place.shade, rows = place.rows, rocky = place.rocky, northShore = place.northShore, dunes = place.dunes }
 end
 -- The barn's and the greenhouse's insides go last, so nothing above moves
 addBand("barn", BARN, GAP)
@@ -473,7 +482,7 @@ end
 for _, t in ipairs(townRooms) do
   local b = bands[t.region]
   map.regions[t.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = false, indoors = true,
-                            liftoff = true, look = t.entry, outside = "village", above = t.above }
+                            liftoff = true, look = t.entry, outside = t.outside, above = t.above }
 end
 
 -- Broken things on the farm at the start (data/repairs.lua): fence gaps and
@@ -1116,7 +1125,7 @@ function map.buildingAt(col, row) return buildingOfTile[row * 4096 + col] end
 -- Each town room knows its building, and the building its room
 for _, t in ipairs(townRooms) do
  if not t.above then
-  local b = buildingOfTile[(map.regions.village.first + t.row - 1) * 4096 + t.col]
+  local b = buildingOfTile[(map.regions[t.outside].first + t.row - 1) * 4096 + t.col]
   b.inside = t.region
   map.regions[t.region].building = b
  end
