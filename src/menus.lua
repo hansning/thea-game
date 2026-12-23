@@ -264,7 +264,10 @@ local function rowIcon(row, x, y)
     return
   end
   local o = row.outfit
-  if o and not o.hue and sprites.hasPainted("base.clothes_shop") then
+  if o and o.hat and sprites.hasPainted("base.hats_shop") then
+    love.graphics.setColor(1, 1, 1)
+    sprites.drawPainted("base.hats_shop", o.hat, 0, x + 19, y + 34, false, 2)
+  elseif o and not o.hue and sprites.hasPainted("base.clothes_shop") then
     love.graphics.setColor(1, 1, 1)
     sprites.drawPainted("base.clothes_shop", row.hero .. "_" .. (o.piece or o.sheet)[row.hero], 0, x + 19, y + 42, false, 2)
   elseif o then
@@ -278,7 +281,7 @@ local function rowIcon(row, x, y)
     sprites.drawProduce(row.crop, x - 6, y - 10, 1.75)
   elseif row.meal and row.meal.raw then
     love.graphics.setColor(1, 1, 1)
-    love.graphics.draw(sprites.carrotImage, sprites.carrot[3], x - 4, y - 6, 0, 1.75, 1.75)
+    sprites.drawProduce("base.carrot", x - 6, y - 10, 1.75)
   else
     if row.herb then icon(items[row.herb.item].icon, x, y, 2.5) return end
     if row.stock then
@@ -348,7 +351,7 @@ local function rowDetails(row, ctx)
     add(soft, "Put everything in the wheelbarrow back in your bag.")
   elseif row.kind == "outfit" then
     local o = row.outfit
-    if wardrobe.isOn(o.id) then add(soft, o.slot == "extra" and "You're wearing it: A takes it off." or "You're wearing it.")
+    if wardrobe.isOn(o.id) then add(soft, wardrobe.comesOff(o) and "You're wearing it: A takes it off." or "You're wearing it.")
     elseif wardrobe.owned[o.id] then add(soft, "Yours: A puts it on.")
     else
       local cost = stats.shopPrice(o.price)
@@ -476,7 +479,7 @@ local function drawList(state, ctx, title)
       bx = bx - 34
       if s2[1] == 0 then
         love.graphics.setColor(1, 1, 1)
-        love.graphics.draw(sprites.carrotImage, sprites.carrot[3], bx - 6, y + 14, 0, 1.6, 1.6)
+        sprites.drawProduce("base.carrot", bx - 6, y + 14, 1.6)
       else
         icon(s2[1], bx, y + 22, 1.75)
       end

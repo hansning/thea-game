@@ -71,10 +71,10 @@ local interiors = {
     { building = "base.post_office", region = "in_post_office",
       shelves = { "mail" },
       rows = { "))))", "HH((", "HHHH" } },
-    { building = "base.bakery", region = "in_bakery",
+    { building = "base.bakery", region = "in_bakery", door = 2,
       shelves = { "bread" },
       walls = { "cream", "wheat_light", "wheat" },
-      rows = { "))))", "HHHH", "(((H", "HHHH", "CTHH", "HHHH", "CTHH", "HHHH", "HHHH" } },
+      rows = { "))))))", "HHHHHH", "HH((((", "HHHHHH" } },
     { building = "base.inn", region = "in_inn",
       walls = { "sand_light", "fence_light", "fence" },
       rows = { "@H((", "HHHH", "CTHH", "HHHH" } },
@@ -93,19 +93,19 @@ local interiors = {
       shelves = { "tools" },
       walls = { "barn_red", "barn_red", "barn_dark" },
       rows = { "))))))", "HHHHHH", "TCHHHH", "HHHHHH", "HHHHHH" } },
-    { at = { 40, 23 }, region = "in_cafe",                    -- the café
+    { at = { 43, 22 }, region = "in_cafe", door = 2,                    -- the café
       shelves = { "bread", "goods" },
       walls = { "cream", "lavender_light", "lavender" },
-      rows = { "))(((", "HHHHH", "CTHTC" } },
-    { at = { 69, 23 }, region = "in_bookbinder",              -- the bookbinder's
-      rows = { "zzz", "TCH", "HHH" } },
+      rows = { "))((((", "HHHHHH", "HHHCTC", "HHHHHH" } },
+    { at = { 57, 22 }, region = "in_bookbinder", door = 2,              -- the bookbinder's
+      rows = { "zzzzzz", "HHHHHH", "HHHCTz", "HHHHHH" } },
     { at = { 86, 24 }, region = "in_tailor",                  -- the tailor's
       shelves = { "cloth" },
       rows = { ")((", "HHH" } },
-    { at = { 42, 42 }, region = "in_apothecary",              -- the apothecary
+    { at = { 40, 40 }, region = "in_apothecary", side = "right", door = 2,              -- the apothecary
       shelves = { "herbs", "drawers", "bottles" }, counter = "counter_apothecary",
       walls = { "cream", "leaf", "leaf_dark" },
-      rows = { "))))", "HH((", "HHHH" } },
+      rows = { "))))", "HHHH", "HHHH", "((((", "HHHH", ")HH)" } },
     { at = { 66, 41 }, region = "in_cobbler",                 -- the cobbler's
       shelves = { "boots" },
       rows = { ")))))", "HHHHH", "((HCH", "HHHHH" } },

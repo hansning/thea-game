@@ -226,7 +226,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   buildings (t_*_winter).
 - A shop's shelves and counter: "shelves" and "counter" in data/interiors.lua.
 - Third batch: hens.png (a row a breed, data/breeds.lua row; src/hen_draw.lua), coop.png (summer, winter),
-  insects.png (data/insects.lua row; src/insects.lua), seedling_pots.png (sprites.drawProduce),
+  insects.png (data/insects.lua row; src/insects.lua), seedling_pots.png and produce.png, the picked vegetables (sprites.drawProduce; tools/pack_produce.py),
   young_flowers.png (data/crops.lua flower), egg baskets in goods_icons.png, the Grand cat and fox, and
   buildings t_chapel, t_cellar and t_ruin (the burnt barn, drawRuin). Goods without an icon number go
   by ID in data/painted.lua toolIcons.
@@ -386,7 +386,14 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Known gaps: both painted steps came out the same, so the walk is step, together, step, together,
   and the run is run, step. Thea's raincoat borrows the wool coat, in yellow, for run, wind-up and
   arms wide. Zoomed far in, some edges between pieces are a little dotted.
-- Not built: hats (a Gemini sheet is asked for) and jewellery (Hans: later).
+- Hats (Hans, 2026-12-23): six of Hans's Gemini hats (art_raw/hats/), fitted by tools/fit_hats.py. Each was placed by
+  hand on the standing picture; the tool finds how the head moved and tilted in every other pose and moves the hat
+  with it, so one painting does all 16 pictures per hero. `<hero>_<hat>_cut.png` takes away the hair that is under
+  the hat (all of Thea's ponytail for the trapper hat). The inside of a brim only shows beside the head, never over it
+  (Hans; INSIDE in the tool says where it starts). With a hat on, "base.worn" has 16 more pixels at the top of each picture (withHatRoom in src/sprites.lua).
+  Any hat goes with any clothes, also ones worn whole. Only fronts are painted: from behind, the front stands
+  in. To add a painted back: art_raw/hats/<hat>_back.png (facing up-right, level), then the tool again.
+- Not built: jewellery (Hans: later).
 - Buy at the general store: a heading per kind, L / R jumps between them. Test: luajit tests/hero.lua, tests/mirror.lua.
 
 ### The mirror at home (Hans, 2026-12-23)
@@ -628,9 +635,13 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   "tables" says which picture stands where; fm.stallPose picks stocked (Fivesday mornings), closed or snowy.
   A seller walks to their "stall" spot behind it, then steps in by "stepIn" (src/villagers.lua stepIn),
   because the whole stall is solid.
-- The Harbour Street row (Hans: Montreal duplexes and triplexes): data/village.lua "more" with size = { 6, 5 },
-  which lets "&" buildings touch without counting as one. The flats are a home, so the lower one has a room (door = 2). Five more paintings, not used yet, are in
-  /mnt/project-files/thea/gemini-art/batch14/ready/ (m_mansard, m_dark_stone, m_brown_brick, m_grey_stone, m_porch).
+- The Harbour Street row and the square (Hans: Montreal duplexes and triplexes; attached townhouses on the
+  square's northeast and northwest sides, 2026-12-23): data/village.lua "more" with size = { 6, 5 } lets "&"
+  buildings touch without counting as one. Homes in them get a room (door = 2 is the tile along the front);
+  shops' rooms are in data/interiors.lua. On the square's west side the paintings are mirrored (art_flip, 5 x 6),
+  so the fronts face the stalls and the room's door is side = "right". All nine of batch 14's paintings are used.
+- tools/make-web.sh leaves out building paintings nothing uses, because the private page has a size limit
+  (64 MB for one upload, 32 MB a file).
 - The pictures: tools/pack_town_things.py cuts the things out of the shop paintings, takes the ones blocking
   the doors off the apothecary and general store, and trims the town hall. tools/pack_buildings.py would undo
   that cleaning: run pack_town_things.py after it.
@@ -654,13 +665,14 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   7 to 15, while Ambrose is at work. Sells food (data/meals.lua "baked": never cooked at home)
   and buys carrots, onions, green onions and squash at 1.25 x the stand's price, three bunches a
   day in all (saved as "bakery" = day and bought; missing in older saves, so no new save version).
-  His picture (villager "sheet") and the food icons are stand-ins from
-  tools/make_bakery_standins.py: rerun it if villagers.png's row 2 (Owen) changes, or replace them.
+  His picture (villager "sheet") is Gemini's (tools/pack_batch13.py, which also packs Farida,
+  Applewood's apple trees and the new homes' snow); the food icons are stand-ins from
+  tools/make_bakery_standins.py.
 - The apothecary (village "more", id base.apothecary, 2026-12-23; data/apothecary.lua,
   src/apothecary.lua, menu "apothecary"): open 9 to 17, while Farida is at work. Buys four
   foraged plants, eight a day in all, saved like the bakery's ("apothecary", missing in older
   saves). A keeper's "building" can be a building's id, not only its number. Farida comes in by
-  the road from Sweetroot Farm (not on the map yet); her picture is a stand-in (tools/make_farida_standin.py, from Paloma's row).
+  the road from Sweetroot Farm (not on the map yet).
 - The hardware store (building 0, data/hardware.lua, market.buyStock) sells materials and
   ready-made crafts dearly, set hours, no keeper yet.
 

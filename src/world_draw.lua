@@ -2310,10 +2310,10 @@ WILD_THINGS = {
   t = function(col, row, sx, sy, season)
     local n = hash(col, row)
     love.graphics.setColor(1, 1, 1, seeThrough(sx, sy + 4, (col + row - 1) * T, 70, 120))
-    -- an orchard's own trees stand on mown grass, all one low round kind (small oaks, until
-    -- apple trees are painted); the wild trees at its edge stay a mix
+    -- an orchard's own trees stand on mown grass: apple trees, a row of red and a row of
+    -- yellow-green, in blossom, leaf, fruit or snow; the wild trees at its edge stay a mix
     if here.orchard and map.letter(col - 1, row) == "l" and map.letter(col + 1, row) == "l"
-      and drawPaintedTree("O", season, nil, sx, sy + 3, n, 0.62) then return end
+      and sprites.drawPainted("base.apple_trees", (math.floor(row / 4) % 2 == 0 and "red_" or "green_") .. SEASON_KEYS[season], 0, sx, sy + 3) then return end
     if not drawPaintedTree(nil, season, n, sx, sy + 3, n) then
       local image, quad = treePicture(nil, season, n)
       stills.sprite(image, quad, math.floor(sx), math.floor(sy) + 4, 0, 1, 1, 24, 72)

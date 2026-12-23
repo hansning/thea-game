@@ -396,9 +396,30 @@ end
 -- never per frame, so it costs no more to draw than a painting.
 --   lookId  the painted outfit (data/painted.lua) whose poses and hands it has
 --   layers  a list from the bottom up: { file = in assets/sprites/painted/,
---           recolour = a love ImageData:mapPixel function, or nil }
+--           recolour = a love ImageData:mapPixel function, or nil,
+--           tall = its pictures have HAT_ROOM more pixels at the top (hats),
+--           cut = see-through where what's under it goes away (hair under a hat) }
+local HAT_ROOM = 16                   -- (TALL in tools/fit_hats.py)
+
+-- The same sheet with room for a hat over every picture
+local function withHatRoom(def)
+  local new = {}
+  for k, v in pairs(def) do new[k] = v end
+  new.frame = { def.frame[1], def.frame[2] + HAT_ROOM }
+  new.anchor = { def.anchor[1], def.anchor[2] + HAT_ROOM }
+  new.size = { def.size[1], def.size[2] / def.frame[2] * new.frame[2] }
+  new.hands = {}
+  for r, row in ipairs(def.hands) do
+    new.hands[r] = {}
+    for c, hand in pairs(row) do new.hands[r][c] = { hand[1], hand[2] + HAT_ROOM, front = hand.front } end
+  end
+  return new
+end
+
 function sprites.wear(lookId, layers)
-  local def = painted.sheets[lookId]
+  local plain = painted.sheets[lookId]
+  local def, tall = plain, layers[#layers].tall         -- (the hat is always on top)
+  if tall then def = withHatRoom(plain) end
   local w, h = def.size[1], def.size[2]
   local canvas = love.graphics.newCanvas(w, h, { dpiscale = 1 })
   love.graphics.push("all")
@@ -409,7 +430,17 @@ function sprites.wear(lookId, layers)
     local data = love.image.newImageData(PAINTED_DIR .. layer.file)
     if layer.recolour then data:mapPixel(layer.recolour) end
     local image = love.graphics.newImage(data)
-    love.graphics.draw(image)
+    if layer.cut then love.graphics.setBlendMode("multiply", "premultiplied") end
+    if tall and not layer.tall then                     -- each row a bit further down
+      local iw, fh = image:getWidth(), plain.frame[2]
+      for row = 0, image:getHeight() / fh - 1 do
+        love.graphics.draw(image, love.graphics.newQuad(0, row * fh, iw, fh, iw, image:getHeight()),
+          0, row * def.frame[2] + HAT_ROOM)
+      end
+    else
+      love.graphics.draw(image)
+    end
+    love.graphics.setBlendMode("alpha")
     image:release()
   end
   love.graphics.setCanvas()
@@ -428,7 +459,7 @@ function sprites.wear(lookId, layers)
   local old = sprites.painted["base.worn"]
   if old then old.image:release() end
   sprites.painted["base.worn"] = { image = image, def = def,
-    quads = old and old.quads or cut(image, def.frame[1], def.frame[2]) }
+    quads = old and old.def.frame[2] == def.frame[2] and old.quads or cut(image, def.frame[1], def.frame[2]) }
 end
 
 -- The hair (red) and skin (green) mask of a hero picture, and the picture, or nil
@@ -538,7 +569,7 @@ function sprites.drawToolIcon(n, x, y, r, sx, sy, ox, oy)
   love.graphics.draw(image, quad, x, y, r or 0, sx * f, (sy or sx) * f, (ox or 0) / f, (oy or 0) / f)
 end
 
--- Draw something sold like produce: a crop's ripe picture (24x24), or, for
+-- Draw something sold like produce: the picked vegetable (24x24), or, for
 -- goods that aren't crops (honey, beeswax: data/market.lua goods), its item
 -- icon at the same size. Same arguments as drawing the crop picture.
 function sprites.drawProduce(id, x, y, s)
@@ -551,7 +582,16 @@ function sprites.drawProduce(id, x, y, s)
       love.graphics.draw(sheet.image, sheet.quads[pose.row][pose.frames[1]], x, y, 0, s * painted.scale, s * painted.scale)
     end
   elseif crop then
-    love.graphics.draw(sprites.cropsImage, sprites.crops[crop.row][4], x, y, 0, s, s)
+    local picked, plant = sprites.painted["base.produce"], sprites.painted["base.crops"]
+    local pose = picked and picked.def.poses[id]
+    local ripe = plant and plant.def.poses[id .. "/3"]
+    if pose then            -- a 64x64 picture, 22 across, a little low like the plants were
+      love.graphics.draw(picked.image, picked.quads[pose.row][pose.frames[1]], x + s, y + 3 * s, 0, s * 22 / 64, s * 22 / 64)
+    elseif ripe then        -- not painted on its own yet: the ripe plant
+      love.graphics.draw(plant.image, plant.quads[ripe.row][ripe.frames[1]], x, y, 0, s * painted.scale, s * painted.scale)
+    else
+      love.graphics.draw(sprites.cropsImage, sprites.crops[crop.row][4], x, y, 0, s, s)
+    end
   elseif require("data.items")[id] and require("data.items")[id].seedlingOf then
     -- a seedling: the crop's young plant
     local kind = require("data.items")[id].seedlingOf
