@@ -45,7 +45,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 18. [ ] **Finish the first spring**: play on to the Spring Supper with testing mode off (2026-12-22). Brief below.
 19. [ ] **A cold cellar** to keep produce fresh longer (2026-12-22). Brief below.
 20. [ ] **People bring back what they grew** from her seedlings (2026-12-22). Brief below.
-21. [ ] **A little more speed** on the farm and in the house (2026-12-22). Brief below.
+21. [x] **A little more speed** on the farm and in the house (2026-12-22). Brief below.
 22. [ ] **Soil that remembers**: changing crops keeps a bed lively (2026-12-22). Brief below.
 23. [ ] **Two garden pests and their helpers** (2026-12-22). Brief below.
 24. [ ] **Play a whole year** and report (2026-12-22). Wait for the five-day week. Brief below.
@@ -536,7 +536,7 @@ with seed packets, save and load between asking and the gift, and older saves.
 
 **Not in this job:** flower seedlings, new crops, or villagers with gardens you can see.
 
-## Job 21 [x] brief: a little more speed
+## Job 21 brief: a little more speed
 
 **Why:** the target is 60 frames a second. tools/r36/estimate.sh guesses in the mid 50s for the farm and
 the house; every other place reaches 60. New things are added to the farm every week.
