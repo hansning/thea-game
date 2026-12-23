@@ -410,14 +410,16 @@ addBand("village", VILLAGE, 10)
 local PLACE_ORDER = { "base.willowbend", "base.greystone", "base.heron_marsh", "base.sandbar_point",
                       "base.cedar_hollow", "base.gull_harbour", "base.cedar_crossing",
                       "base.north_woods", "base.saltwind", "base.applewood",
-                      "base.scene_woods", "base.scene_farm" }   -- (test scenes last, Hans 2026-12-15)
+                      "base.scene_woods", "base.scene_farm",   -- (test scenes, Hans 2026-12-15)
+                      "base.frostgate", "base.clover_hill", "base.purple_rise", "base.bramble_corners",
+                      "base.ironwood" }
 local extraRegions = {}
 for _, id in ipairs(PLACE_ORDER) do
   local place = placesData.places[id]
   addBand(place.region, place.ground, GAP)
   local b = bands[place.region]
   extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore,
-                                  ring = place.ring, lift = place.lift, shade = place.shade }
+                                  ring = place.ring, lift = place.lift, shade = place.shade, rows = place.rows, rocky = place.rocky }
 end
 -- The barn's and the greenhouse's insides go last, so nothing above moves
 addBand("barn", BARN, GAP)
