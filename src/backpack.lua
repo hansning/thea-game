@@ -77,15 +77,15 @@ local function bagEntries(ctx)
       action="Set down",kind="placeDeterrent",placeId=id})
   end
   if ctx.canPlaceToad then
-    table.insert(list,{name="Toad house",icon=9,about="Set on open ground. B moves it. A toad may come to the new spot.",
+    table.insert(list,{name="Toad house",icon="base.toad_house",about="Set on open ground. B moves it. A toad may come to the new spot.",
       action="Set down",kind="placeDeterrent",placeId="base.toad_house"})
   end
   if ctx.canPlaceCellar then
-    table.insert(list,{name="Cold cellar",icon=126,about="Set on open ground. Move it with B while empty.",
+    table.insert(list,{name="Cold cellar",icon="base.cellar",about="Set on open ground. Move it with B while empty.",
       action="Set down",kind="placeDeterrent",placeId="base.cellar"})
   end
   if ctx.canPlaceBin then
-    table.insert(list,{name="Compost bin",icon=126,about="Set on open ground. Move it with B while empty.",
+    table.insert(list,{name="Compost bin",icon="base.compost_bin",about="Set on open ground. Move it with B while empty.",
       action="Set down",kind="placeDeterrent",placeId="base.compost_bin"})
   end
   if not ctx.placing and bag.count("base.finished_compost")>0 then
@@ -98,7 +98,7 @@ local function bagEntries(ctx)
       action = "Set down", kind = "place" })
   end
   if ctx.canPlaceCoop then
-    table.insert(list, {name="Hen coop", icon=8, about="Set it on open ground.",
+    table.insert(list, {name="Hen coop", icon="base.coop", about="Set it on open ground.",
       action="Set down", kind="placeDeterrent", placeId="base.coop"})
   end
   for _,id in ipairs({"base.egg","base.blue_egg"}) do

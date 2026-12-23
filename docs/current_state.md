@@ -231,6 +231,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - A shop's shelves and counter: "shelves" and "counter" in data/interiors.lua.
 - Third batch: hens.png (a row a breed, data/breeds.lua row; src/hen_draw.lua), coop.png (summer, winter),
   insects.png (data/insects.lua row; src/insects.lua), seedling_pots.png and produce.png, the picked vegetables (sprites.drawProduce; tools/pack_produce.py),
+  bag_icons.png and straw.png (icons for things to set down, paint tins and two foods, and the mulch on a bed; tools/pack_bag_icons.py, which also repacks the squash),
   young_flowers.png (data/crops.lua flower), egg baskets in goods_icons.png, the Grand cat and fox, and
   buildings t_chapel, t_cellar and t_ruin (the burnt barn, drawRuin). Goods without an icon number go
   by ID in data/painted.lua toolIcons.
@@ -558,7 +559,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Crop habits (src/farm.lua): frost kills tender crops (farm.apply "frost" in wakeUp);
   seasonFit slows warm crops in spring/autumn and cool ones in summer; "repeat" crops regrow
   after picking (plot.picks); squash spreads vines into empty neighbours (plot.vineOf/vines,
-  crops_vine.png). Not built yet: bolting, tall corn or blocks.
+  crops_vine.png; since 2026-12-23 drawn with the painted squash in flower). Not built yet: bolting, tall corn or blocks.
 - Good Neighbours needs Observation 2 and Intelligence 2. Testing mode grants it.
   Each morning after frost, crops check the four shared edges for the helper in
   data/good_neighbours.lua. A ladybug means one extra per pick until the crop

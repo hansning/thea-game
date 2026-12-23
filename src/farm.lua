@@ -1113,12 +1113,20 @@ end
 -- Straw mulch lying on one plot (at its flat world position)
 function farm.drawMulch(plot)
   love.graphics.setColor(1, 1, 1)
+  local straw = sprites.painted["base.straw"]
+  if straw then      -- one tile, 64 pixels across
+    love.graphics.draw(straw.image, plot.x - 12, plot.y - 12, 0, 24 / 64, 24 / 64)
+    return
+  end
   love.graphics.draw(sprites.itemsImage, sprites.items[3], plot.x - 12, plot.y - 12)
 end
 
 -- One growing crop (each stage is a 24x24 frame, centred on the plot)
--- A squash vine reaching into a neighbouring tile (ChatGPT's crops_vine.png)
+-- A squash vine reaching into a neighbouring tile: the painted squash in leaf and
+-- flower, a little bigger and mirrored on every second tile (or ChatGPT's old crops_vine.png)
 function farm.drawVine(plot)
+  love.graphics.setColor(1, 1, 1)
+  if sprites.drawPainted("base.crops", "base.squash/2", 0, plot.x, plot.y + 7, (plot.col + plot.row) % 2 == 0, 1.2) then return end
   if stills.listening then stills.refuse(); return end
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(sprites.vineImage, math.floor(plot.x - 12), math.floor(plot.y - 12))
