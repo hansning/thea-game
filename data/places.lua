@@ -14,6 +14,7 @@
 --   arrive  = what she notices on arrival
 --   leave   = what she notices back on the road
 --   rocky   = true: a bare limestone shore (stone banks, no cattails)
+--   fossils = true: its "e" boulders are flat slabs full of fossils
 --   northShore = true: the lake lies beyond its north edge instead
 --   dunes   = true: sand hills. "r" is dune grass on sand, which Thea can walk through
 --   shore   = true: the lake lies beyond its south edge (no woods there)
@@ -385,15 +386,15 @@ return {
     -- (Hans, 2026-12-22: "a variety of them would be good"). Names from the lore
     -- doc. Nobody lives here yet.
     --   rows = what the "v" letter shows here: { painted sheet, pose, spring = pose,
-    --   winter = pose } (no winter = bare ground), and scale if it needs shrinking.
+    --   autumn = pose, winter = pose } (no winter = bare ground), scale if it needs
+    --   shrinking, and every = 2 for a picture two tiles long (a grapevine).
     --   Two kinds: split = the first column of the second one.
-    --   Stand-ins until they're painted: pea trellises for grapes, asters for lavender.
     ["base.frostgate"] = {
       region = "frostgate", name = "Frostgate Vineyard",
       arrive = "Frostgate Vineyard. Long straight rows of vines run down the slope, and the stone cellar breathes cold air.",
       leave = "Back on the south road. Bramblewick is north.",
       hills = { { 19, 11, 20, 3 } },
-      rows = { { "base.crops", "base.snow_pea/3", spring = "base.snow_pea/2", winter = "base.snow_pea/1" } },
+      rows = { { "base.farm_rows", "vine_grapes", spring = "vine_spring", winter = "vine_bare", every = 2 } },
       buildings = {
         [1] = { id = "base.frostgate_house", art = "g_stone_houses", name = "Vineyard house", wall = "limestone", roof = "fur_dark", trim = "cream",
                 closed = "The vineyard house. Pruning shears hang by the door, sharp and well oiled." },
@@ -482,7 +483,7 @@ return {
       arrive = "Purple Rise Farm. Purple in every direction, and so many bees that the whole hill hums.",
       leave = "Back on the dunes road. Bramblewick is west.",
       hills = { { 20, 20, 14, 3 } },
-      rows = { { "base.wildflowers", "aster" } },
+      rows = { { "base.farm_rows", "lavender", spring = "lavender_cut", autumn = "lavender_cut", winter = "lavender_cut" } },
       buildings = {
         [1] = { id = "base.purple_house", art = "g_porch_cottage", name = "Purple Rise cottage", wall = "cream", roof = "lake_dark", trim = "fence_dark",
                 closed = "A cottage with bunches of lavender drying under the eaves." },
@@ -524,7 +525,7 @@ return {
       region = "bramble_corners", name = "Bramble Corners",
       arrive = "Bramble Corners. Pumpkins on one side, berry canes on the other, and a stack of empty baskets.",
       leave = "Back on the highway. Bramblewick is north-west.",
-      rows = { { "base.crops", "base.squash/3", spring = "base.squash/1" }, { "base.shrubs", "serviceberry_fruit", spring = "serviceberry", scale = 0.55 }, split = 20 },
+      rows = { { "base.crops", "base.squash/3", spring = "base.squash/1" }, { "base.farm_rows", "raspberry_fruit", spring = "raspberry", autumn = "raspberry" }, split = 20 },
       buildings = {
         [1] = { id = "base.bramble_house", art = "farmhouse", art_flip = true, name = "Bramble house", wall = "cream", roof = "leaf_dark", trim = "fence_dark",
                 closed = "The farmhouse. A sign on the door says \"Pick your own. Eat a few.\"" },
@@ -566,7 +567,7 @@ return {
       region = "ironwood", name = "Ironwood Bluffs",
       arrive = "Ironwood Bluffs. Flat grey stone steps down into the clearest water you've ever seen.",
       leave = "Back up from the bluffs. Bramblewick is north.",
-      shore = true, rocky = true, lift = 1.6, shade = 2,
+      shore = true, rocky = true, fossils = true, lift = 1.6, shade = 2,
       hills = { { 34, 4, 10, 6 }, { 22, 2, 9, 4 }, { 45, 6, 7, 5 } },
       looks = {
         e = { any = "A slab of limestone, full of little spiral shells. They're fossils: this was the bottom of a sea once.",
