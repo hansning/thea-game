@@ -519,6 +519,45 @@ local painted = {
       file = "outdoor.png", frame = { 128, 128 }, anchor = { 64, 126 },
       poses = require("data.furniture_art").outdoor,
     },
+    -- Hans's Gemini batch 16 (tools/pack_batch16.py). Things that sit on one
+    -- farm tile; the anchor is the tile's front corner. birdhouse_walls is laid over the
+    -- birdhouse in a paint colour (src/yard_draw.lua).
+    ["base.yard_things"] = {
+      file = "yard_things.png", frame = { 72, 80 }, anchor = { 36, 78 },
+      poses = {
+        puddle3 = { row = 1, frames = { 1 } }, puddle2 = { row = 1, frames = { 2 } }, puddle1 = { row = 1, frames = { 3 } },
+        leaves = { row = 1, frames = { 4 } }, stoneStep = { row = 1, frames = { 5 } }, edge = { row = 1, frames = { 6 } },
+        birdhouse = { row = 1, frames = { 7 } },
+        toadHouse = { row = 2, frames = { 1 } }, toad = { row = 2, frames = { 2 } }, bin_empty = { row = 2, frames = { 3 } },
+        bin_full = { row = 2, frames = { 4 } }, bin_ready = { row = 2, frames = { 5 } }, cellar = { row = 2, frames = { 6 } },
+        birdhouse_walls = { row = 2, frames = { 7 } },
+      },
+    },
+    -- the outdoor things with snow on them (same names as base.outdoor)
+    ["base.outdoor_winter"] = {
+      file = "outdoor_winter.png", frame = { 96, 112 }, anchor = { 48, 110 },
+      poses = {
+        pump_broken = { row = 1, frames = { 1 } }, pump_mended = { row = 1, frames = { 2 } }, mailbox = { row = 1, frames = { 3 } },
+        cold_frame_broken = { row = 1, frames = { 4 } }, cold_frame_mended = { row = 1, frames = { 5 } }, farm_stand = { row = 1, frames = { 6 } },
+        beehive = { row = 2, frames = { 1 } }, board = { row = 2, frames = { 2 } }, tin = { row = 2, frames = { 3 } },
+        rubble = { row = 2, frames = { 4 } }, sap_pail = { row = 2, frames = { 5 } },
+      },
+    },
+    -- People who come to market and into town: standing, a step, from behind, a step from behind
+    ["base.shoppers"] = {
+      file = "shoppers.png", frame = { 80, 112 }, anchor = { 40, 110 }, size = 0.6,
+      poses = (function()
+        local poses = {}
+        for row, name in ipairs({ "tweed", "basket", "denim", "bread", "rust", "braces" }) do
+          poses[name] = { row = row, frames = { 1 } }
+          poses[name .. "_talk"] = poses[name]
+          poses[name .. "_walk"] = { row = row, frames = { 2, 1 }, fps = 4 }
+          poses[name .. "_back"] = { row = row, frames = { 3 } }
+          poses[name .. "_walk_back"] = { row = row, frames = { 4, 3 }, fps = 4 }
+        end
+        return poses
+      end)(),
+    },
     -- The farmhouse's rooms, in parts one tile wide (tools/build_farmhouse_rooms.py,
     -- from Hans's flat Gemini panels). The anchor is the tile's back corner.
     -- back_ and left_ are the tall walls; low_ the cut-down front ones.

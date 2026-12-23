@@ -241,8 +241,13 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (src/pickups.lua, src/garden_marks.lua). Winter pictures for house_deck, house_awning, shop_twostorey,
   cottage_sign, house_red and church: the painter kept our reference picture's layout, so `winter_homes` works
   out their lines for data/building_base.lua. After cutting, run pack_buildings.py and pack_town.py.
-- The pump has paintings too (pump_broken, pump_mended in outdoor.png) but stays boxes, because
-  painting it other colours works on the boxes.
+- Batch 16 (tools/pack_batch16.py): yard_things.png (puddles, leaf heaps, stepping stones, edging, birdhouse, toad
+  and toad house, compost bin, cold cellar; ON_TILE in src/yard_draw.lua). Stepping stones, edging and birdhouses still
+  go through the one baked decoration sheet; paint lays the birdhouse_walls picture over the birdhouse.
+  outdoor_winter.png has eleven of the outdoor things in snow, picked by furniture.outdoor in winter. Things Thea has
+  painted keep their plain picture in winter, because the paint masks only fit that one.
+  shoppers.png (base.shoppers): six people for the market line and the Fivesday crowd (data/farmers_market.lua
+  and data/town_crowd.lua "looks"). Not used: the snowy ruin foundation and the armchair sheets.
 - On the sheets but not used yet: the raccoon kit, the sofa seen from the front and back, the armchair's back, creek and marsh pieces, ground textures, Thea at work, the fox's
   back view, the canoe and the extra general store pieces.
 - Test: tests/furniture.lua.
