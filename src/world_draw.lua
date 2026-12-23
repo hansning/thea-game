@@ -205,6 +205,7 @@ local function groundName(col, row)
   if ch == "~" or ch == "F" then return "water" end     -- (F: the beaver lodge stands in the pond)
   -- the North Woods: shady forest floor (also under boulders, logs, the snag
   -- and the fox den), the trail in and out, and stepping stones on the creek
+  if ch == "e" and map.letter(col - 1, row) == "l" then return grassTile(col, row) end      -- (a stone on a town's lawn)
   if ch == "," or ch == "e" or ch == "p" or ch == "V" or ch == "I" then
     return (col * 7 + row * 5) % 3 == 0 and "forest_2" or "forest"
   end
@@ -653,7 +654,7 @@ end
 
 -- The tiles that can be on screen right now (with a margin for tall things
 -- standing below the bottom edge), worked out once a frame in world.draw.
--- The farm is 60 x 48 tiles, so the drawing loops only look at these
+-- The farm is 120 x 96 tiles, so the drawing loops only look at these
 -- instead of every tile: that keeps the handheld at 60 fps.
 local vis = { c1 = -100, c2 = 1000, r1 = -100, r2 = 1000 }
 local function findVisible(ctx)

@@ -182,7 +182,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
 
 ## Step 2, farm basics: what's done
 ### Farm basics
-- Step 2, farm basics (in progress). Done so far: a 60x48 farm (4x the first 30x24;
+- Step 2, farm basics (in progress). Done so far: a 120x96 farm (60x48 until 2026-12-22;
   laid out like the farm painting since 2026-12-22, see "The farm's layout") with a camera, mostly fallow grass to mow; fallow -> mowed
   (scythe) -> loosened (broadfork) -> raked bed (rake). Plant into any ground; better soil
   grows faster and yields more (data/farming.lua). Watering can and well; crops grow only
@@ -307,6 +307,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - A new way must last 0.07 s before she turns, so letting go of a diagonal keeps her aim.
 - player.lua towardDoor: with a door on the very next tile, she goes in instead of
   sliding along the wall.
+- Running has no button on the stick (Hans, 2026-12-22): input.getRun gives 0 (walk) to 1 (flat
+  out) from how far it's pushed (STICK_WALK, STICK_RUN in src/input.lua). Y or Shift is still a full
+  run for the D-pad and keyboard. A held finger uses touch.runFor: distance from Thea times
+  how long it's held (numbers in data/touch.lua). player.update takes that 0 to 1; a jog costs
+  less energy, and she looks (and scares rabbits) like a runner from about half.
 - Tapped walks (src/touch.lua) set touch.walkX, walkY in grid directions and skip the D-pad.
 
 ### Light, collisions and regrowth
@@ -630,7 +635,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   replaced the calendar menu.
 - Tall-grass tufts (sprites.makeGrassTufts, stand-ins) sway, bend away from walkers and
   cover Thea's feet (world_draw addGrassTufts).
-- The farm is 60x48 (Hans): drawing loops only look at tiles on screen (world_draw
+- The farm is 120x96 (Hans): drawing loops only look at tiles on screen (world_draw
   findVisible / eachVisiblePlot) to keep the handheld fast.
 
 ### Neighbouring farms and wild areas
@@ -660,8 +665,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   a place's first row carries on behind it; "wild = true" (data/overworld.lua) keeps fields away.
 - Gull Harbour moved to the north shore, west of the dunes (Hans, 2026-12-22). "northShore" = the lake is
   behind its top edge.
-- Next (Hans, 2026-12-22): three towns, each with its own architecture. Cedar Crossing is the second,
-  Gull Harbour the third. Proposed, not agreed: a sea cave at Ironwood Bluffs, and a mountain trail
+- Next (Hans, 2026-12-22): three towns, each with its own architecture. Cedar Crossing is the second
+  (stone and brick, craft workshops: Hans's pick; laid out 2026-12-22 with borrowed pictures, nobody lives
+  there yet and its doors only knock), Gull Harbour the third (not grown yet). Proposed, not agreed: a sea cave at Ironwood Bluffs, and a mountain trail
   that ends at a natural hot spring (square 193, 138, between the two summits).
   Picture: project files, thea/overworld-plan/.
 
