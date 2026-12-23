@@ -27,9 +27,25 @@ local function free(p)
      and not pickups.at(p.col, p.row) and not farm.standingOn(p)
 end
 
+-- How far a tile is from the farmhouse door, squared (nil if there's no door).
+-- Whole numbers, so both players' handhelds always agree.
+pickups.NEAR_HOME = 30   -- tiles from the door, in a straight line
+function pickups.fromHome(col, row)
+  for _, d in ipairs(map.doors) do
+    if d.region == "house" and not d.stairs and not d.boat then
+      return (col - d.col) ^ 2 + (row - d.row) ^ 2
+    end
+  end
+end
+function pickups.nearHome(col, row)
+  local far = pickups.fromHome(col, row)
+  return far ~= nil and far <= pickups.NEAR_HOME ^ 2
+end
+
 -- Put today's branches and stones out on empty, unworked ground.
 -- Branches fall from the trees: lots on windy days (two under each tree),
--- just one somewhere on calm days.
+-- just one somewhere on calm days (in winter, near the farmhouse, so the
+-- "Stack branches" chore isn't a long walk: src/winter_chores.lua).
 -- A couple of stones turn up every day (frost pushes them up), except in winter.
 function pickups.newDay(dayNumber, frozen, windy)
   pickups.list = {}
@@ -45,10 +61,18 @@ function pickups.newDay(dayNumber, frozen, windy)
   do
     -- the tiles around each tree, in a fixed order that changes from day to day
     local around = { {-1,1}, {1,1}, {0,1}, {-1,0}, {1,0}, {-2,1}, {2,1}, {0,2}, {-1,2}, {1,2}, {-2,0}, {2,0} }
+    local calmTree = dayNumber % #map.trees + 1     -- the one tree that drops a branch on a calm day
+    if frozen and not windy then
+      local near = {}
+      for t, tree in ipairs(map.trees) do
+        if pickups.nearHome(tree.col, tree.row) and not farm.isStump(tree.col, tree.row) then near[#near + 1] = t end
+      end
+      if #near > 0 then calmTree = near[dayNumber % #near + 1] end
+    end
     for t, tree in ipairs(map.trees) do
       local dropped, wanted = 0, windy and 2 or 0
       if farm.isStump(tree.col, tree.row) then wanted = 0 end    -- a stump drops nothing
-      if not windy and t == dayNumber % #map.trees + 1 then wanted = 1 end
+      if not windy and t == calmTree then wanted = 1 end
       for try = 0, #around - 1 do
         local spot = around[(dayNumber * 7 + t * 5 + try * 5) % #around + 1]
         local p = farm.plotAt(tree.col + spot[1], tree.row + spot[2])
