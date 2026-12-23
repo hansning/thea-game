@@ -2,8 +2,10 @@
 -- 6 acre farm (Hans, 2026-12-23: the farms should be about as big as Thea's)
 -- doesn't need ninety long lines of letters in data/places.lua.
 --
--- plan = { w = tiles wide, h = tiles deep, steps... }. It starts as yard grass, and each step
--- paints a rectangle over what's there, later ones on top:
+-- plan = { w = tiles wide, h = tiles deep, wild = 3, steps... }. It starts as yard grass, with a
+-- wild rim of tall grass and trees that many tiles deep on every side but the road's (and not
+-- on the south side with shore = true, where the lake is). Then each step paints a rectangle
+-- over what's there, later ones on top:
 --   { "v", col, row, w, h }            the letter to paint (data/places.lua lists them)
 --   down = 3                           only every third row (vine rows)
 --   across = 4                         only every fourth column (orchard trees)
@@ -24,7 +26,10 @@ function plan.rows(p)
   local grid = {}
   for row = 1, p.h do
     grid[row] = {}
-    for col = 1, p.w do grid[row][col] = "l" end
+    for col = 1, p.w do
+      local wild = row <= p.wild or col > p.w - p.wild or (not p.shore and row > p.h - p.wild)
+      grid[row][col] = not wild and "l" or speck(col, row) < 0.25 and "t" or "a"
+    end
   end
   for i, s in ipairs(p) do
     local letter, c1, r1, w, h = s[1], s[2], s[3], s[4] or 1, s[5] or 1
