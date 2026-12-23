@@ -4,6 +4,10 @@
 -- data/crops.lua (see docs/DATA_GUIDE.md for every field and the rules).
 -- Keys are the game IDs, so data, sprites and research all match.
 --
+-- Fallen leaves can decompose into compost for garden soil.
+-- University of Minnesota Extension, Composting in home gardens
+-- https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/composting-in-home-gardens
+--
 -- Saving seed from green beans, snow peas, tomatoes and peppers:
 -- University of Minnesota Extension, Saving vegetable seeds (reviewed 2024)
 -- https://extension.umn.edu/planting-and-growing-guides/saving-vegetable-seeds

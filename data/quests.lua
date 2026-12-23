@@ -155,10 +155,10 @@ return {
     from = "base.paloma", sender = "Paloma",
     intro = "I'm writing a new field guide, all by hand, since the computers went quiet.\n\n"
       .. "Would you net a few bugs for me? Just a close look, then let them go. "
-      .. "Make a bug net (X), then press B near a bug. Try bumblebees now. In summer, look for monarchs by day and fireflies at dusk.",
+      .. "Make a bug net (X), then press B near a bug. Try bumblebees now. Late in spring, look for monarchs by day and fireflies at dusk.",
     steps = {
       { kind = "craft", what = "base.bug_net", text = "Make a bug net" },
-      { kind = "net", count = 3, distinct = true, needs = "insects", text = "Net 3 kinds (summer brings monarchs and fireflies)" },
+      { kind = "net", count = 3, distinct = true, needs = "insects", text = "Net 3 kinds (late spring brings monarchs and fireflies)" },
     },
     done = "Paloma copies your notes into her guide and writes your name underneath.",
     reward = { money = 15, friends = { ["base.paloma"] = 1 } },

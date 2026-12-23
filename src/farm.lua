@@ -64,10 +64,12 @@ end
 
 local listCovers      -- further down: which plots are under glass or plastic
 function farm.setup()
+  require("src.decor").clear(farm)
   farm.roomVersion = farm.roomVersion + 1
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.worked = nil
   farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
+  farm.leaves, farm.puddles = {}, {}
   farm.trees = {}
   farm.sawLadybugs, farm.ladybugNews = nil, nil
   farm.cellar = nil
@@ -314,7 +316,7 @@ end
 -- (Its place on the map never changes, so that isn't saved.)
 local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
                        "height", "wild", "lastFamily", "tired", "lively", "pest", "trellis", "composted", "helped", "weeds", "ribbon", "picks", "vineOf", "vines", "field",
-                       "cover", "frameBed", "coverCorner" }
+                       "cover", "frameBed", "coverCorner", "decor", "tint" }
 
 -- One morning of growing for wild ground: returns its new soil and wild count
 local function growGrass(soil, wild)
@@ -381,7 +383,7 @@ function farm.saveData()
   local cleared = {}
   for id in pairs(farm.cleared) do cleared[#cleared + 1] = id end
   table.sort(cleared)
-  return { carrots = farm.carrots, plots = plots, grown = farm.grown, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin, cellar = farm.cellar, sawLadybugs = farm.sawLadybugs }
+  return { savedTints=farm.savedTints, leaves=farm.leaves, puddles=farm.puddles, carrots = farm.carrots, plots = plots, grown = farm.grown, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin, cellar = farm.cellar, sawLadybugs = farm.sawLadybugs }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -405,10 +407,13 @@ function farm.loadData(data, treesWerePlots, version)
   farm.roomVersion = farm.roomVersion + 1
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.sawLadybugs, farm.ladybugNews = data.sawLadybugs, nil
+  require("src.decor").clear(farm)
+  farm.savedTints=data.savedTints or {}
   farm.cellar = data.cellar
   farm.bin = data.bin   -- absent through v14, scraps stay in the bag
   farm.colours = data.colours or {}
   farm.carrots = data.carrots or 0
+  farm.leaves, farm.puddles = data.leaves or {}, data.puddles or {}
   farm.trees = data.trees or {}
   farm.rebuilt = {}                       -- (older saves: nothing rebuilt yet)
   for _, id in ipairs(data.rebuilt or {}) do farm.rebuilt[id] = true end
@@ -461,6 +466,7 @@ function farm.loadData(data, treesWerePlots, version)
         plot.field = map.letter(plot.col, plot.row) == "h" or plot.soil == "hard"
           or plot.soil == "loose" or plot.soil == "bed"
       end
+      if plot.decor then require("src.decor").register(farm,plot) end
       if not coverDefs[plot.cover or ""] then plot.cover, plot.coverCorner = nil, nil end
     end
   end
@@ -663,12 +669,15 @@ end
 
 -- Would this action work right now? (Used for the button hints too.)
 function farm.paintOf(id)
+  if type(id)=="table" then return id.tint end
   local colour = farm.colours[id]
   return paints.tins[colour] and colour or (paints.targets[id] or {}).default
 end
 
 function farm.paintTarget(col, row)
   if map.regionOfRow(row) ~= "farm" then return end
+  local p=farm.plotAt(col,row)
+  if p and p.decor=="base.birdhouse" then return p end
   local rep, building = map.repairAt(col,row), map.buildingAt(col,row)
   local letter = map.letter(col,row)
   for id, target in pairs(paints.targets) do
@@ -679,7 +688,8 @@ end
 
 function farm.paintProblem(id, tin)
   local target = paints.targets[id]
-  if not target then return "I could paint the mailbox, stand, pump or shed door." end
+  if type(id)=="table" and id.decor=="base.birdhouse" and farm.plots[id.id]==id then target={} end
+  if not target then return "I could paint the mailbox, stand, pump, birdhouse or shed door." end
   if target.clear and not farm.rebuilt[id] then return "I'd better clear the door first." end
   if target.repair and not map.isMended(id) then return "I'd better mend the pump first." end
   if not paints.tins[tin] or require("src.bag").count(tin)<1 then return "That tin's empty." end
@@ -698,6 +708,8 @@ function farm.canApply(action)
   local plot = farm.plots[action.plot]
   if not plot then return false end
   local t = action.type
+  if t=="setDecor" then return not require("src.decor").problem(farm,plot,action.item) end
+  if t=="liftDecor" then return plot.decor~=nil end
   if t=="setCellar" or t=="moveCellar" or t=="store" or t=="withdraw" then
     return require("src.cellar").can(farm, plot, action)
   end
@@ -826,6 +838,10 @@ function farm.apply(action)
   farm.version = farm.version + 1
   local p = action.plot and farm.plots[action.plot]
   noteChange(p and p.col or action.col, p and p.row or action.row)
+  if action.type=="setDecor" or action.type=="liftDecor" then
+    require("src.decor").apply(farm,p,action)
+    return true
+  end
   if action.type=="setCellar" or action.type=="moveCellar" or action.type=="store" or action.type=="withdraw" then
     require("src.cellar").apply(farm, p, action)
     return true
@@ -836,7 +852,8 @@ function farm.apply(action)
   end
   if action.type == "paint" then
     require("src.bag").take(action.tin)
-    farm.colours[action.id] = action.tin
+    if type(action.id)=="table" then action.id.tint=action.tin
+    else farm.colours[action.id] = action.tin end
     return true
   end
   if action.type == "rain" then

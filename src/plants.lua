@@ -108,6 +108,7 @@ end
 
 -- Where the places started in saves from before version 22, which don't say
 -- (the farm and the village haven't moved since)
+local STARTS_20 = { north_woods = 446 }  -- before the home farm gained 48 rows
 local STARTS_21 = { north_woods = 494 }
 
 -- A saved "col,row", moved along with its place
@@ -124,9 +125,9 @@ local function moved(k, starts)
 end
 
 -- data = saveData's table, or nil for older saves (nothing picked or tapped)
-function plants.loadData(data)
+function plants.loadData(data, version)
   data = data or {}
-  local starts = data.starts or STARTS_21
+  local starts = data.starts or (version and version < 21 and STARTS_20 or STARTS_21)
   plants.picked = {}
   for k, n in pairs(data.picked or {}) do plants.picked[moved(k, starts)] = n end
   plants.version = plants.version + 1

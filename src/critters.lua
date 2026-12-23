@@ -181,17 +181,18 @@ function critters.adoptRaccoon(rare,profile)
   return true
 end
 
--- Step toward a point; returns true on arrival. Blocked? Pick a new spot.
+local route = require("src.animal_route")
+-- Wanderers choose another destination if this one is unreachable.
 local function moveToward(a, tx, ty, speed, dt)
+  if a.state ~= "follow" then
+    -- A casual wander can turn aside. Leaving animals need the actual gate.
+    return route.step(a, tx, ty, speed, dt, a.state ~= "leaving") ~= false
+  end
   local dx, dy = tx - a.x, ty - a.y
   local dist = math.sqrt(dx * dx + dy * dy)
   local step = speed * dt
   if dist <= step then a.x, a.y = tx, ty; return true end
   local nx, ny = a.x + dx / dist * step, a.y + dy / dist * step
-  local onFarm = nx > 0 and nx < map.farmWidth and ny > 0 and ny < map.farmHeight
-  if onFarm and (map.isSolid(nx, ny) or map.heightAt(map.tileOf(nx, ny)) < 0) then
-    return true          -- bumped into something: call it arrived and choose again
-  end
   a.facingRight = dx > 0
   a.dirX, a.dirY = dx, dy           -- which way it's heading (for its picture)
   a.moving = true
@@ -265,7 +266,7 @@ function critters.update(dt, hour, player, outdoors)
         if visiting(def, hour) and not stayingAway then
           a.state = "wander"
           a.x, a.y = map.doorX - 10, map.doorY      -- in through the gap in the fence
-          a.tx, a.ty = randomSpot()
+          a.tx, a.ty = map.farmEntryX, map.farmEntryY
         end
       elseif not visiting(def, hour) and a.state ~= "leaving" then
         a.state = "leaving"
@@ -335,7 +336,9 @@ function critters.update(dt, hour, player, outdoors)
         elseif dist > 6 then
           local speed = dist > 36 and def.runSpeed or def.walkSpeed
           local step = math.min(speed*dt/dist,1)
-          if open(a.x+dx*step,a.y+dy*step) then
+          if critters.place == "home" and map.regionAt(map.tileOf(a.x,a.y)) == "farm" then
+            route.step(a, tx, ty, speed, dt)
+          elseif open(a.x+dx*step,a.y+dy*step) then
             moveToward(a,tx,ty,speed,dt)
           elseif dist > 48 then
             a.x,a.y = player.x,player.y

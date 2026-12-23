@@ -169,7 +169,7 @@ check(state("base.q_cat") == "done" and pages() == 1, "a task testing mode can't
 
 
 local bugs = quests.byId["base.q_bugs"]
-check(bugs.steps[2].distinct and bugs.steps[2].text:find("summer") and bugs.intro:find("fireflies at dusk"),
+check(bugs.steps[2].distinct and bugs.steps[2].text:find("late spring") and bugs.intro:find("fireflies at dusk"),
   "the journal explains when three different catches are possible")
 for _, recipe in ipairs(require("data.recipes")) do
   if recipe.id == "base.bug_net" then
