@@ -12,6 +12,7 @@ package.path = "./?.lua;" .. package.path
 -- The rules are checked with the real play values, not testing mode
 require("data.testing").on = false
 
+require("src.sprites").wear = function() end      -- (no pictures here)
 local map = require("src.map")
 local farm = require("src.farm")
 local raccoon = require("src.raccoon")

@@ -577,6 +577,11 @@ do
   for name, pose in pairs(more) do poses[name] = pose end
 end
 
+-- The store's little picture of every piece of clothing (tools/cut_clothes.py)
+painted.sheets["base.clothes_shop"] = {
+  file = "clothes/shop.png", frame = { 48, 50 }, anchor = { 24, 49 }, poses = require("data.clothes_art"),
+}
+
 -- Thea and Leo, in every outfit (Hans's Gemini paintings, 2026-12-22; cut by
 -- tools/pack_hero_looks.py, which also finds their hands: data/hero_looks.lua).
 -- Rows: front (facing down-right), back (up-right); the game mirrors them for left.
@@ -585,12 +590,12 @@ end
 -- hands = the tool hand in each picture. The tool is drawn just behind it
 -- (data/held_tools.lua); front = true: that hand is in front of the body, so the tool
 -- is drawn over the hero and the hand once more over the tool (src/player.lua).
--- lazy = only the one being worn is in video memory (src/sprites.lua).
+-- Most have no picture of their own here: they're worn in pieces (tools/cut_clothes.py) and
+-- only lend their poses and hands (src/wardrobe.lua).
+-- lazy = read only when it's drawn (src/sprites.lua).
 do
   local COLUMNS = { "stand", "step", "run", "windup", "work", "arms", "reach", "grip" }
   local FRONT = { windup = true, work = true, grip = true }
-  local shop = { file = "looks/shop.png", frame = { 48, 50 }, anchor = { 24, 49 }, poses = {} }
-  painted.sheets["base.look_shop"] = shop
   for look, rows in pairs(require("data.hero_looks")) do
     local poses, hands = {}, { {}, {} }
     for row, side in ipairs({ "front", "back" }) do
@@ -611,7 +616,6 @@ do
       file = "looks/" .. look .. ".png", frame = { 96, 100 }, anchor = { 48, 98 },
       size = { 864, 200 }, lazy = true, poses = poses, hands = hands,
     }
-    shop.poses[look] = { row = look:find("^thea") and 1 or 2, frames = { rows.shop } }
   end
 end
 

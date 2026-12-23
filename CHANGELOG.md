@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- Clothes come in pieces (Hans): tops, bottoms, one-piece clothes, shoes and accessories that mix, for Thea and Leo. The apron is an accessory, so it comes off. The general store and the mirror are sorted the same way (L / R), and older saves keep their clothes.
 - A mirror at home (Hans): the dresser beside the bed upstairs opens a big looking glass, where Thea or Leo can try on and change into any clothes they own.
 - Bramblewick's storybook half-timbered buildings are gone. The homes are fine-line clapboard houses and farmhouses now, in sage, blue, butter, red and white, with snow and lit windows in winter; the church, the inn and the café have fitting pictures too.
 - Barrels, crates, flower planters, café tables and fish traps are things of their own around town, and solid. So are the market stalls, porches and shop displays, and nobody stands inside a stall any more.
