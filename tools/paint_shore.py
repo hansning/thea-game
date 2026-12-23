@@ -31,8 +31,6 @@ STEPS = [3.0, 5.0, 7.6]          # tiles from the lake where the ground steps up
 BEACH = 2.4                      # tiles of open sand, sloping down to the water
 # (each step is up to 9 picture pixels high, 2 = 1 game pixel)
 WATER_H = -30
-DROP_H = -39                      # the lake's bed drops away here, SHELF tiles out
-SHELF = 2.5
 LAKE = np.array([0x3f, 0x68, 0x7e], np.float32)      # data/palette.lua lake_deep
 rng = np.random.default_rng(7)
 
@@ -116,21 +114,26 @@ def at_seed(field):
     return field[p[:, 1], p[:, 0]][small_id]
 
 
-blocky = 0.75 * d + 0.25 * at_seed(d)
+blocky = 0.92 * d + 0.08 * at_seed(d)
 level = np.zeros((gh, gw), np.int8)
 for n, s in enumerate(STEPS):            # (each step wanders on its own: wide here, narrow there, two meeting in one drop)
     wander = noise(4.0, 6 + n * 3) * 2.1
-    level += np.where(d < BEACH, 0, blocky + 0.7 * wander + 0.3 * at_seed(wander)) > s
+    level += np.where(d < BEACH, 0, blocky + 0.9 * wander + 0.1 * at_seed(wander)) > s
 level[path < 0.25] = 3                                 # (the path stays level with the grass)
 for n in range(1, names.max() + 1):                    # a pool lies on one shelf, never across a step
     if n != names[-1, 0]:
         i, j = np.argwhere(names == n).mean(0)
         near = np.hypot(yy - i - .5, xx - j - .5) < 1.9 + curvy * 0.5
         level[near] = level[int((i + .5) * Q), int((j + .5) * Q)]
-level = nd.median_filter(level, 9)
+fossils = np.argwhere(grid[PAD:-PAD, PAD:-PAD] == "e")          # (row, column), counted from 0
+for i, j in fossils + PAD:                             # a fossil slab lies on level sand too
+    near = np.hypot(yy - i - .5, xx - j - .5) < 1.7 + curvy * 0.5
+    level[near] = level[int((i + .5) * Q), int((j + .5) * Q)]
+# (rounded off: sand has no square corners)
+level = sum((nd.gaussian_filter((level > n).astype(np.float32), Q * .5) > .5).astype(np.int8) for n in range(3))
 # Each step swells and dies away along the shore, so they aren't ruled lines:
 # fall[n] = how much of step n is there, 0 to 1
-fall = [step(-.32, .12, noise(5.0, 101 + n) + (0.25 if n == 1 else 0)) for n in range(3)]
+fall = [step(-.32, .12, noise(5.0, 101 + n) + (-.15, .25, 0)[n]) for n in range(3)]
 height = np.zeros((gh, gw), np.float32)
 for n in range(3):
     height -= np.where(level <= n, 9.0 * fall[n], 0)
@@ -224,12 +227,12 @@ stone = mix(stone, C(150, 112, 72), (np.abs(d - edge1) < .02) * step(-.1, .3, no
 deep = np.where(main, -d, np.where(pools, -pool * 2.6, 0)).astype(np.float32)
 under = noise(1.8, 51) * 0.55 + noise(0.5, 53, 2) * 0.12
 wash = deep + under * step(0.1, 1.2, deep)
-drop = (wash > SHELF) & main                            # past the shelf under the water
 sea = mix(stone * C(0.70, 0.80, 0.76), np.broadcast_to(C(186, 180, 136), stone.shape), step(0.0, 0.35, wash) * 0.7)
-sea = mix(sea, np.broadcast_to(C(146, 172, 148), stone.shape), step(0.80, 0.86, wash) * 0.85)
-sea = mix(sea, np.broadcast_to(C(104, 146, 148), stone.shape), step(1.55, 1.62, wash + noise(0.9, 54) * 0.2) * 0.8)
-sea = mix(sea, np.broadcast_to(LAKE + 9, stone.shape), drop.astype(np.float32))
-sea = mix(sea, np.broadcast_to(LAKE, stone.shape), step(SHELF + 1.3, SHELF + 1.4, wash + noise(2.0, 55) * 0.8))
+sea = mix(sea, np.broadcast_to(C(146, 172, 148), stone.shape), step(0.55, 1.15, wash) * 0.85)
+sea = mix(sea, np.broadcast_to(C(104, 146, 148), stone.shape), step(1.2, 2.3, wash + noise(0.9, 54) * 0.2) * 0.85)
+# (the bed slopes away: the green turns to deep blue bit by bit, with no ledge; Hans, 2026-12-23)
+sea = mix(sea, np.broadcast_to(C(82, 126, 140), stone.shape), step(2.0, 3.3, wash + noise(1.4, 56) * 0.5))
+sea = mix(sea, np.broadcast_to(LAKE, stone.shape), step(2.9, 4.6, wash + noise(2.0, 55) * 0.6))
 sea += (noise(0.35, 52, 2) * 3)[..., None]
 # darker blue tongues curling through the green, each with a thin ink edge
 for off, seed in ((1.05, 75), (1.75, 76)):
@@ -238,7 +241,7 @@ for off, seed in ((1.05, 75), (1.75, 76)):
     sea = mix(sea, C(86, 126, 143), (np.abs(curl) < 0.17 * much) * 0.75 * main)
     sea = mix(sea, C(52, 78, 88), (np.abs(curl + 0.17 * much) < .016) * (much > .25) * 0.6 * main)
 calm = noise(2.6, 77) + 0.5 * noise(1.1, 78)
-sea = mix(sea, LAKE + 17, ((calm > .32) & drop) * 0.7 * (1 - step(3.6, 4.8, deep)))
+sea = mix(sea, LAKE + 17, ((calm > .32) & main) * step(2.6, 3.4, wash) * 0.5 * (1 - step(3.6, 4.8, deep)))
 if WINTER:
     ice = (deep < 0.75 + 0.35 * noise(1.5, 111) + 0.2 * noise(.5, 112, 2)) & main
     e = signed(ice)
@@ -249,13 +252,13 @@ if WINTER:
 # foam: long brush strokes that run along the shore, braiding, thinning out to points
 FOAM = C(248, 245, 232)
 for off, width, wander, gap, seed in ((0.05, .10, .05, -.6, 61), (0.36, .065, .30, .0, 62), (0.52, .05, .38, .10, 63), (0.85, .05, .40, .12, 64),
-                                      (1.2, .05, .35, .16, 65), (SHELF - .05, .13, .05, .0, 66), (SHELF + .5, .06, .3, .08, 67), (SHELF + 1.2, .06, .5, .12, 68)):
+                                      (1.2, .05, .35, .16, 65), (1.9, .05, .45, .12, 66), (2.9, .05, .5, .14, 67)):
     if WINTER and off < 1:
         continue
     band = wash if off > 1.5 else deep
     wide = width * np.clip((noise(1.7, seed + 10, 2) - gap) * 3.2, 0, 1) * (0.8 + 0.4 * noise(.4, seed + 20))
     line = 1 - step(0.75, 1.1, np.abs(band - off - noise(1.3, seed) * wander) / np.maximum(wide, .001))
-    sea = mix(sea, FOAM, np.where(wide > .008, line, 0) * main * (0.95 if off < .5 or abs(off - SHELF) < .1 else 0.72))
+    sea = mix(sea, FOAM, np.where(wide > .008, line, 0) * main * (0.95 if off < .5 else 0.72 if off < 1.5 else 0.5))
 sea = np.where(pools[..., None], mix(sea, C(246, 244, 230), (1 - step(.03, .06, np.abs(deep - .09))) * step(0, .1, noise(.8, 68)) * .8), sea)
 is_water = main | pools
 flat = np.where(is_water[..., None], sea, stone)
@@ -272,7 +275,7 @@ top = (TOP - 1) * 16
 pw, ph = (W + H + 2) * 32, (W + H + 1 - TOP) * 16
 # (worked out at twice the size, then shrunk, so every line comes out smooth)
 SS = 2
-Yf, X = np.mgrid[(top + DROP_H) * SS:(top + ph) * SS, left * SS:(left + pw) * SS].astype(np.float32) / SS
+Yf, X = np.mgrid[(top + WATER_H) * SS:(top + ph) * SS, left * SS:(left + pw) * SS].astype(np.float32) / SS
 full, (pw, ph) = (pw, ph), (pw * SS, ph * SS)
 cc, ww = (X / 32 + Yf / 16) / 2, (Yf / 16 - X / 32) / 2
 where = [(ww + PAD) * Q, (cc + PAD) * Q]
@@ -291,7 +294,6 @@ hgt = WATER_H + (hgt - WATER_H) * np.clip(look(d) / BEACH, 0, 1)
 hgt -= 7 * np.clip(1 - look(pool) / .7, 0, 1)
 in_lake = soft(main) < 0
 hgt[in_lake] = WATER_H
-hgt[in_lake & (soft(drop) < 0)] = DROP_H
 hgt = np.round(hgt * SS)
 sheer = hgt - np.roll(hgt, -2 * SS, 0) > 2.5 * SS             # a real drop, not a gentle slope
 # upright joints in the steps, unevenly spaced
@@ -313,7 +315,7 @@ while x < pw // SS:
             if t < 40 and 0 <= at < pw // SS:
                 hatch[t, at] = 1 - 0.6 * (t - start) / length
 across = np.broadcast_to(np.arange(pw) // SS, (ph, pw))
-lo = DROP_H * SS
+lo = WATER_H * SS
 done = np.zeros((ph, pw), bool)
 out, oa, face = np.zeros((ph, pw, 3), np.float32), np.zeros((ph, pw), np.float32), np.zeros((ph, pw), bool)
 for h in range(0, lo - 1, -1):                         # the nearest surface that reaches this high
@@ -344,7 +346,9 @@ out, oa = small_size(out), small_size(oa)
 pw, ph = full
 
 # --- boulders standing in the shallows, tufts on the stone ------------------
-sheet = Image.open(os.path.join(OUT, "rocks.png")).convert("RGBA")
+stones = Image.open(os.path.join(ROOT, "art_raw", "ready", "beach_stones.png")).convert("RGBA")   # (tools/cut_beach_stones.py)
+stone_cut = lambda k: stones.crop((k * 128, 0, k * 128 + 128, 128))
+marks = Image.open(os.path.join(OUT, "farm_rows.png")).convert("RGBA")
 tufts = Image.open(os.path.join(OUT, "tufts.png")).convert("RGBA")
 pic = Image.fromarray(np.dstack([np.clip(out, 0, 255), oa * 255]).astype(np.uint8), "RGBA")
 
@@ -354,7 +358,65 @@ def spot(cx, wy):
     return (cx - wy) * 32 - left, (cx + wy) * 16 - top - height[i, j], i, j
 
 
+def fossil(n, x, y):
+    """One fossil slab, half buried: its shade, the stone, the shells in it, and sand drifted against its foot."""
+    global pic
+    k, flip, small, prints = [(0, 0, 1, "S"), (2, 0, 1, "s"), (3, 0, 1, "c"), (1, 1, 1, "C"), (0, 1, .74, "sc"), (1, 0, .85, "S")][n % 6]
+    im = stone_cut(k)
+    if flip:
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    if small != 1:
+        im = im.resize((int(128 * small),) * 2, Image.LANCZOS)
+    a = np.asarray(im, np.float32).copy()
+    rows_, cols_ = np.nonzero(a[..., 3] > 128)
+    t, b, l, rr = rows_.min(), rows_.max(), cols_.min(), cols_.max()
+    # the shells: cut from Gemini's first fossil slabs, pressed into the top face
+    where_ = {"S": [((324, 153, 366, 179), .46, .36, 1)], "s": [((324, 153, 366, 179), .42, .40, .62), ((324, 153, 366, 179), .66, .30, .45)],
+              "C": [((412, 153, 450, 178), .5, .38, 1)], "c": [((412, 153, 450, 178), .42, .42, .7)],
+              "sc": [((324, 153, 366, 179), .36, .40, .6), ((412, 153, 450, 178), .64, .36, .55)]}[prints]
+    for box, u, v, size in where_:
+        m = marks.crop(box)
+        m = np.asarray(m.resize((int(m.width * size), int(m.height * size)), Image.LANCZOS), np.float32)[..., :3]
+        mh, mw = m.shape[:2]
+        i0, j0 = int(t + (b - t) * v - mh / 2), int(l + (rr - l) * u - mw / 2)
+        part = a[i0:i0 + mh, j0:j0 + mw, :3]
+        Y, Z = np.mgrid[-1:1:mh * 1j, -1:1:mw * 1j]
+        soft_ = (1 - step(.62, 1.0, np.hypot(Y, Z)))[..., None]
+        part += (np.clip(part.mean((0, 1)) + (m - m.mean((0, 1))) * 1.25, 0, 255) - part) * soft_
+    r2 = np.random.default_rng(300 + n)
+    wave = nd.gaussian_filter1d(r2.standard_normal(a.shape[1]), 5) * 14
+    lowest = np.array([np.nonzero(a[:, c, 3] > 128)[0].max(initial=0) for c in range(a.shape[1])])
+    sink = (b - t) * .20 + wave                         # how deep the sand lies against it
+    Y = np.arange(a.shape[0])[:, None]
+    a[..., 3] *= np.clip(lowest - sink - Y, 0, 1)
+    a[..., :3] *= C(1.0, .965, .90)                      # (a little of the sand's warmth)
+    foot_ = np.clip((Y - (lowest - sink - 7)) / 7, 0, 1)[..., None] * .45      # sand dusted up its foot
+    a[..., :3] += (C(226, 206, 166) - a[..., :3]) * foot_
+    if WINTER:
+        blob = nd.gaussian_filter(r2.standard_normal(a.shape[:2]), 7)
+        cap = step(-.1, .5, blob / blob.std() - 2.2 * (Y - t) / (b - t) + .2)       # (a dusting, thickest at the back)
+        cap = cap * np.clip((a[..., :3].mean(-1) - 120) / 70, 0, 1) * .8                # (the cracks and ink lines stay dark)
+        a[..., :3] += (C(246, 247, 245) - a[..., :3]) * cap[..., None]
+    x0, y0 = int(x - a.shape[1] / 2), int(y + 13 - b)
+    ground = np.asarray(pic.crop((x0 - 30, y0, x0 + a.shape[1] + 30, y0 + a.shape[0] + 24)), np.float32).copy()
+    G, Z = np.mgrid[0:ground.shape[0], 0:ground.shape[1]].astype(np.float32)
+    cx_, cy_, w_ = 30 + (l + rr) / 2, b - (b - t) * .36, (rr - l) / 2
+    shade = 1 - step(.75, 1.25, np.hypot((Z - cx_ - 5) / (w_ + 3), (G - cy_) / (w_ * .36)))
+    ground[..., :3] *= 1 - .22 * shade[..., None]
+    at = (slice(0, a.shape[0]), slice(30, 30 + a.shape[1]))
+    al = a[..., 3:] / 255
+    ground[at][..., :3] += (a[..., :3] - ground[at][..., :3]) * al
+    pic.paste(Image.fromarray(np.clip(ground, 0, 255).astype(np.uint8), "RGBA"), (x0 - 30, y0))
+
+
 things, noise_t = [], noise(2.2, 95)
+for n, (i, j) in enumerate(fossils):
+    x, y, _, _ = spot(j + .5, i + .5)
+    things.append(("fossil", j + .5, i + .5, x, y, n, 0))
+    side = 1 if n % 2 else -1                          # a few loose stones beside it
+    x, y, a, b = spot(j + .5 + .95 * side, i + .5 - .25 * side)
+    if not is_water[a, b] and n % 3 != 2:
+        things.append(("loose", j + .5 + .95 * side, i + .5 - .25 * side, x, y, .6 + .12 * (n % 3), 0))
 r = np.random.default_rng(91)
 for _ in range(4000):
     cx, wy = r.uniform(1, W - 1), r.uniform(TOP + 1, H - 2)
@@ -365,19 +427,25 @@ for _ in range(4000):
         kind, scale, gap = "tuft", r.uniform(.45, .85), 0.75
     else:
         continue
+    if any(t[0] == "fossil" and np.hypot(cx - t[1], wy - t[2]) < 1.25 for t in things):
+        continue
     if all((cx - t[1]) ** 2 + (wy - t[2]) ** 2 > max(gap, t[6]) ** 2 for t in things if t[0] == kind):
         things.append((kind, cx, wy, x, y, scale, gap))
 for kind, cx, wy, x, y, scale, _ in sorted(things, key=lambda t: t[1] + t[2]):
     n = int(cx * 91 + wy * 57)
-    if kind == "rock":
-        px, py = [(0, 0), (1, 0), (1, 1)][n % 3]
-        im, foot = sheet.crop((px * 96, py * 80, px * 96 + 96, py * 80 + 80)), (48, 74)
+    if kind == "fossil":
+        fossil(scale, x, y)                            # (scale = which slab)
+        continue
+    if kind == "loose":
+        im, foot = stone_cut(4), (64, 118)
+    elif kind == "rock":
+        im = stone_cut(5 + n % 4)
         a = np.asarray(im, np.float32).copy()
         base = np.nonzero(a[..., 3].max(1) > 60)[0].max()
-        up = base - np.arange(80)[:, None, None]
-        a[..., :3] *= np.where(up < 11, 0.62, np.where(up < 15, 0.8, 1.0))      # wet to a hand above the water
+        up = base - np.arange(128)[:, None, None]
+        a[..., :3] *= np.where(up < 9, 0.72, np.where(up < 13, 0.86, 1.0))      # wet to a hand above the water
         a[base - 3:, :, 3] = 0
-        im, foot = Image.fromarray(a.astype(np.uint8), "RGBA"), (48, base - 4)
+        im, foot = Image.fromarray(a.astype(np.uint8), "RGBA"), (64, base - 4)
         # its rings on the water
         wide = np.count_nonzero(a[max(base - 12, 0):base, :, 3].max(0) > 60) * scale
         ring = np.asarray(pic, np.float32).copy()

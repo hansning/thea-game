@@ -2416,6 +2416,8 @@ WILD_THINGS = {
   -- a limestone boulder: Gemini's painted one, or the small one drawn bigger
   e = function(col, row, sx, sy)
     love.graphics.setColor(1, 1, 1)
+    -- (a painted shore has its fossil slabs in the painting, half buried in the sand)
+    if here.fossils and require("src.shore_painting").has(here) then return end
     -- (on a shore full of fossils it's a flat slab instead: data/places.lua "fossils")
     if here.fossils and sprites.drawPainted("base.farm_rows", hash(col, row) % 2 == 0 and "fossil_spiral" or "fossil_shells", 0, sx, sy + 8) then return end
     -- (four different rocks, so they don't look stamped)
