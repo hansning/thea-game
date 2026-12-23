@@ -3768,7 +3768,7 @@ local function standingThings(ctx)
           -- (the flight of stairs is sorted by its back corner, so Thea, who
           -- stands on it, is always drawn after it)
           local sy = ch == "`" and (row - 1) * T - (map.onWall(col, row) and 9 or T) or wy
-          sadd(wx, sy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
+          sadd(wx + map.cornerSlide(col, row), sy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
           -- (furniture and stairs against the farmhouse's walls stand on the wall's own tile:
           -- the wall goes behind them)
           local side, onTile = map.backTo(col, row)

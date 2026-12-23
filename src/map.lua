@@ -832,6 +832,14 @@ function map.backTo(col, row)
   if map.letter(col - 1, row) == "W" then return "left", false end
 end
 
+-- How far right a shower slides to stand snug in the farmhouse's back right
+-- corner (Hans, 2026-12-22): the thin right wall leaves a gap past the last
+-- floor tile. 0 for anything else.
+function map.cornerSlide(col, row)
+  local _, onTile = map.backTo(col, row)
+  return onTile and map.letter(col, row) == '"' and map.letter(col + 1, row) == "W" and 19 or 0
+end
+
 -- The floor of a room, inside its walls, in world pixels: x0, y0, x1, y1
 function map.floorOf(region)
   local r, look = map.rooms[region], map.regions[region].look
@@ -916,6 +924,8 @@ function map.shapeOf(col, row)
   -- furniture on the farmhouse's wall tiles: the wall, and as far out as it stands
   if ch ~= "W" and WALL_DEPTH[ch] then
     local side, onTile = map.backTo(col, row)
+    local slide = onTile and map.cornerSlide(col, row) or 0
+    if slide > 0 then return { { 0, 0, 24, 6 }, { slide, 0, 42, WALL_DEPTH[ch] } } end
     if onTile then
       return side == "back" and { { 0, 0, 24, WALL_DEPTH[ch] } } or { { 0, 0, WALL_DEPTH[ch], 24 } }
     end

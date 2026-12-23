@@ -209,7 +209,7 @@ function furniture.draw(ch, col, row, x, y, name)
   -- on the farmhouse's own wall tiles: move up to the thin wall's face
   local side, onTile = map.backTo(col, row)
   if onTile then
-    if side == "back" then y = y + 5 else x = x + 5 end
+    if side == "back" then x, y = x + map.cornerSlide(col, row), y + 5 else x = x + 5 end
   end
   return pieces[ch](col, row, x, y, rooms[name])
 end
