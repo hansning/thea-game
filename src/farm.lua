@@ -669,7 +669,7 @@ end
 
 -- Would this action work right now? (Used for the button hints too.)
 function farm.paintOf(id)
-  if type(id)=="table" then return id.tint end
+  if type(id)=="number" then return farm.plots[id] and farm.plots[id].tint end
   local colour = farm.colours[id]
   return paints.tins[colour] and colour or (paints.targets[id] or {}).default
 end
@@ -677,7 +677,7 @@ end
 function farm.paintTarget(col, row)
   if map.regionOfRow(row) ~= "farm" then return end
   local p=farm.plotAt(col,row)
-  if p and p.decor=="base.birdhouse" then return p end
+  if p and p.decor=="base.birdhouse" then return p.id end
   local rep, building = map.repairAt(col,row), map.buildingAt(col,row)
   local letter = map.letter(col,row)
   for id, target in pairs(paints.targets) do
@@ -688,7 +688,8 @@ end
 
 function farm.paintProblem(id, tin)
   local target = paints.targets[id]
-  if type(id)=="table" and id.decor=="base.birdhouse" and farm.plots[id.id]==id then target={} end
+  local p = farm.plots[id]
+  if p and p.decor=="base.birdhouse" then target={} end
   if not target then return "I could paint the mailbox, stand, pump, birdhouse or shed door." end
   if target.clear and not farm.rebuilt[id] then return "I'd better clear the door first." end
   if target.repair and not map.isMended(id) then return "I'd better mend the pump first." end
@@ -852,7 +853,7 @@ function farm.apply(action)
   end
   if action.type == "paint" then
     require("src.bag").take(action.tin)
-    if type(action.id)=="table" then action.id.tint=action.tin
+    if type(action.id)=="number" then farm.plots[action.id].tint=action.tin
     else farm.colours[action.id] = action.tin end
     return true
   end

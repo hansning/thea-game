@@ -52,7 +52,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 25. [x] **The village notice board**: one neighbour's request a week (2026-12-22). Brief below.
 26. [x] **Fallen leaves and puddles** (2026-12-22). Brief below.
 27. [x] **Stepping stones, garden edging and a birdhouse** (2026-12-22). Brief below.
-28. [ ] **Old farms still open**: try every save version, and send plot numbers, not plots (2026-12-23). Brief below.
+28. [x] **Old farms still open**: try every save version, and send plot numbers, not plots (2026-12-23). Brief below.
 29. [ ] **Insect netting** over a bed (2026-12-23). Brief below.
 30. [ ] **Winter chores** around the farm (2026-12-23). Brief below.
 31. [ ] **Slugs and a toad** after rain (2026-12-23). Brief below.
