@@ -1708,7 +1708,20 @@ function world.placeBuildingArt(name, flip, x1, y1, x2, y2)
   -- the picture with its base's front corner at 0, 0 (flipped if mirrored)
   artTransform:scale(mirror and -1 or 1, 1)
   artTransform:translate(-B[3], -B[4])
-  return art.image
+  return art.image, artTransform, known.base
+end
+-- A greenhouse's room shows through its glass, and the room's side and back
+-- walls stand just outside the footprint: the painting is drawn round them.
+function world.aroundGlass(b, x1, y1, x2)
+  if not require("src.glass_rooms").roomOf(b) then return x1, y1, x2 end
+  return x1 - 6, y1 - 6, x2 + 6
+end
+-- One of the small painted farm things (data/painted.lua "base.farm_things"),
+-- standing at a world point. False if there's no painting.
+function world.farmThing(pose, wx, wy, lift)
+  local sx, sy = iso.point(wx, wy)
+  love.graphics.setColor(1, 1, 1)
+  return sprites.drawPainted("base.farm_things", pose, 0, sx, sy + 2 - lift)
 end
 local function drawBuildingArt(name, flip, x1, y1, x2, y2, alpha)
   local image = world.placeBuildingArt(name, flip, x1, y1, x2, y2)
@@ -3325,6 +3338,7 @@ local function standingThings(ctx)
   local function hotel(col, row)
     local x, y = at(col, row)
     local lift = liftOf(col, row)
+    if world.farmThing("bee_hotel", x + 12, y + 12, lift) then return end
     box(x + 10, y + 10, x + 14, y + 14, 14, lift, "fence", "fence", "fence_dark")
     box(x + 5, y + 7, x + 19, y + 17, 14, lift + 14, "wheat_dark", "fence_light", "fence")
     local fx, fy = iso.point(x + 12, y + 17)
@@ -3344,6 +3358,7 @@ local function standingThings(ctx)
       local col, row = math.floor(x / T) + 1, math.floor(y / T) + 1
       add(x, y, function()
         local lift = liftOf(col, row)
+        if world.farmThing("stake", x, y, lift) then return end
         box(x - 1, y - 1, x + 1, y + 1, 12, lift, "fence_light", "fence", "fence_dark")
         box(x - 1, y - 1, x + 1, y + 1, 2, lift + 10, "maple", "barn_red", "barn_dark")   -- a red rag on top
       end)
@@ -3401,6 +3416,8 @@ local function standingThings(ctx)
     local lift = liftOf(col, row)
     local swing = weather.today.wind and 2 or 0.6
     local t = love.timer.getTime()
+    -- (painted: on a windy day it swings between its two pictures)
+    if world.farmThing(weather.today.wind and math.sin(t * 2.5 + col) > 0 and "chime_blown" or "chime", x + 12, y + 12, lift) then return end
     box(x + 11, y + 11, x + 13, y + 13, 24, lift, "fence", "fence", "fence_dark")                      -- post
     box(x + 5, y + 11, x + 19, y + 13, 2, lift + 24, "fence_light", "fence", "fence_dark")             -- top bar
     for i = 0, 3 do
@@ -3446,6 +3463,7 @@ local function standingThings(ctx)
   if ctx.region == "farm" then
     local x, y = (map.farmExit.c2 + 0.5) * T, -T + 6
     add(x + 4, y + 4, function()
+      if world.farmThing("sign", x + 4, y + 4, 0) then return end
       box(x + 3, y + 3, x + 5, y + 5, 22, 0, "fence_light", "fence", "fence_dark")         -- post
       box(x - 4, y - 16, x + 4, y + 4, 6, 14, "cream", "sand_light", "fence_dark")          -- arm pointing north
     end)
@@ -3460,6 +3478,7 @@ local function standingThings(ctx)
     local x, y = (def.sign[1] - 0.5) * T, (here.first - 1 + def.sign[2] - 0.5) * T
     add(x, y, function()
       local lift = liftOf(def.sign[1], here.first - 1 + def.sign[2])
+      if world.farmThing("signs", x, y, lift) then return end
       box(x - 1, y - 1, x + 1, y + 1, 26, lift, "fence_light", "fence", "fence_dark")               -- post
       box(x - 14, y - 2, x + 2, y + 2, 6, lift + 18, "cream", "sand_light", "fence_dark")          -- arm: out west
       box(x - 2, y - 2, x + 2, y + 10, 5, lift + 10, "sand_light", "wheat_light", "fence_dark")     -- arm: into the woods
@@ -3673,8 +3692,11 @@ local function standingThings(ctx)
             love.graphics.pop()
             return
           end
+          -- a greenhouse: its room first, seen through the glass
+          require("src.glass_rooms").draw(b, boxAlpha)
           -- Gemini's painting for this building, if it has one ("art" in its data)
-          if drawBuildingArt(def.art, def.art_flip, x1 - 2, y1 - 2, x2 + 2, y2 + 2, boxAlpha) then
+          local gx1, gy1, gx2 = world.aroundGlass(b, x1 - 2, y1 - 2, x2 + 2)
+          if drawBuildingArt(def.art, def.art_flip, gx1, gy1, gx2, y2 + 2, boxAlpha) then
             boxAlpha = 1
             love.graphics.pop()
             return
@@ -3789,6 +3811,7 @@ local function standingThings(ctx)
           -- a village gatepost: a squat limestone pillar with a cap
           sadd(wx, wy, function()
             local x, y = (col - 1) * T, (row - 1) * T
+            if world.farmThing("gatepost", x + 12, y + 12, 0) then return end
             box(x + 8, y + 8, x + 16, y + 16, 18, 0, "limestone", "limestone", "driftwood")
             box(x + 7, y + 7, x + 17, y + 17, 3, 18, "sand_light", "limestone", "driftwood")
           end)
@@ -3840,7 +3863,7 @@ local function standingThings(ctx)
               if look.glass then boxAlpha = 0.45 end
               box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, look.walls[1], look.walls[2], look.walls[3])
               boxAlpha = 1
-              if look.glass then box(x + b[1], y + b[2], x + b[3], y + b[4], 2, height, "fence_dark", "fence_dark", "fence_dark") end
+              if look.glass then box(x + b[1], y + b[2], x + b[3], y + b[4], 2, height, "fur_grey", "fur_grey", "fur_dark") end
               if back and not b.notch then
                 for _, w in ipairs(roomWindows()) do
                   local along = w.side == "back" and x + 12 or y + 12
@@ -3939,6 +3962,8 @@ end
 function world.draw(ctx)
   drawRes = ctx.res or 1
   if not isoSheet then loadTiles() end
+  -- greenhouses: a fresh picture of the room behind the glass, if one is due
+  if not ctx.inside then require("src.glass_rooms").update(ctx, world.draw) end
   -- the outdoor place Thea is in (the farm when she's in the house)
   local r = map.regions[ctx.region]
   -- (a town room's is the village: data/interiors.lua; switching "here" resets caches)
@@ -4006,7 +4031,8 @@ function world.draw(ctx)
   end
 
   -- Evening and night: a blue wash over the world (softer indoors, by the fire)
-  local dark = day.darkness() * (ctx.inside and 0.5 or 1)
+  -- (night = how strong, when main.lua drawLifted shares it out itself)
+  local dark = ctx.night or day.darkness() * (ctx.inside and 0.5 or 1)
   if dark > 0 then
     love.graphics.setColor(palette.get("lake_dark", dark))
     if ctx.roomOnly then
@@ -4079,6 +4105,7 @@ function world.drawBuildingOver(b, alpha)
   local lift = (b.height or 0) * LEVEL * (r and r.lift or 1)
   love.graphics.push()
   love.graphics.translate(0, -math.floor(lift + 0.5))
+  x1, y1, x2 = world.aroundGlass(b, x1, y1, x2)
   drawBuildingArt(def.art, def.art_flip, x1, y1, x2, y2, alpha)
   love.graphics.pop()
   love.graphics.setColor(1, 1, 1)

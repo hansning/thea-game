@@ -151,4 +151,18 @@ assert(not act("uncover", middle))
 middle.crop, hot.crop = nil, nil
 assert(act("uncover", middle) and #farm.polyTunnels == 0 and not middle.cover)
 assert(middle.soil == "grass" and not middle.field and not wallAt(col + 2, row, 12, 1))
+
+-- a row of low tunnels is drawn with closed ends and open middles
+a, b, c = farm.plotAt(a.col, a.row), farm.plotAt(b.col, b.row), farm.plotAt(c.col, c.row)   -- (the farm was rebuilt above)
+for _, q in ipairs({ a, b, c }) do q.crop, q.cover = nil, "base.tunnel" end
+assert(yard.tunnelPiece(a.col, a.row) == "back" and yard.tunnelPiece(b.col, b.row) == "middle"
+  and yard.tunnelPiece(c.col, c.row) == "front")
+b.cover, c.cover = nil, nil
+assert(yard.tunnelPiece(a.col, a.row) == "alone")
+a.cover = nil
+
+-- digging in the yard doesn't repaint the room behind the greenhouse glass
+local was, wasFarm = farm.roomVersion, farm.version
+assert(act("cover", a, FRAME) and farm.version > wasFarm)
+assert(farm.roomVersion == was)
 print("PASS cold frames, low tunnels and poly tunnels")
