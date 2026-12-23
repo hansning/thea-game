@@ -1151,10 +1151,12 @@ function farm.drawCrop(plot)
   end
   -- weeds and the helpful ladybug go on top (src/garden_marks.lua)
   local helped = farm.helped(plot)
-  local mark = plot.weeds and (helped and "both" or "weeds") or (helped and "help")
+  local mark = helped and "help"
   if plot.ribbon then mark = helped and "seedHelp" or "seed" end
   if plot.pest then sprites.drawPainted(plot.pest=="slug" and "garden.slug" or "garden.marks", plot.pest, 0, plot.x, plot.y + 8) end
-  if mark then sprites.drawPainted("garden.marks", mark .. "/" .. picture, 0, plot.x, plot.y + 8) end
+  if plot.weeds and not plot.ribbon then sprites.drawPainted("garden.marks", "weeds/" .. picture, 0, plot.x, plot.y + 8) end
+  local lower = picture > 1 and require("data.painted").cropLower[plot.crop] or 0
+  if mark then sprites.drawPainted("garden.marks", mark .. "/" .. picture, 0, plot.x, plot.y + 8 + lower) end
 end
 
 return farm

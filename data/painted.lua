@@ -138,6 +138,11 @@ local painted = {
   },
   fenceSpan = { file = "fence_span.png", base = { 35.6, 38.4 } },
 
+  -- How far down the ladybug and the seed ribbon move on the low crops (world units), so
+  -- they sit on the leaves: their places suit a tall one. (LOW_CROPS in tools/pack_bag_icons.py)
+  cropLower = { ["base.carrot"] = 6, ["base.bok_choy"] = 7, ["base.cauliflower"] = 8, ["base.gai_lan"] = 5,
+                ["base.pepper"] = 3, ["base.onion"] = 6, ["base.green_onion"] = 6, ["base.cilantro"] = 7, ["base.squash"] = 6 },
+
   -- old tools.png icon number (data/tools.lua icon) -> painted icon pose.
   -- Icons not listed keep the old picture until Gemini paints them.
   -- (goods with no number go by their ID.)
