@@ -10,6 +10,7 @@ local shifts = {
   { "base.owen", 12, 18 },
   { "base.paloma", 11, 16 },
   { "base.ambrose", 7, 15 },
+  { "base.farida", 9, 17 },
 }
 local fps = 30
 for _, fivesday in ipairs({false, true}) do

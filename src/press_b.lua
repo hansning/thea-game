@@ -80,6 +80,10 @@ local function pressB()
     game.say("I'll keep this trellis for another bed.")
     return
   end
+  if target.kind=="decor" then
+    if farm.apply{type="liftDecor",plot=target.plot.id} then player.startAction("pick") end
+    return
+  end
   if target.kind=="cellar" then
     if farm.apply{type="moveCellar",plot=farm.plotAt(target.col,target.row).id} then
       state.placing = "base.cellar"

@@ -38,22 +38,9 @@ local raccoon = {
   awayUntil = nil,              -- let go at the gate: it stays away until this day
 }
 
--- Where the raccoon enters and leaves: the gap in the right-hand fence.
+local route = require("src.animal_route")
+-- The gate in the north fence.
 local DOOR_X, DOOR_Y = map.doorX, map.doorY
-
-local function moveToward(tx, ty, speed, dt)
-  local dx, dy = tx - raccoon.x, ty - raccoon.y
-  local dist = math.sqrt(dx * dx + dy * dy)
-  local step = speed * dt
-  if dist <= step then
-    raccoon.x, raccoon.y = tx, ty
-    return true                -- arrived
-  end
-  raccoon.facingRight = dx > 0
-  raccoon.x = raccoon.x + dx / dist * step
-  raccoon.y = raccoon.y + dy / dist * step
-  return false
-end
 
 local function goAway()
   raccoon.state = "away"
@@ -100,6 +87,7 @@ function raccoon.newDay(dayNumber, sunset, weatherId, nightPassed)
   if met and not met.animal then met = deterrentDefs[met.id] and deterrentDefs[met.id].kind else met = nil end
   if nightPassed then deterrents.endNight(raccoon.id, met) end
   raccoon.state = "away"
+  raccoon.route = nil
   raccoon.night = dayNumber
   raccoon.scaredBy, raccoon.passedBy = nil, nil
   -- on snowy or frosty nights it stays curled up in its den
@@ -159,9 +147,14 @@ function raccoon.update(dt, hour)
       local d = raccoon.scaredBy
       raccoon.startle("scarecrow", (d.col - 0.5) * map.TILE)
       raccoon.justScared = true   -- main.lua shows a message, then clears this
-    elseif moveToward(plot.x, plot.y, def.walkSpeed, dt) then
-      raccoon.state = "eating"
-      raccoon.timer = 0
+    else
+      local arrived = route.step(raccoon, plot.x, plot.y, def.walkSpeed, dt)
+      if arrived then
+        raccoon.state = "eating"
+        raccoon.timer = 0
+      elseif arrived == nil then
+        raccoon.state = "leaving"
+      end
     end
 
   elseif raccoon.state == "eating" then
@@ -183,7 +176,7 @@ function raccoon.update(dt, hour)
 
   elseif raccoon.state == "leaving" or raccoon.state == "fleeing" then
     local speed = raccoon.state == "fleeing" and def.runSpeed or def.walkSpeed
-    if moveToward(DOOR_X, DOOR_Y, speed, dt) then
+    if route.step(raccoon, DOOR_X, DOOR_Y, speed, dt) ~= false then
       goAway()   -- home until tomorrow night
     end
   end

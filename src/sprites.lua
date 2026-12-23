@@ -253,14 +253,6 @@ local function lazySheet(def, path)
     end })
 end
 
--- Let go of every lazy picture except these sheet IDs (keep = { [id] = true })
-function sprites.dropLazy(keep)
-  for id, sheet in pairs(sprites.painted) do
-    local image = sheet.def.lazy and not keep[id] and rawget(sheet, "image")
-    if image then image:release(); sheet.image = nil end
-  end
-end
-
 function sprites.loadPainted()
   sprites.painted = {}
   if not painted.on then
@@ -327,6 +319,12 @@ end
 -- into one picture and point their quads at it. Sheets that are missing or
 -- don't fit keep their own picture, so nothing breaks; it's only slower.
 local sharedData, sharedImage, sharedUsers
+-- Free space between the shrubs and the reeds in the farm sheet. Check
+-- actual sheet sizes at load time so larger replacement art is safe.
+local decorSlot
+local function reserve(x, y, w, h)
+  if x < 864 and x+w > 672 and y < 976 and y+h > 576 then decorSlot = false end
+end
 local function rebuildShared()
   local old = sharedImage
   sharedImage = love.graphics.newImage(sharedData)
@@ -340,6 +338,8 @@ function sprites.makeShared()
   sharedData, sharedImage, sharedUsers = nil, nil, {}
   if not def then return end
   local allW, allH = def.w, def.h
+  decorSlot = allW >= 864 and allH >= 976
+  if def.spare then reserve(unpack(def.spare)) end
   sharedData = love.image.newImageData(allW, allH)
   for _, entry in ipairs(def.sheets) do
     local id, x, y = entry[1], entry[2], entry[3]
@@ -348,6 +348,7 @@ function sprites.makeShared()
       local data = sheet.data or love.image.newImageData(PAINTED_DIR .. sheet.def.file)
       local w, h = data:getDimensions()
       if x + w <= allW and y + h <= allH then
+        reserve(x, y, w, h)
         sharedData:paste(data, x, y, 0, 0, w, h)
         sheet.image:release()
         -- the same frames, cut from where the sheet now sits
@@ -366,6 +367,17 @@ function sprites.makeShared()
   rebuildShared()
 end
 
+-- Upload only these pixels. Keep the CPU copy in sync for fence rebuilds.
+function sprites.sharedSheet() return sharedImage end
+function sprites.shareDecor(data)
+  if not (sharedData and decorSlot) then return end
+  local w, h = data:getDimensions()
+  if w > 192 or h > 400 then return end
+  sharedData:paste(data, 672, 576, 0, 0, w, h)
+  sharedImage:replacePixels(data, 1, 1, 672, 576)
+  return sharedImage, 672, 576
+end
+
 -- Put a picture made while playing (world_draw's fence pictures) into the
 -- shared picture's spare room. Returns the shared picture and where the
 -- picture went (x, y), or nil if it doesn't fit (then keep your own).
@@ -379,30 +391,51 @@ function sprites.shareSpare(data)
   return sharedImage, spare[1], spare[2]
 end
 
--- Recolour a painted sheet (src/wardrobe.lua: a new shirt colour). fn is a
--- love ImageData:mapPixel function; nil puts back the picture as painted.
--- Made once when the outfit changes, never per frame. The frames stay where
--- they were, so the sheet's quads still fit.
-function sprites.recolourPainted(id, fn)
-  local sheet = sprites.painted[id]
-  if not sheet then return end
-  local old = rawget(sheet, "image")
-  if old then old:release(); sheet.image = nil end
-  if sheet.def.lazy and not fn then return end      -- it's read again when it's next drawn
-  local data = love.image.newImageData(PAINTED_DIR .. sheet.def.file)
-  if fn then data:mapPixel(fn) end
-  sheet.image = love.graphics.newImage(data)
-  sheet.image:setFilter("linear", "linear")
+-- The clothes the hero has on: one painted sheet, "base.worn", made by laying
+-- pieces over each other (src/wardrobe.lua). Made once when something is put on,
+-- never per frame, so it costs no more to draw than a painting.
+--   lookId  the painted outfit (data/painted.lua) whose poses and hands it has
+--   layers  a list from the bottom up: { file = in assets/sprites/painted/,
+--           recolour = a love ImageData:mapPixel function, or nil }
+function sprites.wear(lookId, layers)
+  local def = painted.sheets[lookId]
+  local w, h = def.size[1], def.size[2]
+  local canvas = love.graphics.newCanvas(w, h, { dpiscale = 1 })
+  love.graphics.push("all")
+  love.graphics.reset()
+  love.graphics.setCanvas(canvas)
+  love.graphics.clear(0, 0, 0, 0)
+  for _, layer in ipairs(layers) do
+    local data = love.image.newImageData(PAINTED_DIR .. layer.file)
+    if layer.recolour then data:mapPixel(layer.recolour) end
+    local image = love.graphics.newImage(data)
+    love.graphics.draw(image)
+    image:release()
+  end
+  love.graphics.setCanvas()
+  love.graphics.pop()
+  -- back to an ordinary picture. (On a canvas, colours are already multiplied by
+  -- how see-through they are: undo that, or the soft edges would come out dark.)
+  local data = canvas:newImageData()
+  canvas:release()
+  data:mapPixel(function(_, _, r, g, b, a)
+    if a < 0.06 then return 0, 0, 0, 0 end       -- (too faint to know its colour: it would smooth to white)
+    if a < 1 then return r / a, g / a, b / a, a end
+    return r, g, b, a
+  end)
+  local image = love.graphics.newImage(data)
+  image:setFilter("linear", "linear")
+  local old = sprites.painted["base.worn"]
+  if old then old.image:release() end
+  sprites.painted["base.worn"] = { image = image, def = def,
+    quads = old and old.quads or cut(image, def.frame[1], def.frame[2]) }
 end
 
--- The hero's hair (red) and skin (green), as a picture the size of the sheet
--- (tools/make_hero_masks.py). Only read while recolouring: it's never kept, and
--- never goes into video memory. nil if there isn't one.
-function sprites.heroMask(id)
-  local sheet = sprites.painted[id]
-  local path = sheet and "assets/sprites/masks/" .. sheet.def.file
-  if not (path and love.filesystem.getInfo(path)) then return nil end
-  return love.image.newImageData(path), love.image.newImageData(PAINTED_DIR .. sheet.def.file), sheet.def.frame
+-- The hair (red) and skin (green) mask of a hero picture, and the picture, or nil
+function sprites.heroMask(file)
+  local path = "assets/sprites/masks/" .. file
+  if not love.filesystem.getInfo(path) then return nil end
+  return love.image.newImageData(path), love.image.newImageData(PAINTED_DIR .. file)
 end
 
 -- Is this painted sheet ready to use? (Flag on and the file loaded.)

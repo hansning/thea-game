@@ -34,6 +34,7 @@ local guide = require("src.field_guide")      -- the journal's field guide: what
 local bag = require("src.bag")
 local menus = require("src.menus")
 local backpack = require("src.backpack")
+local mirror = require("src.mirror")                 -- changing clothes at home
 local journal = require("src.journal")
 local quests = require("src.quests")
 local stats = require("src.stats")            -- Thea's own stats and skills
@@ -407,6 +408,7 @@ local function newFarm()
   bag.items, bag.built = {}, {}
   market.reset()
   require("src.bakery").loadData(nil)
+  require("src.apothecary").loadData(nil)
   insects.list, insects.extraBees = {}, 0
   hens.loadData(nil)
   bees.reset()
@@ -432,6 +434,7 @@ local function newFarm()
   villagers.reset()
   chunks.loadData(nil)          -- the fog comes back over the area map
   later, sayQueue = {}, {}
+  require("src.requests").load(nil)
   quests.reset()                -- the tasks start again from the note on the table
   freshness.loadData(nil)
   farmersMarket.loadData(nil)
@@ -574,7 +577,8 @@ end
 local function changeHero(choices)
   if choices then
     state.hero, state.heroName, player.hero = choices.hero, choices.name, choices.hero
-    wardrobe.owned[choices.shirt], wardrobe.worn = true, choices.shirt
+    wardrobe.owned[choices.shirt] = true
+    if choices.shirt ~= wardrobe.worn.top then wardrobe.worn = wardrobe.with(wardrobe.worn, choices.shirt) end
     wardrobe.setLook(choices.look)
   end
   wardrobe.apply(state.hero)
@@ -584,7 +588,7 @@ local function pauseContext()
   return {
     onHero = changeHero,
     hero = { hero = state.hero or "thea", name = state.heroName, shown = heroName(),
-             shirt = wardrobe.worn, look = wardrobe.look },
+             shirt = wardrobe.worn.top, look = wardrobe.look },
     options = state.options,
     optionsNote = state.optionsNote,
     onOptionsChanged = saveOptions,
@@ -620,8 +624,14 @@ local function updatePlace(dt, dx, dy)
 
   -- Walking into tall grass: it rustles, and a few seeds fly up
   local fc, fr = player.feetTile()
+  local litter = require("src.ground_litter")
+  if #farm.puddles>0 and state.puddleSize~=litter.stage() then
+    state.puddleSize=litter.stage()
+    farm.version=farm.version+1
+  end
   if fc ~= state.lastFeetCol or fr ~= state.lastFeetRow then
     state.lastFeetCol, state.lastFeetRow = fc, fr
+    if litter.stage()>0 and litter.at(farm,farm.puddles,fc,fr) then effects.splash(player.x,player.y) end
     local plot = farm.plotAt(fc, fr)
     if plot and farm.isTall(plot) and not plot.crop then
       worldDraw.rustle(fc, fr)
@@ -839,6 +849,7 @@ function realUpdate(dt)
   if state.menu then
     if state.menu == "letter" then letter.update(state, input)
     elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" or state.menu == "trial" or state.menu == "hero" then pauseMenu.update(state, input, pauseContext(), dt)
+    elseif state.menu == "mirror" then mirror.update(state, input)
     elseif state.menu == "backpack" then backpack.update(state, input, game.menuContext())
     elseif state.menu == "journal" then journal.update(state, input, game.menuContext())
     else menus.update(state, input, game.menuContext()) end
@@ -1266,11 +1277,12 @@ function realDraw()
     minimap.draw(state, overworld, player)
   end
   if state.menu == "letter" then letter.draw(state)
+  elseif state.menu == "mirror" then mirror.draw(state)
   elseif state.menu == "backpack" then backpack.draw(state, game.menuContext())
   elseif state.menu == "journal" then journal.draw(state)
   elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" or state.menu == "trial" or state.menu == "hero" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, game.menuContext()) end
-  if state.menu and state.menu ~= "letter" and state.menu ~= "hero" then hud.drawMessage(state, screen.H - 70) end
+  if state.menu and state.menu ~= "letter" and state.menu ~= "hero" and state.menu ~= "mirror" then hud.drawMessage(state, screen.H - 70) end
   screen.endSquare()
   -- a wide phone screen: dim the world beside the square too while a menu is open
   if state.menu and screen.W > screen.H then

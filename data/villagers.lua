@@ -2,7 +2,8 @@
 -- placeholders until Hans picks them. They all knew Thea's parents.
 --
 -- Each villager:
---   building = which village building is theirs (data/village.lua number)
+--   building = which village building is theirs (data/village.lua number, or
+--              its id for the ones in "more")
 --   spots    = where they stand, in tiles: column, and row counted from the
 --              village's own top row (1 = its first row), so the village can
 --              move down the map without these changing: "work" outside their door, "square" on the square
@@ -36,7 +37,7 @@ return {
     ["base.marguerite"] = {
       name = "Marguerite", building = 1,
       about = "Keeps the general store. Knows everyone's business, kindly.",
-      spots = { work = { 26.6, 26.7 }, square = { 51.1, 38.9 }, market = { 56.6, 38.9 } },
+      spots = { work = { 26.6, 26.7 }, square = { 50.7, 38.2 }, market = { 57.0, 37.8 } },
       painted = "marguerite",
       day = { { 8, 9, "square" }, { 9, 17, "work" }, { 17, 19, "square" } },
       -- Fivesdays: a browse round the market tables before the store opens
@@ -63,7 +64,7 @@ return {
     ["base.owen"] = {
       name = "Owen", building = 2,
       about = "Runs the community hall, and the potlucks, when there are any.",
-      spots = { work = { 60.7, 26.7 }, square = { 58.5, 40.5 }, market = { 58.5, 40.5 } },
+      spots = { work = { 57.6, 26.7 }, square = { 61.6, 38.3 }, market = { 61.6, 38.3 } },
       painted = "owen",
       day = { { 10, 12, "square" }, { 12, 18, "work" }, { 18, 20, "square" } },
       -- Fivesdays: out early, to say good morning to everyone at the market
@@ -91,7 +92,7 @@ return {
     ["base.paloma"] = {
       name = "Paloma", building = 3, was = "base.mei",
       about = "Librarian and bookbinder. Rescued two suitcases of records from the city.",
-      spots = { work = { 34.8, 45.8 }, square = { 55.2, 36.1 }, market = { 52.5, 38.9 } },
+      spots = { work = { 34.8, 45.8 }, square = { 55.2, 36.1 }, market = { 52.5, 37.7 } },
       painted = "paloma",
       day = { { 9, 11, "square" }, { 11, 16, "work" }, { 16, 18, "square" } },
       marketDay = { { 9, 11, "market" }, { 11, 16, "work" }, { 16, 18, "square" } },
@@ -120,7 +121,7 @@ return {
     ["base.ambrose"] = {
       name = "Ambrose", building = 4,
       about = "Bakes for the whole village. Up at four, asleep by nine.",
-      spots = { home = { 51.5, 26.6 }, work = { 53.5, 26.7 }, square = { 54.0, 36.5 } },
+      spots = { home = { 51.5, 26.6 }, work = { 53.5, 26.7 }, square = { 55.6, 37.6 } },
       painted = "baker", sheet = "base.baker",
       day = { { 7, 15, "work" }, { 15, 18, "square" } },
       roam = 2,
@@ -140,6 +141,34 @@ return {
         { "I used to dream of a bakery in Port Aldery. Lately I dream about this one.",
           "Your vegetables have a following, {name}. People ask whose onions they are.",
           "My grandmother's rye starter is older than both of us. You're the only one I've shown." },
+      },
+    },
+
+    -- the apothecary (Hans's lore; 2026-12-23). She lives at Sweetroot Farm and
+    -- walks into town by the road.
+    ["base.farida"] = {
+      name = "Farida", building = "base.apothecary",
+      about = "Makes remedies from wild plants. Walks in from Sweetroot Farm.",
+      spots = { work = { 44.6, 45.7 }, square = { 50.4, 40.4 } },
+      painted = "farida", sheet = "base.farida",
+      day = { { 8, 9, "square" }, { 9, 17, "work" }, { 17, 18, "square" } },
+      roam = 2,
+      look = { shirt = "leaf", trousers = "bark", skin = "skin_shade", hair = "ink" },
+      firstSpring = {
+        { "Everyone's sneezing. Good for business, bad for my curtains." },
+        { "The lilacs are in bud. I check them every morning, like a kettle.", "I walked in through three puddles and one very small lake.", "Mint tea, plenty of sleep, dry socks. That's most of medicine." },
+        { "I saved you the jar with the good lid. You'll need it by summer.", "Smell this. No, it's nice this time. I promise." },
+      },
+      lines = {
+        { "You're {name}. I'm Farida. If it grows wild and smells odd, I probably want it.",
+          "I ran a hospital pharmacy once. Forty shelves, all white boxes. This is prettier.",
+          "Lilac, sumac, prickly ash, black walnuts. Bring me those and I'll pay you for them." },
+        { "Pick a little and leave a lot. The birds have no shop to go to.",
+          "My grandmother in Lebanon cooked with sumac. Here it grows by the road! Imagine.",
+          "I still miss my lab. Then the kettle whistles, and I miss it less." },
+        { "The books tell me what a plant does. You tell me where it lives. We make a good team.",
+          "I sing in the choir now. Don't come. Well, come, but sit at the back.",
+          "When the medicines ran out, I thought I was finished. I was only starting, {name}." },
       },
     },
 

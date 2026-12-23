@@ -892,6 +892,7 @@ local function paintSquare(sq, res)
   findVisible(area)
   drawGroundLayer(x, y, SQUARE, false)
   if not here.cave then drawWash(x, y, SQUARE) end
+  if here.first then require("src.kerbs").draw(here, vis.c1, vis.c2, vis.r1, vis.r2) end     -- the streets' edges
   -- the clumps and flowers, back to front, on top of the ground
   local plants = {}
   local function addPlant(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end
@@ -3184,7 +3185,7 @@ end
 -- on it, is always drawn on top. (Its own function: standingThings can't
 -- hold any more names.)
 local function addYardThings(add, ctx, still)
-  if here == map.regions.farm then require("src.yard_draw").draw(add, box, bakeArea, vis, liftOf, ctx.state.placing, ctx.state.target, still) end   -- junk, pump, cold frames
+  if here == map.regions.farm then require("src.yard_draw").draw(add, box, bakeArea, vis, liftOf, ctx.state.placing, ctx.state.target, still, drawRes) end   -- junk, pump, cold frames
   if not still then return end
   add((wellTile.col - 0.5) * T, (wellTile.row - 0.5) * T, function() drawWellBox(wellTile.col, wellTile.row) end)
   if here ~= map.regions.farm or not (sprites.structures and sprites.structures.dock_mended) then return end
@@ -3811,6 +3812,13 @@ local function standingThings(ctx)
           love.graphics.pop()
         end) end
       end
+    end
+
+    -- the village's barrels, crates and planters (data/town_things.lua)
+    if not sctx.inside and sctx.region == "village" then
+      require("src.town_things").add(keepable, function(x, y)
+        return onScreen(x, y, sctx.camX, sctx.camY, sctx.view, 40, sctx.viewW)
+      end)
     end
 
     -- fences and the room's back walls stand up; front walls stay low so we

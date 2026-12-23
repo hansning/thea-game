@@ -10,14 +10,27 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Limestone has edges now (Hans): low broken ledges where grass meets rock and along the shore, rocks out in the water, and foam that laps at them. The crags and boulders come in several shapes, and the sea cave has a proper limestone mouth with rubble round it. Built from Hans's and Gemini's painted rocks.
 - A mountain trail climbs the big mountain to Lookout Ridge: switchbacks through the woods, a bench with a view, two rocky summits, and a natural hot spring in the hollow between them. Face the pool and press A to soak; it rests you by the hour, and your companion waits on the bank. The turnoff is on the mountain road, north of home.
 - A sea cave under Ironwood Bluffs: walk into the dark mouth in the rocks at the edge of the limestone. Inside there are pools that glow a little, a hole in the roof that lets daylight in, and fossils to look at.
+- Clothes come in pieces (Hans): tops, bottoms, one-piece clothes, shoes and accessories that mix, for Thea and Leo. The apron is an accessory, so it comes off. The general store and the mirror are sorted the same way (L / R), and older saves keep their clothes.
+- Next jobs for ChatGPT are written up: old saves, insect netting, winter chores, and slugs with a toad (28 to 31).
+- Monarchs and fireflies come out in late spring now, so Paloma's field guide, and with it the Spring Supper, can be finished before summer.
+- Neighbours still say hello when a notice-board delivery is offered and kept for later. Village requests, autumn leaves and puddles, and garden decorations are joined together (saves at version 25).
+- A mirror at home (Hans): the dresser beside the bed upstairs opens a big looking glass, where Thea or Leo can try on and change into any clothes they own.
+- Bramblewick's storybook half-timbered buildings are gone. The homes are fine-line clapboard houses and farmhouses now, in sage, blue, butter, red and white, with snow and lit windows in winter; the church, the inn and the café have fitting pictures too.
+- Barrels, crates, flower planters, café tables and fish traps are things of their own around town, and solid. So are the market stalls, porches and shop displays, and nobody stands inside a stall any more.
+- Streets, sidewalks and the square have a row of kerb stones along their edges, so the paths in town read clearly.
+- The apothecary is open: Farida walks into town each morning, and buys lilac, sumac, prickly ash berries and black walnuts Thea has picked, up to eight plants a day. Her picture is a stand-in.
 
 ## 2026-12-22
 - Handhelds and PC windows that are wider than tall are filled by the farm now, instead of black bars at the sides. The menus stay in the middle, and the R36 Max's square screen looks the same.
+- Weekly village requests with rotating winter materials. Version 25 also restores pre-expansion North Woods gathering history.
 - Cedar Crossing has its own buildings, painted by Hans and Gemini: pottery, glassworks, stonemason, wheelwright, township hall and feed store, with snow and lit windows in winter.
 - The garden shed is Hans's Gemini painting now, broken and mended, with snow on its roof in winter. The paint tins still colour its door.
 - The other seven farms are about 6 acres too, each its own shape: Clover Hill's pastures, Purple Rise's lavender hill, Bramble Corners' pumpkins and berry canes, Saltwind's sheep hill and long beach, Applewood's orchard, Willowbend's market garden and Greystone's bare fields. Saves are at version 22: shrubs picked and maples tapped in the North Woods stay right.
+- Farm animals check their last step, companions detour around obstacles and raccoons use the north gate.
+- Craft and lift stepping stones, garden edging and paintable birdhouses.
 - Real grapevines at Frostgate, lavender at Purple Rise and raspberries at Bramble Corners, painted by Hans and Gemini and changing with the seasons, plus driftwood logs and fossil slabs on the shore.
 - Frostgate Vineyard is about 6 acres now, like home (Hans: the other farms should be about that size): five blocks of vines, a hay meadow, a fenced pasture, a pond and a woodlot. The other farms come next.
+- Gather autumn leaves for fibre and splash through drying puddles.
 - The farm is four times bigger, 120 x 96 tiles: old fields gone back to grass, cart tracks, groves, a second pond and a longer shore, east and south of the yard. Thick forest grows by the west fence and in the far east corner, and cattail beds stand at two spots on the shore.
 - The farm has room to breathe: the house, garden shed and greenhouse stand along one line with six tiles between them, the barn is further up the lane, and the fenced bed is west of the line. The shed is a lean-to now, with Dad's tools showing in its open front. Older farms keep their crops and everything set down.
 - Tables in the village homes no longer block the sink, and the café's tables stand by the front windows so its whole counter can be reached.

@@ -20,7 +20,10 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 PAINTED = os.path.join(ROOT, "assets/sprites/painted")
 MASKS = os.path.join(ROOT, "assets/sprites/masks")
 # every outfit (tools/pack_hero_looks.py), all with the same size of frame
-SHEETS = sorted(f"looks/{f[:-4]}" for f in os.listdir(os.path.join(PAINTED, "looks")) if f[:5] in ("thea_", "theo_"))
+# (the ones worn in pieces are in art_raw/looks/, their masks beside them: tools/cut_clothes.py)
+RAW = os.path.join(ROOT, "art_raw/looks")
+SHEETS = sorted({f"looks/{f[:-4]}" for d in (os.path.join(PAINTED, "looks"), RAW)
+                 for f in os.listdir(d) if f[:5] in ("thea_", "theo_")})
 FRAME = (96, 100)
 # the yellowest hue that is still skin, where the apron comes close to it
 YELLOWEST = {"thea": 32, "theo": 32}
@@ -101,6 +104,10 @@ def frame_masks(im, dark=False, yellowest=38, brightest=0.76, reddest=4):
             hair |= g
     for _ in range(2):
         hair = grow(hair, brown)
+    if dark:                              # the thin lock down the far side of Thea's face
+        lock = {q for q in brown if x1 - 5 <= q[0] <= x1 + 3 and q[1] <= y1 + 9}
+        for _ in range(9):
+            hair = grow(hair, lock)
     face_box = (x0 - 2, y0, x1 + 2, y1 + 9)
 
     skin = set()
@@ -133,7 +140,8 @@ def frame_masks(im, dark=False, yellowest=38, brightest=0.76, reddest=4):
 def one(name):
     (fw, fh), dark = FRAME, "thea" in name
     hero = "thea" if dark else "theo"
-    im = Image.open(os.path.join(PAINTED, name + ".png")).convert("RGBA")
+    raw = os.path.join(RAW, os.path.basename(name) + ".png")
+    im = Image.open(raw if os.path.exists(raw) else os.path.join(PAINTED, name + ".png")).convert("RGBA")
     mask = Image.new("RGB", im.size)
     for top in range(0, im.height, fh):
         for left in range(0, im.width, fw):
@@ -143,11 +151,12 @@ def one(name):
                 mask.putpixel((left + x, top + y), (0, 255, 0))
             for x, y in hair:
                 mask.putpixel((left + x, top + y), (255, 0, 0))
-    mask.save(os.path.join(MASKS, name + ".png"))
+    mask.save(os.path.join(RAW, "masks", os.path.basename(name) + ".png") if os.path.exists(raw) else os.path.join(MASKS, name + ".png"))
 
 
 def main():
     os.makedirs(os.path.join(MASKS, "looks"), exist_ok=True)
+    os.makedirs(os.path.join(RAW, "masks"), exist_ok=True)
     with ProcessPoolExecutor() as pool:
         list(pool.map(one, SHEETS))
     print(len(SHEETS), "masks")
