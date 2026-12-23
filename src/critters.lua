@@ -48,12 +48,32 @@ function critters.callPets()
   end
 end
 
+local randomSpot
+
+-- Optional: the game tells us which animals stay near the porch for now
+-- (src/quest_hooks.lua sets this for the barn cat until her task is done).
+critters.stayNearPorch = function(a) return false end
+
+local function homeSpot(a)
+  if (a.def.rescue and not a.tame) or (critters.stayNearPorch and critters.stayNearPorch(a)) then
+    return { x = map.startX, y = map.startY }
+  end
+end
+
 -- Thea arrived somewhere new (the village, or home from the road): pets
--- walking with her arrive at her side
+-- walking with her arrive at her side. A pet kept near the porch returns
+-- there when Thea gets home (unless the bell is keeping it at her side).
 function critters.bringPets(x, y)
+  local onFarm = map.regionAt(map.tileOf(x, y)) == "farm"
   for _, a in ipairs(critters.list) do
     if a.tame and a.state == "follow" then
-      a.x, a.y, a.sideX = x, y, nil
+      if onFarm and critters.bell ~= a.id and critters.engaged <= 0
+          and critters.stayNearPorch and critters.stayNearPorch(a) then
+        a.x, a.y = randomSpot(homeSpot(a))
+        a.state, a.tx, a.ty, a.sideX, a.route = "wander", nil, nil, nil, nil
+      else
+        a.x, a.y, a.sideX = x, y, nil
+      end
     end
   end
 end
@@ -126,7 +146,7 @@ local function visiting(def, hour)
 end
 
 -- A random spot on the open farm to wander to (inside the fence)
-local function randomSpot(near)
+function randomSpot(near)
   for _ = 1, 12 do
     local x, y
     if near then
@@ -142,6 +162,7 @@ local function randomSpot(near)
     y = math.max(2 * T, math.min((map.farmRows - 1) * T, y))
     if not map.isSolid(x, y) and map.heightAt(map.tileOf(x, y)) >= 0 then return x, y end
   end
+  if near then return near.x, near.y end
   return 15 * T, 9 * T
 end
 
@@ -151,8 +172,8 @@ function critters.ring(a)
   local recall = critters.petMode(a) == "follow" or critters.petMode(a) == "come"
   for _, pet in ipairs(critters.list) do
     if pet.state == "follow" then
-      pet.x, pet.y = randomSpot()
-      pet.state, pet.tx, pet.sideX, pet.lastScene = "wander", nil, nil, nil
+      pet.x, pet.y = randomSpot(homeSpot(pet))
+      pet.state, pet.tx, pet.ty, pet.sideX, pet.lastScene, pet.route = "wander", nil, nil, nil, nil, nil
     end
   end
   critters.bell = false
@@ -209,7 +230,11 @@ function critters.newDay(dayNumber)
     a.pettedToday = a.petDay == critters.today
     a.stamina = a.def.stamina or 1
     if a.tame or a.resident then
-      if a.state == "away" or a.x < 0 then a.x, a.y = randomSpot() end
+      local porch = critters.stayNearPorch and critters.stayNearPorch(a)
+      if porch or a.state == "away" or a.x < 0 then
+        a.x, a.y = randomSpot(homeSpot(a))
+        a.tx, a.ty, a.route = nil, nil, nil
+      end
       a.state = "wander"
     else
       a.state = "away"
@@ -296,8 +321,7 @@ function critters.update(dt, hour, player, outdoors)
       else
         -- a pet at home roams the whole farm; it doesn't trail after Thea
         if not a.tx then
-          local near = a.def.rescue and not a.tame and {x=map.startX,y=map.startY}
-          a.tx, a.ty = randomSpot(near)
+          a.tx, a.ty = randomSpot(homeSpot(a))
         end
         a.timer = a.timer - dt
         if outdoors and keepDistance(a, player) then
@@ -311,7 +335,7 @@ function critters.update(dt, hour, player, outdoors)
       local mode = critters.petMode(a)
       if not outdoors or mode == "wander" then
         a.state, a.lastScene = "wander", nil
-        if map.regionAt(map.tileOf(a.x,a.y)) ~= "farm" then a.x,a.y = randomSpot() end
+        if map.regionAt(map.tileOf(a.x,a.y)) ~= "farm" then a.x,a.y = randomSpot(homeSpot(a)) end
         a.tx, a.ty, a.sideX = nil, nil, nil
       else
         -- She keeps to Thea's side, never in front of her, so she doesn't get
@@ -596,7 +620,7 @@ function critters.saveData()
   return out
 end
 
-function critters.loadData(data, dayNumber)
+function critters.loadData(data, dayNumber, noNewDay)
   critters.reset()
   if data and data["base.rescue_raccoon"] then critters.adoptRaccoon() end
   for _, a in ipairs(critters.list) do
@@ -626,7 +650,7 @@ function critters.loadData(data, dayNumber)
       a.findDay = saved.findDay
     end
   end
-  critters.newDay(dayNumber)
+  if not noNewDay then critters.newDay(dayNumber) end
 end
 
 -- ---------------------------------------------------------------- drawing
