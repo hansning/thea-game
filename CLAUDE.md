@@ -130,7 +130,8 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
   The game must keep working in LÖVE 11.4 (conf.lua says 11.4) and keep the audio modules on.
 - It's published as the private artifact "Thea", slug bf7cc220-3cd8-4e56-abe8-04f891fd5040
   (https://claude.ai/artifact/QeT3W1c3rvWpMDtBXX1YnK). After each merged change, rebuild and
-  republish the six files in build/web/ to that slug (publish_files, patch mode).
+  republish the seven files in build/web/ to that slug (publish_files, patch mode). The build shrinks a copy of the
+  paintings (tools/shrink_art.py); assets/ keeps the full ones.
 
 ## Folder layout
 - main.lua, conf.lua — start here
