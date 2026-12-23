@@ -49,7 +49,7 @@ quests.hooks = {
     if step.kind == "net" then
       local n = 0
       for _ in pairs(catching.bugs) do n = n + 1 end
-      return n
+      return n, catching.bugs
     end
     return 0
   end,

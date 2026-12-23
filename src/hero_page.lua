@@ -145,8 +145,12 @@ function page.update(state, input, onDone, onBack)
   if input.wasPressed("left") then step = -1 end
   if input.wasPressed("right") or a then step = 1 end
   if step ~= 0 then
+    local wearing = listOf(d, "shirt")[d.shirt]
     d[row] = (d[row] - 1 + step) % #listOf(d, row) + 1
-    if not listOf(d, "shirt")[d.shirt] then d.shirt = 1 end     -- that one doesn't fit this hero
+    if row == "hero" then                  -- the other hero's list is different: find the same clothes in it
+      d.shirt = 1                          -- (or a shirt, if they don't fit)
+      for i, o in ipairs(listOf(d, "shirt")) do if o == wearing then d.shirt = i end end
+    end
     preview(d)
   end
 end

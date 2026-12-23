@@ -39,8 +39,8 @@ local bare = {
 bees.reset()
 check(not bees.canOrder("spring", 1), "no hive: no colony to order")
 bees.hive = { col = 10, row = 10 }
-check(bees.canOrder("spring", 1) and bees.canOrder("summer", 5), "a hive set down: bees can be ordered in spring and early summer")
-check(not bees.canOrder("summer", 6) and not bees.canOrder("autumn", 1) and not bees.canOrder("winter", 3),
+check(bees.canOrder("spring", 1) and bees.canOrder("summer", 15), "a hive set down: bees can be ordered in spring and early summer")
+check(not bees.canOrder("summer", 16) and not bees.canOrder("autumn", 1) and not bees.canOrder("winter", 3),
   "no bees for sale from mid-summer to winter")
 check(bees.newDay(field, "spring", false) == nil and bees.honey == 0, "an empty hive makes no honey")
 

@@ -17,7 +17,7 @@ import pack_painted as pp
 W, H = 64, 80
 K = 8                       # drawn this much bigger, then shrunk
 BAR = 56                    # the middle of the crossbar
-APART = 11                  # between the two handles
+APART = (18, 11)            # between the two handles, seen from the front and from behind (her fists)
 SLOPE = 0.35                # how much the crossbar climbs per pixel across
 TALL = 47                   # handles, above the crossbar
 TINES = 17
@@ -29,6 +29,7 @@ SOIL, SOIL_LIT = (92, 64, 46), (126, 90, 64)
 def picture(back, sunk):
     im = Image.new("RGBA", (W * K, H * K), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
+    apart = APART[1 if back else 0]
     climb = SLOPE if back else -SLOPE          # y change per pixel to the right
 
     def at(x, y):                              # x from the middle, y from the crossbar there
@@ -43,7 +44,7 @@ def picture(back, sunk):
                 d.ellipse((x - r, y - r, x + r, y + r), fill=tint + (255,))
 
     show = TINES - sunk
-    reach = APART / 2 + 3.5
+    reach = apart / 2 + 3.5
     if show > 2:
         for i in range(5):
             x = -reach + 0.5 + i * (2 * reach - 1) / 4
@@ -52,7 +53,7 @@ def picture(back, sunk):
                    for y in [show * n / 8 for n in range(9)]]
             stroke(pts, STEEL, STEEL_LIT, 1.3)
     stroke([at(-reach, 0), at(reach, 0)], STEEL, STEEL_LIT, 2.2)
-    for x in (-APART / 2, APART / 2):
+    for x in (-apart / 2, apart / 2):
         stroke([at(x, -TALL), at(x, -7)], WOOD, WOOD_LIT, 2.0)
         stroke([at(x, -8), at(x, 0)], STEEL, STEEL_LIT, 2.0)
     if sunk:                                   # loosened soil where the tines go in

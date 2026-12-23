@@ -124,11 +124,15 @@ quests.talk("base.owen")
 game.have.veg = 4
 quests.talk("base.owen")
 check(state("base.q_supper") == "active" and game.have.veg == 4, "four vegetables aren't enough")
+local summer = require("data.calendar").daysPerSeason + 1
+quests.morning(summer)
+quests.loadData(quests.saveData(), summer)
+check(state("base.q_supper") == "active", "supper survives the change to summer and a reload")
 game.have.veg = 7
 quests.talk("base.owen")
 check(state("base.q_supper") == "done" and game.have.veg == 1, "six vegetables for the supper")
 
--- The Saturday market (midyear): asked only once the stand has sold 30 bunches
+-- The Fivesday market (midyear): asked only once the stand has sold 30 bunches
 local sold = 0
 quests.hooks.tally = function(name) return name == "standSold" and sold or 0 end
 quests.morning(20)
@@ -162,4 +166,28 @@ quests.hooks.skip = function(step) return step.needs ~= nil end
 quests.reset(); pages()
 for _ = 1, 3 do quests.event("sort") end
 check(state("base.q_cat") == "done" and pages() == 1, "a task testing mode can't run is skipped without a note")
+
+
+local bugs = quests.byId["base.q_bugs"]
+check(bugs.steps[2].distinct and bugs.steps[2].text:find("summer") and bugs.intro:find("fireflies at dusk"),
+  "the journal explains when three different catches are possible")
+for _, recipe in ipairs(require("data.recipes")) do
+  if recipe.id == "base.bug_net" then
+    check(recipe.about:find("(B)", 1, true), "the net recipe agrees with the sweep button")
+  end
+end
+check(quests.byId["base.q_stand"].intro:find("whole stack") and quests.byId["base.q_soup"].intro:find("mailbox")
+  and quests.byId["base.q_soup"].steps[1].text:find("3 carrots, 1 water"), "warn before selling and explain how to recover")
+
+quests.hooks.skip = function() return false end
+quests.hooks.already = function(step)
+  if step.kind == "net" then return 1, { ["base.bumblebee"] = 2 } end
+  return 0
+end
+quests.loadData({ ["base.q_bugs"] = { s = "active", c = { 1, 0 } } }, 10)
+quests.event("net", "base.bumblebee")
+quests.event("net", "base.monarch")
+check(state("base.q_bugs") == "active", "a repeat of an early catch cannot be the third kind")
+quests.event("net", "base.firefly")
+check(state("base.q_bugs") == "done", "a third species completes the guide")
 print("All quest checks passed")

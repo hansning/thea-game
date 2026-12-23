@@ -81,6 +81,7 @@ local function wakeUp()
     end
   end
   farm.apply({ type = "gardenMorning", day = day.number })
+  if farm.ladybugNews then game.sayNext(farm.ladybugNews) end
   -- the neighbour's horses plough the new field at dawn (one action per tile)
   local ploughNews
   if state.ploughOrder then
@@ -100,6 +101,11 @@ local function wakeUp()
   for id, n in pairs(freshness.spoil(day.number)) do
     game.takePicked(id, n)
     spoiled[id], spoiledN = n, spoiledN + n
+  end
+  if farm.cellar then
+    for id, n in pairs(freshness.spoil(day.number, farm.cellar.stock)) do
+      spoiled[id], spoiledN = (spoiled[id] or 0) + n, spoiledN + n
+    end
   end
   local barrowSpoiled = farmersMarket.spoil(day.number)
   spoiledN = spoiledN + barrowSpoiled
@@ -131,9 +137,10 @@ local function wakeUp()
   end
   local potted, pottedNames = require("src.seedlings").ready()
   if potted > 0 then tip = tip .. " The " .. pottedNames .. " seedlings on Mum's bench are ready." end
-  if market.hasMail() then tip = tip .. " And the mail's come... seeds!" end
+  if require("src.seedlings").hasMail() then tip = tip .. " There's a letter in my mailbox!" end
+  if next(market.mail) then tip = tip .. " And the mail's come... seeds!" end
   if farmersMarket.isMarketDay(day.number) then
-    tip = "Saturday! Market day on Bramblewick's green, 8 AM to 1 PM. " .. tip
+    tip = "Fivesday! Market day on Bramblewick's green, 8 AM to 1 PM. " .. tip
   elseif farmersMarket.isMarketDay(day.number + 1) then
     tip = tip .. " Market's tomorrow. I should pick today and load the wheelbarrow at the stand."
   end

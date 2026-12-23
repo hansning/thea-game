@@ -70,6 +70,9 @@ local painted = {
     [102] = { file = "house_boards", tiles = 2 }, [103] = { file = "house_lino", tiles = 2 },
     -- the area map's mountains (tools/make_mountain_ground.py)
     [100] = { file = "rock", tiles = 4 }, [101] = { file = "peak", tiles = 4 },
+    -- the flat limestone of the rocky shore (the same tool)
+    [104] = { file = "limestone", tiles = 4 },
+    [105] = { file = "sand", tiles = 4 },          -- beaches and dunes (the same tool)
     -- tall wild grass (Claude's code-painted grass, already in the game's view)
     [33] = { file = "tall_grass", tiles = 2 }, [34] = { file = "tall_grass", tiles = 2 },
     [38] = { file = "tall_grass", tiles = 2 }, [39] = { file = "tall_grass", tiles = 2 },
@@ -134,7 +137,8 @@ local painted = {
                 [113] = "sap_tap", [114] = "sumac_ade", [116] = "honey", [117] = "beeswax",
                 [118] = "beehive", [119] = "honey_carrots", [120] = "cold_frame", [121] = "low_tunnel",
                 [122] = "poly_tunnel", [123] = "wheelbarrow", [124] = "slat_crate", [125] = "bug_net",
-                [126] = "spoiled", ["base.egg"] = "eggs", ["base.blue_egg"] = "blue_eggs", ["base.coop"] = "coop" },
+                [126] = "spoiled", ["base.egg"] = "eggs", ["base.blue_egg"] = "blue_eggs", ["base.coop"] = "coop",
+                ["base.butter_tart"] = "butter_tart", ["base.rye_loaf"] = "rye_loaf", ["base.onion_pie"] = "onion_pie" },
 
   sheets = {
     -- Shrubs (data/plants.lua, 2026-12-10). Rows: serviceberry, hazelnut,
@@ -227,6 +231,29 @@ local painted = {
       file = "coop.png", frame = { 96, 96 }, anchor = { 48, 94 },
       poses = { coop = { row = 1, frames = { 1 } }, coop_winter = { row = 1, frames = { 2 } } },
     },
+    -- glass and plastic to grow under (tools/pack_see_through.py): the cold
+    -- frame, and a tile of low tunnel on its own, at the front end of a run, in
+    -- the middle, and at the back end. Second row: in snow. The anchor is the
+    -- middle of the tile. The tunnel runs down a column; mirrored, along a row.
+    ["base.covers"] = {
+      file = "covers.png", frame = { 92, 108 }, anchor = { 46, 86 },
+      poses = {
+        cold_frame = { row = 1, frames = { 1 } }, alone = { row = 1, frames = { 2 } }, front = { row = 1, frames = { 3 } },
+        middle = { row = 1, frames = { 4 } }, back = { row = 1, frames = { 5 } },
+        cold_frame_winter = { row = 2, frames = { 1 } }, alone_winter = { row = 2, frames = { 2 } },
+        front_winter = { row = 2, frames = { 3 } }, middle_winter = { row = 2, frames = { 4 } }, back_winter = { row = 2, frames = { 5 } },
+      },
+    },
+    -- small farm things that used to be boxes (tools/pack_see_through.py)
+    ["base.farm_things"] = {
+      file = "farm_things.png", frame = { 112, 96 }, anchor = { 56, 90 },
+      poses = {
+        bee_hotel = { row = 1, frames = { 1 } }, chime = { row = 1, frames = { 2 } }, chime_blown = { row = 1, frames = { 3 } },
+        sign = { row = 1, frames = { 4 } }, signs = { row = 1, frames = { 5 } },
+        gatepost = { row = 2, frames = { 1 } }, stake = { row = 2, frames = { 2 } },
+        canoe = { row = 2, frames = { 3 } }, canoe_near = { row = 2, frames = { 4 } },
+      },
+    },
     -- insects (data/insects.lua row): wings up, wings down, facing left
     ["base.insects"] = { file = "insects.png", frame = { 24, 24 }, anchor = { 12, 12 }, poses = {} },
     -- three grass tufts, each upright then bent; in the wind they flip
@@ -299,6 +326,20 @@ local painted = {
         grandma = { row = 8, frames = { 1 } },    grandma_talk = { row = 8, frames = { 2 } },
         -- and for each, <name>_walk, <name>_back and <name>_walk_back (added near the end of this file)
       },
+    },
+    -- Ambrose the baker: a stand-in made from Owen's pictures
+    -- (tools/make_bakery_standins.py), until he has his own
+    ["base.baker"] = {
+      file = "baker.png", frame = { 80, 112 }, anchor = { 40, 110 }, size = 0.6,
+      poses = { baker = { row = 1, frames = { 1 } }, baker_talk = { row = 1, frames = { 2 } },
+                baker_walk = { row = 1, frames = { 3, 1 }, fps = 4 }, baker_back = { row = 1, frames = { 4 } },
+                baker_walk_back = { row = 1, frames = { 5, 4 }, fps = 4 } },
+    },
+    -- the bakery's food (the same tool)
+    ["base.bakery_icons"] = {
+      file = "bakery_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
+      poses = { butter_tart = { row = 1, frames = { 1 } }, rye_loaf = { row = 1, frames = { 2 } },
+                onion_pie = { row = 1, frames = { 3 } } },
     },
     -- town props on the village green (tools/pack_town.py)
     -- ChatGPT's market stalls (art_raw/town_sheets, 2026-12-15): the green's
@@ -431,27 +472,6 @@ local painted = {
         walk_topright = { row = 4, frames = { 2 } },   -- stride only (no standing between steps)
       },
     },
-    -- Chibi Thea walking (asked of Gemini 2026-12-08; skipped until the file
-    -- arrives). Two rows: 1 facing bottom-right (toward us), 2 facing
-    -- top-right (away); the game mirrors them for the left-hand directions.
-    -- Three frames each: standing, left foot forward, right foot forward.
-    -- Standing is only for standing still; the walk is left, right, left,
-    -- right with no standing picture between (Hans, 2026-12-08), four a second
-    -- (three looked jerky, Hans 2026-12-09), with a soft rise and fall per step
-    -- (player.lua stepLift). Frames are lined up by tools/centre_frames.py.
-    ["base.thea_chibi_walk"] = {
-      file = "thea_chibi_walk.png", frame = { 64, 96 }, anchor = { 32, 94 },
-      poses = {
-        stand_front = { row = 1, frames = { 1 } },
-        walk_front  = { row = 1, frames = { 2, 1, 3, 1 }, fps = 6 },   -- step, together, step, together
-        stand_back  = { row = 2, frames = { 1 } },
-        walk_back   = { row = 2, frames = { 2, 1, 3, 1 }, fps = 6 },
-        work_front  = { row = 1, frames = { 2 } },     -- (Thea's jobs: base.thea_jobs)
-        work_back   = { row = 2, frames = { 2 } },
-      },
-      -- her tool hand in each picture, by row (pixels in the frame; data/held_tools.lua)
-      hands = { { { 47, 62 }, { 51, 60 }, { 44, 58 } }, { { 47, 62 }, { 53, 59 }, { 56, 52 } } },
-    },
     -- Gemini's simpler chibi Thea at work (art_raw/thea_chibi/): she faces
     -- right; the game mirrors her for left. 1 = wind-up, 2 = the stroke.
     -- time is the action's progress (0 to 1), so fps 2 shows both pictures.
@@ -461,72 +481,6 @@ local painted = {
         hoe    = { row = 1, frames = { 1, 2 }, fps = 2 },
         sickle = { row = 2, frames = { 1, 2 }, fps = 2 },
         net    = { row = 3, frames = { 1, 2 }, fps = 2 },
-      },
-    },
-    -- Thea at work in her usual clothes, hands empty (Hans's Gemini paintings, 2026-12-22,
-    -- tools/pack_thea_jobs.py). The tool is put in her hands (data/held_tools.lua).
-    -- Pictures: wind-up, stroke, arms out, crouch, hands out (back row: standing).
-    ["base.thea_jobs"] = {
-      file = "thea_jobs.png", frame = { 96, 100 }, anchor = { 48, 98 },
-      poses = {
-        windup_front = { row = 1, frames = { 1 } }, windup_back = { row = 2, frames = { 1 } },
-        work_front   = { row = 1, frames = { 2 } }, work_back   = { row = 2, frames = { 2 } },
-        arms_front   = { row = 1, frames = { 3 } }, arms_back   = { row = 2, frames = { 3 } },
-        reach_front  = { row = 1, frames = { 4 } }, reach_back  = { row = 2, frames = { 4 } },
-        out_front    = { row = 1, frames = { 5 } }, stand_back  = { row = 2, frames = { 5 } },
-        -- a fist round each broadfork handle; _over is drawn on top of the fork (tools/two_hands.py)
-        grip_front   = { row = 1, frames = { 6 } }, grip_front_over = { row = 1, frames = { 7 } },
-      },
-      hands = {
-        { { 35, 36, front = true }, { 57, 72, front = true }, { 72, 67 }, { 67, 88 }, { 62, 60, front = true },
-          { 60.5, 60, front = true }, { 60.5, 60 } },
-        { { 32, 33 }, { 60, 70 }, { 75, 60 }, { 67, 87 }, { 62, 69 } },
-      },
-    },
-    -- Outfits with their own pictures (data/outfits.lua "sheet", packed by
-    -- tools/pack_outfit.py). Rows: front, back. Pictures: standing, step, other
-    -- step, work, reach. hands = her tool hand in each picture, by row (pixels in the
-    -- frame); the tool is drawn just behind it (data/held_tools.lua).
-    -- front = true: that hand is in front of her body, so the tool is drawn over
-    -- her and the hand once more over the tool (src/player.lua).
-    -- The raincoat is Hans's Gemini painting (2026-12-22).
-    ["base.thea_raincoat"] = {
-      file = "thea_raincoat.png", frame = { 96, 100 }, anchor = { 48, 98 },
-      poses = {
-        stand_front = { row = 1, frames = { 1 } },
-        walk_front  = { row = 1, frames = { 2, 1, 3, 1 }, fps = 6 },
-        work_front  = { row = 1, frames = { 4 } },
-        reach_front = { row = 1, frames = { 5 } },
-        grip_front  = { row = 1, frames = { 6 } }, grip_front_over = { row = 1, frames = { 7 } },   -- (as above)
-        stand_back  = { row = 2, frames = { 1 } },
-        walk_back   = { row = 2, frames = { 2, 1, 3, 1 }, fps = 6 },
-        work_back   = { row = 2, frames = { 4 } },
-        reach_back  = { row = 2, frames = { 5 } },
-      },
-      hands = {
-        { { 63, 67 }, { 68, 66 }, { 68, 66 }, { 59, 67, front = true }, { 66, 87 },
-          { 59.5, 65, front = true }, { 59.5, 65 } },
-        { { 62, 68 }, { 68, 67 }, { 68, 66 }, { 67, 62 }, { 69, 86 } },
-      },
-    },
-    -- Leo (ID "theo"), the boy hero (data/heroes.lua): Hans's Gemini painting (2026-12-22),
-    -- packed like an outfit (tools/pack_outfit.py), hands empty. His two front steps came out
-    -- the same; a new painting is in Gemini batch 4.
-    ["base.theo_walk"] = {
-      file = "theo_walk.png", frame = { 96, 100 }, anchor = { 48, 98 },
-      poses = {
-        stand_front = { row = 1, frames = { 1 } },
-        walk_front  = { row = 1, frames = { 2, 1, 3, 1 }, fps = 6 },
-        work_front  = { row = 1, frames = { 4 } },
-        reach_front = { row = 1, frames = { 5 } },
-        stand_back  = { row = 2, frames = { 1 } },
-        walk_back   = { row = 2, frames = { 2, 1, 3, 1 }, fps = 6 },
-        work_back   = { row = 2, frames = { 4 } },
-        reach_back  = { row = 2, frames = { 5 } },
-      },
-      hands = {
-        { { 62, 64 }, { 67, 67 }, { 67, 66 }, { 59, 66, front = true }, { 66, 87 } },
-        { { 61, 69 }, { 66, 68 }, { 66, 65 }, { 67, 62 }, { 68, 86 } },
       },
     },
     ["base.thea_water"] = {
@@ -592,6 +546,44 @@ do
     end
   end
   for name, pose in pairs(more) do poses[name] = pose end
+end
+
+-- Thea and Leo, in every outfit (Hans's Gemini paintings, 2026-12-22; cut by
+-- tools/pack_hero_looks.py, which also finds their hands: data/hero_looks.lua).
+-- Rows: front (facing down-right), back (up-right); the game mirrors them for left.
+-- Columns: standing, step, run, wind-up, stroke, arms wide, crouch, a fist on each of
+-- two handles, and those fists and the front boot again, drawn over the tool.
+-- hands = the tool hand in each picture. The tool is drawn just behind it
+-- (data/held_tools.lua); front = true: that hand is in front of the body, so the tool
+-- is drawn over the hero and the hand once more over the tool (src/player.lua).
+-- lazy = only the one being worn is in video memory (src/sprites.lua).
+do
+  local COLUMNS = { "stand", "step", "run", "windup", "work", "arms", "reach", "grip" }
+  local FRONT = { windup = true, work = true, grip = true }
+  local shop = { file = "looks/shop.png", frame = { 48, 50 }, anchor = { 24, 49 }, poses = {} }
+  painted.sheets["base.look_shop"] = shop
+  for look, rows in pairs(require("data.hero_looks")) do
+    local poses, hands = {}, { {}, {} }
+    for row, side in ipairs({ "front", "back" }) do
+      for col, name in ipairs(COLUMNS) do
+        local at = rows[row][col]
+        if at then
+          poses[name .. "_" .. side] = { row = row, frames = { col } }
+          hands[row][col] = { at[1], at[2], front = row == 1 and FRONT[name] or nil }
+        end
+      end
+      -- step, together, step, together: from the side both steps look alike
+      poses["walk_" .. side] = { row = row, frames = { 2, 1 }, fps = 6 }
+      if poses["run_" .. side] then poses["run_" .. side] = { row = row, frames = { 3, 2 }, fps = 6 } end
+    end
+    poses.grip_front_over = { row = 1, frames = { 9 } }
+    hands[1][9] = hands[1][8]
+    painted.sheets["base.look_" .. look] = {
+      file = "looks/" .. look .. ".png", frame = { 96, 100 }, anchor = { 48, 98 },
+      size = { 864, 200 }, lazy = true, poses = poses, hands = hands,
+    }
+    shop.poses[look] = { row = look:find("^thea") and 1 or 2, frames = { rows.shop } }
+  end
 end
 
 -- Optional companion sheets share the cottontail's two rows of three poses.

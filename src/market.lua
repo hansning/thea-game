@@ -128,10 +128,11 @@ function market.overnight()
   return earned, seedlings.soldAtStand(pots)
 end
 
-function market.hasMail() return next(market.mail) ~= nil end
+function market.hasMail() return next(market.mail) ~= nil or seedlings.hasMail() end
 
 -- Open the mailbox: the seed packets go into the bag. Returns how many packets.
 function market.collectMail()
+  seedlings.collectMail()
   local packets = 0
   for id, n in pairs(market.mail) do
     bag.add(market.seedItem(id), n * market.price(id).seeds)

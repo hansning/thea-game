@@ -1062,3 +1062,30 @@ return {
     sources = { ASTER_NC },
   },
 }
+
+-- Plant families and rotation. Related crops share pests, diseases and
+-- nutrient needs. Growers aim for three or four years between relatives.
+-- The game counts harvests instead of years because a game year is short.
+-- https://hort.extension.wisc.edu/articles/using-crop-rotation-home-vegetable-garden-0/
+-- NC State Extension Plant Toolbox. Cilantro (carrot family, Apiaceae):
+-- https://plants.ces.ncsu.edu/plants/coriandrum-sativum/
+-- Bok choy and gai lan (mustards, Brassicaceae):
+-- https://plants.ces.ncsu.edu/plants/brassica-rapa-chinensis-group/
+-- https://plants.ces.ncsu.edu/plants/brassica-oleracea-kai-lan-chinese-kale-group/
+-- All three cut flowers are in the daisy family (Asteraceae):
+-- https://plants.ces.ncsu.edu/plants/leucanthemum-x-superbum/
+-- https://plants.ces.ncsu.edu/plants/rudbeckia-hirta/
+-- https://plants.ces.ncsu.edu/plants/symphyotrichum-novae-angliae/
+
+-- Cabbage caterpillars feed beneath leaves. Hand removal and barriers:
+-- https://www.udel.edu/academics/colleges/canr/cooperative-extension/fact-sheets/non-chemical-pest-control-brassicas/
+-- Directed water for aphids, and flowering plants for lady beetles:
+-- https://extension.oregonstate.edu/news/dont-panic-manage-garden-pests-smart-safe-strategies
+-- Black-eyed Susan is among the asters recommended to attract predators:
+-- https://s3.wp.wsu.edu/uploads/sites/2079/2014/02/VegGardenDesign.pdf#page=2
+-- New England aster attracts lady beetles (University of Delaware, p. 12):
+-- https://www.udel.edu/content/dam/udelImages/canr/pdfs/extension/environmental-stewardship/lawn-and-garden/Delaware-Native-Plants-for-Native-Bees.pdf#page=13
+-- Shasta daisies WITH coriander attracted predators including lady beetles.
+-- This does not isolate the effect of daisies alone:
+-- https://s3.wp.wsu.edu/uploads/sites/2073/2014/09/Farmscaping-to-Enhance-Biological-Control.pdf#page=32
+-- All three working equally within three tiles by dawn is a game rule.

@@ -1,6 +1,6 @@
 # Market chatter
 
-Short customer lines for Bramblewick's Saturday market. A `%s` is replaced
+Short customer lines for Bramblewick's Fivesday market. A `%s` is replaced
 with the crop or good name. Each line is under 50 characters.
 
 ```lua
@@ -52,7 +52,7 @@ noneLeft = {
   "The early birds got them, eh?",
   "I'll save a spot for next week.",
   "Sold out already? Good for you!",
-  "I'll come earlier next Saturday.",
+  "I'll come earlier next Fivesday.",
 },
 wander = {
   "I'll come back after a little walk.",

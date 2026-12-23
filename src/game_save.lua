@@ -60,7 +60,7 @@ local function guideContext()
   }
 end
 
--- what the Saturday market (src/farmers_market.lua) needs from the rest of the game
+-- what the Fivesday market (src/farmers_market.lua) needs from the rest of the game
 farmersMarket.hooks = {
   count = picked, take = takePicked, give = givePicked,
   pay = function(dollars) market.money = market.money + dollars end,
@@ -73,6 +73,7 @@ local function gatherSave()
   syncFreshness()
   return {
     day = day.number,
+    calendar = day.saveData(),             -- how long seasons are, so a date survives a change
     farm = farm.saveData(),
     bag = { items = bag.items, built = bag.built },
     pickups = pickups.list,
@@ -90,6 +91,7 @@ local function gatherSave()
     deterrents = deterrents.saveData(),    -- scarecrows: where, and since which day
     usedTo = deterrents.saveUsed(),        -- kinds of deterrent each animal is used to
     catching = catching.saveData(),        -- what's in the crate, bugs netted
+    bakery = require("src.bakery").saveData(),   -- what Ambrose has bought today
     villagers = villagers.saveData(),      -- friendships, by villager ID
     explored = chunks.saveData(),          -- where the area map's fog has lifted
     quests = quests.saveData(),            -- tasks: by task ID (data/quests.lua)
@@ -110,7 +112,7 @@ end
 local function applySave(data)
   if data.beeHotel == nil and data.bag.built and data.bag.built["base.bee_hotel"] then data.beeHotel = OLD_BEE_HOTEL end
   require("src.farm_move").update(data)    -- before version 7 the farm was laid out another way
-  day.number = data.day
+  day.loadData(data.day, data.calendar)    -- older saves: the same point of the same season
   state.hero = heroes[data.hero or ""] and data.hero or "thea"
   state.heroName = require("src.hero_page").cleanName(data.heroName)   -- older saves: nil
   player.hero = state.hero
@@ -155,6 +157,7 @@ local function applySave(data)
   -- of it starts over: only home and the town are known)
   chunks.loadData(data.version >= 5 and data.explored or nil)
   state.seed = crops[data.seed or ""] and data.seed or "base.carrot"
+  require("src.bakery").loadData(data.bakery)      -- older saves: nothing sold there yet
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
   quests.loadData(data.quests, data.day)   -- older saves: the first tasks start now
   freshness.loadData(data.freshness)       -- older saves: everything picked counts as picked today

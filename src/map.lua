@@ -108,12 +108,12 @@ local GREENHOUSE = {
 -- Market meet. Around it, homes with yards along Mill Lane and between Water
 -- and Harbour Streets; at the edges an old farm and hayfield, meadows, the
 -- Lookout park and pond (west), Church Hill (north-east), the greenhouse and
--- garden, and the harbour: beach, dock, boathouse and lighthouse point.
+-- garden, and the harbour: beach, dock, boathouse and the fisherman's point.
 -- Made by a small generator (each building's footprint matches its
 -- painting's shape, data/building_base.lua). Hills: data/village.lua "hills".
 --   l = lawn   c = cobbled street   s = the stone square   N = notice board
 --   1 to 9, 0 = named buildings (data/village.lua)   & = other buildings: shops,
---       homes, the greenhouse, the boathouse, the lighthouse (data/village.lua "more")
+--       homes, the greenhouse, the boathouse (data/village.lua "more")
 --   * = a shade tree   ! = a market table   - = a bench with a signpost
 --   a = meadow and hayfield   ~ = water (the bay and the pond)   b = sand
 --   = = the wooden dock   r = reeds   L = driftwood   e = a boulder
@@ -169,12 +169,12 @@ local VILLAGE = {
   "aaaaaaa*el*lllllllcccl6666llllll333llllll&&&&ssssssssssssssssssss&&&&&llll999999llllllllllllcccllllllllllll**ll*llll&&&llllllllllll",
   "aaaaaaaaalllllllllcccl6666llllll333llllll&&&&lllllllllcclllllllll&&&&&llll999999llllllllllllcccllllllllllllllllllllllllllllllllllll",
   "aaaaaaaaalll*lllllcccl6666llllll333llllll&&&&lllllllllcclllllllll&&&&&llll999999llllllllllllcccllllllllll*lllll*l*lllllllllllllllll",
-  "aaaaaaa*llll*lllllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllll*llllllllllllllllllllllllll",
-  "aaaaaaalllllllllllcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllllllllllllllllllllllllllll",
-  "lll*llllllllllllllcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllllllllllllllllllllllllllll",
-  "lllllll*ll*-llllllccclllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllcccll**lllllll&&&&&&lllll*llllllll*llll",
-  "*lll*lllllllllllllccclllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllccclllll*lllll&&&&&&llllllllllll*lll*ll",
-  "llllllllllllllllllcccl&&&&llllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllccclllllllllll&&&&&&lllllllllllllllllll",
+  "aaaaaaa*llll*lllllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllll*l&&&&&llllllllllllllllllll",
+  "aaaaaaalllllllllllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllll&&&&&llllllllllllllllllll",
+  "lll*llllllllllllllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllll&&&&&llllllllllllllllllll",
+  "lllllll*ll*-llllllccclllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllcccll**lllllll&&&&&llllll*llllllll*llll",
+  "*lll*lllllllllllllccclllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllccclllll*lllll&&&&&lllllllllllll*lll*ll",
+  "llllllllllllllllllcccl&&&&llllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllccclllllllllll&&&&&llllllllllllllllllll",
   "lll*llllllllllllllcccl&&&&llll&&&lllllll&&&&llllllllllccl&&&&&lllllll&&&&lllllll&&&&llllllllccclllllllllllllllllllll*llllllllllllll",
   "llllllllllllllllllcccl&&&&llll&&&lllllll&&&&llllllllllccl&&&&&lllllll&&&&lllllll&&&&llllllllcccllllllllllllllllllllll*ll*llllllllll",
   "*lll*lllllllllllllcccl&&&&llll&&&lllllll&&&&llllllllllccl&&&&&lllllll&&&&lllllll&&&&llllllllcccllllllllllllllllllllll*lllllllllllll",
@@ -201,11 +201,11 @@ local VILLAGE = {
   "llll*lllllllll*llll*lll*lllll*lllllllbbbblll*llllllllllllllllllllllllllllllllllllllllllllllllllll*lllllllllll*lll*lllllbbbblllllll*",
   "lllllllllllllllllllllllllllllllllllbbbbbbbbbbbblllllllllllllllllllllllllllllllllllbbbbbbbblll*lllllllbbbbbbllllll*llllbbbbbb*lllll*",
   "lllllllllllllllllllllllllllllllllllbbbbbbbbbbbblllllllllllllllllllllllllllllllllllbbbbbbbblllllllllllbbbbbblllllllllllbbbbbbbllllll",
-  "lllllllllllllllllllllllllll*llbbbbbbbbbbbbbbbbbbbbbbbblllllllllllllllllllllllllllb&&&bbbbbbbbbbbbbbbbbbbbbbbbblbllllbbbbbbbbbblllll",
-  "bbbbbrbbbbbbbbbbblllllllllllbbbbbbb~~~~~~bbbLbbbbbbbbbbbbbb===bllllllllllllbbbbbbb&&&bbbbbbbbbbbbbbbb~~~~rrbbbbbbbbbbbbbbbbbbbbllbb",
-  "bbbbbrbbbbbbbbbLblllllllllllbbbbbbb~~~~~~bbbbbbbbbbbbbbbbbb===bllll**llllllbbbbbbb&&&bbbbbbbbbbbLbbbb~~~~rrbbbbbbbbbbbbbbbbbbbbllbb",
+  "lllllllllllllllllllllllllll*llbbbbbbbbbbbbbbbbbbbbbbbblllllllllllllllllllllllllllb&&&bbbbbbbbbbbbbbbbbbbbbbbbblbllllbbb&&&bbbblllll",
+  "bbbbbrbbbbbbbbbbblllllllllllbbbbbbb~~~~~~bbbLbbbbbbbbbbbbbb===bllllllllllllbbbbbbb&&&bbbbbbbbbbbbbbbb~~~~rrbbbbbbbbbbbb&&&bbbbbllbb",
+  "bbbbbrbbbbbbbbbLblllllllllllbbbbbbb~~~~~~bbbbbbbbbbbbbbbbbb===bllll**llllllbbbbbbb&&&bbbbbbbbbbbLbbbb~~~~rrbbbbbbbbbbbb&&&bbbbbllbb",
   "bbbbbbrbbbbbbbbbbbbbbbbbbbbbbb~~~~~r~~~~~~~~~~~bbbbbbbbbbbb===bbbbllllllllbbbbbbbb&&&~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbb&&&bbbbbbbbb",
-  "bbbbbbbbbbbbbbbbbbbbbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~bbbbbbbbbbbbbbb~~~~&&&~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbb&&&bbbbbbb~~",
+  "bbbbbbbbbbbbbbbbbbbbbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~bbbbbbbbbbbbbbb~~~~&&&~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbbbbbbbbbb~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~~~~bbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbbbbb~~~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~~~~bbbbbbbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbbbbb~~~~",
   "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbbbbbb~~~~~",
@@ -239,6 +239,14 @@ do
         if c then return FARM, c, r end
       end
       return FARM
+    end
+    if entry.place then                    -- in a farm, wild place or smaller town (data/places.lua)
+      local ground, digit = require("data.places").places[entry.place].ground, tostring(entry.number)
+      for r, line in ipairs(ground) do
+        local c = line:find(digit, 1, true)
+        if c then return ground, c, r end
+      end
+      return ground
     end
     if entry.at then return VILLAGE, entry.at[1], entry.at[2] end
     for n, def in pairs(villageData.buildings) do
@@ -355,10 +363,11 @@ do
         rows[s[2] + 1] = line:sub(1, s[1]) .. letter .. line:sub(s[1] + 2)
       end
     end
+    local outside = entry.place and require("data.places").places[entry.place].region or "village"
     if entry.farm then
       farmRooms[entry.region] = { rows = rows, entry = entry }
     else
-      table.insert(townRooms, { region = entry.region, rows = rows, entry = entry, col = c1, row = r1 })
+      table.insert(townRooms, { region = entry.region, rows = rows, entry = entry, col = c1, row = r1, outside = outside })
       -- a floor above (the lighthouse's lamp room): the same shape of walls,
       -- its own floor rows, shown in place above the one below (src/liftoff.lua)
       local up = entry.upstairs
@@ -371,7 +380,7 @@ do
           local old = upRows[i + 1]
           upRows[i + 1] = old:sub(1, 1) .. line .. old:sub(#line + 2)
         end
-        table.insert(townRooms, { region = up.region, rows = upRows, entry = up, above = entry.region })
+        table.insert(townRooms, { region = up.region, rows = upRows, entry = up, above = entry.region, outside = outside })
       end
     end
   end
@@ -410,14 +419,16 @@ addBand("village", VILLAGE, 10)
 local PLACE_ORDER = { "base.willowbend", "base.greystone", "base.heron_marsh", "base.sandbar_point",
                       "base.cedar_hollow", "base.gull_harbour", "base.cedar_crossing",
                       "base.north_woods", "base.saltwind", "base.applewood",
-                      "base.scene_woods", "base.scene_farm" }   -- (test scenes last, Hans 2026-12-15)
+                      "base.scene_woods", "base.scene_farm",   -- (test scenes, Hans 2026-12-15)
+                      "base.frostgate", "base.clover_hill", "base.purple_rise", "base.bramble_corners",
+                      "base.ironwood", "base.whistling_dunes", "base.west_light", "base.east_light" }
 local extraRegions = {}
 for _, id in ipairs(PLACE_ORDER) do
   local place = placesData.places[id]
   addBand(place.region, place.ground, GAP)
   local b = bands[place.region]
   extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore,
-                                  ring = place.ring, lift = place.lift, shade = place.shade }
+                                  ring = place.ring, lift = place.lift, shade = place.shade, rows = place.rows, rocky = place.rocky, northShore = place.northShore, dunes = place.dunes }
 end
 -- The barn's and the greenhouse's insides go last, so nothing above moves
 addBand("barn", BARN, GAP)
@@ -471,7 +482,7 @@ end
 for _, t in ipairs(townRooms) do
   local b = bands[t.region]
   map.regions[t.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = false, indoors = true,
-                            liftoff = true, look = t.entry, outside = "village", above = t.above }
+                            liftoff = true, look = t.entry, outside = t.outside, above = t.above }
 end
 
 -- Broken things on the farm at the start (data/repairs.lua): fence gaps and
@@ -707,7 +718,10 @@ local SHAPES = {
   ["["] = { { 3, 3, 21, 21 } },             -- the climbing frame
   ["]"] = {},                               -- the sandbox: step right in
   -- the farmhouse's bathroom (data/farmhouse.lua), and rotten boards upstairs
-  ["{"] = { { 1, 4, 24, 21 } },             -- the bathtub (two tiles)
+  ["{"] = function(col, row)                -- the bathtub (two tiles), along the back or the right wall
+    if map.letter(col, row - 1) == "{" or map.letter(col, row + 1) == "{" then return { { 18, 1, 42, 23 } } end
+    return { { 1, 4, 24, 21 } }
+  end,
   ["}"] = { { 5, 3, 19, 19 } },             -- the toilet
   ["|"] = { { 6, 2, 20, 14 } },             -- the bathroom sink
   ["$"] = FULL,                             -- broken floorboards: roped off
@@ -732,7 +746,7 @@ local SHAPES = {
   ["("] = { { 3, 1, 19, 23 } },             -- a shop counter (data/interiors.lua)
   [")"] = { { 2, 2, 22, 13 } },             -- shelves of goods
   ["@"] = function(col, row)                 -- the fireplace, against the left or the back wall
-    if map.letter(col, row - 1) == "W" then return { { 1, -10, 23, 6 } } end
+    if map.backTo(col, row) == "back" then return { { 1, 0, 23, 14 } } end
     return { { 0, 1, 14, 23 } }
   end,
   k = { { 5, 7, 19, 17 } },                 -- a beehive
@@ -813,6 +827,37 @@ function map.onWall(col, row)
   return col == map.roomAt(row).x / map.TILE + 1
 end
 
+-- Which wall is right behind this tile's furniture: "back", "left" or nil.
+-- The farmhouse's walls are thin strips on the far edge of their tiles, so its
+-- furniture stands ON the wall's tile (row 1, or column 1), right against the
+-- wall, like the stairs above (Hans, 2026-12-22: the fridge stood out in the
+-- room). second = true if so. The town's walls hug the floor (see below), so
+-- there the furniture stands on the floor tile beside the wall.
+function map.backTo(col, row)
+  local ch, r = map.letter(col, row), map.roomAt(row)
+  if ch ~= "W" and ch ~= "E" and map.isInside(col, row) then
+    if row == r.y / map.TILE + 1 then return "back", true end
+    if col == r.x / map.TILE + 1 then return "left", true end
+  end
+  if map.letter(col, row - 1) == "W" then return "back", false end
+  if map.letter(col - 1, row) == "W" then return "left", false end
+end
+
+-- How far right a shower slides to stand snug in the farmhouse's back right
+-- corner (Hans, 2026-12-22): the thin right wall leaves a gap past the last
+-- floor tile. 0 for anything else.
+function map.cornerSlide(col, row)
+  local _, onTile = map.backTo(col, row)
+  return onTile and map.letter(col, row) == '"' and map.letter(col + 1, row) == "W" and 19 or 0
+end
+
+-- The floor of a room, inside its walls, in world pixels: x0, y0, x1, y1
+function map.floorOf(region)
+  local r, look = map.rooms[region], map.regions[region].look
+  local thin, hug = 6, look and map.TILE or 6        -- (a town room's back walls hug the floor)
+  return r.x + hug, r.y + hug, r.x + r.w - thin, r.y + r.h - thin
+end
+
 -- The wall strips of a wall tile (a corner has two). Outer walls sit on
 -- the house's edge; inner walls run through the middle of their tile,
 -- joining up with the walls next to them.
@@ -866,6 +911,9 @@ function map.wallStrips(col, row)
   return strips
 end
 
+-- How far furniture standing on a wall tile reaches into the room, wall included
+local WALL_DEPTH = { K = 24, u = 21, i = 23, ["@"] = 30, q = 18, z = 18, ["}"] = 22, ["|"] = 19, ['"'] = 28 }
+
 -- The boxes a tile blocks (an empty list if it can be walked through)
 function map.shapeOf(col, row)
   if col < 1 or col > map.cols or row < 1 or row > map.rows then return FULL end   -- off the map
@@ -884,6 +932,15 @@ function map.shapeOf(col, row)
     return FULL
   end
   local shape = SHAPES[ch]
+  -- furniture on the farmhouse's wall tiles: the wall, and as far out as it stands
+  if ch ~= "W" and WALL_DEPTH[ch] then
+    local side, onTile = map.backTo(col, row)
+    local slide = onTile and map.cornerSlide(col, row) or 0
+    if slide > 0 then return { { 0, 0, 24, 6 }, { slide, 0, 42, WALL_DEPTH[ch] } } end
+    if onTile then
+      return side == "back" and { { 0, 0, 24, WALL_DEPTH[ch] } } or { { 0, 0, WALL_DEPTH[ch], 24 } }
+    end
+  end
   if type(shape) == "function" then shape = shape(col, row) end
   -- a tree or shrub from data/plants.lua: a trunk, or the shrub's stems
   local plant = plantOfTile[row * 4096 + col]
@@ -1114,7 +1171,7 @@ function map.buildingAt(col, row) return buildingOfTile[row * 4096 + col] end
 -- Each town room knows its building, and the building its room
 for _, t in ipairs(townRooms) do
  if not t.above then
-  local b = buildingOfTile[(map.regions.village.first + t.row - 1) * 4096 + t.col]
+  local b = buildingOfTile[(map.regions[t.outside].first + t.row - 1) * 4096 + t.col]
   b.inside = t.region
   map.regions[t.region].building = b
  end

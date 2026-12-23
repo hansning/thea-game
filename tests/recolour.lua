@@ -42,7 +42,7 @@ sprites.recolourPainted = function(id,fn)
   end
 end
 wardrobe.dress("thea","base.shirt_sky",{skin=skin.id,hair=hair.id})
-assert(checked==16)
+assert(checked==8)      -- (one sheet now, not a walking and a working one)
 local recolour = require("src.recolour")
 assert(not recolour.mapper({}, {}, nil))
 function mask:getPixel() return 0,0,1 end

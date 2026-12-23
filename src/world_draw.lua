@@ -102,6 +102,8 @@ local ISO_TILE = {
   field_bare = 18,                                -- a neighbour's dried-out, empty field
   forest = 35, forest_2 = 29,                     -- the North Woods' shady floor
   house_boards = 102, house_lino = 103,           -- the farmhouse (only in data/painted.lua groundWorld)
+  limestone = 104,                                -- the rocky shore (the same)
+  sand = 105,                                     -- beaches and dunes (the same)
 }
 -- Tiles drawn a little darker than their picture (the shade under trees)
 local TILE_SHADE = { forest = 0.85, forest_2 = 0.85 }
@@ -154,6 +156,11 @@ local function groundName(col, row)
     if name then return name end
   end
   if ch == "g" or ch == "m" or ch == "h" then return farm.tileName(col, row, grassTile(col, row)) end
+  if ch == "." or (here.rocky and (ch == "L" or ch == "e")) then return "limestone" end
+  if here.dunes then           -- dune grass, the buried tree, and trees standing out in the sand
+    if ch == "r" or ch == "V" then return "sand" end
+    if ch == "t" and map.letter(col, row + 1) ~= "a" and map.letter(col - 1, row) ~= "a" then return "sand" end
+  end
   if ch == "d" then return "path" end
   if ch == "E" then return "path" end            -- the way out: a dirt doorstep
   -- the town's rooms: the room's own floor runs under all its furniture
@@ -475,7 +482,7 @@ local function drawGround(col, row)
   pile.names[k] = name
   if not name then return end
   local x, y = (col - 1) * T, (row - 1) * T          -- the tile's top corner, in world pixels
-  if name == "sand" then
+  if name == "sand" and not (sprites.groundWorld and sprites.groundWorld[ISO_TILE.sand] and not perf.off.softGround) then
     pile.flush()
     -- the beach: scrabling's tiles have no sand, so a plain diamond in the
     -- palette's sand colour, a touch lighter or darker tile by tile
@@ -629,12 +636,15 @@ world.vegRows = { "base.corn", "base.bok_choy", "base.cauliflower", "base.tomato
 here = map.regions.farm
 local function inFarm(col, row) return col >= 1 and col <= here.cols and row >= here.first and row <= here.last end
 -- Open lake beyond a place on the shore (the farm, Sandbar Point): below its
--- last row, and to either side of its own water rows, so the lake runs on
+-- last row, and beyond any other edge that's water, so the lake runs on
 -- past the edges instead of stopping at the woods
 lakeAt = function(col, row)
-  if not here.shore then return false end
+  if not here.shore and not here.northShore then return false end
   if waterside.river(col, row) then return true end
-  if row > here.last then return true end
+  if row > here.last then return here.shore or false end
+  if row < here.first then              -- (a point of land can have water behind it too: the lighthouses)
+    return map.letter(math.max(1, math.min(here.cols, col)), here.first) == "~"
+  end
   if col < 1 or col > here.cols then
     return map.letter(math.max(1, math.min(here.cols, col)), row) == "~"
   end
@@ -667,9 +677,11 @@ local function eachVisiblePlot(fn)
   -- turned 45 degrees), so half of it is off screen: a plot's middle is drawn
   -- at x = (col - row) * 16, y = (col + row - 1) * 8, which gives each row
   -- only the run of columns that can really be seen (Hans, 2026-12-22)
+  local left, right = math.ceil(vis.x0 / 16), math.floor(vis.x1 / 16)
+  local top, bottom = math.ceil(vis.y0 / 8) + 1, math.floor(vis.y1 / 8) + 1
   for row = math.max(1, vis.r1), math.min(map.farmRows, vis.r2) do
-    local from = math.max(1, vis.c1, row + math.ceil(vis.x0 / 16), math.ceil(vis.y0 / 8) + 1 - row)
-    local to = math.min(map.cols, vis.c2, row + math.floor(vis.x1 / 16), math.floor(vis.y1 / 8) + 1 - row)
+    local from = math.max(1, vis.c1, row + left, top - row)
+    local to = math.min(map.cols, vis.c2, row + right, bottom - row)
     for col = from, to do
       local plot = farm.plotAt(col, row)
       if plot then fn(plot) end
@@ -688,6 +700,7 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
   if here.shore then   -- the lake reaches further than the woods would
     r2, c1, c2 = here.last + F + 12, c1 - 12, c2 + 12
   end
+  if here.northShore or lakeAt(here.cols, here.first - 1) then r1, c2 = r1 - 12, here.cols + F + 12 end   -- (water behind it)
   if inside then
     local h = map.regions[indoorName]
     r1, r2, c1, c2 = h.first, h.last, 1, h.cols
@@ -750,9 +763,10 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
       if not (wet(c - 1, r) and wet(c + 1, r) and wet(c, r - 1) and wet(c, r + 1)) then
         local h = hash(c, r)
         local ox, oy = h % 7 - 3, (h / 7) % 5 - 2
-        love.graphics.setColor(palette.get("soil", 0.45))
+        -- (wet stone instead of earth on a rocky shore: data/places.lua "rocky")
+        love.graphics.setColor(palette.get(here.rocky and "limestone" or "soil", here.rocky and 0.8 or 0.45))
         love.graphics.ellipse("fill", w[3] + ox, w[4] + 8 + oy * 0.5, 22 + h % 6, 12 + h % 4)
-        love.graphics.setColor(palette.get("soil_dark", 0.35))
+        love.graphics.setColor(palette.get(here.rocky and "fur_grey" or "soil_dark", here.rocky and 0.6 or 0.35))
         love.graphics.ellipse("fill", w[3] - ox * 0.5, w[4] + 8, 19 + h % 4, 10.5 + h % 3)
       end
     end
@@ -1427,7 +1441,6 @@ end
 local HOUSE_ISO_ORIGIN = { 65, 50 }   -- keep in step with tools/make_sprites.py
 local wellTile = map.find("w")[1]
 local bedTile = map.find("B")[1]
-local stoveTile = map.find("K")[1]
 
 -- A picture that stands on tile (col, row). It's drawn the old way, with its
 -- bottom edge at the bottom of the tile; iso stands it on the tile's middle.
@@ -1442,20 +1455,6 @@ local function onTile(list, col, row, image, quad, height, alpha)
       else love.graphics.draw(image, footX - 12, footY - height) end
     end, wx, wy)
   end })
-end
-
--- Firelight: a soft, flickering warm glow around the stove. "add" blending
--- brightens whatever is underneath, so it shows best when it's dark.
-local function drawFirelight(strength)
-  local cx, cy = iso.point((stoveTile.col - 0.5) * T, (stoveTile.row - 0.5) * T)
-  cy = cy - 14
-  local flicker = 1 + 0.08 * math.sin(love.timer.getTime() * 9) + 0.05 * math.sin(love.timer.getTime() * 23)
-  love.graphics.setBlendMode("add")
-  for i, r in ipairs({ 90, 60, 34 }) do
-    love.graphics.setColor(palette.get(i == 3 and "wheat" or "pumpkin", strength * 0.09 * i))
-    love.graphics.ellipse("fill", cx, cy, r * flicker, r * flicker * 0.6)
-  end
-  love.graphics.setBlendMode("alpha")
 end
 
 -- ------------------------------------------------------------ simple 3D boxes
@@ -1619,7 +1618,7 @@ end
 -- raw = draw it straight from its parts (when painting the cached ground
 -- picture), not from the ready-made pictures below
 local function drawFence(col, row, raw)
-  local function isFence(c, r) return map.letter(c, r) == "f" and r <= map.farmRows and not map.brokenAt(c, r) end
+  local function isFence(c, r) return map.letter(c, r) == "f" and not map.brokenAt(c, r) end
   if map.brokenAt(col, row) then
     -- the painted fallen span (it runs along x; mirrored where the fence runs along y)
     local along = map.letter(col - 1, row) == "f" or map.letter(col + 1, row) == "f"
@@ -1703,7 +1702,20 @@ function world.placeBuildingArt(name, flip, x1, y1, x2, y2)
   -- the picture with its base's front corner at 0, 0 (flipped if mirrored)
   artTransform:scale(mirror and -1 or 1, 1)
   artTransform:translate(-B[3], -B[4])
-  return art.image
+  return art.image, artTransform, known.base
+end
+-- A greenhouse's room shows through its glass, and the room's side and back
+-- walls stand just outside the footprint: the painting is drawn round them.
+function world.aroundGlass(b, x1, y1, x2)
+  if not require("src.glass_rooms").roomOf(b) then return x1, y1, x2 end
+  return x1 - 6, y1 - 6, x2 + 6
+end
+-- One of the small painted farm things (data/painted.lua "base.farm_things"),
+-- standing at a world point. False if there's no painting.
+function world.farmThing(pose, wx, wy, lift)
+  local sx, sy = iso.point(wx, wy)
+  love.graphics.setColor(1, 1, 1)
+  return sprites.drawPainted("base.farm_things", pose, 0, sx, sy + 2 - lift)
 end
 local function drawBuildingArt(name, flip, x1, y1, x2, y2, alpha)
   local image = world.placeBuildingArt(name, flip, x1, y1, x2, y2)
@@ -1791,6 +1803,7 @@ local function drawShadows(ctx, objects, noHouse)
     love.graphics.ellipse("fill", cx, cy, rx * 0.85, ry * 0.8)
   end
   love.graphics.setColor(palette.get("ink", strength * 0.7))
+  if noHouse or ctx.inside then return end   -- the ground already includes the shadow
   -- the house: its plot, slid away from the sun and joined up to itself
   local hs = map.house
   local pts = {}
@@ -1799,7 +1812,7 @@ local function drawShadows(ctx, objects, noHouse)
     table.insert(pts, { px, py })
     table.insert(pts, { px + sx * 70, py + sy * 70 })
   end
-  if not ctx.inside and not noHouse then love.graphics.polygon("fill", hull(pts)) end
+  love.graphics.polygon("fill", hull(pts))
 end
 -- The shadows of things that stand still (the woods, the farm's trees and
 -- the house) are painted into the cached ground squares, and only moving
@@ -2102,7 +2115,7 @@ end
 -- along the open lake. Painted into the ground pictures with the grass
 -- clumps (paintSquare), so they cost nothing per frame.
 function waterside.addPlants(add, ctx)
-  if perf.off.plants or not sprites.hasPainted("base.waterside") then return end
+  if perf.off.plants or here.rocky or here.dunes or not sprites.hasPainted("base.waterside") then return end
   local wet = waterside.wet
   local winter = day.season().key == "winter"
   local F = ringOf(here)
@@ -2229,8 +2242,15 @@ WILD_THINGS = {
     end
   end,
   -- reeds and cattails: a few thin stalks with brown heads
-  r = function(col, row, sx, sy)
+  r = function(col, row, sx, sy, season)
     local n = hash(col, row)
+    if here.dunes then
+      -- dune grass: the painted tufts, bleached to straw (greener in spring and summer)
+      local dry = season == 4 or season == 3
+      love.graphics.setColor(1, dry and 0.88 or 1, dry and 0.6 or 0.78)
+      sprites.drawPainted("base.tufts", "tuft" .. (n % 3 + 1), 0, sx + n % 9 - 4, sy + 4, n % 2 == 0)
+      return
+    end
     love.graphics.setColor(1, 1, 1)
     if sprites.drawPainted("base.scenery", n % 2 == 0 and "cattails" or "reeds", 0, sx, sy + 4) then return end
     local x, y = (col - 1) * T, (row - 1) * T
@@ -2243,6 +2263,17 @@ WILD_THINGS = {
   end,
   -- someone else's vegetables: low leafy rows (bare soil in winter)
   v = function(col, row, sx, sy, season)
+    -- a farm with its own crops (data/places.lua "rows"): vines, lavender, pumpkins
+    local own = here.rows
+    if own then
+      local kind = own.split and col >= own.split and own[2] or own[1]
+      local pose = kind[2]
+      if season == 1 then pose = kind.spring or pose elseif season == 4 then pose = kind.winter end
+      if not pose then return end
+      love.graphics.setColor(1, 1, 1)
+      sprites.drawPainted(kind[1], pose, 0, sx, sy + 4, false, kind.scale)
+      return
+    end
     if season == 4 then return end
     -- painted crops when there are pictures: a few kinds, in bands of rows
     -- (young in spring), else the leafy stand-in box below
@@ -2812,9 +2843,18 @@ local HOUSE_THINGS = {
     box(x + 2, y + 21, x + 22, y + 22, 30, 2, "sky", "sky", "lake")                   -- glass at the front
     box(x + 10, y + 2, x + 13, y + 4, 4, 28, "limestone", "limestone", "ink")          -- shower head
   end,
+  -- the wood stove: an iron box, a fire door and a pipe
+  K = function(_, _, x, y)
+    box(x + 3, y + 3, x + 21, y + 21, 18, 0, "bark", "fence_dark", "ink")
+    box(x + 15, y + 6, x + 18, y + 9, 22, 18, "driftwood", "bark", "ink")
+    local fx, fy = iso.point(x + 12, y + 21)
+    require("src.fires").stove(fx + 7, fy + 8)
+  end,
   -- the fireplace: a stone hearth and chimney breast with a small fire
   ["@"] = function(col, row, x, y)
-    if world.houseRooms.fireplace(x, y, map.letter(col, row - 1) == "W") then return end
+    local side, onTile = map.backTo(col, row)
+    if onTile and side == "back" then y = y + 9 end     -- (up to the farmhouse's thin wall)
+    if world.houseRooms.fireplace(x, y, side == "back") then return end
     box(x, y + 1, x + 12, y + 23, 34, 0, "limestone", "sand_light", "driftwood")      -- chimney breast
     box(x + 12, y + 4, x + 16, y + 20, 2, 0, "driftwood", "driftwood", "bark")         -- hearth stone
     local fx, fy = iso.point(x + 12, y + 12)
@@ -3277,19 +3317,6 @@ local function standingThings(ctx)
   local function at(col, row) return (col - 1) * T, (row - 1) * T end
   addYardThings(add, ctx, false)          -- (what moves; the rest is in stills.addThings)
   do
-    local x, y = at(stoveTile.col, stoveTile.row)
-    x = x - 3                          -- against the kitchen's left wall (see map.lua)
-    add(x + 12, y + 12, function()
-      if world.furniture.draw("K", stoveTile.col, stoveTile.row, x + 3, y) then return end
-      box(x + 3, y + 3, x + 21, y + 21, 18, 0, "bark", "fence_dark", "ink")             -- iron body
-      local fx, fy = iso.point(x + 12, y + 21)                                          -- the fire door
-      local flicker = math.floor(love.timer.getTime() * 8) % 2
-      love.graphics.setColor(palette.get(flicker == 0 and "pumpkin" or "carrot"))
-      love.graphics.polygon("fill", fx - 4, fy - 4, fx + 2, fy - 1, fx + 2, fy - 9, fx - 4, fy - 12)
-      box(x + 15, y + 6, x + 18, y + 9, 22, 18, "driftwood", "bark", "ink")             -- chimney pipe
-    end)
-  end
-  do
     local x, y = at(bedTile.col, bedTile.row)
     x, y = x - 20, y - 20              -- tucked into the corner (see map.lua)
     add(x + 12, y + 24, function()
@@ -3308,6 +3335,7 @@ local function standingThings(ctx)
   local function hotel(col, row)
     local x, y = at(col, row)
     local lift = liftOf(col, row)
+    if world.farmThing("bee_hotel", x + 12, y + 12, lift) then return end
     box(x + 10, y + 10, x + 14, y + 14, 14, lift, "fence", "fence", "fence_dark")
     box(x + 5, y + 7, x + 19, y + 17, 14, lift + 14, "wheat_dark", "fence_light", "fence")
     local fx, fy = iso.point(x + 12, y + 17)
@@ -3327,6 +3355,7 @@ local function standingThings(ctx)
       local col, row = math.floor(x / T) + 1, math.floor(y / T) + 1
       add(x, y, function()
         local lift = liftOf(col, row)
+        if world.farmThing("stake", x, y, lift) then return end
         box(x - 1, y - 1, x + 1, y + 1, 12, lift, "fence_light", "fence", "fence_dark")
         box(x - 1, y - 1, x + 1, y + 1, 2, lift + 10, "maple", "barn_red", "barn_dark")   -- a red rag on top
       end)
@@ -3384,6 +3413,8 @@ local function standingThings(ctx)
     local lift = liftOf(col, row)
     local swing = weather.today.wind and 2 or 0.6
     local t = love.timer.getTime()
+    -- (painted: on a windy day it swings between its two pictures)
+    if world.farmThing(weather.today.wind and math.sin(t * 2.5 + col) > 0 and "chime_blown" or "chime", x + 12, y + 12, lift) then return end
     box(x + 11, y + 11, x + 13, y + 13, 24, lift, "fence", "fence", "fence_dark")                      -- post
     box(x + 5, y + 11, x + 19, y + 13, 2, lift + 24, "fence_light", "fence", "fence_dark")             -- top bar
     for i = 0, 3 do
@@ -3429,6 +3460,7 @@ local function standingThings(ctx)
   if ctx.region == "farm" then
     local x, y = (map.farmExit.c2 + 0.5) * T, -T + 6
     add(x + 4, y + 4, function()
+      if world.farmThing("sign", x + 4, y + 4, 0) then return end
       box(x + 3, y + 3, x + 5, y + 5, 22, 0, "fence_light", "fence", "fence_dark")         -- post
       box(x - 4, y - 16, x + 4, y + 4, 6, 14, "cream", "sand_light", "fence_dark")          -- arm pointing north
     end)
@@ -3443,6 +3475,7 @@ local function standingThings(ctx)
     local x, y = (def.sign[1] - 0.5) * T, (here.first - 1 + def.sign[2] - 0.5) * T
     add(x, y, function()
       local lift = liftOf(def.sign[1], here.first - 1 + def.sign[2])
+      if world.farmThing("signs", x, y, lift) then return end
       box(x - 1, y - 1, x + 1, y + 1, 26, lift, "fence_light", "fence", "fence_dark")               -- post
       box(x - 14, y - 2, x + 2, y + 2, 6, lift + 18, "cream", "sand_light", "fence_dark")          -- arm: out west
       box(x - 2, y - 2, x + 2, y + 10, 5, lift + 10, "sand_light", "wheat_light", "fence_dark")     -- arm: into the woods
@@ -3463,13 +3496,16 @@ local function standingThings(ctx)
   -- a chunky little hop while they walk and their talking picture while
   -- they chat; stand-in figures made of boxes if the painting is missing
   if ctx.region == "village" then
-    -- (Saturday market customers, src/farmers_market.lua, are drawn the same way)
+    -- (Fivesday market customers, src/farmers_market.lua, and the weekend's
+    -- visitors, src/town_crowd.lua, are drawn the same way)
     local people = villagers.list
     local fm = require("src.farmers_market")
-    if #fm.customers > 0 then
+    local visitors = require("src.town_crowd").list
+    if #fm.customers + #visitors > 0 then
       people = {}
       for _, v in ipairs(villagers.list) do people[#people + 1] = v end
       for _, c in ipairs(fm.customers) do c.present = true; people[#people + 1] = c end
+      for _, v in ipairs(visitors) do people[#people + 1] = v end
     end
     for _, v in ipairs(people) do
       local vx, vy = iso.point(v.x, v.y)
@@ -3477,16 +3513,21 @@ local function standingThings(ctx)
         add(v.x, v.y, function()
           local x, y = math.floor(v.x), math.floor(v.y)
           local bob = v.moving and (math.floor(love.timer.getTime() * 4 + #v.id) % 2) or 0
-          if v.def.painted and sprites.hasPainted("base.villagers") then
+          local sheet = v.def.sheet or "base.villagers"
+          if v.def.painted and sprites.hasPainted(sheet) then
             local sx, sy = iso.point(v.x, v.y)
             sy = sy - groundLift(v.x, v.y)
             love.graphics.setColor(1, 1, 1)
+            if v.def.wash then        -- a pale wash of colour, half strength
+              local r, g, b = palette.get(v.def.wash)
+              love.graphics.setColor((1 + r) / 2, (1 + g) / 2, (1 + b) / 2)
+            end
             local pose = (v.talking or 0) > 0 and v.def.painted .. "_talk" or v.def.painted
             if v.moving then        -- a step, then feet together; their back when they head up the screen
               pose = v.def.painted .. (v.facingUp and "_walk_back" or "_walk")
             end
-            sprites.drawPainted("base.villagers", pose, love.timer.getTime() + #v.id / 4, sx, sy - bob, not v.facingRight,
-              paintedData.sheets["base.villagers"].size)
+            sprites.drawPainted(sheet, pose, love.timer.getTime() + #v.id / 4, sx, sy - bob, not v.facingRight,
+              paintedData.sheets[sheet].size)
             return
           end
           local l = v.def.look
@@ -3499,7 +3540,7 @@ local function standingThings(ctx)
     end
   end
 
-  -- Thea's Saturday market stall (src/farmers_market.lua): what's in her
+  -- Thea's Fivesday market stall (src/farmers_market.lua): what's in her
   -- crates, laid out on her market table, a little smaller (like the farm stand)
   local fmStall = ctx.region == "village" and require("src.farmers_market").stall
   if fmStall then
@@ -3521,7 +3562,7 @@ local function standingThings(ctx)
   end
 
   -- The other vendors' wares (data/villagers.lua "wares"): laid on the
-  -- table in front of them while they're behind it on a Saturday. Their
+  -- table in front of them while they're behind it on a Fivesday. Their
   -- table is the tile just south of where they stand.
   if ctx.region == "village" and villagers.marketDay then
     for _, v in ipairs(villagers.list) do
@@ -3649,8 +3690,11 @@ local function standingThings(ctx)
             love.graphics.pop()
             return
           end
+          -- a greenhouse: its room first, seen through the glass
+          require("src.glass_rooms").draw(b, boxAlpha)
           -- Gemini's painting for this building, if it has one ("art" in its data)
-          if drawBuildingArt(def.art, def.art_flip, x1 - 2, y1 - 2, x2 + 2, y2 + 2, boxAlpha) then
+          local gx1, gy1, gx2 = world.aroundGlass(b, x1 - 2, y1 - 2, x2 + 2)
+          if drawBuildingArt(def.art, def.art_flip, gx1, gy1, gx2, y2 + 2, boxAlpha) then
             boxAlpha = 1
             love.graphics.pop()
             return
@@ -3765,6 +3809,7 @@ local function standingThings(ctx)
           -- a village gatepost: a squat limestone pillar with a cap
           sadd(wx, wy, function()
             local x, y = (col - 1) * T, (row - 1) * T
+            if world.farmThing("gatepost", x + 12, y + 12, 0) then return end
             box(x + 8, y + 8, x + 16, y + 16, 18, 0, "limestone", "limestone", "driftwood")
             box(x + 7, y + 7, x + 17, y + 17, 3, 18, "sand_light", "limestone", "driftwood")
           end)
@@ -3777,6 +3822,8 @@ local function standingThings(ctx)
             box(x + 5, y + 11, x + 19, y + 13, 10, 10, "sand_light", "cream", "fence_dark")
             box(x + 4, y + 10, x + 20, y + 14, 2, 20, "fence_dark", "fence_dark", "bark")
           end)
+        elseif ch == "f" and here.place then
+          keepable(wx, wy, function() drawFence(col, row) end)       -- a neighbour's pasture fence
         elseif ch == "f" and row <= map.farmRows then
           -- (the top and left fences are in the cached ground picture: bakeBehind)
           if not (plantsBaked and (row == here.first or col == 1)) then
@@ -3787,10 +3834,14 @@ local function standingThings(ctx)
           -- (the flight of stairs is sorted by its back corner, so Thea, who
           -- stands on it, is always drawn after it)
           local sy = ch == "`" and (row - 1) * T - (map.onWall(col, row) and 9 or T) or wy
-          sadd(wx, sy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
-          -- (stairs against the wall stand on the wall's own tile: the wall goes behind them)
-          if map.onWall(col, row) then
-            sadd((col - 1) * T + 3, wy - 13, function()
+          sadd(wx + map.cornerSlide(col, row), sy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
+          -- (furniture and stairs against the farmhouse's walls stand on the wall's own tile:
+          -- the wall goes behind them)
+          local side, onTile = map.backTo(col, row)
+          if onTile then
+            local wallX, wallY = (col - 1) * T + 3, wy - 13
+            if side == "back" then wallX, wallY = wx, (row - 1) * T + 3 end
+            sadd(wallX, wallY, function()
               local strip = map.wallStrips(col, row)[1]
               if world.houseRooms.wall(indoorName, col, row, strip, roomWindows(), day.darkness()) then return end
               local x, y, look = (col - 1) * T, (row - 1) * T, ROOMS[indoorName].walls
@@ -3814,7 +3865,7 @@ local function standingThings(ctx)
               if look.glass then boxAlpha = 0.45 end
               box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, look.walls[1], look.walls[2], look.walls[3])
               boxAlpha = 1
-              if look.glass then box(x + b[1], y + b[2], x + b[3], y + b[4], 2, height, "fence_dark", "fence_dark", "fence_dark") end
+              if look.glass then box(x + b[1], y + b[2], x + b[3], y + b[4], 2, height, "fur_grey", "fur_grey", "fur_dark") end
               if back and not b.notch then
                 for _, w in ipairs(roomWindows()) do
                   local along = w.side == "back" and x + 12 or y + 12
@@ -3894,12 +3945,13 @@ world.drawBuildingArt = function(...) return drawBuildingArt(...) end
 -- Straw mulch lying on plots (painted into the ground squares: paintSquare)
 function world.drawMulch()
   eachVisiblePlot(function(plot)
-    if plot.mulched or plot.composted then
+    if plot.mulched or plot.composted or plot.tired then
       love.graphics.push()
       love.graphics.translate(0, -liftOf(plot.col, plot.row))
       iso.flat(function()
-        if plot.composted then
-          love.graphics.setColor(palette.get("soil_dark",0.32))
+        if plot.composted or plot.tired then
+          if plot.tired then love.graphics.setColor(palette.get("sand_light",0.24))
+          else love.graphics.setColor(palette.get("soil_dark",0.32)) end
           love.graphics.rectangle("fill",plot.x-12,plot.y-12,24,24)
           love.graphics.setColor(1,1,1,1)
         end
@@ -3913,6 +3965,8 @@ end
 function world.draw(ctx)
   drawRes = ctx.res or 1
   if not isoSheet then loadTiles() end
+  -- greenhouses: a fresh picture of the room behind the glass, if one is due
+  if not ctx.inside then require("src.glass_rooms").update(ctx, world.draw) end
   -- the outdoor place Thea is in (the farm when she's in the house)
   local r = map.regions[ctx.region]
   -- (a town room's is the village: data/interiors.lua; switching "here" resets caches)
@@ -3980,34 +4034,27 @@ function world.draw(ctx)
   end
 
   -- Evening and night: a blue wash over the world (softer indoors, by the fire)
-  local dark = day.darkness() * (ctx.inside and 0.5 or 1)
+  -- (night = how strong, when main.lua drawLifted shares it out itself)
+  local dark = ctx.night or day.darkness() * (ctx.inside and 0.5 or 1)
   if dark > 0 then
     love.graphics.setColor(palette.get("lake_dark", dark))
     if ctx.roomOnly then
       -- the rooms drawn in place over the farm (roof lifted off): the farm
-      -- already had its night wash, so only the rooms' own diamond gets one
-      iso.flat(function()
-        local r = map.regions[indoorName]
-        love.graphics.rectangle("fill", 0, (r.first - 1) * T, r.cols * T, (r.last - r.first + 1) * T)
-      end)
+      -- already had its night wash, so only the room gets one: its floor and
+      -- its two tall walls (36 high), all in one shape so no line shows across them
+      local x0, y0, x1, y1 = map.floorOf(indoorName)
+      local ax, ay = iso.point(x0 - 6, y0 - 6)
+      local bx, by = iso.point(x1 + 6, y0 - 6)
+      local cx, cy = iso.point(x1 + 6, y1 + 6)
+      local dx, dy = iso.point(x0 - 6, y1 + 6)
+      local high = ROOMS[indoorName].round and 0 or 36
+      love.graphics.polygon("fill", ax, ay - high, bx, by - high, bx, by, cx, cy, dx, dy, dx, dy - high)
     else
       love.graphics.rectangle("fill", ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view)
     end
   end
-  if ctx.inside and indoorName == "house" then      -- (only the house has the stove)
-    -- keep the glow inside the room: clip it to a box around the room's
-    -- diamond (the scissor box is measured in canvas pixels)
-    local r = map.room
-    local left = iso.point(r.x, r.y + r.h)
-    local right = iso.point(r.x + r.w, r.y)
-    local _, top = iso.point(r.x, r.y)
-    local _, bottom = iso.point(r.x + r.w, r.y + r.h)
-    local z = ctx.zoom * (ctx.res or 1)   -- canvas pixels per world unit
-    love.graphics.setScissor(math.max(0, (left - ctx.camX) * z), math.max(0, (top - 24 - ctx.camY) * z),
-      (right - left) * z, (bottom - top + 24) * z)
-    drawFirelight(0.15 + dark * 1.2)
-    love.graphics.setScissor()
-  end
+  -- the fires' warm light goes over the dark (src/fires.lua)
+  if ctx.inside then require("src.fires").glow(indoorName, dark) end
 
   if not ctx.doorway and not ctx.inside then
     -- a new field: twine around where the stakes would go (while choosing),
@@ -4053,6 +4100,7 @@ function world.drawBuildingOver(b, alpha)
   local lift = (b.height or 0) * LEVEL * (r and r.lift or 1)
   love.graphics.push()
   love.graphics.translate(0, -math.floor(lift + 0.5))
+  x1, y1, x2 = world.aroundGlass(b, x1, y1, x2)
   drawBuildingArt(def.art, def.art_flip, x1, y1, x2, y2, alpha)
   love.graphics.pop()
   love.graphics.setColor(1, 1, 1)

@@ -31,7 +31,8 @@ return {
     in_apothecary      = { 9, 17 },
     in_cobbler         = { 9, 17 },
     in_town_greenhouse = { 7, 19 },
-    in_lighthouse      = { 9, 17 },    -- the keeper shows visitors round by day
+    in_lighthouse      = { 9, 17 },    -- Lighthouse Point: open to visitors by day
+    in_east_light      = { 9, 17 },
     -- (the fire hall and the boathouse are always open)
   },
 

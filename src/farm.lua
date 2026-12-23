@@ -34,6 +34,8 @@ local testing = require("data.testing")
 local clutter = require("src.clutter")
 
 local paints = require("data.paints")
+local pests = require("src.pests")
+local pestRules = require("data.pests")
 local compost = require("src.compost")
 local farm = {}
 
@@ -62,9 +64,12 @@ end
 
 local listCovers      -- further down: which plots are under glass or plastic
 function farm.setup()
+  farm.roomVersion = farm.roomVersion + 1
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
   farm.trees = {}
+  farm.sawLadybugs, farm.ladybugNews = nil, nil
+  farm.cellar = nil
   farm.bin = nil
   farm.colours = {}
   farm.rebuilt = {}                                     -- the barn starts as a ruin
@@ -302,7 +307,7 @@ end
 -- For saving: everything about each plot that can change, by plot id.
 -- (Its place on the map never changes, so that isn't saved.)
 local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
-                       "height", "wild", "trellis", "composted", "helped", "weeds", "ribbon", "picks", "vineOf", "vines", "field",
+                       "height", "wild", "lastFamily", "tired", "lively", "pest", "trellis", "composted", "helped", "weeds", "ribbon", "picks", "vineOf", "vines", "field",
                        "cover", "frameBed", "coverCorner" }
 
 function farm.saveData()
@@ -319,7 +324,7 @@ function farm.saveData()
   local cleared = {}
   for id in pairs(farm.cleared) do cleared[#cleared + 1] = id end
   table.sort(cleared)
-  return { carrots = farm.carrots, plots = plots, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin }
+  return { carrots = farm.carrots, plots = plots, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin, cellar = farm.cellar, sawLadybugs = farm.sawLadybugs }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -340,7 +345,10 @@ local retiredHeight = {}
 for _, t in ipairs(terrain.retired or {}) do retiredHeight[t[2] * 4096 + t[1]] = t[3] end
 
 function farm.loadData(data, treesWerePlots, version)
+  farm.roomVersion = farm.roomVersion + 1
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
+  farm.sawLadybugs, farm.ladybugNews = data.sawLadybugs, nil
+  farm.cellar = data.cellar
   farm.bin = data.bin   -- absent through v14, scraps stay in the bag
   farm.colours = data.colours or {}
   farm.carrots = data.carrots or 0
@@ -372,6 +380,11 @@ function farm.loadData(data, treesWerePlots, version)
       end
       plot.wet = plot.wet or 0
       plot.growth = plot.growth or 0
+      -- before version 18 crops grew five times faster: keep each as far along as it was
+      if version and version < 18 and crops[plot.crop] then
+        local was = math.floor(crops[plot.crop].realDays * 24 / 70 + 0.5) * farming.secondsPerHour
+        plot.growth = math.min(1, plot.growth / was) * crops[plot.crop].growTime
+      end
       plot.wild = plot.wild or 0          -- older saves: the grass starts growing back now
       plot.height = plot.height or startHeight or 0   -- older saves: the starting pond and rise
       -- older saves: the square rise and ridge became round hills (data/terrain.lua)
@@ -433,6 +446,8 @@ end
 -- poly tunnel keep going, slowly.
 local function growSpeed(def, plot, growRate)
   local soilSpeed = farming.soils[plot.soil].growth
+  if plot.pest then soilSpeed = soilSpeed * pestRules.growth end
+  if plot.tired then soilSpeed = soilSpeed * farming.tiredGrowth end
   if plot.composted then soilSpeed = soilSpeed * farming.compost.growth end
   if plot.weeds and farming.weeds.soils[plot.soil] then soilSpeed = soilSpeed*farming.weeds.growth end
   local winter = farm.season == "winter" and plot.cover and coverDefs[plot.cover].winter
@@ -474,7 +489,21 @@ local function spreadVines(plot, def)
 end
 
 -- The crop is gone (picked, eaten or frosted): its vines wither too
+-- A game year is short, so count crops instead of years. Only the first
+-- picking (food, flowers or seeds) counts. Losing an unpicked crop does not.
+local function rememberHarvest(plot)
+  if plot.picks then return end
+  local family = crops[plot.crop].family
+  plot.lively = plot.composted or (plot.lastFamily and plot.lastFamily ~= family) or nil
+  plot.lastFamily = family
+end
+
+local function repeats(plot, id)
+  return not plot.composted and plot.lastFamily and plot.lastFamily == crops[id].family
+end
+
 local function clearCrop(plot)
+  plot.pest = nil
   plot.composted = nil
   if plot.vines then
     local key = plotKey(plot)
@@ -509,6 +538,9 @@ local function beside(plot,id)
 end
 
 function farm.plantHint(plot,id)
+  if not plot.crop and repeats(plot,id) then
+    return "This family just grew here. I'd try something different."
+  end
   if plot.trellis and not plot.crop then return "The peas would love this." end
   if plot.crop or not stats.has("base.good_neighbours") then return end
   local pair = beside(plot,id)
@@ -525,15 +557,20 @@ local function morning(day)
   local skilled = stats.has("base.good_neighbours")
   local weeds = farming.weeds
   for _,p in ipairs(farm.plots) do
+    if farm.season == "winter" and p.lastFamily then
+      if p.tired then farm.changes.all = true end
+      p.lastFamily, p.tired, p.lively = nil, nil, p.composted
+    end
     if p.crop then
       if p.ribbon and p.ribbon > 0 then p.ribbon = p.ribbon - 1 end
       if skilled and not p.helped and beside(p,p.crop) then p.helped = true end
-      if weeds.soils[p.soil] and not p.mulched and not farm.isReady(p)
+      if not p.pest and weeds.soils[p.soil] and not p.mulched and not farm.isReady(p)
           and farm.season~="winter" and (p.col+2*p.row+day)%weeds.interval==0 then
         p.weeds = true
       end
     end
   end
+  pests.morning(farm, day)
 end
 
 -- How many this plot will give when it is picked: its soil, a good neighbour,
@@ -598,6 +635,9 @@ function farm.canApply(action)
   local plot = farm.plots[action.plot]
   if not plot then return false end
   local t = action.type
+  if t=="setCellar" or t=="moveCellar" or t=="store" or t=="withdraw" then
+    return require("src.cellar").can(farm, plot, action)
+  end
   if t=="setBin" or t=="moveBin" or t=="bin" or t=="spread" then
     return compost.can(farm,plot,t)
   end
@@ -643,6 +683,7 @@ function farm.canApply(action)
       and require("src.bag").count("base.trellis")>0
   end
   if t=="liftTrellis" then return plot.trellis and not plot.crop end
+  if t == "pickPest" then return plot.pest == "caterpillar" end
   if t == "weed" then return plot.crop ~= nil and plot.weeds == true end
   if t == "mow" then return farm.isTall(plot) and not plot.crop end
   if t == "mulch" then return not farm.isTall(plot) and not plot.mulched end
@@ -691,13 +732,25 @@ local function noteChange(col, row)
   c[#c + 1] = { col, row }
 end
 function farm.clearChanges() farm.changes = {} end
+-- Goes up only when something may look different indoors, so that digging in
+-- the yard doesn't repaint the room behind the greenhouse glass (src/glass_rooms.lua).
+farm.roomVersion = 0
+local function noteRoom(row)
+  local yard = map.regions.farm
+  if not row or row < yard.first or row > yard.last then farm.roomVersion = farm.roomVersion + 1 end
+end
 
 function farm.apply(action)
   if not farm.canApply(action) then return false end
+  noteRoom(action.plot and farm.plots[action.plot] and farm.plots[action.plot].row or action.row)
   -- Both only change the look of a standing crop: a new version redraws it
   -- (src/stills.lua keeps crops as pictures), but no ground needs repainting.
   if action.type == "gardenMorning" then
     morning(action.day)
+    farm.version = farm.version + 1
+    return true
+  elseif action.type == "pickPest" then
+    farm.plots[action.plot].pest = nil
     farm.version = farm.version + 1
     return true
   elseif action.type == "weed" then
@@ -709,6 +762,10 @@ function farm.apply(action)
   farm.version = farm.version + 1
   local p = action.plot and farm.plots[action.plot]
   noteChange(p and p.col or action.col, p and p.row or action.row)
+  if action.type=="setCellar" or action.type=="moveCellar" or action.type=="store" or action.type=="withdraw" then
+    require("src.cellar").apply(farm, p, action)
+    return true
+  end
   if action.type=="setBin" or action.type=="moveBin" or action.type=="bin" or action.type=="spread" then
     compost.apply(farm,p,action.type)
     return true
@@ -784,10 +841,14 @@ function farm.apply(action)
     plot.soil, plot.mowed, plot.mulched = "loose", true, false
   elseif t == "plant" then
     plot.helped, plot.weeds, plot.ribbon = nil, nil, nil
+    plot.tired = repeats(plot, action.crop) or nil
+    if plot.tired then plot.lively = nil end
     plot.crop = action.crop
     -- a seedling from the potting bench has a head start on a seed
     plot.growth = action.seedling and crops[action.crop].growTime * require("data.seedlings").headStart or 0
   elseif t == "water" then
+    -- The directed stream from the can dislodges aphids. Ordinary rain does not.
+    if plot.pest == "aphids" then plot.pest = nil end
     plot.wet = farming.wetTime
   elseif t == "dig" then             -- the shovel: one level down
     plot.height = plot.height - 1
@@ -828,9 +889,12 @@ function farm.apply(action)
   elseif t == "saveSeed" then
     plot.ribbon = farming.seedMornings
   elseif t == "gatherSeed" then
+    rememberHarvest(plot)
     require("src.bag").add(require("src.market").seedItem(plot.crop), farming.seedYield)
     clearCrop(plot)
   elseif t == "harvest" then
+    rememberHarvest(plot)
+    plot.pest = nil
     plot.ribbon = nil  -- even repeat crops lose the ribbon on an early pick
     local def = crops[plot.crop]
     farm.lastPicked = farm.yield(plot) + (action.fork and def.root and farming.forkBonus or 0)   -- so the game can say how many
@@ -863,8 +927,10 @@ function farm.update(dt, dryRate, growRate)
     if plot.wet > 0 then
       if plot.crop then
         local def = crops[plot.crop]
-        local speed = growSpeed(def, plot, growRate)
-        plot.growth = math.min(plot.growth + dt * speed, def.growTime)
+        if plot.growth ~= def.growTime then   -- ripe crops have nothing left to work out
+          local speed = growSpeed(def, plot, growRate)
+          plot.growth = math.min(plot.growth + dt * speed, def.growTime)
+        end
         spreadVines(plot, def)
       end
       local drying = plot.mulched and farming.mulchDrying or 1
@@ -970,6 +1036,7 @@ function farm.drawCrop(plot)
   local helped = farm.helped(plot)
   local mark = plot.weeds and (helped and "both" or "weeds") or (helped and "help")
   if plot.ribbon then mark = helped and "seedHelp" or "seed" end
+  if plot.pest then sprites.drawPainted("garden.marks", plot.pest, 0, plot.x, plot.y + 8) end
   if mark then sprites.drawPainted("garden.marks", mark .. "/" .. picture, 0, plot.x, plot.y + 8) end
 end
 

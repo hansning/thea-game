@@ -41,6 +41,9 @@ local function playActionEffect(action, plot, tool)
   local x, y = plot.x, plot.y
   local fx = player.facingVector()
   player.startAction(action == "harvest" and (tool and "fork" or "pick") or action, tool and tool.icon, tool and tool.held)
+  if plot.lively and (action == "loosen" or action == "rake") and (plot.id + day.number) % 3 == 0 then
+    game.wait(0.45, function() effects.worm(x, y) end)
+  end
   if action == "mow" then
     game.wait(0.15, function() effects.clippings(x, y + 2, fx) end)
   elseif action == "loosen" then
@@ -98,6 +101,17 @@ local function pressA()
       state.placing = false
       game.say("There. Something to climb.")
     elseif target.note then game.say(target.note) end
+    return
+  end
+  if target.setCellar then
+    if target.label and farm.apply{type="setCellar",plot=farm.plotAt(target.col,target.row).id} then
+      state.placing = false
+      player.startAction("pick")
+    else game.say(target.note) end
+    return
+  elseif target.kind=="cellar" then
+    game.syncFreshness()
+    state.menu, state.menuIndex = "cellar", 1
     return
   end
   if target.kind=="bin" or target.binAction then
@@ -174,11 +188,15 @@ local function pressA()
     -- a task: they ask a favour, or Thea brings what they asked for
     -- (townsfolk too: the market farmer asks Thea to join the market)
     local taskLine = quests.talk(v.id)
-    if taskLine then
-      if news then game.sayNext(v.def.name .. ": \"" .. news .. "\"") end
-      line = taskLine
+    local reply = require("src.seedlings").reply(v.id)
+    local greeting = v.def.name .. ': "' .. (taskLine or line) .. '"'
+    if reply then
+      game.say('{name}: "' .. reply .. '"')
+      game.sayNext(greeting)
+    else
+      game.say(greeting)
     end
-    game.say(v.def.name .. ": \"" .. line .. "\"")
+    if taskLine and news then game.sayNext(v.def.name .. ': "' .. news .. '"') end
     if closer then state.morningTip = "I think " .. v.def.name .. " and I are " .. villagers.levelName(v) .. " now." end
     return
   elseif target.kind == "building" then
@@ -186,6 +204,8 @@ local function pressA()
       state.menu, state.menuIndex = "shop", 1          -- the general store: seeds to take home now
     elseif target.open and target.building.shop == "hardware" then
       state.menu, state.menuIndex = "hardware", 1      -- the hardware store: buy instead of crafting
+    elseif target.open and target.building.shop == "bakery" then
+      state.menu, state.menuIndex = "bakery", 1        -- the bakery: food, and a few vegetables sold
     elseif target.open then
       game.say(target.keeper.def.name .. " is right outside. I should say hello!")
     else
@@ -259,7 +279,7 @@ local function pressA()
       boat.board(player)
       if not state.rowedOnce then
         state.rowedOnce = true
-        game.say("Dad's old canoe. I sat up front while he paddled from the back, round the bay on Sunday mornings (walk to paddle; by the shore, A to step out).")
+        game.say("Dad's old canoe. I sat up front while he paddled from the back, round the bay on slow Onesday mornings (walk to paddle; by the shore, A to step out).")
       end
     end
     return
@@ -375,7 +395,7 @@ local function pressA()
       local n = market.collectMail()
       player.startAction("pick")
       effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
-      game.say(n .. " seed packet" .. (n > 1 and "s" or "") .. " in the mail! Into my backpack they go (X).")
+      if n > 0 then game.say(n .. " seed packet" .. (n > 1 and "s" or "") .. " in the mail! Into my backpack they go (X).") end
     else
       state.menu, state.menuIndex = "mail", 1
     end
@@ -559,6 +579,13 @@ local function pressA()
   elseif target.kind == "plot" and target.action then
     local tool = game.currentTool()
     local plot = target.plot
+    if target.action == "pickPest" then
+      if farm.apply{type="pickPest", plot=plot.id, by="p1"} then
+        player.startAction("pick")
+        game.say("There. I'll leave you on the wild mustard.")
+      end
+      return
+    end
     if target.action == "gatherSeed" then
       if farm.apply{type="gatherSeed", plot=plot.id, by="p1"} then
         player.startAction("pick")

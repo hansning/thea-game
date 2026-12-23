@@ -94,11 +94,21 @@ function marks.load(sprites)
     quads[row] = {}
     for stage = 1, 3 do
       local x, y = (stage - 1) * 48, (row - 1) * 48
-      decorate(data, x, y, stage, kind ~= "weeds", kind ~= "help")
+      -- Weeds alone are identical at every stage. Their two duplicate
+      -- frames hold pests instead, keeping the shared atlas the same size.
+      if kind ~= "weeds" or stage == 1 then
+        decorate(data, x, y, stage, kind ~= "weeds", kind ~= "help")
+      end
       quads[row][stage] = love.graphics.newQuad(x, y, 48, 48, 144, 192)
-      poses[kind .. "/" .. stage] = { row = row, frames = { stage } }
+      poses[kind .. "/" .. stage] = { row = row, frames = { kind == "weeds" and 1 or stage } }
     end
   end
+  stamp(data, {"..kk..kk...", ".ksgkksgkk.", "kssggsggsck", "kgglgglgggk", ".kk.kk.kkk."}, 48+18, 48+30)
+  poses.caterpillar = {row=2, frames={2}}
+  for _, point in ipairs({{18,20},{25,23},{20,28}}) do
+    stamp(data, {".k.", "ksk", "klk", ".k."}, 96+point[1], 48+point[2])
+  end
+  poses.aphids = {row=2, frames={3}}
   -- Ribbons only go on mature crops. Share one overlay with the ladybug.
   quads[4] = {}
   for col=1,3 do

@@ -1,4 +1,4 @@
--- src/farmers_market.lua: the Saturday farmers market in Bramblewick.
+-- src/farmers_market.lua: the Fivesday farmers market in Bramblewick.
 -- The numbers are in data/farmers_market.lua.
 --
 -- How a market morning goes:
@@ -6,7 +6,7 @@
 --      stand). A load is one sale unit: a bunch, a head, a quart... (as many
 --      picked crops as data/market.lua "per" says). Without a wheelbarrow
 --      she brings an armful straight from her bag when she sets up.
---   2. On Saturday, from 7 AM, she faces her market table and sets up.
+--   2. On Fivesday, from 7 AM, she faces her market table and sets up.
 --      Her four crates on the table are filled from the barrow.
 --   3. From 8 AM customers come and line up. The first in line asks for
 --      a thing or two; Thea hands it over (A) if it's in a crate, and they pay.
@@ -22,7 +22,7 @@
 -- draws the customers.
 
 local data = require("data.farmers_market")
-local calendar = require("data.calendar")
+local day = require("src.day")
 local crops = require("data.crops")
 local prices = require("data.market")
 local freshness = require("src.freshness")
@@ -33,7 +33,7 @@ local map = require("src.map")
 local fm = {
   reputation = data.reputation.start,
   barrow = {},      -- what's in the wheelbarrow: a list of { crop = id, day = picked }, one per sale unit
-  stall = nil,      -- while the stall is up: { crates = { { crop = id, units = { day, ... } }, ... }, ... }
+  stall = nil,      -- while the stall is up: { crates = { { crop = id, units = { sale unit, ... } }, ... }, ... }
   customers = {},   -- people coming to, waiting at or leaving the stall
   lastMarket = 0,   -- the day of the last market Thea packed up (one a day)
   money = 0,        -- (main.lua copies takings into market.money)
@@ -49,9 +49,7 @@ local T = map.TILE
 
 -- -------------------------------------------------------------- the calendar
 function fm.isMarketDay(dayNumber)
-  local weekday = (dayNumber - 1) % #calendar.weekdays + 1
-  local season = calendar.seasons[math.floor((dayNumber - 1) / calendar.daysPerSeason) % #calendar.seasons + 1]
-  return weekday == data.marketDay and not data.closedSeasons[season.key]
+  return day.weekday(dayNumber) == data.marketDay and not data.closedSeasons[day.seasonOf(dayNumber).key]
 end
 
 function fm.open(dayNumber, hour)
@@ -98,13 +96,14 @@ function fm.load(id, hasBarrow, today)
   if #fm.barrow >= fm.capacity(hasBarrow) then return false, "full" end
   local per = prices.crops[id].per
   if fm.hooks.count(id) < per then return false, "short" end
+  if today then freshness.sync(id, fm.hooks.count(id), today) end
   local picked = freshness.take(id, per)
   fm.hooks.take(id, per)
   -- a bunch is as fresh as the oldest thing in it
   local oldest = math.huge
   for _, b in ipairs(picked) do oldest = math.min(oldest, b.day) end
   if oldest == math.huge then oldest = today or 0 end   -- (not in the notebook yet: just picked)
-  table.insert(fm.barrow, { crop = id, day = oldest })
+  table.insert(fm.barrow, { crop = id, day = oldest, parts = #picked > 0 and picked or nil })
   return true
 end
 
@@ -112,7 +111,11 @@ end
 function fm.unloadAll()
   for _, u in ipairs(fm.barrow) do
     local per = prices.crops[u.crop].per
-    freshness.putBack(u.crop, u.day, per)   -- first, so the bag and the notebook agree
+    if u.parts then
+      for _, b in ipairs(u.parts) do freshness.putBack(u.crop, b.day, b.n, b.cold) end
+    else
+      freshness.putBack(u.crop, u.day, per)   -- old saves
+    end
     fm.hooks.give(u.crop, per)
   end
   fm.barrow = {}
@@ -166,7 +169,7 @@ function fm.refill()
           if u.crop == c.crop and (not at or u.day < fm.barrow[at].day) then at = i end
         end
         if not at then break end
-        table.insert(c.units, table.remove(fm.barrow, at).day)
+        table.insert(c.units, table.remove(fm.barrow, at))
         moved = moved + 1
       end
     end
@@ -200,7 +203,7 @@ function fm.packUp(today)
   local stall = fm.stall
   if not stall then return nil end
   for _, c in ipairs(stall.crates) do
-    for _, d in ipairs(c.units) do table.insert(fm.barrow, { crop = c.crop, day = d }) end
+    for _, u in ipairs(c.units) do table.insert(fm.barrow, u) end
   end
   local left = #fm.barrow
   fm.unloadAll()
@@ -367,7 +370,7 @@ function fm.serve(today)
     for _, c in ipairs(fm.stall.crates) do
       while c.crop == w.crop and #c.units > 0 and w.n > 0 do
         local picked = table.remove(c.units, 1)
-        local label = freshness.label(w.crop, picked, today)
+        local label = freshness.unitLabel(picked, today)
         addRep(({ ["just picked"] = data.reputation.justPicked, fresh = data.reputation.fresh,
                   tired = data.reputation.tired })[label] or 0)
         if label == "tired" then tired = true end
@@ -398,7 +401,7 @@ function fm.spoil(today)
   local lost = 0
   for i = #fm.barrow, 1, -1 do
     local u = fm.barrow[i]
-    if freshness.label(u.crop, u.day, today) == "spoiled" then
+    if freshness.unitLabel(u, today) == "spoiled" then
       table.remove(fm.barrow, i)
       lost = lost + prices.crops[u.crop].per
     end
@@ -411,9 +414,9 @@ end
 -- (Anything still in the crates goes back in the barrow first.)
 function fm.saveData()
   local barrow = {}
-  for _, u in ipairs(fm.barrow) do table.insert(barrow, { u.crop, u.day }) end
+  for _, u in ipairs(fm.barrow) do table.insert(barrow, { u.crop, u.day, u.parts }) end
   for _, c in ipairs(fm.stall and fm.stall.crates or {}) do
-    for _, d in ipairs(c.units) do table.insert(barrow, { c.crop, d }) end
+    for _, u in ipairs(c.units) do table.insert(barrow, { u.crop, u.day, u.parts }) end
   end
   return { reputation = fm.reputation, barrow = barrow, lastMarket = fm.lastMarket }
 end
@@ -425,7 +428,7 @@ function fm.loadData(saved)
   fm.lastMarket = saved.lastMarket or 0
   fm.barrow, fm.stall, fm.customers = {}, nil, {}
   for _, u in ipairs(saved.barrow or {}) do
-    if prices.crops[u[1]] then table.insert(fm.barrow, { crop = u[1], day = u[2] }) end
+    if prices.crops[u[1]] then table.insert(fm.barrow, { crop = u[1], day = u[2], parts = u[3] }) end
   end
 end
 

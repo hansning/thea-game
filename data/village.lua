@@ -5,6 +5,7 @@
 --   wall, roof, trim = palette colour names (data/palette.lua)
 --   shop  = what Thea can buy inside: "seeds" (the general store, open while
 --           its keeper is at work) or "hardware" (data/hardware.lua, open set hours)
+--           or "bakery" (data/bakery.lua, open while its keeper is at work)
 -- Building 0 is the tenth building (the map has one digit per tile).
 --   art, art_flip = which of Gemini's paintings it uses (data/building_art.lua),
 --           mirrored or not; buildings without one are stand-in boxes
@@ -22,8 +23,8 @@ return {
     [3] = { id = "base.library", art = "t_library", name = "Library", wall = "sand_light", roof = "fence_dark", trim = "barn_dark",
             closed = "The little library. Opening hours are worn off the sign." },
     -- the rest of Bramblewick (stand-ins: nobody works in them yet)
-    [4] = { id = "base.bakery", art = "g_shop_row", name = "Bakery", wall = "cream", roof = "barn_dark", trim = "fence_dark",
-            closed = "The bakery. It smells faintly of rye, but the ovens are cold today." },
+    [4] = { id = "base.bakery", art = "g_shop_row", name = "Bakery", shop = "bakery", wall = "cream", roof = "barn_dark", trim = "fence_dark",
+            closed = "The bakery. It smells faintly of rye, but nobody's at the counter." },
     [5] = { id = "base.post_office", art = "t_post_office", name = "Post office", wall = "limestone", roof = "lake_dark", trim = "ink",
             closed = "The post office. A sign says parcels go to the mailbox at your farm." },
     [6] = { id = "base.inn", art = "house_deck", name = "The Lakeside Inn", wall = "sand_light", roof = "barn_red", trim = "fence_dark",
@@ -87,7 +88,7 @@ return {
       closed = "A farmhouse the town grew up to. Geese honk from somewhere behind it." },
     { at = { 7, 19 }, art = "barn", art_flip = true, name = "A barn",
       closed = "A big old barn. It smells of hay and engine oil that hasn't been used in years." },
-    { at = { 107, 49 }, art = "greenhouse", art_flip = true, name = "The community greenhouse",
+    { at = { 107, 46 }, art = "greenhouse", name = "The community greenhouse",
       closed = "The community greenhouse. Seedlings in rows, each pot labelled in a different hand." },
     { at = { 117, 41 }, art = "cottage_sign", art_flip = true, name = "A house on the hill",
       closed = "A house with a view of the whole bay. Binoculars hang by the door." },
@@ -95,8 +96,9 @@ return {
       closed = "A cottage with a crooked chimney. It smells of woodsmoke and apples." },
     { at = { 83, 78 }, art = "g_boathouse", art_flip = true, name = "The boathouse",
       closed = "The boathouse. Canoes and a rowboat inside, oars hung neatly on the wall." },
-    { at = { 120, 81 }, art = "lighthouse_rock", name = "The lighthouse",
-      closed = "The old lighthouse. Its lamp is oil now, the way it was a hundred years ago." },
+    -- (the lighthouse stood here until Hans moved it out to the point, 2026-12-22)
+    { at = { 120, 78 }, art = "g_red_cottage", name = "A fisherman's cottage",
+      closed = "A cottage at the end of the beach. Nets are drying on the rail, and it smells of perch." },
     -- infill cottages (tools/infill_town.py, 2026-12-15)
     { at = { 52, 2 }, art = "house_deck", name = "A cottage",
       closed = "A cottage. Herbs dry in bunches by the door." },

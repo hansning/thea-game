@@ -238,7 +238,11 @@ function player.facingTile()
   -- even when it sits off-centre or spills into the next tile
   local col, row = map.thingAt(px, py)
   if col then return col, row end
-  return math.floor(px / map.TILE) + 1, math.floor(py / map.TILE) + 1
+  col, row = map.tileOf(px, py)
+  -- the farmhouse's furniture stands back against its thin walls: a step
+  -- short of it still counts, if there's only bare floor between
+  if #map.shapeOf(col, row) == 0 and select(2, map.backTo(col + fx, row + fy)) then return col + fx, row + fy end
+  return col, row
 end
 
 -- Turn to look at a point (used to face the raccoon before shooing it)

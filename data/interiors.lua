@@ -9,6 +9,7 @@
 --
 --   building = the building's id in data/village.lua (numbered buildings), or
 --   at       = { col, row } its top-left tile, like data/village.lua "more"
+--   place    = a place in data/places.lua instead of the village, and number = its building there, or
 --   region   = the room's name in src/map.lua (one word, never changed: saves use it)
 --   door     = which column of the front row the door is in, counted from the
 --              left (1 = the first); the middle if left out. The front row is the
@@ -66,7 +67,7 @@ local interiors = {
     { building = "base.hardware_store", region = "in_hardware_store",
       shelves = { "tools", "tools", "goods" }, counter = "counter_till",
       walls = { "fence_light", "fence", "fence_dark" },
-      rows = { "))))))", ")HHHH)", ")H((H)", "HHHHHH", "HHHHHH" } },
+      rows = { "))))))", ")HHHHH", ")H((HH", "HHHHHH", "HHHHHH" } },
     { building = "base.post_office", region = "in_post_office",
       shelves = { "mail" },
       rows = { "))))", "HH((", "HHHH" } },
@@ -108,9 +109,9 @@ local interiors = {
     { at = { 66, 41 }, region = "in_cobbler",                 -- the cobbler's
       shelves = { "boots" },
       rows = { ")))))", "HHHHH", "((HCH", "HHHHH" } },
-    { at = { 107, 49 }, region = "in_town_greenhouse", floor = "s", glass = true,   -- the community greenhouse
+    { at = { 107, 46 }, region = "in_town_greenhouse", floor = "s", glass = true,   -- the community greenhouse
       walls = { "cream", "lake_light", "lake" },
-      rows = { "::ss::", "::ss::" } },
+      rows = { "::s::", "::s::", "sssss", "::s::", "::s::" } },
     -- the boathouse: its front is on the water, so its door is in the
     -- right-hand side (side = "right": door = which row, counted from the
     -- back; the floor is one column narrower and as deep). Gear on shelves,
@@ -121,15 +122,21 @@ local interiors = {
       shelves = { "tools" },
       walls = { "fence_light", "fence", "fence_dark" },
       rows = { "))", "~H", "~H", "~H", "~H" } },   -- (the slip under the painting's big doors: Hans 2026-12-22)
-    -- the lighthouse (Hans): round inside, with a spiral staircase (?) up to
+    -- the lighthouses (Hans; out on the two points): round inside, with a spiral staircase (?) up to
     -- the lamp room. wholeFloor = the whole footprint is floor (walls just
     -- outside it), with the way out right over the door. round = round walls.
     -- upstairs = a floor above: its rows, and how high up it's shown (storey).
     -- In the lamp room: the hatch down (') and the great lamp (\).
-    { at = { 120, 81 }, region = "in_lighthouse", wholeFloor = true, round = true, floor = "j",
+    { place = "base.west_light", number = 1, region = "in_lighthouse", wholeFloor = true, round = true, floor = "j",
       walls = { "cream", "limestone", "driftwood" },
-      rows = { "?Hz", "HHH" },
+      rows = { "?HH", "HHH" },
       upstairs = { region = "in_lighthouse_up", round = true, glass = true, storey = 120, floor = "j",
+                   walls = { "cream", "lake_light", "lake" },
+                   rows = { "'\\H", "HHH" } } },
+    { place = "base.east_light", number = 1, region = "in_east_light", wholeFloor = true, round = true, floor = "j",
+      walls = { "cream", "limestone", "driftwood" },
+      rows = { "?HH", "HHH" },
+      upstairs = { region = "in_east_light_up", round = true, glass = true, storey = 120, floor = "j",
                    walls = { "cream", "lake_light", "lake" },
                    rows = { "'\\H", "HHH" } } },
   },

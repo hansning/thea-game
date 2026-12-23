@@ -47,7 +47,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
   paper haze, rooms, fading house; an upper floor is drawn one storey up and the one below
   dims). Their rooms must be the same size as the footprint (farmhouse, Hans 2026-12-15: 6x6
   at the town houses' scale, two storeys with lower walls (storey 32); ground = one great
-  room: kitchen, fireplace, sofa, table; upstairs = den, bedroom, four-piece bath, all open;
+  room: kitchen, fireplace, armchair, table; upstairs = den, bedroom, four-piece bath, all open;
   the stairs are a walkable flight, map.stairRise).
 - Hans wants the house renovatable later: rooms added to the plan grow the house outside
   too. Lift-off buildings need layered paintings (floor and back walls, front walls, roof).
@@ -240,12 +240,41 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   back view, the canoe and the extra general store pieces.
 - Test: tests/furniture.lua.
 
+### Farmhouse furniture and warm fires (Hans, 2026-12-22)
+- The farmhouse's walls are thin strips on the far edge of row 1 and column 1, so furniture that
+  belongs against a wall is placed ON those tiles in data/farmhouse.lua ({ 2, 1 } = the fridge).
+  map.backTo(col, row) says which wall is behind a piece, and whether it stands on the wall's tile.
+  WALL_DEPTH in src/map.lua = how far each piece reaches out (what blocks Thea). Town rooms' walls
+  hug the floor instead, so there furniture stays on the floor's first row or column.
+- src/fires.lua: every fireplace (@) and stove (K) indoors has moving flames and a pool of warm light
+  that climbs the walls, soft by day and bright at night. One 256 x 128 picture, painted by code
+  once, holds it all. Only a look: no temperature. A new fire letter goes in firesIn there.
+- The indoor night wash is one shape, floor and tall walls together (no line across the furniture).
+- Test: tests/house_layout.lua walks both floors and checks that every piece is in reach.
+
 ### Day clock, energy and the house
 - Energy, a day clock with a speed toggle (R2: 0.5x to 3x), sleep in the bed, a walk-in
   house: the front door zooms into a farmhouse below the farm rows in the map (src/map.lua
   HOUSE: three bedrooms, kitchen, living room, inner walls with doorways, camera follows
   Thea; boxes of junk "A" sorted with A, src/house.lua + data/house.lua, saved as "boxes"),
   with a stove for cooking (data/meals.lua) and eating from the bag (X) for energy.
+
+### Calendar (2026-12-22)
+- data/calendar.lua holds it all: daysPerMonth (15), the month names, the five
+  weekdays, weekend, startMonth (a farm starts in month 3, spring) and the seasons, which
+  start with winter. Windows in data files (berries, insects, buying bees) count a season as
+  ten parts, so they stretch with it (calendar.partStart / partEnd).
+- Day numbers only count up from 1. Ask src/day.lua for any date (seasonOf, dayOfYear,
+  monthName, weekday, isWeekend, farmDay); never work one out from the day number, because an
+  older farm's date is day.shift ahead. Saves (version 18) keep the season length and the shift;
+  a save with another season length carries on at the same point of the same season.
+- Crops: 70 real days = 120 damp hours (data/crops.lua). farm.loadData keeps crops from before
+  version 18 as far along as they were. market.formula.pace keeps prices where they were.
+  Companion levels are still paced for a 40-day year (tests/growth.lua).
+- The weekend's visitors: src/town_crowd.lua and data/town_crowd.lua, ten on Fivesday (six in
+  winter), only while Thea is in the village. Test: luajit tests/calendar.lua.
+- Villagers' ways through town are worked out a slice per frame (villagers.lua workOnField), so
+  setting off somewhere new doesn't make the handheld stutter.
 
 ### Seasons, weather and trees
 - Art: small upgrades along the way (lighting, shadows, frames).
@@ -319,40 +348,42 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - New Game opens one page (src/hero_page.lua): Thea or Leo, skin, hair, starting shirt and
   name. The cursor starts on the last row, so one A keeps the painted hero.
 - Testing mode skips New Game, so the pause menu has "Change hero" (same farm, new look).
-- Colours are in data/looks.lua. src/wardrobe.lua (dress) recolours the walk, work and water
-  sheets once, when something is picked. Hair and skin come from small masks in
+- Colours are in data/looks.lua. src/wardrobe.lua (dress) recolours the sheet being
+  worn once, when something is picked. Hair and skin come from small masks in
   assets/sprites/masks/, made by tools/make_hero_masks.py. Run that again if a hero sheet changes.
 - Saved as wardrobe.look (IDs) and heroName. Both are optional, so older saves load as the
   painted hero with the usual name and save.VERSION didn't need to change.
 - Leo's ID and sheets are still "theo". Test: luajit tests/hero.lua.
 
 ### Outfits with their own pictures (2026-12-22)
-- A shirt colour recolours the usual sheets. A new shape (the yellow raincoat is the first) has
-  one sheet of ten pictures: stand, two steps, "work" and "reach", front and back. Every job uses
-  one of the two work poses, and the tool is a separate picture turned about her hand.
-- data/outfits.lua `sheet` names the sheet per hero; data/painted.lua "base.thea_raincoat" has its
-  poses and `hands` points; data/held_tools.lua says how each tool is gripped and swung;
-  src/player.lua drawHeld draws it. Only Thea has a raincoat, so Leo isn't offered it.
-- The raincoat is Hans's Gemini painting (originals in
-  /mnt/project-files/thea/gemini-art/game-art-2026-12-22/: ..._27e69e21 the coat, ..._4bbe4c02 the
-  push tools). For another outfit: run tools/pack_outfit.py on the painting, add it to
-  tools/make_hero_masks.py and run that, then set the `hands` points from build/preview/. A hand painted
-  in front of her body gets front = true: the tool goes over her, and the hand over the tool.
-  Its two front steps are painted alike (same foot forward), so a repaint of one would help.
-  The Gemini prompt is docs/prompts/outfit_raincoat.txt.
-- In testing, wear it from the pause menu's Change hero (Shirt row), or buy it at the general store.
+- Hans and Gemini painted Thea and Leo in the new adult look (about 4 heads tall), in everyday
+  clothes and in 19 (Thea) and 18 (Leo) outfits. A shirt colour still recolours the everyday sheet; every other outfit is
+  a sheet of its own. All 39 sheets have the same layout: stand, step, run, wind-up, stroke, arms
+  wide, crouch, a fist on each of two handles, and those fists and the boot again (drawn over a
+  tool); front row, back row. So one entry in data/painted.lua (the "Thea and Leo, in every outfit"
+  loop) covers them all.
+- tools/pack_hero_looks.py <folder> cuts them from the paintings (kept in
+  /mnt/project-files/thea/gemini-art/outfits-2026-12-22/, numbered; LOOKS says which is which). It
+  turns round figures painted facing the wrong way, builds the standing picture (the walk's
+  top half on the legs of "arms wide", because none was painted), finds the tool hand in each outfit
+  by matching it to the everyday one (data/hero_looks.lua) and makes the shop's little pictures.
+  Then run tools/make_hero_masks.py (hair and skin).
+- To add an outfit: its two paintings in the same poses, a line in LOOKS, both tools, and a line in
+  data/outfits.lua (`sheet` per hero; a hero without one isn't offered it).
+- Only the outfit being worn is in video memory (`lazy` in data/painted.lua, lazySheet and dropLazy
+  in src/sprites.lua). One is about 0.7 MB; all of them would be 27 MB.
+- Known gaps: both painted steps came out the same, so the walk is step, together, step, together,
+  and the run is run, step. Thea's raincoat has no run, wind-up or arms-wide picture: she walks
+  faster and uses "work" instead. Leo's plaid dress was painted with trousers in one sheet and
+  bare legs in the other; the tool gives him trousers in both.
+- Buy and change them at the general store. In testing, the pause menu's Change hero has them all.
 - Test: luajit tests/hero.lua.
 
 ### Holding tools, and push tools (2026-12-22)
 - Tools are drawn just before the hero (src/player.lua drawHeld), at her hand in each picture
   (`hands` in data/painted.lua), so she grips the handle and the tool is beside her, not across
   her front (Hans). data/held_tools.lua has the grip, size and angles, for carrying and working.
-  Thea's usual clothes have empty-handed job pictures, base.thea_jobs (Hans's Gemini paintings,
-  tools/pack_thea_jobs.py): wind-up, stroke, arms out, crouch, hands out, front and back. The older Thea
-  with tools painted in is gone (Hans, 2026-12-22). Leo is Hans's Gemini painting too, all
-  ten pictures on one sheet (base.theo_walk, tools/pack_outfit.py): no wind-up, open arms or two-handed grip yet, so
-  he uses "work" for those, and his two front steps are the same picture (Gemini batch 4 asks for these). An outfit without a pose uses its "work" one. Her walking steps are still an older
-  painting: prompt docs/prompts/thea_walk.txt. The garden fork
+  Both heroes' pictures are empty-handed in every outfit (above); one without a pose uses its "work" one. The garden fork
   is painted (tools/make_push_tools.py --fork); the bigger can has its own icon but the usual can in her hand.
 - Push tools: push mower, wheel hoe, push seeder (data/tools.lua `row = 3`). One push does the tile
   she faces and the next two straight ahead (farm.rowFrom), each its own farm.apply message; each
@@ -363,7 +394,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   The broadfork is carried upright, tines just off the ground (Hans, 2026-12-22). The broadfork has its own pictures
   (tools/make_broadfork.py: carried, half in, all in; front and back). From the front she has a `grip` picture,
   a fist round each handle and a boot on the crossbar, with a second picture (`grip_front_over`) drawn on top of
-  the fork; tools/two_hands.py makes both from her painted pictures. She tips back `lean` degrees with it, and `flip` turns a picture over so its blade cuts downward (the axe).
+  the fork (tools/pack_hero_looks.py cuts it from the painted grip). She tips back `lean` degrees with it, and `flip` turns a picture over so its blade cuts downward (the axe).
 - Garden fork (Dad's, from the shed): lifting ripe carrots and onions (`root = true` in
   data/crops.lua) with it gives farming.forkBonus more. It doesn't work the soil: that's the broadfork.
 - The tool bar shows at most 8 tools and slides along. Test: tests/sim.lua, tests/hero.lua.
@@ -497,6 +528,15 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   crops on packed or grassy soil can get weeds. Growth runs at 75% until B
   pulls them. Pulling costs no energy. Mulch prevents new weeds. Loose soil
   and raked beds stay clear. Tune the interval and multiplier in data/farming.lua.
+- Save v20 keeps each crop’s pest and the first ladybug rescue. From day six, up to two
+  growing crops get pests each morning outside winter. A picks caterpillars. The can
+  washes off aphids, rain does not. A flowering cut flower within three tiles brings
+  ladybugs the following morning. A future net cover can set blocksCaterpillars.
+  Weed-only marks share one frame so both pest marks fit the original atlas.
+- Save v19 records the family at the first food, flower or seed harvest. Repeating
+  it slows growth by 15% with no yield loss. Finished compost replaces the penalty
+  with its usual 25% boost. Changing family or resting over winter clears fatigue.
+  Lively beds sometimes show a worm during digging or raking. See tests/soil_memory.lua.
 - Save v16 remembers trellises. Craft with two wood and one fibre. Place
   from the bag on empty ground or sprouts, then B lifts an empty support.
   Tomatoes and snow peas give one extra per pick. The trellis uses the
@@ -544,8 +584,12 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (villagers.talk's news). If winter comes before the harvest, the frost gets it. Then they can buy again.
 - Saved as "seedlings"; older saves start with an empty bench (no version bump).
 - Testing mode: one night a tray, news every day, a ready tray on the bench and pots on the stand.
-- Not built: watering or losing trays, flower seedlings, people bringing back what they grew,
-  Thea's own answers. Pictures are the old young-plant sprites. Test: tests/seedlings.lua.
+- Marguerite, Owen and Paloma mail one vegetable the morning after their harvest conversation.
+  Optional seedlings.gifts records survive later purchases and reloads. Arrival sets the picking
+  day. A late gift can become scraps. The next chat includes one answer from the player.
+  See tests/seedling_gifts.lua. No gifts for frost losses or unnamed market customers.
+- Not built: watering or losing trays, flower seedlings. Pictures are the old young-plant sprites.
+  Test: tests/seedlings.lua.
 
 ### Raccoon deterrents
 - Raccoon deterrents (data/deterrents.lua, src/deterrents.lua): a craftable scarecrow (kind
@@ -559,14 +603,20 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 ### Villagers and shops
 - Shopkeepers stay at their work spots from arrival until the shift ends. They can
   still wander off duty. Owen meets people just west of the market table.
-  tests/schedules.lua follows the three keepers on weekdays and Saturdays.
-- Villagers (data/villagers.lua, src/villagers.lua): three people with daily routines (walk
+  tests/schedules.lua follows the four keepers on weekdays and Fivesdays.
+- Villagers (data/villagers.lua, src/villagers.lua): four people with daily routines (walk
   in by the road, work spot, square, home at night), A = talk; the first chat of the day
   adds friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1)
   sells seeds at once (market.buy) while its keeper is in. Villagers: Marguerite, Owen,
   Paloma (was Mei; "was" in data/villagers.lua keeps old saves). Gemini's painted
   townspeople (data/villagers.lua "painted"). They're drawn at `size` on the sheet in data/painted.lua (0.6), so grown-ups
   match Thea and the doors; at the market they stand a step right of their stall.
+- The bakery (building 4, 2026-12-22; data/bakery.lua, src/bakery.lua, menu "bakery"): open
+  7 to 15, while Ambrose is at work. Sells food (data/meals.lua "baked": never cooked at home)
+  and buys carrots, onions, green onions and squash at 1.25 x the stand's price, three bunches a
+  day in all (saved as "bakery" = day and bought; missing in older saves, so no new save version).
+  His picture (villager "sheet") and the food icons are stand-ins from
+  tools/make_bakery_standins.py: rerun it if villagers.png's row 2 (Owen) changes, or replace them.
 - The hardware store (building 0, data/hardware.lua, market.buyStock) sells materials and
   ready-made crafts dearly, set hours, no keeper yet.
 
@@ -594,6 +644,31 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   addBand; each has a road out "Z" on its left, map.entryOf). A = look at props
   (places.looks) or knock on their buildings (4-7). Names are suggestions; stand-in boxes;
   nobody lives there yet.
+
+- Four more farms and a rocky shore (2026-12-22, names from the lore doc): Frostgate Vineyard,
+  Clover Hill Dairy, Purple Rise Farm (lavender), Bramble Corners (pumpkins and berries) and
+  Ironwood Bluffs. A farm's "rows" (data/places.lua) say what its "v" tiles show; the grapes are pea
+  trellises and the lavender is asters until they're painted. "rocky" = a limestone shore: "." is
+  flat rock (ground picture limestone.png, tools/make_mountain_ground.py), stone banks, no cattails.
+  A place can have its own words for a letter ("looks"). "f" is now a drawn fence in every place (it
+  used to block Thea without showing at Saltwind and Cedar Crossing).
+- On the area map each farm and small town shows up to three of its own buildings, painted into the
+  town's picture (overworld paintTown, SPOTS, drawSmall). "crop" (data/overworld.lua) puts little
+  plants on the fields round a farm; rockyShores turns a stretch of shore to bare rock.
+- Test: luajit tests/far_places.lua (walks round every place, and along the roads from home).
+- Whistling Dunes (2026-12-22): "dunes = true" makes "r" dune grass on sand that Thea can walk
+  through. Sand is now one big painting (ground_world/sand.png, tools/make_mountain_ground.py), here,
+  on the beaches and on the area map. The hills are kept gentle.
+- Two lighthouses (Hans, 2026-12-22: out on the points, not in town): Lighthouse Point at the far west and
+  The East Light past Sandbar Point. Both rooms are in data/interiors.lua; "place" + "number" there puts
+  a room in any place, not just the village. A fisherman's cottage took its spot in Bramblewick. Water on
+  a place's first row carries on behind it; "wild = true" (data/overworld.lua) keeps fields away.
+- Gull Harbour moved to the north shore, west of the dunes (Hans, 2026-12-22). "northShore" = the lake is
+  behind its top edge.
+- Next (Hans, 2026-12-22): three towns, each with its own architecture. Cedar Crossing is the second,
+  Gull Harbour the third. Proposed, not agreed: a sea cave at Ironwood Bluffs, and a mountain trail
+  that ends at a natural hot spring (square 193, 138, between the two summits).
+  Picture: project files, thea/overworld-plan/.
 
 ### Big area map (2026-12-06)
 - Shape (Hans, 2026-12-21): 512x384 squares traced from his topographical picture (Prince
@@ -648,7 +723,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Low tunnel (base.tunnel, dry = true; first called caterpillar tunnel): over mown ground or crops. Rain can't get in. Neighbouring sections join
   up, along a row or down a column (yard.tunnelShape in src/yard_draw.lua). Thea walks through.
 - With more in the bag she carries on to the next tile; B stops. The shovel lifts them.
-- Drawn as stand-ins in src/yard_draw.lua, one baked picture per shape. Icons are stand-ins too.
+- Painted, see-through (Gemini, 2026-12-22): base.covers. yard.tunnelPiece picks a low tunnel's
+  piece (alone, front, middle, back), mirrored when it runs down a column. They're sorted in
+  front of their tile, so the crops show through. The icons are still stand-ins.
 - Poly tunnel (base.poly_tunnel; Hans: "unheated poly tunnels"): walk-in, 7x5 tiles (w, h in
   data/covers.lua). Every plot under it has plot.cover; its back corner also has
   plot.coverCorner, and farm.polyTunnels lists them. The plots inside are ordinary farm plots.
@@ -658,7 +735,27 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - In winter, cool-season crops inside grow at "winter" speed (0.3) and the ground doesn't freeze.
 - Drawn in slices (yard.draw putPoly) so things sort properly inside; liftoff.roofs = farm.polyTunnels
   fades the plastic. Shovel: digs over when she's inside, takes the tunnel down from outside.
+  putPoly cuts strips out of one painting (poly_tunnel, _winter); inside, only the bare hoops show
+  (poly_tunnel_frame).
 - Not built: turning a poly tunnel the other way, other sizes, heated greenhouses. Test: tests/covers.lua.
+
+### See-through greenhouses and Gemini's small farm things (2026-12-22)
+- src/glass_rooms.lua: a greenhouse with look.glass shows its real room behind the glass, so when
+  the roof lifts off only the glass fades. The room is painted once into a picture and again only
+  after a change indoors (farm.roomVersion), a new day or season, or a visit by Thea. Mum's and
+  the community greenhouse use the same painting, so both are 5x6 tiles with the door on the front.
+  world.aroundGlass draws the painting 6 px outside the footprint, so the room's walls sit inside.
+- Evening light: main.lua drawLifted shares the dark wash between the outside and the room, so
+  nothing jumps at night when a roof lifts.
+- tools/pack_see_through.py <folder of sheets> cuts the sheets and works out how clear the glass is
+  from its distance to the grey background; then run tools/pack_buildings.py.
+  It also brings the poly tunnel and greenhouses down (lower, TUNNEL_HEIGHT, GREENHOUSE_HEIGHT), since
+  Gemini painted their doors two to three times Thea's height. Copy the corners it prints into
+  data/building_base.lua.
+- base.farm_things: bee hotel, wind chime, signposts, gatepost, stake and canoe, drawn with
+  world.farmThing. The plain boxes are the fall-back when a picture is missing.
+- tools/r36/estimate.sh can't judge the room picture: this kind of machine has no graphics chip, so
+  its one big canvas looks slow there.
 
 ### Skills and the run-down farm (2026-12-22)
 - Numbers in data/stats.lua, rules in src/stats.lua. Seven stats, 0 to 10. New Game asks for
@@ -733,8 +830,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Test: luajit tests/farm_move.lua (also floods the farm to check everything can be reached).
 
 ### Farmers market (2026-12-09)
-- Saturday farmers market (Hans, 2026-12-09; docs/design.md 5a): days have weekday names
-  (day.weekday; day 1 is a Monday). src/freshness.lua keeps the day each picked crop was
+- Save v17 adds a single outdoor cold cellar (8 wood, 6 stone). A moves one vegetable at a time, oldest first. B moves the empty cellar. Only bag contents count for sales, tasks and cooking. Each cold night uses 1/keeps of a batch, each warm night 1/keepsOut. The market keeps mixed batches separate inside a sale unit. See tests/cellar.lua.
+- Fivesday farmers market (Hans, 2026-12-09; docs/design.md 5a): days have weekday names
+  (day.weekday; see "Calendar"). src/freshness.lua keeps the day each picked crop was
   picked beside the bag (synced, oldest used first; data/crops.lua "keeps"); spoiled produce
   becomes base.compost each morning. src/farmers_market.lua + data/farmers_market.lua:
   wheelbarrow (recipe, loaded at the farm stand), Thea's stall at the green's table (44,24),

@@ -4,10 +4,21 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
 - No button needed to run: push the stick further and Thea goes from a stroll to a walk to a run. On a phone, hold a finger further from her, or for longer, and she speeds up. The D-pad and keyboard still use Y and Shift.
+- Thea and Leo have their new grown-up look, painted by Hans and Gemini, with a running picture and a real two-handed grip. The general store sells 19 painted outfits for Thea and 18 for Leo, from overalls and winter coats to date clothes, hanfu and pyjamas, each with a little picture in the list. Every tool works in every outfit, and only the one being worn takes up video memory.
+- Whistling Dunes to explore, painted sand on every beach, two lighthouses out on the points (the old one left Bramblewick), and Gull Harbour moved to the north shore.
+- The bakery is open (Hans): Ambrose the baker lives over the shop, sells butter tarts, rye loaves and onion pies that give energy back, and buys up to three bunches a day of carrots, onions, green onions or squash for a quarter more than the farm stand. His picture and the food icons are stand-ins.
+- Thea has her own calendar (Hans): five-day weeks (Onesday to Fivesday) and eight 15-day months from winter, two to a season (Frostuary to Harvember). The market is on Fivesday, when visitors fill the town. Vegetables take about five times as long, to suit 30-day seasons; prices are the same. The raccoon comes one night in three. Older farms keep their season, year and crops. Test: tests/calendar.lua.
+- The farmhouse is laid out sensibly: the fridge, sink, stove and fireplace stand right against the back wall, Dad's armchair is by the hearth, and the bathroom fixtures line the walls upstairs. Fires flicker, throw embers and light the room warmly, here and in the town's homes and inn. The lighthouse lost a bookshelf that stood outside its round wall, and the hardware store two shelves that faced nowhere.
+- You can see through the glass now, from Hans's Gemini sheets: the greenhouses show their real beds and benches from outside, so only the glass fades when Thea walks in. Cold frames, low tunnels and poly tunnels show their crops, with snow on them in winter. The bee hotel, wind chime, signposts, gatepost, corner stakes and canoe are painted too, and the apple cellar has snow.
+- Recorded three alternating farm and house timing pairs and matching screenshots in docs/playtests/farm_speed.md.
+- Slightly less work on every frame on the farm: ripe crops, the edges of the screen and the house shadow are no longer worked out again.
+- Finished the spring playtest through supper, clarified carrot and bug hints and stopped early catches counting twice.
+- Five new places on the big map: a vineyard, a dairy, a lavender farm, a pumpkin and berry farm, and Ironwood Bluffs, a limestone beach. Farms and small towns show their own buildings on the map, and the invisible fences at Saltwind and Cedar Crossing are fixed.
 - An easier start, from the first playtest (Hans): the raccoon takes 8 seconds to eat a crop, not 5, and the farm stand task asks for 5 vegetables, not 6.
 - Hans's fourth Gemini batch is in: villagers and market customers take real steps and show their backs when they walk away, six kinds of town building (the inn, the church and many homes) have snow in winter, the winter meadow has painted seed heads and dry grass, and branches, stones, weeds and ladybugs are painted.
 - Craft a trellis before planting or at sprout stage for one extra tomato or snow pea at every picking.
 - Craft a compost bin, add scraps and fibre, then spread finished compost to speed up one crop.
+- Craft a movable cold cellar for 40 vegetables. Batches remember their picking day and nights spent cold.
 - Moved farm interactions, saving and menus out of main.lua, leaving 64 of 200 local names free.
 - Played two first springs, restored the missing third farmhouse box and fixed crafting the bug net.
 - The villagers are the same scale as Thea, Leo and the doors now. The grown-ups were nearly twice Thea's height, so she looked like a child beside them. Market vendors stand a step clear of their stalls.
@@ -18,7 +29,9 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Thea at work in her usual clothes is now the same Thea as when she stands still, from Hans's Gemini paintings, front and back. She winds up and swings the scythe, axe and net, closes a fist round each handle of the broadfork with a boot on its crossbar, and crouches to plant.
 - The yellow raincoat, push mower, wheel hoe and push seeder are Hans's Gemini paintings now, instead of stand-ins. In the coat, Thea closes both hands over the handle when she works.
 - The axe is the right way up: its blade cuts downward, and Thea carries it low, held behind the head. The broadfork is taller, carried upright, and its tines sink into the soil before she leans back on it.
+- Garden beds remember plant families. Rotate crops, add finished compost or rest tired beds over winter.
 - Seed Saver lets you tie a ribbon on ripe beans, peas, tomatoes or peppers and gather six seeds three mornings later.
+- Pick cabbage caterpillars off by hand or wash aphids off with the can. Blooming flowers bring ladybugs.
 - Faster farm, farmhouse, shops and town, looking the same: crops, fences, trees and shrubs are remembered and drawn in groups instead of worked out one by one every frame. R36 guess from the cloud machine: farm 31 to 51 fps, farmhouse 26 to 51 (not checked on the handheld yet).
 - Hans's second Gemini batch is in: painted hickories, walnuts, pawpaws and shrubs, backpack icons, church pews and chairs that face the right way, six town buildings in winter, and the Grand raccoon.
 - Good Neighbours rewards crops that grow well together. Pull weeds with B on poor soil or spread mulch to keep them down.
@@ -28,6 +41,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Buy a tin at the hardware store and paint Dad's mended pump red, green, blue or yellow.
 - Companions grow up when petted at level 5. At level 20 and five hearts, the bell offers an optional Grand look. Rescued raccoons start grown.
 - Companions have personalities, natural talents and occasional rare gifts. Check the bell and the Animals journal.
+- Marguerite, Owen and Paloma send a letter and a share of their harvest after the last seedling chat.
 - Seedlings (Hans): sow trays on Mum's potting bench in the greenhouse, then plant the seedlings for a head start or sell them by the pot at the farm stand and the Saturday market. Whoever buys one remembers it: some days later Thea can ask how it's doing, and they tell her in three visits, from the first leaves to the harvest. Asking adds friendship (or market reputation, for townsfolk without names). Test: tests/seedlings.lua.
 - Dad's garden fork (Hans), in the shed with the other tools: lift carrots and onions with it for one more from every patch. The broadfork still does the soil. Stand-in picture.
 - Tools are held properly (Hans): in her hand and beside her, never across her front, walking and working, from the front and back. The watering can hangs at her side and pours from there. Working with her back to us now shows her back, and Leo no longer looks the wrong way from behind.

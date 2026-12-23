@@ -19,6 +19,7 @@ local items = require("data.items")
 local tools = require("data.tools")
 local farming = require("data.farming")
 local wardrobe = require("src.wardrobe")
+local bakery = require("src.bakery")          -- Ambrose's bread, and what he buys
 
 return function(game)
 local state = game.state
@@ -107,12 +108,13 @@ local function menuContext()
              end
            end,
            onOutfit = function(outfit)
+             local words = outfit.say or outfit.name:lower()
              local result = wardrobe.choose(outfit.id, market, state.hero)
              if result == "bought" then
-               game.say(villagers.keeperOf(1).def.name .. " folds the " .. outfit.name:lower() .. " into brown paper. "
+               game.say(villagers.keeperOf(1).def.name .. " folds the " .. words .. " into brown paper. "
                  .. game.heroName() .. " puts it on.")
              elseif result == "worn" then
-               game.say(game.heroName() .. " changes into the " .. outfit.name:lower() .. ".")
+               game.say(game.heroName() .. " changes into the " .. words .. ".")
              else
                game.say("Not enough money yet. I should sell some produce at the farm stand.")
              end
@@ -133,6 +135,20 @@ local function menuContext()
                game.say("Bought " .. (row.item and items[id].name:lower() or r.name:lower()) .. " for " .. market.dollars(stats.shopPrice(row.price))
                  .. ". I have " .. bag.count(id) .. ".")
              end
+           end,
+           onBuyBread = function(bread)
+             local name = items[bread.meal].name:lower()
+             if bakery.buy(bread) then game.say("One " .. name .. ", still warm. Into my backpack for later (X).")
+             else game.say("Not enough money yet. I could sell Ambrose some vegetables.") end
+           end,
+           onSellBaker = function(cropId)
+             game.syncFreshness()                 -- (spoiled ones go to the compost first)
+             local p, name = market.price(cropId), crops[cropId].name:lower()
+             local paid, why = bakery.sell(cropId)
+             game.syncFreshness()
+             if paid then game.say("Ambrose pays $" .. paid .. ". My " .. name .. " in tomorrow's baking!")
+             elseif why == "full" then game.say("Ambrose has all he can bake today. I'll come back tomorrow.")
+             else game.say("Ambrose wants " .. p.per .. " " .. name .. " at a time. I need a few more.") end
            end,
            ploughCost = farming.plough.minCost, ploughPerTile = farming.plough.perTile, ploughBooked = state.ploughOrder ~= nil,
            onHirePlough = function()
@@ -158,6 +174,7 @@ local function menuContext()
              state.placing = "base.bee_hotel"
              game.say("Where should the bee hotel go? (face an empty spot, A)")
            end,
+           canPlaceCellar = bag.built["base.cellar"] and not farm.cellar and not state.placing,
            canPlaceBin = bag.built["base.compost_bin"] and not farm.bin and not state.placing,
            canPlaceCoop = bag.built["base.coop"] and not hens.coop and not state.placing,
            henSpace = hens.coop and hens.space(),

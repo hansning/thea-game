@@ -19,7 +19,7 @@
 --   visit (place ID), talk (villager ID), earn (n = dollars), craft (recipe ID),
 --   place (deterrent ID), net (insect ID), look (map letter; where = place ID),
 --   cook (meal ID), give (handled in quests.talk: bring something to someone),
---   stall (set up at the Saturday market), serve (n customers served there).
+--   stall (set up at the Fivesday market), serve (n customers served there).
 --
 -- main.lua fills in quests.hooks, so this file doesn't need the rest of the
 -- game: that keeps it small and easy to test (tests/quests.lua).
@@ -82,7 +82,12 @@ local function catchUp(q, st)
       st.skipped = st.skipped or {}
       st.skipped[i] = true
     else
-      st.counts[i] = math.max(st.counts[i], math.min(stepCount(step), quests.hooks.already(step) or 0))
+      local count, kinds = quests.hooks.already(step)
+      -- A bug caught before Paloma asked must not count again after she asks.
+      if step.distinct and kinds then
+        for id in pairs(kinds) do st.seen[i .. ":" .. id] = true end
+      end
+      st.counts[i] = math.max(st.counts[i], math.min(stepCount(step), count or 0))
     end
   end
 end

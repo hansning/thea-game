@@ -120,9 +120,11 @@ for _, p in pairs(data.places) do
     end
   end
   -- towns and farms get cleared land around them (not the wild woods)
-  if p.letter ~= "O" and p.letter ~= "H" and p.letter ~= "N" then
+  if p.letter ~= "O" and p.letter ~= "H" and p.letter ~= "N" and p.letter ~= "I" then
     for row = b.row - CLEAR, b.row + b.h - 1 + CLEAR do
-      for col = b.col - CLEAR, b.col + b.w - 1 + CLEAR do clearing[id(col, row)] = true end
+      for col = b.col - CLEAR, b.col + b.w - 1 + CLEAR do
+        clearing[id(col, row)] = (p.wild and "wild") or clearing[id(col, row)] or true      -- (wild = open grass, no fields)
+      end
     end
   end
 end
@@ -246,6 +248,9 @@ local function makeLetter(col, row)  -- returns the letter, and the traced heigh
   if roadAt[k] then return "=", high end
   if land < 0.5 then return "~", high end
   if gorgeAt[k] and gorgeAt[k] < 1.6 then return "k", high end   -- the gorge's rock walls
+  for _, s in ipairs(data.rockyShores or {}) do            -- a wide shelf of bare rock
+    if land < 0.8 and (col - s[1]) ^ 2 + (row - s[2]) ^ 2 < s[3] ^ 2 then return "k", high end
+  end
   if land < 0.56 then return "b", high end                 -- the shore
   if isDune(math.floor((col - 1) / SCALE), math.floor((row - 1) / SCALE)) then
     return noise(col, row, 5, 6) > 0.75 and "g" or "b", high       -- dunes
@@ -261,6 +266,7 @@ local function makeLetter(col, row)  -- returns the letter, and the traced heigh
   if ragged > 11.5 then return "w", high end
   if ragged > 7.5 then return "k", high end
   local wet = noise(col, row, 17, 3)         -- leafy and damp, or open and dry
+  if clearing[id(col, row)] == "wild" then return "g", high end                         -- open grass round a lighthouse
   if clearing[id(col, row)] then return fieldLot(col, row, wet, 0.8), high end         -- cleared land near people
   if woodsAround[id(col, row)] then return "t", high end                                -- the North Woods
   if high > 3.5 then return wet > 0.42 and "t" or "g", high end                          -- wooded hillsides, too steep to farm
