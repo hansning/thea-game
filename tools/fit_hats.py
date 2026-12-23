@@ -167,7 +167,7 @@ def fit(who):
         for col, (dx, dy, turn) in enumerate(moves):
             spot, at = (brow[0] + dx, brow[1] + dy), (col * FW, row * (FH + TALL))
             body = np.pad(np.array(frame(sheet, row, col))[..., 3] > 100, room)
-            seen = np.pad(np.array(frame(sheet, row, col))[..., 3] > 0, room)
+            seen = np.pad(np.array(frame(sheet, row, col))[..., 3] > 90, room)
             hair = np.pad(np.array(frame(mask, row, col))[..., 0] > 100, room)
             dark = np.pad(np.array(frame(sheet, row, col))[..., :3].max(-1) < 90, room)
             dim = np.pad(np.array(frame(sheet, row, col))[..., :3].max(-1) < 160, room)   # (her red hair tie too)
@@ -196,7 +196,8 @@ def fit(who):
                     cut |= near & (across < -4) & (down < brim)
                     bits, count = nd.label(seen & ~cut, np.ones((3, 3)))    # loose wisps left over go too
                     size = np.bincount(bits.ravel())
-                    cut |= (bits > 0) & (size[bits] < 20)
+                    loose = (bits > 0) & (size[bits] < 20)
+                    cut |= loose | nd.binary_dilation(loose) & (bits == 0)
                 under[body & ~cut] = 0                # the head fills the hat
                 whole = Image.alpha_composite(Image.fromarray(under), Image.fromarray(front))
                 hats[n].paste(whole, at)
