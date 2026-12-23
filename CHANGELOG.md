@@ -4,6 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
 - Whistling Dunes is one big painting too: long curved crests with shade behind them, mats of dune grass, a sandy beach that slopes into the water and a clear pond, with snow in winter. The clumps of grass no longer stand in rows.
+- The planting notes look ahead to the frosts, because crops keep growing when the season turns. Spring tomatoes have plenty of time.
 - The browser version is less than half the size (67 MB to 30 MB), so it loads quicker: its copy of the paintings uses 256 colours each. The handheld keeps the full pictures.
 - Hats (Hans's paintings): a sun hat, felt hat, flat cap, bucket hat, striped toque and trapper hat at the general store, for Thea and Leo, with any clothes. They stay on the head in every pose. The backs are stand-ins until they're painted.
 - The town square has attached townhouses along two sides. On Main Street: the café, the bakery, the bookbinder's and two flats. Beside the stalls: a house of porch flats and the apothecary, with its door on the square. Rooms are bigger to match. The community hall moved one door east, and three small cottages went.
@@ -13,11 +14,15 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - A row of Montreal-style buildings on Harbour Street, wall to wall: two flats, a second-hand bookshop, a bicycle shop and a button shop with homes above, some with their stairs outside. The downstairs flat can be walked into; the shops stay closed for now. The red cottage there moved across the street.
 - Insect netting is Hans's Gemini painting, joined end to end like the low tunnel, with snow in winter.
 - Next jobs for ChatGPT are written up: a second playtest, what can still be planted, jobs for the cat and raccoon, and faster covers (32 to 35).
+- Move the first branch near the porch and report two spring and winter playthroughs.
+- Garden covers share the crops’ picture to cut drawing calls on a full farm.
 - Five new homes painted by Hans and Gemini, each in its own building style: a Chinese noodle house on Mill Lane in Bramblewick, an Alpine house at Willowbend, a Lebanese stone house at Applewood, a Basque farmhouse at Clover Hill and a red Swedish house at Saltwind. No snow on them in winter yet.
 - Shy animals live in the wild places: sleeping bats in the sea cave, a mink on the bluffs, a porcupine on the mountain trail and a deer mouse in the dunes after 5 PM. Walk up softly and press A to watch; run and they bolt. Each place has one small task that starts when Thea first walks in.
+- Add seasonal planting advice to the Farm journal and general store seed list.
 - Ironwood Bluffs' shore is one big painting now, after Hans's beach mockups: slim stone steps up by the woods, then sand sloping gently into the water, a wet edge, foam, and water that deepens bit by bit. The fossil slabs are fewer, all different, and half buried in the sand. In winter it has snow and ice.
 - Optional winter chores at covers, the coop and fallen branches.
 - Slugs after rain and a movable stone shelter for a garden toad.
+- The barn cat guards seeds and a tame rescued raccoon brings back small finds.
 - Hold X in the hot spring to sink down to your nose. Let go and you bob slowly up again (Hans).
 - Farm tools stay home (Hans): away from the farm the tool bar is gone, and nothing can be planted, chopped or set down.
 - The shovel, axe, garden fork and broadfork can come along to the wild places (Hans). In a scuffle, X swings the one in hand: the rushing animal stops and tires. With empty hands it's a clap.
