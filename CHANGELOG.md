@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- The sea cave has Hans's Gemini paintings: a deep limestone mouth in a rocky bluff with fallen slabs round it (snow and icicles in winter), damp rock walls inside, and new crags on Lookout Ridge.
 - Whistling Dunes is one big painting too: long curved crests with shade behind them, mats of dune grass, a sandy beach that slopes into the water and a clear pond, with snow in winter. The clumps of grass no longer stand in rows.
 - The planting notes look ahead to the frosts, because crops keep growing when the season turns. Spring tomatoes have plenty of time.
 - The browser version is less than half the size (67 MB to 30 MB), so it loads quicker: its copy of the paintings uses 256 colours each. The handheld keeps the full pictures.

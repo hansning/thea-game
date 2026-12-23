@@ -1345,7 +1345,7 @@ for name, r in pairs(map.regions) do
     local row = r.first + mouth[2] - 1
     table.insert(map.doors, { col = mouth[1], row = row, region = mouth.into, exit = exit, cave = true,
       inX = (exit.col - 0.5) * map.TILE, inY = (exit.row - 1.4) * map.TILE,
-      outX = (mouth[1] + 0.3) * map.TILE, outY = (row + 0.3) * map.TILE })
+      outX = (mouth[1] - 0.7) * map.TILE, outY = (row + 0.6) * map.TILE })
   end
 end
 

@@ -585,7 +585,7 @@ local data = {
         { ".", line = { { 36, 6 }, { 48, 5 }, { 44, 11 } }, wide = 6 }, { ".", line = { { 9, 18 }, { 12, 20 } }, wide = 4 },
         { ".", line = { { 38, 17 }, { 43, 19 } }, wide = 4 }, { "e", 4, 4, 52, 20, chance = 0.03 },
         -- the two summits, in crags
-        { "X", 5, 5 }, { "X", 8, 4 }, { "X", 11, 5 }, { "X", 6, 8 }, { "X", 9, 8 }, { "X", 13, 7 }, { "X", 5, 12 }, { "X", 10, 11 }, { "X", 15, 4 }, { "X", 14, 11 },
+        { "X", 5, 5 }, { "X", 8, 4 }, { "X", 11, 5 }, { "X", 6, 8 }, { "X", 9, 8 }, { "X", 13, 7 }, { "X", 5, 12 }, { "X", 10, 11 }, { "X", 7, 14 }, { ".", 13, 4 }, { "X", 14, 11 },
         { "X", 36, 5 }, { "X", 39, 4 }, { "X", 42, 5 }, { "X", 45, 4 }, { "X", 40, 8 }, { "X", 44, 8 }, { "X", 48, 6 }, { "X", 42, 11 },
         -- the trail, with its edges clear of trees
         { ",", line = { { 1, 49 }, { 20, 49 }, { 34, 45 }, { 47, 36 }, { 49, 32 } }, wide = 7 },
@@ -621,10 +621,10 @@ local data = {
         "tattaaaaataaaaattaaaaaaaaaaaaaaaataaatttataaaa",
         "ataaaaaattaaaaaaaaaaaaaaaXaaaaaaaaXaaaaaaaaaat",
         "Gaaaaaaataaaaataaaaaaaaaaaaaaaaattaataaaaaaaaa",
-        "ZdddddddtaaaaaaaaatataaaaaaaXXXaaaaaaaaaaaaaaa",
-        "Zdddddddddda...aaaaaaaataaaaX...aaaaaataaatata",
-        "Gaaaaaaaddddddd...aaaaaaaaa.X.....aaXaaaaaaaat",
-        "aaaaataa...dddddddd.aaaa...........aaaaaaaaaaa",
+        "ZdddddddtaaaaaaaaatataaaaaaXXXXXXaaaaaaaaaaaaa",
+        "Zdddddddddda...aaaaaaaataaXXX.XXXaaaaataaatata",
+        "Gaaaaaaaddddddd...aaaaaaaaXXX.XXX.aaXaaaaaaaat",
+        "aaaaataa...dddddddd.aaaa.......XX..aaaaaaaaaaa",
         "aaaataa........dddddddd.............ataaataaa.",
         "..aaa..............dddd...........e...aaaaa...",
         ".......e......................................",

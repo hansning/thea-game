@@ -345,14 +345,17 @@ local painted = {
       poses = { pine = { row = 1, frames = { 1 } }, pine_wind = { row = 2, frames = { 1 } } },
     },
     -- Gemini's mossy boulder and scarecrow (tools/pack_gemini_pieces.py)
-    -- the sea cave and the mountain (tools/make_cave.py): dark cave walls, crags, and the cave's mouth
+    -- the sea cave and the mountain (tools/make_cave.py): dark cave walls, crags, and the cave's mouth, from Gemini's batch 13
     ["base.cave"] = {
       file = "cave.png", frame = { 288, 224 }, anchor = { 144, 212 },
-      poses = { wall1 = { row = 1, frames = { 1 } }, wall2 = { row = 1, frames = { 2 } },
-                wall3 = { row = 2, frames = { 1 } }, wall4 = { row = 2, frames = { 2 } },
-                crag1 = { row = 3, frames = { 1 } }, crag2 = { row = 3, frames = { 2 } },
-                crag3 = { row = 4, frames = { 1 } }, crag4 = { row = 4, frames = { 2 } },
-                mouth = { row = 5, frames = { 1 } } },
+      poses = { wall1 = { row = 1, frames = { 1 } }, wall2 = { row = 1, frames = { 2 } }, wall3 = { row = 1, frames = { 3 } },
+                crag1 = { row = 2, frames = { 1 } }, crag2 = { row = 2, frames = { 2 } }, crag3 = { row = 2, frames = { 3 } },
+                crag1_winter = { row = 3, frames = { 1 } }, crag2_winter = { row = 3, frames = { 2 } },
+                crag3_winter = { row = 3, frames = { 3 } } },
+    },
+    ["base.cave_mouth"] = {
+      file = "cave_mouth.png", frame = { 512, 420 }, anchor = { 246, 330 },
+      poses = { mouth = { row = 1, frames = { 1 } }, mouth_winter = { row = 1, frames = { 2 } } },
     },
     -- small stones for the edges of rocky ground and the shore (tools/make_cave.py)
     ["base.rocks"] = {
