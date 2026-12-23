@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- Dad's armchair by the fire: press A to rest and the hours fly by (about 2 seconds each) until the beds dry out, the raccoon comes, 8 PM, or you get up.
 - Thea can climb the stepped crags: A to go up, push toward another crag to hop across, A to climb down. The small ledges and loose rocks are painted to match the crags, and the sea cave's inner wall has a solid rocky top.
 - The sea cave has Hans's Gemini paintings: a deep limestone mouth in a rocky bluff with fallen slabs round it (snow and icicles in winter), damp rock walls inside, and new crags on Lookout Ridge.
 - Vegetables, honey and seedlings can be taken back off the farm stand (one bunch or pot at a time, with their picking dates kept intact).

@@ -282,6 +282,7 @@ local function goToSleep(why)
   if sleepTimer then return end
   require("src.hot_spring").leave()        -- (out of the water first)
   require("src.climb").leave()             -- (and down off the rocks)
+  require("src.rest").stop()               -- (and out of the armchair)
   sleepTimer = 0
   say(why)
 end
@@ -858,6 +859,9 @@ function realUpdate(dt)
     input.endFrame()
     return
   end
+  -- dozing in the armchair: up again when something needs her, or at a button
+  local upAgain = require("src.rest").update(dt)
+  if upAgain then say(upAgain) end
   if input.wasPressed("pause") then
     state.menu, state.menuIndex, state.pauseNote = "pause", 1, nil
     input.endFrame()
@@ -877,9 +881,16 @@ function realUpdate(dt)
     state.speedIndex = state.speedIndex % #farming.speeds + 1
     hud.peek()   -- R2 also peeks at the clock, money and tools
     say("Time speed: " .. farming.speeds[state.speedIndex] .. "x")
+    -- at the fastest, once: she wants the day to go by, so tell her about the armchair
+    if state.speedIndex == #farming.speeds and not state.toldOfChair then
+      state.toldOfChair = true
+      sayNext("When the chores were done, Dad let the afternoon go by in his armchair. (by the fire, A)")
+    end
   end
   -- Game time runs faster or slower than real time (R2 or V)
-  local gameDt = dt * farming.speeds[state.speedIndex]
+  -- (faster still while she rests in the armchair)
+  local speed = require("src.rest").speed(farming.speeds[state.speedIndex])
+  local gameDt = dt * speed
 
   -- the D-pad and stick go by the screen; a tapped walk already knows its way on the grid
   local dx, dy = iso.walkDirection(input.getMove())
@@ -943,7 +954,7 @@ function realUpdate(dt)
   -- (the farm's 2,880 plots are looked over ten times a second, not every
   -- frame: drying and growing are slow, and it was a steady cost everywhere)
   farmTime = farmTime + gameDt
-  if farmTime >= 0.1 then
+  if farmTime >= math.max(0.1, player.resting and 0.1 * speed or 0) then
     farm.update(farmTime, dryRate(), growRate())
     farmTime = 0
   end

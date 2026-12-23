@@ -90,6 +90,9 @@ local farming = {
   secondsPerHour = 40,
   speeds = { 0.5, 1, 1.5, 2, 3 },
   startSpeed = 2,      -- which of the speeds to start on (2 = 1x)
+  -- Resting in Dad's armchair (src/rest.lua): 20 makes a game hour about 2 seconds
+  restSpeed = 20,
+  restUntil = 20,      -- she gets up at 8 PM, before bed (sitting down later is fine)
 }
 
 -- What a new field of n ploughed tiles costs, in whole dollars

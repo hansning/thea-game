@@ -265,6 +265,15 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   Thea; boxes of junk "A" sorted with A, src/house.lua + data/house.lua, saved as "boxes"),
   with a stove for cooking (data/meals.lua) and eating from the bag (X) for energy.
 
+### Resting in Dad's armchair (2026-12-23)
+- Playtests found 12 to 15 idle hours a day. src/rest.lua: A at the farmhouse armchair runs the
+  world's clock at farming.restSpeed (20x, so 8 hours in 16 seconds) until half of the watered plants
+  dry out, the raccoon sets out, farming.restUntil (8 PM), or a button or step. Nothing is skipped:
+  main.lua's normal update runs, only with a quicker clock. It gives no energy.
+- Villagers walk in real time, so rest.stop() puts them where their routine says (villagers.settle).
+- Picking the fastest time speed (R2) mentions the armchair once each time the game is opened.
+- She stands by the chair: there's no sitting painting yet. Test: luajit tests/rest.lua.
+
 ### Calendar (2026-12-22)
 - data/calendar.lua holds it all: daysPerMonth (15), the month names, the five
   weekdays, weekend, startMonth (a farm starts in month 3, spring) and the seasons, which

@@ -313,6 +313,17 @@ function villagers.update(dt, hour)
   end
 end
 
+-- After a rest in the armchair (src/rest.lua): everyone is already where
+-- their routine has them at this hour. Only call it while Thea is at home.
+function villagers.settle(hour)
+  for _, v in ipairs(villagers.list) do
+    v.spot = villagers.spotAt(v.def, hour)
+    v.present = v.spot ~= "home"
+    v.arrived, v.moving, v.stepped, v.roamX = v.present, false, 0, nil
+    if v.present then v.x, v.y = spotXY(v.def.spots[v.spot]) else v.x, v.y = homeXY(v) end
+  end
+end
+
 -- After sleeping: everyone starts the day at home
 function villagers.newDay()
   for _, v in ipairs(villagers.list) do
