@@ -281,7 +281,7 @@ local function rowIcon(row, x, y)
     sprites.drawProduce(row.crop, x - 6, y - 10, 1.75)
   elseif row.meal and row.meal.raw then
     love.graphics.setColor(1, 1, 1)
-    love.graphics.draw(sprites.carrotImage, sprites.carrot[3], x - 4, y - 6, 0, 1.75, 1.75)
+    sprites.drawProduce("base.carrot", x - 6, y - 10, 1.75)
   else
     if row.herb then icon(items[row.herb.item].icon, x, y, 2.5) return end
     if row.stock then
@@ -479,7 +479,7 @@ local function drawList(state, ctx, title)
       bx = bx - 34
       if s2[1] == 0 then
         love.graphics.setColor(1, 1, 1)
-        love.graphics.draw(sprites.carrotImage, sprites.carrot[3], bx - 6, y + 14, 0, 1.6, 1.6)
+        sprites.drawProduce("base.carrot", bx - 6, y + 14, 1.6)
       else
         icon(s2[1], bx, y + 22, 1.75)
       end

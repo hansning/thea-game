@@ -33,6 +33,9 @@ for id, crop in pairs(require("data.crops")) do
     assert(painted.sheets[picture[1]].poses[picture[2]], id .. " has no picture " .. picture[2])
   end
 end
+for id in pairs(painted.sheets["base.produce"].poses) do
+  assert(require("data.crops")[id], "picked vegetable with no crop: " .. id)
+end
 for id, breed in pairs(require("data.breeds").kinds) do assert(breed.row, id .. " needs a row") end
 for id, bug in pairs(require("data.insects")) do assert(bug.row, id .. " needs a row") end
 -- without the pictures, world_draw's plain boxes are used

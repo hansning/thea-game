@@ -63,7 +63,7 @@ return {
     ["base.owen"] = {
       name = "Owen", building = 2,
       about = "Runs the community hall, and the potlucks, when there are any.",
-      spots = { work = { 57.6, 26.7 }, square = { 61.6, 38.3 }, market = { 61.6, 38.3 } },
+      spots = { work = { 70.6, 26.7 }, square = { 61.6, 38.3 }, market = { 61.6, 38.3 } },
       painted = "owen",
       day = { { 10, 12, "square" }, { 12, 18, "work" }, { 18, 20, "square" } },
       -- Fivesdays: out early, to say good morning to everyone at the market
@@ -120,7 +120,7 @@ return {
     ["base.ambrose"] = {
       name = "Ambrose", building = 4,
       about = "Bakes for the whole village. Up at four, asleep by nine.",
-      spots = { home = { 51.5, 26.6 }, work = { 53.5, 26.7 }, square = { 55.6, 37.6 } },
+      spots = { home = { 49.5, 26.6 }, work = { 50.6, 26.7 }, square = { 55.6, 37.6 } },
       painted = "baker", sheet = "base.baker",
       day = { { 7, 15, "work" }, { 15, 18, "square" } },
       roam = 2,
@@ -148,7 +148,7 @@ return {
     ["base.farida"] = {
       name = "Farida", building = "base.apothecary",
       about = "Makes remedies from wild plants. Walks in from Sweetroot Farm.",
-      spots = { work = { 44.6, 45.7 }, square = { 50.4, 40.4 } },
+      spots = { work = { 44.6, 41.6 }, square = { 50.4, 40.4 } },
       painted = "farida", sheet = "base.farida",
       day = { { 8, 9, "square" }, { 9, 17, "work" }, { 17, 18, "square" } },
       roam = 2,
@@ -240,7 +240,7 @@ return {
     ["base.townsfolk_girl"] = {
       name = "Girl on the green", townsfolk = true, painted = "girl",
       look = { shirt = "cream", trousers = "lake", skin = "skin", hair = "carrot" },
-      spots = { green = { 56.6, 38.9 }, pond = { 15.7, 56.6 }, home = { 73.0, 26.7 },
+      spots = { green = { 56.6, 38.9 }, pond = { 15.7, 56.6 }, home = { 63.5, 26.6 },
                 stall = { 53.5, 38.5 } },   -- behind the middle table, south side of the green
       day = { { 9, 12, "green" }, { 12, 15, "pond" }, { 15, 18, "green" } },
       -- Fivesdays: minding her gran's blankets and yarn, then off to the pond
@@ -262,7 +262,7 @@ return {
     ["base.townsfolk_grandma"] = {
       name = "Woman with a basket", townsfolk = true, painted = "grandma",
       look = { shirt = "leaf", trousers = "ink", skin = "skin", hair = "limestone" },
-      spots = { bakery = { 49.8, 26.7 }, post = { 34.8, 26.7 }, bench = { 62.0, 43.0 }, home = { 40.2, 26.7 },
+      spots = { bakery = { 48.5, 26.7 }, post = { 34.8, 26.7 }, bench = { 62.0, 43.0 }, home = { 40.2, 26.7 },
                 stall = { 59.5, 38.5 } },   -- behind the east table, south side of the green
       day = { { 8, 10, "bakery" }, { 10, 11, "post" }, { 11, 16, "bench" } },
       -- Fivesdays: her honey and jam at the market, then her bench

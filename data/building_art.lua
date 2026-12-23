@@ -112,6 +112,11 @@ return {
   h_farm_white_winter = { file = "buildings/h_farm_white_winter.png", front = { 220, 314 }, left = 59, right = 389 },
   h_farm_sage = { file = "buildings/h_farm_sage.png", front = { 218, 313 }, left = 46, right = 395 },
   h_farm_sage_winter = { file = "buildings/h_farm_sage_winter.png", front = { 220, 314 }, left = 59, right = 389 },
+  w_chinese_winter = { file = "buildings/w_chinese_winter.png", front = { 197, 349 }, left = 0, right = 371 },
+  w_swedish_winter = { file = "buildings/w_swedish_winter.png", front = { 182, 333 }, left = 0, right = 353 },
+  w_alpine_winter = { file = "buildings/w_alpine_winter.png", front = { 253, 443 }, left = 0, right = 477 },
+  w_basque_winter = { file = "buildings/w_basque_winter.png", front = { 237, 388 }, left = 0, right = 442 },
+  w_lebanese_winter = { file = "buildings/w_lebanese_winter.png", front = { 170, 362 }, left = 0, right = 338 },
   -- the row on Harbour Street, 6 x 5 tiles (Gemini batch 14, tools/pack_batch14.py)
   m_limestone = { file = "buildings/m_limestone.png", front = { 209, 519 }, left = 0, right = 371 },
   m_limestone_winter = { file = "buildings/m_limestone_winter.png", front = { 209, 520 }, left = 0, right = 370 },
@@ -121,4 +126,15 @@ return {
   m_mansard_brown_winter = { file = "buildings/m_mansard_brown_winter.png", front = { 202, 413 }, left = 0, right = 361 },
   m_yellow_brick = { file = "buildings/m_yellow_brick.png", front = { 200, 519 }, left = 0, right = 361 },
   m_yellow_brick_winter = { file = "buildings/m_yellow_brick_winter.png", front = { 200, 519 }, left = 0, right = 361 },
+  -- the townhouses round the square (the same batch)
+  m_mansard = { file = "buildings/m_mansard.png", front = { 200, 411 }, left = 0, right = 361 },
+  m_mansard_winter = { file = "buildings/m_mansard_winter.png", front = { 200, 416 }, left = 0, right = 361 },
+  m_dark_stone = { file = "buildings/m_dark_stone.png", front = { 203, 519 }, left = 0, right = 363 },
+  m_dark_stone_winter = { file = "buildings/m_dark_stone_winter.png", front = { 202, 522 }, left = 0, right = 363 },
+  m_brown_brick = { file = "buildings/m_brown_brick.png", front = { 201, 520 }, left = 0, right = 361 },
+  m_brown_brick_winter = { file = "buildings/m_brown_brick_winter.png", front = { 202, 523 }, left = 0, right = 362 },
+  m_grey_stone = { file = "buildings/m_grey_stone.png", front = { 202, 521 }, left = 0, right = 363 },
+  m_grey_stone_winter = { file = "buildings/m_grey_stone_winter.png", front = { 202, 521 }, left = 0, right = 363 },
+  m_porch = { file = "buildings/m_porch.png", front = { 220, 411 }, left = 0, right = 381 },
+  m_porch_winter = { file = "buildings/m_porch_winter.png", front = { 220, 411 }, left = 0, right = 380 },
 }

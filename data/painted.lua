@@ -169,6 +169,14 @@ local painted = {
       poses = { hickory = { row = 1, frames = { 1 } }, hickory_autumn = { row = 1, frames = { 2 } },
                 walnut = { row = 2, frames = { 1 } }, walnut_autumn = { row = 2, frames = { 2 } } },
     },
+    -- Applewood's two apple trees, spring to winter (tools/pack_batch13.py, 2026-12-23)
+    ["base.apple_trees"] = {
+      file = "apple_trees.png", frame = { 176, 160 }, anchor = { 88, 158 },
+      poses = { red_spring = { row = 1, frames = { 1 } }, red_summer = { row = 1, frames = { 2 } },
+                red_autumn = { row = 1, frames = { 3 } }, red_winter = { row = 1, frames = { 4 } },
+                green_spring = { row = 2, frames = { 1 } }, green_summer = { row = 2, frames = { 2 } },
+                green_autumn = { row = 2, frames = { 3 } }, green_winter = { row = 2, frames = { 4 } } },
+    },
     -- Gemini's rows for the farms further out, and two things for the shore
     -- (tools/pack_batch8.py). A vine is two tiles long, so it stands on every
     -- second tile of its row (data/places.lua "every").
@@ -189,6 +197,20 @@ local painted = {
     ["base.crops"] = {
       file = "crops.png", frame = { 48, 48 }, anchor = { 24, 46 },
       poses = cropPoses,
+    },
+    -- Vegetables once picked, for the bag, shops and stands (tools/pack_produce.py,
+    -- 2026-12-23), drawn by sprites.drawProduce. A crop without one shows its ripe plant.
+    ["base.produce"] = {
+      file = "produce.png", frame = { 64, 64 }, anchor = { 32, 32 },
+      poses = {
+        ["base.carrot"] = { row = 1, frames = { 1 } }, ["base.bok_choy"] = { row = 1, frames = { 2 } },
+        ["base.gai_lan"] = { row = 1, frames = { 3 } }, ["base.tomato"] = { row = 1, frames = { 4 } },
+        ["base.green_bean"] = { row = 1, frames = { 5 } }, ["base.snow_pea"] = { row = 1, frames = { 6 } },
+        ["base.pepper"] = { row = 1, frames = { 7 } }, ["base.onion"] = { row = 2, frames = { 1 } },
+        ["base.green_onion"] = { row = 2, frames = { 2 } }, ["base.cilantro"] = { row = 2, frames = { 3 } },
+        ["base.corn"] = { row = 2, frames = { 4 } }, ["base.squash"] = { row = 2, frames = { 5 } },
+        ["base.cauliflower"] = { row = 2, frames = { 6 } },
+      },
     },
     -- Gemini's trees (packed from art_raw/, 2026-12-08). Rows: 1 sugar maple,
     -- 2 red oak, 3 white birch, 4 white cedar (autumn has no cedar row: an
@@ -399,16 +421,14 @@ local painted = {
         -- and for each, <name>_walk, <name>_back and <name>_walk_back (added near the end of this file)
       },
     },
-    -- Ambrose the baker: a stand-in made from Owen's pictures
-    -- (tools/make_bakery_standins.py), until he has his own
+    -- Ambrose the baker (tools/pack_batch13.py)
     ["base.baker"] = {
       file = "baker.png", frame = { 80, 112 }, anchor = { 40, 110 }, size = 0.6,
       poses = { baker = { row = 1, frames = { 1 } }, baker_talk = { row = 1, frames = { 2 } },
                 baker_walk = { row = 1, frames = { 3, 1 }, fps = 4 }, baker_back = { row = 1, frames = { 4 } },
                 baker_walk_back = { row = 1, frames = { 5, 4 }, fps = 4 } },
     },
-    -- Farida the apothecary: a stand-in made from Paloma's pictures
-    -- (tools/make_farida_standin.py), until she has her own
+    -- Farida the apothecary (tools/pack_batch13.py)
     ["base.farida"] = {
       file = "farida.png", frame = { 80, 112 }, anchor = { 40, 110 }, size = 0.6,
       poses = { farida = { row = 1, frames = { 1 } }, farida_talk = { row = 1, frames = { 2 } },
