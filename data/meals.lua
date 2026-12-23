@@ -4,6 +4,7 @@
 --   energy = how much eating it gives back (energy goes up to 100)
 --   raw = true: no cooking needed, eat it straight from your harvest
 --   found = true: foraged food (data/plants.lua), eaten as it's picked
+--   baked = true: only from the bakery in the village (data/bakery.lua)
 --   needs = other things from the bag it takes, { { item id, how many } }
 -- Cooking is worth it: two raw carrots give 12 energy, roasted they give 30.
 
@@ -43,4 +44,11 @@ return {
   { id = "base.honey_carrots", name = "Honey-glazed carrots", icon = 119, carrots = 2,
     needs = { { "base.honey", 1 } }, energy = 45,
     about = "Roast carrots with a spoon of honey." },
+  -- from Ambrose's bakery (data/bakery.lua has the prices, 2026-12-22)
+  { id = "base.butter_tart", name = "Butter tart", icon = "base.butter_tart", baked = true, energy = 20,
+    about = "Runny in the middle, the proper way." },
+  { id = "base.rye_loaf", name = "Rye loaf", icon = "base.rye_loaf", baked = true, energy = 30,
+    about = "Dark, chewy and still warm." },
+  { id = "base.onion_pie", name = "Onion pie", icon = "base.onion_pie", baked = true, energy = 60,
+    about = "A whole supper in a crust." },
 }

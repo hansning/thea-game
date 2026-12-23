@@ -56,6 +56,10 @@ local items = {
     about = "A golden block of wax from the honeycomb. It smells sweet." },
   ["base.honey_carrots"] = { name = "Honey-glazed carrots", icon = 119, about = "Eat for energy." },
   ["base.peppery_carrots"] = { name = "Peppery carrots", icon = 115, about = "Roasted carrots with a tingle." },
+  -- from the bakery (data/bakery.lua)
+  ["base.butter_tart"] = { name = "Butter tart", icon = "base.butter_tart", about = "Eat for energy." },
+  ["base.rye_loaf"] = { name = "Rye loaf", icon = "base.rye_loaf", about = "Eat for energy." },
+  ["base.onion_pie"] = { name = "Onion pie", icon = "base.onion_pie", about = "Eat for energy." },
 }
 
 -- Every crop is an item too, once it's picked (same ID as the crop).

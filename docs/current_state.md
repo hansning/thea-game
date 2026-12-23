@@ -587,14 +587,20 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 ### Villagers and shops
 - Shopkeepers stay at their work spots from arrival until the shift ends. They can
   still wander off duty. Owen meets people just west of the market table.
-  tests/schedules.lua follows the three keepers on weekdays and Fivesdays.
-- Villagers (data/villagers.lua, src/villagers.lua): three people with daily routines (walk
+  tests/schedules.lua follows the four keepers on weekdays and Fivesdays.
+- Villagers (data/villagers.lua, src/villagers.lua): four people with daily routines (walk
   in by the road, work spot, square, home at night), A = talk; the first chat of the day
   adds friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1)
   sells seeds at once (market.buy) while its keeper is in. Villagers: Marguerite, Owen,
   Paloma (was Mei; "was" in data/villagers.lua keeps old saves). Gemini's painted
   townspeople (data/villagers.lua "painted"). They're drawn at `size` on the sheet in data/painted.lua (0.6), so grown-ups
   match Thea and the doors; at the market they stand a step right of their stall.
+- The bakery (building 4, 2026-12-22; data/bakery.lua, src/bakery.lua, menu "bakery"): open
+  7 to 15, while Ambrose is at work. Sells food (data/meals.lua "baked": never cooked at home)
+  and buys carrots, onions, green onions and squash at 1.25 x the stand's price, three bunches a
+  day in all (saved as "bakery" = day and bought; missing in older saves, so no new save version).
+  His picture (villager "sheet") and the food icons are stand-ins from
+  tools/make_bakery_standins.py: rerun it if villagers.png's row 2 (Owen) changes, or replace them.
 - The hardware store (building 0, data/hardware.lua, market.buyStock) sells materials and
   ready-made crafts dearly, set hours, no keeper yet.
 
