@@ -260,6 +260,12 @@ local function findTarget()
     return { kind = "look", col = fc, row = fr, label = "Look", letter = letter, text = lookText(look) }
   end
 
+  if not state.placing and #farm.chores>0 then
+    local chores=require("src.winter_chores")
+    local chore=chores.target(fc,fr) or chores.target(player.feetTile())
+    if chore then return chore end
+  end
+
   -- a branch or stone on the ground: any tool can pick it up
   local pickup = pickups.at(fc, fr) or pickups.at(player.feetTile())
   if pickup then

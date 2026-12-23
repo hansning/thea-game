@@ -54,7 +54,8 @@ local function wakeUp()
   local seasonBefore = day.season()
   game.syncFreshness()                        -- what was picked yesterday counts as picked yesterday
   if farmersMarket.stall then farmersMarket.packUp(day.number) end   -- (never left up overnight)
-  local rained = weather.today.rain
+  local yesterday = weather.today
+  local rained = yesterday.rain
   day.nextMorning()
   day.hour = stats.wakeHour()            -- (earlier with the Early Riser skill)
   stats.newDay()
@@ -69,6 +70,7 @@ local function wakeUp()
   critters.newDay(day.number)
   local jobNews = critters.morningJobs(day.season().frozen, day.number)   -- tame animals help out
   pickups.newDay(day.number, day.season().frozen, weather.today.wind)
+  require("src.winter_chores").morning(weather.today,yesterday)
   if weather.today.rain then farm.apply({ type = "rain", by = "weather" }) end
   -- a frosty or snowy night, or the first day of winter: tender crops die
   farm.season = day.season().key

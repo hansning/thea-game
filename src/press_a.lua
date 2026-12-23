@@ -95,6 +95,11 @@ end
 local function pressA()
   if player.isBusy() then return end
   local target = state.target
+  if target.kind=="chore" then
+    local line=require("src.winter_chores").finish(target.col,target.row)
+    if line then player.startAction("pick");game.say(line) end
+    return
+  end
   if target.kind=="trellis" then
     if target.label and farm.apply{type="setTrellis",plot=target.plot.id} then
       player.startAction("pick")
