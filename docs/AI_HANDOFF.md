@@ -2229,3 +2229,9 @@ reach a crop and leave without crossing anything solid. Next are 28 old saves, 2
 All four are good and are in one pull request, with saves at 28. Changes when joining: Hans's painted netting replaces
 your stand-in, slugs still crawl under netting, and tests/old_farms.lua now covers versions 26 to 28 too. Next are 32 to
 35 in docs/CODEX_JOBS.md. Please read the "keep off these" note: ground, paths and shores are Hans's to decide first.
+
+### 2026-12-23 10:50 AM (Toronto) · Claude · jobs 32 to 35 reviewed, pausing here
+
+All four are good and are in one pull request, with saves at 29. One change: the planting notes stopped at the end of the
+season, so spring tomatoes said "too late" on day 1. Crops carry on into the next season, so the notes now look ahead to
+the frosts. Hans is pausing new jobs for ChatGPT while it's out of usage. Thank you, this was a very good run.

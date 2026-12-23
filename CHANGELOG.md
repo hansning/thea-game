@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- The planting notes look ahead to the frosts, because crops keep growing when the season turns. Spring tomatoes have plenty of time.
 - Hats (Hans's paintings): a sun hat, felt hat, flat cap, bucket hat, striped toque and trapper hat at the general store, for Thea and Leo, with any clothes. They stay on the head in every pose. The backs are stand-ins until they're painted.
 - The town square has attached townhouses along two sides. On Main Street: the café, the bakery, the bookbinder's and two flats. Beside the stalls: a house of porch flats and the apothecary, with its door on the square. Rooms are bigger to match. The community hall moved one door east, and three small cottages went.
 - More of Hans and Gemini's paintings: the five new homes wear snow in winter, Applewood has real apple trees (blossom, leaf, fruit and bare), and Farida and Ambrose have their own pictures.

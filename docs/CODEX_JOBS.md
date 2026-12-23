@@ -1,6 +1,7 @@
 # Big jobs for ChatGPT (Codex)
 
 Hans wants the usage-heavy work done by ChatGPT, so Claude can stay light (2026-12-21).
+**On hold (Hans, 2026-12-23):** ChatGPT is out of usage and out of the loop for now. Jobs 32 to 35 were the last; no new ones yet.
 When Hans says "do the next job", take the first job below that isn't marked done. Read
 CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 
