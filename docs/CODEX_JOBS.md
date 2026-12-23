@@ -45,10 +45,10 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 18. [ ] **Finish the first spring**: play on to the Spring Supper with testing mode off (2026-12-22). Brief below.
 19. [ ] **A cold cellar** to keep produce fresh longer (2026-12-22). Brief below.
 20. [ ] **People bring back what they grew** from her seedlings (2026-12-22). Brief below.
-21. [x] **A little more speed** on the farm and in the house (2026-12-22). Brief below.
+21. [x] (started by ChatGPT, finished by Claude) **A little more speed** on the farm and in the house (2026-12-22). Brief below.
 22. [ ] **Soil that remembers**: changing crops keeps a bed lively (2026-12-22). Brief below.
 23. [ ] **Two garden pests and their helpers** (2026-12-22). Brief below.
-24. [ ] **Play a whole year** and report (2026-12-22). Wait for the five-day week. Brief below.
+24. [ ] **Play a whole year** and report (2026-12-22). Wait for the new calendar. Brief below.
 
 New game features only go on this list when Hans picks them. Later, not now (your own list, 2026-12-22; don't start these): autumn leaves, puddles and winter
 cleanup; companions that help on the farm; flower borders, stepping stones and birdhouses; slugs and frogs.
@@ -471,7 +471,7 @@ on the same tile, the push seeder, save and load, and tools/r36/estimate.sh with
 Start from the newest `main` once jobs 14 to 17 are merged. If a job needs the one before it, branch
 from that one and say so. Numbers marked "proposed" are Claude's; Hans may change them.
 
-## Job 18 brief: finish the first spring
+## Job 18 [x] brief: finish the first spring
 
 **Why:** job 14 (docs/playtests/first_spring.md) stopped on day 10. Five tasks were never seen finished
 in a real game: Paloma's field guide, Quiet as a rabbit, A friend at dusk, Soup for Marguerite and the
@@ -491,7 +491,7 @@ Spring Supper. Hans can't tell yet if a player can reach the end of the first st
 
 **Hand in:** a second part in docs/playtests/first_spring.md, half a page.
 
-## Job 19 brief: a cold cellar
+## Job 19 [x] brief: a cold cellar
 
 **What's there now:** each crop has a keeping time for cold storage (data/crops.lua `keeps`). In the bag it
 lasts half as long (`freshness.keepsOut` in src/freshness.lua). There is no cold place to put it.
@@ -514,7 +514,7 @@ and full, save and load, and an older save without one.
 
 **Not in this job:** upgrades, ice, preserves and jars, several cellars, or a room to walk into.
 
-## Job 20 brief: people bring back what they grew
+## Job 20 [x] brief: people bring back what they grew
 
 **What's there now:** villagers who buy a seedling remember it, and Thea can ask after 2, 5 and 9 days
 (src/seedlings.lua, data/seedlings.lua). Hans sells seedlings at a real market, and people do tell him
@@ -558,6 +558,11 @@ Finish 18 to 21 first. Start from the newest `main`. If the cold cellar (#199) i
 from `codex/cold-cellar`, because both change the save version, and say so. Start 23 from 22.
 Numbers marked "proposed" are Claude's; Hans may change them.
 
+**The calendar is changing (Hans, 2026-12-22).** Another thread is building five-day weeks (Onesday to
+Fivesday, market on Fivesday) and eight months, two to a season, so a season grows from 10 days to about 30.
+Never type 7, 10 or 40 days into new code: ask data/calendar.lua. Findings from the first two playtests are
+for the old 10-day season. That change also needs a save version, so whoever merges second takes the next one.
+
 ## Job 22 brief: soil that remembers
 
 **What's there now:** compost, mulch, weeds, good neighbours and soil steps. A bed forgets what grew in it.
@@ -585,7 +590,7 @@ The three flowers = daisy.
 try to wait three or four years; in a small garden, changing family each year still helps.
 Source: https://hort.extension.wisc.edu/articles/using-crop-rotation-home-vegetable-garden-0/
 That page doesn't list cilantro, bok choy, gai lan or the flowers, so find a source for those. Put it in research/crops.lua.
-The game counts crops, not years, because a season is ten days. Say that in a comment.
+The game counts crops, not years, because a game year is short. Say that in a comment.
 
 **Tests:** same family twice, a change, compost, winter, many picks, frost, a raid, seed ribbon, squash vines,
 seeder, seedlings, covers, save and load, and an older save (no tile starts tired).
@@ -626,13 +631,13 @@ cover, winter, first days, the push tools, save and load, an older save, and the
 
 ## Job 24 brief: play a whole year and report
 
-**Wait for:** the change to a five-day week (Onesday to Fivesday, market on Fivesday), and jobs 18 to 23
-on `main`. The week changes how often she sells, so earlier numbers would be wrong.
+**Wait for:** the new calendar (above), and jobs 18 to 23
+on `main`. It changes how often she sells and how long each season lasts, so earlier numbers would be wrong.
 
 **What to do**
 - Same rules as jobs 14 and 18: testing off in your own copy only, scripted buttons, real walking, New Game.
-- One sensible player, spring to the end of winter, about 40 days. A second, careless one if usage allows.
-- Every five days: money, what earned it, energy at bedtime, crops lost, tasks done, skill points, idle hours.
+- One sensible player, spring to the end of winter, however long the new calendar makes it. A second, careless one if usage allows.
+- At the end of every week: money, what earned it, energy at bedtime, crops lost, tasks done, skill points, idle hours.
 - When could she first afford a hen, a hive, a poly tunnel and the hardware store's tools?
 - Is there something to do in winter? Which days feel empty or too busy?
 - Do tired beds and pests feel like a nuisance?
