@@ -12,22 +12,26 @@ the painting into a farm tile. The farmhouse the barn and the greenhouse are big
 painted ones (Thea walks around inside them at her own size), so they grow
 up the screen, away from the yard, and the yard keeps the painting's distances.
 """
+import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tiled
 
-W, H = 60, 48
+W, H = 120, 96          # twice as long each way (Hans, 2026-12-22: "much much bigger")
+DOCK = 27                 # the column the old dock is in, at the end of the path
 THEA = (26, 23)           # the tile she stands on in the painting
 TX, TY, K = 628, 595, 0.4
-OLD = os.path.join(tiled.OUT, "farm.tmx")
 
 # round hills: column, row, reach, height. All out in the wild land: the yard,
 # the beds and the pasture stay level like the painting.
 # So does the open ground east of the lane, kept for greenhouses, tunnels and
 # cold frames Thea will build later.
-HILLS = [(7, 8, 6, 2.5), (5, 29, 7, 3), (15, 40, 5, 1.5), (55, 26, 5, 2), (50, 35, 6, 2.5)]
+HILLS = [(7, 8, 6, 2.5), (5, 29, 7, 3), (15, 40, 5, 1.5), (55, 26, 5, 2), (50, 35, 6, 2.5),
+         # the new land to the east and south
+         (76, 12, 8, 3), (104, 14, 11, 5), (90, 34, 7, 2.5), (110, 42, 8, 3.5), (14, 66, 11, 4.5),
+         (50, 74, 9, 3), (104, 68, 10, 4), (78, 78, 8, 2.5), (34, 58, 5, 1.5)]
 
 
 def at(x, y):
@@ -35,17 +39,51 @@ def at(x, y):
     return round(THEA[0] + (gx / 16 + gy / 8) / 2), round(THEA[1] + (gy / 8 - gx / 16) / 2)
 
 
-def shore_rows():
-    """The lake, its beach, reeds, dock and river mouth stay as they were."""
-    import re
-    import xml.etree.ElementTree as ET
-    root = ET.parse(OLD).getroot()
-    grids = {l.get("name"): [int(n) for n in re.findall(r"\d+", l.find("data").text)] for l in root.findall("layer")}
-    letters = [t[0] for t in tiled.LETTERS]
-    rows = {}
-    for r in range(41, H + 1):
-        rows[r] = [letters[(grids["things"][(r - 1) * W + c] or grids["ground"][(r - 1) * W + c]) - 1] for c in range(W)]
-    return rows
+def noise(c, r):
+    """A number that looks random but is the same every time, 0 to 996."""
+    return (c * 73 + r * 179 + c * r * 31) % 997
+
+
+def add_shore(g, put):
+    """The lake along the bottom: a wavy beach, reeds, driftwood, the dock
+    Thea can mend, and the marshy river mouth in the bottom right corner."""
+    for c in range(1, W + 1):
+        edge = 90 + 1.6 * math.sin(c / 6.5) + 1.1 * math.sin(c / 2.9 + 1)     # where the water starts
+        if c > 104:
+            edge -= ((c - 104) / 16) ** 2 * 5                                  # the river mouth's bay
+        edge = round(edge)
+        for r in range(edge, H + 1):
+            put("~", c, r)
+        deep = 1 + (noise(c, 3) % 3 == 0)                                      # one or two tiles of sand
+        for r in range(edge - deep, edge):
+            put("b", c, r)
+        n = noise(c, 7)
+        if n % 6 == 0 or (c > 106 and n % 2 == 0):
+            put("r", c, edge - deep - 1, only="gm")
+        if n % 29 == 5:
+            put("L", c, edge - 1)
+    top = next(r for r in range(1, H + 1) if g[r - 1][DOCK - 1] == "~")
+    for r in range(top - 1, top + 2):
+        put("=", DOCK, r)
+    return top
+
+
+def add_woods(g, put, yard):
+    """Loose groves over the new wild land: never on the old yard, beside a
+    path, or right next to another tree."""
+    for r in range(4, H - 9):
+        for c in range(4, W - 3):
+            if yard(c, r) or g[r - 1][c - 1] != "m":
+                continue
+            # thicker woods in the south-west and the north-east, open meadow between
+            thick = max(0, 1 - math.hypot(c - 14, r - 66) / 24, 1 - math.hypot(c - 106, r - 14) / 20,
+                        1 - math.hypot(c - 104, r - 66) / 18)
+            if noise(c, r) >= 22 + 110 * thick:
+                continue
+            near = [g[rr - 1][cc - 1] for rr in range(r - 2, r + 3) for cc in range(c - 2, c + 3)]
+            if any(ch in "dfPMYO" for ch in near):
+                continue
+            put("PPMYO"[noise(r, c) % 5], c, r)
 
 
 def layout():
@@ -76,10 +114,19 @@ def layout():
     rect("d", 24, 21, 40, 21)             # the house to the lane
     rect("d", 24, 20, 24, 21)             # the porch steps
     rect("d", 12, 25, 40, 25)             # across the yard, past Thea
-    rect("d", 27, 10, 27, 41)             # up to the pasture, down toward the dock
+    rect("d", 27, 10, 27, 90)             # up to the pasture, down to the dock
     rect("d", 10, 33, 39, 33)             # below the beds
-    put("d", 26, 41)
-    rect("d", 25, 41, 25, 43)
+    # the land Mum and Dad used to work, gone back to grass: two big south fields,
+    # an east field and a hay meadow, joined by cart tracks
+    rect("g", 30, 44, 58, 56)
+    rect("g", 30, 60, 46, 72)
+    rect("g", 66, 28, 84, 44)
+    rect("g", 64, 52, 92, 64)
+    rect("d", 40, 25, 62, 25)             # the east track, past the pond...
+    rect("d", 62, 25, 62, 58)
+    rect("d", 27, 58, 98, 58)             # ...and the south track
+    rect("d", 98, 24, 98, 58)
+    rect("d", 62, 24, 98, 24)
     # the beds: corn behind its fence, the open rows, the little trellis patch
     # (the corn bed is west of the building line, off the yard path: Hans, 2026-12-22, more room)
     rect("h", 14, 27, 18, 31)
@@ -128,20 +175,16 @@ def layout():
             ("O", 4, 34), ("P", 9, 37), ("Y", 15, 36), ("P", 44, 5), ("M", 49, 4), ("O", 56, 9), ("Y", 55, 13),
             ("P", 56, 18), ("O", 45, 22), ("M", 56, 29), ("P", 50, 28), ("Y", 47, 40), ("P", 56, 38), ("O", 17, 38)]:
         put(ch, c, r, only="gm")
-    # the lake shore, as before
-    for r, row in shore_rows().items():
-        for c, ch in enumerate(row, 1):
-            if ch not in "gmhdPMYO":
-                put(ch, c, r)
+    add_woods(g, put, lambda c, r: c <= 58 and r <= 42)
+    add_shore(g, put)
     # the fence round the farm, with the lane's gap at the top
     for c in range(1, W + 1):
         if c not in (39, 40):
             put("f", c, 1)
-    for r in range(1, 45):
-        if g[r - 1][0] != "b":
-            put("f", 1, r)
-        if g[r - 1][W - 1] in "gm":
-            put("f", W, r)
+    for r in range(1, H + 1):
+        for c in (1, W):
+            if g[r - 1][c - 1] not in "br~L":
+                put("f", c, r)
     return ["".join(r) for r in g]
 
 

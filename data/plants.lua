@@ -123,7 +123,7 @@ plants.places = {
     { "base.red_osier_dogwood", 12, 43 }, { "base.red_osier_dogwood", 36, 43 },
     -- willows by the ponds and at the river mouth (2026-12-11)
     { "base.black_willow", 2, 19 }, { "base.black_willow", 46, 28 }, { "base.black_willow", 7, 21 },
-    { "base.black_willow", 55, 41 },
+    { "base.black_willow", 112, 82 },
   },
   north_woods = {
     { "base.shagbark_hickory", 30, 8 }, { "base.shagbark_hickory", 46, 21 },

@@ -824,6 +824,14 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   open with the tools on show.
   A stand-in picture made by tools/build_leanto.py (broken, mended, and the paint tins' mask) until
   a painted one comes.
+- 120 x 96 tiles since 2026-12-22 (Hans: "much much bigger"), four times the land. The yard kept its
+  tile numbers in the top left part; the new land is to the east and south: grassed-over fields, cart
+  tracks (columns 27, 62, 98; rows 24-25, 58), groves (add_woods), a second pond and the shore
+  (add_shore, around row 90, dock at column 27). All made by tools/farm_layout.py.
+- To keep it quick: farm.update only looks at worked ground (farm.worked, made again after each
+  farm.apply), rain only wets worked ground, and a save leaves out wild plots nothing happened to
+  (untouched(); farm.grown counts the mornings the grass has grown, so they come back the same).
+  On the area map only every fourth farm tree is drawn, twice as big. Junk stays round the old yard.
 - Saves from versions 7 to 20: farmMove moves the fenced bed with its crops; anything else of Thea's
   on a tile that's now a building, path or fence goes to the nearest free ground (version 21).
 - Older saves: src/farm_move.lua changes the save table before it loads. Crops go to the new

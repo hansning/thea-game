@@ -69,6 +69,7 @@ assert(not s.guard and s.resolve==3)
 skills.rush(s)
 assert(s.resolve==2)
 s=start("base.barn_cat",100,2)
+for _=1,60 do if s.enemy=="warn" then break end frame() end   -- (it may still be finishing a step)
 assert(s.enemy=="warn")
 local mark=s.mark
 frame("rightshoulder")
@@ -81,6 +82,7 @@ s.evade,s.phase,s.wait=0.1,"recover",1
 skills.rush(s)
 assert(s.wait==0 and s.guard)
 s=start("base.red_fox",80,2)
+for _=1,60 do if s.enemy=="warn" then break end frame() end   -- (it may still be finishing a step)
 frame("rightshoulder")
 assert(s.ambush and s.enemy=="warn")
 skills.hit(s)
@@ -91,6 +93,8 @@ skills.hit(s)
 assert(s.hp==2)
 s=start("base.rescue_raccoon",100,6)
 assert(s.guard)
+s.resolve=2
+for _=1,60 do if s.enemy=="warn" then break end frame() end
 s.resolve=2
 frame("rightshoulder")
 assert(s.enemy=="rest" and not s.mark and s.resolve==3 and s.clock>2)

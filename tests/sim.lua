@@ -175,7 +175,7 @@ check(plot.wet > 0, "watered in the evening, it stays wet all night")
 farm.apply({ type = "eaten", plot = plot.id })
 for _, p in ipairs(farm.plots) do p.wet = 0 end
 farm.apply({ type = "rain" })
-check(plot.wet == farming.wetTime and farm.plots[1].wet == farming.wetTime, "rain waters every tile")
+check(plot.wet == farming.wetTime and farm.plots[1].wet == 0, "rain waters the beds (wild grass needs none)")
 farm.update(10 * H, 0)
 check(plot.wet == farming.wetTime, "on a rainy day nothing dries")
 
@@ -427,7 +427,9 @@ check(save.write({ day = 3, farm = farm.saveData() }), "save day 3")
 check(save.write({ day = 4, farm = farm.saveData() }), "save day 4")
 local loaded = save.load()
 check(loaded and loaded.day == 4, "loading picks the newest save")
-check(loaded.farm.plots[wet.id].soil == "bed", "plot soil comes back")
+check((function()
+  for _, p in ipairs(loaded.farm.plots) do if p.col == wet.col and p.row == wet.row then return p.soil == "bed" end end
+end)(), "plot soil comes back")
 -- the power cuts out while writing day 5: that file is cut short
 local before = {}
 for k, v in pairs(files) do before[k] = v end
@@ -955,7 +957,7 @@ check(not map.isInside(3, v0 + 6), "the village isn't indoors")
 check(map.buildingAt(59, v0 + 25) ~= nil and map.buildingAt(59, v0 + 25).number == 2, "the village has its buildings")
 check(map.isSolid(57.5 * map.TILE, (v0 + 25.5) * map.TILE), "buildings are solid") -- (59 is the community hall's door, data/interiors.lua)
 check(farm.plotAt(5, v0 + 11) == nil, "village lawns can't be farmed")
-check(map.farmCols == 60 and map.farmRows == 48, "the farm is 60 x 48 tiles (four times the old one)")
+check(map.farmCols == 120 and map.farmRows == 96, "the farm is 120 x 96 tiles (four times the last one)")
 check(farm.plotAt(45, 30) and farm.isTall(farm.plotAt(45, 30)), "the new land is tall grass")
 local ow = require("src.overworld")
 local owData = require("data.overworld")
