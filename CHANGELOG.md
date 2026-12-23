@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- More of Hans and Gemini's paintings: the five new homes wear snow in winter, Applewood has real apple trees (blossom, leaf, fruit and bare), and Farida and Ambrose have their own pictures.
 - Picked vegetables have their own paintings (Hans and Gemini) in the bag, shops, farm stand and market, in place of the little plants.
 - Five new homes painted by Hans and Gemini, each in its own building style: a Chinese noodle house on Mill Lane in Bramblewick, an Alpine house at Willowbend, a Lebanese stone house at Applewood, a Basque farmhouse at Clover Hill and a red Swedish house at Saltwind. No snow on them in winter yet.
 - Shy animals live in the wild places: sleeping bats in the sea cave, a mink on the bluffs, a porcupine on the mountain trail and a deer mouse in the dunes after 5 PM. Walk up softly and press A to watch; run and they bolt. Each place has one small task that starts when Thea first walks in.

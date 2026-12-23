@@ -1,43 +1,16 @@
 #!/usr/bin/env python3
 """Stand-in art for the bakery (2026-12-22), until real paintings replace it.
 
-  baker.png         Ambrose: Owen's row of the townspeople sheet, with fair
-                    hair and a cream apron, so the two don't look the same
   bakery_icons.png  butter tart, rye loaf, onion pie: 64x64 each
 
-Run from the repo folder. Needs Pillow. Poses: data/painted.lua base.baker
-and base.bakery_icons.
+Run from the repo folder. Needs Pillow. Poses: data/painted.lua base.bakery_icons.
 """
-import colorsys
 import os
 
 from PIL import Image, ImageDraw
 
 ART = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "sprites", "painted")
 INK = (58, 44, 36, 255)
-W, H = 80, 112          # one frame of villagers.png
-HEAD = 38               # hair is only looked for above this line of a frame
-
-
-def baker():
-    sheet = Image.open(os.path.join(ART, "villagers.png")).convert("RGBA")
-    row = sheet.crop((0, H, W * 5, H * 2))
-    px = row.load()
-    for y in range(row.height):
-        for x in range(row.width):
-            r, g, b, a = px[x, y]
-            if not a:
-                continue
-            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-            if 0.19 < h < 0.48 and s > 0.08:                       # the green apron: cream
-                h, s, v = 0.10, 0.20, min(1, v * 1.35 + 0.10)
-            elif y < HEAD and h < 0.12 and s > 0.3 and 0.2 < v < 0.56:   # brown hair: fair
-                h, s, v = 0.11, 0.52, min(1, v * 1.25 + 0.22)
-            else:
-                continue
-            r, g, b = colorsys.hsv_to_rgb(h, s, v)
-            px[x, y] = (int(r * 255), int(g * 255), int(b * 255), a)
-    row.save(os.path.join(ART, "baker.png"))
 
 
 def tart(d):
@@ -73,6 +46,5 @@ def icons():
     sheet.save(os.path.join(ART, "bakery_icons.png"))
 
 
-baker()
 icons()
-print("Saved baker.png and bakery_icons.png")
+print("Saved bakery_icons.png")
