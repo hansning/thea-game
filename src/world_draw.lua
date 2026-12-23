@@ -384,7 +384,7 @@ local function drawWater(sx, sy, a, b, c, d)
   pile.start(false)
   local t = love.timer.getTime()
   local r1, g1, b1 = palette.get("lake")
-  local r2, g2, b2 = palette.get("lake_dark")
+  local r2, g2, b2 = palette.get(here.shorePainting and "lake_deep" or "lake_dark")
   local function v(x, y, h)
     local deep = math.min(1, -h / 0.7)                    -- 0 at the bank, 1 in the middle
     local shimmer = 0.04 * math.sin(t * 1.5 + x * 0.3 + y * 0.2)
@@ -399,7 +399,7 @@ local function drawWater(sx, sy, a, b, c, d)
   -- (scattered, not one to a tile: in rows they looked like a printed pattern)
   local loose = math.sin(sx * 12.9898 + sy * 78.233) * 43758.5453 % 1
   local pick = math.floor(loose * 7)
-  if pick < 3 then
+  if pick < (here.shorePainting and 1 or 3) then       -- (a painted shore has its own strokes)
     local y0 = sy + 5 + loose * 97 % 7 - (a + b + c + d) / 4 * LEVEL
     local x0 = sx - 9 + loose * 53 % 14
     pile.ripples[#pile.ripples + 1] = { x0 - 5, y0 - 1, x0 - 1, y0 - 2, x0 + 4, y0 - 1 }
@@ -891,7 +891,9 @@ local function paintSquare(sq, res)
   local area = { camX = x, camY = y, view = SQUARE }
   findVisible(area)
   drawGroundLayer(x, y, SQUARE, false)
-  if not here.cave then drawWash(x, y, SQUARE) end
+  local shore = require("src.shore_painting")
+  if shore.has(here) then shore.draw(here, x, y, SQUARE)       -- (a whole shore in one painting: no glaze over it)
+  elseif not here.cave then drawWash(x, y, SQUARE) end
   if here.first then require("src.kerbs").draw(here, vis.c1, vis.c2, vis.r1, vis.r2) end     -- the streets' edges
   -- the clumps and flowers, back to front, on top of the ground
   local plants = {}
@@ -2414,6 +2416,8 @@ WILD_THINGS = {
   -- a limestone boulder: Gemini's painted one, or the small one drawn bigger
   e = function(col, row, sx, sy)
     love.graphics.setColor(1, 1, 1)
+    -- (a painted shore has its fossil slabs in the painting, half buried in the sand)
+    if here.fossils and require("src.shore_painting").has(here) then return end
     -- (on a shore full of fossils it's a flat slab instead: data/places.lua "fossils")
     if here.fossils and sprites.drawPainted("base.farm_rows", hash(col, row) % 2 == 0 and "fossil_spiral" or "fossil_shells", 0, sx, sy + 8) then return end
     -- (four different rocks, so they don't look stamped)

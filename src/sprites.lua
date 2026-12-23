@@ -686,4 +686,22 @@ function sprites.yardPaint(name, paintingName)
   return frames[tin]
 end
 
+-- The pieces of one place's shore painting (src/shore_painting.lua). Up to
+-- 8 MB of picture memory, so only one place's are kept: asking for another
+-- place's lets the last ones go.
+local shoreFor, shoreImages
+function sprites.shorePieces(name, list)
+  if shoreFor == name then return shoreImages end
+  for _, p in ipairs(shoreImages or {}) do p.image:release() end
+  shoreFor, shoreImages = name, {}
+  for i, p in ipairs(list) do
+    local path = "assets/sprites/painted/" .. p.file
+    if not love.filesystem.getInfo(path) then shoreImages = nil; return nil end
+    local image = love.graphics.newImage(path)
+    image:setFilter("linear", "linear")
+    shoreImages[i] = { image = image, x = p.x, y = p.y }
+  end
+  return shoreImages
+end
+
 return sprites
