@@ -381,6 +381,13 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Buy and change them at the general store. In testing, the pause menu's Change hero has them all.
 - Test: luajit tests/hero.lua.
 
+### The mirror at home (Hans, 2026-12-23)
+- Upstairs, the dresser beside the bed (q in the house_up region, with an oval looking glass drawn over
+  it by src/furniture.lua) opens src/mirror.lua: the clothes the hero owns and that fit, beside a big
+  mirror. Moving tries them on, A wears, B puts back what was on, Left / Right turns around.
+- Buying is still only at the general store. The same clothes are saved as before (no new save field).
+- Test: luajit tests/mirror.lua.
+
 ### Holding tools, and push tools (2026-12-22)
 - Tools are drawn just before the hero (src/player.lua drawHeld), at her hand in each picture
   (`hands` in data/painted.lua), so she grips the handle and the tool is beside her, not across
@@ -602,10 +609,25 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   with the day each was set down, plus "usedTo" by animal ID and kind (no version bump
   needed).
 
+### Things around town (2026-12-23)
+- Hans: no storybook ("painterly") buildings in town, and the details should be solid things of their own.
+- data/town_things.lua lists the loose barrels, crates, planters, café tables and fish traps ("list"), how
+  much ground each kind covers ("kinds"), the market stalls' real size ("stall"), and what sticks out of the
+  building pictures ("painted": porches, lean-tos, shop displays; village only). src/map.lua turns them all
+  into walls with map.addSolid; src/town_things.lua draws the loose ones. To add one: a line in "list", then
+  luajit tests/town_things.lua (every villager's spot, the market line and every door must stay clear).
+- The pictures: tools/pack_town_things.py cuts the things out of the shop paintings, takes the ones blocking
+  the doors off the apothecary and general store, and trims the town hall. tools/pack_buildings.py would undo
+  that cleaning: run pack_town_things.py after it.
+- Homes named h_*: tools/make_town_homes.py repaints the post office and the farmhouse. They stand in until
+  the new homes (Gemini batch 7) are painted. The old storybook pictures are only in art_raw/buildings now
+  (pack_buildings.py would bring them back: don't use them in town).
+- Kerb stones (src/kerbs.lua) line every street, sidewalk and square, painted once into the ground picture.
+
 ### Villagers and shops
 - Shopkeepers stay at their work spots from arrival until the shift ends. They can
-  still wander off duty. Owen meets people just west of the market table.
-  tests/schedules.lua follows the four keepers on weekdays and Fivesdays.
+  still wander off duty. Owen meets people just east of the market tables.
+  tests/schedules.lua follows the five keepers on weekdays and Fivesdays.
 - Villagers (data/villagers.lua, src/villagers.lua): four people with daily routines (walk
   in by the road, work spot, square, home at night), A = talk; the first chat of the day
   adds friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1)
@@ -619,6 +641,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   day in all (saved as "bakery" = day and bought; missing in older saves, so no new save version).
   His picture (villager "sheet") and the food icons are stand-ins from
   tools/make_bakery_standins.py: rerun it if villagers.png's row 2 (Owen) changes, or replace them.
+- The apothecary (village "more", id base.apothecary, 2026-12-23; data/apothecary.lua,
+  src/apothecary.lua, menu "apothecary"): open 9 to 17, while Farida is at work. Buys four
+  foraged plants, eight a day in all, saved like the bakery's ("apothecary", missing in older
+  saves). A keeper's "building" can be a building's id, not only its number. Farida comes in by
+  the road from Sweetroot Farm (not on the map yet); her picture is a stand-in (tools/make_farida_standin.py, from Paloma's row).
 - The hardware store (building 0, data/hardware.lua, market.buyStock) sells materials and
   ready-made crafts dearly, set hours, no keeper yet.
 

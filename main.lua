@@ -34,6 +34,7 @@ local guide = require("src.field_guide")      -- the journal's field guide: what
 local bag = require("src.bag")
 local menus = require("src.menus")
 local backpack = require("src.backpack")
+local mirror = require("src.mirror")                 -- changing clothes at home
 local journal = require("src.journal")
 local quests = require("src.quests")
 local stats = require("src.stats")            -- Thea's own stats and skills
@@ -406,6 +407,7 @@ local function newFarm()
   bag.items, bag.built = {}, {}
   market.reset()
   require("src.bakery").loadData(nil)
+  require("src.apothecary").loadData(nil)
   insects.list, insects.extraBees = {}, 0
   hens.loadData(nil)
   bees.reset()
@@ -844,6 +846,7 @@ function realUpdate(dt)
   if state.menu then
     if state.menu == "letter" then letter.update(state, input)
     elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" or state.menu == "trial" or state.menu == "hero" then pauseMenu.update(state, input, pauseContext(), dt)
+    elseif state.menu == "mirror" then mirror.update(state, input)
     elseif state.menu == "backpack" then backpack.update(state, input, game.menuContext())
     elseif state.menu == "journal" then journal.update(state, input, game.menuContext())
     else menus.update(state, input, game.menuContext()) end
@@ -1268,11 +1271,12 @@ function realDraw()
     minimap.draw(state, overworld, player)
   end
   if state.menu == "letter" then letter.draw(state)
+  elseif state.menu == "mirror" then mirror.draw(state)
   elseif state.menu == "backpack" then backpack.draw(state, game.menuContext())
   elseif state.menu == "journal" then journal.draw(state)
   elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" or state.menu == "trial" or state.menu == "hero" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, game.menuContext()) end
-  if state.menu and state.menu ~= "letter" and state.menu ~= "hero" then hud.drawMessage(state, screen.H - 70) end
+  if state.menu and state.menu ~= "letter" and state.menu ~= "hero" and state.menu ~= "mirror" then hud.drawMessage(state, screen.H - 70) end
   screen.endSquare()
   -- a wide phone screen: dim the world beside the square too while a menu is open
   if state.menu and screen.W > screen.H then

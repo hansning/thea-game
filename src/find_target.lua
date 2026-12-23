@@ -240,7 +240,7 @@ local function findTarget()
   end
   if building then
     local def = building.def
-    local keeper = building.region == "village" and villagers.keeperOf(building.number) or nil
+    local keeper = building.region == "village" and (villagers.keeperOf(building.number) or def.id and villagers.keeperOf(def.id)) or nil
     local open = keeper and villagers.atWork(keeper)
     -- the hardware store keeps set hours instead (data/hardware.lua)
     if def.shop == "hardware" then open = day.hour >= hardware.open and day.hour < hardware.close end
@@ -385,6 +385,10 @@ local function findTarget()
 
   if letter == "B" then
     return { kind = "bed", col = fc, row = fr, label = "Sleep" }
+  end
+  -- the dresser and its looking glass in the hero's bedroom: change clothes
+  if letter == "q" and map.regionOfRow(fr) == "house_up" then
+    return { kind = "mirror", col = fc, row = fr, label = "Change clothes" }
   end
   if letter == "K" then
     return { kind = "stove", col = fc, row = fr, label = "Cook" }

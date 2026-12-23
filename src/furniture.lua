@@ -16,6 +16,7 @@ local painted = require("data.painted")
 local art = require("data.furniture_art")
 local interiors = require("data.interiors")
 local fires = require("src.fires")
+local palette = require("data.palette")
 local T = map.TILE
 
 local furniture = {}
@@ -108,6 +109,24 @@ local function nearHearth(col, row)
   return false
 end
 
+-- An oval looking glass hung on the back wall, its foot over world point
+-- (wx, wy). The wall runs down to the right on screen, so the oval leans with it.
+local function lookingGlass(wx, wy)
+  local sx, sy = iso.point(wx, wy)
+  love.graphics.push()
+  love.graphics.translate(sx, sy - 28)
+  love.graphics.shear(0, 0.5)
+  love.graphics.setColor(palette.get("bark"))
+  love.graphics.ellipse("fill", 0, 0, 6, 8.5)
+  love.graphics.setColor(palette.get("lake_light"))
+  love.graphics.ellipse("fill", 0, 0, 4.8, 7.3)
+  love.graphics.setColor(palette.get("cream", 0.7))
+  love.graphics.setLineWidth(1)
+  love.graphics.line(-2.2, 1.5, 1.8, -4)
+  love.graphics.pop()
+  love.graphics.setColor(1, 1, 1)
+end
+
 -- How each letter is drawn: col, row = its tile; x, y = the tile's back corner
 -- in world pixels; room = the room's own entry in data/interiors.lua (or nil).
 local pieces = {
@@ -123,7 +142,11 @@ local pieces = {
     -- beside the hearth it's turned toward the fire's side of the room
     return put("armchair", x + 12, y + 12, nearHearth(col, row))
   end,
-  q = function(col, row, x, y) return put("dresser", x + 12, y + 7) end,
+  q = function(col, row, x, y)
+    -- the hero's own has a looking glass over it (src/mirror.lua)
+    if map.regionOfRow(row) == "house_up" then lookingGlass(x + 12, y + 1) end
+    return put("dresser", x + 12, y + 7)
+  end,
   A = function(col, row, x, y)
     if map.boxGone(col, row) then return true end
     return put((col * 3 + row) % 3 == 0 and "boxes" or "box", x + 12, y + 12)

@@ -347,7 +347,15 @@ local painted = {
                 baker_walk = { row = 1, frames = { 3, 1 }, fps = 4 }, baker_back = { row = 1, frames = { 4 } },
                 baker_walk_back = { row = 1, frames = { 5, 4 }, fps = 4 } },
     },
-    -- the bakery's food (the same tool)
+    -- Farida the apothecary: a stand-in made from Paloma's pictures
+    -- (tools/make_farida_standin.py), until she has her own
+    ["base.farida"] = {
+      file = "farida.png", frame = { 80, 112 }, anchor = { 40, 110 }, size = 0.6,
+      poses = { farida = { row = 1, frames = { 1 } }, farida_talk = { row = 1, frames = { 2 } },
+                farida_walk = { row = 1, frames = { 3, 1 }, fps = 4 }, farida_back = { row = 1, frames = { 4 } },
+                farida_walk_back = { row = 1, frames = { 5, 4 }, fps = 4 } },
+    },
+    -- the bakery's food (tools/make_bakery_standins.py)
     ["base.bakery_icons"] = {
       file = "bakery_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
       poses = { butter_tart = { row = 1, frames = { 1 } }, rye_loaf = { row = 1, frames = { 2 } },
@@ -360,6 +368,15 @@ local painted = {
       file = "market_stalls.png", frame = { 160, 144 }, anchor = { 80, 136 },
       poses = { stall1 = { row = 1, frames = { 1 } }, stall2 = { row = 1, frames = { 2 } },
                 stall3 = { row = 1, frames = { 3 } } },
+    },
+    -- barrels, crates and planters in town, cut out by tools/pack_town_things.py;
+    -- where they stand: data/town_things.lua. The anchor is the lowest point.
+    ["base.town_things"] = {
+      file = "town_things.png", frame = { 96, 96 }, anchor = { 48, 92 },
+      poses = { barrel = { row = 1, frames = { 1 } }, pears = { row = 1, frames = { 2 } },
+                greens = { row = 1, frames = { 3 } }, crate = { row = 1, frames = { 4 } },
+                planter = { row = 1, frames = { 5 } }, trap = { row = 1, frames = { 6 } },
+                basket = { row = 1, frames = { 7 } } },
     },
     ["base.town_props"] = {
       file = "town_props.png", frame = { 128, 112 }, anchor = { 64, 104 },
