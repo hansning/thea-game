@@ -10,6 +10,7 @@ local iso = require("src.iso")
 local sprites = require("src.sprites")
 local palette = require("data.palette")
 local day = require("src.day")
+local painting = require("src.shore_painting")
 
 local edges = {}
 local T = map.TILE
@@ -40,7 +41,7 @@ end
 -- drawing code's own helpers: hash(col, row), wet(col, row), name(col, row);
 -- c1, c2, r1, r2 = the tiles in view
 function edges.add(add, here, tile, c1, c2, r1, r2)
-  if not has(here) then return end
+  if not has(here) or painting.has(here) then return end     -- (a painted shore has its own edges)
   for row = math.max(here.first, r1), math.min(here.last, r2) do
     for col = math.max(1, c1), math.min(here.cols, c2) do
       if kind(tile, col, row) == "rock" then
@@ -99,6 +100,13 @@ end
 local spots, spotsFor = {}, nil
 local function findSpots(here, tile)
   spots, spotsFor = {}, here
+  if painting.has(here) then             -- (along the painted edge, which isn't quite the tiles')
+    local ox, oy = iso.point(0, (here.first - 1) * T)
+    for i, f in ipairs(painting.foam()) do
+      spots[i] = { x = ox + f.x, y = oy + f.y, dx = f.dx, dy = f.dy, at = i * 2.4, east = f.east }
+    end
+    return
+  end
   for row = here.first, here.last do
     for col = 1, here.cols do
       if kind(tile, col, row) == "rock" then

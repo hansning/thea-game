@@ -55,6 +55,7 @@ local hex = {
   lavender_light = "c3add3",
 
   -- Lake and sky
+  lake_deep    = "3f687e",  -- deep water off a painted shore
   lake_dark    = "5a8aa3",  -- (paler for the watercolour look, Hans 2026-12-14)
   lake         = "88b4c6",  -- Lake Ontario
   lake_light   = "bcd7df",

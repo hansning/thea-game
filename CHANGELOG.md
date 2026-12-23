@@ -18,6 +18,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Five new homes painted by Hans and Gemini, each in its own building style: a Chinese noodle house on Mill Lane in Bramblewick, an Alpine house at Willowbend, a Lebanese stone house at Applewood, a Basque farmhouse at Clover Hill and a red Swedish house at Saltwind. No snow on them in winter yet.
 - Shy animals live in the wild places: sleeping bats in the sea cave, a mink on the bluffs, a porcupine on the mountain trail and a deer mouse in the dunes after 5 PM. Walk up softly and press A to watch; run and they bolt. Each place has one small task that starts when Thea first walks in.
 - Add seasonal planting advice to the Farm journal and general store seed list.
+- Ironwood Bluffs' shore is one big painting now, after Hans's beach mockups: slim stone steps up by the woods, then sand sloping gently into the water, a wet edge, foam, and water that deepens bit by bit. The fossil slabs are fewer, all different, and half buried in the sand. In winter it has snow and ice.
 - Optional winter chores at covers, the coop and fallen branches.
 - Slugs after rain and a movable stone shelter for a garden toad.
 - The barn cat guards seeds and a tame rescued raccoon brings back small finds.
