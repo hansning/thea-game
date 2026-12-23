@@ -662,6 +662,12 @@ painted.sheets["base.clothes_shop"] = {
   file = "clothes/shop.png", frame = { 48, 50 }, anchor = { 24, 49 }, poses = require("data.clothes_art"),
 }
 
+-- The store's pictures of the hats (tools/fit_hats.py makes them, in this order)
+painted.sheets["base.hats_shop"] = { file = "hats/shop.png", frame = { 48, 50 }, anchor = { 24, 49 }, poses = {} }
+for i, hat in ipairs({ "sun", "felt", "flatcap", "bucket", "toque", "trapper" }) do
+  painted.sheets["base.hats_shop"].poses[hat] = { row = 1, frames = { i } }
+end
+
 -- Thea and Leo, in every outfit (Hans's Gemini paintings, 2026-12-22; cut by
 -- tools/pack_hero_looks.py, which also finds their hands: data/hero_looks.lua).
 -- Rows: front (facing down-right), back (up-right); the game mirrors them for left.

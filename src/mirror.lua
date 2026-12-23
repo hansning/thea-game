@@ -137,7 +137,7 @@ function mirror.draw(state)
       .. (#wardrobe.clothesFor(id, wardrobe.slots[m.tab].id) > #list and " The general store in the Wick sells more." or ""), left + 14, listTop + #list * rowH + 16, right - left - 28)
   end
 
-  local on = list[m.row] and list[m.row].slot == "extra" and wardrobe.isOn(list[m.row].id)
+  local on = list[m.row] and wardrobe.comesOff(list[m.row]) and wardrobe.isOn(list[m.row].id)
   love.graphics.setColor(palette.get("driftwood"))
   love.graphics.printf("Up/Down try on   Left/Right turn\n" .. (on and "A take it off" or "A wear it") .. "   B done", x, listBottom + 10, w - 20, "center")
 end

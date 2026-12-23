@@ -1,7 +1,7 @@
 -- src/wardrobe.lua: the clothes the hero owns and wears (data/outfits.lua), and
 -- their skin tone and hair colour (data/looks.lua).
 --
--- What they wear is a table: { top, bottom, shoes, extra, full } -> outfit ID.
+-- What they wear is a table: { top, bottom, shoes, hat, extra, full } -> outfit ID.
 -- full = one-piece clothes, worn instead of the top and bottom (which are
 -- remembered, and come back when it's taken off).
 --
@@ -34,7 +34,7 @@ function wardrobe.find(kind, id)
 end
 
 function wardrobe.fits(o, heroId)
-  return (o.piece or o.sheet)[heroId] ~= nil
+  return o.hat ~= nil or (o.piece or o.sheet)[heroId] ~= nil
 end
 
 -- The clothes a hero can wear; just one slot's if it's given
@@ -67,10 +67,13 @@ function wardrobe.reset(shirt)
 end
 wardrobe.reset()
 
--- What they'd have on after putting this on. An accessory that's on already comes off.
+-- Hats and accessories can come off, and leave nothing in their place
+function wardrobe.comesOff(o) return o.slot == "extra" or o.slot == "hat" end
+
+-- What they'd have on after putting this on. A hat or an accessory that's on already comes off.
 function wardrobe.with(worn, id)
   local o, new = byId[id], copy(worn)
-  if o.slot == "extra" and worn.extra == id then new.extra = nil; return new end
+  if wardrobe.comesOff(o) and worn[o.slot] == id then new[o.slot] = nil; return new end
   if o.slot == "top" or o.slot == "bottom" then new.full = nil end
   new[o.slot] = id
   return new
@@ -90,13 +93,15 @@ local function dressedIn(worn, heroId)
     if o and wardrobe.fits(o, heroId) then return o end
     return slot ~= "extra" and slot ~= "full" and byId[start[slot]] or nil
   end
+  local hat = piece("hat")
   local full = piece("full")
-  if full and full.sheet then return { full }, full.sheet[heroId] end
+  if full and full.sheet then return { full, hat }, full.sheet[heroId] end
   local body = full or piece("top")
   local list = { piece("shoes") }
   if not full then list[#list + 1] = piece("bottom") end
   list[#list + 1] = body
   list[#list + 1] = piece("extra")          -- (nil adds nothing)
+  list[#list + 1] = hat
   return list, body.hands
 end
 wardrobe.dressedIn = dressedIn
@@ -153,11 +158,15 @@ function wardrobe.dress(heroId, worn, look)
   local lookId = "base.look_" .. heroId .. "_" .. hands
   local frame = require("data.painted").sheets[lookId].frame      -- the size of one picture
   local layers = {}
-  for i, o in ipairs(list) do
-    local layer = { file = o.sheet and "looks/" .. heroId .. "_" .. o.sheet[heroId] .. ".png"
+  for _, o in ipairs(list) do
+    if o.hat then                     -- first take away the hair that would stick out over it
+      layers[#layers + 1] = { file = "hats/" .. heroId .. "_" .. o.hat .. "_cut.png", tall = true, cut = true }
+    end
+    local layer = { tall = o.hat ~= nil, file = o.hat and "hats/" .. heroId .. "_" .. o.hat .. ".png"
+      or o.sheet and "looks/" .. heroId .. "_" .. o.sheet[heroId] .. ".png"
       or "clothes/" .. heroId .. "_" .. o.piece[heroId] .. ".png" }
     local marked
-    if colours.skin or colours.hair then
+    if not o.hat and (colours.skin or colours.hair) then
       local mask, picture = sprites.heroMask(layer.file)
       marked = mask and recolour.mapper({ "hair", "skin" }, colours, mask, picture, frame)
     end
@@ -174,7 +183,7 @@ function wardrobe.dress(heroId, worn, look)
         return nr, ng, nb, a
       end
     end
-    layers[i] = layer
+    layers[#layers + 1] = layer
   end
   sprites.wear(lookId, layers)
 end
