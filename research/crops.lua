@@ -1062,3 +1062,17 @@ return {
     sources = { ASTER_NC },
   },
 }
+
+-- Plant families and rotation. Related crops share pests, diseases and
+-- nutrient needs. Growers aim for three or four years between relatives.
+-- The game counts harvests instead of years because a game year is short.
+-- https://hort.extension.wisc.edu/articles/using-crop-rotation-home-vegetable-garden-0/
+-- NC State Extension Plant Toolbox. Cilantro (carrot family, Apiaceae):
+-- https://plants.ces.ncsu.edu/plants/coriandrum-sativum/
+-- Bok choy and gai lan (mustards, Brassicaceae):
+-- https://plants.ces.ncsu.edu/plants/brassica-rapa-chinensis-group/
+-- https://plants.ces.ncsu.edu/plants/brassica-oleracea-kai-lan-chinese-kale-group/
+-- All three cut flowers are in the daisy family (Asteraceae):
+-- https://plants.ces.ncsu.edu/plants/leucanthemum-x-superbum/
+-- https://plants.ces.ncsu.edu/plants/rudbeckia-hirta/
+-- https://plants.ces.ncsu.edu/plants/symphyotrichum-novae-angliae/

@@ -50,6 +50,7 @@ local HOURS_PER_REAL_DAY = 120 / 70
 
 local crops = {
   ["base.carrot"] = {
+    family = "carrot",
     guide = "I tugged up a whole sunset by its feathery top. The orange part is a root that stores food for the plant.",
     name = "Carrot", root = true, realDays = 70, stages = 3,
     keeps = 23,
@@ -57,6 +58,7 @@ local crops = {
     pests = { "base.cottontail" },
   },
   ["base.bok_choy"] = {
+    family = "mustard",
     guide = "The stalks curve like little soup spoons. Both the crunchy stalks and the green leaves are edible.",
     name = "Bok choy", realDays = 45, stages = 3,
     keeps = 3,
@@ -65,6 +67,7 @@ local crops = {
     pests = { "base.cottontail" },
   },
   ["base.cauliflower"] = {
+    family = "mustard",
     guide = "I found a cloud tucked inside the leaves. Gardeners call that tight head a curd.",
     name = "Cauliflower", realDays = 70, stages = 4,
     keeps = 2.5,
@@ -75,6 +78,7 @@ local crops = {
     pests = { "base.cottontail" },
   },
   ["base.gai_lan"] = {
+    family = "mustard",
     guide = "I watch for the first little flower buds. Gai lan is tender when picked just before they open.",
     name = "Gai lan", realDays = 60, stages = 3,
     keeps = 2.5,
@@ -84,6 +88,7 @@ local crops = {
     pests = { "base.cottontail" },
   },
   ["base.tomato"] = {
+    family = "nightshade",
     seedNote = "I wait for a fully ripe tomato before I scoop out the seeds.",
     guide = "A tiny green ball is growing where a yellow flower used to be. A tomato is a fruit, seeds and all.",
     name = "Tomato", realDays = 70, stages = 4,
@@ -94,6 +99,7 @@ local crops = {
     pests = { "base.raccoon" },
   },
   ["base.green_bean"] = {
+    family = "pea",
     seedNote = "I let the beans dry in their pods until they rattle.",
     guide = "I snapped a bean and found a row of tiny bumps. We eat the whole pod while the seeds are young.",
     name = "Green beans", realDays = 55, stages = 3,
@@ -104,6 +110,7 @@ local crops = {
     pests = { "base.cottontail" },
   },
   ["base.snow_pea"] = {
+    family = "pea",
     seedNote = "I let the peas dry in their pods before I shell them.",
     guide = "I held a flat pod up to the sun. You can see the little peas right through it!",
     name = "Snow peas", realDays = 60, stages = 3,
@@ -114,6 +121,7 @@ local crops = {
     pests = { "base.cottontail" },
   },
   ["base.pepper"] = {
+    family = "nightshade",
     seedNote = "I let the pepper ripen fully before I save its seeds.",
     guide = "I left one green pepper on the plant. Many peppers change colour as they ripen.",
     name = "Pepper", realDays = 70, stages = 4,
@@ -123,6 +131,7 @@ local crops = {
     pests = {},
   },
   ["base.onion"] = {
+    family = "onion",
     guide = "I counted rings until my eyes watered. Each juicy layer is the base of a leaf.",
     name = "Onion", root = true, realDays = 100, stages = 3,
     keeps = 30, cured = true,
@@ -130,6 +139,7 @@ local crops = {
     pests = {},
   },
   ["base.green_onion"] = {
+    family = "onion",
     guide = "I snipped a green tip and found a tiny tunnel. Green onion leaves are hollow.",
     name = "Green onions", realDays = 60, stages = 3,
     keeps = 3.5,
@@ -138,6 +148,7 @@ local crops = {
     pests = {},
   },
   ["base.cilantro"] = {
+    family = "carrot",
     guide = "I let a patch flower and saved the seeds. In the spice cupboard they go by another name, coriander.",
     name = "Cilantro", realDays = 50, stages = 3,
     keeps = 2,
@@ -147,6 +158,7 @@ local crops = {
     pests = {},
   },
   ["base.corn"] = {
+    family = "grass",
     guide = "I tried counting the silky threads on an ear. Each one leads to a spot where a kernel can grow.",
     name = "Sweet corn", realDays = 80, stages = 4,
     keeps = 1,
@@ -155,6 +167,7 @@ local crops = {
     pests = { "base.raccoon" },
   },
   ["base.squash"] = {
+    family = "gourd",
     guide = "I peeked under a yellow blossom. A tiny swelling beneath a female flower can grow into a squash.",
     name = "Squash", realDays = 100, stages = 4,
     keeps = 11, cured = true,
@@ -167,6 +180,7 @@ local crops = {
   -- summer, black-eyed Susans in summer, asters in autumn. Real facts:
   -- research/crops.lua.
   ["base.shasta_daisy"] = {
+    family = "daisy",
     guide = "I pulled one petal at a time until I noticed the middle. The yellow button is hundreds of tiny flowers packed together.",
     name = "Daisies", realDays = 75, stages = 3,
     keeps = 2,
@@ -176,6 +190,7 @@ local crops = {
     pests = {},
   },
   ["base.black_eyed_susan"] = {
+    family = "daisy",
     guide = "The leaves feel like a cat's tongue. This one grows wild in our meadow, and it hardly minds a dry week.",
     name = "Black-eyed Susans", realDays = 80, stages = 3,
     keeps = 2,
@@ -185,6 +200,7 @@ local crops = {
     pests = {},
   },
   ["base.new_england_aster"] = {
+    family = "daisy",
     guide = "Everything else is winding down, and the asters are just getting started. Monarchs stop here to fill up before the long flight south.",
     name = "Asters", realDays = 100, stages = 3,
     keeps = 2,

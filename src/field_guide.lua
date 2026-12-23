@@ -72,6 +72,7 @@ function guide.garden()
       or c.likes == "warm" and "Warm-season: loves summer, killed by frost."
       or "Cool-season: happiest in spring and autumn.")
       .. " About " .. c.realDays .. " days from seed to harvest."
+    lines[#lines+1] = "Family: " .. c.family
     local h = c.habit or {}
     if h.spreads then lines[#lines + 1] = "Its vines spread into the ground beside it." end
     if h.tall then lines[#lines + 1] = "Grows tall: plant it in a block." end
