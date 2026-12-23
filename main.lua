@@ -602,8 +602,10 @@ end
 local function updatePlace(dt, dx, dy)
   local encounter = require("src.encounter")
   if not encounter.dodge(dt,player,dx,dy,input) then
-    local run = (touch.running or input.isDown("run")) and not encounter.active
-      and not catching.crate and not game.currentTool().row and not require("src.boat").aboard
+    -- how much of a run: how far the stick is pushed, or where a finger is held
+    local run = touch.walkX and touch.run or input.getRun()
+    if encounter.active or catching.crate or game.currentTool().row
+        or require("src.boat").aboard then run = 0 end
     player.update(dt,dx,dy,run)
   end
   require("src.boat").follow(player, dt, dx ~= 0 or dy ~= 0)   -- (the rowboat goes where she rows)
@@ -763,7 +765,7 @@ touchUpdate = function(dt)
   noteFrame(started)
   local x = state.scene == "overworld" and overworld.x or player.x
   local y = state.scene == "overworld" and overworld.y or player.y
-  touch.update(dt, touchHold)          -- a held finger turns into a run
+  touch.update(dt, touchHold)          -- a held finger steers her
   touch.beforeUpdate(x, y, not state.menu and not paused
     and not sleepTimer and not player.isBusy() and not doorway and not game.travel)
   player.running, player.tooTired = false, false
@@ -1433,14 +1435,20 @@ local function touchTap(logicalX, logicalY)
   end
 end
 
--- Touch and hold: run toward the finger (no A at the end). Called every
--- frame while the finger stays down; first is true on the first frame.
-function touchHold(logicalX, logicalY, first)
+-- Touch and hold: head for the finger (no A at the end), faster the further
+-- away and the longer it's held. Called every frame while the finger stays
+-- down; first is true on the first frame, time = seconds held so far.
+function touchHold(logicalX, logicalY, first, time)
   if touchBlocked() then return end
   local worldX, worldY = logicalToWorld(logicalX, logicalY)
   local col, row = map.tileOf(worldX, worldY)
   if first then touch.flashAt(tileCorners(col, row)) end
-  touch.walkTo((col - 0.5) * map.TILE, (row - 0.5) * map.TILE, state.scene ~= "overworld")
+  local run = 0                          -- (always a walk on the area map)
+  if state.scene ~= "overworld" then
+    local x, y = worldToLogical(player.x, player.y)
+    run = touch.runFor(math.sqrt((logicalX - x) ^ 2 + (logicalY - y) ^ 2), time)
+  end
+  touch.walkTo((col - 0.5) * map.TILE, (row - 0.5) * map.TILE, run)
 end
 
 -- The game lost or got back focus, or was hidden or shown. While it's in

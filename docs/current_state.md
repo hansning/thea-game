@@ -278,6 +278,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - A new way must last 0.07 s before she turns, so letting go of a diagonal keeps her aim.
 - player.lua towardDoor: with a door on the very next tile, she goes in instead of
   sliding along the wall.
+- Running has no button on the stick (Hans, 2026-12-22): input.getRun gives 0 (walk) to 1 (flat
+  out) from how far it's pushed (STICK_WALK, STICK_RUN in src/input.lua). Y or Shift is still a full
+  run for the D-pad and keyboard. A held finger uses touch.runFor: distance from Thea times
+  how long it's held (numbers in data/touch.lua). player.update takes that 0 to 1; a jog costs
+  less energy, and she looks (and scares rabbits) like a runner from about half.
 - Tapped walks (src/touch.lua) set touch.walkX, walkY in grid directions and skip the D-pad.
 
 ### Light, collisions and regrowth

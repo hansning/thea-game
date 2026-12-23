@@ -133,20 +133,30 @@ local function towardDoor(dx, dy)
   return dx, dy
 end
 
+-- run = how much of a run: 0 (or nothing) walks, 1 runs flat out, and anything
+-- between is a jog that costs less energy.
+local RUN_LOOK, WALK_LOOK = 0.5, 0.3   -- she looks like she's running from one, until she slows below the other
+local TIRED_NOTE = 2                   -- seconds "Too tired to run" shows, so it doesn't sit over other hints
+local looksRunning, tiredFor = false, 0
 function player.update(dt, dx, dy, run)
+  run = run or 0
   local x0, y0 = player.x, player.y
   local step = player.speed * dt
   local cost
   player.running, player.tooTired = false, false
-  if run and (dx ~= 0 or dy ~= 0) and not player.action and not map.isInside(player.feetTile()) then
+  if run > 0 and (dx ~= 0 or dy ~= 0) and not player.action and not map.isInside(player.feetTile()) then
     local rules, testing = require("data.farming"), require("data.testing")
     local price = (testing.on and testing.freeEnergy) and 0
-      or require("src.stats").energyCost(rules.runEnergyPerSecond) * dt
+      or require("src.stats").energyCost(rules.runEnergyPerSecond) * run * dt
     if player.energy >= price then
-      step, cost = step * rules.runSpeed, price
+      step, cost = step * (1 + (rules.runSpeed - 1) * run), price
+      tiredFor = 0
     else
-      player.tooTired = true
+      tiredFor = tiredFor + dt
+      player.tooTired = tiredFor < TIRED_NOTE
     end
+  else
+    tiredFor = 0
   end
   dx, dy = towardDoor(dx, dy)
   -- Move sideways and up/down separately, so Thea slides along fences
@@ -164,9 +174,10 @@ function player.update(dt, dx, dy, run)
     if x ~= player.x and fits(x, player.y) then player.x = x end
   end
   if cost and (player.x ~= x0 or player.y ~= y0) then
-    player.running = true
+    player.running = run >= (looksRunning and WALK_LOOK or RUN_LOOK)
     player.energy = player.energy - cost
   end
+  looksRunning = player.running
 end
 
 function player.distanceTo(x, y)

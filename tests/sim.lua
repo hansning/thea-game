@@ -1486,7 +1486,7 @@ do
     local hours = 0
     for i=1,30 do
       hours = hours + speed/30
-      player.update(1/30,1,0,run)
+      player.update(1/30,1,0,run and 1 or 0)
     end
     check(math.abs(hours-speed)<0.001, "world time advances separately")
     return math.floor(player.x-300+0.5)
