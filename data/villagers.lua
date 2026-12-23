@@ -76,7 +76,7 @@ return {
       lines = {
         { "Welcome home. The hall's quiet these days, but the door's never locked to you.",
           "Folks stopped coming out after the power went funny. We'll get there.",
-          "Your mum ran the seed swap here. First of spring, rain or shine." },
+          "Your mum ran the seed swap here. Every Mudpril, rain or shine." },
         { "Thinking of starting the potlucks again. You'd bring something?",
           "The roof leaks over the stage. Add it to my list.",
           "Saw your fox by the road at dusk. Clever thing." },

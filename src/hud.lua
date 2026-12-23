@@ -177,7 +177,7 @@ end
 
 -- Top right, small: weather icon, time and date. Hidden until a peek.
 -- Each morning it opens for FORECAST_SHOW seconds with today's weather on
--- a second line ("Rain, 13°C"), then closes back to one line (Hans,
+-- a second line ("Spring: rain, 13°C"), then closes back to one line (Hans,
 -- 2026-12-15). The time speed isn't shown here: its message says it.
 -- Returns how far down it reaches, so other things can sit below it.
 local FORECAST_SHOW, FORECAST_CLOSE = 5, 0.4
@@ -196,7 +196,7 @@ local function drawClock(fade)
   if fade <= 0 then return 8 end
 
   local text = day.clockText() .. "  " .. day.dateText()
-  local forecast = weather.today.name .. ", " .. weather.today.tempC .. "°C"
+  local forecast = day.season().name .. ": " .. weather.today.name:lower() .. ", " .. weather.today.tempC .. "°C"
   love.graphics.setFont(smallFont)
   local lineH = smallFont:getHeight()
   local h = lineH + 8 + math.floor(lineH * open)   -- the second line folds away

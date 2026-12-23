@@ -248,7 +248,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   with a stove for cooking (data/meals.lua) and eating from the bag (X) for energy.
 
 ### Calendar (2026-12-22)
-- data/calendar.lua holds it all: daysPerMonth (15), the month names (placeholders), the five
+- data/calendar.lua holds it all: daysPerMonth (15), the month names, the five
   weekdays, weekend, startMonth (a farm starts in month 3, spring) and the seasons, which
   start with winter. Windows in data files (berries, insects, buying bees) count a season as
   ten parts, so they stretch with it (calendar.partStart / partEnd).

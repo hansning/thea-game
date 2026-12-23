@@ -141,7 +141,9 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
 - **[Confirmed 2026-12-22]** A year is eight months, two to a season, starting in winter.
   Vegetables grow at a pace that suits the longer seasons. **[Proposed]** 15-day months
   (Hans said 15 to 20), and a new farm still begins on the first day of spring.
-- **[Open]** The months' names (Hans is choosing), and money, experience, honey and
+- **[Confirmed 2026-12-22, "for now"]** The months: Frostuary, Snowuary (winter), Mudpril,
+  Seedpril (spring), Bloomgust, Berrygust (summer), Goldember, Harvember (autumn).
+- **[Open]** Money, experience, honey and
   shelf life, which were all set for 10-day seasons.
 
 ## 6. Wildlife and companions

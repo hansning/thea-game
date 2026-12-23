@@ -14,10 +14,10 @@
 
 local calendar = {
   daysPerMonth = 15,
-  -- PLACEHOLDER names, in order from the start of the year: Hans is still
-  -- choosing them. They only ever show as text, so change them freely.
-  months = { "Early winter", "Late winter", "Early spring", "Late spring",
-             "Early summer", "Late summer", "Early autumn", "Late autumn" },
+  -- In order from the start of the year (names: Hans, 2026-12-22). The two months
+  -- of a season share an ending. They only ever show as text, so they're safe to change.
+  months = { "Frostuary", "Snowuary", "Mudpril", "Seedpril",
+             "Bloomgust", "Berrygust", "Goldember", "Harvember" },
   startMonth = 3,   -- the month a new farm begins in (its first day)
   -- Weeks run straight on from day 1 (a Onesday), across months and seasons.
   weekdays = { "Onesday", "Twosday", "Threesday", "Foursday", "Fivesday" },

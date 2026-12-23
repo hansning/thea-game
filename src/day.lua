@@ -66,9 +66,12 @@ end
 function day.weekdayName(n) return calendar.weekdays[day.weekday(n)] end
 function day.isWeekend(n) return day.weekday(n) == calendar.weekend end
 
--- "Fivesday, Early spring 5"
-function day.dateText()
-  return day.weekdayName() .. ", " .. day.monthName() .. " " .. day.dayOfMonth()
+-- "Fivesday, Mudpril 5", or "Fivesday, Mudpril 5, Spring" with the season
+-- (the clock in the corner has no room for it: it goes on the line below)
+function day.dateText(withSeason)
+  local text = day.weekdayName() .. ", " .. day.monthName() .. " " .. day.dayOfMonth()
+  if withSeason then text = text .. ", " .. day.season().name end
+  return text
 end
 
 -- Saved with the farm: how long a season was, and the shift

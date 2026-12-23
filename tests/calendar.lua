@@ -20,6 +20,7 @@ for p = 1, calendar.parts - 1 do check(calendar.partEnd(p) + 1 == calendar.partS
 day.number, day.shift = 1, 0
 check(day.weekdayName() == "Onesday" and day.monthName() == calendar.months[3] and day.dayOfMonth() == 1 and day.year() == 1
   and day.season().key == "spring", "the farm starts on " .. day.dateText())
+check(day.dateText(true) == "Onesday, Mudpril 1, Spring", "the date says the season too")
 local markets, seen = 0, {}
 for n = 1, Y do
   day.number = n

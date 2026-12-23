@@ -489,7 +489,7 @@ local function continueGame()
   player.x, player.y = map.bedsideX, map.bedsideY
   state.scene, state.menu = "place", nil
   state.titleNote = nil
-  say("Back on the farm. " .. day.dateText() .. ". " .. (weather.today.tip or "A mild day. Good for farming."))
+  say("Back on the farm. " .. day.dateText(true) .. ". " .. (weather.today.tip or "A mild day. Good for farming."))
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
   state.hasSave = true
 end
