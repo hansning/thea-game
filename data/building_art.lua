@@ -112,4 +112,13 @@ return {
   h_farm_white_winter = { file = "buildings/h_farm_white_winter.png", front = { 220, 314 }, left = 59, right = 389 },
   h_farm_sage = { file = "buildings/h_farm_sage.png", front = { 218, 313 }, left = 46, right = 395 },
   h_farm_sage_winter = { file = "buildings/h_farm_sage_winter.png", front = { 220, 314 }, left = 59, right = 389 },
+  -- the row on Harbour Street, 6 x 5 tiles (Gemini batch 14, tools/pack_batch14.py)
+  m_limestone = { file = "buildings/m_limestone.png", front = { 209, 519 }, left = 0, right = 371 },
+  m_limestone_winter = { file = "buildings/m_limestone_winter.png", front = { 209, 520 }, left = 0, right = 370 },
+  m_red_brick = { file = "buildings/m_red_brick.png", front = { 202, 521 }, left = 0, right = 363 },
+  m_red_brick_winter = { file = "buildings/m_red_brick_winter.png", front = { 202, 522 }, left = 0, right = 363 },
+  m_mansard_brown = { file = "buildings/m_mansard_brown.png", front = { 202, 411 }, left = 0, right = 361 },
+  m_mansard_brown_winter = { file = "buildings/m_mansard_brown_winter.png", front = { 202, 413 }, left = 0, right = 361 },
+  m_yellow_brick = { file = "buildings/m_yellow_brick.png", front = { 200, 519 }, left = 0, right = 361 },
+  m_yellow_brick_winter = { file = "buildings/m_yellow_brick_winter.png", front = { 200, 519 }, left = 0, right = 361 },
 }

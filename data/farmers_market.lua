@@ -19,6 +19,16 @@ return {
   -- Thea can only set up here once she's been asked to join the market
   -- (the task base.q_market in data/quests.lua).
   stall = { 60, 37 },
+  -- which painted stall stands at each "!" on the map, by "column,row" in the
+  -- village (names: data/painted.lua stallPoses). Thea's stays bare, because
+  -- the game lays her own crates on it.
+  tables = { ["49,37"] = "vegetables", ["54,37"] = "fish", ["60,37"] = "bread",
+             ["49,41"] = "flowers", ["54,41"] = "yarn", ["60,41"] = "honey" },
+  -- the tables at a farm further out, left to right (stocked until winter)
+  farmTables = { "vegetables", "honey", "flowers" },
+  -- a seller walks up behind the stall (their "stall" spot), then steps in
+  -- behind the counter by this much (tiles)
+  stepIn = { 0.1, 0.8 },
   -- where customers stand in line (tiles from the table): first in front of
   -- it, then one tile left and one down each time, which is a straight line
   -- to the left on screen (so they don't stand on top of each other)

@@ -49,9 +49,9 @@ return {
     { "trap", 123.5, 80.0 }, { "basket", 122.6, 81.6 }, { "barrel", 123.5, 78.5 },
   },
 
-  -- The market stalls ("!" on the map) are painted bigger than their tile:
+  -- The market stalls ("!" on the map) cover 2 x 2 tiles (the "!" is the front corner):
   -- what each one covers, in pixels from its tile's top-left corner
-  stall = { -33, -23, 21, 21 },
+  stall = { -24, -24, 24, 24 },
 
   -- Things painted into the building pictures that stick out past the walls
   -- (porches, lean-tos, barrels), by picture name: also solid. from, to = how
@@ -66,6 +66,10 @@ return {
     g_yellow_house  = { front = { { 0, 0.35, 0.8 }, { 0.55, 0.95, 0.8 } }, side = { { 0, 0.15, 1.1 }, { 0.6, 0.97, 0.8 } } },
     g_stone_houses  = { front = { { 0.7, 1, 0.6 } }, side = { { 0, 0.3, 1 }, { 0.45, 0.85, 0.8 } } },
     bakery_cottage  = { front = { { 0.1, 0.45, 0.7 } } },
+    -- the outside stairs of the Harbour Street row
+    m_mansard_brown = { front = { { 0.45, 1, 0.55 } } },
+    m_limestone     = { front = { { 0.45, 1, 0.55 } } },
+    m_yellow_brick  = { front = { { 0.45, 1, 0.55 } } },
     -- the porch, either side of the steps
     farmhouse       = { front = { { 0, 0.25, 1.2 }, { 0.62, 0.97, 1.2 } } },
     h_farm_white    = { front = { { 0, 0.25, 1.2 }, { 0.62, 0.97, 1.2 } } },

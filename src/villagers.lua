@@ -8,6 +8,7 @@
 -- friendship, and they're not in the journal.
 
 local data = require("data.villagers")
+local marketData = require("data.farmers_market")
 local map = require("src.map")
 local day = require("src.day")
 
@@ -270,6 +271,18 @@ local function roamTarget(v, x, y, dt)
   return v.roamX or x, v.roamY or y
 end
 
+-- A market seller steps in behind the counter from their spot behind the
+-- stall, or back out when dt is negative. The stall is solid, so this short
+-- step doesn't go through walk(). v.stepped = how far in, 0 to 1.
+local function stepIn(v, dt)
+  local by, was = marketData.stepIn, v.stepped or 0
+  v.stepped = math.max(0, math.min(1, was + dt * 1.5))
+  local d = v.stepped - was
+  v.x, v.y = v.x + by[1] * T * d, v.y + by[2] * T * d
+  v.moving = d ~= 0
+  if d ~= 0 then v.facingUp = d < 0 else v.facingUp, v.facingRight = false, false end
+end
+
 -- hour = the time of day. Everyone keeps to their routine even while Thea
 -- is away on the farm.
 function villagers.update(dt, hour)
@@ -280,15 +293,17 @@ function villagers.update(dt, hour)
     if v.spot ~= before then v.roamX, v.arrived = nil, false end
     v.talking = math.max(0, (v.talking or 0) - dt)
     local hx, hy = homeXY(v)
-    if v.spot == "home" then
+    if (v.stepped or 0) > 0 and v.spot ~= "stall" then
+      stepIn(v, -dt)                        -- out from behind the counter first
+    elseif v.spot == "stall" and v.arrived and v.talking <= 0 then
+      stepIn(v, dt)
+    elseif v.spot == "home" then
       if v.present and walk(v, hx, hy, dt) then v.present = false end
     elseif v.talking > 0 then
       v.moving = false                      -- stops to chat
     else
       if not v.present then v.present, v.x, v.y = true, hx, hy end   -- out of the door, or in from the road
       local x, y = spotXY(v.def.spots[v.spot])
-      -- a step to the right on screen, out from behind the awning's post
-      if v.spot == "stall" then x, y = x + 9, y - 9 end
       -- Shops check the keeper's actual position. Stay at the counter
       -- during a shift, just as vendors stay behind their market tables.
       local onDuty = v.spot == "stall" or (v.spot == "work" and v.def.building)
@@ -301,7 +316,7 @@ end
 -- After sleeping: everyone starts the day at home
 function villagers.newDay()
   for _, v in ipairs(villagers.list) do
-    v.present, v.arrived = false, false
+    v.present, v.arrived, v.stepped = false, false, 0
     v.x, v.y = homeXY(v)
   end
 end
