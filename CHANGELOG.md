@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Cedar Crossing is a small town now (Hans: three towns, each with its own look): an old stone inn, a brick township hall, and four craft workshops round a crossroads. The pictures are borrowed until it has its own.
 - Whistling Dunes to explore, painted sand on every beach, two lighthouses out on the points (the old one left Bramblewick), and Gull Harbour moved to the north shore.
 - The bakery is open (Hans): Ambrose the baker lives over the shop, sells butter tarts, rye loaves and onion pies that give energy back, and buys up to three bunches a day of carrots, onions, green onions or squash for a quarter more than the farm stand. His picture and the food icons are stand-ins.
 - Thea has her own calendar (Hans): five-day weeks (Onesday to Fivesday) and eight 15-day months from winter, two to a season (Frostuary to Harvember). The market is on Fivesday, when visitors fill the town. Vegetables take about five times as long, to suit 30-day seasons; prices are the same. The raccoon comes one night in three. Older farms keep their season, year and crops. Test: tests/calendar.lua.
