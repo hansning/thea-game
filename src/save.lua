@@ -154,16 +154,18 @@ local function readFile(name)
   setfenv(chunk, {})          -- the save can't touch anything else in the game
   local ok, data = pcall(chunk)
   if not ok or type(data) ~= "table" or type(data.version) ~= "number"
-     or data.version < OLDEST or data.version > save.VERSION then return nil end
+     or data.version < OLDEST or type(data.count) ~= "number" then return nil end
+  if data.version > save.VERSION then return nil, true end
   data.file = name
   return data
 end
 
 -- The newest complete save, or nil if there isn't one
-function save.load()
-  local best
+local function scan()
+  local best, newer
   for _, name in ipairs(FILES) do
-    local data = readFile(name)
+    local data, future = readFile(name)
+    newer = newer or future
     if data and (not best or data.count > best.count) then best = data end
   end
   -- An older save gets copied once before the game changes it, just in case
@@ -173,13 +175,18 @@ function save.load()
       love.filesystem.write(backup, love.filesystem.read(best.file))
     end
   end
-  return best
+  return best, newer
+end
+
+function save.load()
+  return (scan())
 end
 
 -- Write the game. data is a table (see main.lua's gatherSave).
 -- Returns true if it worked, or false and a reason.
 function save.write(data)
-  local newest = save.load()
+  local newest, newer = scan()
+  if newer then return false, "A newer game saved this farm. Update before saving." end
   data.version = save.VERSION
   data.file = nil
   data.count = (newest and newest.count or 0) + 1     -- which save is newer

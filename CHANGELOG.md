@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- Protect newer save slots and identify painted birdhouses by plot number.
 - Next jobs for ChatGPT are written up: old saves, insect netting, winter chores, and slugs with a toad (28 to 31).
 - Monarchs and fireflies come out in late spring now, so Paloma's field guide, and with it the Spring Supper, can be finished before summer.
 - Neighbours still say hello when a notice-board delivery is offered and kept for later. Village requests, autumn leaves and puddles, and garden decorations are joined together (saves at version 25).

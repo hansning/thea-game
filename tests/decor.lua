@@ -64,6 +64,7 @@ assert(place(p,bird))
 local tin="base.paint_blue"
 bag.add(tin,2)
 local a={type="paint",id=farm.paintTarget(p.col,p.row),tin=tin,col=p.col,row=p.row}
+assert(a.id==p.id and type(a.id)=="number")
 assert(farm.apply(a) and not farm.apply(a) and bag.count(tin)==1)
 assert(lift(p) and place(p,bird) and p.tint==tin)
 bag.add(stone,60)
