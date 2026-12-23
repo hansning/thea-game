@@ -7,7 +7,9 @@
 --   tap a button       = that button (the buttons are in data/touch.lua)
 --   tap the ground     = walk next to that spot, turn to it and press A
 --   tap an animal or a person = walk up to them and press A
---   touch and hold     = run to where the finger is (costs a little energy)
+--   touch and hold     = go to where the finger is. Close to Thea she walks; the
+--                        further away and the longer it's held, the more she runs
+--                        (running costs a little energy)
 -- main.lua decides what a tap in the game means (it knows the farm); this
 -- file keeps track of fingers, the walk, the buttons and the little glow.
 
@@ -16,7 +18,7 @@ local screen = require("src.screen")
 local palette = require("data.palette")
 local buttons = require("data.touch")
 
-local touch = { on = false, test = false, running = false }
+local touch = { on = false, test = false, run = 0 }   -- run: 0 = walk, 1 = run flat out
 local held          -- the finger that's down on the game picture, if any
 local destination   -- where Thea is walking to: { x, y, onArrive }
 local previousPosition
@@ -42,15 +44,25 @@ end
 function touch.cancelWalk()
   destination, previousPosition = nil, nil
   touch.walkX, touch.walkY = nil, nil
-  touch.running = false
+  touch.run = 0
 end
 
--- Walk (or run) to a world point. onArrive(), if given, is called once she
+-- Walk to a world point; run = how much of a run (0 to 1). onArrive(), if given, is called once she
 -- gets there or can't get any closer.
 function touch.walkTo(x, y, run, onArrive)
   destination = { x = x, y = y, onArrive = onArrive }
   previousPosition = nil
-  touch.running = run or false
+  touch.run = run or 0
+end
+
+-- How much of a run a held finger asks for. distance = from Thea to the finger
+-- on the 720x720 picture, time = seconds held. Far away is a run at once; nearer,
+-- it builds up the longer the finger stays; right beside her is always a walk.
+function touch.runFor(distance, time)
+  local far = (distance - buttons.walkWithin) / (buttons.runBeyond - buttons.walkWithin)
+  far = math.max(0, math.min(1, far))
+  local long = math.max(0, math.min(1, (time - buttons.holdTime) / buttons.runBuildTime))
+  return math.min(1, far * (1 + buttons.runBuild * long))
 end
 
 -- Before the game's update: work out which way on the grid leads to the spot.
@@ -205,12 +217,12 @@ function touch.pressed(id, x, y, menuOpen, onTap)
     if onTap then onTap(logicalX, logicalY) end
     return false
   end
-  held = { id = id, x = x, y = y, t = 0, running = false }
+  held = { id = id, x = x, y = y, t = 0, holding = false }
   return false
 end
 
--- Every frame: a finger held long enough starts a run. While running, Thea
--- heads for wherever the finger is now. onHold(logicalX, logicalY) starts it.
+-- Every frame: a finger held long enough stops being a tap, and Thea heads for
+-- wherever it is now. onHold(logicalX, logicalY, first, seconds held) steers her.
 function touch.update(dt, onHold)
   if flash then
     flash.t = flash.t - dt
@@ -220,8 +232,8 @@ function touch.update(dt, onHold)
   held.t = held.t + dt
   if held.t >= buttons.holdTime and onHold then
     local logicalX, logicalY = screen.toLogical(held.x, held.y)
-    if logicalX then onHold(logicalX, logicalY, not held.running) end
-    held.running = true
+    if logicalX then onHold(logicalX, logicalY, not held.holding, held.t) end
+    held.holding = true
   end
 end
 
@@ -234,7 +246,7 @@ function touch.released(id, onTap)
   if not held or held.id ~= id then return end
   local finger = held
   held = nil
-  if finger.running then return end      -- the run carries on to the last spot
+  if finger.holding then return end      -- she carries on to the last spot
   local logicalX, logicalY = screen.toLogical(finger.x, finger.y)
   if logicalX and onTap then onTap(logicalX, logicalY) end
 end

@@ -11,6 +11,9 @@ local controls = require("data.controls")
 local input = {}
 
 local DEADZONE = 0.3      -- ignore small stick wobbles
+-- How far the stick is pushed sets how fast she goes (1 = all the way over):
+local STICK_WALK = 0.65   -- from here on she walks at her full walking speed
+local STICK_RUN = 0.92    -- from here on she runs flat out (many sticks never quite reach 1)
 local padDown = {}        -- gamepad buttons pressed this frame, e.g. padDown.a = true
 local keyDown = {}        -- keyboard keys pressed this frame
 local virtualDown
@@ -34,8 +37,25 @@ local function isDown(action)
   return false
 end
 
+-- The left stick pushed furthest over, on any gamepad: its x and y, and how
+-- far it's pushed (0 to 1)
+local function readStick()
+  local bestX, bestY, bestPush = 0, 0, 0
+  for _, pad in ipairs(love.joystick.getJoysticks()) do
+    if pad:isGamepad() then
+      local sx, sy = pad:getGamepadAxis("leftx"), pad:getGamepadAxis("lefty")
+      if math.abs(sx) <= DEADZONE then sx = 0 end
+      if math.abs(sy) <= DEADZONE then sy = 0 end
+      local push = math.min(1, math.sqrt(sx * sx + sy * sy))
+      if push > bestPush then bestX, bestY, bestPush = sx, sy, push end
+    end
+  end
+  return bestX, bestY, bestPush
+end
+
 -- Which way the D-pad or stick points on SCREEN, as dx, dy between -1 and 1
 -- (up is -y). iso.walkDirection turns it into a direction on the grid.
+-- A length of 1 is full walking speed; input.getRun says how much faster to go.
 function input.getMove()
   local dx, dy = 0, 0
   if input.isDown("left") then dx = dx - 1 end
@@ -43,20 +63,21 @@ function input.getMove()
   if input.isDown("up") then dy = dy - 1 end
   if input.isDown("down") then dy = dy + 1 end
 
-  -- the left stick of every connected gamepad
-  for _, pad in ipairs(love.joystick.getJoysticks()) do
-    if pad:isGamepad() then
-      local sx = pad:getGamepadAxis("leftx")
-      local sy = pad:getGamepadAxis("lefty")
-      if math.abs(sx) > DEADZONE then dx = dx + sx end
-      if math.abs(sy) > DEADZONE then dy = dy + sy end
-    end
-  end
+  local sx, sy = readStick()
+  dx, dy = dx + sx / STICK_WALK, dy + sy / STICK_WALK
 
   -- Keep diagonal movement from being faster than straight movement
   local len = math.sqrt(dx * dx + dy * dy)
   if len > 1 then dx, dy = dx / len, dy / len end
   return dx, dy
+end
+
+-- How much of a run is asked for: 0 = walk, 1 = run flat out. The stick does it
+-- by how far it's pushed. The D-pad and keyboard can't, so they have a run button.
+function input.getRun()
+  if input.isDown("run") then return 1 end
+  local _, _, push = readStick()
+  return math.max(0, math.min(1, (push - STICK_WALK) / (STICK_RUN - STICK_WALK)))
 end
 
 -- True only on the frame a job's button was first pressed.

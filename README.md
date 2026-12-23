@@ -71,7 +71,7 @@ the day), `data/weather.lua` and `data/tools.lua`. Colours: `data/palette.lua`.
 | Sweep with the broom | B | X |
 | Bag: eat and craft | X | C |
 | Calendar | Start | M |
-| Run outdoors | Hold Y | Hold Shift |
+| Run outdoors | Push the left stick further, or hold Y with the D-pad | Hold Shift |
 | Time speed (0.5x to 3x) | R2 | V |
 | Show frame rate | Select | F1 or Tab |
 | Quit | Start + Select | Esc |

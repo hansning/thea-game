@@ -4,6 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
 - Cedar Crossing is a small town now (Hans: three towns, each with its own look): an old stone inn, a brick township hall, and four craft workshops round a crossroads. The pictures are borrowed until it has its own.
+- No button needed to run: push the stick further and Thea goes from a stroll to a walk to a run. On a phone, hold a finger further from her, or for longer, and she speeds up. The D-pad and keyboard still use Y and Shift.
 - Thea and Leo have their new grown-up look, painted by Hans and Gemini, with a running picture and a real two-handed grip. The general store sells 19 painted outfits for Thea and 18 for Leo, from overalls and winter coats to date clothes, hanfu and pyjamas, each with a little picture in the list. Every tool works in every outfit, and only the one being worn takes up video memory.
 - Whistling Dunes to explore, painted sand on every beach, two lighthouses out on the points (the old one left Bramblewick), and Gull Harbour moved to the north shore.
 - The bakery is open (Hans): Ambrose the baker lives over the shop, sells butter tarts, rye loaves and onion pies that give energy back, and buys up to three bunches a day of carrots, onions, green onions or squash for a quarter more than the farm stand. His picture and the food icons are stand-ins.

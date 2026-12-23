@@ -171,8 +171,8 @@ function title.drawOptions(state, ctx)
   love.graphics.setFont(small)
   if not ctx.optionsNote then
     love.graphics.setColor(palette.get("bark"))
-    love.graphics.printf("Hold Y / Shift to run     R2 / V changes time speed",
-      x + 10, y + h - 2 * small:getHeight() - 28, w - 20, "center")
+    love.graphics.printf("Push the stick further to run (D-pad: hold Y)\nR2 / V changes time speed",
+      x + 10, y + h - 3 * small:getHeight() - 28, w - 20, "center")
   end
   if ctx.optionsNote then
     love.graphics.setColor(palette.get("apple"))
