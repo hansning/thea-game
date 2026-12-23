@@ -175,7 +175,7 @@ The real values stay in data/; turn testing off before real play. tests/sim.lua 
 
 ## Current step
 Step 2, farm basics (in progress). Built so far, each with a section in docs/current_state.md:
-- **Farm:** a 60x48 farm with soil stages, crops and their habits, watering, energy, day
+- **Farm:** a 120x96 farm with soil stages, crops and their habits, watering, energy, day
   clock, seasons, weather, trees, regrowth, crafting, tools, reshaping the ground,
   and cold frames and tunnels to set down.
 - **Skills:** Thea's old city job, seven stats, nine skills, clutter and Dad's fix-it list.
@@ -190,4 +190,4 @@ Step 2, farm basics (in progress). Built so far, each with a section in docs/cur
 Not built yet, according to those notes (check the code first): bolting, tall
 corn, blocks, lasso (large animals), birds, animals walking in the North Woods, a hardware store keeper, people at the
 neighbour farms, and a painting for the burnt barn. Ask before starting any of these.
-Newest changes: CHANGELOG.md. Saves are at version 20 (save.VERSION in src/save.lua).
+Newest changes: CHANGELOG.md. Saves are at version 21 (save.VERSION in src/save.lua).

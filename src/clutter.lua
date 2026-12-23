@@ -32,7 +32,9 @@ function clutter.scatter(plotAt)
   for _, def in ipairs(kinds) do
     for i = 1, def.count do
       for _ = 1, 200 do
-        local col, row = 3 + nextNumber(map.farmCols - 5), farm.first + 2 + nextNumber(40)
+        -- (round the old yard only: columns 3 to 57, rows 3 to 42. The numbers must
+        -- stay the same, or the junk on farms already saved would jump about)
+        local col, row = 3 + nextNumber(55), farm.first + 2 + nextNumber(40)
         local plot = plotAt(col, row)
         if plot and not plot.field and plot.height >= 0 and roomy(col, row)
            -- (rubble only out in the tall grass, never in the way on the lawn)

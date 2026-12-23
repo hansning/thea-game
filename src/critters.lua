@@ -133,8 +133,10 @@ local function randomSpot(near)
       x = near.x + love.math.random(-60, 60)
       y = near.y + love.math.random(-60, 60)
     else
-      x = love.math.random(2 * T, (map.farmCols - 1) * T)
-      y = love.math.random(2 * T, (map.farmRows - 1) * T)
+      -- mostly round the yard, where Thea meets them; now and then far out
+      local far = love.math.random(1, 10) <= 3
+      x = love.math.random(2 * T, (far and map.farmCols - 1 or 59) * T)
+      y = love.math.random(2 * T, (far and map.farmRows - 1 or 44) * T)
     end
     x = math.max(2 * T, math.min((map.farmCols - 1) * T, x))
     y = math.max(2 * T, math.min((map.farmRows - 1) * T, y))

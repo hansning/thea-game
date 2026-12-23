@@ -66,6 +66,7 @@ local listCovers      -- further down: which plots are under glass or plastic
 function farm.setup()
   farm.roomVersion = farm.roomVersion + 1
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
+  farm.worked = nil
   farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
   farm.trees = {}
   farm.sawLadybugs, farm.ladybugNews = nil, nil
@@ -109,6 +110,11 @@ function farm.setup()
     local plot = farm.plotAt(t[1], t[2])
     if plot then plot.height = t[3] end
   end
+  -- how each plot starts, so a save can leave out the ones nothing happened to
+  for _, plot in ipairs(farm.plots) do
+    plot.startSoil, plot.startWild, plot.startHeight, plot.startField = plot.soil, plot.wild, plot.height, plot.field
+  end
+  farm.grown = 0                           -- mornings the wild grass has grown
   farm.cleared = {}                        -- a new farm: all the junk is still there
   clutter.scatter(farm.plotAt)
   farm.setTiles()
@@ -310,13 +316,64 @@ local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blo
                        "height", "wild", "lastFamily", "tired", "lively", "pest", "trellis", "composted", "helped", "weeds", "ribbon", "picks", "vineOf", "vines", "field",
                        "cover", "frameBed", "coverCorner" }
 
+-- One morning of growing for wild ground: returns its new soil and wild count
+local function growGrass(soil, wild)
+  if soil ~= "grass" and soil ~= "fallow" then return soil, wild end
+  wild = wild + 1
+  if soil == "grass" and wild >= farming.wild.tallAfter then soil = "fallow"
+  elseif soil == "fallow" and wild >= farming.wild.meadowAfter then soil = "meadow" end
+  return soil, wild
+end
+
+-- What an untouched plot looks like after farm.grown mornings
+local function untouchedNow(plot)
+  local soil, wild = plot.startSoil, plot.startWild
+  if plot.startHeight < 0 then return soil, wild end       -- (a pond: nothing grows)
+  for _ = 1, farm.grown do
+    if soil ~= "grass" and soil ~= "fallow" then break end
+    soil, wild = growGrass(soil, wild)
+  end
+  return soil, wild
+end
+
+-- Ground Thea works, or has a crop on: the only ground that needs its water watched
+local function isWorked(p)
+  return p.field or p.crop or p.vineOf or p.soil == "bed" or p.soil == "loose" or p.soil == "hard" or p.wet > 0
+end
+
+-- Those plots in one short list, so farm.update needn't look through the whole
+-- farm every frame. It's made again after anything changes (farm.worked = nil).
+local function workedPlots()
+  if not farm.worked then
+    farm.worked = {}
+    for _, p in ipairs(farm.plots) do if isWorked(p) then farm.worked[#farm.worked + 1] = p end end
+  end
+  return farm.worked
+end
+
+-- Has nothing but the grass changed here since the farm was new?
+local OWN = { soil = true, wild = true, height = true, field = true }
+local function untouched(plot)
+  local soil, wild = untouchedNow(plot)
+  if plot.soil ~= soil or plot.wild ~= wild or plot.height ~= plot.startHeight then return false end
+  if plot.field then return false end
+  for _, f in ipairs(SAVED_FIELDS) do
+    local v = plot[f]
+    if v and v ~= 0 and not OWN[f] then return false end
+  end
+  return true
+end
+
 function farm.saveData()
   local plots = {}
-  for i, plot in ipairs(farm.plots) do
-    local p = {}
-    for _, f in ipairs(SAVED_FIELDS) do p[f] = plot[f] end
-    p.col, p.row = plot.col, plot.row      -- where it is: this is its saved ID
-    plots[i] = p
+  for _, plot in ipairs(farm.plots) do
+    -- the farm is big and most of it is wild: only save where something was done
+    if not untouched(plot) then
+      local p = {}
+      for _, f in ipairs(SAVED_FIELDS) do p[f] = plot[f] end
+      p.col, p.row = plot.col, plot.row      -- where it is: this is its saved ID
+      plots[#plots + 1] = p
+    end
   end
   local rebuilt = {}
   for id in pairs(farm.rebuilt) do rebuilt[#rebuilt + 1] = id end
@@ -324,7 +381,7 @@ function farm.saveData()
   local cleared = {}
   for id in pairs(farm.cleared) do cleared[#cleared + 1] = id end
   table.sort(cleared)
-  return { carrots = farm.carrots, plots = plots, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin, cellar = farm.cellar, sawLadybugs = farm.sawLadybugs }
+  return { carrots = farm.carrots, plots = plots, grown = farm.grown, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin, cellar = farm.cellar, sawLadybugs = farm.sawLadybugs }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -359,6 +416,15 @@ function farm.loadData(data, treesWerePlots, version)
   for _, id in ipairs(data.cleared or {}) do farm.cleared[id] = true end
   if not data.cleared then                -- (older saves: a tidy farm stays tidy)
     for _, c in ipairs(clutter.list) do farm.cleared[c.id] = true end
+  end
+  -- the wild ground a save leaves out has grown for this many mornings
+  farm.grown = data.grown or 0
+  farm.worked = nil
+  for _, plot in ipairs(farm.plots) do
+    for _, f in ipairs(SAVED_FIELDS) do plot[f] = nil end
+    plot.soil, plot.wild = untouchedNow(plot)
+    plot.height, plot.field = plot.startHeight, plot.startField
+    plot.wet, plot.growth, plot.mowed = 0, 0, false
   end
   farm.setTiles()
   local old
@@ -411,15 +477,12 @@ end
 -- Worked soil (loosened, raked) and anything with a crop stays as it is.
 function farm.growWild(frozen)
   if frozen then return end
+  farm.grown = farm.grown + 1
   for _, plot in ipairs(farm.plots) do
-    local grassy = plot.soil == "grass" or plot.soil == "fallow"
-    if grassy and not plot.crop and not plot.blocked and not plot.cover and plot.height >= 0 then
-      plot.wild = (plot.wild or 0) + 1
-      if plot.soil == "grass" and plot.wild >= farming.wild.tallAfter then
-        plot.soil, plot.mowed = "fallow", false
-      elseif plot.soil == "fallow" and plot.wild >= farming.wild.meadowAfter then
-        plot.soil = "meadow"
-      end
+    if not plot.crop and not plot.blocked and not plot.cover and plot.height >= 0 then
+      local soil, wild = growGrass(plot.soil, plot.wild or 0)
+      if soil ~= plot.soil then plot.soil, plot.mowed = soil, false end
+      plot.wild = wild
     end
   end
 end
@@ -742,6 +805,7 @@ end
 
 function farm.apply(action)
   if not farm.canApply(action) then return false end
+  farm.worked = nil
   noteRoom(action.plot and farm.plots[action.plot] and farm.plots[action.plot].row or action.row)
   -- Both only change the look of a standing crop: a new version redraws it
   -- (src/stills.lua keeps crops as pictures), but no ground needs repainting.
@@ -777,7 +841,9 @@ function farm.apply(action)
   end
   if action.type == "rain" then
     for _, p in ipairs(farm.plots) do
-      if not (p.cover and coverDefs[p.cover].dry) then p.wet = farming.wetTime end   -- (rain runs off a tunnel)
+      -- (only worked ground and crops: wet wild grass changes nothing and there's a lot of it.
+      --  Rain runs off a tunnel.)
+      if isWorked(p) and not (p.cover and coverDefs[p.cover].dry) then p.wet = farming.wetTime end
     end
     return true
   end
@@ -923,7 +989,7 @@ end
 function farm.update(dt, dryRate, growRate)
   dryRate = dryRate or 1
   growRate = growRate or 1
-  for _, plot in ipairs(farm.plots) do
+  for _, plot in ipairs(workedPlots()) do
     if plot.wet > 0 then
       if plot.crop then
         local def = crops[plot.crop]

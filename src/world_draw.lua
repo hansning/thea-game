@@ -654,7 +654,7 @@ end
 
 -- The tiles that can be on screen right now (with a margin for tall things
 -- standing below the bottom edge), worked out once a frame in world.draw.
--- The farm is 60 x 48 tiles, so the drawing loops only look at these
+-- The farm is 120 x 96 tiles, so the drawing loops only look at these
 -- instead of every tile: that keeps the handheld at 60 fps.
 local vis = { c1 = -100, c2 = 1000, r1 = -100, r2 = 1000 }
 local function findVisible(ctx)
@@ -1218,8 +1218,11 @@ local function forestTrees()
   if list then return list end
   list = {}
   local F = ringOf(here)
+  -- (by a lake the ground is drawn 12 tiles further, drawGroundLayer, so the
+  -- woods on the right go as far: the wide view would show a bare field)
+  local right = here.cols + F + (here.shore and 12 or 0)
   for row = here.first - F, here.last + F do
-    for col = 1 - F, here.cols + F do
+    for col = 1 - F, right do
       local n = hash(col, row)
       -- not inside the farm, not hard against the fence, and only some tiles
       local nearFence = col >= 0 and col <= here.cols + 1 and row >= here.first - 1 and row <= here.last + 1
@@ -1230,6 +1233,10 @@ local function forestTrees()
       -- it under its crown: leave its near bank open
       for _, d in ipairs({ { 1, 0 }, { 2, 0 }, { 0, 1 }, { 0, 2 }, { 1, 1 }, { 2, 1 }, { 1, 2 } }) do
         if waterside.river(col - d[1], row - d[2]) then lake = true end
+      end
+      -- (a crown is about four tiles tall straight up the screen)
+      for d = 3, 5 do
+        if waterside.river(col - d, row - d) or waterside.river(col - d, row - d + 1) then lake = true end
       end
       -- Sizes vary (Hans, 2026-12-08: "much larger, of varied sizes"):
       -- younger trees at the wood's edge, old giants deeper in. out = how
@@ -2111,6 +2118,29 @@ function addWildPlants(add, ctx)
   end)
 end
 
+-- How many clumps stand on this water tile in one of the farm's cattail beds
+-- (data/terrain.lua "cattails"): thick by the bank, thinner further out and
+-- toward the bed's ends, none past three tiles from land.
+function waterside.cattailBed(col, row, n)
+  if here ~= map.regions.farm or not inFarm(col, row) then return 0 end
+  for _, bed in ipairs(require("data.terrain").cattails) do
+    local away = math.sqrt((col - bed[1]) ^ 2 + (row - here.first + 1 - bed[2]) ^ 2) / bed[3]
+    if away <= 1 then
+      for out = 1, 3 do
+        for d = -out, out do
+          if not (waterside.wet(col + d, row - out) and waterside.wet(col + d, row + out)
+              and waterside.wet(col - out, row + d) and waterside.wet(col + out, row + d)) then
+            local clumps = 4 - out - (away > 0.7 and 1 or 0)
+            if out == 3 and n % 3 == 0 then clumps = 0 end     -- a ragged outer edge
+            return math.max(0, clumps)
+          end
+        end
+      end
+    end
+  end
+  return 0
+end
+
 -- Cattails along the banks and lily pads out on the water (Hans, 2026-12-11),
 -- only where the water is sheltered (ponds, the river and its mouth), not
 -- along the open lake. Painted into the ground pictures with the grass
@@ -2137,7 +2167,22 @@ function waterside.addPlants(add, ctx)
           end
         end
         local wx, wy = (col - 0.5) * T, (row - 0.5) * T
-        if land >= 8 and edge and n % 3 ~= 0 then
+        local clumps = waterside.cattailBed(col, row, n)
+        if clumps > 0 then
+          for i = 1, clumps do
+            -- (each clump off the middle its own way, so no rows show)
+            local m = hash(col * 3 + i, row * 5 + i * 7)
+            local cx, cy = wx + m % 19 - 9, wy + math.floor(m / 19) % 19 - 9
+            local sx, sy = iso.point(cx, cy)
+            if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW) then
+              add(cx, cy, function()
+                love.graphics.setColor(1, 1, 1)
+                sprites.drawPainted("base.waterside", m % 2 == 0 and "cattails1" or "cattails2", 0,
+                  sx, sy + 3, m % 4 < 2, 0.8 + (m % 5) * 0.09)
+              end)
+            end
+          end
+        elseif land >= 8 and edge and n % 3 ~= 0 then
           wx, wy = wx + lx * 7 + n % 5 - 2, wy + ly * 7 + n % 3 - 1
           local sx, sy = iso.point(wx, wy)
           if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW) then
@@ -3033,16 +3078,15 @@ end
 -- with a gap, a roof sagging at one end, and fallen boards across the door.
 -- Boxes until there's a painting. x1..x2, y1..y2 = its footprint in world pixels.
 local function drawBrokenShedBoxes(x1, y1, x2, y2)
-  local wood = { "fence_light", "fence", "fence_dark" }
-  box(x1, y1, x2, y2, 24, 0, wood[1], wood[2], wood[3])                         -- the walls
-  box(x2 - 14, y2 - 1, x2 - 8, y2, 12, 6, "ink", "ink", "ink")                  -- a hole in the planks
-  box(x1 + 8, y2 - 1, x1 + 18, y2, 20, 0, "fur_dark", "fur_dark", "ink")        -- the dark doorway
-  box(x1 - 3, y1 - 3, x2 + 3, (y1 + y2) / 2 + 4, 4, 24, "barn_dark", "barn_dark", "ink")   -- roof, back half
-  box(x1 - 3, (y1 + y2) / 2, x2 - 14, y2 + 3, 4, 18, "barn_dark", "barn_dark", "ink")      -- front half, sagging
-  -- fallen boards leaning across the door, and one in the grass
+  box(x1, y1, x2, y1 + 4, 22, 0, "fence_light", "fence", "fence_dark")          -- the low back wall
+  box(x1, y1, x1 + 4, y2, 24, 0, "fence_light", "fence", "fence_dark")          -- the two sides
+  box(x2 - 4, y1, x2, y2, 24, 0, "fence_light", "fence", "fence_dark")
+  -- one roof, climbing in four steps to the open front
+  local d = (y2 - y1) / 4
+  for i = 0, 3 do box(x1 - 3, y1 + i * d, x2 + 3, y1 + (i + 1) * d, 3, 22 + i * 4, "barn_dark", "barn_dark", "ink") end
+  -- fallen boards across the front
   box(x1 + 4, y2 + 2, x1 + 24, y2 + 5, 3, 0, "fence", "fence_dark", "ink")
   box(x1 + 10, y2 + 1, x1 + 13, y2 + 4, 16, 0, "fence_light", "fence", "fence_dark")
-  box(x2 - 10, y2 + 6, x2 + 4, y2 + 9, 2, 0, "fence", "fence_dark", "ink")
 end
 
 -- Paints the woods above and left of the place, and the farm's top and left

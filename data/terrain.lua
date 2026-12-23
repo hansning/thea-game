@@ -19,6 +19,12 @@ return {
     { 38, 29, -1 }, { 39, 29, -1 }, { 40, 29, -1 }, { 41, 29, -1 }, { 42, 29, -1 },
     { 38, 30, -1 }, { 39, 30, -1 }, { 40, 30, -1 }, { 41, 30, -1 }, { 42, 30, -1 },
     { 39, 31, -1 }, { 40, 31, -1 }, { 41, 31, -1 },
+    -- a bigger pond in the south meadow, between the two tracks (2026-12-22)
+    { 53, 64, -1 }, { 54, 64, -1 }, { 55, 64, -1 }, { 56, 64, -1 },
+    { 52, 65, -1 }, { 53, 65, -1 }, { 54, 65, -1 }, { 55, 65, -1 }, { 56, 65, -1 }, { 57, 65, -1 }, { 58, 65, -1 },
+    { 51, 66, -1 }, { 52, 66, -1 }, { 53, 66, -1 }, { 54, 66, -1 }, { 55, 66, -1 }, { 56, 66, -1 }, { 57, 66, -1 }, { 58, 66, -1 },
+    { 52, 67, -1 }, { 53, 67, -1 }, { 54, 67, -1 }, { 55, 67, -1 }, { 56, 67, -1 }, { 57, 67, -1 }, { 58, 67, -1 },
+    { 53, 68, -1 }, { 54, 68, -1 }, { 55, 68, -1 }, { 56, 68, -1 }, { 57, 68, -1 },
   },
 
   -- The farm's rolling ground (Hans, 2026-12-08: "lots more height"): round
@@ -33,11 +39,19 @@ return {
   -- outside the east fence and meets the lake at the farm's south-east
   -- corner, where its marshy mouth (sand, reeds, willows) is on the farm's
   -- own map (data/maps/farm.tmx). Points along its middle, counted like the
-  -- farm's tiles (columns past 60 are in the woods), and how wide it is
+  -- farm's tiles (columns past 120 are in the woods), and how wide it is
   -- there in tiles. Only drawn: Thea can't go outside the fence yet.
   river = {
-    { 70, 16, 2.0 }, { 67, 22, 2.2 }, { 64, 27, 2.4 }, { 65, 33, 2.6 },
-    { 63, 38, 2.8 }, { 62, 42, 3.4 }, { 61, 45, 4.5 }, { 60, 48, 6 },
+    { 130, 30, 2.0 }, { 127, 42, 2.2 }, { 124, 54, 2.4 }, { 125, 66, 2.6 },
+    { 123, 78, 2.8 }, { 122, 86, 3.4 }, { 121, 91, 4.5 }, { 120, 96, 6 },
+  },
+
+  -- Thick cattail beds along the farm's shore (Hans, 2026-12-23, pinned on a
+  -- picture of the farm): the middle tile of each, { column, row, how many
+  -- tiles it reaches }. Only drawn, on water near the bank.
+  cattails = {
+    { 10, 91, 6 },      -- the quiet corner west of the dock
+    { 72, 90, 6 },      -- the bay in the middle of the long shore
   },
 
   -- Hills are drawn this many times taller than their level (the walking

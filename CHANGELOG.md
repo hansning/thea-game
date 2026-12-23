@@ -4,6 +4,9 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
 - Real grapevines at Frostgate, lavender at Purple Rise and raspberries at Bramble Corners, painted by Hans and Gemini and changing with the seasons, plus driftwood logs and fossil slabs on the shore.
+- The farm is four times bigger, 120 x 96 tiles: old fields gone back to grass, cart tracks, groves, a second pond and a longer shore, east and south of the yard. Thick forest grows by the west fence and in the far east corner, and cattail beds stand at two spots on the shore.
+- The farm has room to breathe: the house, garden shed and greenhouse stand along one line with six tiles between them, the barn is further up the lane, and the fenced bed is west of the line. The shed is a lean-to now, with Dad's tools showing in its open front. Older farms keep their crops and everything set down.
+- Tables in the village homes no longer block the sink, and the café's tables stand by the front windows so its whole counter can be reached.
 - Cedar Crossing is a small town now (Hans: three towns, each with its own look): an old stone inn, a brick township hall, and four craft workshops round a crossroads. The pictures are borrowed until it has its own.
 - No button needed to run: push the stick further and Thea goes from a stroll to a walk to a run. On a phone, hold a finger further from her, or for longer, and she speeds up. The D-pad and keyboard still use Y and Shift.
 - Played two 120-day farm years and recorded weekly results and five balance proposals in docs/playtests/first_year.md.

@@ -25,12 +25,12 @@ return {
   { id = "base.fence_gap_4", kind = "fence_gap", tiles = { { 1, 22 }, { 1, 23 } } },
   { id = "base.fence_gap_5", kind = "fence_gap", tiles = { { 1, 35 } } },
   -- the east fence (column 60)
-  { id = "base.fence_gap_6", kind = "fence_gap", tiles = { { 60, 9 } } },
-  { id = "base.fence_gap_7", kind = "fence_gap", tiles = { { 60, 18 } } },
-  { id = "base.fence_gap_8", kind = "fence_gap", tiles = { { 60, 30 }, { 60, 31 } } },
+  { id = "base.fence_gap_6", kind = "fence_gap", tiles = { { 120, 14 } } },
+  { id = "base.fence_gap_7", kind = "fence_gap", tiles = { { 120, 40 } } },
+  { id = "base.fence_gap_8", kind = "fence_gap", tiles = { { 120, 66 }, { 120, 67 } } },
   -- the dock: from the little beach south of the field, out over the lake
   -- (its tiles are "=" in src/map.lua FARM)
-  { id = "base.home_dock", kind = "dock", tiles = { { 25, 44 }, { 25, 45 }, { 25, 46 } } },
+  { id = "base.home_dock", kind = "dock", tiles = { { 27, 87 }, { 27, 88 }, { 27, 89 } } },
   -- an old hand pump by the lane, nearer the beds than the well is
   { id = "base.old_pump", kind = "pump", tiles = { { 38, 19 } } },
   -- Mum's cold frames, along the front of the barn's pen
