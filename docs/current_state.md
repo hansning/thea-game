@@ -624,6 +624,13 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   building pictures ("painted": porches, lean-tos, shop displays; village only). src/map.lua turns them all
   into walls with map.addSolid; src/town_things.lua draws the loose ones. To add one: a line in "list", then
   luajit tests/town_things.lua (every villager's spot, the market line and every door must stay clear).
+- Market stalls (Gemini batch 14): 2 x 2 tiles, "!" on the map is the front corner. data/farmers_market.lua
+  "tables" says which picture stands where; fm.stallPose picks stocked (Fivesday mornings), closed or snowy.
+  A seller walks to their "stall" spot behind it, then steps in by "stepIn" (src/villagers.lua stepIn),
+  because the whole stall is solid.
+- The Harbour Street row (Hans: Montreal duplexes and triplexes): data/village.lua "more" with size = { 6, 5 },
+  which lets "&" buildings touch without counting as one. The flats are a home, so the lower one has a room (door = 2). Five more paintings, not used yet, are in
+  /mnt/project-files/thea/gemini-art/batch14/ready/ (m_mansard, m_dark_stone, m_brown_brick, m_grey_stone, m_porch).
 - The pictures: tools/pack_town_things.py cuts the things out of the shop paintings, takes the ones blocking
   the doors off the apothecary and general store, and trims the town hall. tools/pack_buildings.py would undo
   that cleaning: run pack_town_things.py after it.
@@ -712,7 +719,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   saved: they're back at their first spot each visit. Pictures: tools/pack_shy_animals.py from Gemini's animals. Their
   tasks are in data/quests.lua with `from = "arrive", at = place` (quests.arrive). Checks: tests/shy_animals.lua.
 - Painted shores (2026-12-23, Ironwood so far): tools/paint_shore.py <place> reads the place's map letters and paints
-  the whole shore (steps, wet edge, shallows, boulders, tufts) into shore_<place>_<n>.png plus data/shore_<place>.lua.
+  the whole shore (slim steps, a sand slope with no drop at the water (Hans, 2026-12-23), wet edge, shallows, boulders, tufts) into shore_<place>_<n>.png plus data/shore_<place>.lua.
   Rerun it (about 90 s; then again with `winter` for the snowy one) after changing those letters: tests/shore_painting.lua says when. `shorePainting`, `shoreWinter` and `haze` in data/places.lua switch it on;
   src/shore_painting.lua lays it into the cached ground squares. About 7 MB of picture memory, one place at a time.
   Mockups to match: /mnt/project-files/thea/references/shore/.
@@ -805,6 +812,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Painted, see-through (Gemini, 2026-12-22): base.covers. yard.tunnelPiece picks a low tunnel's
   piece (alone, front, middle, back), mirrored when it runs down a column. They're sorted in
   front of their tile, so the crops show through. The icons are still stand-ins.
+- Insect netting (base.insect_net, mesh = true; 2026-12-23): keeps new cabbage caterpillars off. Rain and
+  frost get in (warmCover in src/farm.lua). Painted; it joins up like the low tunnel (net_ pieces).
 - Poly tunnel (base.poly_tunnel; Hans: "unheated poly tunnels"): walk-in, 7x5 tiles (w, h in
   data/covers.lua). Every plot under it has plot.cover; its back corner also has
   plot.coverCorner, and farm.polyTunnels lists them. The plots inside are ordinary farm plots.
@@ -825,8 +834,12 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - "fossils = true" on a place turns its "e" boulders into fossil slabs. Only Ironwood Bluffs has it:
   the same letter is a plain boulder at Lookout Hill, the North Woods and Cedar Crossing.
 - Cut out but not in the game yet, in art_raw/ready/ (not shipped): the hot spring (summer and winter,
-  about 4x4 tiles), its bench and bucket, Thea and Leo soaking, and ten partners. The soaking pictures
-  are head and shoulders only, on purpose: draw the water over the cut edge.
+  about 4x4 tiles), its bench and bucket, Thea and Leo soaking, and ten partners
+  (standing and mid-step; the last six are partners_new.png and partners_new_step.png). In the soaking
+  pictures the water covers the chest (Hans, 2026-12-22). That water is painted into the picture
+  (in_water in the script). soaking.png has a row for each view (Thea front, back, Leo front, back, then
+  the same with a towel) and nine columns, from shoulders showing down to the nose; front and back sit
+  equally high and the water's surface is always at row 54, so the game sinks a hero by picking a frame.
 - The lean-to shed's four paintings (broken, mended, each in summer and winter) and the paint tins' mask
   come from the same script. drawStructure in src/world_draw.lua uses a structure's "_winter" picture in
   winter if data/structure_art.lua has one; the tins colour the door on the winter one too.
@@ -836,8 +849,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   data/building_art.lua and building_base.lua), summer and winter; spring and autumn use the summer one.
   Only the inn still borrows Bramblewick's general store.
 - Batch 12 is six homes in other building styles (Chinese, Japanese, Swedish, Alpine, Basque, Lebanese),
-  summer only, waiting in art_raw/ready/home_*.png until Hans says where they stand. Their tiles and
-  ground corners are in the script; move a name from HOMES to CROSSING's way of saving to use it.
+  summer only until batch 13 is painted (its winter sheet). Names start with "w_". Places (Hans, 2026-12-22):
+  Chinese = the noodle house on Mill Lane in Bramblewick (data/village.lua "more"), Alpine = Willowbend,
+  Lebanese = Applewood, Basque = Clover Hill, Swedish = Saltwind (data/places.lua, in place of the
+  borrowed main houses). The Japanese one waits in art_raw/ready/w_japanese.png for Kaito's stables;
+  take it out of WAITING in the script to use it. All five are closed: nobody lives there yet.
 
 ### See-through greenhouses and Gemini's small farm things (2026-12-22)
 - src/glass_rooms.lua: a greenhouse with look.glass shows its real room behind the glass, so when

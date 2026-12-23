@@ -602,6 +602,11 @@ return {
     sources = { HERPS },
   },
 
+  -- Garden helpers. Toads eat slugs and rest in moist shelter out of the sun.
+  -- https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/slugs
+  -- https://extension.psu.edu/programs/master-gardener/counties/allegheny/news/toads-a-welcome-garden-partner
+  -- Straw can shelter slugs by keeping the ground damp. No game penalty for mulch.
+  -- https://extension.colostate.edu/resource/slugs/
   ["base.american_toad"] = {
     status = "draft",                -- length and weight are typical
     name = "American toad", latin = "Anaxyrus americanus",

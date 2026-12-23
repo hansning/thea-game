@@ -68,6 +68,11 @@ function guide.pests()
   return { visitors.caterpillar, visitors.aphids }
 end
 
+function guide.dampGarden()
+  local visitors = require("data.pests")
+  return { visitors.slug, visitors.toad }
+end
+
 function guide.garden()
   local list = {}
   local skilled = require("src.stats").has("base.good_neighbours")

@@ -224,6 +224,22 @@ local function tableXY()
   local first = map.regions.village.first
   return data.stall[1], first - 1 + data.stall[2]       -- the table's tile
 end
+-- Which picture the market stall on this map tile shows (data/painted.lua
+-- stallPoses). In town they're stocked only on market mornings, and Thea's
+-- stays bare; the farm further out keeps its tables full until winter.
+-- season = 1 spring to 4 winter.
+function fm.stallPose(col, row, season)
+  local top = map.regions.village.first - 1
+  local town = map.regionOfRow(row) == "village"
+  local name = town and data.tables[col .. "," .. (row - top)]
+    or data.farmTables[math.floor(col / 3) % #data.farmTables + 1]
+  if season == 4 then return name .. "_snow" end
+  if not town then return name end
+  local open = villagers.marketDay and day.hour >= data.setUp and day.hour < data.closes
+  local mine = col == data.stall[1] and row == top + data.stall[2]
+  return (open and not mine) and name or name .. "_closed"
+end
+
 -- where the k-th in line stands (world pixels)
 local function queueXY(k)
   local c, r = tableXY()

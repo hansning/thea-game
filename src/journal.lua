@@ -385,7 +385,9 @@ local function animalsPage(y)
 end
 
 local function insectsPage(y)
-  for _, pest in ipairs(guide.pests()) do
+  local entries=guide.pests()
+  for _,entry in ipairs(guide.dampGarden()) do entries[#entries+1]=entry end
+  for _, pest in ipairs(entries) do
     y = heading(pest.name, LEFT_X, y)
     y = para(pest.guide, LEFT_X, y, "ink") + 8
   end

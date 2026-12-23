@@ -30,7 +30,7 @@ local hardware = {
 
   -- Things she could craft instead (recipe IDs in data/recipes.lua)
   made = { "base.mulch", "base.scarecrow", "base.wind_chime", "base.big_can", "base.bee_hotel", "base.beehive",
-           "base.bug_net", "base.crate", "base.cold_frame", "base.tunnel", "base.poly_tunnel",
+           "base.bug_net", "base.crate", "base.cold_frame", "base.tunnel", "base.insect_net", "base.poly_tunnel",
            "base.push_mower", "base.wheel_hoe", "base.push_seeder" },
 }
 

@@ -20,7 +20,8 @@ local stills = require("src.stills")
 local PAINTED = { pump_mended = true, board = true, tin = true, rubble = true, cold_frame_broken = true, cold_frame_mended = true }
 -- The see-through ones: what's under them is drawn first, and shows through.
 local COVERS = { cold_frame_mended = "cold_frame", tunnel_alone = "alone", tunnel_front = "front",
-                 tunnel_middle = "middle", tunnel_back = "back" }
+                 tunnel_middle = "middle", tunnel_back = "back", net_alone = "net_alone",
+                 net_front = "net_front", net_middle = "net_middle", net_back = "net_back" }
 
 local polyQuad      -- one strip of the poly tunnel's picture, reused
 local shapes        -- made once, the first time the farm is drawn
@@ -90,6 +91,15 @@ local function makeShapes(box)
       box(10, 10, 14, 14, 18, 3, "carrot_dark", "carrot_dark", "soil_dark")
       box(8, 14, 16, 16, 2, 3, "carrot_dark", "soil", "soil_dark")               -- its handle, fallen off
     end,
+    toadHouse = function()
+      for _,x in ipairs({3,16}) do box(x,5,x+5,19,6,0,"limestone","driftwood","bark") end
+      box(2,4,22,20,3,6,"limestone","driftwood","bark")
+      box(8,8,16,12,5,0,"ink","ink","ink")
+    end,
+    toad = function()
+      box(12,18,21,23,4,0,"leaf","leaf_dark","bark")
+      for _,x in ipairs({13,18}) do box(x,21,x+2,23,2,4,"wheat","ink","ink") end
+    end,
     cellar = function()
       box(1,1,23,23,6,0,"limestone","driftwood","bark")
       for x=3,18,4 do box(x,3,x+4,21,2,6,"fence_light","fence","fence_dark") end
@@ -123,11 +133,13 @@ local function makeShapes(box)
   }
 end
 
--- Which way a tunnel section at this tile runs: in line with its neighbours
+-- Which way a tunnel (or netting) section at this tile runs: in line with its neighbours of the same kind
 function yard.tunnelShape(col, row)
+  local here = farm.plotAt(col, row)
+  local kind = here and here.cover
   local function has(c, r)
     local p = farm.plotAt(c, r)
-    return p and p.cover == "base.tunnel"
+    return p and p.cover == kind
   end
   if not has(col - 1, row) and not has(col + 1, row) and (has(col, row - 1) or has(col, row + 1)) then
     return "tunnel_col"
@@ -143,7 +155,7 @@ function yard.tunnelPiece(col, row)
   local dc, dr = alongRow and 1 or 0, alongRow and 0 or 1
   local function joins(c, r)
     local p = farm.plotAt(c, r)
-    return p and p.cover == "base.tunnel" and (yard.tunnelShape(c, r) == "tunnel_row") == alongRow
+    return p and p.cover == farm.plotAt(col, row).cover and (yard.tunnelShape(c, r) == "tunnel_row") == alongRow
   end
   local near, far = joins(col + dc, row + dr), joins(col - dc, row - dr)
   return near and (far and "middle" or "back") or (far and "front" or "alone"), alongRow
@@ -238,9 +250,9 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
   end
 
   local function putCover(id, col, row)
-    if id == "base.tunnel" then
+    if id == "base.tunnel" or id == "base.insect_net" then
       local piece, flip = yard.tunnelPiece(col, row)
-      put("tunnel_" .. piece, col, row, false, true, nil, flip)
+      put((id == "base.tunnel" and "tunnel_" or "net_") .. piece, col, row, false, true, nil, flip)
     else put("cold_frame_mended", col, row, false, true) end
   end
   local function drawStill()
@@ -298,6 +310,14 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
     else
       putDecor({decor=placing, col=target.col, row=target.row})
     end
+  end
+  local h=farm.toadHouse
+  if still and h then
+    put("toadHouse",h.col,h.row)
+  elseif not still and h and h.occupied and require("src.day").isNight() then
+    put("toad",h.col,h.row,false,true)
+  elseif not still and target.setToadHouse and target.label then
+    put("toadHouse",target.col,target.row)
   end
   if still and farm.cellar then
     put("cellar", farm.cellar.col, farm.cellar.row)

@@ -12,7 +12,8 @@
 --           mirrored or not; buildings without one are stand-in boxes
 -- The other buildings ("&" on the map: homes, the greenhouse, the boathouse,
 -- the lighthouse) are in "more", each found by its top-left tile: column, and
--- row counted from the village's top row. An "&" not listed is a plain home.
+-- row counted from the village's top row (size = columns and rows, for buildings
+-- that touch another one; door = which tile along the front, for a home). An "&" not listed is a plain home.
 
 return {
   name = "Bramblewick",         -- "the Wick" (Hans's lore, 2026-12-06)
@@ -49,6 +50,9 @@ return {
       closed = "The tailor's. A half-finished wool coat waits on a dress form." },
     { at = { 42, 42 }, id = "base.apothecary", art = "g_apothecary", name = "The apothecary", shop = "apothecary",
       closed = "The apothecary. Jars of dried herbs, each with a hand-written label." },
+    -- (on Mill Lane, east of the fire hall; Hans's Gemini painting, 2026-12-22. Its cook isn't in the game yet)
+    { at = { 83, 41 }, art = "w_chinese", name = "The noodle house",
+      closed = "The noodle house. It smells of ginger and star anise. A card in the window: \"Opening soon. X. Pan.\"" },
     { at = { 66, 41 }, art = "h_sage", name = "The cobbler's",
       closed = "The cobbler's. Rows of boots, resoled and polished, wait for their owners." },
     { at = { 26, 8 }, art = "h_blue", name = "A house",
@@ -77,7 +81,7 @@ return {
       closed = "A cottage. A cat watches you from the window, unimpressed." },
     { at = { 23, 65 }, art = "h_sage", name = "A house",
       closed = "A house. Wind chimes made of old spoons tinkle by the door." },
-    { at = { 38, 59 }, art = "g_red_cottage", art_flip = true, name = "A cottage",
+    { at = { 60, 73 }, art = "g_red_cottage", art_flip = true, name = "A cottage",
       closed = "A cottage with herbs out front: thyme, sage, and something you don't know." },
     { at = { 59, 62 }, art = "h_blue", name = "A house",
       closed = "A house. A bicycle with a basket leans by the steps." },
@@ -100,6 +104,17 @@ return {
     -- (the lighthouse stood here until Hans moved it out to the point, 2026-12-22)
     { at = { 120, 78 }, art = "g_red_cottage", name = "A fisherman's cottage",
       closed = "A cottage at the end of the beach. Nets are drying on the rail, and it smells of perch." },
+    -- the row on Harbour Street (Hans, 2026-12-23: "like montreal duplex/triplex"):
+    -- shops below, homes above, some with their stairs outside. They stand
+    -- wall to wall, so each gives its size in tiles.
+    { at = { 31, 64 }, size = { 6, 5 }, door = 2, art = "m_mansard_brown", name = "Two flats",
+      closed = "Two flats, one up and one down. Someone upstairs is practising the fiddle." },
+    { at = { 37, 64 }, size = { 6, 5 }, art = "m_limestone", name = "The second-hand bookshop",
+      closed = "The second-hand bookshop. A card in the window: \"Back when I finish this chapter.\"" },
+    { at = { 43, 64 }, size = { 6, 5 }, art = "m_red_brick", name = "The bicycle shop",
+      closed = "The bicycle shop. The bell on the door is a bicycle bell." },
+    { at = { 49, 64 }, size = { 6, 5 }, art = "m_yellow_brick", name = "The button shop",
+      closed = "The button shop. Jars and jars of them, sorted by colour. Homes upstairs, with laundry on the rail." },
     -- infill cottages (tools/infill_town.py, 2026-12-15)
     { at = { 52, 2 }, art = "h_white", name = "A cottage",
       closed = "A cottage. Herbs dry in bunches by the door." },

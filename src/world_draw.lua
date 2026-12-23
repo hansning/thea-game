@@ -2242,9 +2242,10 @@ WILD_THINGS = {
   -- a shade tree in the village (the same native trees as the woods)
   ["*"] = function(col, row, sx, sy, season) WILD_THINGS.t(col, row, sx, sy, season) end,
   -- a market table and a bench with a signpost, on and around the green
-  ["!"] = function(col, row, sx, sy)
+  ["!"] = function(col, row, sx, sy, season)
+    local rules = require("src.farmers_market")
     love.graphics.setColor(1, 1, 1)
-    if sprites.drawPainted("base.market_stalls", "stall" .. (col % 3 + 1), 0, sx, sy + 6) then return end
+    if sprites.drawPainted("base.market_stalls", rules.stallPose(col, row, season), 0, sx, sy + 8) then return end
     townProp("table", col, row, sx, sy, 9, "fence_light", "fence", "fence_dark")
   end,
   ["-"] = function(col, row, sx, sy)
@@ -3642,48 +3643,17 @@ local function standingThings(ctx)
     local tx, ty = (col - 0.5) * T, (row - 0.5) * T
     add(tx, ty + 1, function()
       local x, y = (col - 1) * T, (row - 1) * T
-      local spots = { { 7, 9 }, { 16, 9 }, { 7, 15 }, { 16, 15 } }
+      -- along the counter, from its left end (world pixels from the tile's corner)
+      local spots = { { -17, 13 }, { -6, 13 }, { 5, 13 }, { 16, 13 } }
       for i, c in ipairs(fmStall.crates) do
         if c.crop and #c.units > 0 and spots[i] then
           local px, py = iso.point(x + spots[i][1], y + spots[i][2])
-          py = py - groundLift(x + spots[i][1], y + spots[i][2])
+          py = py - groundLift(x + spots[i][1], y + spots[i][2]) - 17      -- (the counter's height)
           love.graphics.setColor(1, 1, 1)
-          sprites.drawProduce(c.crop, math.floor(px) - 9, math.floor(py) - 13 - 16, 0.75)
+          sprites.drawProduce(c.crop, math.floor(px) - 7, math.floor(py) - 11, 0.6)
         end
       end
     end)
-  end
-
-  -- The other vendors' wares (data/villagers.lua "wares"): laid on the
-  -- table in front of them while they're behind it on a Fivesday. Their
-  -- table is the tile just south of where they stand.
-  if ctx.region == "village" and villagers.marketDay then
-    for _, v in ipairs(villagers.list) do
-      local wares = v.def.wares
-      if wares and v.present and v.arrived and v.spot == "stall" then
-        local s = v.def.spots.stall
-        local col, row = math.floor(s[1]) + 1, map.regions.village.first - 1 + math.floor(s[2]) + 2
-        local tx, ty = (col - 0.5) * T, (row - 0.5) * T
-        local vx, vy = iso.point(tx, ty)
-        if onScreen(vx, vy, ctx.camX, ctx.camY, ctx.view, 40, ctx.viewW) then
-          add(tx, ty + 1, function()
-            local x, y = (col - 1) * T, (row - 1) * T
-            local spots = { { 6, 9 }, { 13, 13 }, { 18, 9 } }
-            love.graphics.setColor(1, 1, 1)
-            for i, w in ipairs(wares) do
-              local sp = spots[i]
-              if sp then
-                local px, py = iso.point(x + sp[1], y + sp[2])
-                py = py - groundLift(x + sp[1], y + sp[2])
-                px, py = math.floor(px) - 9, math.floor(py) - 13 - 16
-                if w.crop then sprites.drawProduce(w.crop, px, py, 0.75)
-                else sprites.drawToolIcon(w.icon, px + 1.5, py + 1.5, 0, 0.94, 0.94) end
-              end
-            end
-          end)
-        end
-      end
-    end
   end
 
   -- Things that stand still (the forest ring, fences, walls, buildings,
@@ -3840,7 +3810,8 @@ local function standingThings(ctx)
           local sx, sy = iso.point(wx, wy)
           sy = sy - liftOf(col, row)       -- standing on a hill (the North Woods)
           if onScreen(sx, sy, sctx.camX, sctx.camY, sctx.view, 40, sctx.viewW) then
-            sadd(ch == "]" and wx - T or wx, wy, function() WILD_THINGS[ch](col, row, sx, sy, frame) end,
+            local back = ch == "!" and T / 2 or 0     -- (a market stall is 2 x 2 tiles: its middle)
+            sadd(ch == "]" and wx - T or wx - back, wy - back, function() WILD_THINGS[ch](col, row, sx, sy, frame) end,
               ch == "t" or ch == "r")
           end
         elseif ch == "R" then

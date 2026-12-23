@@ -25,6 +25,13 @@
 -- three growth pictures each: sprout, growing, ready. The poses are named
 -- "<crop ID>/<picture>", e.g. "base.carrot/3". src/farm.lua drawCrop picks
 -- the picture from the crop's stage.
+-- The market stalls: "fish" is stocked, "fish_closed" and "fish_snow" are empty
+local stallPoses = {}
+for i, name in ipairs({ "vegetables", "flowers", "bread", "honey", "yarn", "fish" }) do
+  stallPoses[name] = { row = 1, frames = { i } }
+  stallPoses[name .. "_closed"] = { row = 2, frames = { i } }
+  stallPoses[name .. "_snow"] = { row = 3, frames = { i } }
+end
 local cropPoses = {}
 for id, crop in pairs(require("data.crops")) do
   for picture = 1, crop.flower and 0 or 3 do   -- (flowers name their own pictures)
@@ -254,6 +261,9 @@ local painted = {
         middle = { row = 1, frames = { 4 } }, back = { row = 1, frames = { 5 } },
         cold_frame_winter = { row = 2, frames = { 1 } }, alone_winter = { row = 2, frames = { 2 } },
         front_winter = { row = 2, frames = { 3 } }, middle_winter = { row = 2, frames = { 4 } }, back_winter = { row = 2, frames = { 5 } },
+        -- insect netting, in the same four pieces
+        net_alone = { row = 3, frames = { 2 } }, net_front = { row = 3, frames = { 3 } }, net_middle = { row = 3, frames = { 4 } }, net_back = { row = 3, frames = { 5 } },
+        net_alone_winter = { row = 4, frames = { 2 } }, net_front_winter = { row = 4, frames = { 3 } }, net_middle_winter = { row = 4, frames = { 4 } }, net_back_winter = { row = 4, frames = { 5 } },
       },
     },
     -- small farm things that used to be boxes (tools/pack_see_through.py)
@@ -412,12 +422,12 @@ local painted = {
                 onion_pie = { row = 1, frames = { 3 } } },
     },
     -- town props on the village green (tools/pack_town.py)
-    -- ChatGPT's market stalls (art_raw/town_sheets, 2026-12-15): the green's
-    -- market tables ("!" in the village), a different stall by column
+    -- Gemini's market stalls (batch 14, 2026-12-23), 2 x 2 tiles each; the anchor
+    -- is the front corner. Who stands where: data/farmers_market.lua "tables".
+    -- Rows: stocked, closed, closed in snow.
     ["base.market_stalls"] = {
-      file = "market_stalls.png", frame = { 160, 144 }, anchor = { 80, 136 },
-      poses = { stall1 = { row = 1, frames = { 1 } }, stall2 = { row = 1, frames = { 2 } },
-                stall3 = { row = 1, frames = { 3 } } },
+      file = "market_stalls.png", frame = { 160, 208 }, anchor = { 80, 200 },
+      poses = stallPoses,
     },
     -- barrels, crates and planters in town, cut out by tools/pack_town_things.py;
     -- where they stand: data/town_things.lua. The anchor is the lowest point.

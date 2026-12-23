@@ -88,6 +88,11 @@ return {
   c_wheelwright_winter = { base = { 10, 209, 140, 266, 298, 193 } },   -- 4 x 5 (tools/pack_batch10.py)
   c_township_hall_winter = { base = { 7, 214, 146, 276, 295, 204 } },   -- 4 x 5 (tools/pack_batch10.py)
   c_feed_store_winter  = { base = { 19, 269, 224, 363, 435, 260 } },   -- 7 x 6 (tools/pack_batch10.py)
+  w_chinese            = { base = { 10, 245, 198, 335, 362, 253 } },   -- 6 x 5 (tools/pack_batch10.py)
+  w_swedish            = { base = { 18, 242, 182, 320, 338, 244 } },   -- 5 x 5 (tools/pack_batch10.py)
+  w_alpine             = { base = { 51, 325, 253, 418, 435, 330 } },   -- 6 x 6 (tools/pack_batch10.py)
+  w_basque             = { base = { 36, 279, 238, 368, 420, 283 } },   -- 6 x 6 (tools/pack_batch10.py)
+  w_lebanese           = { base = { 10, 264, 169, 343, 330, 266 } },   -- 5 x 5 (tools/pack_batch10.py)
   -- repainted homes (tools/make_town_homes.py): the post office and the farmhouse in other colours
   h_sage = { base = { 20, 312, 213, 397, 427, 292 } },
   h_sage_winter = { base = { 21, 314, 214, 399, 428, 294 } },
@@ -103,4 +108,13 @@ return {
   h_farm_white_winter = { base = { 85, 199, 260, 286, 387, 223 } },
   h_farm_sage = { base = { 85, 210, 260, 297, 382, 236 } },
   h_farm_sage_winter = { base = { 85, 199, 260, 286, 387, 223 } },
+  -- the row on Harbour Street, 6 x 5 tiles (Gemini batch 14, tools/pack_batch14.py)
+  m_limestone = { base = { 18, 427, 209, 519, 370, 437 } },
+  m_limestone_winter = { base = { 18, 427, 209, 520, 370, 438 } },
+  m_red_brick = { base = { 10, 427, 202, 521, 362, 437 } },
+  m_red_brick_winter = { base = { 10, 429, 202, 522, 362, 439 } },
+  m_mansard_brown = { base = { 10, 319, 202, 411, 362, 330 } },
+  m_mansard_brown_winter = { base = { 10, 322, 202, 413, 362, 332 } },
+  m_yellow_brick = { base = { 8, 426, 200, 519, 360, 437 } },
+  m_yellow_brick_winter = { base = { 9, 427, 200, 519, 361, 437 } },
 }
