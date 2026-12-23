@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- Six new painted shoppers come to market and into town. Puddles, leaf heaps, stepping stones, edging, birdhouses, the toad and its house, the compost bin and the cold cellar are painted, and the pump, mailbox, farm stand, beehives and yard junk wear snow in winter (Hans's Gemini batch 16).
 - Paloma asks about the rabbit right after "Meet the Wick", without waiting for her field guide. The barn cat stays near the porch, where the note says she is, until her task is done.
 - Winter's "Stack branches" chore is close to home: within about 30 tiles of the farmhouse door. On calm winter days the one fallen branch lands near the house too.
 - Dad's armchair by the fire: press A to rest and the hours fly by (about 2 seconds each) until the beds dry out, the raccoon comes, 8 PM, or you get up.

@@ -130,9 +130,9 @@ return {
     -- there's a way to agree a lower price.
   },
   smallTalk = 0.35,         -- chance a customer chats before ordering
-  -- who comes to market: the painted townspeople's pictures (data/painted.lua
-  -- base.villagers) as stand-ins until there are market-goers of their own
-  looks = { "fisher", "girl", "grandma" },
+  -- who comes to market: Gemini's shoppers (data/painted.lua base.shoppers)
+  sheet = "base.shoppers",
+  looks = { "tweed", "basket", "denim", "bread", "rust", "braces" },
 
   -- How people say a crop when they ask for it (the rest: its name in small letters)
   say = { ["base.honey"] = "honey", ["base.beeswax"] = "beeswax", ["base.carrot"] = "carrots", ["base.tomato"] = "tomatoes", ["base.green_bean"] = "green beans",

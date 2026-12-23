@@ -252,6 +252,9 @@ function furniture.outdoor(pose, sx, sy, flip, alpha)
     love.graphics.draw(image, sx, sy, 0, flip and -s or s, s, anchor[1], anchor[2])
     return true
   end
+  -- in winter, the same thing with snow on it, if that's painted
+  if require("src.day").season().key == "winter"
+    and sprites.drawPainted("base.outdoor_winter", pose, 0, sx, sy + art.outdoor[pose].sides / 6, flip) then return true end
   return furniture.at("outdoor", pose, sx, sy, flip)
 end
 

@@ -298,7 +298,7 @@ local function arrive()
   local regular = fm.reputation >= data.regularFrom and math.random() < (fm.reputation - data.regularFrom) / 100 + 0.15
   table.insert(fm.customers, {
     id = "customer" .. math.random(1000), x = x, y = y, home = { x, y },
-    def = { painted = pick(data.looks),     -- (plain box colours if the painting isn't loaded)
+    def = { painted = pick(data.looks), sheet = data.sheet,     -- (plain box colours if the painting isn't loaded)
             look = { shirt = pick({ "lake", "leaf", "barn_red", "wheat" }), trousers = "bark", skin = "skin", hair = "bark" } },
     state = "coming", patience = data.patience, regular = regular, talking = 0,
   })
