@@ -2,14 +2,15 @@
 --
 -- The game always draws as if the screen were 720x720 (the R36 Max). That
 -- is the "logical" size, and the HUD and menus use screen.W and screen.H
--- for it. If the real window is a different size or shape (a PC window
--- someone resized, a phone one day), screen.begin() scales that 720x720
--- picture to fit and centres it, with dark bars on the spare sides
+-- for it. If the real window is a different size (another handheld, a PC
+-- window, a phone), screen.begin() scales the picture to fit. On a wide
+-- window the picture gets wider and the HUD and menus stay in the middle
+-- square; on a tall one there are dark bars above and below
 -- ("letterboxing"). On the R36 Max the window is exactly 720x720, so the
 -- scale is 1 and nothing changes.
 
 local screen = {
-  W = 720,       -- logical width: what the game draws to (wider on a phone held sideways)
+  W = 720,       -- logical width: what the game draws to (wider on a wide screen)
   H = 720,       -- logical height
   scale = 1,     -- logical pixels -> real window pixels
   x = 0, y = 0,  -- where the picture's top-left corner sits in the window
@@ -19,9 +20,12 @@ local screen = {
 
 -- Work out the scale and position for the window's current size.
 -- Called at start-up and whenever the window changes size (love.resize).
--- wide = true (phones and tablets only): on a window wider than it is tall,
--- the picture gets wider too (screen.W grows, screen.H stays 720), so the
--- world fills the whole screen instead of a square with bars beside it.
+-- wide = true: on a window wider than it is tall, the picture gets wider too
+-- (screen.W grows, screen.H stays 720), so the world fills the whole screen
+-- instead of a square with bars beside it. Extra-wide windows stop at
+-- MAX_WIDE and get thin bars: the ground pictures (world_draw.lua) can't
+-- cover more than about the widest phone.
+local MAX_WIDE = 20 / 9     -- widest picture shape, width / height
 function screen.fit(windowW, windowH, safeArea, wide)
   windowW = windowW or love.graphics.getWidth()
   windowH = windowH or love.graphics.getHeight()
@@ -29,7 +33,7 @@ function screen.fit(windowW, windowH, safeArea, wide)
   local area = screen.area
   screen.W = screen.H
   if wide and area.w > area.h then
-    screen.W = math.floor(screen.H * area.w / area.h + 0.5)
+    screen.W = math.floor(screen.H * math.min(area.w / area.h, MAX_WIDE) + 0.5)
   end
   screen.scale = math.min(area.w / screen.W, area.h / screen.H)
   screen.x = area.x + math.floor((area.w - screen.W * screen.scale) / 2 + 0.5)

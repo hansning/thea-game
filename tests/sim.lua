@@ -75,8 +75,16 @@ do
     if b.x + b.size > squareX and b.x < squareX + squareW then besideSquare = false end
   end
   check(besideSquare, "wide phone: buttons stay clear of the HUD square")
-  screen.fit(720, 720)
-  check(screen.W == 720, "back on a square screen the picture is square again")
+  -- handhelds that aren't square (no touch): the world fills the whole screen
+  for _, size in ipairs({ { 640, 480 }, { 720, 480 }, { 960, 544 }, { 1280, 720 } }) do
+    screen.fit(size[1], size[2], nil, true)
+    check(#screen.bars == 0 and screen.W > screen.H, size[1] .. "x" .. size[2] .. " handheld: no bars")
+  end
+  screen.fit(3440, 1440, nil, true)
+  check(#screen.bars == 2 and screen.W == 1600, "an extra-wide window stops at 20:9, with thin bars")
+  screen.fit(720, 720, nil, true)
+  check(screen.W == 720 and screen.scale == 1 and #screen.bars == 0,
+    "back on a square screen the picture is square again")
   touch.on, touch.test = false, false
   screen.fit(720, 720)
 end
