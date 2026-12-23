@@ -771,9 +771,15 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Places that must follow the map: data/repairs.lua, data/farmhouse.lua outside (door, porch,
   chimney), data/terrain.lua start (ponds), data/plants.lua places.farm, data/cutscenes.lua
   intro, data/testing.lua startAt, BEE_YARD in main.lua.
-- Not where it was painted: the house, shed (rows 21-22) and greenhouse (rows 27-32, door 23,32)
-  stand in one row along column 21 (Hans, 2026-12-22; save version 8). The fenced bed that was
+- Not where it was painted: the house and greenhouse (rows 27-32, door 23,32) stand in one row along
+  column 21 (Hans, 2026-12-22; save version 8). The fenced bed that was
   there ends the row (cols 21-25, rows 35-39, fence round it, way in at 23,34).
+- The garden shed is a lean-to (Hans, 2026-12-22): one roof sloping to the back, a door on the left
+  half, the right half open with the tools on show. It stands at cols 25-26, rows 23-24, beside the
+  greenhouse on screen instead of behind it (one row up and it hides the porch steps), with the tool rack and mailbox by the porch at 25,20 and 26,20.
+  A stand-in picture made by tools/build_leanto.py (broken, mended, and the paint tins' mask) until
+  a painted one comes. farmMove.clearYard moves anything of Thea's off those six tiles in older
+  saves; it goes by what is there, not by the save version.
 - Older saves: src/farm_move.lua changes the save table before it loads. Crops go to the new
   beds first, then raked and loosened ground, then open grass. Scarecrows, the hive and the
   bee hotel settle near the crops they stood by; taps return to the bag; a booked field is

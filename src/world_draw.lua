@@ -3008,16 +3008,15 @@ end
 -- with a gap, a roof sagging at one end, and fallen boards across the door.
 -- Boxes until there's a painting. x1..x2, y1..y2 = its footprint in world pixels.
 local function drawBrokenShedBoxes(x1, y1, x2, y2)
-  local wood = { "fence_light", "fence", "fence_dark" }
-  box(x1, y1, x2, y2, 24, 0, wood[1], wood[2], wood[3])                         -- the walls
-  box(x2 - 14, y2 - 1, x2 - 8, y2, 12, 6, "ink", "ink", "ink")                  -- a hole in the planks
-  box(x1 + 8, y2 - 1, x1 + 18, y2, 20, 0, "fur_dark", "fur_dark", "ink")        -- the dark doorway
-  box(x1 - 3, y1 - 3, x2 + 3, (y1 + y2) / 2 + 4, 4, 24, "barn_dark", "barn_dark", "ink")   -- roof, back half
-  box(x1 - 3, (y1 + y2) / 2, x2 - 14, y2 + 3, 4, 18, "barn_dark", "barn_dark", "ink")      -- front half, sagging
-  -- fallen boards leaning across the door, and one in the grass
+  box(x1, y1, x2, y1 + 4, 22, 0, "fence_light", "fence", "fence_dark")          -- the low back wall
+  box(x1, y1, x1 + 4, y2, 24, 0, "fence_light", "fence", "fence_dark")          -- the two sides
+  box(x2 - 4, y1, x2, y2, 24, 0, "fence_light", "fence", "fence_dark")
+  -- one roof, climbing in four steps to the open front
+  local d = (y2 - y1) / 4
+  for i = 0, 3 do box(x1 - 3, y1 + i * d, x2 + 3, y1 + (i + 1) * d, 3, 22 + i * 4, "barn_dark", "barn_dark", "ink") end
+  -- fallen boards across the front
   box(x1 + 4, y2 + 2, x1 + 24, y2 + 5, 3, 0, "fence", "fence_dark", "ink")
   box(x1 + 10, y2 + 1, x1 + 13, y2 + 4, 16, 0, "fence_light", "fence", "fence_dark")
-  box(x2 - 10, y2 + 6, x2 + 4, y2 + 9, 2, 0, "fence", "fence_dark", "ink")
 end
 
 -- Paints the woods above and left of the place, and the farm's top and left

@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- The garden shed is a lean-to now, with one sloping roof and Dad's tools showing in its open front. It stands two steps out from behind the greenhouse, and the tool rack and mailbox moved with it. Older farms keep everything that stood there.
+- Tables in the village homes no longer block the sink, and the café's tables stand by the front windows so its whole counter can be reached.
 - The farmhouse is laid out sensibly: the fridge, sink, stove and fireplace stand right against the back wall, Dad's armchair is by the hearth, and the bathroom fixtures line the walls upstairs. Fires flicker, throw embers and light the room warmly, here and in the town's homes and inn. The lighthouse lost a bookshelf that stood outside its round wall, and the hardware store two shelves that faced nowhere.
 - You can see through the glass now, from Hans's Gemini sheets: the greenhouses show their real beds and benches from outside, so only the glass fades when Thea walks in. Cold frames, low tunnels and poly tunnels show their crops, with snow on them in winter. The bee hotel, wind chime, signposts, gatepost, corner stakes and canoe are painted too, and the apple cellar has snow.
 - Slightly less work on every frame on the farm: ripe crops, the edges of the screen and the house shadow are no longer worked out again.

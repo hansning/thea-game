@@ -137,7 +137,7 @@ end
 for c = 21, 25 do for r = 27, 31 do set(c, r, "base.carrot").field = true end end
 set(21, 27, "base.squash"); set(22, 27).vineOf = "21,27"      -- a squash and its vine: 24 crops in the bed
 for c = 21, 25 do set(c, 37, "base.garlic") end               -- 5 crops where the bed goes
-set(22, 21, "base.garlic")                                    -- and 1 where the shed goes
+set(25, 23, "base.garlic")                                    -- and 1 where the shed goes
 for c = 44, 50 do for r = 10, 14 do                           -- a poly tunnel clear of it stays...
   local p = set(c, r); p.cover = "base.poly_tunnel"; p.coverCorner = c == 44 and r == 10 or nil
 end end
@@ -163,5 +163,31 @@ assert(data.deterrents[1].col == 23 and data.deterrents[1].row == 37)
 local hive = data.bees.hive
 assert(farm.plotAt(hive.col, hive.row) and not farm.plotAt(hive.col, hive.row).crop and not farm.plotAt(hive.col, hive.row).field)
 assert(data.bag.items["base.poly_tunnel"] == 1 and farm.plotAt(46, 12).cover and not farm.plotAt(19, 41).cover)
+
+-- the lean-to's move (2026-12-22): whatever stood on its new tiles moves off, once
+farm.setup()
+tiles = {}
+for _, p in ipairs(farm.saveData().plots) do p.soil, p.crop, p.field = "grass", nil, nil; tiles[p.col .. "," .. p.row] = p end
+data = { version = 16, farm = { plots = {}, bin = { col = 26, row = 24, scraps = 3, fibre = 0 }, cellar = { col = 25, row = 20 } }, bag = { items = {} }, beeHotel = false,
+         hens = { coop = { col = 26, row = 20 } }, deterrents = { { id = "base.scarecrow", col = 26, row = 23 } }, bees = { hive = false } }
+set(25, 23, "base.squash"); set(24, 23).vineOf = "25,23"
+set(25, 24, "base.garlic").trellis = true
+for _, p in pairs(tiles) do table.insert(data.farm.plots, p) end
+assert(farmMove.update(data))
+local spots2 = {}
+local function clear(t)
+  local key = t.col .. "," .. t.row
+  assert(not spots2[key] and farm.plotAt(t.col, t.row), "off the lean-to, and nothing else on " .. key); spots2[key] = true
+end
+clear(data.farm.bin); clear(data.farm.cellar); clear(data.hens.coop); clear(data.deterrents[1])
+local squash, garlic2, vine
+for _, p in ipairs(data.farm.plots) do
+  if p.crop == "base.squash" then clear(p); squash = p.col .. "," .. p.row end
+  if p.crop == "base.garlic" then clear(p); garlic2 = p.trellis end
+  if p.vineOf then vine = p.vineOf end
+end
+assert(squash and garlic2 and vine == squash, "crops, trellis and vine come along")
+assert(not farmMove.update(data), "it only happens once")
+farm.loadData(data.farm)
 
 print("All farm move checks passed.")

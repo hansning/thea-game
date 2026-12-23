@@ -63,10 +63,10 @@ return {
     id = "base.q_shed", title = "The garden shed",
     from = "found", sender = "{name}'s own note",
     intro = "All I've got is a shovel and Mum's old watering can.\n\n"
-      .. "Dad kept his tools in the garden shed by the yard. The roof's sagging and "
-      .. "boards have fallen across the door, but they might still be in there.",
+      .. "Dad kept his tools in the garden shed, the lean-to by the yard. The roof has a hole "
+      .. "and boards have fallen across the front, but they might still be in there.",
     steps = {
-      { kind = "shed", text = "Clear the boards from the garden shed's door" },
+      { kind = "shed", text = "Clear the boards from the garden shed" },
     },
     done = "Dad's scythe, rake and axe, still on their hooks. The shed is your tool shed now.",
   },

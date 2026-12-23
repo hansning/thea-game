@@ -95,7 +95,7 @@ local interiors = {
     { at = { 40, 23 }, region = "in_cafe",                    -- the café
       shelves = { "bread", "goods" },
       walls = { "cream", "lavender_light", "lavender" },
-      rows = { "))(((", "CTHTC", "HHHHH" } },
+      rows = { "))(((", "HHHHH", "CTHTC" } },
     { at = { 69, 23 }, region = "in_bookbinder",              -- the bookbinder's
       rows = { "zzz", "TCH", "HHH" } },
     { at = { 86, 24 }, region = "in_tailor",                  -- the tailor's
@@ -163,8 +163,8 @@ function interiors.homeRows(w, d)
   if w >= 4 then put(w - 1, 1, "i") end
   if w >= 5 then put(3, 1, "z") end                    -- (only in the back row: the middle stays open below)
   if w >= 6 then put(2, 1, "q") end
-  if w >= 4 and d >= 3 then put(w, 2, "T") end         -- the table, and a chair if there's room
-  if w >= 5 and d >= 3 then put(w - 1, 2, "C") end
+  if w >= 4 and d >= 3 then put(w, 3, "T") end         -- the table (a step from the sink), and a chair if there's room
+  if w >= 5 and d >= 3 then put(w - 1, 3, "C") end
   if d >= 4 then put(1, d - 1, "@") end                -- a fireplace on the left wall
   local rows = {}
   for r = 1, d do rows[r] = table.concat(g[r]) end

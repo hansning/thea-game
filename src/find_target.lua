@@ -226,10 +226,10 @@ local function findTarget()
   if counter and counter.building then building = counter.building end
   if building and building.def and map.isRuined(building.def) then
     if building.def.ruin == "broken" then
-      -- the garden shed: shift the fallen boards from its door
+      -- the garden shed: shift the fallen boards from its front
       local t = { kind = "ruin", building = building.def, col = fc, row = fr, note = building.def.name }
       if player.energy < game.energyCost("clearShed") then t.note = "I'm too tired. I need a rest in bed"
-      else t.label = "Clear the door" end
+      else t.label = "Clear the boards" end
       return t
     end
     -- a burnt-out farm building: only its foundation is left (data/places.lua "ruin")

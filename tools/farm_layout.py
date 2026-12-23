@@ -98,14 +98,14 @@ def layout():
     # farmhouse, greenhouse, garden shed
     rect("X", 21, 14, 26, 19)
     put("D", 24, 19)
-    # (house, shed, greenhouse and corn bed stand in one row, not as painted: Hans, 2026-12-22)
+    # (house, greenhouse and corn bed stand in one row, not as painted: Hans, 2026-12-22)
     rect("2", 21, 27, 25, 32)
     put("D", 23, 32)
-    rect("3", 21, 21, 22, 22)           # (close to the house, or the greenhouse hides it)
+    rect("3", 25, 23, 26, 24)           # (toward the lane, or the greenhouse hides it; any higher, it hides the porch steps: Hans, 2026-12-22)
     # well, mailbox, tool rack, farm stand
     put("w", 30, 34)
-    put("Q", 25, 22)
-    put("R", 23, 22)
+    put("Q", 26, 20)
+    put("R", 25, 20)
     put("S", 38, 23)
     # the trees that stand in the painting...
     for ch, x, y in [
