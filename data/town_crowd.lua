@@ -19,12 +19,13 @@ return {
   market = { { 48, 38 }, { 50, 38 }, { 53, 38 }, { 48, 43 }, { 50, 42 }, { 53, 42 }, { 55, 43 }, { 60, 42 } },
   shops = { { 50, 28 }, { 57, 28 }, { 62, 28 }, { 35, 28 }, { 46, 35 }, { 64, 36 }, { 26, 28 }, { 72, 28 } },
 
-  -- Who they look like: the painted townspeople, washed with a pale colour
-  -- (data/palette.lua) so they don't look like twins. Pictures of their own can come later.
+  -- Who they look like: Gemini's shoppers (data/painted.lua base.shoppers), and a
+  -- few townspeople washed with a pale colour (data/palette.lua) so they don't look like twins.
   looks = {
-    { painted = "grandma", wash = "lavender_light" }, { painted = "farmer", wash = "sky" },
-    { painted = "girl", wash = "wheat_light" }, { painted = "botanist", wash = "sprout" },
-    { painted = "fisher", wash = "lake_light" },
+    { sheet = "base.shoppers", painted = "tweed" }, { sheet = "base.shoppers", painted = "basket" },
+    { painted = "girl", wash = "wheat_light" }, { sheet = "base.shoppers", painted = "denim" },
+    { sheet = "base.shoppers", painted = "bread" }, { painted = "farmer", wash = "sky" },
+    { sheet = "base.shoppers", painted = "rust" }, { sheet = "base.shoppers", painted = "braces" },
   },
 
   -- What they say

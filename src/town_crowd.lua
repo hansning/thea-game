@@ -36,7 +36,7 @@ function crowd.plan(n, market, rainy)
       arrives = data.arrive[1] + a * (data.arrive[2] - data.arrive[1]),
       leaves = data.leave[1] + b * (data.leave[2] - data.leave[1]),
       home = comeFrom[i % #comeFrom + 1],
-      def = { name = "Visitor", townsfolk = true, painted = look.painted, wash = look.wash,
+      def = { name = "Visitor", townsfolk = true, painted = look.painted, sheet = look.sheet, wash = look.wash,
               look = { shirt = look.wash, trousers = "bark", skin = "skin", hair = "bark" },
               lines = lines[i % #lines + 1] },
     }
