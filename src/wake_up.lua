@@ -84,7 +84,7 @@ local function wakeUp()
       frostNews = "Frost in the night... I lost " .. table.concat(lost, ", ") .. ". Warm crops just can't take it."
     end
   end
-  farm.apply({ type = "gardenMorning", day = day.number })
+  farm.apply({ type = "gardenMorning", day = day.number, rained = rained })
   if farm.ladybugNews then game.sayNext(farm.ladybugNews) end
   -- the neighbour's horses plough the new field at dawn (one action per tile)
   local ploughNews

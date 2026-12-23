@@ -116,6 +116,14 @@ local function pressA()
     elseif target.note then game.say(target.note) end
     return
   end
+  if target.setToadHouse then
+    if target.label and farm.apply{type="setToadHouse",plot=farm.plotAt(target.col,target.row).id} then
+      state.placing=false
+      player.startAction("pick")
+      game.say("There's a shady little hollow under those stones.")
+    elseif target.note then game.say(target.note) end
+    return
+  end
   if target.setCellar then
     if target.label and farm.apply{type="setCellar",plot=farm.plotAt(target.col,target.row).id} then
       state.placing = false
@@ -614,9 +622,10 @@ local function pressA()
     local tool = game.currentTool()
     local plot = target.plot
     if target.action == "pickPest" then
+      local slug=plot.pest=="slug"
       if farm.apply{type="pickPest", plot=plot.id, by="p1"} then
         player.startAction("pick")
-        game.say("There. I'll leave you on the wild mustard.")
+        game.say(slug and "Off to the damp grass with you." or "There. I'll leave you on the wild mustard.")
       end
       return
     end

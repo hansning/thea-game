@@ -5,6 +5,15 @@ return {
     ["base.cauliflower"]="caterpillar", ["base.bok_choy"]="caterpillar", ["base.gai_lan"]="caterpillar",
     ["base.tomato"]="aphids", ["base.pepper"]="aphids", ["base.green_bean"]="aphids",
   },
+  slug = {
+    name="Slugs", hosts={["base.bok_choy"]=true, ["base.gai_lan"]=true},
+    hint="A silvery trail! I can pick off the slug. (A)",
+    guide="After rain I look under bok choy, gai lan and seedlings. Slugs like damp hiding places. I move them to the wild grass.",
+  },
+  toad = {
+    name="American toad", radius=3, interval=3,
+    guide="A shady nook under damp stones makes a good shelter. At dusk a toad comes out to eat slugs. I leave it in peace.",
+  },
   caterpillar = {
     name="Cabbage caterpillars",
     hint="Caterpillars! I'll check under the leaves. (A)",

@@ -17,7 +17,7 @@ local save = {}
 local FILES = { "thea-slot1.sav", "thea-slot2.sav" }
 local END_MARK = "-- end of save"
 local OPTIONS_FILE = "thea-options.txt"
-save.VERSION = 27   -- bump this if the save layout ever changes
+save.VERSION = 28   -- bump this if the save layout ever changes
 -- Version history (older saves still load; see farm.loadData):
 --   1: plots saved in list order
 --   2: plots saved with their column and row (so new trees or map changes
@@ -56,6 +56,7 @@ save.VERSION = 27   -- bump this if the save layout ever changes
 --  25: Weekly village requests with optional handover and kind expiry
 --  26: clothes are worn in pieces: a top, a bottom, shoes, an accessory (src/wardrobe.lua)
 --  27: Optional winter chores at covers, the coop and fallen branches
+--  28: Slugs after rain and a movable stone shelter for a garden toad
 local OLDEST = 1
 
 -- Turn a Lua value (numbers, strings, true/false, tables) into text

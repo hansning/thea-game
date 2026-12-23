@@ -292,6 +292,11 @@ local function findTarget()
   if decorated and decorated.decor and not state.placing then
     return {kind="decor",plot=decorated,col=fc,row=fr,bHint="Lift",note=require("data.items")[decorated.decor].about}
   end
+  local h=farm.toadHouse
+  if h and not state.placing and h.col==fc and h.row==fr then
+    return {kind="toadHouse",col=fc,row=fr,bHint="Move",
+      note=h.occupied and "A toad lives here. I'll leave it in peace." or "I wonder if a toad will find this spot."}
+  end
   if farm.cellar and not state.placing and farm.cellar.col==fc and farm.cellar.row==fr then
     local n = require("src.cellar").size(farm.cellar)
     return {kind="cellar", label="Open cellar", col=fc, row=fr, bHint=n==0 and "Move" or nil,
@@ -482,6 +487,12 @@ local function findTarget()
       if not t.note then t.label="Set "..game.placingName(state.placing) end
       return t
     end
+    if state.placing=="base.toad_house" then
+      t.setToadHouse=true
+      if spot and farm.canApply{type="setToadHouse",plot=spot.id} then t.label="Set toad house"
+      else t.note="I need open ground on the farm." end
+      return t
+    end
     if state.placing=="base.cellar" then
       t.setCellar = true
       if spot and farm.canApply{type="setCellar",plot=spot.id} then t.label="Set cellar"
@@ -543,8 +554,8 @@ local function findTarget()
     t.bHint, t.liftTrellis = "Lift trellis", true
   end
   local soil = plot.soil
-  if plot.pest == "caterpillar" then
-    t.action, t.label, t.note = "pickPest", "Pick off", require("data.pests").caterpillar.hint
+  if plot.pest == "caterpillar" or plot.pest == "slug" then
+    t.action, t.label, t.note = "pickPest", "Pick off", require("data.pests")[plot.pest].hint
     return t
   end
   if farm.isReady(plot) then
