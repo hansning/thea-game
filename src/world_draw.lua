@@ -883,6 +883,7 @@ local function paintSquare(sq, res)
   findVisible(area)
   drawGroundLayer(x, y, SQUARE, false)
   drawWash(x, y, SQUARE)
+  if here.first then require("src.kerbs").draw(here, vis.c1, vis.c2, vis.r1, vis.r2) end     -- the streets' edges
   -- the clumps and flowers, back to front, on top of the ground
   local plants = {}
   local function addPlant(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end
@@ -3781,6 +3782,13 @@ local function standingThings(ctx)
           love.graphics.pop()
         end) end
       end
+    end
+
+    -- the village's barrels, crates and planters (data/town_things.lua)
+    if not sctx.inside and sctx.region == "village" then
+      require("src.town_things").add(keepable, function(x, y)
+        return onScreen(x, y, sctx.camX, sctx.camY, sctx.view, 40, sctx.viewW)
+      end)
     end
 
     -- fences and the room's back walls stand up; front walls stay low so we

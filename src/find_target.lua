@@ -240,7 +240,7 @@ local function findTarget()
   end
   if building then
     local def = building.def
-    local keeper = building.region == "village" and villagers.keeperOf(building.number) or nil
+    local keeper = building.region == "village" and (villagers.keeperOf(building.number) or def.id and villagers.keeperOf(def.id)) or nil
     local open = keeper and villagers.atWork(keeper)
     -- the hardware store keeps set hours instead (data/hardware.lua)
     if def.shop == "hardware" then open = day.hour >= hardware.open and day.hour < hardware.close end

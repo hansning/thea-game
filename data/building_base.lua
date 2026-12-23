@@ -88,4 +88,19 @@ return {
   c_wheelwright_winter = { base = { 10, 209, 140, 266, 298, 193 } },   -- 4 x 5 (tools/pack_batch10.py)
   c_township_hall_winter = { base = { 7, 214, 146, 276, 295, 204 } },   -- 4 x 5 (tools/pack_batch10.py)
   c_feed_store_winter  = { base = { 19, 269, 224, 363, 435, 260 } },   -- 7 x 6 (tools/pack_batch10.py)
+  -- repainted homes (tools/make_town_homes.py): the post office and the farmhouse in other colours
+  h_sage = { base = { 20, 312, 213, 397, 427, 292 } },
+  h_sage_winter = { base = { 21, 314, 214, 399, 428, 294 } },
+  h_blue = { base = { 20, 312, 213, 397, 427, 292 } },
+  h_blue_winter = { base = { 21, 314, 214, 399, 428, 294 } },
+  h_butter = { base = { 20, 312, 213, 397, 427, 292 } },
+  h_butter_winter = { base = { 21, 314, 214, 399, 428, 294 } },
+  h_rose = { base = { 20, 312, 213, 397, 427, 292 } },
+  h_rose_winter = { base = { 21, 314, 214, 399, 428, 294 } },
+  h_white = { base = { 20, 312, 213, 397, 427, 292 } },
+  h_white_winter = { base = { 21, 314, 214, 399, 428, 294 } },
+  h_farm_white = { base = { 85, 210, 260, 297, 382, 236 } },
+  h_farm_white_winter = { base = { 85, 199, 260, 286, 387, 223 } },
+  h_farm_sage = { base = { 85, 210, 260, 297, 382, 236 } },
+  h_farm_sage_winter = { base = { 85, 199, 260, 286, 387, 223 } },
 }
