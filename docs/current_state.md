@@ -788,16 +788,17 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Places that must follow the map: data/repairs.lua, data/farmhouse.lua outside (door, porch,
   chimney), data/terrain.lua start (ponds), data/plants.lua places.farm, data/cutscenes.lua
   intro, data/testing.lua startAt, BEE_YARD in main.lua.
-- Not where it was painted: the house and greenhouse (rows 27-32, door 23,32) stand in one row along
-  column 21 (Hans, 2026-12-22; save version 8). The fenced bed that was
-  there ends the row (cols 21-25, rows 35-39, fence round it, way in at 23,34).
-- The garden shed is a lean-to (Hans, 2026-12-22): one roof sloping to the back, a door on the left
-  half, the right half open with the tools on show. It stands at cols 24-25, rows 23-24, beside the
-  greenhouse on screen instead of behind it (its southeast wall on the
-  greenhouse's line, Hans 2026-12-22; one row up and it hides the porch steps), with the tool rack and mailbox by the porch at 25,20 and 26,20.
+- Not where it was painted (Hans drew the line, 2026-12-22): the house, lean-to (cols 25-26, rows
+  26-27) and greenhouse (cols 22-26, rows 34-39, door 24,39) have their right-hand walls on one line,
+  the right edge of column 26, six tiles apart. Keep that line and those gaps when anything moves.
+  The barn pen is up the lane (cols 28-37, rows 4-13, gate 32-33,13), and the fenced bed is west of
+  the line (beds cols 14-18, rows 27-31, way in at 16,26). Mailbox 26,22; tool rack 23,28.
+- The garden shed is a lean-to: one roof sloping to the back, a door on the left half, the right half
+  open with the tools on show.
   A stand-in picture made by tools/build_leanto.py (broken, mended, and the paint tins' mask) until
-  a painted one comes. farmMove.clearYard moves anything of Thea's off those six tiles in older
-  saves; it goes by what is there, not by the save version.
+  a painted one comes.
+- Saves from versions 7 to 18: farmMove moves the fenced bed with its crops; anything else of Thea's
+  on a tile that's now a building, path or fence goes to the nearest free ground (version 19).
 - Older saves: src/farm_move.lua changes the save table before it loads. Crops go to the new
   beds first, then raked and loosened ground, then open grass. Scarecrows, the hive and the
   bee hotel settle near the crops they stood by; taps return to the bag; a booked field is

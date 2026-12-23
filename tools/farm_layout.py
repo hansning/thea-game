@@ -27,7 +27,7 @@ OLD = os.path.join(tiled.OUT, "farm.tmx")
 # the beds and the pasture stay level like the painting.
 # So does the open ground east of the lane, kept for greenhouses, tunnels and
 # cold frames Thea will build later.
-HILLS = [(7, 8, 6, 2.5), (8, 29, 7, 3), (15, 40, 5, 1.5), (55, 26, 5, 2), (50, 35, 6, 2.5)]
+HILLS = [(7, 8, 6, 2.5), (5, 29, 7, 3), (15, 40, 5, 1.5), (55, 26, 5, 2), (50, 35, 6, 2.5)]
 
 
 def at(x, y):
@@ -81,31 +81,33 @@ def layout():
     put("d", 26, 41)
     rect("d", 25, 41, 25, 43)
     # the beds: corn behind its fence, the open rows, the little trellis patch
-    # (the corn bed is at the end of the row, past the greenhouse, which stands where it was painted)
-    rect("h", 21, 35, 25, 39)
-    ring(20, 34, 26, 40, gaps={(23, 34)})
-    put("d", 23, 34)
+    # (the corn bed is west of the building line, off the yard path: Hans, 2026-12-22, more room)
+    rect("h", 14, 27, 18, 31)
+    ring(13, 26, 19, 32, gaps={(16, 26)})
+    put("d", 16, 26)
     rect("h", 28, 26, 34, 32)
     rect("h", 28, 22, 31, 24)
     rect("f", 35, 27, 35, 29)
     rect("h", 33, 22, 36, 23)             # the cut-flower bed, by the farm stand (2026-12-22)
-    # the barn in its fenced pen, where the painting has the hen house
-    rect("d", 29, 17, 36, 18)
-    ring(28, 10, 37, 19, gaps={(32, 19), (33, 19)})
-    rect("d", 32, 19, 33, 20)
-    rect("1", 29, 11, 35, 16)
-    put("D", 32, 16)
+    # the barn in its fenced pen, well up the lane from the house
+    rect("d", 29, 11, 36, 12)
+    ring(28, 4, 37, 13, gaps={(32, 13), (33, 13)})
+    rect("d", 32, 13, 33, 20)
+    rect("1", 29, 5, 35, 10)
+    put("D", 32, 10)
     # farmhouse, greenhouse, garden shed
     rect("X", 21, 14, 26, 19)
     put("D", 24, 19)
-    # (house, greenhouse and corn bed stand in one row, not as painted: Hans, 2026-12-22)
-    rect("2", 21, 27, 25, 32)
-    put("D", 23, 32)
-    rect("3", 24, 23, 25, 24)           # (toward the lane, or the greenhouse hides it; any higher, it hides the porch steps: Hans, 2026-12-22)
+    # (house, lean-to and greenhouse have their right-hand walls on one line, the
+    # right edge of column 26, six tiles apart: Hans drew it, 2026-12-22)
+    rect("3", 25, 26, 26, 27)
+    rect("2", 22, 34, 26, 39)
+    put("D", 24, 39)
+    rect("d", 24, 40, 26, 40)
     # well, mailbox, tool rack, farm stand
     put("w", 30, 34)
-    put("Q", 26, 20)
-    put("R", 25, 20)
+    put("Q", 26, 22)
+    put("R", 23, 28)
     put("S", 38, 23)
     # the trees that stand in the painting...
     for ch, x, y in [

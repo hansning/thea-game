@@ -3,7 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
-- The garden shed is a lean-to now, with one sloping roof and Dad's tools showing in its open front. It stands two steps out from behind the greenhouse, and the tool rack and mailbox moved with it. Older farms keep everything that stood there.
+- The farm has room to breathe: the house, garden shed and greenhouse stand along one line with six tiles between them, the barn is further up the lane, and the fenced bed is west of the line. The shed is a lean-to now, with Dad's tools showing in its open front. Older farms keep their crops and everything set down.
 - Tables in the village homes no longer block the sink, and the café's tables stand by the front windows so its whole counter can be reached.
 - Thea has her own calendar (Hans): five-day weeks (Onesday to Fivesday) and eight 15-day months from winter, two to a season (Frostuary to Harvember). The market is on Fivesday, when visitors fill the town. Vegetables take about five times as long, to suit 30-day seasons; prices are the same. The raccoon comes one night in three. Older farms keep their season, year and crops. Test: tests/calendar.lua.
 - The farmhouse is laid out sensibly: the fridge, sink, stove and fireplace stand right against the back wall, Dad's armchair is by the hearth, and the bathroom fixtures line the walls upstairs. Fires flicker, throw embers and light the room warmly, here and in the town's homes and inn. The lighthouse lost a bookshelf that stood outside its round wall, and the hardware store two shelves that faced nowhere.

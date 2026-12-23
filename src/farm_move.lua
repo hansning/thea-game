@@ -31,25 +31,21 @@ local function worth(p)
   if p.crop then return 1 elseif p.soil == "bed" then return 2 elseif p.soil == "loose" then return 3 end
 end
 
--- Before version 8 the greenhouse stood west of the house, and the fenced corn
--- bed stood where the greenhouse is now. The bed moves 8 rows down with all
--- its crops, and the shed closer to the house. Whatever stood on a new
--- spot moves to the nearest free ground, and a poly tunnel reaching onto one
--- comes down, back into the bag.
-local BED = { c1 = 21, c2 = 25, r1 = 27, r2 = 31, down = 8 }
-local NEW_BED = { c1 = 20, c2 = 26, r1 = 34, r2 = 40 }      -- with its fence
+-- Since version 19 the house, lean-to and greenhouse stand on one line with
+-- six tiles between them (Hans, 2026-12-22), and the barn is further up the
+-- lane. The fenced bed moves west with all its crops. It stood in one place
+-- before version 8 and another from 8 to 18 (right, down = how far it goes).
+-- Whatever else stood on a new spot moves to the nearest free ground, and a
+-- poly tunnel reaching onto one comes down, back into the bag.
+local BED_7 = { c1 = 21, c2 = 25, r1 = 27, r2 = 31, right = -7, down = 0 }
+local BED_18 = { c1 = 21, c2 = 25, r1 = 35, r2 = 39, right = -7, down = -8 }
+local NEW_BED = { c1 = 13, c2 = 19, r1 = 26, r2 = 32 }      -- with its fence
 local function inside(box, col, row)
   return col and col >= box.c1 and col <= box.c2 and row >= box.r1 and row <= box.r2
 end
--- Where the garden lean-to, its tool rack and the mailbox stand now (Hans,
--- 2026-12-22: out from behind the greenhouse). See farmMove.clearYard.
-local YARD = {}
-for _, tile in ipairs({ "24,23", "25,23", "24,24", "25,24", "25,20", "26,20" }) do YARD[tile] = true end
-local function onYard(col, row) return YARD[col .. "," .. row] or false end
-local NEW_SHRUB = { c1 = 18, c2 = 18, r1 = 36, r2 = 36 }    -- a serviceberry
 -- (no plot there = a path or a tree on the new map)
 local function cleared(col, row)
-  return inside(NEW_BED, col, row) or onYard(col, row) or inside(NEW_SHRUB, col, row) or not farm.plotAt(col, row)
+  return inside(NEW_BED, col, row) or not farm.plotAt(col, row)
 end
 -- Takes down every tunnel reaching onto a tile that must be free, back into the bag
 local function takeDownCovers(data, byTile, mustGo)
@@ -72,7 +68,7 @@ local function takeDownCovers(data, byTile, mustGo)
     end
   end
 end
-local function moveFencedBed(data)
+local function moveFencedBed(data, BED)
   farm.setup()                             -- the new layout, untouched
   local plots, byTile = data.farm.plots or {}, {}
   for _, p in pairs(plots) do if p.col then byTile[p.col .. "," .. p.row] = p end end
@@ -85,23 +81,26 @@ local function moveFencedBed(data)
   for _, d in ipairs(data.deterrents or {}) do things[#things + 1] = d end
   if data.beeHotel then things[#things + 1] = data.beeHotel end
   if data.bees and data.bees.hive then things[#things + 1] = data.bees.hive end
+  if data.farm.bin then things[#things + 1] = data.farm.bin end
+  if data.farm.cellar then things[#things + 1] = data.farm.cellar end
+  if data.hens and data.hens.coop then things[#things + 1] = data.hens.coop end
   local taken, homeless, movedTo, dropped = {}, {}, {}, {}
   for i, t in ipairs(things) do
     if inside(BED, t.col, t.row) then
       local from = t.col .. "," .. t.row
-      t.row = t.row + BED.down
+      t.col, t.row = t.col + BED.right, t.row + BED.down
       if i <= bedStart then movedTo[from] = t.col .. "," .. t.row end
     elseif cleared(t.col, t.row) then
       homeless[#homeless + 1] = { thing = t, plot = i <= bedStart }
     end
     -- (a save lists every tile, so wild ground doesn't count as taken)
-    if not (i <= bedStart) or worth(t) or t.vineOf or t.cover or (t.height or 0) ~= 0 then
+    if not (i <= bedStart) or worth(t) or t.vineOf or t.cover or t.trellis or (t.height or 0) ~= 0 then
       taken[t.col .. "," .. t.row] = true
     end
   end
   for _, h in ipairs(homeless) do
     local t, spot = h.thing, nil
-    if not h.plot or worth(t) or t.cover then
+    if not h.plot or worth(t) or t.cover or t.trellis then
       for _, p in ipairs(farm.plots) do
         if not p.field and p.height >= 0 and not cleared(p.col, p.row) and not taken[p.col .. "," .. p.row]
           and not map.repairAt(p.col, p.row) and not clutter.startedAt(p.col, p.row)
@@ -126,73 +125,17 @@ local function moveFencedBed(data)
   end
   for i = 1, bedStart do if not dropped[things[i]] then kept[#kept + 1] = things[i] end end
   data.farm.plots = kept
-  if data.plants and data.plants.picked then data.plants.picked["22,35"] = nil end   -- a shrub stood there
+  -- (shrubs that stood where the bed and the greenhouse went)
+  for _, spot in ipairs({ "22,35", "18,27", "18,30" }) do
+    if data.plants and data.plants.picked then data.plants.picked[spot] = nil end
+  end
   data.pickups = {}                        -- (fallen branches: new ones tomorrow)
-end
-
--- The lean-to, tool rack and mailbox were moved on the map (YARD above), onto
--- ground Thea could have used. Anything of hers standing there is set down on
--- the nearest free ground. It goes by what is on those tiles, not by the
--- save's version, so it's safe on every farm. Returns true if it moved anything.
-function farmMove.clearYard(data)
-  local plots, byTile, movers = data.farm.plots or {}, {}, {}
-  for _, p in pairs(plots) do if p.col then byTile[p.col .. "," .. p.row] = p end end
-  local things = {}
-  for _, d in ipairs(data.deterrents or {}) do things[#things + 1] = d end
-  for _, t in ipairs({ data.beeHotel or false, data.bees and data.bees.hive or false,
-                       data.farm.bin or false, data.farm.cellar or false, data.hens and data.hens.coop or false }) do
-    if t then things[#things + 1] = t end
-  end
-  local taken = {}
-  for _, t in ipairs(things) do
-    if t.col then
-      taken[t.col .. "," .. t.row] = true
-      if onYard(t.col, t.row) then movers[#movers + 1] = t end
-    end
-  end
-  takeDownCovers(data, byTile, onYard)
-  for tile in pairs(YARD) do
-    local p = byTile[tile]
-    if p and (worth(p) or p.cover or p.trellis) then movers[#movers + 1] = p end
-  end
-  if #movers == 0 then return false end
-  table.sort(movers, function(a, b) return a.row < b.row or (a.row == b.row and a.col < b.col) end)
-
-  farm.setup()                             -- the new layout, untouched
-  local gone, movedTo = {}, {}
-  for _, t in ipairs(movers) do
-    local from, spot = t.col .. "," .. t.row, nil
-    for _, p in ipairs(farm.plots) do
-      local key = p.col .. "," .. p.row
-      local there = byTile[key]
-      local used = there and (worth(there) or there.vineOf or there.cover or there.trellis or (there.height or 0) ~= 0)
-      if not p.field and p.height >= 0 and not onYard(p.col, p.row) and not taken[key] and not used
-        and not map.repairAt(p.col, p.row) and not clutter.startedAt(p.col, p.row)
-        and (not spot or far(p, t) < far(spot, t)) then spot = p end
-    end
-    if spot then
-      local key = spot.col .. "," .. spot.row
-      if byTile[from] == t then            -- a crop takes the place of the wild tile there
-        if byTile[key] then gone[byTile[key]] = true end
-        movedTo[from] = key
-      end
-      taken[key] = true
-      t.col, t.row = spot.col, spot.row
-    end
-  end
-  local kept = {}
-  for _, p in pairs(plots) do
-    if p.vineOf and movedTo[p.vineOf] then p.vineOf = movedTo[p.vineOf] end
-    if not gone[p] and not onYard(p.col, p.row) then kept[#kept + 1] = p end
-  end
-  data.farm.plots = kept
-  return true
 end
 
 -- Changes data to suit the new layout. Returns true if it did anything.
 function farmMove.update(data)
-  if data.version == 7 then moveFencedBed(data); return true end
-  if data.version > 7 then return farmMove.clearYard(data) end
+  if data.version >= 19 then return false end
+  if data.version >= 7 then moveFencedBed(data, data.version == 7 and BED_7 or BED_18); return true end
   farm.setup()                               -- the new layout, untouched
 
   -- tiles something can move to: the beds in order, then open grass, nearest first

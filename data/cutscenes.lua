@@ -43,7 +43,7 @@ return {
     { "say", "I used to race Dad down this lane. I thought it went on forever." },
     { "walk", 39.5, 6 },
     { "say", "Home. I can say the word, at least." },
-    { "walk", 39, 14.5 },
+    { "walk", 39, 9.5 },
     -- a quiet look toward the burnt barn
     { "face", "left" },
     { "wait", 1.2 },
