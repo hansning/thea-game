@@ -601,7 +601,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   town's picture (overworld paintTown, SPOTS, drawSmall). "crop" (data/overworld.lua) puts little
   plants on the fields round a farm; rockyShores turns a stretch of shore to bare rock.
 - Test: luajit tests/far_places.lua (walks round every place, and along the roads from home).
-- Proposed next, not agreed: Whistling Dunes, a sea cave at Ironwood Bluffs, a mountain trail, and
+- Proposed next, not agreed: Whistling Dunes, a sea cave at Ironwood Bluffs, a mountain trail
+  that ends at a natural hot spring (square 193, 138, between the two summits), and
   Gull Harbour grown into the second town. Picture: project files, thea/overworld-plan/.
 
 ### Big area map (2026-12-06)
