@@ -6,7 +6,8 @@
 Each outfit is two paintings, both with a front row (facing down-right) and a back
 row (facing up-right): "walk" (step, step, run, run) and "work" (wind-up, stroke,
 arms wide, crouch, a fist on each handle). LOOKS says which number is which. Out comes
-assets/sprites/painted/looks/<name>.png, nine pictures a row:
+<name>.png, nine pictures a row, in assets/sprites/painted/looks/ if it's worn whole
+or art_raw/looks/ if tools/cut_clothes.py cuts it into pieces:
 
   stand, step, run, wind-up, stroke, arms, crouch, grip, grip_over
 
@@ -17,7 +18,7 @@ the front boot, drawn over a tool she holds with both hands.
 
 It also writes data/hero_looks.lua: where the tool hand is in every picture. The points are
 marked once, on the everyday clothes (HANDS), and found again in each outfit by
-looking for the same hand nearby. Then run tools/make_hero_masks.py.
+looking for the same hand nearby. Then run tools/make_hero_masks.py and tools/cut_clothes.py.
 Needs Python 3, Pillow and numpy.
 """
 import glob
@@ -33,7 +34,9 @@ import pack_painted as pp
 FRAME = (96, 100)
 TALL = 90                  # how tall they stand, in sheet pixels
 GAP = 40                   # the smallest patch of background inside a figure, in pixels
-OUT = os.path.join(pp.OUTPUT_DIR, "looks")
+OUT = os.path.join(pp.OUTPUT_DIR, "looks")               # worn whole, just as painted
+CUT = os.path.join(pp.ROOT, "art_raw", "looks")          # cut into pieces (tools/cut_clothes.py)
+WHOLE = {"everyday", "hmong", "qipao", "changshan", "hanfu", "bikini", "swimsuit", "trunks", "towel", "underthings"}
 NAMES = ["stand", "step", "run", "windup", "work", "arms", "reach", "grip", "grip_over"]
 
 # name -> the numbers of its walk and work paintings
@@ -76,6 +79,10 @@ FOUND_BY_EYE = {
 
 # facing_right gets these two wrong (they already face right)
 PAINTED_RIGHT = {("theo_trunks", "work"), ("theo_trunks", "reach")}
+
+
+def place_of(name):
+    return os.path.join(OUT if name.split("_", 1)[1] in WHOLE else CUT, name + ".png")
 
 
 def patches(mask):
@@ -249,8 +256,8 @@ def matched(sheet, model, row, col, point, sizes=(6, 9)):
 def find_hands(name):
     """The hands of one finished sheet, and its last picture: fists and boot over the fork."""
     hero = name.split("_")[0]
-    sheet = Image.open(os.path.join(OUT, name + ".png")).convert("RGBA")
-    model = Image.open(os.path.join(OUT, hero + "_everyday.png")).convert("RGBA")
+    sheet = Image.open(place_of(name)).convert("RGBA")
+    model = Image.open(place_of(hero + "_everyday")).convert("RGBA")
     rows = []
     for r, side in enumerate(("front", "back")):
         line = []
@@ -274,26 +281,15 @@ def find_hands(name):
     return name, rows, sheet
 
 
-def shop_pictures(sheets):
-    """A little picture of each outfit for the shop's list: Thea's on the top row, Leo's below."""
-    small = Image.new("RGBA", (48 * 20, 100), (0, 0, 0, 0))
-    for r, hero in enumerate(("thea", "theo")):
-        for i, name in enumerate(n for n in LOOKS if n.startswith(hero)):
-            small.paste(sheets[name].crop((0, 0, *FRAME)).resize((48, 50), Image.Resampling.LANCZOS), (i * 48, r * 50))
-    small.save(os.path.join(OUT, "shop.png"), optimize=True)
-
-
 def write_lua(everyone):
     lines = ["-- data/hero_looks.lua: written by tools/pack_hero_looks.py. Don't edit by hand.",
-             "-- For each sheet in assets/sprites/painted/looks/: where the tool hand is in each picture",
+             "-- For each outfit (assets/sprites/painted/looks/ or art_raw/looks/): where the tool hand is in each picture",
              "-- (pixels in the 96x100 frame), front row then back row; false = no such picture.",
-             "-- The order is: " + ", ".join(NAMES[:-1]) + ".",
-             "-- shop = its place in the row of little pictures (looks/shop.png).", "return {"]
-    place = {n: i + 1 for hero in ("thea", "theo") for i, n in enumerate(m for m in LOOKS if m.startswith(hero))}
+             "-- The order is: " + ", ".join(NAMES[:-1]) + ".", "return {"]
     for name, rows in sorted(everyone.items()):
         text = ["{ " + ", ".join("false" if p is None else "{ %g, %g }" % (round(p[0], 1), round(p[1], 1)) for p in row) + " }"
                 for row in rows]
-        lines.append(f"  {name} = {{\n    {text[0]},\n    {text[1]},\n    shop = {place[name]},\n  }},")
+        lines.append(f"  {name} = {{\n    {text[0]},\n    {text[1]},\n  }},")
     lines.append("}")
     with open(os.path.join(pp.ROOT, "data", "hero_looks.lua"), "w") as f:
         f.write("\n".join(lines) + "\n")
@@ -327,22 +323,22 @@ def build(job):
         for key, im in poses.items():
             sheet.paste(place(im, scale), (NAMES.index(key) * FRAME[0], r * FRAME[1]))
     os.makedirs(OUT, exist_ok=True)
-    sheet.save(os.path.join(OUT, name + ".png"), optimize=True)
+    os.makedirs(CUT, exist_ok=True)
+    sheet.save(place_of(name), optimize=True)
     return name, turned
 
 
 def main():
     folder = sys.argv[1]
     names = [n for n in LOOKS if not sys.argv[2:] or n in sys.argv[2:]]      # ("hands" = only find the hands again)
-    everyone, sheets = {}, {}
+    everyone = {}
     with ProcessPoolExecutor() as pool:
         for name, turned in pool.map(build, [(folder, n) for n in names]):
             print(name, "turned round:", " ".join(turned) or "none")
         for name, rows, sheet in list(pool.map(find_hands, LOOKS)):    # (all, so the Lua file is whole)
-            everyone[name], sheets[name] = rows, sheet
-            sheet.save(os.path.join(OUT, name + ".png"), optimize=True)
+            everyone[name] = rows
+            sheet.save(place_of(name), optimize=True)
     write_lua(everyone)
-    shop_pictures(sheets)
 
 
 if __name__ == "__main__":

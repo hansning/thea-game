@@ -576,7 +576,8 @@ end
 local function changeHero(choices)
   if choices then
     state.hero, state.heroName, player.hero = choices.hero, choices.name, choices.hero
-    wardrobe.owned[choices.shirt], wardrobe.worn = true, choices.shirt
+    wardrobe.owned[choices.shirt] = true
+    if choices.shirt ~= wardrobe.worn.top then wardrobe.worn = wardrobe.with(wardrobe.worn, choices.shirt) end
     wardrobe.setLook(choices.look)
   end
   wardrobe.apply(state.hero)
@@ -586,7 +587,7 @@ local function pauseContext()
   return {
     onHero = changeHero,
     hero = { hero = state.hero or "thea", name = state.heroName, shown = heroName(),
-             shirt = wardrobe.worn, look = wardrobe.look },
+             shirt = wardrobe.worn.top, look = wardrobe.look },
     options = state.options,
     optionsNote = state.optionsNote,
     onOptionsChanged = saveOptions,

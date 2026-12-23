@@ -357,35 +357,43 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   painted hero with the usual name and save.VERSION didn't need to change.
 - Leo's ID and sheets are still "theo". Test: luajit tests/hero.lua.
 
-### Outfits with their own pictures (2026-12-22)
+### Outfits with their own pictures (2026-12-22), worn in pieces (Hans, 2026-12-23)
 - Hans and Gemini painted Thea and Leo in the new adult look (about 4 heads tall), in everyday
-  clothes and in 19 (Thea) and 18 (Leo) outfits. A shirt colour still recolours the everyday sheet; every other outfit is
-  a sheet of its own. All 39 sheets have the same layout: stand, step, run, wind-up, stroke, arms
-  wide, crouch, a fist on each of two handles, and those fists and the boot again (drawn over a
-  tool); front row, back row. So one entry in data/painted.lua (the "Thea and Leo, in every outfit"
-  loop) covers them all.
-- tools/pack_hero_looks.py <folder> cuts them from the paintings (kept in
-  /mnt/project-files/thea/gemini-art/outfits-2026-12-22/, numbered; LOOKS says which is which). It
-  turns round figures painted facing the wrong way, builds the standing picture (the walk's
-  top half on the legs of "arms wide", because none was painted), finds the tool hand in each outfit
-  by matching it to the everyday one (data/hero_looks.lua) and makes the shop's little pictures.
-  Then run tools/make_hero_masks.py (hair and skin).
-- To add an outfit: its two paintings in the same poses, a line in LOOKS, both tools, and a line in
-  data/outfits.lua (`sheet` per hero; a hero without one isn't offered it).
-- Only the outfit being worn is in video memory (`lazy` in data/painted.lua, lazySheet and dropLazy
-  in src/sprites.lua). One is about 0.7 MB; all of them would be 27 MB.
+  clothes and in 19 (Thea) and 18 (Leo) outfits, all in the same poses and the same layout: stand, step,
+  run, wind-up, stroke, arms wide, crouch, a fist on each of two handles, and those fists and the boot
+  again (drawn over a tool); front row, back row.
+- Hans wants tops, bottoms, shoes and accessories (the apron is one). So tools/cut_clothes.py cuts the
+  outfits into 22 pieces per hero (assets/sprites/painted/clothes/), which fit each other because the poses
+  do. It sorts pixels by colour, near where the tank-top-and-jeans look has the same part. Clothes
+  that can't be split are one-piece (overalls, dresses: shoes still change) or worn whole, just as
+  painted (hmong, qipao, changshan, hanfu, swimwear, towel, underthings: assets/sprites/painted/looks/).
+- data/outfits.lua: each item has a `slot` (top, bottom, full, shoes, extra) and per hero a `piece` or a
+  whole `sheet`; `hands` = the painted outfit whose hand points and poses it uses (data/hero_looks.lua).
+- src/wardrobe.lua: `worn` is a table, slot to id. `with(worn, id)` gives what's worn after putting one
+  thing on: one-piece hides the top and bottom, which come back when it comes off; an accessory
+  toggles. `dressedIn` lists the layers, with something this hero has for anything that doesn't fit.
+- sprites.wear lays the layers over each other once, when something is put on, into the sheet
+  "base.worn", recolouring shirts, skin and hair on the way. Drawing the hero costs what it did
+  before. Dressing takes 0.02 to 0.05 s on a PC, so expect a short hitch on the R36 (not measured).
+- Old saves (version 25 and before) had one outfit: `outfits.retired` says which pieces it became.
+- tools/pack_hero_looks.py <folder> cuts the paintings (kept in
+  /mnt/project-files/thea/gemini-art/outfits-2026-12-22/, numbered; LOOKS says which is which) into sheets:
+  worn whole ones into assets, the rest into art_raw/looks/. It turns round figures painted facing the
+  wrong way, builds the standing picture (the walk's top half on the legs of "arms wide", because none
+  was painted) and finds the tool hand in each outfit by matching it to the everyday one.
+- To add an outfit: its two paintings in the same poses, a line in LOOKS, then pack_hero_looks.py,
+  make_hero_masks.py (hair and skin), a line in cut_clothes.py, that tool, and lines in data/outfits.lua.
 - Known gaps: both painted steps came out the same, so the walk is step, together, step, together,
-  and the run is run, step. Thea's raincoat has no run, wind-up or arms-wide picture: she walks
-  faster and uses "work" instead. Leo's plaid dress was painted with trousers in one sheet and
-  bare legs in the other; the tool gives him trousers in both.
-- Buy and change them at the general store. In testing, the pause menu's Change hero has them all.
-- Test: luajit tests/hero.lua.
+  and the run is run, step. Thea's raincoat borrows the wool coat, in yellow, for run, wind-up and
+  arms wide. Zoomed far in, some edges between pieces are a little dotted.
+- Not built: hats (a Gemini sheet is asked for) and jewellery (Hans: later).
+- Buy at the general store: a heading per kind, L / R jumps between them. Test: luajit tests/hero.lua, tests/mirror.lua.
 
 ### The mirror at home (Hans, 2026-12-23)
 - Upstairs, the dresser beside the bed (q in the house_up region, with an oval looking glass drawn over
   it by src/furniture.lua) opens src/mirror.lua: the clothes the hero owns and that fit, beside a big
-  mirror. Moving tries them on, A wears, B puts back what was on, Left / Right turns around.
-- Buying is still only at the general store. The same clothes are saved as before (no new save field).
+  mirror, one kind at a time (L / R). Moving tries them on, A wears one or takes an accessory off, B
+  closes and keeps what's on, Left / Right turns around. Buying is still only at the general store.
 - Test: luajit tests/mirror.lua.
 
 ### Holding tools, and push tools (2026-12-22)

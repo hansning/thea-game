@@ -1,24 +1,31 @@
 -- src/wardrobe.lua: the clothes the hero owns and wears (data/outfits.lua), and
 -- their skin tone and hair colour (data/looks.lua).
 --
--- Putting an outfit on recolours the hero's painted sheets once (not every
--- frame): every pixel that is the shirt's pale blue gets the outfit's colour,
--- keeping its light and shade. Hair and skin are found with small masks
--- (tools/make_hero_masks.py). The apron, the tools and the water are left alone.
+-- What they wear is a table: { top, bottom, shoes, extra, full } -> outfit ID.
+-- full = one-piece clothes, worn instead of the top and bottom (which are
+-- remembered, and come back when it's taken off).
+--
+-- Putting something on lays the pieces over each other once (sprites.wear), not
+-- every frame. On the way, a shirt's pale blue can turn another colour, and hair and
+-- skin can too (small masks say where: tools/make_hero_masks.py, tools/cut_clothes.py).
 local outfits = require("data.outfits")
-local heroes = require("data.heroes")
 local sprites = require("src.sprites")
 local looks = require("data.looks")
 
 local wardrobe = {
-  worn = outfits[1].id,     -- outfit ID being worn
+  worn = {},                -- slot -> outfit ID being worn
   owned = {},               -- outfit ID -> true
+  outfits = outfits, slots = outfits.slots,
 }
 
-local byId = {}
-for _, o in ipairs(outfits) do byId[o.id] = o end
-wardrobe.outfits = outfits
-wardrobe.byId = byId
+local byId, start = {}, {}
+for _, o in ipairs(outfits) do
+  byId[o.id] = o
+  if o.start then start[o.slot] = o.id end
+end
+wardrobe.byId, wardrobe.start = byId, start
+
+local function copy(t) local c = {}; for k, v in pairs(t) do c[k] = v end; return c end
 
 -- A skin tone or hair colour by ID; the painted one if the ID isn't known
 function wardrobe.find(kind, id)
@@ -26,23 +33,23 @@ function wardrobe.find(kind, id)
   return looks[kind][1]
 end
 
--- An outfit's own pictures for a hero, or nil if it's a recoloured shirt (or the
--- pictures aren't there: then they show in the plain shirt).
-function wardrobe.sheetOf(outfitId, heroId)
-  local o = byId[outfitId]
-  local id = o and o.sheet and o.sheet[heroId]
-  return id and sprites.hasPainted(id) and id or nil
+function wardrobe.fits(o, heroId)
+  return (o.piece or o.sheet)[heroId] ~= nil
 end
 
--- The pictures the hero is wearing now, or nil for the usual ones
-function wardrobe.sheet(heroId) return wardrobe.sheetOf(wardrobe.worn, heroId) end
-
--- The outfits a hero can wear. A new game starts in a shirt: shirtsOnly = true.
-function wardrobe.outfitsFor(heroId, shirtsOnly)
+-- The clothes a hero can wear; just one slot's if it's given
+function wardrobe.clothesFor(heroId, slot)
   local list = {}
   for _, o in ipairs(outfits) do
-    if not o.sheet or (o.sheet[heroId] and not shirtsOnly) then list[#list + 1] = o end
+    if wardrobe.fits(o, heroId) and (not slot or o.slot == slot) then list[#list + 1] = o end
   end
+  return list
+end
+
+-- The shirts a new game can start in (the same shirt, in every colour)
+function wardrobe.shirts()
+  local list = {}
+  for _, o in ipairs(outfits) do if o.swatch then list[#list + 1] = o end end
   return list
 end
 
@@ -53,11 +60,49 @@ end
 
 -- shirt = the outfit ID they arrive in (nil = the first one)
 function wardrobe.reset(shirt)
-  wardrobe.worn = byId[shirt or ""] and shirt or outfits[1].id
-  wardrobe.owned = { [outfits[1].id] = true, [wardrobe.worn] = true }
+  wardrobe.worn, wardrobe.owned = copy(start), {}
+  for _, o in ipairs(outfits) do if o.start or o.free then wardrobe.owned[o.id] = true end end
+  if byId[shirt or ""] then wardrobe.worn.top, wardrobe.owned[shirt] = shirt, true end
   wardrobe.setLook(nil)
 end
 wardrobe.reset()
+
+-- What they'd have on after putting this on. An accessory that's on already comes off.
+function wardrobe.with(worn, id)
+  local o, new = byId[id], copy(worn)
+  if o.slot == "extra" and worn.extra == id then new.extra = nil; return new end
+  if o.slot == "top" or o.slot == "bottom" then new.full = nil end
+  new[o.slot] = id
+  return new
+end
+
+-- Is it on now? (Not the top and bottom under one-piece clothes.)
+function wardrobe.isOn(id)
+  local o = byId[id]
+  return wardrobe.worn[o.slot] == id and not (wardrobe.worn.full and (o.slot == "top" or o.slot == "bottom"))
+end
+
+-- What a hero really shows of this: what doesn't fit them is changed for what they arrived in.
+-- Returns the outfits from the bottom layer up, and whose hands they have.
+local function dressedIn(worn, heroId)
+  local function piece(slot)
+    local o = byId[worn[slot] or ""]
+    if o and wardrobe.fits(o, heroId) then return o end
+    return slot ~= "extra" and slot ~= "full" and byId[start[slot]] or nil
+  end
+  local full = piece("full")
+  if full and full.sheet then return { full }, full.sheet[heroId] end
+  local body = full or piece("top")
+  local list = { piece("shoes") }
+  if not full then list[#list + 1] = piece("bottom") end
+  list[#list + 1] = body
+  list[#list + 1] = piece("extra")          -- (nil adds nothing)
+  return list, body.hands
+end
+wardrobe.dressedIn = dressedIn
+
+-- The pictures the hero is wearing now, or nil for the usual ones
+function wardrobe.sheet() return sprites.hasPainted("base.worn") and "base.worn" or nil end
 
 -- ------------------------------------------------------------ colours
 -- red, green, blue (0 to 1) -> hue (0 to 360), saturation, value
@@ -96,62 +141,66 @@ end
 
 local recolour = require("src.recolour")
 
--- Make a hero's sheets show an outfit, a skin tone and a hair colour.
--- onlyWalk = just the walking pictures (quick, while trying looks on).
-function wardrobe.dress(heroId, outfitId, look, onlyWalk)
-  local hero = heroes[heroId] or heroes.thea
-  local outfit = byId[outfitId] or outfits[1]
+-- Dress a hero in this: what they wear, a skin tone and a hair colour. For trying
+-- things on too: it changes the pictures, not what's worn.
+function wardrobe.dress(heroId, worn, look)
+  if not require("data.heroes")[heroId] then heroId = "thea" end
   local colours = {
     skin = wardrobe.find("skin", look.skin).colour,
     hair = wardrobe.find("hair", look.hair).colour,
   }
-  local own = wardrobe.sheetOf(outfit.id, heroId)
-  local sheets = { own or hero.walk }
-  if not own and not onlyWalk and hero.work ~= hero.walk then sheets[2] = hero.work end
-  sprites.dropLazy({ [sheets[1]] = true })          -- clothes taken off leave video memory
-  for _, sheetId in ipairs(sheets) do
-    if not (outfit.hue or colours.skin or colours.hair) then
-      sprites.recolourPainted(sheetId, nil)          -- back to the picture as painted
-    else
-      local marked = (colours.skin or colours.hair) and
-        recolour.mapper({"hair","skin"}, colours, sprites.heroMask(sheetId))
-      sprites.recolourPainted(sheetId, function(x, y, r, g, b, a)
+  local list, hands = dressedIn(worn, heroId)
+  local lookId = "base.look_" .. heroId .. "_" .. hands
+  local frame = require("data.painted").sheets[lookId].frame      -- the size of one picture
+  local layers = {}
+  for i, o in ipairs(list) do
+    local layer = { file = o.sheet and "looks/" .. heroId .. "_" .. o.sheet[heroId] .. ".png"
+      or "clothes/" .. heroId .. "_" .. o.piece[heroId] .. ".png" }
+    local marked
+    if colours.skin or colours.hair then
+      local mask, picture = sprites.heroMask(layer.file)
+      marked = mask and recolour.mapper({ "hair", "skin" }, colours, mask, picture, frame)
+    end
+    if o.hue or marked then
+      layer.recolour = function(x, y, r, g, b, a)
         if marked then
-          local nr,ng,nb,alpha = marked(x,y,r,g,b,a)
-          if nr then return nr,ng,nb,alpha end
+          local nr, ng, nb, alpha = marked(x, y, r, g, b, a)
+          if nr then return nr, ng, nb, alpha end
         end
-        if not outfit.hue then return r, g, b, a end
+        if not o.hue then return r, g, b, a end
         local h, s, v = toHSV(r, g, b)
         if not isShirt(h, s, v, a) then return r, g, b, a end
-        local nr, ng, nb = fromHSV(outfit.hue, math.min(1, s * (outfit.sat or 1)), v)
+        local nr, ng, nb = fromHSV(o.hue, math.min(1, s * (o.sat or 1)), v)
         return nr, ng, nb, a
-      end)
+      end
     end
+    layers[i] = layer
   end
+  sprites.wear(lookId, layers)
 end
 
--- Show what the hero owns and wears now
+-- Dress the hero in what's worn now
 function wardrobe.apply(heroId)
-  wardrobe.dress(heroId, wardrobe.worn, wardrobe.look)
+  wardrobe.dress(heroId or "thea", wardrobe.worn, wardrobe.look)
 end
 
--- Buy (money from src/market.lua) or put on an outfit you own.
--- Returns "worn", "bought", or nil and why ("money").
+-- Buy (money from src/market.lua) or put on something you own.
+-- Returns "worn", "off", "bought", or nil and why ("money").
 function wardrobe.choose(id, market, heroId)
   local o = byId[id]
   if not o then return nil end
+  local result = "worn"
   if not wardrobe.owned[id] then
     local cost = require("src.stats").shopPrice(o.price)
     if market.money < cost then return nil, "money" end
     market.money = market.money - cost
     wardrobe.owned[id] = true
-    wardrobe.worn = id
-    wardrobe.apply(heroId)
-    return "bought"
+    result = "bought"
   end
-  wardrobe.worn = id
+  wardrobe.worn = wardrobe.with(wardrobe.worn, id)
+  if o.slot == "extra" and not wardrobe.worn.extra then result = "off" end
   wardrobe.apply(heroId)
-  return "worn"
+  return result
 end
 
 -- ------------------------------------------------------------ saving
@@ -160,17 +209,36 @@ function wardrobe.saveData()
   local owned = {}
   for id in pairs(wardrobe.owned) do table.insert(owned, id) end
   table.sort(owned)
-  return { worn = wardrobe.worn, owned = owned, look = wardrobe.look }
+  return { worn = copy(wardrobe.worn), owned = owned, look = wardrobe.look }
+end
+
+-- What an ID in a save means now: outfits sold before version 23 came as a whole
+local function meaning(id)
+  if outfits.retired[id] then return outfits.retired[id] end
+  return byId[id] and { id } or {}                      -- (nothing, if it no longer exists)
 end
 
 function wardrobe.loadData(data)
   wardrobe.reset()
-  if not data then return end                         -- an older save: the painted shirt
-  for _, id in ipairs(data.owned or {}) do
-    if byId[id] then wardrobe.owned[id] = true end   -- skip outfits that no longer exist
+  if not data then return end                           -- an older save: the painted shirt
+  for _, saved in ipairs(data.owned or {}) do
+    for _, id in ipairs(meaning(saved)) do wardrobe.owned[id] = true end
   end
-  wardrobe.setLook(data.look)                         -- saves from before looks: as painted
-  if data.worn and wardrobe.owned[data.worn] then wardrobe.worn = data.worn end
+  wardrobe.setLook(data.look)                           -- saves from before looks: as painted
+  if type(data.worn) == "string" then                   -- up to version 22: one whole outfit
+    for _, id in ipairs(meaning(data.worn)) do
+      if wardrobe.owned[id] then wardrobe.worn = wardrobe.with(wardrobe.worn, id) end
+    end
+    -- (only the recoloured shirts were painted with the apron on)
+    if not (byId[data.worn] and byId[data.worn].swatch) then wardrobe.worn.extra = nil end
+  elseif type(data.worn) == "table" then
+    wardrobe.worn = {}
+    for _, slot in ipairs(outfits.slots) do
+      local id = data.worn[slot.id]
+      local ok = id and byId[id] and byId[id].slot == slot.id and wardrobe.owned[id]
+      wardrobe.worn[slot.id] = ok and id or (slot.id ~= "extra" and start[slot.id]) or nil
+    end
+  end
 end
 
 return wardrobe

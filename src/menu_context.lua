@@ -114,6 +114,8 @@ local function menuContext()
              if result == "bought" then
                game.say(villagers.keeperOf(1).def.name .. " folds the " .. words .. " into brown paper. "
                  .. game.heroName() .. " puts it on.")
+             elseif result == "off" then
+               game.say(game.heroName() .. " takes the " .. words .. " off.")
              elseif result == "worn" then
                game.say(game.heroName() .. " changes into the " .. words .. ".")
              else
