@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- Winter has snow on the ground everywhere outdoors, from Hans's Gemini painting. Long grass turns to straw poking through it; paths, beds and streets only get drifts, so they stay easy to read. Cattails dry to straw too.
 - Paloma asks about the rabbit right after "Meet the Wick", without waiting for her field guide. The barn cat stays near the porch, where the note says she is, until her task is done.
 - Winter's "Stack branches" chore is close to home: within about 30 tiles of the farmhouse door. On calm winter days the one fallen branch lands near the house too.
 - Dad's armchair by the fire: press A to rest and the hours fly by (about 2 seconds each) until the beds dry out, the raccoon comes, 8 PM, or you get up.

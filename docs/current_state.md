@@ -181,6 +181,13 @@ The notes below keep their original wording. Checked against the code on 2026-12
   Things (--backend drawthings) is the fall-back. Gemini stays an optional by-hand route;
   tools/clear_checker.py clears its painted-in checkerboards, and its earlier images are in
   /mnt/project-files/thea/gemini-art/ (not the repo).
+- Snow on the ground (2026-12-23): in winter every outdoor place swaps its ground pictures for snowy ones
+  (data/painted.lua groundWinter, the same cell numbers as groundWorld; pile.painting in src/world_draw.lua picks).
+  tools/make_snow_ground.py makes them from art_raw/ground/snow.png (Hans's Gemini square) and the summer pictures: DRIFTS
+  says how much snow covers each. Run it again after changing a summer ground. Paths and paving repeat every 8 tiles so
+  the drifts don't look stamped. On snow the ochre and sage glaze is left out (it turned snow green) and hills are shaded
+  half as strongly. The painted squares are thrown away when the season changes. Baked, so no cost per frame.
+  Shores painted whole (Ironwood Bluffs, Whistling Dunes) keep their own winter pictures. The area map has no snow yet.
 
 ## Step 2, farm basics: what's done
 ### Farm basics
