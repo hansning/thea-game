@@ -49,7 +49,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 22. [x] **Soil that remembers**: changing crops keeps a bed lively (2026-12-22). Brief below.
 23. [x] **Two garden pests and their helpers** (2026-12-22). Brief below.
 24. [x] **Play a whole year** and report (2026-12-22). See docs/playtests/first_year.md.
-25. [ ] **The village notice board**: one neighbour's request a week (2026-12-22). Brief below.
+25. [x] **The village notice board**: one neighbour's request a week (2026-12-22). Brief below.
 26. [x] **Fallen leaves and puddles** (2026-12-22). Brief below.
 27. [x] **Stepping stones, garden edging and a birdhouse** (2026-12-22). Brief below.
 

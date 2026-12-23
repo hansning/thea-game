@@ -431,6 +431,7 @@ local function newFarm()
   villagers.reset()
   chunks.loadData(nil)          -- the fog comes back over the area map
   later, sayQueue = {}, {}
+  require("src.requests").load(nil)
   quests.reset()                -- the tasks start again from the note on the table
   freshness.loadData(nil)
   farmersMarket.loadData(nil)

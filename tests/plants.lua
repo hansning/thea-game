@@ -99,6 +99,17 @@ check(plants.tapAt(5, 5) ~= nil, "taps come back from a save")
 -- when a neighbour's farm grows, the North Woods move down the grid: what was
 -- picked there moves too, and the farm's own stays put
 local woods = map.regions.north_woods.first
+for version, first in pairs({[20]=446, [21]=494, [22]=494, [23]=494, [24]=494}) do
+  -- Early review builds through v24 also lacked region starts.
+  local old = {picked={["20,"..(first+4)]=61, ["5,5"]=3},
+               taps={["30,"..(first+6)]={tree="base.sugar_maple",sap=2}}}
+  plants.loadData(old, version)
+  for pass=1,2 do
+    check(plants.picked["20,"..(woods+4)]==61 and plants.picked["5,5"]==3, "hazelnut and home history v"..version)
+    check(plants.tapAt(30,woods+6).sap==2, "sap follows woods v"..version)
+    plants.loadData(plants.saveData(), version)
+  end
+end
 plants.loadData({ picked = { ["20,504"] = 7, ["5,5"] = 3 }, taps = { ["30,500"] = { tree = "base.sugar_maple", sap = 2 } } })
 check(plants.picked["20," .. (woods + 10)] == 7 and plants.picked["5,5"] == 3, "an older save's picked shrubs are in the right place")
 check(plants.tapAt(30, woods + 6) ~= nil, "and so are its taps")
