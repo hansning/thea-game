@@ -57,7 +57,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 30. [x] **Winter chores** around the farm (2026-12-23). Brief below.
 31. [x] **Slugs and a toad** after rain (2026-12-23). Brief below.
 32. [ ] **Play the first spring and a winter again** on the bigger farm, and report (2026-12-23). Brief below.
-33. [ ] **What can I still plant?** A page in the journal (2026-12-23). Brief below.
+33. [x] **What can I still plant?** A page in the journal (2026-12-23). Brief below.
 34. [ ] **A farm job for the barn cat and the raccoon** (2026-12-23). Brief below.
 35. [ ] **Draw a covered garden faster** (2026-12-23). Brief below.
 

@@ -440,6 +440,11 @@ local function peoplePage(y)
 end
 
 local function farmPage(y)
+  y = heading("Planting now", LEFT_X, y)
+  for _,text in ipairs(require("src.planting_now").lines()) do
+    y = para(text, LEFT_X, y)
+  end
+  y = para("A rough guess for open beds I water daily. My skills, tired soil and covers can change the timing.", LEFT_X, y, "driftwood") + 8
   y = heading("The farm", LEFT_X, y)
   local fields, growing, beds = 0, 0, 0
   for _, p in ipairs(farm.plots) do
