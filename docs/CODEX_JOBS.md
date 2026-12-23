@@ -56,11 +56,15 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 29. [x] **Insect netting** over a bed (2026-12-23). Brief below.
 30. [x] **Winter chores** around the farm (2026-12-23). Brief below.
 31. [x] **Slugs and a toad** after rain (2026-12-23). Brief below.
+32. [ ] **Play the first spring and a winter again** on the bigger farm, and report (2026-12-23). Brief below.
+33. [ ] **What can I still plant?** A page in the journal (2026-12-23). Brief below.
+34. [ ] **A farm job for the barn cat and the raccoon** (2026-12-23). Brief below.
+35. [ ] **Draw a covered garden faster** (2026-12-23). Brief below.
 
-New game features only go on this list when Hans picks them. Later, not now (your own list, 2026-12-22; don't start this): companions that help on the farm.
+New game features only go on this list when Hans picks them.
 
 Jobs 6 to 13 were his. He asked Claude to
-find 14 to 31 (2026-12-22 and 23): they come from plans and notes already in the repo, and he can strike any out.
+find 14 to 35 (2026-12-22 and 23): they come from plans and notes already in the repo, and he can strike any out.
 
 ## Job 7 brief: companions that grow up, then grow grand
 
@@ -799,3 +803,73 @@ heroes, chores left undone, save and load, older saves, and that wood from chore
 same night, moving the house, save and load, older saves, and the speed guess with a full garden.
 
 **Not in this job:** frogs, ponds, bait, salt, or slugs in the greenhouse.
+
+## Jobs 32 to 35: keep off these
+
+Hans is deciding how paths, ground and water's edges should look, and other threads are in the town's stalls, the wild
+places and the clothes. Don't change how ground, paths or shores are drawn, data/village.lua, data/town_things.lua,
+the wild places, src/encounter.lua, or the hero and outfit files.
+
+## Job 32 brief: play the first spring and a winter again
+
+**Why:** since your year of play the farm is four times bigger, and it gained requests, leaves, netting, chores,
+slugs and a toad. Nobody has played them together with testing mode off.
+
+**What to do**
+- Two New Games with testing off in a separate copy, as before: one careful, one casual. Play all of spring to the
+  Supper, then two weeks of winter. You may skip quickly through summer and autumn, but say how.
+- For each week: cash, energy, tasks done, plants lost, requests filled, chores done, idle hours.
+- Say where a new player would be lost, bored or annoyed, in plain words, with the day and place.
+- **One thing to check first:** on day 1 a branch is left at column 3, row 8 "so it's easy to find" (src/pickups.lua).
+  The farm has been laid out again since, and junk now lies on that tile. Move it to open ground near where she starts.
+- Do the 12 spring tasks still make sense on the bigger farm? Check that every walk is reasonable.
+- Report in docs/playtests/second_play.md, one page. Suggest at most five numbers, and don't change any of them.
+  Fix clear bugs only, each with a test.
+
+## Job 33 brief: what can I still plant?
+
+**Why:** seasons are 30 days now, and a kid can't work out whether a crop will ripen in time.
+
+**What to build (smallest version)**
+- A "Planting now" part at the top of the journal's Farm page: each crop whose seeds she has, or that the store sells
+  this season, with one of three plain answers: plenty of time, plant it soon, or too late this season.
+- Work it out from each crop's growing time, the season's speed and src/day.lua. Never type day counts. Skills, tired
+  soil and covers change the time, so keep it a rough guide and say so.
+- The same few words beside the seeds in the general store, if they fit at the normal text size.
+- It's the hero's own notes ("I've still got time for..."), not a table of numbers.
+
+**Tests:** the first, middle and last day of each season, warm and cool crops, a crop under a cover, no seeds at all,
+both heroes, long names on the 720 screen, and that a crop marked "plenty of time" really does ripen.
+
+**Not in this job:** a planner, reminders, or new crops.
+
+## Job 34 brief: a farm job for the barn cat and the raccoon
+
+**What's there now:** the rabbit grazes tall grass and the fox guards (data/animals.lua `job`). The barn cat and the
+rescued raccoon do nothing on the farm.
+
+**What to build (smallest version)**
+- **Barn cat, mouser:** sometimes leaves a kind note that no mice got at the stored seeds, and gives one seed she
+  already grows (proposed). Nothing is lost without a cat: don't add mice as a problem.
+- **Raccoon, forager:** some mornings turns up one stone, wood or fibre from the farm (proposed).
+- Both use the same data shape, skill levels and lazy days as the rabbit and fox, and at most one find a morning each.
+- Say how much it adds in a season next to a week of ordinary gathering. It should be a pleasure, not an income.
+
+**Tests:** wild and tame, each level, a lazy day, winter, both animals together, a full bag if there is a limit,
+the same day loaded twice gives the same find, save and load, older saves.
+
+**Not in this job:** animals watering or harvesting, orders to give them, or new animations.
+
+## Job 35 brief: draw a covered garden faster
+
+**Why:** you measured 94 beds under netting at about 105 more drawing calls than bare beds. The farm is already
+the slowest place on the R36.
+
+**What to do**
+- The netting is Hans's painting now, in assets/sprites/painted/covers.png with the cold frame and low tunnel. They're
+  drawn one at a time, mixed in with the crops, from a picture of their own, so every one breaks the group.
+- Find the cheapest way to keep them in the group (src/stills.lua, and the shared picture in data/painted.lua). The
+  sheet is 460 x 432. There may be room if it's cut into pieces.
+- They must look exactly the same, in front of and behind crops and Thea, in summer and winter.
+- Numbers before and after: bare beds, 94 beds under netting, 94 under low tunnels, and the ordinary farm. Three runs each.
+- If it isn't worth it, say so and change nothing.

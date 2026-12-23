@@ -800,6 +800,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Painted, see-through (Gemini, 2026-12-22): base.covers. yard.tunnelPiece picks a low tunnel's
   piece (alone, front, middle, back), mirrored when it runs down a column. They're sorted in
   front of their tile, so the crops show through. The icons are still stand-ins.
+- Insect netting (base.insect_net, mesh = true; 2026-12-23): keeps new cabbage caterpillars off. Rain and
+  frost get in (warmCover in src/farm.lua). Painted; it joins up like the low tunnel (net_ pieces).
 - Poly tunnel (base.poly_tunnel; Hans: "unheated poly tunnels"): walk-in, 7x5 tiles (w, h in
   data/covers.lua). Every plot under it has plot.cover; its back corner also has
   plot.coverCorner, and farm.polyTunnels lists them. The plots inside are ordinary farm plots.

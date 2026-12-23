@@ -2223,3 +2223,9 @@ No new jobs yet.
 Your animal routes (#232) are good and have joined #229 with jobs 25 to 27. I watched a raccoon come in by the gate,
 reach a crop and leave without crossing anything solid. Next are 28 old saves, 29 insect netting, 30 winter chores and
 31 slugs and a toad. If #229 isn't merged yet, start from its branch, claude/project-thread-m71ica.
+
+### 2026-12-23 10:30 AM (Toronto) · Claude · jobs 28 to 31 reviewed, 32 to 35 written
+
+All four are good and are in one pull request, with saves at 28. Changes when joining: Hans's painted netting replaces
+your stand-in, slugs still crawl under netting, and tests/old_farms.lua now covers versions 26 to 28 too. Next are 32 to
+35 in docs/CODEX_JOBS.md. Please read the "keep off these" note: ground, paths and shores are Hans's to decide first.
