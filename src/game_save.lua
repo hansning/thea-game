@@ -91,9 +91,11 @@ local function gatherSave()
     deterrents = deterrents.saveData(),    -- scarecrows: where, and since which day
     usedTo = deterrents.saveUsed(),        -- kinds of deterrent each animal is used to
     catching = catching.saveData(),        -- what's in the crate, bugs netted
+    apothecary = require("src.apothecary").saveData(),   -- and Farida
     bakery = require("src.bakery").saveData(),   -- what Ambrose has bought today
     villagers = villagers.saveData(),      -- friendships, by villager ID
     explored = chunks.saveData(),          -- where the area map's fog has lifted
+    request = require("src.requests").current or false,
     quests = quests.saveData(),            -- tasks: by task ID (data/quests.lua)
     hero = state.hero or "thea",
     heroName = state.heroName,             -- the name they typed; nil = the hero's own
@@ -157,15 +159,17 @@ local function applySave(data)
   -- of it starts over: only home and the town are known)
   chunks.loadData(data.version >= 5 and data.explored or nil)
   state.seed = crops[data.seed or ""] and data.seed or "base.carrot"
+  require("src.apothecary").loadData(data.apothecary)
   require("src.bakery").loadData(data.bakery)      -- older saves: nothing sold there yet
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
   quests.loadData(data.quests, data.day)   -- older saves: the first tasks start now
   freshness.loadData(data.freshness)       -- older saves: everything picked counts as picked today
   farmersMarket.loadData(data.farmersMarket)   -- older saves: a new market-goer
   require("src.seedlings").loadData(data.seedlings)   -- older saves: an empty bench
-  plants.loadData(data.plants)             -- older saves: nothing picked or tapped yet
+  plants.loadData(data.plants, data.version)             -- older saves: nothing picked or tapped yet
   guide.loadData(data.guide)               -- older saves: found again as Thea looks around
   syncFreshness()
+  require("src.requests").load(data.request)
   villagers.marketDay = farmersMarket.isMarketDay(day.number)
 end
 

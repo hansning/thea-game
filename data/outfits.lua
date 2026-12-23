@@ -1,72 +1,89 @@
--- data/outfits.lua: clothes to buy at the general store (village building 1).
+-- data/outfits.lua: clothes to buy at the general store (village building 1), and
+-- change into at the mirror at home (src/mirror.lua).
 --
--- For now an outfit is a new colour for the shirt: the game recolours the
--- hero's painted pictures when it's put on (src/wardrobe.lua), so every pose
--- (walking, watering, each tool) works in every colour with no new art.
---
--- An outfit with a new shape (a coat, a dress) has its own pictures instead, for
--- every walk, run and tool pose (tools/pack_hero_looks.py, data/painted.lua).
--- To add one: pack its two paintings, then add a line below.
+-- A hero wears a top, a bottom, shoes and an accessory, in any mix. One-piece
+-- clothes (overalls, a dress) take the place of the top and the bottom.
+-- Every piece is cut from Hans's Gemini paintings (tools/cut_clothes.py) and they're
+-- laid over each other once, when something is put on (src/wardrobe.lua).
 --
 --   id     stable ID (saved), never reuse or rename
+--   slot   top, bottom, full (one piece), shoes or extra (accessories)
 --   name   shown in the shop
---   hue    the shirt's new colour, degrees round the colour wheel
---          (0 red, 30 orange, 60 yellow, 120 green, 210 blue, 280 purple);
---          nil = the shirt as painted
---   sat    how much stronger the colour is than the painted pale blue (1 = same)
---   swatch palette colour for the little square in the shop
 --   say    how a sentence names it, if not the name in small letters
---   sheet  its own pictures, one sheet per hero ID (data/painted.lua). A hero
---          without one can't buy it. nil = a recoloured shirt.
+--   piece  its cut-out per hero ID (data/clothes_art.lua, without the hero's name).
+--          A hero without one can't buy it.
+--   sheet  instead of piece: whole pictures (data/painted.lua) worn as they are, with
+--          their own shoes (or bare feet) and no accessories
+--   hands  whose hands it has: the outfit it was cut from (data/hero_looks.lua)
+--   hue    a new colour for the pale blue shirt, degrees round the colour wheel
+--          (0 red, 30 orange, 60 yellow, 120 green, 210 blue, 280 purple)
+--   sat    how much stronger the colour is than the painted pale blue (1 = same)
+--   swatch palette colour for the little square of a recoloured shirt
 --   price  dollars (prices aren't balanced yet; change freely)
--- The first one is what the hero arrives in, and is always owned.
-return {
-  { id = "base.shirt_sky",   name = "Sky-blue shirt", swatch = "lake_light", price = 0 },
-  { id = "base.shirt_sage",  name = "Sage shirt",     hue = 100, sat = 1.0, swatch = "leaf", price = 40 },
-  { id = "base.shirt_rust",  name = "Rust shirt",     hue = 12,  sat = 1.6, swatch = "barn_red", price = 40 },
-  { id = "base.shirt_plum",  name = "Plum shirt",     hue = 300, sat = 1.2, swatch = "grape", price = 45 },
-  { id = "base.shirt_wheat", name = "Wheat shirt",    hue = 42,  sat = 1.7, swatch = "wheat", price = 45 },
-  -- Hans's outfits, painted with Gemini (2026-12-22)
-  { id = "base.tunic", name = "Work tunic", swatch = "lake_light", price = 45,
-    sheet = { thea = "base.look_thea_tunic", theo = "base.look_theo_tunic" } },
-  { id = "base.tank_jeans", name = "Tank top and jeans", swatch = "lake", price = 40,
-    sheet = { thea = "base.look_thea_tank", theo = "base.look_theo_tank" } },
-  { id = "base.overalls", name = "Overalls", swatch = "lake_dark", price = 60,
-    sheet = { thea = "base.look_thea_overalls", theo = "base.look_theo_overalls" } },
-  { id = "base.plaid_overalls", name = "Plaid shirt and overalls", swatch = "apple", price = 70,
-    sheet = { thea = "base.look_thea_plaid", theo = "base.look_theo_plaid" } },
-  { id = "base.coveralls", name = "Coveralls", swatch = "leaf", price = 75,
-    sheet = { thea = "base.look_thea_coveralls", theo = "base.look_theo_coveralls" } },
-  { id = "base.plaid_dress", name = "Plaid dress", swatch = "lake", price = 60,
-    sheet = { thea = "base.look_thea_dress", theo = "base.look_theo_dress" } },
-  { id = "base.raincoat_yellow", name = "Yellow raincoat", swatch = "wheat", price = 90,
-    sheet = { thea = "base.look_thea_raincoat", theo = "base.look_theo_raincoat" } },
-  { id = "base.winter_coat", name = "Winter coat", swatch = "barn_red", price = 110,
-    sheet = { thea = "base.look_thea_winter", theo = "base.look_theo_winter" } },
-  { id = "base.pyjamas", name = "Pyjamas", swatch = "cream", price = 35,
-    sheet = { thea = "base.look_thea_pyjamas", theo = "base.look_theo_pyjamas" } },
-  { id = "base.summer_date", name = "Summer date clothes", swatch = "rosecoat", price = 80,
-    sheet = { thea = "base.look_thea_summer_date", theo = "base.look_theo_summer_date" } },
-  { id = "base.spring_date", name = "Spring and fall date clothes", swatch = "carrot_dark", price = 90,
-    sheet = { thea = "base.look_thea_spring_date", theo = "base.look_theo_spring_date" } },
-  { id = "base.winter_date", name = "Winter date clothes", swatch = "thea_dark", price = 120,
-    sheet = { thea = "base.look_thea_winter_date", theo = "base.look_theo_winter_date" } },
-  { id = "base.hmong", name = "Hmong clothes", say = "Hmong clothes", swatch = "grape", price = 140,
-    sheet = { thea = "base.look_thea_hmong", theo = "base.look_theo_hmong" } },
-  { id = "base.qipao", name = "Jade qipao", swatch = "leaf_dark", price = 140,
-    sheet = { thea = "base.look_thea_qipao" } },
-  { id = "base.changshan", name = "Slate changshan", swatch = "lake_dark", price = 140,
-    sheet = { theo = "base.look_theo_changshan" } },
-  { id = "base.hanfu", name = "Hanfu", swatch = "rosecoat", price = 140,
-    sheet = { thea = "base.look_thea_hanfu", theo = "base.look_theo_hanfu" } },
-  { id = "base.bikini", name = "Two-piece swimsuit", swatch = "lake", price = 35,
-    sheet = { thea = "base.look_thea_bikini" } },
-  { id = "base.swimsuit", name = "One-piece swimsuit", swatch = "lake", price = 35,
-    sheet = { thea = "base.look_thea_swimsuit" } },
-  { id = "base.swim_trunks", name = "Swim trunks", swatch = "lake", price = 30,
-    sheet = { theo = "base.look_theo_trunks" } },
-  { id = "base.towel", name = "Bath towel", swatch = "cream", price = 10,
-    sheet = { thea = "base.look_thea_towel", theo = "base.look_theo_towel" } },
-  { id = "base.underthings", name = "Plain underthings", swatch = "cream", price = 15,
-    sheet = { thea = "base.look_thea_underthings", theo = "base.look_theo_underthings" } },
+--   start  the hero arrives in it, and always owns it
+--   free   always owned, but not worn at first
+local function both(piece) return { thea = piece, theo = piece } end
+
+local outfits = {
+  -- tops
+  { id = "base.shirt_sky",   slot = "top", name = "Sky-blue shirt", piece = both("top_shirt"), hands = "tunic", swatch = "lake_light", price = 0, start = true },
+  { id = "base.shirt_sage",  slot = "top", name = "Sage shirt", piece = both("top_shirt"), hands = "tunic", hue = 100, sat = 1.0, swatch = "leaf", price = 40 },
+  { id = "base.shirt_rust",  slot = "top", name = "Rust shirt", piece = both("top_shirt"), hands = "tunic", hue = 12,  sat = 1.6, swatch = "barn_red", price = 40 },
+  { id = "base.shirt_plum",  slot = "top", name = "Plum shirt", piece = both("top_shirt"), hands = "tunic", hue = 300, sat = 1.2, swatch = "grape", price = 45 },
+  { id = "base.shirt_wheat", slot = "top", name = "Wheat shirt", piece = both("top_shirt"), hands = "tunic", hue = 42,  sat = 1.7, swatch = "wheat", price = 45 },
+  { id = "base.tunic", slot = "top", name = "Cream tunic", piece = both("top_tunic"), hands = "tunic", price = 45 },
+  { id = "base.tank_top", slot = "top", name = "Tank top", piece = both("top_tank"), hands = "tank", price = 20 },
+  { id = "base.tee", slot = "top", name = "T-shirt", say = "T-shirt", piece = both("top_tee"), hands = "pyjamas", price = 20 },
+  { id = "base.summer_shirt", slot = "top", name = "Summer shirt", piece = { theo = "top_summer_shirt" }, hands = "summer_date", price = 40 },
+  { id = "base.jacket", slot = "top", name = "Fall jacket", piece = both("top_jacket"), hands = "spring_date", price = 70 },
+  { id = "base.wool_coat", slot = "top", name = "Wool coat", piece = both("top_wool_coat"), hands = "winter_date", price = 100 },
+  { id = "base.winter_coat", slot = "top", name = "Winter coat", piece = both("top_winter_coat"), hands = "winter", price = 90 },
+  -- (Thea's running and swinging pictures are the wool coat's, in yellow)
+  { id = "base.raincoat_yellow", slot = "top", name = "Yellow raincoat", piece = both("top_raincoat"), hands = "winter_date", price = 75 },
+  -- bottoms
+  { id = "base.trousers", slot = "bottom", name = "Work trousers", piece = both("bottom_trousers"), price = 0, start = true },
+  { id = "base.jeans", slot = "bottom", name = "Jeans", piece = both("bottom_jeans"), price = 35 },
+  { id = "base.skirt", slot = "bottom", name = "Green skirt", piece = { thea = "bottom_skirt" }, price = 35 },
+  { id = "base.slacks", slot = "bottom", name = "Green slacks", piece = { theo = "bottom_slacks" }, price = 35 },
+  { id = "base.pyjama_bottoms", slot = "bottom", name = "Pyjama bottoms", piece = both("bottom_pyjamas"), price = 20 },
+  -- one piece: takes the place of a top and a bottom
+  { id = "base.overalls", slot = "full", name = "Overalls", piece = both("full_overalls"), hands = "overalls", price = 60 },
+  { id = "base.plaid_overalls", slot = "full", name = "Plaid and overalls", piece = both("full_plaid"), hands = "plaid", price = 70 },
+  { id = "base.coveralls", slot = "full", name = "Coveralls", piece = both("full_coveralls"), hands = "coveralls", price = 75 },
+  { id = "base.plaid_dress", slot = "full", name = "Plaid dress", piece = both("full_dress"), hands = "dress", price = 60 },
+  { id = "base.summer_date", slot = "full", name = "Summer dress", piece = { thea = "full_summer_date" }, hands = "summer_date", price = 60 },
+  { id = "base.hmong", slot = "full", name = "Hmong clothes", say = "Hmong clothes", sheet = both("hmong"), price = 140 },
+  { id = "base.qipao", slot = "full", name = "Jade qipao", sheet = { thea = "qipao" }, price = 140 },
+  { id = "base.changshan", slot = "full", name = "Slate changshan", sheet = { theo = "changshan" }, price = 140 },
+  { id = "base.hanfu", slot = "full", name = "Hanfu", sheet = both("hanfu"), price = 140 },
+  { id = "base.bikini", slot = "full", name = "Two-piece swimsuit", sheet = { thea = "bikini" }, price = 35 },
+  { id = "base.swimsuit", slot = "full", name = "One-piece swimsuit", sheet = { thea = "swimsuit" }, price = 35 },
+  { id = "base.swim_trunks", slot = "full", name = "Swim trunks", sheet = { theo = "trunks" }, price = 30 },
+  { id = "base.towel", slot = "full", name = "Bath towel", sheet = both("towel"), price = 10 },
+  { id = "base.underthings", slot = "full", name = "Underthings", sheet = both("underthings"), price = 15 },
+  -- shoes
+  { id = "base.boots", slot = "shoes", name = "Work boots", piece = both("shoes_boots"), price = 0, start = true },
+  { id = "base.bare_feet", slot = "shoes", name = "Bare feet", piece = both("shoes_bare"), price = 0, free = true },
+  { id = "base.slippers", slot = "shoes", name = "Slippers", piece = both("shoes_slippers"), price = 15 },
+  { id = "base.sandals", slot = "shoes", name = "Sandals", piece = { thea = "shoes_sandals" }, price = 25 },
+  { id = "base.loafers", slot = "shoes", name = "Loafers", piece = { theo = "shoes_loafers" }, price = 40 },
+  -- accessories (hats and jewelry come later)
+  { id = "base.apron", slot = "extra", name = "Canvas apron", piece = both("extra_apron"), price = 0, start = true },
 }
+
+-- the kinds, in the order the store and the mirror show them
+outfits.slots = {
+  { id = "top", name = "Tops" }, { id = "bottom", name = "Bottoms" }, { id = "full", name = "One-piece" },
+  { id = "shoes", name = "Shoes" }, { id = "extra", name = "Accessories" },
+}
+
+-- Outfits sold before clothes came in pieces (saves up to version 22): what an owner gets instead
+outfits.retired = {
+  ["base.tank_jeans"]  = { "base.tank_top", "base.jeans" },
+  ["base.pyjamas"]     = { "base.tee", "base.pyjama_bottoms", "base.slippers" },
+  ["base.summer_date"] = { "base.summer_date", "base.summer_shirt", "base.slacks", "base.sandals", "base.loafers" },
+  ["base.spring_date"] = { "base.jacket", "base.skirt", "base.slacks" },
+  ["base.winter_date"] = { "base.wool_coat" },
+}
+
+return outfits

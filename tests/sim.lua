@@ -12,6 +12,7 @@ package.path = "./?.lua;" .. package.path
 -- The rules are checked with the real play values, not testing mode
 require("data.testing").on = false
 
+require("src.sprites").wear = function() end      -- (no pictures here)
 local map = require("src.map")
 local farm = require("src.farm")
 local raccoon = require("src.raccoon")
@@ -75,8 +76,16 @@ do
     if b.x + b.size > squareX and b.x < squareX + squareW then besideSquare = false end
   end
   check(besideSquare, "wide phone: buttons stay clear of the HUD square")
-  screen.fit(720, 720)
-  check(screen.W == 720, "back on a square screen the picture is square again")
+  -- handhelds that aren't square (no touch): the world fills the whole screen
+  for _, size in ipairs({ { 640, 480 }, { 720, 480 }, { 960, 544 }, { 1280, 720 } }) do
+    screen.fit(size[1], size[2], nil, true)
+    check(#screen.bars == 0 and screen.W > screen.H, size[1] .. "x" .. size[2] .. " handheld: no bars")
+  end
+  screen.fit(3440, 1440, nil, true)
+  check(#screen.bars == 2 and screen.W == 1600, "an extra-wide window stops at 20:9, with thin bars")
+  screen.fit(720, 720, nil, true)
+  check(screen.W == 720 and screen.scale == 1 and #screen.bars == 0,
+    "back on a square screen the picture is square again")
   touch.on, touch.test = false, false
   screen.fit(720, 720)
 end
@@ -371,7 +380,11 @@ local kinds = require("data.insects")
 day.number, day.hour = 2, 12
 weather.setDay(2)
 check(insects.isOut(kinds["base.bumblebee"]) or weather.today.id ~= "base.mild", "bees are out on a spring day")
-check(not insects.isOut(kinds["base.firefly"]), "no fireflies in spring")
+day.hour = 21
+check(not insects.isOut(kinds["base.firefly"]), "no fireflies in early spring")
+day.number, day.hour = require("data.calendar").partStart(8), 21
+weather.setDay(day.number)
+check(insects.isOut(kinds["base.firefly"]) or weather.today.rain, "fireflies glow from late spring")
 day.number, day.hour = S + 5, 21
 weather.setDay(S + 5)
 check(insects.isOut(kinds["base.firefly"]), "fireflies glow on a summer evening")
@@ -999,7 +1012,8 @@ end
 -- 25b. Every place: its own rows, a safe way in and out, and on the area map
 for id, def in pairs(placesData.places) do
   -- (the test scenes, data/places.lua test = true, have no road in or out)
-  if not def.test then
+  -- (nor has a cave: tests/cave.lua walks through its mouth)
+  if not def.test and not def.cave then
   local r = map.regions[def.region]
   check(r and r.outdoors and r.place == id and r.last - r.first + 1 == #def.ground, def.name .. " has its own rows")
   local ex, ey = map.entryOf(def.region)

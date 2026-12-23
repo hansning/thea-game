@@ -50,6 +50,7 @@ function letter.update(state, input)
     page.scroll = math.min(m.maxScroll, page.scroll + m.view - hud.font:getHeight())
   elseif input.wasPressed("confirm") or input.wasPressed("back") then
     state.letter, state.menu = nil, nil
+    if page.confirm and input.wasPressed("confirm") and not input.wasPressed("back") then page.confirm() end
   end
 end
 
@@ -90,7 +91,7 @@ function letter.draw(state)
   love.graphics.setFont(hud.smallFont)
   ink("driftwood")
   local more = scroll < m.maxScroll
-  love.graphics.printf(more and "A  more     B  put it away" or "A  put it away", X, m.Y + m.H - hud.smallFont:getHeight() - 16, W, "center")
+  love.graphics.printf(more and "A  more     B  put it away" or (page.choice and "A  "..page.choice.."     B  leave it" or "A  put it away"), X, m.Y + m.H - hud.smallFont:getHeight() - 16, W, "center")
 end
 
 return letter

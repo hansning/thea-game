@@ -29,7 +29,7 @@ local raccoon = {
   visitedTonight = false,       -- it only comes once a night
   visitHour = 20.5,             -- when it sets out tonight (set by newDay)
   targetPlot = nil,            -- which plot it's after (chosen when it sets out)
-  scare = "shoo",               -- how it was startled: "shoo", "broom" or "scarecrow" (any deterrent)
+  scare = "shoo",               -- how it was startled: "shoo", "swing" or "scarecrow" (any deterrent)
   night = 1,                    -- which day's night it is (for the deterrents)
   scaredBy = nil,               -- the deterrent guarding tonight's target, if one works
   passedBy = nil,               -- a deterrent it walked past because it's used to it
@@ -38,22 +38,9 @@ local raccoon = {
   awayUntil = nil,              -- let go at the gate: it stays away until this day
 }
 
--- Where the raccoon enters and leaves: the gap in the right-hand fence.
+local route = require("src.animal_route")
+-- The gate in the north fence.
 local DOOR_X, DOOR_Y = map.doorX, map.doorY
-
-local function moveToward(tx, ty, speed, dt)
-  local dx, dy = tx - raccoon.x, ty - raccoon.y
-  local dist = math.sqrt(dx * dx + dy * dy)
-  local step = speed * dt
-  if dist <= step then
-    raccoon.x, raccoon.y = tx, ty
-    return true                -- arrived
-  end
-  raccoon.facingRight = dx > 0
-  raccoon.x = raccoon.x + dx / dist * step
-  raccoon.y = raccoon.y + dy / dist * step
-  return false
-end
 
 local function goAway()
   raccoon.state = "away"
@@ -100,6 +87,7 @@ function raccoon.newDay(dayNumber, sunset, weatherId, nightPassed)
   if met and not met.animal then met = deterrentDefs[met.id] and deterrentDefs[met.id].kind else met = nil end
   if nightPassed then deterrents.endNight(raccoon.id, met) end
   raccoon.state = "away"
+  raccoon.route = nil
   raccoon.night = dayNumber
   raccoon.scaredBy, raccoon.passedBy = nil, nil
   -- on snowy or frosty nights it stays curled up in its den
@@ -159,9 +147,14 @@ function raccoon.update(dt, hour)
       local d = raccoon.scaredBy
       raccoon.startle("scarecrow", (d.col - 0.5) * map.TILE)
       raccoon.justScared = true   -- main.lua shows a message, then clears this
-    elseif moveToward(plot.x, plot.y, def.walkSpeed, dt) then
-      raccoon.state = "eating"
-      raccoon.timer = 0
+    else
+      local arrived = route.step(raccoon, plot.x, plot.y, def.walkSpeed, dt)
+      if arrived then
+        raccoon.state = "eating"
+        raccoon.timer = 0
+      elseif arrived == nil then
+        raccoon.state = "leaving"
+      end
     end
 
   elseif raccoon.state == "eating" then
@@ -183,7 +176,7 @@ function raccoon.update(dt, hour)
 
   elseif raccoon.state == "leaving" or raccoon.state == "fleeing" then
     local speed = raccoon.state == "fleeing" and def.runSpeed or def.walkSpeed
-    if moveToward(DOOR_X, DOOR_Y, speed, dt) then
+    if route.step(raccoon, DOOR_X, DOOR_Y, speed, dt) ~= false then
       goAway()   -- home until tomorrow night
     end
   end
@@ -214,7 +207,7 @@ function raccoon.canBeShooed(player)
   return raccoon.inReach(player)
 end
 
--- kind is "shoo" (A: Thea waves her arms) or "broom" (B: a gentle sweep).
+-- kind is "shoo" (A: a warning) or "swing" (B: a swing with what she holds, or a wave).
 -- fromX is where Thea is, so the raccoon jumps away from her.
 function raccoon.startle(kind, fromX)
   raccoon.scare = kind or "shoo"
@@ -235,7 +228,7 @@ function raccoon.draw()
   elseif raccoon.state == "startled" then
     -- a little jump: up and back down over the startled time
     local t = 1 - raccoon.timer / raccoon.startledFor
-    if raccoon.scare ~= "broom" then hop = math.floor(math.sin(t * math.pi) * 8) end
+    if raccoon.scare ~= "swing" then hop = math.floor(math.sin(t * math.pi) * 8) end
   else
     local speed = raccoon.state == "fleeing" and 0.08 or 0.2
     frame = (love.timer.getTime() % (speed * 2) < speed) and 1 or 2
@@ -260,7 +253,7 @@ function raccoon.draw()
     love.graphics.rectangle("fill", x - 11, y - 21, 22, 5)
     love.graphics.setColor(palette.get("barn_red"))
     love.graphics.rectangle("fill", x - 10, y - 20, w, 3)
-  elseif raccoon.state == "startled" and raccoon.scare ~= "broom" then
+  elseif raccoon.state == "startled" and raccoon.scare ~= "swing" then
     -- a startled "!" above its head
     love.graphics.setColor(palette.get("ink"))
     love.graphics.rectangle("fill", x - 2, y - 28 - hop, 5, 12)
@@ -268,7 +261,7 @@ function raccoon.draw()
     love.graphics.rectangle("fill", x - 1, y - 27 - hop, 3, 6)
     love.graphics.rectangle("fill", x - 1, y - 20 - hop, 3, 3)
   elseif raccoon.state == "startled" then
-    -- swept with the broom: a ring of little stars spins over its head
+    -- startled by a swing: a ring of little stars spins over its head
     local t = love.timer.getTime() * 6
     for i = 0, 2 do
       local a = t + i * 2.1

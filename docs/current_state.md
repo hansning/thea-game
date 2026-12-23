@@ -150,6 +150,8 @@ The notes below keep their original wording. Checked against the code on 2026-12
   0.7 of normal size, outdoors only. It eases back to close when a roof lifts off. 0.7 is
   the most the ground pictures' 49 slots can cover on a wide phone. main.lua sets iso.res
   to the zoomed pixel size so Thea doesn't judder. Test: luajit tests/wide_view.lua.
+- Wide screens (Hans, 2026-12-22): any screen wider than tall fills with the world, not only
+  phones; 720x720 is unchanged. src/screen.lua fit, up to 20:9 (MAX_WIDE), then thin bars.
 - L2 and R2 are squeezes, not presses: input.gamepadaxis turns them into one press.
 - main.lua is close to Lua's 200 top-level locals: put new things in their own file.
 - Minimap top-left: src/minimap.lua (off by default; R3 / N toggles).
@@ -355,29 +357,44 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   painted hero with the usual name and save.VERSION didn't need to change.
 - Leo's ID and sheets are still "theo". Test: luajit tests/hero.lua.
 
-### Outfits with their own pictures (2026-12-22)
+### Outfits with their own pictures (2026-12-22), worn in pieces (Hans, 2026-12-23)
 - Hans and Gemini painted Thea and Leo in the new adult look (about 4 heads tall), in everyday
-  clothes and in 19 (Thea) and 18 (Leo) outfits. A shirt colour still recolours the everyday sheet; every other outfit is
-  a sheet of its own. All 39 sheets have the same layout: stand, step, run, wind-up, stroke, arms
-  wide, crouch, a fist on each of two handles, and those fists and the boot again (drawn over a
-  tool); front row, back row. So one entry in data/painted.lua (the "Thea and Leo, in every outfit"
-  loop) covers them all.
-- tools/pack_hero_looks.py <folder> cuts them from the paintings (kept in
-  /mnt/project-files/thea/gemini-art/outfits-2026-12-22/, numbered; LOOKS says which is which). It
-  turns round figures painted facing the wrong way, builds the standing picture (the walk's
-  top half on the legs of "arms wide", because none was painted), finds the tool hand in each outfit
-  by matching it to the everyday one (data/hero_looks.lua) and makes the shop's little pictures.
-  Then run tools/make_hero_masks.py (hair and skin).
-- To add an outfit: its two paintings in the same poses, a line in LOOKS, both tools, and a line in
-  data/outfits.lua (`sheet` per hero; a hero without one isn't offered it).
-- Only the outfit being worn is in video memory (`lazy` in data/painted.lua, lazySheet and dropLazy
-  in src/sprites.lua). One is about 0.7 MB; all of them would be 27 MB.
+  clothes and in 19 (Thea) and 18 (Leo) outfits, all in the same poses and the same layout: stand, step,
+  run, wind-up, stroke, arms wide, crouch, a fist on each of two handles, and those fists and the boot
+  again (drawn over a tool); front row, back row.
+- Hans wants tops, bottoms, shoes and accessories (the apron is one). So tools/cut_clothes.py cuts the
+  outfits into 22 pieces per hero (assets/sprites/painted/clothes/), which fit each other because the poses
+  do. It sorts pixels by colour, near where the tank-top-and-jeans look has the same part. Clothes
+  that can't be split are one-piece (overalls, dresses: shoes still change) or worn whole, just as
+  painted (hmong, qipao, changshan, hanfu, swimwear, towel, underthings: assets/sprites/painted/looks/).
+- data/outfits.lua: each item has a `slot` (top, bottom, full, shoes, extra) and per hero a `piece` or a
+  whole `sheet`; `hands` = the painted outfit whose hand points and poses it uses (data/hero_looks.lua).
+- src/wardrobe.lua: `worn` is a table, slot to id. `with(worn, id)` gives what's worn after putting one
+  thing on: one-piece hides the top and bottom, which come back when it comes off; an accessory
+  toggles. `dressedIn` lists the layers, with something this hero has for anything that doesn't fit.
+- sprites.wear lays the layers over each other once, when something is put on, into the sheet
+  "base.worn", recolouring shirts, skin and hair on the way. Drawing the hero costs what it did
+  before. Dressing takes 0.02 to 0.05 s on a PC, so expect a short hitch on the R36 (not measured).
+- Old saves (version 25 and before) had one outfit: `outfits.retired` says which pieces it became.
+- tools/pack_hero_looks.py <folder> cuts the paintings (kept in
+  /mnt/project-files/thea/gemini-art/outfits-2026-12-22/, numbered; LOOKS says which is which) into sheets:
+  worn whole ones into assets, the rest into art_raw/looks/. It turns round figures painted facing the
+  wrong way, builds the standing picture (the walk's top half on the legs of "arms wide", because none
+  was painted) and finds the tool hand in each outfit by matching it to the everyday one.
+- To add an outfit: its two paintings in the same poses, a line in LOOKS, then pack_hero_looks.py,
+  make_hero_masks.py (hair and skin), a line in cut_clothes.py, that tool, and lines in data/outfits.lua.
 - Known gaps: both painted steps came out the same, so the walk is step, together, step, together,
-  and the run is run, step. Thea's raincoat has no run, wind-up or arms-wide picture: she walks
-  faster and uses "work" instead. Leo's plaid dress was painted with trousers in one sheet and
-  bare legs in the other; the tool gives him trousers in both.
-- Buy and change them at the general store. In testing, the pause menu's Change hero has them all.
-- Test: luajit tests/hero.lua.
+  and the run is run, step. Thea's raincoat borrows the wool coat, in yellow, for run, wind-up and
+  arms wide. Zoomed far in, some edges between pieces are a little dotted.
+- Not built: hats (a Gemini sheet is asked for) and jewellery (Hans: later).
+- Buy at the general store: a heading per kind, L / R jumps between them. Test: luajit tests/hero.lua, tests/mirror.lua.
+
+### The mirror at home (Hans, 2026-12-23)
+- Upstairs, the dresser beside the bed (q in the house_up region, with an oval looking glass drawn over
+  it by src/furniture.lua) opens src/mirror.lua: the clothes the hero owns and that fit, beside a big
+  mirror, one kind at a time (L / R). Moving tries them on, A wears one or takes an accessory off, B
+  closes and keeps what's on, Left / Right turns around. Buying is still only at the general store.
+- Test: luajit tests/mirror.lua.
 
 ### Holding tools, and push tools (2026-12-22)
 - Tools are drawn just before the hero (src/player.lua drawHeld), at her hand in each picture
@@ -600,10 +617,25 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   with the day each was set down, plus "usedTo" by animal ID and kind (no version bump
   needed).
 
+### Things around town (2026-12-23)
+- Hans: no storybook ("painterly") buildings in town, and the details should be solid things of their own.
+- data/town_things.lua lists the loose barrels, crates, planters, café tables and fish traps ("list"), how
+  much ground each kind covers ("kinds"), the market stalls' real size ("stall"), and what sticks out of the
+  building pictures ("painted": porches, lean-tos, shop displays; village only). src/map.lua turns them all
+  into walls with map.addSolid; src/town_things.lua draws the loose ones. To add one: a line in "list", then
+  luajit tests/town_things.lua (every villager's spot, the market line and every door must stay clear).
+- The pictures: tools/pack_town_things.py cuts the things out of the shop paintings, takes the ones blocking
+  the doors off the apothecary and general store, and trims the town hall. tools/pack_buildings.py would undo
+  that cleaning: run pack_town_things.py after it.
+- Homes named h_*: tools/make_town_homes.py repaints the post office and the farmhouse. They stand in until
+  the new homes (Gemini batch 7) are painted. The old storybook pictures are only in art_raw/buildings now
+  (pack_buildings.py would bring them back: don't use them in town).
+- Kerb stones (src/kerbs.lua) line every street, sidewalk and square, painted once into the ground picture.
+
 ### Villagers and shops
 - Shopkeepers stay at their work spots from arrival until the shift ends. They can
-  still wander off duty. Owen meets people just west of the market table.
-  tests/schedules.lua follows the four keepers on weekdays and Fivesdays.
+  still wander off duty. Owen meets people just east of the market tables.
+  tests/schedules.lua follows the five keepers on weekdays and Fivesdays.
 - Villagers (data/villagers.lua, src/villagers.lua): four people with daily routines (walk
   in by the road, work spot, square, home at night), A = talk; the first chat of the day
   adds friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1)
@@ -617,6 +649,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   day in all (saved as "bakery" = day and bought; missing in older saves, so no new save version).
   His picture (villager "sheet") and the food icons are stand-ins from
   tools/make_bakery_standins.py: rerun it if villagers.png's row 2 (Owen) changes, or replace them.
+- The apothecary (village "more", id base.apothecary, 2026-12-23; data/apothecary.lua,
+  src/apothecary.lua, menu "apothecary"): open 9 to 17, while Farida is at work. Buys four
+  foraged plants, eight a day in all, saved like the bakery's ("apothecary", missing in older
+  saves). A keeper's "building" can be a building's id, not only its number. Farida comes in by
+  the road from Sweetroot Farm (not on the map yet); her picture is a stand-in (tools/make_farida_standin.py, from Paloma's row).
 - The hardware store (building 0, data/hardware.lua, market.buyStock) sells materials and
   ready-made crafts dearly, set hours, no keeper yet.
 
@@ -656,6 +693,33 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   town's picture (overworld paintTown, SPOTS, drawSmall). "crop" (data/overworld.lua) puts little
   plants on the fields round a farm; rockyShores turns a stretch of shore to bare rock.
 - Test: luajit tests/far_places.lua (walks round every place, and along the roads from home).
+- The sea cave (2026-12-23), a place with `cave = true` and no road: Ironwood's `mouth = { col, row, into }` makes a door
+  (src/map.lua, `cave = true` on it) and the view zooms through like a room's door. "X" is rock: round a mouth it's
+  invisible under the one mouth picture; inside, src/cave.lua draws tall rock behind the floor and low boulders in front.
+  A cave has no woods, weather, bugs or night, just a steady dark with `lights` (data/places.lua; day = daylight
+  that fades in the evening). Pictures: tools/make_cave.py, from the rocks
+  tools/cut_rocks.py cut out of Gemini's sheets (art_raw/rocks/). Checks: tests/cave.lua.
+- Rock edges (Hans, 2026-12-23): src/rock_edges.lua lines bare limestone with low ledges, on places with `rocky` or `spring`.
+  They're painted into the ground squares (no cost per frame) and only for looks: nobody bumps into them. Only the
+  shore's foam moves (none in winter). Stones: rocks.png, "base.rocks" in data/painted.lua. An "e" boulder outside a
+  fossil shore is one of five rocks, and crags near each other differ (src/cave.lua "shape").
+- Farm tools stay on the farm (Hans, 2026-12-23): map.onFarm(row) is her land and its buildings. Elsewhere
+  game.currentTool() has no action, so the bar, planting, chopping and setting things down all go; in towns and on
+  neighbours' farms it's "base.hands". In wild places (`wild` in data/places.lua) she holds a tool with `defence`
+  (data/tools.lua: shovel, axe, garden fork, broadfork) if she carries one; L / R change it. state.toolIndex is
+  kept for home. The net, lasso and crate (B) still travel.
+- Swinging (Hans, 2026-12-23: no broom out of nowhere): game.swing() swings whatever she holds (its "_swing" in
+  data/held_tools.lua) or waves her arms, for shooing (A, B). In a scuffle X swings at a rushing animal: it stops and
+  tires by `defence.tire`; with empty hands it's a clap, which only stops it. src/encounter.lua, tests/encounter.lua.
+  Checks: tests/farm_tools.lua.
+- Lookout Ridge (2026-12-23), the mountain trail, with the hot spring Hans asked for between the summits. Hills up to 14
+  levels ("maxHeight"; src/world_draw.lua tallReach looks further below the view for such tall ground), flat shelves
+  cut into them ("levels"), and trails drawn point to point (a plan step's "line", src/place_plan.lua). "X" there is a
+  crag (src/cave.lua) or the pool's rim. src/hot_spring.lua: player.soaking while in the water, `rest` = energy per
+  second of world time (40 an hour), steam, bench. Only head and shoulders show above cloudy water, always.
+  The soaking pictures are Thea's and Leo's own colours: a chosen hair or skin colour isn't applied to them yet.
+  Hold X ("sink" in data/controls.lua) to go under to the nose: soaking.png has nine depths across for each view.
+  Checks: tests/hot_spring.lua.
 - Whistling Dunes (2026-12-22): "dunes = true" makes "r" dune grass on sand that Thea can walk
   through. Sand is now one big painting (ground_world/sand.png, tools/make_mountain_ground.py), here,
   on the beaches and on the area map. The hills are kept gentle.
@@ -673,8 +737,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (src/plants.lua "starts", version 22); anything new saved by row outside the farm must do the same.
 - Next (Hans, 2026-12-22): three towns, each with its own architecture. Cedar Crossing is the second
   (stone and brick, craft workshops: Hans's pick; laid out 2026-12-22 with borrowed pictures, nobody lives
-  there yet and its doors only knock), Gull Harbour the third (not grown yet). Proposed, not agreed: a sea cave at Ironwood Bluffs, and a mountain trail
-  that ends at a natural hot spring (square 193, 138, between the two summits).
+  there yet and its doors only knock), Gull Harbour the third (not grown yet).
+  The mountain trail and its hot spring are at square 193, 138 (Lookout Ridge, below).
   Picture: project files, thea/overworld-plan/.
 
 ### Big area map (2026-12-06)

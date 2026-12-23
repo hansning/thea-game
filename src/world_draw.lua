@@ -31,6 +31,7 @@ local palette = require("data.palette")
 
 local world = {}
 world.furniture = require("src.furniture")     -- the painted furniture and outdoor things
+world.caves = require("src.cave")               -- the sea cave: rock, dark and light
 world.houseRooms = require("src.house_rooms")   -- the farmhouse's painted rooms (this file is at Lua's limit of 200 locals)
 local T = map.TILE
 local LEVEL = 6          -- screen pixels per level of raised ground
@@ -83,6 +84,11 @@ local function liftOf(col, row)
   return groundLift((col - 0.5) * T, (row - 0.5) * T)
 end
 iso.liftAt = groundLift
+-- How much further below the view to look in a place with tall hills (its
+-- "maxHeight"): ground lifted that high still reaches up into the picture.
+local function tallReach()
+  return here and here.maxHeight and max(0, here.maxHeight * (here.lift or 1) * LEVEL - 60) or 0
+end
 
 -- ------------------------------------------------------------ ground tiles
 -- scrabling's sheet: 32x32 tiles, 11 to a row, numbered from 0. Each is a
@@ -156,7 +162,8 @@ local function groundName(col, row)
     if name then return name end
   end
   if ch == "g" or ch == "m" or ch == "h" then return farm.tileName(col, row, grassTile(col, row)) end
-  if ch == "." or (here.rocky and (ch == "L" or ch == "e")) then return "limestone" end
+  if here.cave and ch == "X" then return nil end          -- solid rock: dark (src/cave.lua)
+  if ch == "." or (here.rocky and (ch == "L" or ch == "e")) or (here.cave and ch == "E") then return "limestone" end
   if here.dunes then           -- dune grass, the buried tree, and trees standing out in the sand
     if ch == "r" or ch == "V" then return "sand" end
     if ch == "t" and map.letter(col, row + 1) ~= "a" and map.letter(col - 1, row) ~= "a" then return "sand" end
@@ -389,10 +396,12 @@ local function drawWater(sx, sy, a, b, c, d)
   -- A few pale ripple strokes, like white paper left showing in a
   -- watercolour stream (Hans 2026-12-14). Picked by where the tile is, so
   -- they stay put; the ground squares are cached, so they cost nothing later.
-  local pick = (math.floor(sx) * 7 + math.floor(sy) * 13) % 5
+  -- (scattered, not one to a tile: in rows they looked like a printed pattern)
+  local loose = math.sin(sx * 12.9898 + sy * 78.233) * 43758.5453 % 1
+  local pick = math.floor(loose * 7)
   if pick < 3 then
-    local y0 = sy + 8 - (a + b + c + d) / 4 * LEVEL
-    local x0 = sx - 6 + pick * 4
+    local y0 = sy + 5 + loose * 97 % 7 - (a + b + c + d) / 4 * LEVEL
+    local x0 = sx - 9 + loose * 53 % 14
     pile.ripples[#pile.ripples + 1] = { x0 - 5, y0 - 1, x0 - 1, y0 - 2, x0 + 4, y0 - 1 }
     if pick == 1 then pile.ripples[#pile.ripples + 1] = { x0 + 2, y0 + 3, x0 + 6, y0 + 2, x0 + 9, y0 + 3 } end
   end
@@ -659,7 +668,7 @@ end
 local vis = { c1 = -100, c2 = 1000, r1 = -100, r2 = 1000 }
 local function findVisible(ctx)
   local x0, y0 = ctx.camX - 40, ctx.camY - 40
-  local x1, y1 = ctx.camX + (ctx.viewW or ctx.view) + 40, ctx.camY + ctx.view + 110
+  local x1, y1 = ctx.camX + (ctx.viewW or ctx.view) + 40, ctx.camY + ctx.view + 110 + tallReach()
   -- (the view's corners on the ground; its left corner is the lowest column,
   -- its right the highest, its top right the first row, its bottom left the last)
   local cmin = iso.toWorld(x0, y0)
@@ -692,7 +701,7 @@ end
 
 -- view = how tall the view is; viewW = how wide (only given on a wide phone screen)
 local function onScreen(sx, sy, camX, camY, view, reach, viewW)
-  return sx + reach >= camX and sx - reach <= camX + (viewW or view) and sy + 32 >= camY and sy - 80 <= camY + view
+  return sx + reach >= camX and sx - reach <= camX + (viewW or view) and sy + 32 >= camY and sy - 80 - tallReach() <= camY + view
 end
 
 local function drawGroundLayer(camX, camY, view, inside, viewW)
@@ -740,7 +749,7 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
           else
             love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8, 0, K, K)
           end
-        else
+        elseif not here.cave then
           pile.flush()
           love.graphics.setColor(0.85, 0.9, 0.85)    -- a little shadier under the trees
           love.graphics.draw(isoSheet, isoQuads[FOREST_FLOOR[hash(col, row) % #FOREST_FLOOR + 1]], sx - 16, sy - 8, 0, K, K)
@@ -882,12 +891,14 @@ local function paintSquare(sq, res)
   local area = { camX = x, camY = y, view = SQUARE }
   findVisible(area)
   drawGroundLayer(x, y, SQUARE, false)
-  drawWash(x, y, SQUARE)
+  if not here.cave then drawWash(x, y, SQUARE) end
+  if here.first then require("src.kerbs").draw(here, vis.c1, vis.c2, vis.r1, vis.r2) end     -- the streets' edges
   -- the clumps and flowers, back to front, on top of the ground
   local plants = {}
   local function addPlant(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end
   addWildPlants(addPlant, area)
   waterside.addPlants(addPlant, area)
+  require("src.rock_edges").add(addPlant, here, waterside.tile, vis.c1 - 2, vis.c2 + 2, vis.r1 - 2, vis.r2 + 2)
   table.sort(plants, byDepth)
   for _, p in ipairs(plants) do p.draw() end
   -- the woods' tree shadows (long ones reach in from trees outside the square)
@@ -1217,6 +1228,7 @@ local function forestTrees()
   local list = forestCache[here]
   if list then return list end
   list = {}
+  if here.cave then forestCache[here] = list; return list end      -- (no woods underground)
   local F = ringOf(here)
   -- (by a lake the ground is drawn 12 tiles further, drawGroundLayer, so the
   -- woods on the right go as far: the wide view would show a bare field)
@@ -2147,6 +2159,8 @@ end
 -- only where the water is sheltered (ponds, the river and its mouth), not
 -- along the open lake. Painted into the ground pictures with the grass
 -- clumps (paintSquare), so they cost nothing per frame.
+-- (what src/rock_edges.lua asks about a tile)
+waterside.tile = { hash = hash, wet = waterside.wet, name = groundName }
 function waterside.addPlants(add, ctx)
   if perf.off.plants or here.rocky or here.dunes or not sprites.hasPainted("base.waterside") then return end
   local wet = waterside.wet
@@ -2231,7 +2245,16 @@ WILD_THINGS = {
     if sprites.drawPainted("base.market_stalls", "stall" .. (col % 3 + 1), 0, sx, sy + 6) then return end
     townProp("table", col, row, sx, sy, 9, "fence_light", "fence", "fence_dark")
   end,
-  ["-"] = function(col, row, sx, sy) townProp("bench", col, row, sx, sy, 6, "fence_light", "fence", "fence_dark") end,
+  ["-"] = function(col, row, sx, sy)
+    if here.spring then
+      love.graphics.setColor(1, 1, 1)
+      local by = require("src.hot_spring").near(col, row)
+      if by and sprites.drawPainted("base.hot_spring_things", "bench", 0, sx, sy + 6) then
+        sprites.drawPainted("base.hot_spring_things", "bucket", 0, sx + 26, sy + 14); return
+      end
+    end
+    townProp("bench", col, row, sx, sy, 6, "fence_light", "fence", "fence_dark")
+  end,
   -- the playground off Main Street (Hans, 2026-12-09: "playground for kids").
   -- Simple boxes until there's a painting: swings, a slide, a climbing frame
   -- and a sandbox, on sand.
@@ -2392,6 +2415,9 @@ WILD_THINGS = {
     love.graphics.setColor(1, 1, 1)
     -- (on a shore full of fossils it's a flat slab instead: data/places.lua "fossils")
     if here.fossils and sprites.drawPainted("base.farm_rows", hash(col, row) % 2 == 0 and "fossil_spiral" or "fossil_shells", 0, sx, sy + 8) then return end
+    -- (four different rocks, so they don't look stamped)
+    local n = hash(col, row)
+    if n % 5 > 0 and sprites.drawPainted("base.rocks", ({ "pale", "mossy", "boulder", "ledge" })[n % 5], 0, sx, sy + 6, n % 2 == 0, 0.75 + n % 4 * 0.09) then return end
     if sprites.drawPainted("base.boulder", "still", 0, sx, sy + 6) then return end
     love.graphics.push()
     love.graphics.translate(sx, sy + 4)
@@ -3159,7 +3185,7 @@ end
 -- on it, is always drawn on top. (Its own function: standingThings can't
 -- hold any more names.)
 local function addYardThings(add, ctx, still)
-  if here == map.regions.farm then require("src.yard_draw").draw(add, box, bakeArea, vis, liftOf, ctx.state.placing, ctx.state.target, still) end   -- junk, pump, cold frames
+  if here == map.regions.farm then require("src.yard_draw").draw(add, box, bakeArea, vis, liftOf, ctx.state.placing, ctx.state.target, still, drawRes) end   -- junk, pump, cold frames
   if not still then return end
   add((wellTile.col - 0.5) * T, (wellTile.row - 0.5) * T, function() drawWellBox(wellTile.col, wellTile.row) end)
   if here ~= map.regions.farm or not (sprites.structures and sprites.structures.dock_mended) then return end
@@ -3340,6 +3366,11 @@ local function standingThings(ctx)
     add(player.x, player.y + 0.01, function() drawFarmhouse(map.house, 1, true) end)
   end
   add(player.x, player.y, function()
+    if player.soaking then
+      local sx, sy = iso.point(player.x, player.y)
+      require("src.hot_spring").drawSoaker(sx, sy - iso.liftAt(player.x, player.y))
+      return
+    end
     iso.standSmooth(player.x, player.y, player.draw)
     -- carrying a crate: a small wooden box held in front of her, slats and all
     if catching.crate then
@@ -3783,6 +3814,13 @@ local function standingThings(ctx)
       end
     end
 
+    -- the village's barrels, crates and planters (data/town_things.lua)
+    if not sctx.inside and sctx.region == "village" then
+      require("src.town_things").add(keepable, function(x, y)
+        return onScreen(x, y, sctx.camX, sctx.camY, sctx.view, 40, sctx.viewW)
+      end)
+    end
+
     -- fences and the room's back walls stand up; front walls stay low so we
     -- can see into the room
     -- (only the rows of the place Thea is in: the rest can't be seen)
@@ -3792,7 +3830,9 @@ local function standingThings(ctx)
       for col = math.max(1, vis.c1), math.min(here.cols, vis.c2) do
         local ch = map.letter(col, row)
         local wx, wy = (col - 0.5) * T, (row - 0.5) * T
-        if WILD_THINGS[ch] then
+        if ch == "X" and here.place then
+          world.caves.rock(here, col, row, sadd)                  -- a cave's walls, or its mouth
+        elseif WILD_THINGS[ch] then
           -- trees, hives, machines and logs in the farms and wild areas
           local sx, sy = iso.point(wx, wy)
           sy = sy - liftOf(col, row)       -- standing on a hill (the North Woods)
@@ -4042,12 +4082,13 @@ function world.draw(ctx)
   findVisible(ctx)
   drawGroundCached(ctx)
   if not plantsBaked and not ctx.inside then world.drawMulch() end
+  if not ctx.inside then require("src.rock_edges").drawFoam(here, waterside.tile, ctx) end
   -- the rowboat, if it's floating here without Thea in it (src/boat.lua)
   require("src.boat").drawParked(ctx.region, iso)
   -- shadows: Thea, the raccoon, trees (farm and forest) and a few objects
   if not ctx.inside then
     local objects = {
-      { x = player.x, y = player.y, height = 40, r = 6 },
+      { x = player.x, y = player.y, height = player.soaking and 0 or 40, r = player.soaking and 0 or 6 },
       { x = (wellTile.col - 0.5) * T, y = (wellTile.row - 0.5) * T, height = 36, r = 10 },
     }
     if raccoon.x > -50 then table.insert(objects, { x = raccoon.x, y = raccoon.y, height = 14, r = 7 }) end
@@ -4082,20 +4123,21 @@ function world.draw(ctx)
   player.covered = false     -- (set by seeThrough: a tree or roof in front hides her)
   stills.drawStanding(ctx)
   -- hidden under leaves or behind a roof: a faint Thea on top, so she's never lost
-  if player.covered and not ctx.inside then
+  if player.covered and not player.soaking and not ctx.inside then
     iso.standSmooth(player.x, player.y, function() player.drawGhost(0.6) end)
   end
   effects.draw()
 
   if not ctx.inside then
-    insects.draw()
-    weather.draw(ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view)   -- rain, snow, or a warm or grey wash
+    if here.cave then world.caves.draw(here, ctx)
+    else insects.draw(); require("src.hot_spring").drawSteam(here, ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view); weather.draw(ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view)   -- rain, snow, or a warm or grey wash
+    end
   end
 
   -- Evening and night: a blue wash over the world (softer indoors, by the fire)
   -- (night = how strong, when main.lua drawLifted shares it out itself)
   local dark = ctx.night or day.darkness() * (ctx.inside and 0.5 or 1)
-  if dark > 0 then
+  if dark > 0 and not (here.cave and not ctx.inside) then      -- (a cave is as dark by day)
     love.graphics.setColor(palette.get("lake_dark", dark))
     if ctx.roomOnly then
       -- the rooms drawn in place over the farm (roof lifted off): the farm

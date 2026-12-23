@@ -1,0 +1,145 @@
+-- src/mirror.lua: the looking glass over the hero's dresser, upstairs at home.
+--
+-- Shows the clothes the hero owns (bought at the general store) beside a big
+-- mirror, one kind at a time: tops, bottoms, one-piece, shoes, accessories.
+-- Moving through the list tries each one on in the glass; A puts it on (or takes an
+-- accessory off), and B closes, keeping what's on. L / R changes the kind, Left / Right
+-- turns around.
+local screen = require("src.screen")
+local palette = require("data.palette")
+local hud = require("src.hud")
+local sprites = require("src.sprites")
+local heroes = require("data.heroes")
+local wardrobe = require("src.wardrobe")
+
+local mirror = {}
+
+-- The clothes of one kind this hero owns, in the shop's order
+function mirror.clothes(heroId, slot)
+  local list = {}
+  for _, o in ipairs(wardrobe.clothesFor(heroId, slot)) do
+    if wardrobe.owned[o.id] then list[#list + 1] = o end
+  end
+  return list
+end
+
+local function heroOf(state) return state.hero or "thea" end
+local function listOf(state) return mirror.clothes(heroOf(state), wardrobe.slots[state.mirror.tab].id) end
+
+-- Show the chosen piece in the glass, with the rest of what's on
+local function tryOn(state)
+  local o = listOf(state)[state.mirror.row]
+  local worn = wardrobe.worn
+  if o and not wardrobe.isOn(o.id) then worn = wardrobe.with(worn, o.id) end
+  wardrobe.dress(heroOf(state), worn, wardrobe.look)
+end
+
+local function openTab(state, tab)
+  local m = state.mirror
+  m.tab, m.row = tab, 1
+  for i, o in ipairs(listOf(state)) do if wardrobe.isOn(o.id) then m.row = i end end
+  tryOn(state)
+end
+
+function mirror.open(state)
+  state.menu, state.mirror = "mirror", { back = false }
+  openTab(state, 1)
+end
+
+function mirror.update(state, input)
+  local m, list = state.mirror, listOf(state)
+  if input.wasPressed("back") or input.wasPressed("pause") then
+    wardrobe.apply(heroOf(state))
+    state.menu, state.mirror = nil, nil
+    return
+  end
+  if input.wasPressed("left") or input.wasPressed("right") then m.back = not m.back end
+  local turn = (input.wasPressed("nextPage") and 1 or 0) - (input.wasPressed("prevPage") and 1 or 0)
+  if turn ~= 0 then openTab(state, (m.tab - 1 + turn) % #wardrobe.slots + 1); return end
+  if #list == 0 then return end
+  if input.wasPressed("confirm") then
+    wardrobe.choose(list[m.row].id, nil, heroOf(state))      -- (owned already, so no money is needed)
+    return
+  end
+  local step = (input.wasPressed("down") and 1 or 0) - (input.wasPressed("up") and 1 or 0)
+  if step ~= 0 and #list > 1 then
+    m.row = (m.row - 1 + step) % #list + 1
+    tryOn(state)
+  end
+end
+
+function mirror.draw(state)
+  local m, id = state.mirror, heroOf(state)
+  local list, small = listOf(state), hud.smallFont
+  love.graphics.setColor(palette.get("ink", 0.68))
+  love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
+  local x, y, w, h = 24, 24, screen.W - 48, screen.H - 48
+  require("src.frame").page(x, y, w, h)
+  love.graphics.setFont(hud.headFont)
+  love.graphics.setColor(palette.get("bark"))
+  love.graphics.print("My clothes", x + 24, y + 18)
+
+  -- the mirror: a wooden frame, the glass, a slanting shine, and the hero in it
+  local cx, cy = x + 158, y + 330
+  love.graphics.setColor(palette.get("bark"))
+  love.graphics.ellipse("fill", cx, cy, 132, 238)
+  love.graphics.setColor(palette.get("driftwood"))
+  love.graphics.ellipse("fill", cx, cy, 124, 230)
+  love.graphics.setColor(palette.get("cream"))
+  love.graphics.ellipse("fill", cx, cy, 115, 221)
+  love.graphics.setColor(palette.get("lake_light", 0.35))
+  love.graphics.ellipse("fill", cx, cy, 115, 221)
+  love.graphics.setColor(palette.get("cream", 0.6))
+  love.graphics.setLineWidth(10)
+  love.graphics.line(cx - 84, cy - 60, cx - 20, cy - 180)
+  love.graphics.setLineWidth(4)
+  love.graphics.line(cx - 86, cy - 20, cx + 4, cy - 188)
+  love.graphics.setLineWidth(1)
+  love.graphics.setColor(palette.get("driftwood", 0.4))
+  love.graphics.ellipse("fill", cx, cy + 156, 72, 16)
+  love.graphics.setColor(1, 1, 1)
+  sprites.drawPainted(wardrobe.sheet() or heroes[id].walk, m.back and "stand_back" or "stand_front", 0, cx, cy + 162, false, 6.4)
+
+  -- which kind, between the two shoulder buttons
+  local left, right, rowH = x + 304, x + w - 20, 62
+  love.graphics.setFont(small)
+  love.graphics.setColor(palette.get("sand_light", 0.7))
+  love.graphics.rectangle("fill", left, y + 84, right - left, 46, 10)
+  love.graphics.setColor(palette.get("driftwood"))
+  love.graphics.printf("L", left + 14, y + 91, 60, "left")
+  love.graphics.printf("R", right - 74, y + 91, 60, "right")
+  love.graphics.setColor(palette.get("bark"))
+  love.graphics.printf(wardrobe.slots[m.tab].name, left, y + 91, right - left, "center")
+
+  -- the clothes, scrolling when there are more than fit
+  local listTop, listBottom = y + 142, y + h - small:getHeight() * 2 - 28
+  local view, total = listBottom - listTop, #list * rowH
+  local scroll = math.floor(hud.scrollTo((m.row - 1) * rowH, m.row * rowH, total, view))
+  screen.clip(left, listTop, right - left, view)
+  for i, o in ipairs(list) do
+    local ry = listTop + (i - 1) * rowH - scroll
+    if i == m.row then
+      love.graphics.setColor(palette.get("wheat", 0.55))
+      love.graphics.rectangle("fill", left, ry, right - left, rowH - 8, 10)
+    end
+    love.graphics.setColor(palette.get("ink"))
+    love.graphics.print(o.name, left + 14, ry + (rowH - 8 - small:getHeight()) / 2)
+    if wardrobe.isOn(o.id) then                      -- a dot: it's on
+      love.graphics.setColor(palette.get("leaf_dark"))
+      love.graphics.circle("fill", right - 18, ry + (rowH - 8) / 2, 7)
+    end
+  end
+  screen.clip()
+  hud.scrollArrows(right - 8, listTop, listBottom, scroll > 0, scroll + view < total)
+  if #list < 2 then
+    love.graphics.setColor(palette.get("driftwood"))
+    love.graphics.printf((#list == 0 and "I don't have any yet." or "Not much to choose from.")
+      .. (#wardrobe.clothesFor(id, wardrobe.slots[m.tab].id) > #list and " The general store in the Wick sells more." or ""), left + 14, listTop + #list * rowH + 16, right - left - 28)
+  end
+
+  local on = list[m.row] and list[m.row].slot == "extra" and wardrobe.isOn(list[m.row].id)
+  love.graphics.setColor(palette.get("driftwood"))
+  love.graphics.printf("Up/Down try on   Left/Right turn\n" .. (on and "A take it off" or "A wear it") .. "   B done", x, listBottom + 10, w - 20, "center")
+end
+
+return mirror

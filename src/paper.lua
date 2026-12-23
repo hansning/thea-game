@@ -15,8 +15,9 @@ local paper = {}
 
 local quad, quadW, quadH   -- the tiled paper quad, remade if the screen size changes
 
--- Draw over the rectangle (x, y, w, h) in logical pixels.
-function paper.draw(x, y, w, h)
+-- Draw over the rectangle (x, y, w, h) in logical pixels. cave = underground:
+-- hardly any pale veil and no misty edges, so the dark stays dark.
+function paper.draw(x, y, w, h, cave)
   if not look.on or perf.off.paper or not sprites.paperImage then return end
   local g = love.graphics
   local r0, g0, b0, a0 = g.getColor()
@@ -24,7 +25,7 @@ function paper.draw(x, y, w, h)
   -- 1 + 2. cream veil, warmed a little toward gold (data/look.lua tint)
   if look.wash > 0 then
     local r, gg, b = palette.get(look.washColour)
-    g.setColor(r * look.tint[1], gg * look.tint[2], b * look.tint[3], look.wash)
+    g.setColor(r * look.tint[1], gg * look.tint[2], b * look.tint[3], look.wash * (cave and 0.35 or 1))
     g.rectangle("fill", x, y, w, h)
   end
 
@@ -40,7 +41,7 @@ function paper.draw(x, y, w, h)
   g.draw(img, quad, x, y, 0, s, s)
 
   -- 4. misty edges
-  if look.edge > 0 and sprites.paperEdgeImage then
+  if look.edge > 0 and not cave and sprites.paperEdgeImage then
     local e = sprites.paperEdgeImage
     -- (on a wide phone screen the mist hugs the middle square's sides too
     -- little to matter, so it simply stretches over the whole view)

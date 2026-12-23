@@ -85,6 +85,20 @@ function fight.controls(player, target, input)
     if input.wasPressed("prevTool") then skills.request(fight.active,true)
     elseif input.wasPressed("nextTool") then skills.request(fight.active,false) end
     target.label,target.bHint,target.note = "Recall","Dodge",nil
+    -- X: a swing with the tool in her hand (or a clap) stops a rush. fight.swing is
+    -- filled in by main.lua; it plays the swing and says what it was done with.
+    local s = fight.active
+    local how = fight.tool and fight.tool.defence or rules.hands
+    if fight.swing and (s.swingWait or 0) <= 0 and not player.isBusy() and (s.enemy == "warn" or s.enemy == "rush")
+        and distance(s.wild,player) <= how.reach then
+      target.note = fight.tool and fight.tool.defence and "Swing the " .. fight.tool.name:lower() .. " (X)" or "Clap (X)"
+      if input.wasPressed("menu") then
+        player.faceToward(s.wild.x,s.wild.y)
+        fight.swing()
+        s.enemy,s.mark,s.clock,s.swingWait = "rest",nil,s.rival.rest+how.rest,how.wait
+        if how.tire > 0 then s.hp,s.flash = s.hp-how.tire,0.2 end
+      end
+    end
     return true
   end
   for _,a in ipairs(wild.list) do
@@ -255,6 +269,7 @@ function fight.update(dt,player)
   if s.partner ~= pets.follower() or s.region ~= wild.region or s.day ~= wild.day
     or distance(s.wild,player)>rules.retreat then stop(false); return end
   s.flash = math.max(0,(s.flash or 0)-dt)
+  s.swingWait = math.max(0,(s.swingWait or 0)-dt)
   skills.update(s,dt,player)
   pounce(s,dt)
   if s.hp <= 0 then stop(true); return "The raccoon is tired. Move close or let it go." end

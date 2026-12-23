@@ -13,7 +13,7 @@ local farming = require("data.farming")
 return function(game)
 local state = game.state
 
--- B button: a gentle sweep with the broom. It works anywhere (it's fun),
+-- B button: a swing with whatever is in her hand, or a wave. It works anywhere (it's fun),
 -- and if the raccoon is close it gets a fright and stays away longer.
 local function pressB()
   if player.isBusy() then return end
@@ -80,6 +80,10 @@ local function pressB()
     game.say("I'll keep this trellis for another bed.")
     return
   end
+  if target.kind=="decor" then
+    if farm.apply{type="liftDecor",plot=target.plot.id} then player.startAction("pick") end
+    return
+  end
   if target.kind=="cellar" then
     if farm.apply{type="moveCellar",plot=farm.plotAt(target.col,target.row).id} then
       state.placing = "base.cellar"
@@ -108,11 +112,11 @@ local function pressB()
   end
   if raccoon.inReach(player) then player.faceToward(raccoon.x, raccoon.y)
   elseif critters.inReach(player) then player.faceToward(critters.inReach(player).x, critters.inReach(player).y) end
-  player.startAction("sweep")
+  game.swing()
   local fx, fy = player.facingVector()
   effects.whoosh(player.x + fx * 12, player.y - 10 + fy * 8, fx, fy)
   if raccoon.inReach(player) then
-    raccoon.startle("broom", player.x)
+    raccoon.startle("swing", player.x)
     critters.callPets()                        -- the cat comes running to help
     game.say("Swish! The raccoon's seeing stars. Off home it goes.")
     quests.event("turned")

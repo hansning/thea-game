@@ -295,6 +295,7 @@ local function drawToolbar(state, y, fade)
   if fade <= 0 then return screen.W - 10 end   -- hidden: the hints can use the whole row
   local size, gap = TOOL, 5
   local hand = state.hand or tools          -- what Thea has in hand right now
+  if #hand == 0 then return screen.W - 10 end   -- away from the farm: no tools, no bar
   -- at most 8 at once, sliding along with the one in hand, so the bar never
   -- covers the A hint (testing mode carries every tool)
   local shown = math.min(#hand, 8)
@@ -430,7 +431,7 @@ function hud.draw(state, carrots, energy)
   end
   local top = y
   if encounter then
-    local text = "Lv "..encounter.level.." vs "..encounter.wild.level.."   "..require("src.companion_skills").hint(encounter)
+    local text = "Lv "..encounter.level.." vs "..encounter.wild.level.."   "..(state.target.note or require("src.companion_skills").hint(encounter))   -- (note: X swings)
     local w = smallFont:getWidth(text)+28
     top = y-HINT_H-6
     chip(10,top,w,HINT_H)

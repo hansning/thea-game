@@ -302,6 +302,48 @@ local painted = {
       poses = { pine = { row = 1, frames = { 1 } }, pine_wind = { row = 2, frames = { 1 } } },
     },
     -- Gemini's mossy boulder and scarecrow (tools/pack_gemini_pieces.py)
+    -- the sea cave and the mountain (tools/make_cave.py): dark cave walls, crags, and the cave's mouth
+    ["base.cave"] = {
+      file = "cave.png", frame = { 288, 224 }, anchor = { 144, 212 },
+      poses = { wall1 = { row = 1, frames = { 1 } }, wall2 = { row = 1, frames = { 2 } },
+                wall3 = { row = 2, frames = { 1 } }, wall4 = { row = 2, frames = { 2 } },
+                crag1 = { row = 3, frames = { 1 } }, crag2 = { row = 3, frames = { 2 } },
+                crag3 = { row = 4, frames = { 1 } }, crag4 = { row = 4, frames = { 2 } },
+                mouth = { row = 5, frames = { 1 } } },
+    },
+    -- small stones for the edges of rocky ground and the shore (tools/make_cave.py)
+    ["base.rocks"] = {
+      file = "rocks.png", frame = { 96, 80 }, anchor = { 48, 74 },
+      poses = { ledge = { row = 1, frames = { 1 } }, pale = { row = 1, frames = { 2 } },
+                mossy = { row = 1, frames = { 3 } }, boulder = { row = 1, frames = { 4 } },
+                cairn = { row = 1, frames = { 5 } }, fern = { row = 2, frames = { 1 } },
+                stone = { row = 2, frames = { 2 } }, splash = { row = 2, frames = { 3 } },
+                foam = { row = 2, frames = { 4 } } },
+    },
+    -- the hot spring, its bench and bucket, and Thea and Leo soaking (tools/pack_batch8.py)
+    ["base.hot_spring"] = {
+      file = "hot_spring.png", frame = { 264, 176 }, anchor = { 132, 104 },
+      poses = { pool = { row = 1, frames = { 1 } }, winter = { row = 1, frames = { 2 } } },
+    },
+    ["base.hot_spring_things"] = {
+      file = "hot_spring_things.png", frame = { 72, 64 }, anchor = { 36, 54 },
+      poses = { bench = { row = 1, frames = { 1 } }, bucket = { row = 1, frames = { 2 } } },
+    },
+    ["base.soaking"] = {
+      file = "soaking.png", frame = { 64, 64 }, anchor = { 32, 52 },
+      -- a row for each view (with the towel: rows 5 to 8), nine depths across: thea_front1 to thea_front9...
+      poses = (function()
+        local poses = {}
+        for i, view in ipairs({ "thea_front", "thea_back", "leo_front", "leo_back" }) do
+          for depth = 1, 9 do poses[view .. depth] = { row = 4 + i, frames = { depth } } end
+        end
+        return poses
+      end)(),
+    },
+    ["base.cave_light"] = {
+      file = "cave_light.png", frame = { 128, 128 }, anchor = { 64, 64 },
+      poses = { glow = { row = 1, frames = { 1 } } },
+    },
     ["base.boulder"] = {
       file = "boulder.png", frame = { 96, 80 }, anchor = { 48, 74 },
       poses = { still = { row = 1, frames = { 1 } } },
@@ -347,7 +389,15 @@ local painted = {
                 baker_walk = { row = 1, frames = { 3, 1 }, fps = 4 }, baker_back = { row = 1, frames = { 4 } },
                 baker_walk_back = { row = 1, frames = { 5, 4 }, fps = 4 } },
     },
-    -- the bakery's food (the same tool)
+    -- Farida the apothecary: a stand-in made from Paloma's pictures
+    -- (tools/make_farida_standin.py), until she has her own
+    ["base.farida"] = {
+      file = "farida.png", frame = { 80, 112 }, anchor = { 40, 110 }, size = 0.6,
+      poses = { farida = { row = 1, frames = { 1 } }, farida_talk = { row = 1, frames = { 2 } },
+                farida_walk = { row = 1, frames = { 3, 1 }, fps = 4 }, farida_back = { row = 1, frames = { 4 } },
+                farida_walk_back = { row = 1, frames = { 5, 4 }, fps = 4 } },
+    },
+    -- the bakery's food (tools/make_bakery_standins.py)
     ["base.bakery_icons"] = {
       file = "bakery_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
       poses = { butter_tart = { row = 1, frames = { 1 } }, rye_loaf = { row = 1, frames = { 2 } },
@@ -360,6 +410,15 @@ local painted = {
       file = "market_stalls.png", frame = { 160, 144 }, anchor = { 80, 136 },
       poses = { stall1 = { row = 1, frames = { 1 } }, stall2 = { row = 1, frames = { 2 } },
                 stall3 = { row = 1, frames = { 3 } } },
+    },
+    -- barrels, crates and planters in town, cut out by tools/pack_town_things.py;
+    -- where they stand: data/town_things.lua. The anchor is the lowest point.
+    ["base.town_things"] = {
+      file = "town_things.png", frame = { 96, 96 }, anchor = { 48, 92 },
+      poses = { barrel = { row = 1, frames = { 1 } }, pears = { row = 1, frames = { 2 } },
+                greens = { row = 1, frames = { 3 } }, crate = { row = 1, frames = { 4 } },
+                planter = { row = 1, frames = { 5 } }, trap = { row = 1, frames = { 6 } },
+                basket = { row = 1, frames = { 7 } } },
     },
     ["base.town_props"] = {
       file = "town_props.png", frame = { 128, 112 }, anchor = { 64, 104 },
@@ -560,6 +619,11 @@ do
   for name, pose in pairs(more) do poses[name] = pose end
 end
 
+-- The store's little picture of every piece of clothing (tools/cut_clothes.py)
+painted.sheets["base.clothes_shop"] = {
+  file = "clothes/shop.png", frame = { 48, 50 }, anchor = { 24, 49 }, poses = require("data.clothes_art"),
+}
+
 -- Thea and Leo, in every outfit (Hans's Gemini paintings, 2026-12-22; cut by
 -- tools/pack_hero_looks.py, which also finds their hands: data/hero_looks.lua).
 -- Rows: front (facing down-right), back (up-right); the game mirrors them for left.
@@ -568,12 +632,12 @@ end
 -- hands = the tool hand in each picture. The tool is drawn just behind it
 -- (data/held_tools.lua); front = true: that hand is in front of the body, so the tool
 -- is drawn over the hero and the hand once more over the tool (src/player.lua).
--- lazy = only the one being worn is in video memory (src/sprites.lua).
+-- Most have no picture of their own here: they're worn in pieces (tools/cut_clothes.py) and
+-- only lend their poses and hands (src/wardrobe.lua).
+-- lazy = read only when it's drawn (src/sprites.lua).
 do
   local COLUMNS = { "stand", "step", "run", "windup", "work", "arms", "reach", "grip" }
   local FRONT = { windup = true, work = true, grip = true }
-  local shop = { file = "looks/shop.png", frame = { 48, 50 }, anchor = { 24, 49 }, poses = {} }
-  painted.sheets["base.look_shop"] = shop
   for look, rows in pairs(require("data.hero_looks")) do
     local poses, hands = {}, { {}, {} }
     for row, side in ipairs({ "front", "back" }) do
@@ -594,7 +658,6 @@ do
       file = "looks/" .. look .. ".png", frame = { 96, 100 }, anchor = { 48, 98 },
       size = { 864, 200 }, lazy = true, poses = poses, hands = hands,
     }
-    shop.poses[look] = { row = look:find("^thea") and 1 or 2, frames = { rows.shop } }
   end
 end
 

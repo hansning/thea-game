@@ -1,5 +1,6 @@
 -- src/menus.lua: the stove (cook), the tool rack, the farm stand, the
--- mailbox, the general store, the hardware store and the bakery. While one is open the game waits. (The bag
+-- mailbox, the general store, the hardware store, the bakery and the
+-- apothecary. While one is open the game waits. (The bag
 -- and crafting are in the backpack, src/backpack.lua; the calendar is in the
 -- journal, src/journal.lua. The old "craft" list here is no longer opened.)
 -- Up/down choose, A picks, B closes.
@@ -23,7 +24,10 @@ local crops = require("data.crops")
 local market = require("src.market")
 local hardware = require("data.hardware")
 local wardrobe = require("src.wardrobe")
+local CLOTHES = {}                -- slot -> the heading over it in the store
+for _, slot in ipairs(wardrobe.slots) do CLOTHES[slot.id] = slot.name end
 local bakery = require("src.bakery")
+local apothecary = require("src.apothecary")
 local freshness = require("src.freshness")
 local farmersMarket = require("src.farmers_market")
 local marketData = require("data.farmers_market")
@@ -70,6 +74,19 @@ local function stoveRows()
   return rows
 end
 
+-- The small heading above each kind of row (short: the details of the chosen
+-- row say the rest)
+local HEADINGS = { store = "Put in", withdraw = "Take out", place = "Build", eat = "Eat", cook = "Cook",
+                   rack = "Carry two big tools", stand = "Put out to sell",
+                   load = "Load for Fivesday market", unload = "Load for Fivesday market",
+                   tray = "On the bench", sow = "Sow a tray",
+                   order = "Seeds by mail", hen = "Hens by mail", bees = "Bees by mail", plough = "Help from " .. farming.plough.who,
+                   buy = "Seeds to take home",
+                   material = "Materials", readymade = "Ready-made",
+                   bread = "Fresh today", baker = "For Ambrose's baking",
+                   herb = "For Farida's remedies" }
+local function headingOf(row) return row.heading or HEADINGS[row.kind] or "Craft" end
+
 function menus.rows(state, ctx)
   if state.menu == "cellar" then return cellar.rows(farm, cropIds) end
   if state.menu == "craft" then return bagRows(ctx) end
@@ -108,7 +125,7 @@ function menus.rows(state, ctx)
     for _, id in ipairs(cropIds) do table.insert(rows, { kind = kind, crop = id }) end
     -- the general store also sells clothes (data/outfits.lua, src/wardrobe.lua)
     if state.menu == "shop" then
-      for _, o in ipairs(wardrobe.outfitsFor(ctx.hero)) do table.insert(rows, { kind = "outfit", outfit = o, hero = ctx.hero }) end
+      for _, o in ipairs(wardrobe.clothesFor(ctx.hero)) do table.insert(rows, { kind = "outfit", outfit = o, hero = ctx.hero, heading = CLOTHES[o.slot] }) end
     end
     return rows
   end
@@ -119,6 +136,7 @@ function menus.rows(state, ctx)
     end
     return rows
   end
+  if state.menu == "apothecary" then return apothecary.rows() end
   if state.menu == "bakery" then return bakery.rows(ctx.carrots) end
   if state.menu == "cook" then return stoveRows() end
   if state.menu == "bench" then
@@ -167,6 +185,16 @@ function menus.update(state, input, ctx)
   state.menuIndex = math.min(state.menuIndex, n)
   if input.wasPressed("up") then state.menuIndex = (state.menuIndex - 2) % n + 1 end
   if input.wasPressed("down") then state.menuIndex = state.menuIndex % n + 1 end
+  -- the store's list is long: L / R jump from one heading to the next (Tops, Shoes...)
+  local jump = (input.wasPressed("nextPage") and 1 or 0) - (input.wasPressed("prevPage") and 1 or 0)
+  if state.menu == "shop" and jump ~= 0 then
+    local starts, now = {}, 1
+    for i, row in ipairs(rows) do
+      if i == 1 or headingOf(row) ~= headingOf(rows[i - 1]) then starts[#starts + 1] = i end
+      if i <= state.menuIndex then now = #starts end
+    end
+    state.menuIndex = starts[(now - 1 + jump) % #starts + 1]
+  end
   if input.wasPressed("confirm") then
     local row = rows[state.menuIndex]
     if state.menu == "cellar" then
@@ -206,6 +234,8 @@ function menus.update(state, input, ctx)
       ctx.onBuyBread(row.bread)
     elseif row.kind == "baker" then
       ctx.onSellBaker(row.crop)
+    elseif row.kind == "herb" then
+      ctx.onSellHerb(row.herb)
     elseif row.kind == "place" then
       state.menu = nil
       ctx.onPlaceHotel()
@@ -233,11 +263,11 @@ local function rowIcon(row, x, y)
     require("src.hen_draw").bird(row.breed,x+19,y+36,1.8)
     return
   end
-  local look = row.outfit and row.outfit.sheet and row.outfit.sheet[row.hero]
-  if look and sprites.hasPainted("base.look_shop") then
+  local o = row.outfit
+  if o and not o.hue and sprites.hasPainted("base.clothes_shop") then
     love.graphics.setColor(1, 1, 1)
-    sprites.drawPainted("base.look_shop", look:gsub("^base%.look_", ""), 0, x + 19, y + 42, false, 2)
-  elseif row.outfit then
+    sprites.drawPainted("base.clothes_shop", row.hero .. "_" .. (o.piece or o.sheet)[row.hero], 0, x + 19, y + 42, false, 2)
+  elseif o then
     -- a little folded shirt: a square of its colour
     love.graphics.setColor(palette.get(row.outfit.swatch or "lake_light"))
     love.graphics.rectangle("fill", x + 2, y + 4, 34, 30, 6)
@@ -250,6 +280,7 @@ local function rowIcon(row, x, y)
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(sprites.carrotImage, sprites.carrot[3], x - 4, y - 6, 0, 1.75, 1.75)
   else
+    if row.herb then icon(items[row.herb.item].icon, x, y, 2.5) return end
     if row.stock then
       icon(row.stock.item and items[row.stock.item].icon or row.stock.recipe.icon, x, y, 2.5)
       return
@@ -258,29 +289,18 @@ local function rowIcon(row, x, y)
   end
 end
 
--- The small heading above each kind of row (short: the details of the chosen
--- row say the rest)
-local HEADINGS = { store = "Put in", withdraw = "Take out", place = "Build", eat = "Eat", cook = "Cook",
-                   rack = "Carry two big tools", stand = "Put out to sell",
-                   load = "Load for Fivesday market", unload = "Load for Fivesday market",
-                   tray = "On the bench", sow = "Sow a tray",
-                   order = "Seeds by mail", hen = "Hens by mail", bees = "Bees by mail", plough = "Help from " .. farming.plough.who,
-                   buy = "Seeds to take home", outfit = "Clothes",
-                   material = "Materials", readymade = "Ready-made",
-                   bread = "Fresh today", baker = "For Ambrose's baking" }
-
 -- A row's name, with counts and notes like "(carrying)"
 local function rowName(row)
   local made = row.recipe or (row.stock and row.stock.recipe)
   local done = made and made.once and bag.built[made.id]
-  local name = row.label or (row.outfit and row.outfit.name) or (row.tool and row.tool.name) or (row.crop and sellName(row.crop))
+  local name = row.label or (row.herb and items[row.herb.item].name) or (row.outfit and row.outfit.name) or (row.tool and row.tool.name) or (row.crop and sellName(row.crop))
     or (row.stock and (row.stock.item and items[row.stock.item].name or row.stock.recipe.name))
     or (row.meal and row.meal.name or row.recipe.name)
   if row.stock and row.stock.recipe and row.stock.recipe.makes then
     local makes = row.stock.recipe.makes
     if makes[2] > 1 then name = name .. " x" .. makes[2] end
   end
-  if row.kind == "stand" or row.kind == "load" or row.kind == "eat" or row.kind == "baker" then name = name .. "  x" .. row.have end
+  if row.kind == "stand" or row.kind == "load" or row.kind == "eat" or row.kind == "baker" or row.kind == "herb" then name = name .. "  x" .. row.have end
   if row.kind == "order" or row.kind == "buy" then name = name .. " seeds" end
   if row.kind == "rack" and row.carried then name = name .. "  (carrying)" end
   if done then name = name .. (row.stock and "  (have one)" or "  (built)") end
@@ -328,7 +348,7 @@ local function rowDetails(row, ctx)
     add(soft, "Put everything in the wheelbarrow back in your bag.")
   elseif row.kind == "outfit" then
     local o = row.outfit
-    if wardrobe.worn == o.id then add(soft, "You're wearing it.")
+    if wardrobe.isOn(o.id) then add(soft, o.slot == "extra" and "You're wearing it: A takes it off." or "You're wearing it.")
     elseif wardrobe.owned[o.id] then add(soft, "Yours: A puts it on.")
     else
       local cost = stats.shopPrice(o.price)
@@ -346,6 +366,11 @@ local function rowDetails(row, ctx)
     local cost = bakery.cost(row.bread)
     money(ctx.money >= cost, market.dollars(cost))
     add(soft, ". +" .. row.meal.energy .. " energy. " .. row.meal.about .. " You have " .. bag.count(row.meal.id) .. ".")
+  elseif row.kind == "herb" then
+    local room = apothecary.room()
+    add("leaf_dark", "$" .. row.herb.price .. " each")
+    if room > 0 then add(soft, ". She'll take " .. room .. " more today.")
+    else add("barn_red", ". Her jars are full for today.") end
   elseif row.kind == "baker" then
     local room = bakery.room()
     add("leaf_dark", "$" .. bakery.pays(row.crop) .. " " .. market.unitText(market.price(row.crop)))
@@ -417,7 +442,7 @@ local function drawList(state, ctx, title)
 
   -- top right: Thea's money in the shops, or what's in her bag
   -- (carrots, wood, stone, fibre, mulch) at the stove and the rack
-  local shopping = state.menu == "stand" or state.menu == "mail" or state.menu == "shop" or state.menu == "hardware" or state.menu == "bakery"
+  local shopping = state.menu == "stand" or state.menu == "mail" or state.menu == "shop" or state.menu == "hardware" or state.menu == "bakery" or state.menu == "apothecary"
   if state.menu == "cellar" then
     love.graphics.setFont(small)
     love.graphics.print("Only food in my bag counts for sales, cooking and tasks.", x + 24, top)
@@ -468,7 +493,7 @@ local function drawList(state, ctx, title)
   local layout, at, section = {}, 0, nil
   local selA, selB = 0, 0
   for i, row in ipairs(rows) do
-    local heading = HEADINGS[row.kind] or "Craft"
+    local heading = headingOf(row)
     if heading ~= section then
       section = heading
       table.insert(layout, { heading = heading, y = at })
@@ -527,7 +552,7 @@ local function drawList(state, ctx, title)
 
   love.graphics.setFont(small)
   love.graphics.setColor(palette.get("bark"))
-  love.graphics.printf("Up/Down choose   A " .. (({ cellar = "move one", cook = "cook", bench = "sow", stand = "sell or load", mail = "order", shop = "buy", hardware = "buy", bakery = "buy or sell" })[state.menu] or "pick") .. "   B close",
+  love.graphics.printf("Up/Down choose   " .. (state.menu == "shop" and "L/R jump   " or "") .. "A " .. (({ cellar = "move one", cook = "cook", bench = "sow", stand = "sell or load", mail = "order", shop = "buy", hardware = "buy", bakery = "buy or sell", apothecary = "sell" })[state.menu] or "pick") .. "   B close",
     x, y + h - small:getHeight() - 12, w, "center")
 end
 
@@ -543,7 +568,8 @@ function menus.draw(state, ctx)
   elseif state.menu == "mail" then drawList(state, ctx, "Mail order")
   elseif state.menu == "shop" then drawList(state, ctx, "General store")
   elseif state.menu == "hardware" then drawList(state, ctx, "Hardware store")
-  elseif state.menu == "bakery" then drawList(state, ctx, "Bakery") end
+  elseif state.menu == "bakery" then drawList(state, ctx, "Bakery")
+  elseif state.menu == "apothecary" then drawList(state, ctx, "Apothecary") end
 end
 
 return menus

@@ -93,4 +93,19 @@ return {
   w_alpine             = { base = { 51, 325, 253, 418, 435, 330 } },   -- 6 x 6 (tools/pack_batch10.py)
   w_basque             = { base = { 36, 279, 238, 368, 420, 283 } },   -- 6 x 6 (tools/pack_batch10.py)
   w_lebanese           = { base = { 10, 264, 169, 343, 330, 266 } },   -- 5 x 5 (tools/pack_batch10.py)
+  -- repainted homes (tools/make_town_homes.py): the post office and the farmhouse in other colours
+  h_sage = { base = { 20, 312, 213, 397, 427, 292 } },
+  h_sage_winter = { base = { 21, 314, 214, 399, 428, 294 } },
+  h_blue = { base = { 20, 312, 213, 397, 427, 292 } },
+  h_blue_winter = { base = { 21, 314, 214, 399, 428, 294 } },
+  h_butter = { base = { 20, 312, 213, 397, 427, 292 } },
+  h_butter_winter = { base = { 21, 314, 214, 399, 428, 294 } },
+  h_rose = { base = { 20, 312, 213, 397, 427, 292 } },
+  h_rose_winter = { base = { 21, 314, 214, 399, 428, 294 } },
+  h_white = { base = { 20, 312, 213, 397, 427, 292 } },
+  h_white_winter = { base = { 21, 314, 214, 399, 428, 294 } },
+  h_farm_white = { base = { 85, 210, 260, 297, 382, 236 } },
+  h_farm_white_winter = { base = { 85, 199, 260, 286, 387, 223 } },
+  h_farm_sage = { base = { 85, 210, 260, 297, 382, 236 } },
+  h_farm_sage_winter = { base = { 85, 199, 260, 286, 387, 223 } },
 }

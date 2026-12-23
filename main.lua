@@ -34,6 +34,7 @@ local guide = require("src.field_guide")      -- the journal's field guide: what
 local bag = require("src.bag")
 local menus = require("src.menus")
 local backpack = require("src.backpack")
+local mirror = require("src.mirror")                 -- changing clothes at home
 local journal = require("src.journal")
 local quests = require("src.quests")
 local stats = require("src.stats")            -- Thea's own stats and skills
@@ -73,7 +74,7 @@ local BASE = 320
 local RES = 2             -- canvas pixels per world unit (the speed tests can set 1)
 iso.res = RES
 local CANVAS = BASE * RES
-local CANVAS_W = CANVAS   -- the canvas's width: wider than tall on a phone held sideways
+local CANVAS_W = CANVAS   -- the canvas's width: wider than tall on a wide screen
 local canvas              -- the 800x800 picture we draw the world on
 local snapshot            -- a copy of the last picture before going through a door or travelling
 
@@ -220,7 +221,7 @@ local function fitScreen(w, h)
       return
     end
   end
-  screen.fit(w, h, nil, touch.on)    -- phones: the world fills a wide screen
+  screen.fit(w, h, nil, true)   -- the world fills any wide screen (square ones don't change)
 end
 
 -- How sharp to draw the world (canvas pixels per world unit): 2 normally.
@@ -279,6 +280,7 @@ require("src.find_target")(game)
 -- Sleep: fade out, start a new morning, fade back in
 local function goToSleep(why)
   if sleepTimer then return end
+  require("src.hot_spring").leave()        -- (out of the water first)
   sleepTimer = 0
   say(why)
 end
@@ -406,6 +408,7 @@ local function newFarm()
   bag.items, bag.built = {}, {}
   market.reset()
   require("src.bakery").loadData(nil)
+  require("src.apothecary").loadData(nil)
   insects.list, insects.extraBees = {}, 0
   hens.loadData(nil)
   bees.reset()
@@ -431,6 +434,7 @@ local function newFarm()
   villagers.reset()
   chunks.loadData(nil)          -- the fog comes back over the area map
   later, sayQueue = {}, {}
+  require("src.requests").load(nil)
   quests.reset()                -- the tasks start again from the note on the table
   freshness.loadData(nil)
   farmersMarket.loadData(nil)
@@ -573,7 +577,8 @@ end
 local function changeHero(choices)
   if choices then
     state.hero, state.heroName, player.hero = choices.hero, choices.name, choices.hero
-    wardrobe.owned[choices.shirt], wardrobe.worn = true, choices.shirt
+    wardrobe.owned[choices.shirt] = true
+    if choices.shirt ~= wardrobe.worn.top then wardrobe.worn = wardrobe.with(wardrobe.worn, choices.shirt) end
     wardrobe.setLook(choices.look)
   end
   wardrobe.apply(state.hero)
@@ -583,7 +588,7 @@ local function pauseContext()
   return {
     onHero = changeHero,
     hero = { hero = state.hero or "thea", name = state.heroName, shown = heroName(),
-             shirt = wardrobe.worn, look = wardrobe.look },
+             shirt = wardrobe.worn.top, look = wardrobe.look },
     options = state.options,
     optionsNote = state.optionsNote,
     onOptionsChanged = saveOptions,
@@ -619,8 +624,14 @@ local function updatePlace(dt, dx, dy)
 
   -- Walking into tall grass: it rustles, and a few seeds fly up
   local fc, fr = player.feetTile()
+  local litter = require("src.ground_litter")
+  if #farm.puddles>0 and state.puddleSize~=litter.stage() then
+    state.puddleSize=litter.stage()
+    farm.version=farm.version+1
+  end
   if fc ~= state.lastFeetCol or fr ~= state.lastFeetRow then
     state.lastFeetCol, state.lastFeetRow = fc, fr
+    if litter.stage()>0 and litter.at(farm,farm.puddles,fc,fr) then effects.splash(player.x,player.y) end
     local plot = farm.plotAt(fc, fr)
     if plot and farm.isTall(plot) and not plot.crop then
       worldDraw.rustle(fc, fr)
@@ -683,8 +694,9 @@ local function updatePlace(dt, dx, dy)
     else state.target.note = m.missing or ("This needs the " .. m.name:lower() .. ". I'll have to learn how first") end
   end
   -- the tool in her hand while she walks (how she holds it: data/held_tools.lua)
-  player.carry = game.currentTool().held or game.currentTool().action
+  player.carry = game.currentTool().held or game.currentTool().action      -- (nil away from the farm)
   local fighting = require("src.encounter").active
+  require("src.encounter").tool, require("src.encounter").swing = game.currentTool(), game.swing
   if fighting or (not game.travel and not doorway and not catching.crate and not state.placing and not player.isBusy()) then
     fighting = require("src.encounter").controls(player,state.target,input)
   end
@@ -837,6 +849,7 @@ function realUpdate(dt)
   if state.menu then
     if state.menu == "letter" then letter.update(state, input)
     elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" or state.menu == "trial" or state.menu == "hero" then pauseMenu.update(state, input, pauseContext(), dt)
+    elseif state.menu == "mirror" then mirror.update(state, input)
     elseif state.menu == "backpack" then backpack.update(state, input, game.menuContext())
     elseif state.menu == "journal" then journal.update(state, input, game.menuContext())
     else menus.update(state, input, game.menuContext()) end
@@ -849,7 +862,7 @@ function realUpdate(dt)
     input.endFrame()
     return
   end
-  if input.wasPressed("menu") then state.menu, state.menuIndex = "backpack", 1 end
+  if input.wasPressed("menu") and not player.soaking and not require("src.encounter").active then state.menu, state.menuIndex = "backpack", 1 end
   if input.wasPressed("journal") then state.menu = "journal"; guide.scan(game.guideContext()) end
   -- the little map in the corner: hidden until the player wants it (Hans, 2026-12-09)
   if input.wasPressed("minimap") then
@@ -881,6 +894,7 @@ function realUpdate(dt)
     if testing.on and input.wasPressed("sprites") then require("src.sprite_browser").open(state, true) end
     player.carry = nil
   else
+    require("src.hot_spring").update(dt, gameDt)
     updatePlace(dt, dx, dy)   -- on the farm, in the house or in the village
   end
 
@@ -1031,7 +1045,7 @@ end
 local function doorwayView()
   local e = ease(math.min(1, doorway.t))          -- 0 -> 1
   local zoom, cx, cy = steadyView(isInside())
-  local door = isInside() and doorway.door.exit or doorway.door
+  local door = doorway.goingIn and doorway.door.exit or doorway.door
   local dx, dy = (door.col - 0.5) * map.TILE, (door.row - 0.5) * map.TILE
   return zoom * (1 + 0.7 * (1 - e)), dx + (cx - dx) * e, dy + (cy - dy) * e
 end
@@ -1159,7 +1173,7 @@ function realDraw()
   else zoom, cx, cy = steadyView(isInside()) end
   lastZoom = zoom
   local view = BASE / zoom                    -- how tall the view is, in picture pixels
-  local viewW = view * CANVAS_W / CANVAS      -- and how wide (wider on a phone held sideways)
+  local viewW = view * CANVAS_W / CANVAS      -- and how wide (wider on a wide screen)
   local inside = isInside()
   -- the centre of the view in the isometric picture, aimed at Thea's middle
   local icx, icy = iso.point(cx, cy)
@@ -1176,7 +1190,9 @@ function realDraw()
   -- past the edge of a place: the dark of deep woods outdoors (ink with a
   -- little green; the wider view can see some of it), plain dark indoors
   local r, g, b = palette.get("ink")
-  if not inside then
+  local region = not onMap and map.regions[map.regionAt(player.feetTile()) or ""]
+  local underground = region and region.cave         -- in a cave: plain dark all round
+  if not inside and not underground then
     local lr, lg, lb = palette.get("leaf_dark")
     r, g, b = r + (lr - r) * 0.3, g + (lg - g) * 0.3, b + (lb - b) * 0.3
   end
@@ -1223,7 +1239,7 @@ function realDraw()
     love.graphics.clear(0, 0, 0, 0)
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(canvas)
-    local door = isInside() and doorway.door.exit or doorway.door
+    local door = doorway.goingIn and doorway.door or doorway.door.exit
     local dx, dy = iso.point((door.col - 0.5) * map.TILE, (door.row - 0.5) * map.TILE)
     doorway.sx = (dx - camera.x) * zoom * RES
     doorway.sy = (dy - camera.y) * zoom * RES
@@ -1248,7 +1264,7 @@ function realDraw()
   screen.begin()
   love.graphics.draw(canvas, 0, 0, 0, screen.W / CANVAS_W, screen.H / CANVAS)
   -- the watercolour-on-paper finish over the world (src/paper.lua, data/look.lua)
-  paper.draw(0, 0, screen.W, screen.H)
+  paper.draw(0, 0, screen.W, screen.H, underground)
 
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp
@@ -1261,11 +1277,12 @@ function realDraw()
     minimap.draw(state, overworld, player)
   end
   if state.menu == "letter" then letter.draw(state)
+  elseif state.menu == "mirror" then mirror.draw(state)
   elseif state.menu == "backpack" then backpack.draw(state, game.menuContext())
   elseif state.menu == "journal" then journal.draw(state)
   elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" or state.menu == "trial" or state.menu == "hero" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, game.menuContext()) end
-  if state.menu and state.menu ~= "letter" and state.menu ~= "hero" then hud.drawMessage(state, screen.H - 70) end
+  if state.menu and state.menu ~= "letter" and state.menu ~= "hero" and state.menu ~= "mirror" then hud.drawMessage(state, screen.H - 70) end
   screen.endSquare()
   -- a wide phone screen: dim the world beside the square too while a menu is open
   if state.menu and screen.W > screen.H then

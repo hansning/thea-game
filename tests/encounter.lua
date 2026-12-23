@@ -116,6 +116,34 @@ wild.update(0,region,player,1)
 for _,a in ipairs(wild.list) do assert(a.patch~=raccoon.patch) end
 assert(#wild.list==3)
 
+-- X in a scuffle: a swing with the tool in hand stops a rush and tires the raccoon;
+-- a clap only stops it. Then she needs a moment.
+for _,tool in ipairs({ false, "base.shovel", "base.axe", "base.garden_fork", "base.broadfork" }) do
+  local swings=0
+  fight.swing=function() swings=swings+1 end
+  fight.tool={ id="base.hands", name="Empty hands" }
+  for _,t in ipairs(require("data.tools")) do if t.id==tool then fight.tool=t; assert(t.defence) end end
+  start()
+  for i=1,200 do
+    s=assert(fight.active, "the fight ended before a rush")
+    if s.enemy=="warn" then break end
+    frame()
+  end
+  assert(s.enemy=="warn")
+  player.x,player.y=s.wild.x+30,s.wild.y
+  local hp,want=s.hp,tool and fight.tool.defence.tire or 0
+  assert(frame().note, "X is offered")
+  hp=s.hp
+  frame("c")
+  assert(swings==1 and s.enemy=="rest" and s.swingWait>4)
+  assert(hp-s.hp==want or hp-s.hp==want+1, "tires it by "..want)      -- (+1: the cat may land one too)
+  s.enemy,s.clock,s.mark="warn",5,{x=player.x,y=player.y}
+  frame("c")
+  assert(swings==1, "not again straight away")
+  fight.stop(false)
+end
+fight.swing,fight.tool=nil,nil
+
 -- A save during a pounce keeps the energy spent but releases both animals.
 start()
 for i=1,100 do

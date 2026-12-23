@@ -43,7 +43,7 @@ function effects.sparkle(x, y)
   end
 end
 
--- Little wind lines, for a shoo or a broom sweep
+-- Little wind lines, for a shoo or a swing
 function effects.whoosh(x, y, dirX, dirY)
   for i = 1, 6 do
     local spread = (math.random() - 0.5) * 30

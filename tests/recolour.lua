@@ -15,9 +15,13 @@ function mask:getPixel(x,y)
   if x%2==0 then return 1,0,0 end
   return 0,1,0
 end
-sprites.heroMask = function() return mask,picture,{2,2} end
+sprites.heroMask = function() return mask,picture end
+for id,sheet in pairs(require("data.painted").sheets) do
+  if id:find("^base.look_thea") then sheet.frame = {2,2} end
+end
 local checked = 0
-sprites.recolourPainted = function(id,fn)
+sprites.wear = function(_,layers)
+  local fn = layers[1].recolour
   for x=0,3 do
     local a,b,c = picture:getPixel(x,0)
     local d,e,f = picture:getPixel(x,1)
@@ -41,7 +45,7 @@ sprites.recolourPainted = function(id,fn)
     end
   end
 end
-wardrobe.dress("thea","base.shirt_sky",{skin=skin.id,hair=hair.id})
+wardrobe.dress("thea",{top="base.shirt_sky"},{skin=skin.id,hair=hair.id})
 assert(checked==8)      -- (one sheet now, not a walking and a working one)
 local recolour = require("src.recolour")
 assert(not recolour.mapper({}, {}, nil))

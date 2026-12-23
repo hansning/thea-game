@@ -103,6 +103,14 @@ local function pressA()
     elseif target.note then game.say(target.note) end
     return
   end
+  if target.setDecor then
+    local p=farm.plotAt(target.col,target.row)
+    if target.label and farm.apply{type="setDecor",plot=p.id,item=state.placing} then
+      player.startAction("pick")
+      state.placing=false
+    elseif target.note then game.say(target.note) end
+    return
+  end
   if target.setCellar then
     if target.label and farm.apply{type="setCellar",plot=farm.plotAt(target.col,target.row).id} then
       state.placing = false
@@ -197,6 +205,8 @@ local function pressA()
       game.say(greeting)
     end
     if taskLine and news then game.sayNext(v.def.name .. ': "' .. news .. '"') end
+    -- their notice at the village green: offer to hand it over (they still say hello if she keeps it)
+    if not taskLine and not reply then require("src.requests").ask(game, state, v) end
     if closer then state.morningTip = "I think " .. v.def.name .. " and I are " .. villagers.levelName(v) .. " now." end
     return
   elseif target.kind == "building" then
@@ -206,6 +216,9 @@ local function pressA()
       state.menu, state.menuIndex = "hardware", 1      -- the hardware store: buy instead of crafting
     elseif target.open and target.building.shop == "bakery" then
       state.menu, state.menuIndex = "bakery", 1        -- the bakery: food, and a few vegetables sold
+    elseif target.open and target.building.shop == "apothecary" then
+      if #require("src.apothecary").rows() > 0 then state.menu, state.menuIndex = "apothecary", 1    -- sell foraged plants
+      else game.say(require("data.apothecary").nothing) end
     elseif target.open then
       game.say(target.keeper.def.name .. " is right outside. I should say hello!")
     else
@@ -283,9 +296,16 @@ local function pressA()
       end
     end
     return
-  elseif target.kind == "notice" then
-    game.say(village.notice)
+  elseif target.kind == "soak" then
+    -- into the hot spring (src/hot_spring.lua); any button or step and she's out again
+    require("src.hot_spring").enter(target.col, target.row)
+    game.say(require("data.places").places["base.lookout_ridge"].soak)
     return
+  elseif target.kind == "notice" then
+    require("src.requests").board(game,state)
+    return
+  elseif target.kind == "mirror" then
+    require("src.mirror").open(state)
   elseif target.kind == "look" then
     game.say(target.text)
     local region = map.regions[map.regionAt(player.feetTile())]
@@ -310,7 +330,7 @@ local function pressA()
   end
   if target.kind == "raccoon" then
     player.faceToward(raccoon.x, raccoon.y)
-    player.startAction("shoo")
+    game.swing()
     local fx, fy = player.facingVector()
     effects.whoosh(player.x + fx * 10, player.y - 14 + fy * 6, fx, fy)
     raccoon.startle("shoo", player.x)
@@ -564,6 +584,8 @@ local function pressA()
     state.placing = d.id
     player.startAction("pick")
     game.say("Carrying the " .. game.placingName(d.id) .. ". A new spot should surprise the raccoon again. (face an empty spot, A)")
+  elseif target.kind == "leaves" then
+    if require("src.ground_litter").gather(farm,target.col,target.row) then game.say("I gathered 1 fibre.") end
   elseif target.kind == "pickup" then
     local item = pickups.take(target.pickup)
     bag.add(item)

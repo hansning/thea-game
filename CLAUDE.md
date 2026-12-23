@@ -102,7 +102,7 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
   Which button does which job lives in data/controls.lua.
 - HUD and menus draw in logical 720x720 (screen.W, screen.H from src/screen.lua);
   never type 720 into code. screen.lua letterboxes it into the real window.
-  On a phone held sideways screen.W grows and the world fills the width; the HUD,
+  On any wide screen (up to 20:9) screen.W grows and the world fills the width; the HUD,
   menus and title panels draw in the middle square (screen.beginSquare / endSquare).
 - Files only through src/save.lua (love.filesystem); no operating-system paths in game code.
 - Images load once, in src/sprites.lua.
@@ -190,4 +190,4 @@ Step 2, farm basics (in progress). Built so far, each with a section in docs/cur
 Not built yet, according to those notes (check the code first): bolting, tall
 corn, blocks, lasso (large animals), birds, animals walking in the North Woods, a hardware store keeper, people at the
 neighbour farms, and a painting for the burnt barn. Ask before starting any of these.
-Newest changes: CHANGELOG.md. Saves are at version 22 (save.VERSION in src/save.lua).
+Newest changes: CHANGELOG.md. Saves are at version 26 (save.VERSION in src/save.lua).

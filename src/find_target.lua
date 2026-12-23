@@ -240,7 +240,7 @@ local function findTarget()
   end
   if building then
     local def = building.def
-    local keeper = building.region == "village" and villagers.keeperOf(building.number) or nil
+    local keeper = building.region == "village" and (villagers.keeperOf(building.number) or def.id and villagers.keeperOf(def.id)) or nil
     local open = keeper and villagers.atWork(keeper)
     -- the hardware store keeps set hours instead (data/hardware.lua)
     if def.shop == "hardware" then open = day.hour >= hardware.open and day.hour < hardware.close end
@@ -253,6 +253,8 @@ local function findTarget()
   -- (a place can have its own words for a letter: its "looks" in data/places.lua)
   local r = map.regions[map.regionOfRow(fr) or ""]
   local own = r and r.place and placesData.places[r.place]
+  local soak = own and own.spring and require("src.hot_spring").target(fc, fr)
+  if soak then return soak end
   local look = own and own.looks and own.looks[letter] or placesData.looks[letter]
   if look then
     return { kind = "look", col = fc, row = fr, label = "Look", letter = letter, text = lookText(look) }
@@ -265,10 +267,18 @@ local function findTarget()
              label = pickups.label(pickup) }
   end
 
+  if not state.placing and require("src.ground_litter").at(farm,farm.leaves,fc,fr) then
+    return {kind="leaves",col=fc,row=fr,label="Gather leaves",note="I can use the fibre for compost."}
+  end
+
   -- the bee hotel: set it down on a free spot, or pick it up to move it
   local hotel = state.beeHotel
   if hotel and hotel.col == fc and hotel.row == fr then
     return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
+  end
+  local decorated=farm.plotAt(fc,fr)
+  if decorated and decorated.decor and not state.placing then
+    return {kind="decor",plot=decorated,col=fc,row=fr,bHint="Lift",note=require("data.items")[decorated.decor].about}
   end
   if farm.cellar and not state.placing and farm.cellar.col==fc and farm.cellar.row==fr then
     local n = require("src.cellar").size(farm.cellar)
@@ -366,6 +376,7 @@ local function findTarget()
       t.note = "The " .. name .. "'s sap is running! Dad always tapped them... I could make a tap and pail (X)"
     elseif plant and plant.def.gives and tool.action ~= "chop" then
       t.note = "A " .. name .. ". " .. items[plant.def.gives.item].name .. ": " .. plants.whenText(plant.def.gives)
+    elseif not map.onFarm(fr) then t.note = "A " .. name .. ". Best left standing out here"
     elseif tool.action ~= "chop" then t.note = "A " .. name .. ". I'd need the axe to bring it down (L / R)"
     elseif player.energy < game.energyCost("chop") then t.note = "I'm too tired. I need a rest in bed"
     else
@@ -377,6 +388,10 @@ local function findTarget()
 
   if letter == "B" then
     return { kind = "bed", col = fc, row = fr, label = "Sleep" }
+  end
+  -- the dresser and its looking glass in the hero's bedroom: change clothes
+  if letter == "q" and map.regionOfRow(fr) == "house_up" then
+    return { kind = "mirror", col = fc, row = fr, label = "Change clothes" }
   end
   if letter == "K" then
     return { kind = "stove", col = fc, row = fr, label = "Cook" }
@@ -404,7 +419,8 @@ local function findTarget()
   local pump = facingPlot and farm.standingOn(facingPlot) == "pump"     -- (mended: a broken one is a repair)
   if letter == "w" or letter == "u" or pond or pump then
     local t = { kind = "well", col = fc, row = fr }
-    if tool.id ~= "base.watering_can" then
+    if not map.onFarm(fr) then t.note = letter == "u" and "A kitchen sink" or "A well. Cold and clear"
+    elseif tool.id ~= "base.watering_can" then
       t.note = pond and "The pond. I could fill the can here, or reshape it with the shovel"
         or (pump and "Dad's old pump. I could fill the can here")
         or (letter == "u" and "The kitchen sink. I could fill the can here")
@@ -414,6 +430,10 @@ local function findTarget()
     return t
   end
 
+  if state.placing and not map.onFarm(fr) then
+    return { kind = "none", col = fc, row = fr, bHint = "Put it away",
+             note = "This belongs back home on the farm" }
+  end
   if state.placing == "base.field_stakes" and not map.isInside(fc, fr) then
     -- marking a new field: first one corner stake, then the opposite corner
     local first = state.stakeA
@@ -443,6 +463,13 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
+    local decor=require("src.decor")
+    if decor.known(state.placing) then
+      t.setDecor=true
+      t.note=decor.problem(farm,spot,state.placing)
+      if not t.note then t.label="Set "..game.placingName(state.placing) end
+      return t
+    end
     if state.placing=="base.cellar" then
       t.setCellar = true
       if spot and farm.canApply{type="setCellar",plot=spot.id} then t.label="Set cellar"

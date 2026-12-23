@@ -37,9 +37,9 @@ end
 local LISTS = { hero = HERO_ORDER, skin = looks.skin, hair = looks.hair }
 
 -- The choices on a row. Clothes depend on the hero, and on whether this is a new
--- game (just shirts) or "Change hero" (everything that fits them).
+-- game (just shirts) or "Change hero" (every top that fits them).
 local function listOf(d, row)
-  if row == "shirt" then return wardrobe.outfitsFor(HERO_ORDER[d.hero], not d.changing) end
+  if row == "shirt" then return d.changing and wardrobe.clothesFor(HERO_ORDER[d.hero], "top") or wardrobe.shirts() end
   return LISTS[row]
 end
 
@@ -56,10 +56,10 @@ function page.choices(d)
            look = { skin = looks.skin[d.skin].id, hair = looks.hair[d.hair].id } }
 end
 
--- Dress the walking pictures in what's picked so far (just those: it's quick)
+-- Dress the hero in what's picked so far
 local function preview(d)
   local c = page.choices(d)
-  wardrobe.dress(c.hero, c.shirt, c.look, true)
+  wardrobe.dress(c.hero, wardrobe.with(d.changing and wardrobe.worn or wardrobe.start, c.shirt), c.look)
 end
 
 -- now (optional) = the hero being changed: { hero, name, shirt, look }
@@ -193,7 +193,7 @@ function page.draw(state)
     love.graphics.ellipse("fill", x + 120, y + 345, 96, 26)
     love.graphics.ellipse("fill", x + 120, y + 575, 70, 20)
     love.graphics.setColor(1, 1, 1)
-    local sheet = wardrobe.sheetOf(page.choices(d).shirt, HERO_ORDER[d.hero]) or hero.walk
+    local sheet = wardrobe.sheet() or hero.walk
     sprites.drawPainted(sheet, "stand_front", 0, x + 120, y + 350, false, 4.6)
     sprites.drawPainted(sheet, "stand_back", 0, x + 120, y + 580, false, 3.4)
 
@@ -220,7 +220,7 @@ function page.draw(state)
           local c = item.colour or item.swatch
           love.graphics.setColor(c[1], c[2], c[3])
         elseif row == "shirt" then
-          love.graphics.setColor(palette.get(item.swatch))
+          love.graphics.setColor(palette.get(item.swatch or "cream"))
         end
         if row ~= "hero" and row ~= "name" then
           love.graphics.circle("fill", right - 36, ry + 34, 17)

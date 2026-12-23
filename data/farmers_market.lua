@@ -22,7 +22,8 @@ return {
   -- where customers stand in line (tiles from the table): first in front of
   -- it, then one tile left and one down each time, which is a straight line
   -- to the left on screen (so they don't stand on top of each other)
-  queue = { { 0, 1 }, { -1, 2 }, { -2, 3 }, { -3, 4 }, { -4, 5 } },
+  queue = { { 0, 1 }, { -1, 2 }, { -3, 3 }, { -4, 4 }, { -5, 5 } },
+  -- (one extra tile left after the second, past the stall on the south side)
   -- where they come from and go back to (village tiles): Main Street,
   -- Market Street and Water Street around the green
   comeFrom = { { 54, 30 }, { 68, 30 }, { 56, 45 }, { 41, 30 } },

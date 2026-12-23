@@ -38,7 +38,37 @@ local function handTools()
   end
   return list
 end
+-- Away from the farm the tools stay home and her hands are free (Hans, 2026-12-23),
+-- except in the wild places: there she holds one tool that could fend an animal off
+-- (data/tools.lua "defence"), from those she carries. It can't dig or chop out there, so
+-- it's handed out without its "action". state.toolIndex is kept for when she's home.
+local HANDS = { id = "base.hands", name = "Empty hands" }
+local function toolsHere()
+  local _, row = player.feetTile()
+  return map.onFarm(row)
+end
+local away = {}           -- tool ID -> the tool as she holds it away from home
+local function wildTools()
+  local list = {}
+  local region = map.regions[map.regionAt(player.feetTile()) or ""]
+  if region and region.wild then
+    for _, t in ipairs(handTools()) do
+      if t.defence then
+        away[t.id] = away[t.id] or { id = t.id, name = t.name, icon = t.icon, held = t.held or t.action, defence = t.defence }
+        list[#list + 1] = away[t.id]
+      end
+    end
+  end
+  list[#list + 1] = HANDS
+  return list
+end
+local function wildTool()
+  local list = wildTools()
+  for i, t in ipairs(list) do if t.id == (state.wildTool or "base.shovel") then return t, i, list end end
+  return list[1], 1, list
+end
 local function currentTool()
+  if not toolsHere() then state.hand = {}; return (wildTool()) end
   state.hand = handTools()
   state.toolIndex = math.max(1, math.min(state.toolIndex, #state.hand))
   return state.hand[state.toolIndex]
@@ -52,12 +82,29 @@ end
 
 -- L and R: switch tools
 local function switchTool(step)
+  if not toolsHere() then              -- (out in the wild: the tools for a scuffle, or empty hands)
+    local _, i, list = wildTool()
+    if #list > 1 then
+      state.wildTool = list[(i - 1 + step) % #list + 1].id
+      game.say(currentTool().name)
+    end
+    return
+  end
   local n = #handTools()
   state.toolIndex = (state.toolIndex - 1 + step) % n + 1
   -- she chose this herself: don't swap it automatically while she faces this tile
   local fc, fr = player.facingTile()
   state.manualTile = fc .. "," .. fr
   game.say(currentTool().name)
+end
+
+-- Shooing an animal: a swing with whatever is in her hand, or a wave of her arms
+-- (Hans, 2026-12-23: no broom out of nowhere)
+local heldTools = require("data.held_tools")
+local function swing()
+  local tool = currentTool()
+  local held = (tool.held or tool.action or "") .. "_swing"
+  if heldTools[held] then player.startAction("sweep", nil, held) else player.startAction("shoo") end
 end
 
 -- The tool that fits what Thea is facing (the next step for that ground).
@@ -98,6 +145,7 @@ end
 -- If she doesn't, remember which one she'd need, to say so.
 local function autoPickTool()
   state.missingTool = nil
+  if not toolsHere() then return end
   local fc, fr = player.facingTile()
   local key = fc .. "," .. fr
   if state.manualTile == key then return end      -- she chose for herself
@@ -137,6 +185,7 @@ game.autoPickTool = autoPickTool
 game.currentTool = currentTool
 game.onRack = onRack
 game.switchTool = switchTool
+game.swing = swing
 game.toolById = toolById
 game.toolOwned = toolOwned
 end

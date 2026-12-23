@@ -422,14 +422,15 @@ local PLACE_ORDER = { "base.willowbend", "base.greystone", "base.heron_marsh", "
                       "base.north_woods", "base.saltwind", "base.applewood",
                       "base.scene_woods", "base.scene_farm",   -- (test scenes, Hans 2026-12-15)
                       "base.frostgate", "base.clover_hill", "base.purple_rise", "base.bramble_corners",
-                      "base.ironwood", "base.whistling_dunes", "base.west_light", "base.east_light" }
+                      "base.ironwood", "base.whistling_dunes", "base.west_light", "base.east_light",
+                      "base.sea_cave", "base.lookout_ridge" }
 local extraRegions = {}
 for _, id in ipairs(PLACE_ORDER) do
   local place = placesData.places[id]
   addBand(place.region, place.ground, GAP)
   local b = bands[place.region]
   extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore,
-                                  ring = place.ring, lift = place.lift, shade = place.shade, rows = place.rows, rocky = place.rocky, fossils = place.fossils, northShore = place.northShore, dunes = place.dunes, orchard = place.orchard }
+                                  ring = place.ring, lift = place.lift, shade = place.shade, rows = place.rows, rocky = place.rocky, wild = place.wild, fossils = place.fossils, northShore = place.northShore, dunes = place.dunes, orchard = place.orchard, cave = place.cave, spring = place.spring, maxHeight = place.maxHeight }
 end
 -- The barn's and the greenhouse's insides go last, so nothing above moves
 addBand("barn", BARN, GAP)
@@ -566,6 +567,15 @@ function map.regionOfRow(row)
 end
 function map.regionAt(col, row) return map.regionOfRow(row) end
 
+-- Is this row on Thea's own farm, its buildings included? Farm tools and
+-- building stay there (Hans, 2026-12-23).
+local FARM_ROOMS = { farm = true, house = true, house_up = true, barn = true, greenhouse = true }
+function map.onFarm(row)
+  local name = map.regionOfRow(row)
+  if not name then return true end
+  return FARM_ROOMS[name] or map.regions[name].outside == "farm"
+end
+
 -- Where Thea starts (in pixels, at her feet): just outside the front door.
 -- (A first guess here; the real spot is worked out from the farmhouse plan
 -- further down, by the porch.)
@@ -601,7 +611,8 @@ end
 local hillHeight = {}          -- (row * 4096 + col) -> height, only where it isn't 0
 local function smooth(s) return s * s * (3 - 2 * s) end
 local WATERY = { ["~"] = true, ["+"] = true, F = true, ["="] = true }
-local function addHills(r, hills, extraWet, maxHeight)
+-- levels = flat shelves cut into the slopes: { col, row, how far they reach, height }
+local function addHills(r, hills, extraWet, maxHeight, levels)
   maxHeight = maxHeight or 7       -- the tallest a hill may get (a place can allow more)
   -- how far each tile is from the nearest water, in tiles: two sweeps over
   -- the place (quick, even for the big village with its bay)
@@ -647,6 +658,11 @@ local function addHills(r, hills, extraWet, maxHeight)
         local d = math.sqrt((col - hill[1]) ^ 2 + (row - (r.first - 1 + hill[2])) ^ 2)
         if d < hill[3] then h = h + hill[4] * smooth(1 - d / hill[3]) end
       end
+      for _, l in ipairs(levels or {}) do
+        local d = math.sqrt((col - l[1]) ^ 2 + (row - (r.first - 1 + l[2])) ^ 2)
+        -- (flat over its inner half, then easing into the slope)
+        if d < l[3] then h = h + (l[4] - h) * smooth(math.min(1, 2 * (1 - d / l[3]))) end
+      end
       if h > 0 then
         local near = at(col, row - r.first + 1)
         h = h * smooth(math.max(0, math.min(1, (near - 1) / 3)))
@@ -658,7 +674,7 @@ local function addHills(r, hills, extraWet, maxHeight)
 end
 for _, r in pairs(extraRegions) do
   local def = placesData.places[r.place]
-  if def.hills then addHills(r, def.hills, nil, def.maxHeight) end
+  if def.hills then addHills(r, def.hills, nil, def.maxHeight, def.levels) end
 end
 addHills(map.regions.village, require("data.village").hills or {})
 -- the farm's rolling hills (the "hills" circles in data/maps/farm.tmx); its ponds are plot heights,
@@ -701,7 +717,7 @@ function map.doorLocked(col, row) return false end
 local SHAPES = {
   -- a front door: walk onto it to go in, unless it's locked
   D = function(col, row) if map.doorLocked(col, row) then return FULL end end,
-  X = FULL, n = FULL,                       -- the house from outside; nothing
+  X = FULL, n = FULL,                       -- the house from outside, a cave's rock; nothing
   N = { { 6, 9, 18, 15 } },                 -- the village notice board
   G = { { 8, 8, 16, 16 } },                 -- a village gatepost
   M = { { 8, 8, 16, 16 } },                 -- tree trunks
@@ -712,7 +728,7 @@ local SHAPES = {
   ["~"] = FULL,                             -- open water in the wild places
   t = { { 8, 8, 16, 16 } },                 -- a wild tree's trunk
   ["*"] = { { 8, 8, 16, 16 } },             -- a shade tree in the village
-  ["!"] = { { 1, 5, 23, 19 } },             -- a market table
+  ["!"] = {},                               -- a market stall: bigger than its tile (data/town_things.lua "stall")
   ["-"] = { { 3, 8, 21, 16 } },             -- a bench and signpost
   ["^"] = { { 1, 3, 5, 7 }, { 1, 17, 5, 21 }, { 19, 3, 23, 7 }, { 19, 17, 23, 21 } },   -- the swings' legs
   ["/"] = { { 2, 6, 22, 13 } },             -- the slide
@@ -960,6 +976,22 @@ end
 -- pump): the boxes it blocks, or nil for none
 function map.setPart(col, row, boxes) partShapes[row * 4096 + col] = boxes end
 
+-- Makes a rectangle of the world solid, x1, y1 to x2, y2 in world pixels:
+-- each tile it touches gets its piece. col, row = the tile it belongs to (so
+-- facing any side of a market stall counts as facing the stall), if any.
+function map.addSolid(x1, y1, x2, y2, col, row)
+  local T = map.TILE
+  for r = math.floor(y1 / T) + 1, math.ceil(y2 / T) do
+    for c = math.floor(x1 / T) + 1, math.ceil(x2 / T) do
+      local left, top = (c - 1) * T, (r - 1) * T
+      local key = r * 4096 + c
+      partShapes[key] = partShapes[key] or {}
+      table.insert(partShapes[key], { math.max(x1 - left, 0), math.max(y1 - top, 0),
+        math.min(x2 - left, T), math.min(y2 - top, T), col = col, row = row })
+    end
+  end
+end
+
 -- Which solid thing covers this point? Returns its tile (col, row), or
 -- nothing. Shapes can spill into the tiles next door, so look there too.
 function map.thingAt(x, y)
@@ -968,7 +1000,7 @@ function map.thingAt(x, y)
     for col = c0 - 1, c0 + 1 do
       local lx, ly = x - (col - 1) * map.TILE, y - (row - 1) * map.TILE   -- where, from that tile's corner
       for _, b in ipairs(map.shapeOf(col, row)) do
-        if lx >= b[1] and lx < b[3] and ly >= b[2] and ly < b[4] then return col, row end
+        if lx >= b[1] and lx < b[3] and ly >= b[2] and ly < b[4] then return b.col or col, b.row or row end
       end
     end
   end
@@ -1279,6 +1311,23 @@ for name, r in pairs(map.regions) do
   end
 end
 
+-- A cave's mouth works like a door too (data/places.lua "mouth"), though the
+-- cave has no room to look into: the view zooms through (main.lua doorway).
+for name, r in pairs(map.regions) do
+  local mouth = r.place and placesData.places[r.place] and placesData.places[r.place].mouth
+  if mouth then
+    local cave, exit = map.regions[mouth.into], nil
+    for row = cave.first, cave.last do
+      local col = layout[row]:find("E", 1, true)
+      if col then exit = { col = col, row = row } end
+    end
+    local row = r.first + mouth[2] - 1
+    table.insert(map.doors, { col = mouth[1], row = row, region = mouth.into, exit = exit, cave = true,
+      inX = (exit.col - 0.5) * map.TILE, inY = (exit.row - 1.4) * map.TILE,
+      outX = (mouth[1] + 0.3) * map.TILE, outY = (row + 0.3) * map.TILE })
+  end
+end
+
 -- The farmhouse's stairs work like a door. Thea walks up the flight (`)
 -- and onto the top step (<): the attic takes over and she comes out just
 -- above the stairwell (>). Stepping into the stairwell brings her back down,
@@ -1399,6 +1448,43 @@ function map.draw(camX, camY, viewW, viewH, fieldTile)
       elseif ch == "n" then name = nil                                 -- nothing: stays dark
       else name = fenceTile(col, row) end
       if name then sprites.drawTile(name, (col - 1) * map.TILE, (row - 1) * map.TILE) end
+    end
+  end
+end
+
+-- The village's things to bump into (data/town_things.lua): the barrels and
+-- crates standing about, the market stalls, and what's painted sticking out
+-- of the buildings. map.townThings = the loose ones, for src/town_things.lua.
+map.townThings = {}
+do
+  local data = require("data.town_things")
+  local T, top = map.TILE, map.regions.village.first - 1
+  for _, t in ipairs(data.list) do
+    local kind = data.kinds[t[1]]
+    local w, d = kind.w, kind.d
+    if t.flip then w, d = d, w end
+    local x, y = t[2] * T, (top + t[3]) * T
+    local thing = { kind = kind, name = t[1], flip = t.flip, x = x, y = y, x2 = x + w / 2, y2 = y + d / 2 }
+    map.townThings[#map.townThings + 1] = thing
+    map.addSolid(x - w / 2, y - d / 2, x + w / 2, y + d / 2)
+  end
+  for _, t in ipairs(map.find("!")) do
+    local x, y, s = (t.col - 1) * T, (t.row - 1) * T, data.stall
+    map.addSolid(x + s[1], y + s[2], x + s[3], y + s[4], t.col, t.row)
+  end
+  for _, b in ipairs(map.buildings) do
+    local out = b.row1 > top and b.row2 <= map.regions.village.last and b.def and data.painted[b.def.art]
+    if out then
+      local x1, y1, x2, y2 = (b.col1 - 1) * T, (b.row1 - 1) * T, b.col2 * T, b.row2 * T
+      local size = (x2 - x1 + y2 - y1) / 10            -- (one "out" for this building's size)
+      local front, side = out.front, out.side
+      if b.def.art_flip then front, side = side, front end
+      for _, p in ipairs(front or {}) do
+        map.addSolid(x1 + p[1] * (x2 - x1), y2, x1 + p[2] * (x2 - x1), y2 + p[3] * size)
+      end
+      for _, p in ipairs(side or {}) do
+        map.addSolid(x2, y1 + p[1] * (y2 - y1), x2 + p[3] * size, y1 + p[2] * (y2 - y1))
+      end
     end
   end
 end
