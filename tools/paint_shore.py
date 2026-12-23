@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Paint a place's whole limestone shore as one picture (Hans, 2026-12-23: the
+"""Paint a place's whole beach as one picture (Hans, 2026-12-23: the
 shore should look like the painted mockups, not like stamped tiles).
 
     python3 tools/paint_shore.py ironwood
 
 Reads the place's map letters from data/places.lua and works out how far every
-spot is from the lake. From that it paints broad steps of stone going down to
-the water, a wet edge, clear shallows and curved joins to the grass and path.
+spot is from the lake. From that it paints slim steps up by the woods, then
+sand sloping gently into the water with no drop at the edge (Hans, 2026-12-23),
+a wet band, clear shallows and curved joins to the grass and path.
 Writes assets/sprites/painted/shore_<place>_<n>.png and data/shore_<place>.lua
 (where each piece goes, and where the moving foam lies). src/shore_painting.lua
 draws them into the cached ground. Run it again after changing the map letters.
@@ -26,10 +27,11 @@ PREVIEW = next((a for a in sys.argv[2:] if a.endswith(".png")), None)     # (a p
 Q = 28                  # working dots per tile
 PAD = 7                 # tiles painted past the map's edge, then faded away
 TOP = 9                 # first map row of the painting (above it: grass)
-STEPS = [1.5, 4.0, 7.2]          # tiles from the lake where the stone steps up
+STEPS = [3.0, 5.0, 7.6]          # tiles from the lake where the ground steps up
+BEACH = 2.4                      # tiles of open sand, sloping down to the water
 # (each step is up to 9 picture pixels high, 2 = 1 game pixel)
-WATER_H = -34
-DROP_H = -44                      # the lake's bed drops away here, SHELF tiles out
+WATER_H = -30
+DROP_H = -39                      # the lake's bed drops away here, SHELF tiles out
 SHELF = 2.5
 LAKE = np.array([0x3f, 0x68, 0x7e], np.float32)      # data/palette.lua lake_deep
 rng = np.random.default_rng(7)
@@ -106,9 +108,7 @@ path_tile = grid == "d"
 rock = signed(~smooth(rock_tile | path_tile, 0.7, 0.42, noise(1.0, 4) * 0.16))   # tiles in from the grass
 path = signed(smooth(path_tile, 0.65, 0.42, noise(0.9, 5) * 0.12))              # negative on the path
 
-# the lake's edge breaks along the blocks too, only less
 small, small_id, small_pts = slabs(1.5, 1.05, 11)      # the blocks an edge breaks along
-big, big_id, _ = slabs(3.6, 2.3, 12)                   # the few big cracks on top
 
 
 def at_seed(field):
@@ -116,14 +116,11 @@ def at_seed(field):
     return field[p[:, 1], p[:, 0]][small_id]
 
 
-main = 0.6 * d + 0.4 * at_seed(d) < 0
-main = nd.gaussian_filter(main.astype(np.float32), 2) > 0.5
-d = signed(main)
-blocky = 0.4 * d + 0.6 * at_seed(d)
+blocky = 0.75 * d + 0.25 * at_seed(d)
 level = np.zeros((gh, gw), np.int8)
 for n, s in enumerate(STEPS):            # (each step wanders on its own: wide here, narrow there, two meeting in one drop)
     wander = noise(4.0, 6 + n * 3) * 2.1
-    level += blocky + 0.4 * wander + 0.6 * at_seed(wander) > s
+    level += np.where(d < BEACH, 0, blocky + 0.7 * wander + 0.3 * at_seed(wander)) > s
 level[path < 0.25] = 3                                 # (the path stays level with the grass)
 for n in range(1, names.max() + 1):                    # a pool lies on one shelf, never across a step
     if n != names[-1, 0]:
@@ -137,25 +134,25 @@ fall = [step(-.32, .12, noise(5.0, 101 + n) + (0.25 if n == 1 else 0)) for n in 
 height = np.zeros((gh, gw), np.float32)
 for n in range(3):
     height -= np.where(level <= n, 9.0 * fall[n], 0)
-land = height.copy()                                   # (without the water: the shelves alone)
+height = WATER_H + (height - WATER_H) * np.clip(d / BEACH, 0, 1)      # the beach: down to the water, no edge
 height[main] = WATER_H
-height[pools] -= 9
+height -= 7 * np.clip(1 - pool / .7, 0, 1)
 
 # --- colours, seen from straight above -----------------------------------
 C = lambda *c: np.array(c, np.float32)
 mix = lambda a, b, t: a + (b - a) * t[..., None]
 blot, fine, warm = noise(2.6, 21), noise(0.35, 22, 2), noise(4.5, 23)
 grain = nd.gaussian_filter(rng.standard_normal((gh, gw)), 0.8).astype(np.float32)
-tint = np.random.default_rng(5).uniform(-1, 1, big_id.max() + 1).astype(np.float32)[big_id]
-stone = np.broadcast_to(C(238, 224, 193), (gh, gw, 3)).copy()
-stone = mix(stone, C(216, 206, 184), step(-.1, .8, blot) * 0.75)
-stone = mix(stone, C(240, 219, 174), step(.05, .8, warm) * 0.5)
-stone += (tint * 5 + fine * 7 + grain * 5)[..., None]
-stone += np.array([-9, -6, 0, 5], np.float32)[level][..., None]
-crack = (1 - step(0.015, 0.07, big)) * step(0, .3, noise(1.6, 24))
-hair = (1 - step(0.01, 0.035, small)) * step(.3, .6, noise(1.3, 25)) * 0.5
-stone = mix(stone, C(122, 102, 78), np.clip(crack * 0.7 + hair, 0, 1))
-stone = mix(stone, C(250, 240, 214), (1 - step(0.07, 0.17, big)) * (1 - crack) * step(-.2, .4, noise(1.1, 24)) * 0.35)
+stone = np.broadcast_to(C(243, 226, 186), (gh, gw, 3)).copy()        # (sand; the name "stone" is from the first version)
+stone = mix(stone, C(231, 211, 169), step(-.1, .8, blot) * 0.6)
+stone = mix(stone, C(248, 233, 197), step(.05, .8, warm) * 0.6)
+stone += (fine * 5 + grain * 6)[..., None]
+stone += np.array([0, 0, 2, 4], np.float32)[level][..., None]
+# ripples the wind and old waves left: thin broken lines that follow the shore
+for off, seed in ((1.15, 131), (1.9, 132), (3.6, 133), (6.0, 134)):
+    line = np.abs(d - off - noise(2.4, seed) * .7)
+    stone = mix(stone, C(176, 146, 104), (line < .022) * step(.12, .4, noise(1.5, seed + 10)) * 0.6)
+    stone = mix(stone, C(222, 198, 152), (1 - step(.0, .30, line)) * step(.0, .5, noise(1.5, seed + 10)) * 0.4)
 
 # the lit lip of each step, and the shade at its foot
 for n in range(1, 4):
@@ -167,7 +164,7 @@ for n in range(1, 4):
 
 # pebbles, gathered at the feet of the steps
 r = np.random.default_rng(31)
-for _ in range(1500):
+for _ in range(900):
     px, py = r.uniform(PAD, PAD + W), r.uniform(PAD + TOP, PAD + H)
     i, j = int(py * Q), int(px * Q)
     if d[i, j] < 0.1 or rock[i, j] < 0.2 or pool[i, j] < 0.1:
@@ -183,9 +180,7 @@ for _ in range(1500):
     tone = C(224, 214, 192) * r.uniform(.68, 1.03)
     stone[y0:y1, x0:x1] = np.where((e < 1)[..., None], tone, np.where((e < 2.2)[..., None], part * 0.8, part))
 
-# grass and moss in the cracks, more of it up by the woods
-green = np.clip((1 - step(0.02, 0.16, big)) * step(.1, .5, noise(0.8, 41)), 0, 1) * step(3.5, 7.5, d)
-stone = mix(stone, C(134, 146, 88), green * 0.8)
+# grass creeping out from the woods
 near = (1 - step(0.0, 1.1, rock + noise(0.5, 42, 2) * 0.8)) * 0.65
 stone = mix(stone, C(150, 158, 98), near)
 
@@ -218,18 +213,20 @@ if WINTER:                                             # light snow: thick at th
 # wet stone where the waves reach
 # (two flat washes, one inside the other)
 damp = noise(1.2, 45)
-soak = 0.5 * (1 - step(0.62, 0.70, d + damp * 0.4)) + 0.5 * (1 - step(0.26, 0.33, d + damp * 0.22))
-soak = np.maximum(soak, 0.8 * (1 - step(0.14, 0.2, pool + damp * 0.1)))
-stone = mix(stone, stone * C(0.76, 0.66, 0.54), soak)
+edge1, edge2 = 1.05 + damp * 0.45, 0.5 + damp * 0.25
+soak = (d < edge1) * (0.30 + 0.12 * step(edge1 - .5, edge1, d)) + (d < edge2) * (0.22 + 0.18 * step(edge2, 0, d))
+soak = np.maximum(soak, 0.5 * (1 - step(0.22, 0.3, pool + damp * 0.1)))
+stone = mix(stone, stone * C(0.78, 0.66, 0.50), soak)
+stone = mix(stone, C(150, 112, 72), (np.abs(d - edge1) < .02) * step(-.1, .3, noise(1.3, 46)) * 0.55)
 
 # the water: a few flat washes with crisp edges, as in Hans's mockups
 # (/mnt/project-files/thea/references/shore/), clear over the stone at first
-deep = np.where(main, -d, np.where(pools, -pool * 1.3, 0)).astype(np.float32)
+deep = np.where(main, -d, np.where(pools, -pool * 2.6, 0)).astype(np.float32)
 under = noise(1.8, 51) * 0.55 + noise(0.5, 53, 2) * 0.12
 wash = deep + under * step(0.1, 1.2, deep)
 drop = (wash > SHELF) & main                            # past the shelf under the water
-sea = mix(stone * C(0.70, 0.80, 0.76), np.broadcast_to(C(150, 172, 156), stone.shape), step(0.0, 0.5, wash) * 0.75)
-sea = mix(sea, np.broadcast_to(C(124, 160, 152), stone.shape), step(0.80, 0.86, wash) * 0.85)
+sea = mix(stone * C(0.70, 0.80, 0.76), np.broadcast_to(C(186, 180, 136), stone.shape), step(0.0, 0.35, wash) * 0.7)
+sea = mix(sea, np.broadcast_to(C(146, 172, 148), stone.shape), step(0.80, 0.86, wash) * 0.85)
 sea = mix(sea, np.broadcast_to(C(104, 146, 148), stone.shape), step(1.55, 1.62, wash + noise(0.9, 54) * 0.2) * 0.8)
 sea = mix(sea, np.broadcast_to(LAKE + 9, stone.shape), drop.astype(np.float32))
 sea = mix(sea, np.broadcast_to(LAKE, stone.shape), step(SHELF + 1.3, SHELF + 1.4, wash + noise(2.0, 55) * 0.8))
@@ -290,7 +287,8 @@ for n in range(3):
     low = soft(level > n) > 0
     hgt -= np.where(low, 9 * look(fall[n]), 0)
     shelf += ~low
-hgt[soft(pools) < 0] -= 9
+hgt = WATER_H + (hgt - WATER_H) * np.clip(look(d) / BEACH, 0, 1)
+hgt -= 7 * np.clip(1 - look(pool) / .7, 0, 1)
 in_lake = soft(main) < 0
 hgt[in_lake] = WATER_H
 hgt[in_lake & (soft(drop) < 0)] = DROP_H
@@ -361,9 +359,9 @@ r = np.random.default_rng(91)
 for _ in range(4000):
     cx, wy = r.uniform(1, W - 1), r.uniform(TOP + 1, H - 2)
     x, y, i, j = spot(cx, wy)
-    if main[i, j] and 0.25 < deep[i, j] < 2.0 and sum(t[0] == "rock" for t in things) < 26:
-        kind, scale, gap = "rock", r.choice([.34, .45, .6, .8]) * (1.1 - deep[i, j] * .2), 1.6
-    elif not is_water[i, j] and level[i, j] >= 2 and path[i, j] > .5 and 0.1 < rock[i, j] < 9 and small[i, j] < 0.09 and noise_t[i, j] > .12 and sum(t[0] == "tuft" for t in things) < 70:
+    if main[i, j] and 0.5 < deep[i, j] < 2.0 and sum(t[0] == "rock" for t in things) < 9:
+        kind, scale, gap = "rock", r.choice([.34, .45, .6, .8]) * (1.1 - deep[i, j] * .2), 3.0
+    elif not is_water[i, j] and level[i, j] >= 2 and path[i, j] > .5 and 0.1 < rock[i, j] < 9 and noise_t[i, j] > .12 and sum(t[0] == "tuft" for t in things) < 70:
         kind, scale, gap = "tuft", r.uniform(.45, .85), 0.75
     else:
         continue
@@ -372,7 +370,7 @@ for _ in range(4000):
 for kind, cx, wy, x, y, scale, _ in sorted(things, key=lambda t: t[1] + t[2]):
     n = int(cx * 91 + wy * 57)
     if kind == "rock":
-        px, py = [(0, 0), (1, 0), (2, 0), (3, 0), (1, 1)][n % 5]
+        px, py = [(0, 0), (1, 0), (1, 1)][n % 3]
         im, foot = sheet.crop((px * 96, py * 80, px * 96 + 96, py * 80 + 80)), (48, 74)
         a = np.asarray(im, np.float32).copy()
         base = np.nonzero(a[..., 3].max(1) > 60)[0].max()
