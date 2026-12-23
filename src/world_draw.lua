@@ -205,6 +205,7 @@ local function groundName(col, row)
   if ch == "~" or ch == "F" then return "water" end     -- (F: the beaver lodge stands in the pond)
   -- the North Woods: shady forest floor (also under boulders, logs, the snag
   -- and the fox den), the trail in and out, and stepping stones on the creek
+  if ch == "e" and map.letter(col - 1, row) == "l" then return grassTile(col, row) end      -- (a stone on a town's lawn)
   if ch == "," or ch == "e" or ch == "p" or ch == "V" or ch == "I" then
     return (col * 7 + row * 5) % 3 == 0 and "forest_2" or "forest"
   end

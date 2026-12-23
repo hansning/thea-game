@@ -665,8 +665,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   a place's first row carries on behind it; "wild = true" (data/overworld.lua) keeps fields away.
 - Gull Harbour moved to the north shore, west of the dunes (Hans, 2026-12-22). "northShore" = the lake is
   behind its top edge.
-- Next (Hans, 2026-12-22): three towns, each with its own architecture. Cedar Crossing is the second,
-  Gull Harbour the third. Proposed, not agreed: a sea cave at Ironwood Bluffs, and a mountain trail
+- Next (Hans, 2026-12-22): three towns, each with its own architecture. Cedar Crossing is the second
+  (stone and brick, craft workshops: Hans's pick; laid out 2026-12-22 with borrowed pictures, nobody lives
+  there yet and its doors only knock), Gull Harbour the third (not grown yet). Proposed, not agreed: a sea cave at Ironwood Bluffs, and a mountain trail
   that ends at a natural hot spring (square 193, 138, between the two summits).
   Picture: project files, thea/overworld-plan/.
 
