@@ -281,6 +281,7 @@ require("src.find_target")(game)
 local function goToSleep(why)
   if sleepTimer then return end
   require("src.hot_spring").leave()        -- (out of the water first)
+  require("src.climb").leave()             -- (and down off the rocks)
   sleepTimer = 0
   say(why)
 end
@@ -883,6 +884,7 @@ function realUpdate(dt)
   -- the D-pad and stick go by the screen; a tapped walk already knows its way on the grid
   local dx, dy = iso.walkDirection(input.getMove())
   if touch.walkX then dx, dy = touch.walkX, touch.walkY end
+  if not doorway and not game.travel then require("src.climb").update(dt, dx, dy) end
   if player.isBusy() or doorway or game.travel then dx, dy = 0, 0 end   -- stand still while busy
   if state.scene == "overworld" then
     -- On the area map: walk across the county; step onto a place to go there

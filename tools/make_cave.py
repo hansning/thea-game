@@ -2,14 +2,15 @@
 """Makes the rock pictures (crags, the sea cave's mouth and walls, and the small stones along the edges
 of rocky ground):  python3 tools/make_cave.py /mnt/project-files/thea/gemini-art/batch13
 
-The big pieces are cut from Hans's Gemini sheets (batch 13); the small stones from art_raw/rocks/ (cut by
-tools/cut_rocks.py) and the painted boulder. All 2x, like all painted art.
+The big pieces are cut from Hans's Gemini sheets (batch 13); only the fern comes from art_raw/rocks/ (cut by
+tools/cut_rocks.py). All 2x, like all painted art.
 cave.png, frames of 288 x 224 with the foot at (144, 212):
   row 1: wall1 faces down and right, wall2 and wall3 face down and left; dark at the top
   row 2: crag1 to crag3 = outcrops, each its own shape; row 3: the same in winter
+  row 4: the three walls again, low with a rocky crest, for walls with more floor behind them
 cave_mouth.png, frames of 512 x 420, foot (246, 330) = the middle of the opening's floor: summer, winter
-rocks.png, frames of 96 x 80 with the foot at (48, 72): ledge, pale, mossy, boulder, cairn, fern,
-  then stone and splash (in the water) and foam (one soft white stroke).
+rocks.png, frames of 96 x 80 with the foot at (48, 74), named in data/painted.lua: ledge1 to ledge4 for the edges of
+  bare rock, seven loose rocks, a fern, and foam (one soft white stroke).
 cave_light.png: a soft round light, 128 x 128"""
 import glob, os, random, sys
 import numpy as np
@@ -29,9 +30,7 @@ def load(path):
     return im.crop(im.getbbox())
 
 
-KIT = {n: load(RAW + n + ".png") for n in ("ledge", "pale_rocks", "mossy_rocks", "mossy_boulder", "cairn", "fern",
-                                           "stone_in_water", "rocks_in_water")}
-KIT["boulder"] = load(ART + "boulder.png")
+KIT = {}        # small rocks by name, filled in below
 
 
 def piece(rng, name, width, bright=1.0, grey=0.0, flip=None):
@@ -59,13 +58,13 @@ def frame():
 
 
 # The big pieces are Hans's Gemini paintings (batch 13), cut from the sheets' light grey paper.
-def cut(sheet, box, width):
+def cut(sheet, box, width, thick=2):       # (lines thinner than `thick` go, like the ripples round a stone)
     x, y, w, h = box
     a = np.asarray(Image.open(glob.glob(os.path.join(SHEETS, sheet + "_*"))[0]).convert("RGB"), np.float32)
     paper = np.median(a[:40].reshape(-1, 3), 0)
     a = a[y - 12:y + h + 12, x - 12:x + w + 12]
     parts, _ = nd.label(np.abs(a - paper).max(-1) < 14)
-    solid = nd.binary_erosion(nd.binary_opening(parts != parts[2, 2], iterations=2))
+    solid = nd.binary_erosion(nd.binary_opening(parts != parts[2, 2], iterations=thick))
     parts, n = nd.label(solid)                       # (specks, and bits of the next picture, go)
     size = nd.sum(solid, parts, range(1, n + 1))
     edge = set(np.concatenate([parts[:5].ravel(), parts[-5:].ravel(), parts[:, :5].ravel(), parts[:, -5:].ravel()]))
@@ -93,12 +92,21 @@ def flip(im):
     return im.transpose(Image.FLIP_LEFT_RIGHT)
 
 
-sheet = Image.new("RGBA", (W * 3, H * 3), (0, 0, 0, 0))
+KIT["fern"] = load(RAW + "fern.png")
+for name, sheet_no, box in (("ledge1", "01", (84, 222, 522, 326)), ("ledge2", "01", (626, 222, 512, 326)),      # these two run up to the right
+                            ("ledge3", "01", (1194, 222, 512, 326)), ("ledge4", "01", (1726, 222, 532, 326)),   # and these down to the right
+                            ("ledge", "02", (100, 205, 430, 248)), ("pale", "02", (670, 172, 428, 306)),
+                            ("loose", "02", (1822, 195, 411, 265)), ("boulder", "02", (1237, 638, 445, 400)),
+                            ("mossy", "02", (623, 664, 512, 352)), ("ferny", "02", (1246, 148, 422, 338)),
+                            ("stone", "01", (983, 1264, 482, 328)), ("splash", "01", (1714, 1309, 370, 256))):
+    KIT[name] = cut(sheet_no, box, 200, 6 if name in ("stone", "splash") else 2)
+
+sheet = Image.new("RGBA", (W * 3, H * 4), (0, 0, 0, 0))
 
 # 1. the cave's walls: one that faces down and right, two that face down and left
 for n, box in enumerate(((830, 841, 515, 602), (1452, 840, 519, 597), (2082, 845, 517, 595))):
     f = frame()
-    im = cut("03", box, 172)
+    im = whole = cut("03", box, 172)
     a = np.asarray(im).astype(np.float32)            # the top melts into the dark, then away
     y = np.arange(im.height)[:, None]
     k = np.clip((y - 44) / 70, 0, 1)[..., None]
@@ -112,6 +120,19 @@ for n, box in enumerate(((830, 841, 515, 602), (1452, 840, 519, 597), (2082, 845
     im = im.resize((im.width, round(tall * 0.86)), Image.LANCZOS)
     put(f, im, W / 2, FOOT)
     sheet.paste(f, (n * W, 0))
+    # and a low one with a crest of rocks, for walls that have more floor behind them
+    f = frame()
+    face = whole.crop((0, whole.height - 92, whole.width, whole.height))
+    face = face.transform((face.width, 92 + 45), Image.AFFINE, (1, 0, 0, -slant, 1, -45 if slant < 0 else 0), Image.BICUBIC)
+    face = face.resize((face.width, round(face.height * 0.86)), Image.LANCZOS)
+    put(f, face, W / 2, FOOT)
+    rng = random.Random(n + 5)
+    for i in sorted(range(6), key=lambda i: i if n else -i):          # (the ones further back first)
+        x = W / 2 + (i - 2.5) * 32
+        name = ("boulder", "pale", "ledge", "mossy", "ferny", "pale")[(i + n * 2) % 6]
+        top = FOOT - face.height + (x - (W - face.width) / 2) * abs(slant) * 0.86 if n else FOOT - face.height + ((W + face.width) / 2 - x) * abs(slant) * 0.86
+        put(f, piece(rng, name, rng.uniform(58, 72), 0.62, 0.45), x, top + 22 + rng.uniform(-3, 3))
+    sheet.paste(f, (n * W, 3 * H))
 
 # 2. the crags, in summer and with snow
 TALL, SNOWY = (66, 1149, 501, 515), (1711, 1140, 583, 541)
@@ -157,10 +178,12 @@ mouths.save(ART + "cave_mouth.png")
 
 # 4. the small stones
 RW, RH = 96, 80
-stones = Image.new("RGBA", (RW * 5, RH * 2), (0, 0, 0, 0))
+ROCKS = (("ledge1", 94), ("ledge2", 94), ("ledge3", 94), ("ledge4", 94), ("ledge", 90),
+         ("pale", 86), ("loose", 84), ("boulder", 76), ("mossy", 92), ("ferny", 82),
+         ("stone", 88), ("splash", 80), ("fern", 60))
+stones = Image.new("RGBA", (RW * 5, RH * 3), (0, 0, 0, 0))
 rng = random.Random(1)
-for i, (name, w) in enumerate((("ledge", 90), ("pale_rocks", 84), ("mossy_rocks", 90), ("mossy_boulder", 84), ("cairn", 70),
-                               ("fern", 60), ("stone_in_water", 88), ("rocks_in_water", 92))):
+for i, (name, w) in enumerate(ROCKS):
     f = Image.new("RGBA", (RW, RH), (0, 0, 0, 0))
     put(f, piece(rng, name, w, flip=False), RW / 2, 74)
     stones.paste(f, (i % 5 * RW, i // 5 * RH))
@@ -171,7 +194,7 @@ d.arc((110, 262, 290, 350), 215, 320, fill=150, width=7)
 f = f.resize((RW, RH), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.7))
 foam = Image.new("RGBA", (RW, RH), (255, 255, 255, 0))
 foam.putalpha(f)
-stones.paste(foam, (3 * RW, RH))
+stones.paste(foam, (3 * RW, 2 * RH))
 stones.save(ART + "rocks.png")
 
 light = Image.new("RGBA", (128, 128), (255, 255, 255, 0))
