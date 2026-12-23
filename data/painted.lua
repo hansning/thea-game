@@ -123,6 +123,17 @@ local painted = {
       { "base.small_things", 1312, 976 }, -- 192 x 32
       { "garden.marks", 1168, 832 },      -- 144 x 192 (trellis, ribbons, weeds and ladybugs, src/garden_marks.lua)
     },
+    -- Cover frames in the gaps. Skip 32 empty rows at the top. Narrow
+    -- middle and back pieces also skip 36 empty columns on the left.
+    -- Each strip is {source column, first row, count, x, y, dx, dy, left, width}.
+    covers = {
+      {1, 1, 1, 864, 448, 0, 0, 0, 92},
+      {1, 2, 1, 1920, 304, 0, 0, 0, 92},
+      {2, 1, 4, 1920, 0, 0, 76, 0, 92},
+      {3, 1, 4, 1936, 672, 0, 76, 0, 92},
+      {4, 1, 4, 2012, 0, 0, 76, 36, 36},
+      {5, 1, 4, 1696, 880, 56, 0, 36, 56},
+    },
     spare = { 1168, 640, 768, 192 },      -- (16 fence pictures of 96 x 96)
   },
   fenceSpan = { file = "fence_span.png", base = { 35.6, 38.4 } },

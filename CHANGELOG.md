@@ -9,6 +9,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - A row of Montreal-style buildings on Harbour Street, wall to wall: two flats, a second-hand bookshop, a bicycle shop and a button shop with homes above, some with their stairs outside. The downstairs flat can be walked into; the shops stay closed for now. The red cottage there moved across the street.
 - Insect netting is Hans's Gemini painting, joined end to end like the low tunnel, with snow in winter.
 - Next jobs for ChatGPT are written up: a second playtest, what can still be planted, jobs for the cat and raccoon, and faster covers (32 to 35).
+- Garden covers share the crops’ picture to cut drawing calls on a full farm.
 - Five new homes painted by Hans and Gemini, each in its own building style: a Chinese noodle house on Mill Lane in Bramblewick, an Alpine house at Willowbend, a Lebanese stone house at Applewood, a Basque farmhouse at Clover Hill and a red Swedish house at Saltwind. No snow on them in winter yet.
 - Shy animals live in the wild places: sleeping bats in the sea cave, a mink on the bluffs, a porcupine on the mountain trail and a deer mouse in the dunes after 5 PM. Walk up softly and press A to watch; run and they bolt. Each place has one small task that starts when Thea first walks in.
 - Optional winter chores at covers, the coop and fallen branches.
