@@ -385,6 +385,10 @@ local function animalsPage(y)
 end
 
 local function insectsPage(y)
+  for _, pest in ipairs(guide.pests()) do
+    y = heading(pest.name, LEFT_X, y)
+    y = para(pest.guide, LEFT_X, y, "ink") + 8
+  end
   y = heading("Insects netted", LEFT_X, y)
   local ids = {}
   for id in pairs(insectKinds) do table.insert(ids, id) end

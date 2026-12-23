@@ -27,6 +27,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - The axe is the right way up: its blade cuts downward, and Thea carries it low, held behind the head. The broadfork is taller, carried upright, and its tines sink into the soil before she leans back on it.
 - Garden beds remember plant families. Rotate crops, add finished compost or rest tired beds over winter.
 - Seed Saver lets you tie a ribbon on ripe beans, peas, tomatoes or peppers and gather six seeds three mornings later.
+- Pick cabbage caterpillars off by hand or wash aphids off with the can. Blooming flowers bring ladybugs.
 - Faster farm, farmhouse, shops and town, looking the same: crops, fences, trees and shrubs are remembered and drawn in groups instead of worked out one by one every frame. R36 guess from the cloud machine: farm 31 to 51 fps, farmhouse 26 to 51 (not checked on the handheld yet).
 - Hans's second Gemini batch is in: painted hickories, walnuts, pawpaws and shrubs, backpack icons, church pews and chairs that face the right way, six town buildings in winter, and the Grand raccoon.
 - Good Neighbours rewards crops that grow well together. Pull weeds with B on poor soil or spread mulch to keep them down.

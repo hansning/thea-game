@@ -577,6 +577,13 @@ local function pressA()
   elseif target.kind == "plot" and target.action then
     local tool = game.currentTool()
     local plot = target.plot
+    if target.action == "pickPest" then
+      if farm.apply{type="pickPest", plot=plot.id, by="p1"} then
+        player.startAction("pick")
+        game.say("There. I'll leave you on the wild mustard.")
+      end
+      return
+    end
     if target.action == "gatherSeed" then
       if farm.apply{type="gatherSeed", plot=plot.id, by="p1"} then
         player.startAction("pick")

@@ -63,6 +63,11 @@ end
 
 local function cap(s) return s:sub(1, 1):upper() .. s:sub(2) end
 
+function guide.pests()
+  local visitors = require("data.pests")
+  return { visitors.caterpillar, visitors.aphids }
+end
+
 function guide.garden()
   local list = {}
   local skilled = require("src.stats").has("base.good_neighbours")
