@@ -10,6 +10,7 @@ return function(game)
 
 -- The plain name of something Thea can carry and set down
 local function placingName(id)
+  if require("src.decor").known(id) then return require("data.items")[id].name:lower() end
   if tins[id] then return tins[id].colour.." paint" end
   if id == "base.bee_hotel" then return "bee hotel" end
   if id=="base.trellis" then return "trellis" end

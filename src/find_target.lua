@@ -274,6 +274,10 @@ local function findTarget()
   if hotel and hotel.col == fc and hotel.row == fr then
     return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
   end
+  local decorated=farm.plotAt(fc,fr)
+  if decorated and decorated.decor and not state.placing then
+    return {kind="decor",plot=decorated,col=fc,row=fr,bHint="Lift",note=require("data.items")[decorated.decor].about}
+  end
   if farm.cellar and not state.placing and farm.cellar.col==fc and farm.cellar.row==fr then
     local n = require("src.cellar").size(farm.cellar)
     return {kind="cellar", label="Open cellar", col=fc, row=fr, bHint=n==0 and "Move" or nil,
@@ -447,6 +451,13 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
+    local decor=require("src.decor")
+    if decor.known(state.placing) then
+      t.setDecor=true
+      t.note=decor.problem(farm,spot,state.placing)
+      if not t.note then t.label="Set "..game.placingName(state.placing) end
+      return t
+    end
     if state.placing=="base.cellar" then
       t.setCellar = true
       if spot and farm.canApply{type="setCellar",plot=spot.id} then t.label="Set cellar"

@@ -3159,7 +3159,7 @@ end
 -- on it, is always drawn on top. (Its own function: standingThings can't
 -- hold any more names.)
 local function addYardThings(add, ctx, still)
-  if here == map.regions.farm then require("src.yard_draw").draw(add, box, bakeArea, vis, liftOf, ctx.state.placing, ctx.state.target, still) end   -- junk, pump, cold frames
+  if here == map.regions.farm then require("src.yard_draw").draw(add, box, bakeArea, vis, liftOf, ctx.state.placing, ctx.state.target, still, drawRes) end   -- junk, pump, cold frames
   if not still then return end
   add((wellTile.col - 0.5) * T, (wellTile.row - 0.5) * T, function() drawWellBox(wellTile.col, wellTile.row) end)
   if here ~= map.regions.farm or not (sprites.structures and sprites.structures.dock_mended) then return end

@@ -2,6 +2,9 @@
 -- icon = which 16x16 picture in assets/sprites/tools.png (counting from 1).
 
 local items = {
+  ["base.birdhouse"] = {name="Birdhouse",icon=8,about="Just for looks. I can paint it. No birds yet. Lift with B."},
+  ["base.edging"] = {name="Garden edging",icon=8,about="Just for looks. It lines up with its neighbour. Lift with B."},
+  ["base.stepping_stone"] = {name="Stepping stone",icon=9,about="Just for looks. I can walk across it. Lift with B."},
   ["base.wood"]  = { name = "Wood",  icon = 8,  about = "Fallen branches. A few turn up each morning." },
   ["base.stone"] = { name = "Stone", icon = 9,  about = "Turns up when you loosen the soil, or lies about the farm." },
   ["base.fibre"] = { name = "Fibre", icon = 10, about = "Cut grass. You get some every time you mow." },

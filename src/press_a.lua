@@ -103,6 +103,14 @@ local function pressA()
     elseif target.note then game.say(target.note) end
     return
   end
+  if target.setDecor then
+    local p=farm.plotAt(target.col,target.row)
+    if target.label and farm.apply{type="setDecor",plot=p.id,item=state.placing} then
+      player.startAction("pick")
+      state.placing=false
+    elseif target.note then game.say(target.note) end
+    return
+  end
   if target.setCellar then
     if target.label and farm.apply{type="setCellar",plot=farm.plotAt(target.col,target.row).id} then
       state.placing = false

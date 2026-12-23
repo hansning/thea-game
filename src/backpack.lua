@@ -58,6 +58,12 @@ table.sort(cropList, function(a, b) return a.def.row < b.def.row end)
 local function bagEntries(ctx)
   local list = {}
   if not ctx.placing then
+    for _,id in ipairs(require("src.decor").order) do
+      if bag.count(id)>0 then
+        table.insert(list,{name=items[id].name,icon=items[id].icon,about=items[id].about,count=bag.count(id),
+          action="Set down",kind="placeDeterrent",placeId=id})
+      end
+    end
     for _,id in ipairs(require("data.paints").order) do
       if bag.count(id)>0 then
         table.insert(list, {name=items[id].name, count=bag.count(id), icon=items[id].icon,
