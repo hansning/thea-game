@@ -183,25 +183,25 @@ local VILLAGE = {
   "lllrrll~~~~lllllllccclllllllllllllllllllllllllllllllllccl&&&&&lllllll&&&&lllllllllllllllllllccclllllllllllllllll*lll*llllllllllllll",
   "lllll~~~~~~~~~llllccclllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllcccllllll*lllvvvvvvvvvlklllllllllll*lll",
   "lllll~~~~~~~~~l*llcccllllllllllllllllllllllll*llllllllccllllllllllllllllllllllllllllllllllllcccllllllllllvvvvvvvvvlllllllllllllllll",
-  "lllll~~~~~~~~~llllcccllllllllllllllll&&&llllllllllllllccllllllllllllllllllllllllllllllllllllcccllllllllllvvvvvvvvvlllllllllllllllll",
-  "lllll~~~~~~~~~rlllcccllllllllllllllll&&&llllllllllllllcclllllllllll&&&&&llllllllllllll*lllllcccllllllllllvvvvvvvvvlkllll*lll*llllll",
-  "llllll*~~~~lllllllcccllllllllllllllll&&&llllllllllllllcclllllllllll&&&&&llllllllllllllllllllcccllllllllllvvvvvvvvvllllllll*llll*ll*",
-  "llllll~~~~~lllllllcccllllllllllllllll&&&llllllllllllllccll&&&&&llll&&&&&llllllllllllllllllllcccll&&&&&&llvvvvvvvvvlllllllllllllllll",
-  "lllllllrrlllllllllcccllllllllllllllll&&&llllllllllllllccll&&&&&llll&&&&&llllllllllllllllllllcccll&&&&&&llllllll*l*l*llllll*llllllll",
-  "*lllll**llllllllllcccllllllll*llllllllllllllllllllllllccll&&&&&lllllllllllllllll&&&&llllllllcccll&&&&&&ll*l*lll*llaaaaa*aaaaaaaaaal",
-  "lllllllllll*llllllcccl&&&lllllllllllllllllllllll*lllllccll&&&&&lllllllllllllllll&&&&ll*lllllcccll&&&&&&llllllllll*aaaaaaaaaaaaaaaal",
-  "llllllllllllllllllcccl&&&lllllllllllllllllllllllllllllccll&&&&&lllllllllllllllll&&&&llllllllcccll&&&&&&lllllllllllaaaaaaaaaaaaaaaal",
-  "lll**lllllll*lllllcccl&&&lllllllllllllllllllllllllllllccllllllllllllll**llllllllllllllllllllccclllllllllllll*lll**aaaaaaaa*aaa*aaal",
-  "llllllllllllllllllccclllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllccclllllllllllllllllllaaaaaaaa*aaaaaaa*",
+  "lllll~~~~~~~~~llllccclllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllcccllllllllllvvvvvvvvvlllllllllllllllll",
+  "lllll~~~~~~~~~rlllccclllllllllllllllllllllllllllllllllcclllllllllll&&&&&llllllllllllll*lllllcccllllllllllvvvvvvvvvlkllll*lll*llllll",
+  "llllll*~~~~lllllllccclllllllllllllllllllllllllllllllllcclllllllllll&&&&&llllllllllllllllllllcccllllllllllvvvvvvvvvllllllll*llll*ll*",
+  "llllll~~~~~lllllllccclllllllllllllllllllllllllllllllllccll&&&&&llll&&&&&llllllllllllllllllllcccll&&&&&&llvvvvvvvvvlllllllllllllllll",
+  "lllllllrrlllllllllccclllllllllllllllllllllllllllllllllccll&&&&&llll&&&&&llllllllllllllllllllcccll&&&&&&llllllll*l*l*llllll*llllllll",
+  "*lllll**llllllllllcccllllllll*&&&&&&&&&&&&&&&&&&&&&&&&ccll&&&&&lllllllllllllllll&&&&llllllllcccll&&&&&&ll*l*lll*llaaaaa*aaaaaaaaaal",
+  "lllllllllll*llllllcccl&&&lllll&&&&&&&&&&&&&&&&&&&&&&&&ccll&&&&&lllllllllllllllll&&&&ll*lllllcccll&&&&&&llllllllll*aaaaaaaaaaaaaaaal",
+  "llllllllllllllllllcccl&&&lllll&&&&&&&&&&&&&&&&&&&&&&&&ccll&&&&&lllllllllllllllll&&&&llllllllcccll&&&&&&lllllllllllaaaaaaaaaaaaaaaal",
+  "lll**lllllll*lllllcccl&&&lllll&&&&&&&&&&&&&&&&&&&&&&&&ccllllllllllllll**llllllllllllllllllllccclllllllllllll*lll**aaaaaaaa*aaa*aaal",
+  "llllllllllllllllllccclllllllll&&&&&&&&&&&&&&&&&&&&&&&&ccllllllllllllllllllllllllllllllllllllccclllllllllllllllllllaaaaaaaa*aaaaaaa*",
   "llllllllllllllllllccclllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllcccllllllllllllllllllla*aaaaaaaaaa*aaal",
   "lllllllcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccaaaaaaaaaaaaaaaal",
   "lllllllcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccaa*aaa*aaaaaaaaal",
   "*lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll*llllll",
-  "llllllllllllll*ll*lllllllllllllllllll*llll*lllll*lllllllllllllllllllllllllllllllllllllllll*lllll*lllllll*llllllllllllll*lllllllllll",
-  "lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
-  "llll*lllllllll*llll*lll*lllll*lllllllbbbblll*llllllllllllllllllllllllllllllllllllllllllllllllllll*lllllllllll*lll*lllllbbbblllllll*",
-  "lllllllllllllllllllllllllllllllllllbbbbbbbbbbbblllllllllllllllllllllllllllllllllllbbbbbbbblll*lllllllbbbbbbllllll*llllbbbbbb*lllll*",
-  "lllllllllllllllllllllllllllllllllllbbbbbbbbbbbblllllllllllllllllllllllllllllllllllbbbbbbbblllllllllllbbbbbblllllllllllbbbbbbbllllll",
+  "llllllllllllll*ll*lllllllllllllllllll*llll*lllll*llllllllll&&&llllllllllllllllllllllllllll*lllll*lllllll*llllllllllllll*lllllllllll",
+  "lllllllllllllllllllllllllllllllllllllllllllllllllllllllllll&&&lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+  "llll*lllllllll*llll*lll*lllll*lllllllbbbblll*llllllllllllll&&&lllllllllllllllllllllllllllllllllll*lllllllllll*lll*lllllbbbblllllll*",
+  "lllllllllllllllllllllllllllllllllllbbbbbbbbbbbbllllllllllll&&&llllllllllllllllllllbbbbbbbblll*lllllllbbbbbbllllll*llllbbbbbb*lllll*",
+  "lllllllllllllllllllllllllllllllllllbbbbbbbbbbbbllllllllllll&&&llllllllllllllllllllbbbbbbbblllllllllllbbbbbblllllllllllbbbbbbbllllll",
   "lllllllllllllllllllllllllll*llbbbbbbbbbbbbbbbbbbbbbbbblllllllllllllllllllllllllllb&&&bbbbbbbbbbbbbbbbbbbbbbbbblbllllbbb&&&bbbblllll",
   "bbbbbrbbbbbbbbbbblllllllllllbbbbbbb~~~~~~bbbLbbbbbbbbbbbbbb===bllllllllllllbbbbbbb&&&bbbbbbbbbbbbbbbb~~~~rrbbbbbbbbbbbb&&&bbbbbllbb",
   "bbbbbrbbbbbbbbbLblllllllllllbbbbbbb~~~~~~bbbbbbbbbbbbbbbbbb===bllll**llllllbbbbbbb&&&bbbbbbbbbbbLbbbb~~~~rrbbbbbbbbbbbb&&&bbbbbllbb",
@@ -273,7 +273,7 @@ do
     end
     if isHome and not skip[m.at[1] .. "," .. m.at[2]] then
       list[#list + 1] = { at = m.at, region = "home_" .. m.at[1] .. "_" .. m.at[2], home = true,
-                          walls = interiors.homes.walls }
+                          walls = interiors.homes.walls, size = m.size, door = m.door }
     end
   end
   for _, entry in ipairs(list) do
@@ -283,6 +283,7 @@ do
     local ch = place[r0]:sub(c0, c0)
     local c1, r1, c2, r2 = c0, r0, c0, r0
     local seen, todo = { [r0 * 4096 + c0] = true }, { { c0, r0 } }
+    if entry.size then c2, r2, todo = c0 + entry.size[1] - 1, r0 + entry.size[2] - 1, {} end   -- (in a row, wall to wall)
     while #todo > 0 do
       local c, r = todo[#todo][1], todo[#todo][2]
       todo[#todo] = nil
@@ -1156,6 +1157,11 @@ do
   -- Each building is one patch of the same letter: a digit, or "&" (the
   -- village's homes and other buildings). Two patches of the same digit are
   -- two buildings. They're found by spreading out from each new tile.
+  local function rowSize(col, row)
+    for _, m in ipairs(villageData.more) do
+      if m.size and m.at[1] == col and m.at[2] == row - map.regions.village.first + 1 then return m.size end
+    end
+  end
   local function isBuilding(ch) return ch:match("%d") or ch == "&" end
   for row, line in ipairs(layout) do
     for col = 1, #line do
@@ -1165,6 +1171,15 @@ do
         local b = { number = tonumber(ch) or ch, region = region, col1 = col, row1 = row, col2 = col, row2 = row }
         local todo = { { col, row } }
         buildingOfTile[row * 4096 + col] = b
+        -- buildings wall to wall (the Harbour Street row) say how big each one
+        -- is, or the whole row would count as one patch
+        local size = region == "village" and ch == "&" and rowSize(col, row)
+        if size then
+          b.col2, b.row2, todo = col + size[1] - 1, row + size[2] - 1, {}
+          for r = row, b.row2 do
+            for c = col, b.col2 do buildingOfTile[r * 4096 + c] = b end
+          end
+        end
         while #todo > 0 do
           local c, r = todo[#todo][1], todo[#todo][2]
           todo[#todo] = nil

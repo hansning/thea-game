@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
 - Hats (Hans's paintings): a sun hat, felt hat, flat cap, bucket hat, striped toque and trapper hat at the general store, for Thea and Leo, with any clothes. They stay on the head in every pose. The backs are stand-ins until they're painted.
+- New market stalls on the green, painted at the game's angle: vegetables, fish, potted flowers, blankets and yarn, honey and jam, and a bare one for Thea's crates. They're stocked on Fivesday mornings, empty the rest of the week and snowy in winter, and the sellers stand behind their counters.
+- A row of Montreal-style buildings on Harbour Street, wall to wall: two flats, a second-hand bookshop, a bicycle shop and a button shop with homes above, some with their stairs outside. The downstairs flat can be walked into; the shops stay closed for now. The red cottage there moved across the street.
 - Insect netting is Hans's Gemini painting, joined end to end like the low tunnel, with snow in winter.
 - Next jobs for ChatGPT are written up: a second playtest, what can still be planted, jobs for the cat and raccoon, and faster covers (32 to 35).
 - Five new homes painted by Hans and Gemini, each in its own building style: a Chinese noodle house on Mill Lane in Bramblewick, an Alpine house at Willowbend, a Lebanese stone house at Applewood, a Basque farmhouse at Clover Hill and a red Swedish house at Saltwind. No snow on them in winter yet.

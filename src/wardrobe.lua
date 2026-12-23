@@ -160,7 +160,7 @@ function wardrobe.dress(heroId, worn, look)
   local layers = {}
   for _, o in ipairs(list) do
     if o.hat then                     -- first take away the hair that would stick out over it
-      layers[#layers + 1] = { file = "hats/" .. heroId .. "_cut.png", tall = true, cut = true }
+      layers[#layers + 1] = { file = "hats/" .. heroId .. "_" .. o.hat .. "_cut.png", tall = true, cut = true }
     end
     local layer = { tall = o.hat ~= nil, file = o.hat and "hats/" .. heroId .. "_" .. o.hat .. ".png"
       or o.sheet and "looks/" .. heroId .. "_" .. o.sheet[heroId] .. ".png"
