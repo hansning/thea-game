@@ -186,6 +186,8 @@ local function pressA()
       state.menu, state.menuIndex = "shop", 1          -- the general store: seeds to take home now
     elseif target.open and target.building.shop == "hardware" then
       state.menu, state.menuIndex = "hardware", 1      -- the hardware store: buy instead of crafting
+    elseif target.open and target.building.shop == "bakery" then
+      state.menu, state.menuIndex = "bakery", 1        -- the bakery: food, and a few vegetables sold
     elseif target.open then
       game.say(target.keeper.def.name .. " is right outside. I should say hello!")
     else

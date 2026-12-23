@@ -79,6 +79,12 @@ local seedlings = {
       trouble = "The {crop} wilted, so I looked it up. Page forty: more sun. The book was right.",
       harvest = "Last page on the {crop}: delicious. I've shelved the notebook under Local History.",
     },
+    ["base.ambrose"] = {
+      settled = "Your {crop}'s on the sill over the oven. Warmest seat in the house.",
+      growing = "I say good morning to the {crop} at four. It's the only other one awake.",
+      trouble = "I got flour all over the {crop}. It sneezed. I'm almost sure it sneezed.",
+      harvest = "The {crop} went into a pie. I didn't sell it. I ate it standing up.",
+    },
   },
 }
 

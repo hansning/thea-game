@@ -12,6 +12,7 @@
 --              used if their painting is missing)
 --   painted  = their picture in Gemini's townspeople sheet (data/painted.lua
 --              "base.villagers"): standing, and "<name>_talk" while chatting
+--   sheet    = optional: their picture is in another sheet of data/painted.lua
 --   spots.home = optional: their own front door in the village. They come out
 --              of it in the morning and go in at night (else: the road out).
 --   roam     = optional: once at a spot, they wander this many tiles about it
@@ -109,6 +110,34 @@ return {
         { "I kept your parents' last library cards. I'd like you to have them.",
           "You notice things, like your dad did. Write them down.",
           "If you ever want to read to the kids at story time, the chair is yours." },
+      },
+    },
+
+    -- the baker (Hans's lore; 2026-12-22). He lives over the shop, so his own
+    -- front door is the bakery's.
+    ["base.ambrose"] = {
+      name = "Ambrose", building = 4,
+      about = "Bakes for the whole village. Up at four, asleep by nine.",
+      spots = { home = { 51.5, 26.6 }, work = { 53.5, 26.7 }, square = { 54.0, 36.5 } },
+      painted = "baker", sheet = "base.baker",
+      day = { { 7, 15, "work" }, { 15, 18, "square" } },
+      roam = 2,
+      look = { shirt = "cream", trousers = "bark", skin = "skin", hair = "wheat" },
+      firstSpring = {
+        { "Mind the flour on the step. It gets everywhere but the bowl." },
+        { "First green onions of the year. I could kiss them.", "The oven's the warmest spot in the Wick. Come thaw out.", "I swam in the bay this morning. Never again until June." },
+        { "I scored your loaf with a little fox. It came out more of a potato.", "You take the corner piece. I saved it." },
+      },
+      lines = {
+        { "You're {name}! I'm Ambrose. I'd shake your hand, but, well, dough.",
+          "Rye's out by seven. By three I'm sold out, or asleep on my feet.",
+          "Bring me onions, carrots or squash. I pay better than an honour box." },
+        { "The old baker taught me everything except how to sleep in.",
+          "The flour comes from the water mill now. You can taste the stone. I like it.",
+          "Three bunches a day is all my oven can manage. I've tried four. We don't discuss it." },
+        { "I used to dream of a bakery in Port Aldery. Lately I dream about this one.",
+          "Your vegetables have a following, {name}. People ask whose onions they are.",
+          "My grandmother's rye starter is older than both of us. You're the only one I've shown." },
       },
     },
 

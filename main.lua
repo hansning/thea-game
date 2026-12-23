@@ -401,6 +401,7 @@ local function newFarm()
   stats.newGame(stats.job)               -- (the job picked at New Game, or the same one again)
   bag.items, bag.built = {}, {}
   market.reset()
+  require("src.bakery").loadData(nil)
   insects.list, insects.extraBees = {}, 0
   hens.loadData(nil)
   bees.reset()
