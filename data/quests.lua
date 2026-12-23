@@ -9,7 +9,7 @@
 --   id     = a stable ID (saves use it, so never rename one)
 --   title  = its name in the journal
 --   after  = tasks that must be done before this one can come along
---   fromDay = optional: not before this day number (day 1 = Spring 1)
+--   fromDay = optional: not before this day number (day 1 = the first of spring)
 --   needs  = optional: { tally = name, count = n }: not before a running total
 --            reaches n (main.lua quests.hooks.tally; "standSold" = bunches sold
 --            at the farm stand, all time). Checked each morning.
@@ -124,7 +124,7 @@ return {
     from = "base.marguerite", sender = "Marguerite",
     intro = "Folks round here would love fresh vegetables again, {name}.\n\n"
       .. "Put some on your farm stand by the road. People take what they want and leave "
-      .. "money in the honour box. It's how your dad did it.",
+      .. "money in the honour box. Mind you, the whole stack goes out. I always keep three carrots back for soup by selling something else.",
     steps = {
       { kind = "harvest", count = 5, text = "Pick 5 vegetables" },
       { kind = "earn", count = 20, text = "Earn $20 at the farm stand (it sells overnight)" },
@@ -155,10 +155,10 @@ return {
     from = "base.paloma", sender = "Paloma",
     intro = "I'm writing a new field guide, all by hand, since the computers went quiet.\n\n"
       .. "Would you net a few bugs for me? Just a close look, then let them go. "
-      .. "Make a bug net first (X to craft), then B near a bug.",
+      .. "Make a bug net (X), then press B near a bug. Try bumblebees now. In summer, look for monarchs by day and fireflies at dusk.",
     steps = {
       { kind = "craft", what = "base.bug_net", text = "Make a bug net" },
-      { kind = "net", count = 3, distinct = true, needs = "insects", text = "Net 3 different kinds of bug" },
+      { kind = "net", count = 3, distinct = true, needs = "insects", text = "Net 3 kinds (summer brings monarchs and fireflies)" },
     },
     done = "Paloma copies your notes into her guide and writes your name underneath.",
     reward = { money = 15, friends = { ["base.paloma"] = 1 } },
@@ -212,9 +212,9 @@ return {
     from = "door", sender = "A letter under the door",
     intro = "{name},\n\nMarguerite's caught a spring cold, and she's cross about it. "
       .. "Nothing fixes her like soup. Could you make her some? "
-      .. "Carrots and water on the stove in your kitchen.\n\nOwen",
+      .. "Three carrots and a little water from your can, on the kitchen stove. If you sold them all, order carrot seeds at the mailbox.\n\nOwen",
     steps = {
-      { kind = "cook", what = "base.carrot_soup", text = "Cook carrot soup at your stove" },
+      { kind = "cook", what = "base.carrot_soup", text = "Cook soup (3 carrots, 1 water) at my stove" },
       { kind = "give", what = "base.carrot_soup", to = "base.marguerite", text = "Bring the soup to Marguerite",
         remind = "Achoo! Don't mind me, love. Just a spring cold." },
     },
@@ -241,7 +241,7 @@ return {
       .. "a while ago. One year, then. You'll give it one whole year, and see.",
     reward = { money = 50, friends = { ["base.marguerite"] = 1, ["base.owen"] = 1, ["base.paloma"] = 1 } },
   },
-  -- ------------------------------------------------ midyear: the Saturday market
+  -- ------------------------------------------------ midyear: the Fivesday market
   -- (Hans, 2026-12-14: the market is already there with its own vendors;
   -- joining it is a midyear goal, offered once Thea's stand has sold well.)
   -- Until this task starts, Thea can't set up at the market (main.lua).
@@ -253,7 +253,7 @@ return {
     greet = "{name}! Just who I wanted to see.",
     intro = "Folks keep talking about the vegetables from your stand. Thirty bunches out of an "
       .. "honour box, I hear!\n\n"
-      .. "The Saturday market on the green could use a grower like you. The east table "
+      .. "The Fivesday market on the green could use a grower like you. The east table "
       .. "on the north side is free.\n\n"
       .. "Bring a wheelbarrow of your best. Set up from 7 and sell till 1. "
       .. "And come say hello to the rest of us. We don't bite.",
@@ -262,11 +262,11 @@ return {
       { kind = "talk", what = { "base.townsfolk_botanist", "base.townsfolk_fisher", "base.townsfolk_girl",
                                 "base.townsfolk_grandma" }, count = 3, distinct = true,
         text = "Say hello to 3 of the other vendors" },
-      { kind = "stall", text = "On a Saturday, set up at the free table (from 7 AM)" },
+      { kind = "stall", text = "On a Fivesday, set up at the free table (from 7 AM)" },
       { kind = "serve", count = 5, text = "Serve 5 customers at the market" },
     },
-    done = "My first market! The market farmer says the east table is mine every Saturday.",
-    page = "\"Saturday market. Sold out of beans by nine, and a neighbour traded us a dozen "
+    done = "My first market! The market farmer says the east table is mine every Fivesday.",
+    page = "\"Fivesday market. Sold out of beans by nine, and a neighbour traded us a dozen "
       .. "eggs for the last of the peas. {name} fell asleep under the table on the sacks. "
       .. "Best morning of the summer.\"",
     reward = { money = 40 },

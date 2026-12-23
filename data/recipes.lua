@@ -36,6 +36,9 @@ local recipes = {
   { id="base.trellis", name="Trellis", icon=8,
     needs={{"base.wood",2},{"base.fibre",1}}, makes={"base.trellis",1},
     about="Set before planting or beside a sprout. One extra tomato or snow pea per pick." },
+  { id="base.cellar", name="Cold cellar", icon=126, once=true,
+    needs={{"base.wood",8},{"base.stone",6}},
+    about="Keep vegetables cool outside. I can move it when empty (B)." },
   { id="base.compost_bin", name="Compost bin", icon=126, once=true,
     needs={{"base.wood",6}}, about="Add four scraps and two fibre. Give it five mornings outside winter." },
   { id = "base.coop", name = "Hen coop", icon = "base.coop", once = true,
@@ -47,7 +50,7 @@ local recipes = {
   -- catching gear (data/catching.lua).
   { id = "base.bug_net", name = "Bug net", icon = 125, once = true,
     needs = { { "base.wood", 1 }, { "base.fibre", 3 } },
-    about = "Catch a bug (A) for a close look, then let it go." },
+    about = "Catch a bug (B) for a close look, then let it go." },
   { id = "base.crate", name = "Crate", icon = 124, once = true,
     needs = { { "base.wood", 4 } },
     about = "Tire a small or medium animal out, then crate it (B). Let it go at the gate, or on the farm." },
@@ -55,10 +58,10 @@ local recipes = {
   { id = "base.sap_tap", name = "Sap tap and pail", icon = 113,
     needs = { { "base.wood", 2 }, { "base.stone", 1 } }, makes = { "base.sap_tap", 1 },
     about = "A spout and a pail for a sugar maple (end of winter) or a paper birch (early spring)." },
-  -- the Saturday farmers market (data/farmers_market.lua).
+  -- the Fivesday farmers market (data/farmers_market.lua).
   { id = "base.wheelbarrow", name = "Wheelbarrow", icon = 123, once = true,
     needs = { { "base.wood", 6 }, { "base.stone", 2 } },
-    about = "Load produce at the farm stand and bring 24 bunches to Saturday market." },
+    about = "Load produce at the farm stand and bring 24 bunches to Fivesday market." },
   -- push tools (data/tools.lua, same IDs); a big tool, so it waits on the tool rack
   { id = "base.push_mower", name = "Push mower", icon = 20, once = true,
     needs = { { "base.wood", 3 }, { "base.stone", 6 } },

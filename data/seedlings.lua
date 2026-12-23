@@ -4,7 +4,7 @@
 --
 -- A tray of seeds becomes seedlings after a few nights. Thea plants them
 -- out herself (a head start on the season), or sells them at the farm stand
--- and the Saturday market. Whoever buys one remembers it: some days later
+-- and the Fivesday market. Whoever buys one remembers it: some days later
 -- Thea can ask how it's doing.
 --
 -- Only crops that real growers transplant are here. Carrots, beans, peas,
@@ -31,6 +31,10 @@ local seedlings = {
   buyersPerNight = 2,   -- how many villagers with names buy from the stand in one night
   -- days after buying when there's something new to tell: settling in,
   -- growing, and the harvest
+  giftDelay = 1,   -- the morning after the harvest conversation
+  giftTitle = "From my garden",
+  giftSpoiled = "I left it in the box too long. Into the compost it goes.",
+  giftReplyLate = "Thank you for thinking of me. I wish I'd checked the mail sooner.",
   tellAfter = { 2, 5, 9 },
   friendship = 1,       -- friendship points for asking (on top of the day's chat)
   reputation = 1,       -- townsfolk without a name tell others instead: market reputation
@@ -62,18 +66,24 @@ local seedlings = {
   },
   people = {
     ["base.marguerite"] = {
+      gift = "{name}, love, I saved you some {crop}. Your mum used to tuck a little something into my basket when I wasn't looking. My turn.",
+      reply = "I had it with butter, just like you did.",
       settled = "Your {crop}'s on the store windowsill, love. Every customer gets introduced.",
       growing = "I had to move the {crop} outside. It was blocking the view of the street!",
       trouble = "A slug found the {crop}. I found the slug. We've come to an understanding, love.",
       harvest = "I had the {crop} with a little butter. Your mother would've asked for seconds.",
     },
     ["base.owen"] = {
+      gift = "{name}, we passed the {crop} round at the hall. I put your share aside before the bowl made its second trip.",
+      reply = "I made soup with it. Next time I'll bring a pot to the hall.",
       settled = "The {crop}'s by the hall steps. I built it a wee fence. Might be too much fence.",
       growing = "It's the best-looking thing at the hall, that {crop}. The roof's jealous.",
       trouble = "The leak over the stage found the {crop}'s pot. It's drying out nicely now.",
       harvest = "The {crop} went in the potluck stew. First thing anyone's grown at the hall in years.",
     },
     ["base.paloma"] = {
+      gift = "{name}, one last entry for the {crop} notebook. I weighed your share, drew it, then sent it along for the taste test.",
+      reply = "You can write down that I went back for seconds.",
       settled = "I'm keeping a page on your {crop}. First entry: one new leaf, slightly crooked.",
       growing = "Four pages on the {crop} now, with sketches. It leans toward the reading nook.",
       trouble = "The {crop} wilted, so I looked it up. Page forty: more sun. The book was right.",

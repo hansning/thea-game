@@ -42,8 +42,11 @@
 
 local farming = require("data.farming")
 
--- 70 real days = 24 game hours (the carrot); every crop uses the same scale
-local HOURS_PER_REAL_DAY = 24 / 70
+-- 70 real days (the carrot) = 120 hours in wet soil, which is five game days if
+-- the bed never dries out. Every crop uses the same scale, so quick and slow ones
+-- keep their real order. Set for 30-day seasons (Hans, 2026-12-22); it was 24
+-- hours when a season had 10 days. The regrowHours below are on the same scale.
+local HOURS_PER_REAL_DAY = 120 / 70
 
 local crops = {
   ["base.carrot"] = {
@@ -76,7 +79,7 @@ local crops = {
     name = "Gai lan", realDays = 60, stages = 3,
     keeps = 2.5,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
-    regrowHours = 6, picks = 3, yield = 2,     -- cut the main stem, side shoots follow
+    regrowHours = 30, picks = 3, yield = 2,     -- cut the main stem, side shoots follow
     habit = { bolts = true },
     pests = { "base.cottontail" },
   },
@@ -86,7 +89,7 @@ local crops = {
     name = "Tomato", realDays = 70, stages = 4,
     keeps = 1,
     likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
-    regrowHours = 4, picks = 6, yield = 2,
+    regrowHours = 20, picks = 6, yield = 2,
     habit = { trellis = true },                -- staked or caged; sprawls without
     pests = { "base.raccoon" },
   },
@@ -96,7 +99,7 @@ local crops = {
     name = "Green beans", realDays = 55, stages = 3,
     keeps = 1.5,
     likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
-    regrowHours = 3, picks = 5, yield = 2,
+    regrowHours = 15, picks = 5, yield = 2,
     habit = { feedsSoil = true },              -- bush beans: no trellis needed
     pests = { "base.cottontail" },
   },
@@ -106,7 +109,7 @@ local crops = {
     name = "Snow peas", realDays = 60, stages = 3,
     keeps = 1.5,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
-    regrowHours = 3, picks = 5, yield = 2,
+    regrowHours = 15, picks = 5, yield = 2,
     habit = { trellis = true, feedsSoil = true },
     pests = { "base.cottontail" },
   },
@@ -116,7 +119,7 @@ local crops = {
     name = "Pepper", realDays = 70, stages = 4,
     keeps = 2.5,
     likes = "warm", frost = "tender", water = "medium", harvest = "repeat",
-    regrowHours = 5, picks = 5, yield = 1,
+    regrowHours = 25, picks = 5, yield = 1,
     pests = {},
   },
   ["base.onion"] = {
@@ -131,7 +134,7 @@ local crops = {
     name = "Green onions", realDays = 60, stages = 3,
     keeps = 3.5,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
-    regrowHours = 10, picks = 3, yield = 2,    -- cut and come again
+    regrowHours = 50, picks = 3, yield = 2,    -- cut and come again
     pests = {},
   },
   ["base.cilantro"] = {
@@ -139,7 +142,7 @@ local crops = {
     name = "Cilantro", realDays = 50, stages = 3,
     keeps = 2,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
-    regrowHours = 6, picks = 2, yield = 2,
+    regrowHours = 30, picks = 2, yield = 2,
     habit = { bolts = true },                  -- bolted cilantro gives coriander seed
     pests = {},
   },
@@ -168,7 +171,7 @@ local crops = {
     name = "Daisies", realDays = 75, stages = 3,
     keeps = 2,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
-    regrowHours = 6, picks = 3, yield = 3,     -- cutting makes it bloom more
+    regrowHours = 30, picks = 3, yield = 3,     -- cutting makes it bloom more
     flower = { { "base.young_flowers", "daisy_1" }, { "base.young_flowers", "daisy_2" }, { "base.wildflowers", "daisy" } },
     pests = {},
   },
@@ -177,7 +180,7 @@ local crops = {
     name = "Black-eyed Susans", realDays = 80, stages = 3,
     keeps = 2,
     likes = "warm", frost = "hardy", water = "low", harvest = "repeat",
-    regrowHours = 6, picks = 3, yield = 3,
+    regrowHours = 30, picks = 3, yield = 3,
     flower = { { "base.young_flowers", "susan_1" }, { "base.young_flowers", "susan_2" }, { "base.wildflowers", "susan" } },
     pests = {},
   },
@@ -186,7 +189,7 @@ local crops = {
     name = "Asters", realDays = 100, stages = 3,
     keeps = 2,
     likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
-    regrowHours = 8, picks = 2, yield = 3,
+    regrowHours = 40, picks = 2, yield = 3,
     flower = { { "base.young_flowers", "aster_1" }, { "base.young_flowers", "aster_2" }, { "base.wildflowers", "aster" } },
     pests = {},
   },

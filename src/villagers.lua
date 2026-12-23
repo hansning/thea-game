@@ -9,10 +9,11 @@
 
 local data = require("data.villagers")
 local map = require("src.map")
+local day = require("src.day")
 
 local villagers = {
   list = {},
-  marketDay = false,   -- main.lua sets this on Saturdays: some people follow "marketDay" instead of "day"
+  marketDay = false,   -- main.lua sets this on Fivesdays: some people follow "marketDay" instead of "day"
 }
 local T = map.TILE
 
@@ -62,16 +63,15 @@ local function canStep(c, r, dc, dr)
   if dc ~= 0 and dr ~= 0 and not (open(c + dc, r) and open(c, r + dr)) then return false end
   return true
 end
--- Only one new flow field is worked out per frame, so the game never
--- stutters when several people set off at once (the others wait a frame)
-local fieldsThisFrame = 0
--- The flow field toward tile (gc, gr): a list of distances by tile, or nil
--- if it has to wait for the next frame
-local function fieldTo(gc, gr, now)
-  local key = gr * 4096 + gc
-  if fields[key] then return fields[key] end
-  if not now and fieldsThisFrame >= 1 then return nil end
-  fieldsThisFrame = fieldsThisFrame + 1
+-- Working out a whole flow field takes far too long for one frame on the
+-- handheld, so it's done a slice at a time (a coroutine: a function that can
+-- stop partway and carry on later). One field at a time; villagers.update
+-- does the next slice each frame, and whoever is waiting stands still.
+local SLICE = 600                -- tiles looked at per frame
+local job, jobKey                -- the field being worked out, and its place in fields
+-- All of one field: a list of distances by tile
+local function buildField(gc, gr, slowly)
+  local looked = 0
   learnTiles()
   local dist = {}
   -- Dijkstra's way: always grow from the closest tile found so far (kept
@@ -97,6 +97,8 @@ local function fieldTo(gc, gr, now)
     local here = index(c, r)
     if not dist[here] then
       dist[here] = d
+      looked = looked + 1
+      if slowly and looked % SLICE == 0 then coroutine.yield() end
       for _, step in ipairs(NEXT) do
         local nc, nr = c + step[1], r + step[2]
         -- (walking backwards from the goal: the step is from the next tile to this one)
@@ -116,8 +118,28 @@ local function fieldTo(gc, gr, now)
       end
     end
   end
-  fields[key] = dist
   return dist
+end
+-- The flow field toward tile (gc, gr), or nil while it isn't ready yet
+-- (now = true: work it all out at once, for the tests)
+local function fieldTo(gc, gr, now)
+  local key = gr * 4096 + gc
+  if not fields[key] then
+    if now then
+      fields[key] = buildField(gc, gr)
+    elseif not job then
+      jobKey = key
+      job = coroutine.create(function() return buildField(gc, gr, true) end)
+    end
+  end
+  return fields[key]
+end
+-- One more slice of the field being worked out
+local function workOnField()
+  if not job then return end
+  local ok, dist = coroutine.resume(job)
+  assert(ok, dist)
+  if dist then fields[jobKey] = dist; job = nil end
 end
 villagers.fieldTo = function(c, r) return fieldTo(c, r, true) end     -- (for tests/sim.lua)
 
@@ -202,7 +224,7 @@ local function walk(v, tx, ty, dt)
   local gc, gr = map.tileOf(tx, ty)
   if (c ~= gc or r ~= gr) and map.regionOfRow(r) == "village" then
     local dist = fieldTo(gc, gr)
-    if not dist then v.moving = false; return false end   -- worked out next frame
+    if not dist then v.moving = false; return false end   -- being worked out
     local best, bc, br = dist[index(c, r)] or math.huge, nil, nil
     for _, n in ipairs(NEXT) do
       local d = dist[index(c + n[1], r + n[2])]
@@ -251,7 +273,7 @@ end
 -- hour = the time of day. Everyone keeps to their routine even while Thea
 -- is away on the farm.
 function villagers.update(dt, hour)
-  fieldsThisFrame = 0
+  workOnField()
   for _, v in ipairs(villagers.list) do
     local before = v.spot
     v.spot = villagers.spotAt(v.def, hour)
@@ -285,10 +307,11 @@ function villagers.newDay()
 end
 
 -- The villager Thea is facing, close enough to talk to, or nil
-function villagers.inReach(player)
+-- (list = other people to look through: the weekend's visitors, src/town_crowd.lua)
+function villagers.inReach(player, list)
   local fx, fy = player.facingVector()
   local best, bestD
-  for _, v in ipairs(villagers.list) do
+  for _, v in ipairs(list or villagers.list) do
     if v.present then
       local dx, dy = v.x - player.x, v.y - player.y
       local d = math.sqrt(dx * dx + dy * dy)
@@ -307,7 +330,7 @@ end
 function villagers.talk(v, today, news)
   local dialogue = v.def.lines
   -- Keep the first introduction for named neighbours.
-  if today >= 1 and today <= require("data.calendar").daysPerSeason
+  if day.farmDay(today) <= require("data.calendar").daysPerSeason
       and (v.def.townsfolk or v.chats > 0) then
     dialogue = v.def.firstSpring or dialogue
   end

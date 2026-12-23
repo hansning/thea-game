@@ -57,30 +57,35 @@ local treesOnMap = 0
 for _, t in ipairs(map.trees) do if t.plant then treesOnMap = treesOnMap + 1 end end
 check(treesOnMap > 0, "the nut trees and pawpaws joined map.trees (" .. treesOnMap .. ")")
 
--- 3. Seasons: day 1 is Spring 1; 10-day seasons (data/calendar.lua)
+-- 3. Seasons: on(year, season, part) = the first day of that tenth of the season (data/calendar.lua)
+local calendar = require("data.calendar")
+local function on(year, season, part)
+  return ((year - 1) * 4 + season - 1) * calendar.daysPerSeason + calendar.partStart(part)
+end
+local SPRING, SUMMER, WINTER = 1, 2, 4
 local service
 for _, p in ipairs(map.plants) do if p.id == "base.serviceberry" then service = p; break end end
-check(not plants.inSeason(service, 1), "no serviceberries on Spring 1")
-check(plants.inSeason(service, 11) ~= nil, "serviceberries on Summer 1 (day 11)")
-check(plants.inSeason(service, 51) ~= nil, "and again next year (day 51)")
-check(plants.canPick(service, 11), "can pick them")
-local item, n = plants.pick(service, 11)
+check(not plants.inSeason(service, 1), "no serviceberries on the first of spring")
+check(plants.inSeason(service, on(1, SUMMER, 1)) ~= nil, "serviceberries on the first of summer")
+check(plants.inSeason(service, on(2, SUMMER, 1)) ~= nil, "and again next year ")
+check(plants.canPick(service, on(1, SUMMER, 1)), "can pick them")
+local item, n = plants.pick(service, on(1, SUMMER, 1))
 check(item == "base.serviceberries" and n > 0, "picking gives serviceberries")
-check(not plants.canPick(service, 11), "not again the same day")
-check(plants.canPick(service, 13), "again two days later")
+check(not plants.canPick(service, on(1, SUMMER, 1)), "not again the same day")
+check(plants.canPick(service, on(1, SUMMER, 1) + 2), "again two days later")
 
 -- 4. Sap: maples from late winter into early spring; birches just after
-check(plants.sapRunning("base.sugar_maple", 37), "maple sap runs on Winter 7")
-check(plants.sapRunning("base.sugar_maple", 41), "and on Spring 1 of year 2 (over the new year)")
-check(not plants.sapRunning("base.sugar_maple", 20), "not in summer")
-check(plants.sapRunning("base.paper_birch", 43), "birch sap runs on Spring 3 of year 2")
-check(not plants.sapRunning("base.white_pine", 37), "pines aren't tapped")
+check(plants.sapRunning("base.sugar_maple", on(1, WINTER, 7)), "maple sap runs late in winter")
+check(plants.sapRunning("base.sugar_maple", on(2, SPRING, 1)), "and on the first of spring, year 2 (over the new year)")
+check(not plants.sapRunning("base.sugar_maple", on(1, SUMMER, 10)), "not in summer")
+check(plants.sapRunning("base.paper_birch", on(2, SPRING, 3)), "birch sap runs in early spring")
+check(not plants.sapRunning("base.white_pine", on(1, WINTER, 7)), "pines aren't tapped")
 plants.setTap(5, 5, "base.sugar_maple")
-plants.newDay(37, { id = "base.mild" })
-plants.newDay(38, { id = "base.snow", snow = true })
+plants.newDay(on(1, WINTER, 7), { id = "base.mild" })
+plants.newDay(on(1, WINTER, 8), { id = "base.snow", snow = true })
 local tap = plants.tapAt(5, 5)
 check(tap.sap == plantData.taps["base.sugar_maple"].perDay * 1.5, "sap drips in, less on a snowy day (" .. tap.sap .. ")")
-for d = 39, 60 do plants.newDay(d, { id = "base.mild" }) end
+for d = on(1, WINTER, 9), on(2, SPRING, 3) do plants.newDay(d, { id = "base.mild" }) end
 check(plants.tapAt(5, 5).sap == plantData.pailHolds, "a full pail stops filling")
 local sapItem, pails = plants.collect(5, 5)
 check(sapItem == "base.maple_sap" and pails == plantData.pailHolds, "collecting empties the pail")

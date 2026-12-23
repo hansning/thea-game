@@ -45,7 +45,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 18. [ ] **Finish the first spring**: play on to the Spring Supper with testing mode off (2026-12-22). Brief below.
 19. [ ] **A cold cellar** to keep produce fresh longer (2026-12-22). Brief below.
 20. [ ] **People bring back what they grew** from her seedlings (2026-12-22). Brief below.
-21. [ ] **A little more speed** on the farm and in the house (2026-12-22). Brief below.
+21. [x] (started by ChatGPT, finished by Claude) **A little more speed** on the farm and in the house (2026-12-22). Brief below.
 22. [ ] **Soil that remembers**: changing crops keeps a bed lively (2026-12-22). Brief below.
 23. [ ] **Two garden pests and their helpers** (2026-12-22). Brief below.
 24. [ ] **Play a whole year** and report (2026-12-22). Wait for the new calendar. Brief below.
@@ -471,7 +471,7 @@ on the same tile, the push seeder, save and load, and tools/r36/estimate.sh with
 Start from the newest `main` once jobs 14 to 17 are merged. If a job needs the one before it, branch
 from that one and say so. Numbers marked "proposed" are Claude's; Hans may change them.
 
-## Job 18 brief: finish the first spring
+## Job 18 [x] brief: finish the first spring
 
 **Why:** job 14 (docs/playtests/first_spring.md) stopped on day 10. Five tasks were never seen finished
 in a real game: Paloma's field guide, Quiet as a rabbit, A friend at dusk, Soup for Marguerite and the
@@ -484,14 +484,14 @@ Spring Supper. Hans can't tell yet if a player can reach the end of the first st
 - Where a task gets stuck, say what the player saw and which hint would have helped. Look hardest at two
   spots from job 14: three different catches for the field guide, and selling every carrot before the soup.
 - What happens when spring ends before the supper does? The task must still be possible.
-- Check that the invitation to the Saturday market can be reached.
+- Check that the invitation to the Fivesday market can be reached.
 - Fix only clear bugs and unclear hints, each with a test. **Don't change prices, growth, energy or
   counts.** Hans took two of the first report's numbers: the raccoon now
   eats for 8 seconds and the stand task asks for 5 vegetables. Hens stay at $30. Play with those.
 
 **Hand in:** a second part in docs/playtests/first_spring.md, half a page.
 
-## Job 19 brief: a cold cellar
+## Job 19 [x] brief: a cold cellar
 
 **What's there now:** each crop has a keeping time for cold storage (data/crops.lua `keeps`). In the bag it
 lasts half as long (`freshness.keepsOut` in src/freshness.lua). There is no cold place to put it.
@@ -514,7 +514,7 @@ and full, save and load, and an older save without one.
 
 **Not in this job:** upgrades, ice, preserves and jars, several cellars, or a room to walk into.
 
-## Job 20 brief: people bring back what they grew
+## Job 20 [x] brief: people bring back what they grew
 
 **What's there now:** villagers who buy a seedling remember it, and Thea can ask after 2, 5 and 9 days
 (src/seedlings.lua, data/seedlings.lua). Hans sells seedlings at a real market, and people do tell him
