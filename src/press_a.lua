@@ -103,6 +103,14 @@ local function pressA()
     elseif target.note then game.say(target.note) end
     return
   end
+  if target.setDecor then
+    local p=farm.plotAt(target.col,target.row)
+    if target.label and farm.apply{type="setDecor",plot=p.id,item=state.placing} then
+      player.startAction("pick")
+      state.placing=false
+    elseif target.note then game.say(target.note) end
+    return
+  end
   if target.setCellar then
     if target.label and farm.apply{type="setCellar",plot=farm.plotAt(target.col,target.row).id} then
       state.placing = false
@@ -197,6 +205,8 @@ local function pressA()
       game.say(greeting)
     end
     if taskLine and news then game.sayNext(v.def.name .. ': "' .. news .. '"') end
+    -- their notice at the village green: offer to hand it over (they still say hello if she keeps it)
+    if not taskLine and not reply then require("src.requests").ask(game, state, v) end
     if closer then state.morningTip = "I think " .. v.def.name .. " and I are " .. villagers.levelName(v) .. " now." end
     return
   elseif target.kind == "building" then
@@ -287,7 +297,7 @@ local function pressA()
     end
     return
   elseif target.kind == "notice" then
-    game.say(village.notice)
+    require("src.requests").board(game,state)
     return
   elseif target.kind == "mirror" then
     require("src.mirror").open(state)
@@ -569,6 +579,8 @@ local function pressA()
     state.placing = d.id
     player.startAction("pick")
     game.say("Carrying the " .. game.placingName(d.id) .. ". A new spot should surprise the raccoon again. (face an empty spot, A)")
+  elseif target.kind == "leaves" then
+    if require("src.ground_litter").gather(farm,target.col,target.row) then game.say("I gathered 1 fibre.") end
   elseif target.kind == "pickup" then
     local item = pickups.take(target.pickup)
     bag.add(item)

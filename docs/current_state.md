@@ -375,7 +375,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - sprites.wear lays the layers over each other once, when something is put on, into the sheet
   "base.worn", recolouring shirts, skin and hair on the way. Drawing the hero costs what it did
   before. Dressing takes 0.02 to 0.05 s on a PC, so expect a short hitch on the R36 (not measured).
-- Old saves (version 22 and before) had one outfit: `outfits.retired` says which pieces it became.
+- Old saves (version 25 and before) had one outfit: `outfits.retired` says which pieces it became.
 - tools/pack_hero_looks.py <folder> cuts the paintings (kept in
   /mnt/project-files/thea/gemini-art/outfits-2026-12-22/, numbered; LOOKS says which is which) into sheets:
   worn whole ones into assets, the rest into art_raw/looks/. It turns round figures painted facing the

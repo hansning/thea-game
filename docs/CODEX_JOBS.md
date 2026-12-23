@@ -49,15 +49,18 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 22. [x] **Soil that remembers**: changing crops keeps a bed lively (2026-12-22). Brief below.
 23. [x] **Two garden pests and their helpers** (2026-12-22). Brief below.
 24. [x] **Play a whole year** and report (2026-12-22). See docs/playtests/first_year.md.
-25. [ ] **The village notice board**: one neighbour's request a week (2026-12-22). Brief below.
-26. [ ] **Fallen leaves and puddles** (2026-12-22). Brief below.
-27. [ ] **Stepping stones, garden edging and a birdhouse** (2026-12-22). Brief below.
+25. [x] **The village notice board**: one neighbour's request a week (2026-12-22). Brief below.
+26. [x] **Fallen leaves and puddles** (2026-12-22). Brief below.
+27. [x] **Stepping stones, garden edging and a birdhouse** (2026-12-22). Brief below.
+28. [ ] **Old farms still open**: try every save version, and send plot numbers, not plots (2026-12-23). Brief below.
+29. [ ] **Insect netting** over a bed (2026-12-23). Brief below.
+30. [ ] **Winter chores** around the farm (2026-12-23). Brief below.
+31. [ ] **Slugs and a toad** after rain (2026-12-23). Brief below.
 
-New game features only go on this list when Hans picks them. Later, not now (your own list, 2026-12-22; don't start these): winter cleanup;
-companions that help on the farm; slugs and frogs.
+New game features only go on this list when Hans picks them. Later, not now (your own list, 2026-12-22; don't start this): companions that help on the farm.
 
 Jobs 6 to 13 were his. He asked Claude to
-find 14 to 27 (2026-12-22): they come from plans and notes already in the repo, and he can strike any out.
+find 14 to 31 (2026-12-22 and 23): they come from plans and notes already in the repo, and he can strike any out.
 
 ## Job 7 brief: companions that grow up, then grow grand
 
@@ -721,3 +724,78 @@ things, gathering, save and load, and older saves.
 the limit, painting, walking over, animals and companions finding their way round, save and load, older saves.
 
 **Not in this job:** fences, gates, statues, benches, flower beds, or decorating the village.
+
+## Jobs 28 to 31: keep off these
+
+Other threads are changing the town and its stalls, the wild places and battle tools, and the clothes. Don't edit
+data/village.lua, data/town_things.lua, the wild places' maps, src/encounter.lua, or the hero and outfit files.
+
+## Job 28 brief: old farms still open
+
+**Why:** saves went from version 1 to 25 in under three weeks. A broken save would lose a kid's farm.
+
+**What to do**
+- Make one small saved farm for each version whose shape changed (git history shows what each wrote), and a test
+  that loads each, saves it, and loads it again. Money, crops, animals, tools and built things must all be there.
+- Also try: a file cut off half way, an empty file, a missing backup, and a save from a newer version than the game.
+- Fix clear bugs, each with a test. Don't change what a save holds unless a bug needs it.
+- **One tidy-up:** painting a birdhouse passes the plot itself in the farm action (src/farm.lua `paintTarget`).
+  Send its plot number instead. Check the other farm actions for the same thing: an action must be small and
+  plain, so a second player's handheld can receive it one day.
+
+**Not in this job:** building two-player, more save slots, or online saves.
+
+## Job 29 brief: insect netting
+
+**What's there now:** covers are data in data/covers.lua, and src/pests.lua already looks for `blocksCaterpillars`.
+
+**What to build (smallest version)**
+- A one-tile cover like the low tunnel, set end to end over a bed and moved with the shovel.
+- It keeps cabbage caterpillars off. Rain gets in, and it gives no frost protection.
+- It doesn't trap: a caterpillar already there stays until A picks it off.
+- It costs less than a low tunnel. Propose the price and say why.
+- Aphids, weeds, raccoons and rabbits still get in (proposed). The item text says what it does and doesn't do.
+- Hans has a painted netting that Claude will cut out and add, so use a stand-in shape.
+
+**Real facts:** netting only helps if it goes on before the butterflies lay. Find an extension page and put it in
+research/. Our cabbage family crops don't need bees to give a harvest, but squash does: find out whether
+netting should stop squash being pollinated, and propose an answer without building it.
+
+**Tests:** each cabbage crop, rain, frost, a caterpillar already there, beside a low tunnel, a trellis, moving it,
+save and load, older saves, and the speed guess with a full bed covered.
+
+## Job 30 brief: winter chores
+
+**Why:** your year of play found 18 winter days with at least 15 idle hours each.
+
+**What to build (smallest version)**
+- Up to two small chores a morning in winter, on the farm only, picked by day number (proposed): **brush snow off** a
+  low tunnel or cold frame, **knock ice out** of the hens' water, and **stack fallen branches** after wind or snow.
+- Each is one press of A by the thing itself, and only turns up if she owns that thing.
+- Branches give 1 or 2 wood. The other two give a kind line and a little of the matching skill (proposed).
+- **Skipping one costs nothing.** Nothing breaks, no hen gets sick, and the chore is gone the next morning.
+- Lines are the hero talking to themselves, with a memory of Mum or Dad now and then.
+
+**Tests:** a farm with none of those things, one with all of them, the first and last winter day, a mild day, both
+heroes, chores left undone, save and load, older saves, and that wood from chores stays a small part of winter income.
+
+**Not in this job:** shovelling paths, heating, cold damage, or new tools.
+
+## Job 31 brief: slugs and a toad
+
+**What to build (smallest version)**
+- **Slugs** on bok choy, gai lan and young seedlings, the morning after rain, spring to autumn. Use data/pests.lua
+  and the same rules as caterpillars: slower growth only, never dying, never less at picking. A picks them off.
+- They count towards the pest limit that's already there, so there are never more pests in one night than now.
+- Straw mulch keeps the ground damp, which slugs like. Say what you find, and don't punish mulch in the game.
+- **A toad house** to craft from stone: a cool, shady shelter. A toad may move in by day number, spring to autumn.
+  Slugs within three tiles are gone the next morning (proposed), like ladybugs and aphids. One toad house for now.
+- The toad sits by its house in the evening. No catching, taming or fighting it.
+- The field guide gets both. The American toad is already in research/wildlife.lua.
+
+**Real facts:** toads eat slugs and shelter in cool, damp, shady places. Find an extension source for both.
+
+**Tests:** dry and rainy days, near and far from the toad house, with and without a toad, winter, other pests on the
+same night, moving the house, save and load, older saves, and the speed guess with a full garden.
+
+**Not in this job:** frogs, ponds, bait, salt, or slugs in the greenhouse.

@@ -380,7 +380,11 @@ local kinds = require("data.insects")
 day.number, day.hour = 2, 12
 weather.setDay(2)
 check(insects.isOut(kinds["base.bumblebee"]) or weather.today.id ~= "base.mild", "bees are out on a spring day")
-check(not insects.isOut(kinds["base.firefly"]), "no fireflies in spring")
+day.hour = 21
+check(not insects.isOut(kinds["base.firefly"]), "no fireflies in early spring")
+day.number, day.hour = require("data.calendar").partStart(8), 21
+weather.setDay(day.number)
+check(insects.isOut(kinds["base.firefly"]) or weather.today.rain, "fireflies glow from late spring")
 day.number, day.hour = S + 5, 21
 weather.setDay(S + 5)
 check(insects.isOut(kinds["base.firefly"]), "fireflies glow on a summer evening")

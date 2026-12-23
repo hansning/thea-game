@@ -320,6 +320,12 @@ end
 -- into one picture and point their quads at it. Sheets that are missing or
 -- don't fit keep their own picture, so nothing breaks; it's only slower.
 local sharedData, sharedImage, sharedUsers
+-- Free space between the shrubs and the reeds in the farm sheet. Check
+-- actual sheet sizes at load time so larger replacement art is safe.
+local decorSlot
+local function reserve(x, y, w, h)
+  if x < 864 and x+w > 672 and y < 976 and y+h > 576 then decorSlot = false end
+end
 local function rebuildShared()
   local old = sharedImage
   sharedImage = love.graphics.newImage(sharedData)
@@ -333,6 +339,8 @@ function sprites.makeShared()
   sharedData, sharedImage, sharedUsers = nil, nil, {}
   if not def then return end
   local allW, allH = def.w, def.h
+  decorSlot = allW >= 864 and allH >= 976
+  if def.spare then reserve(unpack(def.spare)) end
   sharedData = love.image.newImageData(allW, allH)
   for _, entry in ipairs(def.sheets) do
     local id, x, y = entry[1], entry[2], entry[3]
@@ -341,6 +349,7 @@ function sprites.makeShared()
       local data = sheet.data or love.image.newImageData(PAINTED_DIR .. sheet.def.file)
       local w, h = data:getDimensions()
       if x + w <= allW and y + h <= allH then
+        reserve(x, y, w, h)
         sharedData:paste(data, x, y, 0, 0, w, h)
         sheet.image:release()
         -- the same frames, cut from where the sheet now sits
@@ -357,6 +366,17 @@ function sprites.makeShared()
     end
   end
   rebuildShared()
+end
+
+-- Upload only these pixels. Keep the CPU copy in sync for fence rebuilds.
+function sprites.sharedSheet() return sharedImage end
+function sprites.shareDecor(data)
+  if not (sharedData and decorSlot) then return end
+  local w, h = data:getDimensions()
+  if w > 192 or h > 400 then return end
+  sharedData:paste(data, 672, 576, 0, 0, w, h)
+  sharedImage:replacePixels(data, 1, 1, 672, 576)
+  return sharedImage, 672, 576
 end
 
 -- Put a picture made while playing (world_draw's fence pictures) into the

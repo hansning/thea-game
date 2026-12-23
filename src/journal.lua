@@ -462,6 +462,10 @@ end
 local function todoPage(y)
   local active = quests.journal()
   y = heading("To do", LEFT_X, y)
+  local requests = require("src.requests")
+  if requests.current and requests.current.accepted and requests.summary() then
+    table.insert(active, {title="Village notice", lines={{text=requests.summary()}}})
+  end
   if #active == 0 then y = para("Nothing on the list right now.", LEFT_X, y, "driftwood") end
   local small = hud.smallFont
   for _, q in ipairs(active) do

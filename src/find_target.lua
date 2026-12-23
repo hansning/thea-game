@@ -265,10 +265,18 @@ local function findTarget()
              label = pickups.label(pickup) }
   end
 
+  if not state.placing and require("src.ground_litter").at(farm,farm.leaves,fc,fr) then
+    return {kind="leaves",col=fc,row=fr,label="Gather leaves",note="I can use the fibre for compost."}
+  end
+
   -- the bee hotel: set it down on a free spot, or pick it up to move it
   local hotel = state.beeHotel
   if hotel and hotel.col == fc and hotel.row == fr then
     return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
+  end
+  local decorated=farm.plotAt(fc,fr)
+  if decorated and decorated.decor and not state.placing then
+    return {kind="decor",plot=decorated,col=fc,row=fr,bHint="Lift",note=require("data.items")[decorated.decor].about}
   end
   if farm.cellar and not state.placing and farm.cellar.col==fc and farm.cellar.row==fr then
     local n = require("src.cellar").size(farm.cellar)
@@ -447,6 +455,13 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
+    local decor=require("src.decor")
+    if decor.known(state.placing) then
+      t.setDecor=true
+      t.note=decor.problem(farm,spot,state.placing)
+      if not t.note then t.label="Set "..game.placingName(state.placing) end
+      return t
+    end
     if state.placing=="base.cellar" then
       t.setCellar = true
       if spot and farm.canApply{type="setCellar",plot=spot.id} then t.label="Set cellar"
