@@ -5,7 +5,8 @@
 --   wall, roof, trim = palette colour names (data/palette.lua)
 --   shop  = what Thea can buy inside: "seeds" (the general store, open while
 --           its keeper is at work) or "hardware" (data/hardware.lua, open set hours)
---           or "bakery" (data/bakery.lua, open while its keeper is at work)
+--           or "bakery" (data/bakery.lua) or "apothecary" (data/apothecary.lua),
+--           both open while their keeper is at work
 -- Building 0 is the tenth building (the map has one digit per tile).
 --   art, art_flip = which of Gemini's paintings it uses (data/building_art.lua),
 --           mirrored or not; buildings without one are stand-in boxes
@@ -46,7 +47,7 @@ return {
       closed = "The bookbinder's. Stacks of mended books lean in the window." },
     { at = { 86, 24 }, art = "cottage_sign", art_flip = true, name = "The tailor's",
       closed = "The tailor's. A half-finished wool coat waits on a dress form." },
-    { at = { 42, 42 }, art = "g_apothecary", name = "The apothecary",
+    { at = { 42, 42 }, id = "base.apothecary", art = "g_apothecary", name = "The apothecary", shop = "apothecary",
       closed = "The apothecary. Jars of dried herbs, each with a hand-written label." },
     { at = { 66, 41 }, art = "shop_twostorey", name = "The cobbler's",
       closed = "The cobbler's. Rows of boots, resoled and polished, wait for their owners." },

@@ -347,7 +347,15 @@ local painted = {
                 baker_walk = { row = 1, frames = { 3, 1 }, fps = 4 }, baker_back = { row = 1, frames = { 4 } },
                 baker_walk_back = { row = 1, frames = { 5, 4 }, fps = 4 } },
     },
-    -- the bakery's food (the same tool)
+    -- Farida the apothecary: a stand-in made from Paloma's pictures
+    -- (tools/make_farida_standin.py), until she has her own
+    ["base.farida"] = {
+      file = "farida.png", frame = { 80, 112 }, anchor = { 40, 110 }, size = 0.6,
+      poses = { farida = { row = 1, frames = { 1 } }, farida_talk = { row = 1, frames = { 2 } },
+                farida_walk = { row = 1, frames = { 3, 1 }, fps = 4 }, farida_back = { row = 1, frames = { 4 } },
+                farida_walk_back = { row = 1, frames = { 5, 4 }, fps = 4 } },
+    },
+    -- the bakery's food (tools/make_bakery_standins.py)
     ["base.bakery_icons"] = {
       file = "bakery_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
       poses = { butter_tart = { row = 1, frames = { 1 } }, rye_loaf = { row = 1, frames = { 2 } },

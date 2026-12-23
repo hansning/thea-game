@@ -2,6 +2,9 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-23
+- The apothecary is open: Farida walks into town each morning, and buys lilac, sumac, prickly ash berries and black walnuts Thea has picked, up to eight plants a day. Her picture is a stand-in.
+
 ## 2026-12-22
 - Handhelds and PC windows that are wider than tall are filled by the farm now, instead of black bars at the sides. The menus stay in the middle, and the R36 Max's square screen looks the same.
 - Cedar Crossing has its own buildings, painted by Hans and Gemini: pottery, glassworks, stonemason, wheelwright, township hall and feed store, with snow and lit windows in winter.

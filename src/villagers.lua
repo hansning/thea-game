@@ -211,7 +211,7 @@ function villagers.atWork(v)
   return v.present and v.spot == "work" and math.abs(v.x - x) < 4 and math.abs(v.y - y) < 4
 end
 
--- The villager who looks after building number n, or nil
+-- The villager who looks after building n (its number, or its id), or nil
 function villagers.keeperOf(n)
   for _, v in ipairs(villagers.list) do if v.def.building == n then return v end end
 end

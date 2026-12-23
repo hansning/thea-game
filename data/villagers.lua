@@ -2,7 +2,8 @@
 -- placeholders until Hans picks them. They all knew Thea's parents.
 --
 -- Each villager:
---   building = which village building is theirs (data/village.lua number)
+--   building = which village building is theirs (data/village.lua number, or
+--              its id for the ones in "more")
 --   spots    = where they stand, in tiles: column, and row counted from the
 --              village's own top row (1 = its first row), so the village can
 --              move down the map without these changing: "work" outside their door, "square" on the square
@@ -140,6 +141,34 @@ return {
         { "I used to dream of a bakery in Port Aldery. Lately I dream about this one.",
           "Your vegetables have a following, {name}. People ask whose onions they are.",
           "My grandmother's rye starter is older than both of us. You're the only one I've shown." },
+      },
+    },
+
+    -- the apothecary (Hans's lore; 2026-12-23). She lives at Sweetroot Farm and
+    -- walks into town by the road.
+    ["base.farida"] = {
+      name = "Farida", building = "base.apothecary",
+      about = "Makes remedies from wild plants. Walks in from Sweetroot Farm.",
+      spots = { work = { 44.6, 45.7 }, square = { 51.5, 40.5 } },
+      painted = "farida", sheet = "base.farida",
+      day = { { 8, 9, "square" }, { 9, 17, "work" }, { 17, 18, "square" } },
+      roam = 2,
+      look = { shirt = "leaf", trousers = "bark", skin = "skin_shade", hair = "ink" },
+      firstSpring = {
+        { "Everyone's sneezing. Good for business, bad for my curtains." },
+        { "The lilacs are in bud. I check them every morning, like a kettle.", "I walked in through three puddles and one very small lake.", "Mint tea, plenty of sleep, dry socks. That's most of medicine." },
+        { "I saved you the jar with the good lid. You'll need it by summer.", "Smell this. No, it's nice this time. I promise." },
+      },
+      lines = {
+        { "You're {name}. I'm Farida. If it grows wild and smells odd, I probably want it.",
+          "I ran a hospital pharmacy once. Forty shelves, all white boxes. This is prettier.",
+          "Lilac, sumac, prickly ash, black walnuts. Bring me those and I'll pay you for them." },
+        { "Pick a little and leave a lot. The birds have no shop to go to.",
+          "My grandmother in Lebanon cooked with sumac. Here it grows by the road! Imagine.",
+          "I still miss my lab. Then the kettle whistles, and I miss it less." },
+        { "The books tell me what a plant does. You tell me where it lives. We make a good team.",
+          "I sing in the choir now. Don't come. Well, come, but sit at the back.",
+          "When the medicines ran out, I thought I was finished. I was only starting, {name}." },
       },
     },
 

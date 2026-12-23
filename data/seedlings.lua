@@ -95,6 +95,12 @@ local seedlings = {
       trouble = "I got flour all over the {crop}. It sneezed. I'm almost sure it sneezed.",
       harvest = "The {crop} went into a pie. I didn't sell it. I ate it standing up.",
     },
+    ["base.farida"] = {
+      settled = "I wrote your {crop} a label, like all my jars. It looks very official.",
+      growing = "The {crop} gets one spoon of water at nine and one at five. It's a good patient.",
+      trouble = "The {crop} is feeling poorly. I've prescribed sun, and no fussing. The no fussing is for me.",
+      harvest = "The {crop} is all better. So much better that I had it for lunch.",
+    },
   },
 }
 

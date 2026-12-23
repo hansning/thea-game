@@ -605,7 +605,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 ### Villagers and shops
 - Shopkeepers stay at their work spots from arrival until the shift ends. They can
   still wander off duty. Owen meets people just west of the market table.
-  tests/schedules.lua follows the four keepers on weekdays and Fivesdays.
+  tests/schedules.lua follows the five keepers on weekdays and Fivesdays.
 - Villagers (data/villagers.lua, src/villagers.lua): four people with daily routines (walk
   in by the road, work spot, square, home at night), A = talk; the first chat of the day
   adds friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1)
@@ -619,6 +619,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   day in all (saved as "bakery" = day and bought; missing in older saves, so no new save version).
   His picture (villager "sheet") and the food icons are stand-ins from
   tools/make_bakery_standins.py: rerun it if villagers.png's row 2 (Owen) changes, or replace them.
+- The apothecary (village "more", id base.apothecary, 2026-12-23; data/apothecary.lua,
+  src/apothecary.lua, menu "apothecary"): open 9 to 17, while Farida is at work. Buys four
+  foraged plants, eight a day in all, saved like the bakery's ("apothecary", missing in older
+  saves). A keeper's "building" can be a building's id, not only its number. Farida comes in by
+  the road from Sweetroot Farm (not on the map yet); her picture is a stand-in (tools/make_farida_standin.py, from Paloma's row).
 - The hardware store (building 0, data/hardware.lua, market.buyStock) sells materials and
   ready-made crafts dearly, set hours, no keeper yet.
 
