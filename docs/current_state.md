@@ -352,7 +352,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 
 ### Outfits with their own pictures (2026-12-22)
 - Hans and Gemini painted Thea and Leo in the new adult look (about 4 heads tall), in everyday
-  clothes and in 20 outfits. A shirt colour still recolours the everyday sheet; every other outfit is
+  clothes and in 19 (Thea) and 18 (Leo) outfits. A shirt colour still recolours the everyday sheet; every other outfit is
   a sheet of its own. All 39 sheets have the same layout: stand, step, run, wind-up, stroke, arms
   wide, crouch, a fist on each of two handles, and those fists and the boot again (drawn over a
   tool); front row, back row. So one entry in data/painted.lua (the "Thea and Leo, in every outfit"
