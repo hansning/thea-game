@@ -575,7 +575,9 @@ local outdoor = require("data.furniture_art").outdoor
 local ids, cache = {}, {}
 for id, target in pairs(paints.targets) do ids[target.pose] = id end
 
-local function make(name, tin)
+-- paintingName = the painting to colour, when it isn't the one called name (the
+-- snowy shed: its door is in the same place, so it shares the mask)
+local function make(name, tin, paintingName)
   local root = PAINTED_DIR
   local mask = love.image.newImageData(root..name.."_mask.png")
   local w,h = mask:getDimensions()
@@ -586,7 +588,7 @@ local function make(name, tin)
     picture:paste(love.image.newImageData(root.."outdoor.png"),0,0,
       (pose.frames[1]-1)*w,(pose.row-1)*h,w,h)
   else
-    picture = love.image.newImageData(root.."structures/"..name..".png")
+    picture = love.image.newImageData(root.."structures/"..(paintingName or name)..".png")
   end
   local colour = require("data.palette")[tin.shades[2]]
   local tint = require("src.recolour").mapper({"body"},{body=colour},mask,picture,{w,h})
@@ -600,14 +602,15 @@ local function make(name, tin)
   return image
 end
 
-function sprites.yardPaint(name)
+function sprites.yardPaint(name, paintingName)
   local id = ids[name]
   if not id then return end
   local tin = paints.tins[require("src.farm").colours[id]]
   if not tin then return end
-  local frames = cache[name]
-  if not frames then frames = {}; cache[name] = frames end
-  if not frames[tin] then frames[tin] = make(name,tin) end
+  local key = paintingName or name
+  local frames = cache[key]
+  if not frames then frames = {}; cache[key] = frames end
+  if not frames[tin] then frames[tin] = make(name, tin, paintingName) end
   return frames[tin]
 end
 

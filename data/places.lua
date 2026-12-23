@@ -886,7 +886,8 @@ local data = {
     },
     -- the second town (Hans, 2026-12-22): old stone and red brick, a crossroads
     -- of craft workshops that went quiet when the bridge came down. The
-    -- pictures are borrowed from Bramblewick until it has its own.
+    -- pictures are Hans's from Gemini (tools/pack_batch10.py); only the inn's is
+    -- still borrowed from Bramblewick.
     ["base.cedar_crossing"] = {
       region = "cedar_crossing", name = "Cedar Crossing",
       arrive = "Cedar Crossing. Stone and brick, and somebody's hammer tapping. The highway used to carry on from here.",
@@ -896,19 +897,19 @@ local data = {
               winter = "A block of limestone, half cut, with snow along the chalk line." },
       },
       buildings = {
-        [1] = { id = "base.feed_store", art = "barn", name = "Feed store", wall = "barn_red", roof = "fence_dark", trim = "fence_dark",
+        [1] = { id = "base.feed_store", art = "c_feed_store", name = "Feed store", wall = "barn_red", roof = "fence_dark", trim = "fence_dark",
                 closed = "The feed store. Sacks of grain are stacked by the door, but it's shut." },
         [2] = { id = "base.crossing_inn", art = "general_store", name = "The old inn", wall = "limestone", roof = "barn_dark", trim = "fence_dark",
                 closed = "A stone inn, older than anything else here. Its sign creaks: rooms by the night." },
-        [3] = { id = "base.crossing_hall", art = "t_school", name = "Township hall", wall = "barn_red", roof = "fur_dark", trim = "fence_dark",
+        [3] = { id = "base.crossing_hall", art = "c_township_hall", name = "Township hall", wall = "barn_red", roof = "fur_dark", trim = "fence_dark",
                 closed = "The township hall. A faded poster in the window still asks for a new bridge." },
-        [4] = { id = "base.crossing_pottery", art = "g_stone_houses", name = "Pottery", wall = "limestone", roof = "fence_dark", trim = "fence_dark",
+        [4] = { id = "base.crossing_pottery", art = "c_pottery", name = "Pottery", wall = "limestone", roof = "fence_dark", trim = "fence_dark",
                 closed = "The pottery. Rows of bowls are drying on a plank, and the kiln shed is still warm." },
-        [5] = { id = "base.crossing_glassworks", art = "t_fire_hall", name = "Glassworks", wall = "barn_red", roof = "fur_dark", trim = "fence_dark",
+        [5] = { id = "base.crossing_glassworks", art = "c_glassworks", name = "Glassworks", wall = "barn_red", roof = "fur_dark", trim = "fence_dark",
                 closed = "The glassworks. Something inside glows orange, and the window is full of green bottles." },
-        [6] = { id = "base.crossing_mason", art = "t_library", name = "Stonemason's shop", wall = "limestone", roof = "fur_dark", trim = "fence_dark",
+        [6] = { id = "base.crossing_mason", art = "c_stonemason", name = "Stonemason's shop", wall = "limestone", roof = "fur_dark", trim = "fence_dark",
                 closed = "The stonemason's shop. Tap, tap, tap, stop. Tap, tap. Nobody hears me knock." },
-        [7] = { id = "base.crossing_wheelwright", art = "t_fire_hall", name = "Wheelwright and cooper", wall = "barn_red", roof = "fur_dark", trim = "fence_dark",
+        [7] = { id = "base.crossing_wheelwright", art = "c_wheelwright", name = "Wheelwright and cooper", wall = "barn_red", roof = "fur_dark", trim = "fence_dark",
                 closed = "The wheelwright's. Wagon wheels lean by the big doors, next to barrels waiting for their hoops." },
       },
       ground = {
