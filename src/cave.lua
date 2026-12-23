@@ -24,19 +24,22 @@ end
 function cave.rock(here, col, row, add)
   local wx, wy = (col - 0.5) * T, (row - 0.5) * T
   if not here.cave then
-    if here.spring then                   -- the hot spring's rim, or a crag
+    local mouth = places.places[here.place].mouth
+    local byMouth = mouth and math.abs(col - mouth[1]) <= 1 and math.abs(row - here.first - mouth[2] + 1) <= 2
+    if not byMouth then                   -- the hot spring's rim, or a crag
       if spring.covers(col, row) then spring.draw(here, col, row, add); return end
       local n = (col * 73856093 + row * 19349663) % 1000
       local sx, sy = iso.point(wx, wy)
       sy = sy - iso.liftAt(wx, wy)
+      -- (neighbours a few tiles apart never get the same one)
+      local shape = (math.floor(col / 3) + 2 * math.floor((row - here.first) / 3)) % 4 + 1
       add(wx, wy, function()
         love.graphics.setColor(1, 1, 1)
-        sprites.drawPainted("base.cave", "crag" .. n % 2 + 1, 0, sx, sy + 7, n % 3 == 0, 0.8 + n % 5 * 0.07)
+        sprites.drawPainted("base.cave", "crag" .. shape, 0, sx, sy + 7, n % 2 == 0, 0.72 + n % 5 * 0.06)
       end)
       return
     end
-    local mouth = places.places[here.place].mouth
-    if mouth and col == mouth[1] and row == here.first + mouth[2] - 2 then      -- (the X just behind it)
+    if col == mouth[1] and row == here.first + mouth[2] - 2 then      -- (the X just behind it)
       local sx, sy = iso.point(wx, wy + T)
       sy = sy - iso.liftAt(wx, wy + T)
       add(wx, wy, function()
@@ -50,15 +53,18 @@ function cave.rock(here, col, row, add)
   local sx, sy = iso.point(wx, wy)
   local behind = open(here, col + 1, row) or open(here, col, row + 1) or open(here, col + 1, row + 1)
   local front = open(here, col - 1, row) or open(here, col, row - 1) or open(here, col - 1, row - 1)
+  -- (nothing in front of the way out, so it looks open)
+  if front and (map.letter(col, row - 1) == "E" or map.letter(col - 1, row - 1) == "E") then return end
   if front then
     add(wx, wy, function()
       love.graphics.setColor(0.55, 0.55, 0.6)
-      sprites.drawPainted("base.boulder", "still", 0, sx + n % 5 - 2, sy + 9, n % 2 == 0, 0.75 + n % 4 * 0.07)
+      local pose = ({ "ledge", "mossy", "pale", "ledge", "boulder" })[(col * 2 + row * 3) % 5 + 1]
+      sprites.drawPainted("base.rocks", pose, 0, sx + n % 5 - 2, sy + 8, n % 2 == 0, 0.86 + n % 4 * 0.08)
     end)
   elseif behind then
     add(wx, wy, function()
       love.graphics.setColor(1, 1, 1)
-      sprites.drawPainted("base.cave", "wall" .. n % 3 + 1, 0, sx, sy + 7, n % 2 == 0, 0.72 + n % 5 * 0.05)
+      sprites.drawPainted("base.cave", "wall" .. (col + row * 2) % 4 + 1, 0, sx, sy + 7, n % 2 == 0, 0.56 + n % 5 * 0.04)
     end)
   end
 end

@@ -302,12 +302,23 @@ local painted = {
       poses = { pine = { row = 1, frames = { 1 } }, pine_wind = { row = 2, frames = { 1 } } },
     },
     -- Gemini's mossy boulder and scarecrow (tools/pack_gemini_pieces.py)
-    -- the sea cave (tools/make_cave.py): three heaps of dark rock and its mouth from outside
+    -- the sea cave and the mountain (tools/make_cave.py): dark cave walls, crags, and the cave's mouth
     ["base.cave"] = {
-      file = "cave.png", frame = { 224, 176 }, anchor = { 112, 168 },
+      file = "cave.png", frame = { 288, 224 }, anchor = { 144, 212 },
       poses = { wall1 = { row = 1, frames = { 1 } }, wall2 = { row = 1, frames = { 2 } },
-                wall3 = { row = 2, frames = { 1 } }, mouth = { row = 2, frames = { 2 } },
-                crag1 = { row = 3, frames = { 1 } }, crag2 = { row = 3, frames = { 2 } } },
+                wall3 = { row = 2, frames = { 1 } }, wall4 = { row = 2, frames = { 2 } },
+                crag1 = { row = 3, frames = { 1 } }, crag2 = { row = 3, frames = { 2 } },
+                crag3 = { row = 4, frames = { 1 } }, crag4 = { row = 4, frames = { 2 } },
+                mouth = { row = 5, frames = { 1 } } },
+    },
+    -- small stones for the edges of rocky ground and the shore (tools/make_cave.py)
+    ["base.rocks"] = {
+      file = "rocks.png", frame = { 96, 80 }, anchor = { 48, 74 },
+      poses = { ledge = { row = 1, frames = { 1 } }, pale = { row = 1, frames = { 2 } },
+                mossy = { row = 1, frames = { 3 } }, boulder = { row = 1, frames = { 4 } },
+                cairn = { row = 1, frames = { 5 } }, fern = { row = 2, frames = { 1 } },
+                stone = { row = 2, frames = { 2 } }, splash = { row = 2, frames = { 3 } },
+                foam = { row = 2, frames = { 4 } } },
     },
     -- the hot spring, its bench and bucket, and Thea and Leo soaking (tools/pack_batch8.py)
     ["base.hot_spring"] = {

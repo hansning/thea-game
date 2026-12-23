@@ -567,6 +567,15 @@ function map.regionOfRow(row)
 end
 function map.regionAt(col, row) return map.regionOfRow(row) end
 
+-- Is this row on Thea's own farm, its buildings included? Farm tools and
+-- building stay there (Hans, 2026-12-23).
+local FARM_ROOMS = { farm = true, house = true, house_up = true, barn = true, greenhouse = true }
+function map.onFarm(row)
+  local name = map.regionOfRow(row)
+  if not name then return true end
+  return FARM_ROOMS[name] or map.regions[name].outside == "farm"
+end
+
 -- Where Thea starts (in pixels, at her feet): just outside the front door.
 -- (A first guess here; the real spot is worked out from the farmhouse plan
 -- further down, by the porch.)

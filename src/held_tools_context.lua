@@ -38,7 +38,15 @@ local function handTools()
   end
   return list
 end
+-- Away from the farm the tools stay home and her hands are free (Hans,
+-- 2026-12-23). state.toolIndex is kept, so she picks up where she left off.
+local HANDS = { id = "base.hands", name = "Empty hands" }
+local function toolsHere()
+  local _, row = player.feetTile()
+  return map.onFarm(row)
+end
 local function currentTool()
+  if not toolsHere() then state.hand = {}; return HANDS end
   state.hand = handTools()
   state.toolIndex = math.max(1, math.min(state.toolIndex, #state.hand))
   return state.hand[state.toolIndex]
@@ -52,6 +60,7 @@ end
 
 -- L and R: switch tools
 local function switchTool(step)
+  if not toolsHere() then return end
   local n = #handTools()
   state.toolIndex = (state.toolIndex - 1 + step) % n + 1
   -- she chose this herself: don't swap it automatically while she faces this tile
@@ -98,6 +107,7 @@ end
 -- If she doesn't, remember which one she'd need, to say so.
 local function autoPickTool()
   state.missingTool = nil
+  if not toolsHere() then return end
   local fc, fr = player.facingTile()
   local key = fc .. "," .. fr
   if state.manualTile == key then return end      -- she chose for herself

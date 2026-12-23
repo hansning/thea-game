@@ -396,10 +396,12 @@ local function drawWater(sx, sy, a, b, c, d)
   -- A few pale ripple strokes, like white paper left showing in a
   -- watercolour stream (Hans 2026-12-14). Picked by where the tile is, so
   -- they stay put; the ground squares are cached, so they cost nothing later.
-  local pick = (math.floor(sx) * 7 + math.floor(sy) * 13) % 5
+  -- (scattered, not one to a tile: in rows they looked like a printed pattern)
+  local loose = math.sin(sx * 12.9898 + sy * 78.233) * 43758.5453 % 1
+  local pick = math.floor(loose * 7)
   if pick < 3 then
-    local y0 = sy + 8 - (a + b + c + d) / 4 * LEVEL
-    local x0 = sx - 6 + pick * 4
+    local y0 = sy + 5 + loose * 97 % 7 - (a + b + c + d) / 4 * LEVEL
+    local x0 = sx - 9 + loose * 53 % 14
     pile.ripples[#pile.ripples + 1] = { x0 - 5, y0 - 1, x0 - 1, y0 - 2, x0 + 4, y0 - 1 }
     if pick == 1 then pile.ripples[#pile.ripples + 1] = { x0 + 2, y0 + 3, x0 + 6, y0 + 2, x0 + 9, y0 + 3 } end
   end
@@ -895,6 +897,7 @@ local function paintSquare(sq, res)
   local function addPlant(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end
   addWildPlants(addPlant, area)
   waterside.addPlants(addPlant, area)
+  require("src.rock_edges").add(addPlant, here, waterside.tile, vis.c1 - 2, vis.c2 + 2, vis.r1 - 2, vis.r2 + 2)
   table.sort(plants, byDepth)
   for _, p in ipairs(plants) do p.draw() end
   -- the woods' tree shadows (long ones reach in from trees outside the square)
@@ -2155,6 +2158,8 @@ end
 -- only where the water is sheltered (ponds, the river and its mouth), not
 -- along the open lake. Painted into the ground pictures with the grass
 -- clumps (paintSquare), so they cost nothing per frame.
+-- (what src/rock_edges.lua asks about a tile)
+waterside.tile = { hash = hash, wet = waterside.wet, name = groundName }
 function waterside.addPlants(add, ctx)
   if perf.off.plants or here.rocky or here.dunes or not sprites.hasPainted("base.waterside") then return end
   local wet = waterside.wet
@@ -2409,6 +2414,9 @@ WILD_THINGS = {
     love.graphics.setColor(1, 1, 1)
     -- (on a shore full of fossils it's a flat slab instead: data/places.lua "fossils")
     if here.fossils and sprites.drawPainted("base.farm_rows", hash(col, row) % 2 == 0 and "fossil_spiral" or "fossil_shells", 0, sx, sy + 8) then return end
+    -- (four different rocks, so they don't look stamped)
+    local n = hash(col, row)
+    if n % 5 > 0 and sprites.drawPainted("base.rocks", ({ "pale", "mossy", "boulder", "ledge" })[n % 5], 0, sx, sy + 6, n % 2 == 0, 0.75 + n % 4 * 0.09) then return end
     if sprites.drawPainted("base.boulder", "still", 0, sx, sy + 6) then return end
     love.graphics.push()
     love.graphics.translate(sx, sy + 4)
@@ -4066,6 +4074,7 @@ function world.draw(ctx)
   findVisible(ctx)
   drawGroundCached(ctx)
   if not plantsBaked and not ctx.inside then world.drawMulch() end
+  if not ctx.inside then require("src.rock_edges").drawFoam(here, waterside.tile, ctx) end
   -- the rowboat, if it's floating here without Thea in it (src/boat.lua)
   require("src.boat").drawParked(ctx.region, iso)
   -- shadows: Thea, the raccoon, trees (farm and forest) and a few objects

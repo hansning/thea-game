@@ -662,7 +662,16 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (src/map.lua, `cave = true` on it) and the view zooms through like a room's door. "X" is rock: round a mouth it's
   invisible under the one mouth picture; inside, src/cave.lua draws tall rock behind the floor and low boulders in front.
   A cave has no woods, weather, bugs or night, just a steady dark with `lights` (data/places.lua; day = daylight
-  that fades in the evening). Pictures: tools/make_cave.py, from the painted boulder. Checks: tests/cave.lua.
+  that fades in the evening). Pictures: tools/make_cave.py, from the rocks
+  tools/cut_rocks.py cut out of Gemini's sheets (art_raw/rocks/). Checks: tests/cave.lua.
+- Rock edges (Hans, 2026-12-23): src/rock_edges.lua lines bare limestone with low ledges, on places with `rocky` or `spring`.
+  They're painted into the ground squares (no cost per frame) and only for looks: nobody bumps into them. Only the
+  shore's foam moves (none in winter). Stones: rocks.png, "base.rocks" in data/painted.lua. An "e" boulder outside a
+  fossil shore is one of five rocks, and crags near each other differ (src/cave.lua "shape").
+- Farm tools stay on the farm (Hans, 2026-12-23): map.onFarm(row) is her land and its buildings. Elsewhere
+  game.currentTool() is "base.hands" (no action), so the bar, the held tool, planting, chopping and setting things
+  down all go. state.toolIndex is kept for when she's home. The net, lasso, crate and broom (B) still travel.
+  Checks: tests/farm_tools.lua.
 - Lookout Ridge (2026-12-23), the mountain trail, with the hot spring Hans asked for between the summits. Hills up to 14
   levels ("maxHeight"; src/world_draw.lua tallReach looks further below the view for such tall ground), flat shelves
   cut into them ("levels"), and trails drawn point to point (a plan step's "line", src/place_plan.lua). "X" there is a

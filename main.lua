@@ -684,7 +684,7 @@ local function updatePlace(dt, dx, dy)
     else state.target.note = m.missing or ("This needs the " .. m.name:lower() .. ". I'll have to learn how first") end
   end
   -- the tool in her hand while she walks (how she holds it: data/held_tools.lua)
-  player.carry = game.currentTool().held or game.currentTool().action
+  player.carry = game.currentTool().held or game.currentTool().action      -- (nil away from the farm)
   local fighting = require("src.encounter").active
   if fighting or (not game.travel and not doorway and not catching.crate and not state.placing and not player.isBusy()) then
     fighting = require("src.encounter").controls(player,state.target,input)
