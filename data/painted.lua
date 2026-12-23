@@ -138,6 +138,11 @@ local painted = {
   },
   fenceSpan = { file = "fence_span.png", base = { 35.6, 38.4 } },
 
+  -- How far down the ladybug and the seed ribbon move on the low crops (world units), so
+  -- they sit on the leaves: their places suit a tall one. (LOW_CROPS in tools/pack_bag_icons.py)
+  cropLower = { ["base.carrot"] = 6, ["base.bok_choy"] = 7, ["base.cauliflower"] = 8, ["base.gai_lan"] = 5,
+                ["base.pepper"] = 3, ["base.onion"] = 6, ["base.green_onion"] = 6, ["base.cilantro"] = 7, ["base.squash"] = 6 },
+
   -- old tools.png icon number (data/tools.lua icon) -> painted icon pose.
   -- Icons not listed keep the old picture until Gemini paints them.
   -- (goods with no number go by their ID.)
@@ -156,7 +161,14 @@ local painted = {
                 [118] = "beehive", [119] = "honey_carrots", [120] = "cold_frame", [121] = "low_tunnel",
                 [122] = "poly_tunnel", [123] = "wheelbarrow", [124] = "slat_crate", [125] = "bug_net",
                 [126] = "spoiled", ["base.egg"] = "eggs", ["base.blue_egg"] = "blue_eggs", ["base.coop"] = "coop",
-                ["base.butter_tart"] = "butter_tart", ["base.rye_loaf"] = "rye_loaf", ["base.onion_pie"] = "onion_pie" },
+                ["base.butter_tart"] = "butter_tart", ["base.rye_loaf"] = "rye_loaf",
+                -- cut from Gemini's food and garden sheets (base.bag_icons, 2026-12-23)
+                [115] = "peppery_carrots", ["base.onion_pie"] = "onion_pie",
+                ["base.paint_red"] = "paint_red", ["base.paint_green"] = "paint_green",
+                ["base.paint_blue"] = "paint_blue", ["base.paint_yellow"] = "paint_yellow",
+                ["base.birdhouse"] = "birdhouse", ["base.edging"] = "edging", ["base.stepping_stone"] = "stepping_stone",
+                ["base.toad_house"] = "toad_house", ["base.cellar"] = "cellar", ["base.compost_bin"] = "compost_bin",
+                ["base.finished_compost"] = "finished_compost", ["base.insect_net"] = "insect_net" },
 
   sheets = {
     -- Shrubs (data/plants.lua, 2026-12-10). Rows: serviceberry, hazelnut,
@@ -456,9 +468,22 @@ local painted = {
     -- the bakery's food (tools/make_bakery_standins.py)
     ["base.bakery_icons"] = {
       file = "bakery_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
-      poses = { butter_tart = { row = 1, frames = { 1 } }, rye_loaf = { row = 1, frames = { 2 } },
-                onion_pie = { row = 1, frames = { 3 } } },
+      poses = { butter_tart = { row = 1, frames = { 1 } }, rye_loaf = { row = 1, frames = { 2 } } },
     },
+    -- icons cut from Gemini's sheets, and straw to lie on a mulched bed (tools/pack_bag_icons.py)
+    ["base.bag_icons"] = {
+      file = "bag_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
+      poses = {
+        onion_pie = { row = 1, frames = { 1 } }, peppery_carrots = { row = 1, frames = { 2 } },
+        paint_red = { row = 1, frames = { 3 } }, paint_green = { row = 1, frames = { 4 } },
+        paint_blue = { row = 1, frames = { 5 } }, paint_yellow = { row = 1, frames = { 6 } },
+        birdhouse = { row = 1, frames = { 7 } }, edging = { row = 1, frames = { 8 } },
+        stepping_stone = { row = 2, frames = { 1 } }, toad_house = { row = 2, frames = { 2 } },
+        cellar = { row = 2, frames = { 3 } }, compost_bin = { row = 2, frames = { 4 } },
+        finished_compost = { row = 2, frames = { 5 } }, insect_net = { row = 2, frames = { 6 } },
+      },
+    },
+    ["base.straw"] = { file = "straw.png", frame = { 64, 64 }, anchor = { 32, 32 }, poses = { straw = { row = 1, frames = { 1 } } } },
     -- town props on the village green (tools/pack_town.py)
     -- Gemini's market stalls (batch 14, 2026-12-23), 2 x 2 tiles each; the anchor
     -- is the front corner. Who stands where: data/farmers_market.lua "tables".
