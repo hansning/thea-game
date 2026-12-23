@@ -429,7 +429,7 @@ for _, id in ipairs(PLACE_ORDER) do
   addBand(place.region, place.ground, GAP)
   local b = bands[place.region]
   extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore,
-                                  ring = place.ring, lift = place.lift, shade = place.shade, rows = place.rows, rocky = place.rocky, northShore = place.northShore, dunes = place.dunes }
+                                  ring = place.ring, lift = place.lift, shade = place.shade, rows = place.rows, rocky = place.rocky, fossils = place.fossils, northShore = place.northShore, dunes = place.dunes }
 end
 -- The barn's and the greenhouse's insides go last, so nothing above moves
 addBand("barn", BARN, GAP)

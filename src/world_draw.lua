@@ -2314,8 +2314,14 @@ WILD_THINGS = {
     if own then
       local kind = own.split and col >= own.split and own[2] or own[1]
       local pose = kind[2]
-      if season == 1 then pose = kind.spring or pose elseif season == 4 then pose = kind.winter end
+      if season == 1 then pose = kind.spring or pose
+      elseif season == 3 then pose = kind.autumn or pose
+      elseif season == 4 then pose = kind.winter end
       if not pose then return end
+      if kind.every then   -- a picture two tiles long: on every second tile, between the two
+        if col % kind.every == 0 then return end
+        sx, sy = sx + 8, sy + 4
+      end
       love.graphics.setColor(1, 1, 1)
       sprites.drawPainted(kind[1], pose, 0, sx, sy + 4, false, kind.scale)
       return
@@ -2368,7 +2374,7 @@ WILD_THINGS = {
   -- a bleached driftwood log lying on the sand
   L = function(col, row, sx, sy)
     love.graphics.setColor(1, 1, 1)
-    if sprites.drawPainted("base.scenery", "log", 0, sx, sy + 4) then return end
+    if sprites.drawPainted("base.farm_rows", "driftwood", 0, sx, sy + 5, (col + row) % 2 == 0) then return end
     local x, y = (col - 1) * T, (row - 1) * T
     box(x + 2, y + 9, x + 22, y + 15, 5, 0, "driftwood", "limestone", "driftwood")
     box(x + 17, y + 6, x + 19, y + 9, 3, 2, "driftwood", "limestone", "driftwood")        -- a stub of branch
@@ -2378,6 +2384,8 @@ WILD_THINGS = {
   -- a limestone boulder: Gemini's painted one, or the small one drawn bigger
   e = function(col, row, sx, sy)
     love.graphics.setColor(1, 1, 1)
+    -- (on a shore full of fossils it's a flat slab instead: data/places.lua "fossils")
+    if here.fossils and sprites.drawPainted("base.farm_rows", hash(col, row) % 2 == 0 and "fossil_spiral" or "fossil_shells", 0, sx, sy + 8) then return end
     if sprites.drawPainted("base.boulder", "still", 0, sx, sy + 6) then return end
     love.graphics.push()
     love.graphics.translate(sx, sy + 4)

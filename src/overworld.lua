@@ -1013,7 +1013,7 @@ local function makeSquare(col, row, season, world)
     add(cx + cy, lift, function()
       local px, py = iso.point(cx, cy)
       love.graphics.setColor(1, 1, 1)
-      sprites.drawPainted(crop[1], crop[2], 0, px, py + 5, false, 0.6)
+      sprites.drawPainted(crop[1], crop[2], 0, px, py + 5, false, crop[3] or 0.6)
     end)
   end
   return sq
