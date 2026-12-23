@@ -723,11 +723,16 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   that fades in the evening). Pictures: tools/make_cave.py, from Hans's Gemini paintings (batch 13; the small stones
   from art_raw/rocks/). The mouth is one picture of a whole bluff, with a snowy one for winter; its X tiles in
   data/places.lua follow the rocks' feet, so move both together. Wall pieces are slanted to run along the tiles and
-  stand every fourth tile. Changing Ironwood's letters means running tools/paint_shore.py again. Checks: tests/cave.lua.
+  stand every fourth tile; one with more floor behind it uses the low "_low" picture with a rocky crest. Changing Ironwood's letters means running tools/paint_shore.py again. Checks: tests/cave.lua.
 - Rock edges (Hans, 2026-12-23): src/rock_edges.lua lines bare limestone with low ledges, on places with `rocky` or `spring`.
   They're painted into the ground squares (no cost per frame) and only for looks: nobody bumps into them. Only the
-  shore's foam moves (none in winter). Stones: rocks.png, "base.rocks" in data/painted.lua. An "e" boulder outside a
+  shore's foam moves (none in winter). Stones: rocks.png, "base.rocks" in data/painted.lua, cut from the same Gemini
+  sheets as the crags so they match; a long ledge stands along every second tile's edge. An "e" boulder outside a
   fossil shore is one of five rocks, and crags near each other differ (src/cave.lua "shape").
+- Climbing (Hans, 2026-12-23): src/climb.lua. A in front of a stepped crag or a broken row (cave.crag shapes 2 and 3)
+  takes Thea up in two hops; player.perch holds where she is on it (across, lift) and where she started (home). A push
+  hops to the nearest crag that way, or down to open ground; A or B climbs down. SPOTS says where feet stand on each
+  picture. Tall crags stay too steep. Behind a crag a faint Thea shows (cave.hidesPlayer). Check: tests/climb.lua.
 - Farm tools stay on the farm (Hans, 2026-12-23): map.onFarm(row) is her land and its buildings. Elsewhere
   game.currentTool() has no action, so the bar, planting, chopping and setting things down all go; in towns and on
   neighbours' farms it's "base.hands". In wild places (`wild` in data/places.lua) she holds a tool with `defence`

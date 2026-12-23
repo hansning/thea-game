@@ -284,8 +284,8 @@ function critters.update(dt, hour, player, outdoors)
     end
     if a.combat then
       -- Only the encounter moves the companion until it returns to Thea.
-    elseif a.state == "follow" and player and player.soaking then
-      -- Thea's in the hot spring (src/hot_spring.lua): it waits on the bank
+    elseif a.state == "follow" and player and (player.soaking or player.perch) then
+      -- Thea's in the hot spring (src/hot_spring.lua) or up on a crag (src/climb.lua): it waits
     elseif a.state == "wander" then
       local mode = critters.petMode(a)
       if (mode == "follow" or mode == "come") and outdoors then
