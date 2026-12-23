@@ -187,6 +187,7 @@ local function menuContext()
              state.placing = "base.bee_hotel"
              game.say("Where should the bee hotel go? (face an empty spot, A)")
            end,
+           canPlaceToad = bag.built["base.toad_house"] and not farm.toadHouse and not state.placing,
            canPlaceCellar = bag.built["base.cellar"] and not farm.cellar and not state.placing,
            canPlaceBin = bag.built["base.compost_bin"] and not farm.bin and not state.placing,
            canPlaceCoop = bag.built["base.coop"] and not hens.coop and not state.placing,
