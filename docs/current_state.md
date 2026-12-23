@@ -663,6 +663,13 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   invisible under the one mouth picture; inside, src/cave.lua draws tall rock behind the floor and low boulders in front.
   A cave has no woods, weather, bugs or night, just a steady dark with `lights` (data/places.lua; day = daylight
   that fades in the evening). Pictures: tools/make_cave.py, from the painted boulder. Checks: tests/cave.lua.
+- Lookout Ridge (2026-12-23), the mountain trail, with the hot spring Hans asked for between the summits. Hills up to 14
+  levels ("maxHeight"; src/world_draw.lua tallReach looks further below the view for such tall ground), flat shelves
+  cut into them ("levels"), and trails drawn point to point (a plan step's "line", src/place_plan.lua). "X" there is a
+  crag (src/cave.lua) or the pool's rim. src/hot_spring.lua: player.soaking while in the water, `rest` = energy per
+  second of world time (40 an hour), steam, bench. Only head and shoulders show above cloudy water, always.
+  The soaking pictures are Thea's and Leo's own colours: a chosen hair or skin colour isn't applied to them yet.
+  Checks: tests/hot_spring.lua.
 - Whistling Dunes (2026-12-22): "dunes = true" makes "r" dune grass on sand that Thea can walk
   through. Sand is now one big painting (ground_world/sand.png, tools/make_mountain_ground.py), here,
   on the beaches and on the area map. The hills are kept gentle.
@@ -680,8 +687,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (src/plants.lua "starts", version 22); anything new saved by row outside the farm must do the same.
 - Next (Hans, 2026-12-22): three towns, each with its own architecture. Cedar Crossing is the second
   (stone and brick, craft workshops: Hans's pick; laid out 2026-12-22 with borrowed pictures, nobody lives
-  there yet and its doors only knock), Gull Harbour the third (not grown yet). Next: a mountain trail
-  that ends at a natural hot spring (square 193, 138, between the two summits).
+  there yet and its doors only knock), Gull Harbour the third (not grown yet).
+  The mountain trail and its hot spring are at square 193, 138 (Lookout Ridge, below).
   Picture: project files, thea/overworld-plan/.
 
 ### Big area map (2026-12-06)

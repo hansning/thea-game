@@ -274,7 +274,7 @@ function player.startAction(kind, icon, held)
 end
 
 function player.isBusy()
-  return player.action ~= nil
+  return player.action ~= nil or player.soaking ~= nil      -- (soaking: src/hot_spring.lua)
 end
 
 -- How far through the current action she is, from 0 to 1

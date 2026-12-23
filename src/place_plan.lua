@@ -11,6 +11,7 @@
 --   across = 4                         only every fourth column (orchard trees)
 --   chance = 0.2                       only here and there, about one tile in five
 --   edge = true                        only round the outside (a fence)
+--   line = { { col, row }, ... }, wide = 2   instead of a rectangle: a path from point to point
 --   on = "a"                           only over these letters
 local plan = {}
 
@@ -32,6 +33,23 @@ function plan.rows(p)
     end
   end
   for i, s in ipairs(p) do
+   if s.line then
+    local r = (s.wide or 2) / 2
+    for n = 2, #s.line do
+      local a, b = s.line[n - 1], s.line[n]
+      local steps = math.max(math.abs(b[1] - a[1]), math.abs(b[2] - a[2]), 1) * 2
+      for k = 0, steps do                     -- (walk along it, painting a round dab at each half tile)
+        local x, y = a[1] + (b[1] - a[1]) * k / steps, a[2] + (b[2] - a[2]) * k / steps
+        for row = math.max(1, math.ceil(y - r)), math.min(p.h, math.floor(y + r)) do
+          for col = math.max(1, math.ceil(x - r)), math.min(p.w, math.floor(x + r)) do
+            if (col - x) ^ 2 + (row - y) ^ 2 <= r * r + 0.3 and (not s.on or s.on:find(grid[row][col], 1, true)) then
+              grid[row][col] = s[1]
+            end
+          end
+        end
+      end
+    end
+   else
     local letter, c1, r1, w, h = s[1], s[2], s[3], s[4] or 1, s[5] or 1
     assert(c1 >= 1 and r1 >= 1 and c1 + w - 1 <= p.w and r1 + h - 1 <= p.h,
       "plan step " .. i .. " (" .. letter .. ") goes off the edge of the place")
@@ -44,6 +62,7 @@ function plan.rows(p)
         end
       end
     end
+   end
   end
   for row = 1, p.h do grid[row] = table.concat(grid[row]) end
   return grid

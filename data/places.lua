@@ -553,6 +553,50 @@ local data = {
         "XXXXXXXXXXXXXXXXXXXXXXXXXXXX",
       },
     },
+    -- The mountain trail up to Lookout Ridge (2026-12-23), with the hot spring Hans asked
+    -- for in the hollow between the two summits. The trail climbs in switchbacks, past the lookout.
+    -- levels = flat shelves in the slopes; "X" here is a crag, or the rim of the pool.
+    -- spring = { col, row } of the pool's middle; rest = energy it gives back per second
+    -- of world time (an hour is 40 s); bench, soak = what she says.
+    ["base.lookout_ridge"] = {
+      region = "lookout_ridge", name = "Lookout Ridge",
+      arrive = "The mountain trail. Dad said there was something at the top worth the sore legs, and wouldn't say what.",
+      leave = "Down off the mountain. The road runs south to home.",
+      ring = 13, lift = 1.9, shade = 1.7, maxHeight = 14,
+      hills = { { 10, 9, 17, 12 }, { 42, 7, 16, 10 }, { 26, 18, 22, 6 }, { 48, 32, 14, 5 }, { 16, 34, 13, 3.5 }, { 30, 40, 14, 2 } },
+      levels = { { 25, 16, 11, 7 }, { 50, 32, 7, 5 } },
+      spring = { 25, 15 }, rest = 1,
+      bench = "Mum's old towel hook is still nailed to this bench. Clothes go here, dry, so there's something warm to come back to.",
+      soak = "Oh, that's warm. It smells a little of stones. No wonder Dad kept it a secret (any button gets me out).",
+      looks = {
+        ["-"] = { any = "The whole of Harrowmere from up here: the bay, the gorge, and our roof, as small as a seed.",
+                  night = "Lamps along the bay, and one far light, turning. I left ours on.",
+                  winter = "Everything white but the bay. I can see our chimney smoking." },
+        e = { any = "Bare limestone, split by a thousand winters. There's a fern growing in the crack." },
+        X = { any = "Too steep to climb. The trail goes round." },
+      },
+      plan = { w = 60, h = 60, wild = 3,
+        { ",", 1, 1, 60, 60 }, { "t", 1, 1, 60, 60, chance = 0.17 },
+        -- above the trees: short grass, bare rock and a few bent pines
+        { "l", 4, 3, 53, 20 }, { "l", line = { { 10, 24 }, { 50, 24 } }, wide = 12 },
+        { "t", 4, 21, 53, 8, chance = 0.09, on = "la" },
+        { ".", line = { { 6, 6 }, { 16, 5 }, { 13, 12 }, { 5, 13 } }, wide = 7 },
+        { ".", line = { { 36, 6 }, { 48, 5 }, { 44, 11 } }, wide = 6 }, { ".", line = { { 9, 18 }, { 12, 20 } }, wide = 4 },
+        { ".", line = { { 38, 17 }, { 43, 19 } }, wide = 4 }, { "e", 4, 4, 52, 20, chance = 0.03 },
+        -- the two summits, in crags
+        { "X", 5, 5 }, { "X", 8, 4 }, { "X", 11, 5 }, { "X", 6, 8 }, { "X", 9, 8 }, { "X", 13, 7 }, { "X", 5, 12 }, { "X", 10, 11 }, { "X", 15, 4 }, { "X", 14, 11 },
+        { "X", 36, 5 }, { "X", 39, 4 }, { "X", 42, 5 }, { "X", 45, 4 }, { "X", 40, 8 }, { "X", 44, 8 }, { "X", 48, 6 }, { "X", 42, 11 },
+        -- the trail, with its edges clear of trees
+        { ",", line = { { 1, 49 }, { 20, 49 }, { 34, 45 }, { 47, 36 }, { 49, 32 } }, wide = 7 },
+        { "l", line = { { 49, 32 }, { 34, 32 }, { 18, 35 }, { 12, 29 }, { 19, 24 }, { 26, 21 } }, wide = 6 },
+        { "l", line = { { 48, 31 }, { 53, 34 } }, wide = 10 }, { ".", line = { { 49, 32 }, { 52, 33 } }, wide = 6 },
+        { "l", line = { { 22, 15 }, { 28, 19 } }, wide = 17 }, { ".", line = { { 22, 15 }, { 25, 14 }, { 27, 17 }, { 23, 18 } }, wide = 8 },
+        { "d", line = { { 1, 49.5 }, { 20, 49.5 }, { 34, 45 }, { 47, 36 }, { 48, 33 }, { 34, 32 }, { 18, 35 }, { 12, 29 }, { 19, 24 }, { 24, 21 } }, wide = 2 },
+        { "-", 51, 33 },
+        { "X", 23, 13, 5, 5 }, { "-", 21, 18 },
+        { "Z", 1, 49, 1, 2 }, { "G", 1, 48 }, { "G", 1, 51 },
+      },
+    },
     ["base.ironwood"] = {
       region = "ironwood", name = "Ironwood Bluffs",
       arrive = "Ironwood Bluffs. Flat grey stone steps down into the clearest water you've ever seen.",

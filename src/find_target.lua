@@ -253,6 +253,8 @@ local function findTarget()
   -- (a place can have its own words for a letter: its "looks" in data/places.lua)
   local r = map.regions[map.regionOfRow(fr) or ""]
   local own = r and r.place and placesData.places[r.place]
+  local soak = own and own.spring and require("src.hot_spring").target(fc, fr)
+  if soak then return soak end
   local look = own and own.looks and own.looks[letter] or placesData.looks[letter]
   if look then
     return { kind = "look", col = fc, row = fr, label = "Look", letter = letter, text = lookText(look) }

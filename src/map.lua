@@ -423,14 +423,14 @@ local PLACE_ORDER = { "base.willowbend", "base.greystone", "base.heron_marsh", "
                       "base.scene_woods", "base.scene_farm",   -- (test scenes, Hans 2026-12-15)
                       "base.frostgate", "base.clover_hill", "base.purple_rise", "base.bramble_corners",
                       "base.ironwood", "base.whistling_dunes", "base.west_light", "base.east_light",
-                      "base.sea_cave" }
+                      "base.sea_cave", "base.lookout_ridge" }
 local extraRegions = {}
 for _, id in ipairs(PLACE_ORDER) do
   local place = placesData.places[id]
   addBand(place.region, place.ground, GAP)
   local b = bands[place.region]
   extraRegions[place.region] = { first = b.first, last = b.last, cols = b.cols, outdoors = true, place = id, shore = place.shore,
-                                  ring = place.ring, lift = place.lift, shade = place.shade, rows = place.rows, rocky = place.rocky, fossils = place.fossils, northShore = place.northShore, dunes = place.dunes, orchard = place.orchard, cave = place.cave }
+                                  ring = place.ring, lift = place.lift, shade = place.shade, rows = place.rows, rocky = place.rocky, fossils = place.fossils, northShore = place.northShore, dunes = place.dunes, orchard = place.orchard, cave = place.cave, spring = place.spring, maxHeight = place.maxHeight }
 end
 -- The barn's and the greenhouse's insides go last, so nothing above moves
 addBand("barn", BARN, GAP)
@@ -602,7 +602,8 @@ end
 local hillHeight = {}          -- (row * 4096 + col) -> height, only where it isn't 0
 local function smooth(s) return s * s * (3 - 2 * s) end
 local WATERY = { ["~"] = true, ["+"] = true, F = true, ["="] = true }
-local function addHills(r, hills, extraWet, maxHeight)
+-- levels = flat shelves cut into the slopes: { col, row, how far they reach, height }
+local function addHills(r, hills, extraWet, maxHeight, levels)
   maxHeight = maxHeight or 7       -- the tallest a hill may get (a place can allow more)
   -- how far each tile is from the nearest water, in tiles: two sweeps over
   -- the place (quick, even for the big village with its bay)
@@ -648,6 +649,11 @@ local function addHills(r, hills, extraWet, maxHeight)
         local d = math.sqrt((col - hill[1]) ^ 2 + (row - (r.first - 1 + hill[2])) ^ 2)
         if d < hill[3] then h = h + hill[4] * smooth(1 - d / hill[3]) end
       end
+      for _, l in ipairs(levels or {}) do
+        local d = math.sqrt((col - l[1]) ^ 2 + (row - (r.first - 1 + l[2])) ^ 2)
+        -- (flat over its inner half, then easing into the slope)
+        if d < l[3] then h = h + (l[4] - h) * smooth(math.min(1, 2 * (1 - d / l[3]))) end
+      end
       if h > 0 then
         local near = at(col, row - r.first + 1)
         h = h * smooth(math.max(0, math.min(1, (near - 1) / 3)))
@@ -659,7 +665,7 @@ local function addHills(r, hills, extraWet, maxHeight)
 end
 for _, r in pairs(extraRegions) do
   local def = placesData.places[r.place]
-  if def.hills then addHills(r, def.hills, nil, def.maxHeight) end
+  if def.hills then addHills(r, def.hills, nil, def.maxHeight, def.levels) end
 end
 addHills(map.regions.village, require("data.village").hills or {})
 -- the farm's rolling hills (the "hills" circles in data/maps/farm.tmx); its ponds are plot heights,

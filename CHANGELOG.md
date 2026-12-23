@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- A mountain trail climbs the big mountain to Lookout Ridge: switchbacks through the woods, a bench with a view, two rocky summits, and a natural hot spring in the hollow between them. Face the pool and press A to soak; it rests you by the hour, and your companion waits on the bank. The turnoff is on the mountain road, north of home.
 - A sea cave under Ironwood Bluffs: walk into the dark mouth in the rocks at the edge of the limestone. Inside there are pools that glow a little, a hole in the roof that lets daylight in, and fossils to look at. The rock is made from the painted boulder until there's a painting for it.
 
 ## 2026-12-22

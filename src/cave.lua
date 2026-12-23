@@ -7,6 +7,7 @@ local palette = require("data.palette")
 local places = require("data.places")
 local day = require("src.day")
 local player = require("src.player")
+local spring = require("src.hot_spring")
 
 local cave = {}
 local T = map.TILE
@@ -23,6 +24,17 @@ end
 function cave.rock(here, col, row, add)
   local wx, wy = (col - 0.5) * T, (row - 0.5) * T
   if not here.cave then
+    if here.spring then                   -- the hot spring's rim, or a crag
+      if spring.covers(col, row) then spring.draw(here, col, row, add); return end
+      local n = (col * 73856093 + row * 19349663) % 1000
+      local sx, sy = iso.point(wx, wy)
+      sy = sy - iso.liftAt(wx, wy)
+      add(wx, wy, function()
+        love.graphics.setColor(1, 1, 1)
+        sprites.drawPainted("base.cave", "crag" .. n % 2 + 1, 0, sx, sy + 7, n % 3 == 0, 0.8 + n % 5 * 0.07)
+      end)
+      return
+    end
     local mouth = places.places[here.place].mouth
     if mouth and col == mouth[1] and row == here.first + mouth[2] - 2 then      -- (the X just behind it)
       local sx, sy = iso.point(wx, wy + T)

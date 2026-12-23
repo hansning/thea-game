@@ -84,6 +84,11 @@ local function liftOf(col, row)
   return groundLift((col - 0.5) * T, (row - 0.5) * T)
 end
 iso.liftAt = groundLift
+-- How much further below the view to look in a place with tall hills (its
+-- "maxHeight"): ground lifted that high still reaches up into the picture.
+local function tallReach()
+  return here and here.maxHeight and max(0, here.maxHeight * (here.lift or 1) * LEVEL - 60) or 0
+end
 
 -- ------------------------------------------------------------ ground tiles
 -- scrabling's sheet: 32x32 tiles, 11 to a row, numbered from 0. Each is a
@@ -661,7 +666,7 @@ end
 local vis = { c1 = -100, c2 = 1000, r1 = -100, r2 = 1000 }
 local function findVisible(ctx)
   local x0, y0 = ctx.camX - 40, ctx.camY - 40
-  local x1, y1 = ctx.camX + (ctx.viewW or ctx.view) + 40, ctx.camY + ctx.view + 110
+  local x1, y1 = ctx.camX + (ctx.viewW or ctx.view) + 40, ctx.camY + ctx.view + 110 + tallReach()
   -- (the view's corners on the ground; its left corner is the lowest column,
   -- its right the highest, its top right the first row, its bottom left the last)
   local cmin = iso.toWorld(x0, y0)
@@ -694,7 +699,7 @@ end
 
 -- view = how tall the view is; viewW = how wide (only given on a wide phone screen)
 local function onScreen(sx, sy, camX, camY, view, reach, viewW)
-  return sx + reach >= camX and sx - reach <= camX + (viewW or view) and sy + 32 >= camY and sy - 80 <= camY + view
+  return sx + reach >= camX and sx - reach <= camX + (viewW or view) and sy + 32 >= camY and sy - 80 - tallReach() <= camY + view
 end
 
 local function drawGroundLayer(camX, camY, view, inside, viewW)
@@ -2234,7 +2239,16 @@ WILD_THINGS = {
     if sprites.drawPainted("base.market_stalls", "stall" .. (col % 3 + 1), 0, sx, sy + 6) then return end
     townProp("table", col, row, sx, sy, 9, "fence_light", "fence", "fence_dark")
   end,
-  ["-"] = function(col, row, sx, sy) townProp("bench", col, row, sx, sy, 6, "fence_light", "fence", "fence_dark") end,
+  ["-"] = function(col, row, sx, sy)
+    if here.spring then
+      love.graphics.setColor(1, 1, 1)
+      local by = require("src.hot_spring").near(col, row)
+      if by and sprites.drawPainted("base.hot_spring_things", "bench", 0, sx, sy + 6) then
+        sprites.drawPainted("base.hot_spring_things", "bucket", 0, sx + 26, sy + 14); return
+      end
+    end
+    townProp("bench", col, row, sx, sy, 6, "fence_light", "fence", "fence_dark")
+  end,
   -- the playground off Main Street (Hans, 2026-12-09: "playground for kids").
   -- Simple boxes until there's a painting: swings, a slide, a climbing frame
   -- and a sandbox, on sand.
@@ -3343,6 +3357,11 @@ local function standingThings(ctx)
     add(player.x, player.y + 0.01, function() drawFarmhouse(map.house, 1, true) end)
   end
   add(player.x, player.y, function()
+    if player.soaking then
+      local sx, sy = iso.point(player.x, player.y)
+      require("src.hot_spring").drawSoaker(sx, sy - iso.liftAt(player.x, player.y))
+      return
+    end
     iso.standSmooth(player.x, player.y, player.draw)
     -- carrying a crate: a small wooden box held in front of her, slats and all
     if catching.crate then
@@ -4052,7 +4071,7 @@ function world.draw(ctx)
   -- shadows: Thea, the raccoon, trees (farm and forest) and a few objects
   if not ctx.inside then
     local objects = {
-      { x = player.x, y = player.y, height = 40, r = 6 },
+      { x = player.x, y = player.y, height = player.soaking and 0 or 40, r = player.soaking and 0 or 6 },
       { x = (wellTile.col - 0.5) * T, y = (wellTile.row - 0.5) * T, height = 36, r = 10 },
     }
     if raccoon.x > -50 then table.insert(objects, { x = raccoon.x, y = raccoon.y, height = 14, r = 7 }) end
@@ -4087,14 +4106,14 @@ function world.draw(ctx)
   player.covered = false     -- (set by seeThrough: a tree or roof in front hides her)
   stills.drawStanding(ctx)
   -- hidden under leaves or behind a roof: a faint Thea on top, so she's never lost
-  if player.covered and not ctx.inside then
+  if player.covered and not player.soaking and not ctx.inside then
     iso.standSmooth(player.x, player.y, function() player.drawGhost(0.6) end)
   end
   effects.draw()
 
   if not ctx.inside then
     if here.cave then world.caves.draw(here, ctx)
-    else insects.draw(); weather.draw(ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view)   -- rain, snow, or a warm or grey wash
+    else insects.draw(); require("src.hot_spring").drawSteam(here, ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view); weather.draw(ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view)   -- rain, snow, or a warm or grey wash
     end
   end
 

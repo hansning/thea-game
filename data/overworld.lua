@@ -84,6 +84,8 @@ local overworld = {
     ["base.purple_rise"]     = { letter = "U", block = { col = 336, row = 173, w = 2, h = 2 }, crop = { "base.farm_rows", "lavender" } },
     ["base.bramble_corners"] = { letter = "B", block = { col = 318, row = 250, w = 2, h = 2 }, crop = { "base.crops", "base.squash/3" } },
     ["base.ironwood"]        = { letter = "I", block = { col = 188, row = 309, w = 2, h = 2 } },
+    -- the trail up the big mountain, to the hot spring between its summits
+    ["base.lookout_ridge"]   = { letter = "M", block = { col = 193, row = 138, w = 2, h = 2 }, wild = true },
     ["base.whistling_dunes"] = { letter = "J", block = { col = 418, row = 124, w = 2, h = 2 }, wild = true },
     -- the two lighthouses, at the far west and east ends (Hans, 2026-12-22)
     ["base.west_light"]      = { letter = "L", block = { col = 36, row = 130, w = 2, h = 2 }, wild = true },
@@ -106,6 +108,7 @@ local overworld = {
     { { 184, 207 }, { 184, 196 }, { 187, 196 }, { 203, 179 }, { 203, 159 }, { 201, 157 }, { 212, 145 }, { 214, 131 }, { 221, 126 }, { 234, 113 },
       { 234, 111 }, { 235, 99 }, { 227, 91 }, { 221, 91 }, { 214, 84 }, { 188, 84 }, { 182, 83 }, { 169, 96 }, { 158, 101 },
       { 151, 108 }, { 135, 110 }, { 125, 120 }, { 119, 120 }, { 112, 124 }, { 111, 123 }, { 69, 124 }, { 62, 131 }, { 38, 131 } },
+    { { 212, 145 }, { 204, 141 }, { 195, 139 } },                 -- the trail up to Lookout Ridge
     -- south from Bramblewick to the south shore
     { { 211, 215 }, { 206, 225 }, { 206, 273 }, { 190, 289 }, { 190, 304 }, { 189, 308 } },
     -- north from Bramblewick, over the gorge and east to the dunes

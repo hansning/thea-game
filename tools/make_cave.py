@@ -5,6 +5,7 @@ so they match the rest of the shore: python3 tools/make_cave.py
 cave.png (2x, like all painted art), frames of 224 x 176 with the foot at (112, 168):
   1 to 3 = the cave's walls, a heap of dark rock that melts into the dark at the top
   4 = the cave's mouth seen from outside, rocks round a dark opening
+  5 and 6 = crags for a mountain top, in daylight
 cave_light.png: a soft round light, 128 x 128
 Stand-ins until the rocks and the mouth are painted."""
 import random
@@ -33,7 +34,7 @@ def put(sheet, im, x, foot):
     sheet.alpha_composite(im, (round(x - im.width / 2), round(foot - im.height)))
 
 
-sheet = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
+sheet = Image.new("RGBA", (W * 2, H * 3), (0, 0, 0, 0))
 for n in range(3):
     rng = random.Random(n * 7 + 3)
     f = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -64,6 +65,14 @@ f.paste(Image.new("RGBA", (W, H), INK + (255,)), (0, 0), hole)
 for x, foot, s in ((52, 152, 0.85), (174, 152, 0.85), (62, 168, 0.55), (164, 168, 0.55)):
     put(f, rock(rng, s, 1.03, 0.3), x, foot)
 sheet.paste(f, (W, H))
+
+# the crags: tall heaps of bare rock
+for n in range(2):
+    rng = random.Random(n * 11 + 20)
+    f = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    for x, foot, s in ((112, 88, 0.9), (86, 116, 1.05), (138, 122, 1.0), (104, 146, 1.1), (150, 158, 0.7), (70, 162, 0.7), (112, FOOT, 0.8)):
+        put(f, rock(rng, s * rng.uniform(0.92, 1.05), 1.0, 0.45), x + rng.uniform(-8, 8), foot)
+    sheet.paste(f, (n * W, H * 2))
 sheet.save(ART + "cave.png")
 
 light = Image.new("RGBA", (128, 128), (255, 255, 255, 0))

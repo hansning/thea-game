@@ -306,7 +306,22 @@ local painted = {
     ["base.cave"] = {
       file = "cave.png", frame = { 224, 176 }, anchor = { 112, 168 },
       poses = { wall1 = { row = 1, frames = { 1 } }, wall2 = { row = 1, frames = { 2 } },
-                wall3 = { row = 2, frames = { 1 } }, mouth = { row = 2, frames = { 2 } } },
+                wall3 = { row = 2, frames = { 1 } }, mouth = { row = 2, frames = { 2 } },
+                crag1 = { row = 3, frames = { 1 } }, crag2 = { row = 3, frames = { 2 } } },
+    },
+    -- the hot spring, its bench and bucket, and Thea and Leo soaking (tools/pack_batch8.py)
+    ["base.hot_spring"] = {
+      file = "hot_spring.png", frame = { 264, 176 }, anchor = { 132, 104 },
+      poses = { pool = { row = 1, frames = { 1 } }, winter = { row = 1, frames = { 2 } } },
+    },
+    ["base.hot_spring_things"] = {
+      file = "hot_spring_things.png", frame = { 72, 64 }, anchor = { 36, 54 },
+      poses = { bench = { row = 1, frames = { 1 } }, bucket = { row = 1, frames = { 2 } } },
+    },
+    ["base.soaking"] = {
+      file = "soaking.png", frame = { 64, 64 }, anchor = { 32, 52 },
+      poses = { thea_front = { row = 2, frames = { 1 } }, thea_back = { row = 2, frames = { 2 } },
+                leo_front = { row = 2, frames = { 3 } }, leo_back = { row = 2, frames = { 4 } } },
     },
     ["base.cave_light"] = {
       file = "cave_light.png", frame = { 128, 128 }, anchor = { 64, 64 },

@@ -279,6 +279,7 @@ require("src.find_target")(game)
 -- Sleep: fade out, start a new morning, fade back in
 local function goToSleep(why)
   if sleepTimer then return end
+  require("src.hot_spring").leave()        -- (out of the water first)
   sleepTimer = 0
   say(why)
 end
@@ -881,6 +882,7 @@ function realUpdate(dt)
     if testing.on and input.wasPressed("sprites") then require("src.sprite_browser").open(state, true) end
     player.carry = nil
   else
+    require("src.hot_spring").update(dt, gameDt)
     updatePlace(dt, dx, dy)   -- on the farm, in the house or in the village
   end
 
