@@ -108,9 +108,9 @@ local interiors = {
     { at = { 66, 41 }, region = "in_cobbler",                 -- the cobbler's
       shelves = { "boots" },
       rows = { ")))))", "HHHHH", "((HCH", "HHHHH" } },
-    { at = { 107, 49 }, region = "in_town_greenhouse", floor = "s", glass = true,   -- the community greenhouse
+    { at = { 107, 46 }, region = "in_town_greenhouse", floor = "s", glass = true,   -- the community greenhouse
       walls = { "cream", "lake_light", "lake" },
-      rows = { "::ss::", "::ss::" } },
+      rows = { "::s::", "::s::", "sssss", "::s::", "::s::" } },
     -- the boathouse: its front is on the water, so its door is in the
     -- right-hand side (side = "right": door = which row, counted from the
     -- back; the floor is one column narrower and as deep). Gear on shelves,
