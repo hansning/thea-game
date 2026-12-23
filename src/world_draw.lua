@@ -980,7 +980,7 @@ local function drawRoundRoom(r, look)
         local shade = math.cos(a) > 0 and walls[3] or walls[2]
         love.graphics.setColor(palette.get(shade, glass))
         love.graphics.polygon("fill", x1, y1, x2, y2, x3, y3, x4, y4)
-        love.graphics.setColor(palette.get(walls[1], 1))
+        love.graphics.setColor(palette.get(look.glass and walls[1] or "ink", 1))   -- (the cut top: see the town rooms' walls)
         love.graphics.line(x4, y4, x3, y3)                    -- the wall's top edge
         if look.glass and back and i % 4 == 0 then            -- the lamp room's window frames
           love.graphics.setColor(palette.get("fence_dark"))
@@ -3947,7 +3947,10 @@ local function standingThings(ctx)
               if world.houseRooms.wall(indoorName, col, row, b, roomWindows(), day.darkness()) then return end   -- the painted farmhouse
               -- (the greenhouse's glass: see-through, with a thin frame on top)
               if look.glass then boxAlpha = 0.45 end
-              box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, look.walls[1], look.walls[2], look.walls[3])
+              -- the cut top of the wall: one plain warm near-black for every
+              -- building, like a cutaway drawing (Hans 2026-12-23), so it
+              -- never clashes with a building's own colours
+              box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, look.glass and look.walls[1] or "ink", look.walls[2], look.walls[3])
               boxAlpha = 1
               if look.glass then box(x + b[1], y + b[2], x + b[3], y + b[4], 2, height, "fur_grey", "fur_grey", "fur_dark") end
               if back and not b.notch then
