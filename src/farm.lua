@@ -872,8 +872,10 @@ function farm.update(dt, dryRate, growRate)
     if plot.wet > 0 then
       if plot.crop then
         local def = crops[plot.crop]
-        local speed = growSpeed(def, plot, growRate)
-        plot.growth = math.min(plot.growth + dt * speed, def.growTime)
+        if plot.growth ~= def.growTime then   -- ripe crops have nothing left to work out
+          local speed = growSpeed(def, plot, growRate)
+          plot.growth = math.min(plot.growth + dt * speed, def.growTime)
+        end
         spreadVines(plot, def)
       end
       local drying = plot.mulched and farming.mulchDrying or 1

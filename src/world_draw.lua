@@ -667,9 +667,11 @@ local function eachVisiblePlot(fn)
   -- turned 45 degrees), so half of it is off screen: a plot's middle is drawn
   -- at x = (col - row) * 16, y = (col + row - 1) * 8, which gives each row
   -- only the run of columns that can really be seen (Hans, 2026-12-22)
+  local left, right = math.ceil(vis.x0 / 16), math.floor(vis.x1 / 16)
+  local top, bottom = math.ceil(vis.y0 / 8) + 1, math.floor(vis.y1 / 8) + 1
   for row = math.max(1, vis.r1), math.min(map.farmRows, vis.r2) do
-    local from = math.max(1, vis.c1, row + math.ceil(vis.x0 / 16), math.ceil(vis.y0 / 8) + 1 - row)
-    local to = math.min(map.cols, vis.c2, row + math.floor(vis.x1 / 16), math.floor(vis.y1 / 8) + 1 - row)
+    local from = math.max(1, vis.c1, row + left, top - row)
+    local to = math.min(map.cols, vis.c2, row + right, bottom - row)
     for col = from, to do
       local plot = farm.plotAt(col, row)
       if plot then fn(plot) end
@@ -1791,6 +1793,7 @@ local function drawShadows(ctx, objects, noHouse)
     love.graphics.ellipse("fill", cx, cy, rx * 0.85, ry * 0.8)
   end
   love.graphics.setColor(palette.get("ink", strength * 0.7))
+  if noHouse or ctx.inside then return end   -- the ground already includes the shadow
   -- the house: its plot, slid away from the sun and joined up to itself
   local hs = map.house
   local pts = {}
@@ -1799,7 +1802,7 @@ local function drawShadows(ctx, objects, noHouse)
     table.insert(pts, { px, py })
     table.insert(pts, { px + sx * 70, py + sy * 70 })
   end
-  if not ctx.inside and not noHouse then love.graphics.polygon("fill", hull(pts)) end
+  love.graphics.polygon("fill", hull(pts))
 end
 -- The shadows of things that stand still (the woods, the farm's trees and
 -- the house) are painted into the cached ground squares, and only moving

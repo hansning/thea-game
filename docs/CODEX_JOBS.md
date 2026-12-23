@@ -45,7 +45,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 18. [ ] **Finish the first spring**: play on to the Spring Supper with testing mode off (2026-12-22). Brief below.
 19. [ ] **A cold cellar** to keep produce fresh longer (2026-12-22). Brief below.
 20. [ ] **People bring back what they grew** from her seedlings (2026-12-22). Brief below.
-21. [ ] **A little more speed** on the farm and in the house (2026-12-22). Brief below.
+21. [x] (started by ChatGPT, finished by Claude) **A little more speed** on the farm and in the house (2026-12-22). Brief below.
 22. [ ] **Soil that remembers**: changing crops keeps a bed lively (2026-12-22). Brief below.
 23. [ ] **Two garden pests and their helpers** (2026-12-22). Brief below.
 24. [ ] **Play a whole year** and report (2026-12-22). Wait for the new calendar. Brief below.

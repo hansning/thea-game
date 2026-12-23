@@ -1,5 +1,8 @@
 # First spring · two New Games
 
+*Both playtests here used the old calendar: 10-day seasons and 7-day weeks. The new one (#204) has longer
+seasons and slower crops, so don't tune numbers from these days.*
+
 Desktop LÖVE, testing off in a disposable copy. Scripted buttons and touch walks, no direct farm actions. Both Engineers spent two points on Intelligence and Observation and kept one. Careful watered dry crops and built a scarecrow. Late stayed home until 10 am, watered on days 1 and 5 and skipped protection. Wake time is fixed. Both closed and continued on days 1, 5 and 10. Continue kept progress but restarted the day at dawn with full energy, so day 1 understates the work.
 
 Each pair is **careful / late**. Cash and rounded energy are at bedtime, before overnight receipts. Sales are bunches credited that night. Losses count vanished plants from the last round to dawn. Idle hours are the final wait for bedtime, an upper bound since other errands were possible.
