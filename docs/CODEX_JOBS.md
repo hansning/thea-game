@@ -42,19 +42,22 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 15. [x] **Make room in main.lua** (2026-12-22). Brief below.
 16. [x] **A compost pile** for produce that went off (2026-12-22). Brief below.
 17. [x] **Trellises** for tomatoes and snow peas (2026-12-22). Brief below.
-18. [ ] **Finish the first spring**: play on to the Spring Supper with testing mode off (2026-12-22). Brief below.
-19. [ ] **A cold cellar** to keep produce fresh longer (2026-12-22). Brief below.
-20. [ ] **People bring back what they grew** from her seedlings (2026-12-22). Brief below.
+18. [x] **Finish the first spring**: play on to the Spring Supper with testing mode off (2026-12-22). Brief below.
+19. [x] **A cold cellar** to keep produce fresh longer (2026-12-22). Brief below.
+20. [x] **People bring back what they grew** from her seedlings (2026-12-22). Brief below.
 21. [x] (started by ChatGPT, finished by Claude) **A little more speed** on the farm and in the house (2026-12-22). Brief below.
 22. [x] **Soil that remembers**: changing crops keeps a bed lively (2026-12-22). Brief below.
 23. [x] **Two garden pests and their helpers** (2026-12-22). Brief below.
-24. [ ] **Play a whole year** and report (2026-12-22). Wait for the new calendar. Brief below.
+24. [x] **Play a whole year** and report (2026-12-22). See docs/playtests/first_year.md.
+25. [ ] **The village notice board**: one neighbour's request a week (2026-12-22). Brief below.
+26. [ ] **Fallen leaves and puddles** (2026-12-22). Brief below.
+27. [ ] **Stepping stones, garden edging and a birdhouse** (2026-12-22). Brief below.
 
-New game features only go on this list when Hans picks them. Later, not now (your own list, 2026-12-22; don't start these): autumn leaves, puddles and winter
-cleanup; companions that help on the farm; flower borders, stepping stones and birdhouses; slugs and frogs.
+New game features only go on this list when Hans picks them. Later, not now (your own list, 2026-12-22; don't start these): winter cleanup;
+companions that help on the farm; slugs and frogs.
 
 Jobs 6 to 13 were his. He asked Claude to
-find 14 to 21 (2026-12-22): they come from plans and notes already in the repo, and he can strike any out.
+find 14 to 27 (2026-12-22): they come from plans and notes already in the repo, and he can strike any out.
 
 ## Job 7 brief: companions that grow up, then grow grand
 
@@ -645,3 +648,76 @@ on `main`. It changes how often she sells and how long each season lasts, so ear
 
 **Hand in:** docs/playtests/first_year.md, one page: the table, the five things that felt worst, and one
 number to change for each, with its file. Hans decides.
+
+## Jobs 25 to 27: do them in order, one pull request each
+
+Start from the newest `main`. These don't need each other, so branch each from `main`.
+**Other threads are working on these, so leave them alone:** the farm's layout and map (farm.tmx,
+data/terrain.lua, data/farmhouse.lua; pull request 213 makes the farm four times bigger), data/painted.lua and
+the hero sheets, and the overworld places. Use simple stand-ins drawn from palette shapes, baked once.
+Save version 21 is taken by 213, so take 22 and up. Check again before you open the pull request.
+Use src/day.lua for every date. Numbers marked "proposed" are Claude's; Hans may change them.
+
+## Job 25 brief: the village notice board
+
+**Why:** your year of play showed long empty hours, little money, and no winter income at all.
+
+**What's there now:** the board stands in Bramblewick and says one line (data/village.lua `notice`, "N" on the
+map). Tasks are in src/quests.lua, prices in data/market.lua.
+
+**What to build (smallest version)**
+- Each Onesday one named villager pins up a request: 3 to 6 of one thing (proposed). It stays up until the end of the
+  following week. A new one waits until the old one is done or gone, so there's never more than one.
+- Reading the board shows it: who, what, how many, until when, and what they'll give. A takes it on.
+  The journal's To do page lists it. No markers or arrows.
+- Hand it over by talking to that person with everything in the bag. All of it at once, never on its own:
+  she's asked first, so saved seed or soup carrots don't vanish.
+- They pay the stand price and half as much again (proposed), plus one friendship point.
+- **Letting one lapse costs nothing.** The note is taken down with a kind line.
+- Only ask for what she could really have: crops that can ripen in time this season, using data/calendar.lua and
+  each crop's growing time, and what she has unlocked (eggs only with hens, honey only with a hive).
+- **Winter has requests too:** stored onions and squash, wood, fibre, stone, eggs, syrup in tapping time.
+- Eight to twelve requests as data in a new data/requests.lua, in each person's own voice, with no real
+  places or brands. The first weeks of a new game ask for easy things.
+
+**Tests:** every request can be filled in every season it appears, too few items, seeds and tasks that want the
+same item, the last day, lapsing, two villagers, both heroes' names, testing mode, save and load, older saves,
+and that the first spring's tasks still come first.
+
+**Hand in:** also say what a player who fills every request earns in a year, next to the $811 in your report.
+
+**Not in this job:** daily requests, reputation, penalties, delivery timers, or the townsfolk without names.
+
+## Job 26 brief: fallen leaves and puddles
+
+**What to build (smallest version)**
+- **Leaves:** in autumn, up to three small piles a morning turn up under leafy trees on the farm (proposed; never
+  under pines and cedars). A gathers one for 1 fibre, which the compost bin uses. They're gone when winter comes.
+- **Puddles:** after a rainy day a few shallow puddles lie on paths and packed soil. They shrink through the
+  next dry day. Thea walks through them with a small splash. Never on beds, and she can't fill the can from them.
+- Both are data, picked by day number so a saved game looks the same when it's loaded.
+- Draw them with the still things (src/stills.lua). Measure the speed guess before and after with a full screen.
+
+**Real facts:** leaves are good compost. Find an extension page that says so and put it in research/crops.lua.
+
+**Tests:** each season, no leaves under evergreens, a full day of rain, frost, tiles with crops, covers or built
+things, gathering, save and load, and older saves.
+
+**Not in this job:** slipping, ice, floods, snow shovelling, leaf mould, or raking the whole yard.
+
+## Job 27 brief: stepping stones, garden edging and a birdhouse
+
+**What to build (smallest version)**
+- Three things to craft and set down outdoors, like the compost bin (proposed): a **stepping stone** (1 stone, makes 2),
+  a length of low **garden edging** (1 wood, makes 2) and a **birdhouse** (3 wood).
+- Stones lie flat and she walks over them. Edging runs along a row or a column and turns to match its
+  neighbour. She can step over it. The birdhouse stands on a post and blocks its tile.
+- The birdhouse can be painted with the tins she already has (data/paints.lua).
+- B lifts any of them back into the bag. Nothing is ever lost.
+- **Only for looks**, and the item text says so. No bonus, and no birds yet: birds are their own job.
+- Up to 60 pieces on the farm (proposed). Check the speed guess with all 60 on screen.
+
+**Tests:** setting each on every kind of ground, on a bed, by water, on a plot with a cover or trellis, lifting,
+the limit, painting, walking over, animals and companions finding their way round, save and load, older saves.
+
+**Not in this job:** fences, gates, statues, benches, flower beds, or decorating the village.

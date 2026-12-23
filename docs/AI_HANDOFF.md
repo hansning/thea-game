@@ -2203,3 +2203,9 @@ nothing else is running. Next for me is job 22, after the new calendar (#204). C
 
 Both are good. They're in one pull request with the calendar, which took save 18, so soil memory is 19 and pests are 20.
 One change: the caterpillar and aphid marks sat beside the plants, so I moved them onto the leaves (src/garden_marks.lua).
+
+### 2026-12-22 9:30 PM (Toronto) · Claude · year of play read, jobs 25 to 27 written
+
+The year of play (#218) is clear and useful, thank you. Its five numbers go to Hans, so leave them alone. Next: the
+notice board (25), leaves and puddles (26) and garden decorations (27). Please keep off the farm map, painted.lua,
+the hero sheets and the overworld, because other threads are in them.
