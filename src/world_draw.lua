@@ -1043,13 +1043,10 @@ local function drawGroundCached(ctx)
             love.graphics.line(mx - 5, my, mx - 1, my - 1, mx + 4, my)     -- a ripple
             -- depth (Hans 2026-12-23: "show some depth between the indoor dock
             -- and water"): the water sits below the boards, so the walkway's
-            -- edge shows its plank side, and casts a shadow on the water
+            -- edge shows its plank side (a shadow band on the water looked wrong, Hans)
             if map.letter(col + 1, row) ~= "~" then
               local function at(wx, wy, down) local px, py = iso.point(wx, wy); return px, py + (down or 0) end
               local e1x, e1y = at(x + T, y); local e2x, e2y = at(x + T, y + T + 1)
-              love.graphics.setColor(palette.get("ink", 0.28))           -- the shadow under the boards
-              local s1x, s1y = at(x + T - 6, y); local s2x, s2y = at(x + T - 6, y + T + 1)
-              love.graphics.polygon("fill", e1x, e1y, e2x, e2y, s2x, s2y, s1x, s1y)
               love.graphics.setColor(palette.get("fence_dark"))           -- the boards' side, dipping to the water
               love.graphics.polygon("fill", e1x, e1y, e2x, e2y, e2x - 2, e2y + 3, e1x - 2, e1y + 3)
               love.graphics.setColor(palette.get("ink", 0.6))
