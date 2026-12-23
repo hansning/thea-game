@@ -26,10 +26,16 @@ assert(picked.look.skin == looks.skin[1].id and picked.look.hair == looks.hair[1
 assert(#worn == 4 and worn[4].file == "clothes/thea_extra_apron.png" and not worn[3].recolour)
 
 -- Leo, second skin, last hair, second shirt
-open(); press("down", "right", "down", "right", "down", "left", "down", "right", "down", "down", "z")
+open(); press("down", "right", "down", "right", "down", "left", "down", "left", "down", "right", "down", "down", "z")
 assert(picked.hero == "theo" and picked.name == nil)
 assert(picked.look.skin == looks.skin[2].id and picked.look.hair == looks.hair[#looks.hair].id)
-assert(picked.shirt == "base.shirt_sage")
+assert(picked.shirt == "base.shirt_sage" and picked.look.style == "base.style_curls")
+-- the haircut lies over the clothes, after the old hair is taken away; a hat fits it
+assert(#worn == 6 and worn[5].cut and worn[6].file == "hair/theo_curls.png")
+wardrobe.dress("theo", wardrobe.with(wardrobe.start, "base.toque"), picked.look)
+assert(#worn == 8 and worn[7].file == "hats/theo_curls_toque_cut.png" and worn[8].tall)
+wardrobe.dress("thea", wardrobe.with(wardrobe.start, "base.hmong"), { style = "base.style_bob" })
+assert(#worn == 1, "a painted headdress keeps the painted hair")
 
 -- type "Ab", and go to Done
 open(); press("up", "z", "z", "right", "z")

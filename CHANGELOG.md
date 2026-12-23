@@ -4,6 +4,12 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
 - Winter has snow on the ground everywhere outdoors, from Hans's Gemini painting. Long grass turns to straw poking through it; paths, beds and streets only get drifts, so they stay easy to read. Cattails dry to straw too.
+- Five new things to wear from the general store, for Thea and Leo: a headscarf and earmuffs (with the hats), and round glasses, a bead necklace and a green scarf (with the accessories). Glasses and a scarf or necklace go on along with the apron. Prices are placeholders.
+- New haircuts, free in the mirror (Hair) and when starting a game (Cut): low ponytail, braid, bob and pixie for Thea; side part and curls for Leo. The low ponytail and braid stream out when Thea runs, and every cut fits under every hat. Hats also sit right in every outfit when the arms go up.
+- Thea's yellow raincoat has its own running, swinging and arms-wide pictures.
+- Bok choy, carrots, gai lan, peppers, onions, green onions and cilantro are smaller, so they look right beside Thea: a ripe bok choy comes to about her knee (Hans).
+- The last old pixel pictures on the garden beds and in the bag are painted: squash vines, straw mulch, whole squash plants (their edges were cut off), paint tins, onion pie, peppery carrots, and an icon of its own for each garden thing (they borrowed firewood, stones and compost scraps). Every room was checked: the furniture is all painted.
+- Six new painted shoppers come to market and into town. Puddles, leaf heaps, stepping stones, edging, birdhouses, the toad and its house, the compost bin and the cold cellar are painted, and the pump, mailbox, farm stand, beehives and yard junk wear snow in winter (Hans's Gemini batch 16).
 - Paloma asks about the rabbit right after "Meet the Wick", without waiting for her field guide. The barn cat stays near the porch, where the note says she is, until her task is done.
 - Winter's "Stack branches" chore is close to home: within about 30 tiles of the farmhouse door. On calm winter days the one fallen branch lands near the house too.
 - Dad's armchair by the fire: press A to rest and the hours fly by (about 2 seconds each) until the beds dry out, the raccoon comes, 8 PM, or you get up.

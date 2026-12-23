@@ -1,13 +1,14 @@
 -- data/outfits.lua: clothes to buy at the general store (village building 1), and
 -- change into at the mirror at home (src/mirror.lua).
 --
--- A hero wears a top, a bottom, shoes, a hat and an accessory, in any mix. One-piece
+-- A hero wears a top, a bottom, shoes, a hat and accessories, in any mix. One-piece
 -- clothes (overalls, a dress) take the place of the top and the bottom.
 -- Every piece is cut from Hans's Gemini paintings (tools/cut_clothes.py) and they're
 -- laid over each other once, when something is put on (src/wardrobe.lua).
 --
 --   id     stable ID (saved), never reuse or rename
---   slot   top, bottom, full (one piece), shoes, hat or extra (accessories)
+--   slot   top, bottom, full (one piece), shoes, hat, extra (an apron), neck or face
+--   tab    the heading it is under in the store and the mirror, if not its slot's own
 --   name   shown in the shop
 --   say    how a sentence names it, if not the name in small letters
 --   piece  its cut-out per hero ID (data/clothes_art.lua, without the hero's name).
@@ -15,6 +16,8 @@
 --   sheet  instead of piece: whole pictures (data/painted.lua) worn as they are, with
 --          their own shoes (or bare feet) and no accessories
 --   hat    instead of piece: which hat (tools/fit_hats.py, assets/sprites/painted/hats/)
+--   pin    instead of piece: pinned to the head or neck, over any haircut
+--          (tools/fit_extras.py, assets/sprites/painted/extras/)
 --   hands  whose hands it has: the outfit it was cut from (data/hero_looks.lua)
 --   hue    a new colour for the pale blue shirt, degrees round the colour wheel
 --          (0 red, 30 orange, 60 yellow, 120 green, 210 blue, 280 purple)
@@ -40,7 +43,7 @@ local outfits = {
   { id = "base.wool_coat", slot = "top", name = "Wool coat", piece = both("top_wool_coat"), hands = "winter_date", price = 100 },
   { id = "base.winter_coat", slot = "top", name = "Winter coat", piece = both("top_winter_coat"), hands = "winter", price = 90 },
   -- (Thea's running and swinging pictures are the wool coat's, in yellow)
-  { id = "base.raincoat_yellow", slot = "top", name = "Yellow raincoat", piece = both("top_raincoat"), hands = "winter_date", price = 75 },
+  { id = "base.raincoat_yellow", slot = "top", name = "Yellow raincoat", piece = both("top_raincoat"), hands = "raincoat", price = 75 },
   -- bottoms
   { id = "base.trousers", slot = "bottom", name = "Work trousers", piece = both("bottom_trousers"), price = 0, start = true },
   { id = "base.jeans", slot = "bottom", name = "Jeans", piece = both("bottom_jeans"), price = 35 },
@@ -53,7 +56,7 @@ local outfits = {
   { id = "base.coveralls", slot = "full", name = "Coveralls", piece = both("full_coveralls"), hands = "coveralls", price = 75 },
   { id = "base.plaid_dress", slot = "full", name = "Plaid dress", piece = both("full_dress"), hands = "dress", price = 60 },
   { id = "base.summer_date", slot = "full", name = "Summer dress", piece = { thea = "full_summer_date" }, hands = "summer_date", price = 60 },
-  { id = "base.hmong", slot = "full", name = "Hmong clothes", say = "Hmong clothes", sheet = both("hmong"), price = 140 },
+  { id = "base.hmong", slot = "full", name = "Hmong clothes", say = "Hmong clothes", sheet = both("hmong"), ownHair = true, price = 140 },
   { id = "base.qipao", slot = "full", name = "Jade qipao", sheet = { thea = "qipao" }, price = 140 },
   { id = "base.changshan", slot = "full", name = "Slate changshan", sheet = { theo = "changshan" }, price = 140 },
   { id = "base.hanfu", slot = "full", name = "Hanfu", sheet = both("hanfu"), price = 140 },
@@ -75,8 +78,13 @@ local outfits = {
   { id = "base.bucket_hat", slot = "hat", name = "Bucket hat", hat = "bucket", price = 20 },
   { id = "base.toque", slot = "hat", name = "Striped toque", hat = "toque", price = 20 },
   { id = "base.trapper_hat", slot = "hat", name = "Trapper hat", hat = "trapper", price = 55 },
-  -- accessories (jewellery comes later)
+  { id = "base.headscarf", slot = "hat", name = "Headscarf", hat = "headscarf", price = 15 },
+  { id = "base.earmuffs", slot = "hat", name = "Earmuffs", pin = "earmuffs", price = 25 },
+  -- accessories: one apron, one thing round the neck and one on the face, all at once if you like
   { id = "base.apron", slot = "extra", name = "Canvas apron", piece = both("extra_apron"), price = 0, start = true },
+  { id = "base.round_glasses", slot = "face", tab = "extra", name = "Round glasses", pin = "glasses", price = 60 },
+  { id = "base.bead_necklace", slot = "neck", tab = "extra", name = "Bead necklace", pin = "necklace", price = 20 },
+  { id = "base.green_scarf", slot = "neck", tab = "extra", name = "Green scarf", pin = "scarf", price = 25 },
 }
 
 -- the kinds, in the order the store and the mirror show them
@@ -84,6 +92,9 @@ outfits.slots = {
   { id = "top", name = "Tops" }, { id = "bottom", name = "Bottoms" }, { id = "full", name = "One-piece" },
   { id = "shoes", name = "Shoes" }, { id = "hat", name = "Hats" }, { id = "extra", name = "Accessories" },
 }
+
+-- every place on the hero something can be worn (saved by these names)
+outfits.places = { "top", "bottom", "full", "shoes", "hat", "extra", "neck", "face" }
 
 -- Outfits sold before clothes came in pieces (saves up to version 25): what an owner gets instead
 outfits.retired = {

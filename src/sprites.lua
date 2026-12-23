@@ -459,7 +459,17 @@ function sprites.wear(lookId, layers)
     if layer.recolour then data:mapPixel(layer.recolour) end
     local image = love.graphics.newImage(data)
     if layer.cut then love.graphics.setBlendMode("multiply", "premultiplied") end
-    if tall and not layer.tall then                     -- each row a bit further down
+    if layer.spots then                                 -- hair and hats go where this outfit's head is
+      local fw, fh = plain.frame[1], (layer.tall and def or plain).frame[2]
+      local iw, ih, down = image:getWidth(), image:getHeight(), tall and not layer.tall and HAT_ROOM or 0
+      for row = 0, ih / fh - 1 do
+        for col = 0, iw / fw - 1 do
+          local spot = layer.spots[row + 1][col + 1] or { 0, 0 }
+          love.graphics.draw(image, love.graphics.newQuad(col * fw, row * fh, fw, fh, iw, ih),
+            col * fw + spot[1], row * def.frame[2] + down + spot[2])
+        end
+      end
+    elseif tall and not layer.tall then                 -- each row a bit further down
       local iw, fh = image:getWidth(), plain.frame[2]
       for row = 0, image:getHeight() / fh - 1 do
         love.graphics.draw(image, love.graphics.newQuad(0, row * fh, iw, fh, iw, image:getHeight()),
@@ -544,7 +554,7 @@ function sprites.toolIcon(n)
   local pose = painted.toolIcons and painted.toolIcons[n]
   -- look in Gemini's tool icons first, then Claude's craft icons and push tools
   local sheet, p
-  for _, id in ipairs({ "base.tool_icons", "base.craft_icons", "base.push_tools", "base.goods_icons", "base.coop", "base.bakery_icons" }) do
+  for _, id in ipairs({ "base.tool_icons", "base.craft_icons", "base.push_tools", "base.goods_icons", "base.coop", "base.bakery_icons", "base.bag_icons" }) do
     local s = pose and sprites.painted[id]
     if s and s.def.poses[pose] then sheet, p = s, s.def.poses[pose]; break end
   end
@@ -577,7 +587,7 @@ function sprites.drawToolIcon(n, x, y, r, sx, sy, ox, oy)
     return
   end
   local tin = type(n)=="string" and require("data.paints").tins[n]
-  if tin then
+  if tin and not sprites.hasPainted("base.bag_icons") then
     local g, palette = love.graphics, require("data.palette")
     g.push("all")
     g.translate(x,y)

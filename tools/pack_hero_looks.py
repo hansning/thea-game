@@ -44,7 +44,7 @@ LOOKS = {
     "thea_everyday": (15, 16), "thea_tunic": (49, 50), "thea_tank": (21, 26), "thea_overalls": (22, 27),
     "thea_plaid": (23, 28), "thea_coveralls": (24, 29), "thea_dress": (25, 30), "thea_bikini": (31, 34),
     "thea_swimsuit": (32, 35), "thea_winter": (33, 37), "thea_towel": (38, 39), "thea_underthings": (53, 54),
-    "thea_pyjamas": (67, 68), "thea_raincoat": (19, None), "thea_summer_date": (71, 72),
+    "thea_pyjamas": (67, 68), "thea_raincoat": (19, 116), "thea_summer_date": (71, 72),
     "thea_winter_date": (75, 76), "thea_spring_date": (79, 80), "thea_hmong": (83, 84),
     "thea_qipao": (90, 91), "thea_hanfu": (92, 93),
     "theo_everyday": (17, 18), "theo_tunic": (51, 52), "theo_tank": (40, 57), "theo_overalls": (41, 58),
@@ -298,9 +298,13 @@ def write_lua(everyone):
 def build(job):
     folder, name = job
     walk, work = LOOKS[name]
-    if work is None:                         # the raincoat: stand, step, step, stroke, crouch, grip
+    if name == "thea_raincoat":              # painted first: stand, step, step, stroke, crouch, grip, and later: run, wind-up, arms
         rows = rows_of(folder, walk, 6)
         sets = [{"stand": r[0], "step": r[1], "work": r[3], "reach": r[4], "grip": r[5]} for r in rows]
+        for poses, late in zip(sets, rows_of(folder, work, 3)):
+            size = poses["stand"].height / late[2].height
+            for key, im in zip(("run", "windup", "arms"), late):
+                poses[key] = im.resize((round(im.width * size), round(im.height * size)), Image.Resampling.LANCZOS)
     else:
         sets = []
         for w, j in zip(rows_of(folder, walk, 4), rows_of(folder, work, 5)):

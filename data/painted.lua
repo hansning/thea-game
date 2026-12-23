@@ -155,6 +155,11 @@ local painted = {
   },
   fenceSpan = { file = "fence_span.png", base = { 35.6, 38.4 } },
 
+  -- How far down the ladybug and the seed ribbon move on the low crops (world units), so
+  -- they sit on the leaves: their places suit a tall one. (LOW_CROPS in tools/pack_bag_icons.py)
+  cropLower = { ["base.carrot"] = 6, ["base.bok_choy"] = 7, ["base.cauliflower"] = 8, ["base.gai_lan"] = 5,
+                ["base.pepper"] = 3, ["base.onion"] = 6, ["base.green_onion"] = 6, ["base.cilantro"] = 7, ["base.squash"] = 6 },
+
   -- old tools.png icon number (data/tools.lua icon) -> painted icon pose.
   -- Icons not listed keep the old picture until Gemini paints them.
   -- (goods with no number go by their ID.)
@@ -173,7 +178,14 @@ local painted = {
                 [118] = "beehive", [119] = "honey_carrots", [120] = "cold_frame", [121] = "low_tunnel",
                 [122] = "poly_tunnel", [123] = "wheelbarrow", [124] = "slat_crate", [125] = "bug_net",
                 [126] = "spoiled", ["base.egg"] = "eggs", ["base.blue_egg"] = "blue_eggs", ["base.coop"] = "coop",
-                ["base.butter_tart"] = "butter_tart", ["base.rye_loaf"] = "rye_loaf", ["base.onion_pie"] = "onion_pie" },
+                ["base.butter_tart"] = "butter_tart", ["base.rye_loaf"] = "rye_loaf",
+                -- cut from Gemini's food and garden sheets (base.bag_icons, 2026-12-23)
+                [115] = "peppery_carrots", ["base.onion_pie"] = "onion_pie",
+                ["base.paint_red"] = "paint_red", ["base.paint_green"] = "paint_green",
+                ["base.paint_blue"] = "paint_blue", ["base.paint_yellow"] = "paint_yellow",
+                ["base.birdhouse"] = "birdhouse", ["base.edging"] = "edging", ["base.stepping_stone"] = "stepping_stone",
+                ["base.toad_house"] = "toad_house", ["base.cellar"] = "cellar", ["base.compost_bin"] = "compost_bin",
+                ["base.finished_compost"] = "finished_compost", ["base.insect_net"] = "insect_net" },
 
   sheets = {
     -- Shrubs (data/plants.lua, 2026-12-10). Rows: serviceberry, hazelnut,
@@ -473,9 +485,22 @@ local painted = {
     -- the bakery's food (tools/make_bakery_standins.py)
     ["base.bakery_icons"] = {
       file = "bakery_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
-      poses = { butter_tart = { row = 1, frames = { 1 } }, rye_loaf = { row = 1, frames = { 2 } },
-                onion_pie = { row = 1, frames = { 3 } } },
+      poses = { butter_tart = { row = 1, frames = { 1 } }, rye_loaf = { row = 1, frames = { 2 } } },
     },
+    -- icons cut from Gemini's sheets, and straw to lie on a mulched bed (tools/pack_bag_icons.py)
+    ["base.bag_icons"] = {
+      file = "bag_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
+      poses = {
+        onion_pie = { row = 1, frames = { 1 } }, peppery_carrots = { row = 1, frames = { 2 } },
+        paint_red = { row = 1, frames = { 3 } }, paint_green = { row = 1, frames = { 4 } },
+        paint_blue = { row = 1, frames = { 5 } }, paint_yellow = { row = 1, frames = { 6 } },
+        birdhouse = { row = 1, frames = { 7 } }, edging = { row = 1, frames = { 8 } },
+        stepping_stone = { row = 2, frames = { 1 } }, toad_house = { row = 2, frames = { 2 } },
+        cellar = { row = 2, frames = { 3 } }, compost_bin = { row = 2, frames = { 4 } },
+        finished_compost = { row = 2, frames = { 5 } }, insect_net = { row = 2, frames = { 6 } },
+      },
+    },
+    ["base.straw"] = { file = "straw.png", frame = { 64, 64 }, anchor = { 32, 32 }, poses = { straw = { row = 1, frames = { 1 } } } },
     -- town props on the village green (tools/pack_town.py)
     -- Gemini's market stalls (batch 14, 2026-12-23), 2 x 2 tiles each; the anchor
     -- is the front corner. Who stands where: data/farmers_market.lua "tables".
@@ -510,6 +535,45 @@ local painted = {
     ["base.outdoor"] = {
       file = "outdoor.png", frame = { 128, 128 }, anchor = { 64, 126 },
       poses = require("data.furniture_art").outdoor,
+    },
+    -- Hans's Gemini batch 16 (tools/pack_batch16.py). Things that sit on one
+    -- farm tile; the anchor is the tile's front corner. birdhouse_walls is laid over the
+    -- birdhouse in a paint colour (src/yard_draw.lua).
+    ["base.yard_things"] = {
+      file = "yard_things.png", frame = { 72, 80 }, anchor = { 36, 78 },
+      poses = {
+        puddle3 = { row = 1, frames = { 1 } }, puddle2 = { row = 1, frames = { 2 } }, puddle1 = { row = 1, frames = { 3 } },
+        leaves = { row = 1, frames = { 4 } }, stoneStep = { row = 1, frames = { 5 } }, edge = { row = 1, frames = { 6 } },
+        birdhouse = { row = 1, frames = { 7 } },
+        toadHouse = { row = 2, frames = { 1 } }, toad = { row = 2, frames = { 2 } }, bin_empty = { row = 2, frames = { 3 } },
+        bin_full = { row = 2, frames = { 4 } }, bin_ready = { row = 2, frames = { 5 } }, cellar = { row = 2, frames = { 6 } },
+        birdhouse_walls = { row = 2, frames = { 7 } },
+      },
+    },
+    -- the outdoor things with snow on them (same names as base.outdoor)
+    ["base.outdoor_winter"] = {
+      file = "outdoor_winter.png", frame = { 96, 112 }, anchor = { 48, 110 },
+      poses = {
+        pump_broken = { row = 1, frames = { 1 } }, pump_mended = { row = 1, frames = { 2 } }, mailbox = { row = 1, frames = { 3 } },
+        cold_frame_broken = { row = 1, frames = { 4 } }, cold_frame_mended = { row = 1, frames = { 5 } }, farm_stand = { row = 1, frames = { 6 } },
+        beehive = { row = 2, frames = { 1 } }, board = { row = 2, frames = { 2 } }, tin = { row = 2, frames = { 3 } },
+        rubble = { row = 2, frames = { 4 } }, sap_pail = { row = 2, frames = { 5 } },
+      },
+    },
+    -- People who come to market and into town: standing, a step, from behind, a step from behind
+    ["base.shoppers"] = {
+      file = "shoppers.png", frame = { 80, 112 }, anchor = { 40, 110 }, size = 0.6,
+      poses = (function()
+        local poses = {}
+        for row, name in ipairs({ "tweed", "basket", "denim", "bread", "rust", "braces" }) do
+          poses[name] = { row = row, frames = { 1 } }
+          poses[name .. "_talk"] = poses[name]
+          poses[name .. "_walk"] = { row = row, frames = { 2, 1 }, fps = 4 }
+          poses[name .. "_back"] = { row = row, frames = { 3 } }
+          poses[name .. "_walk_back"] = { row = row, frames = { 4, 3 }, fps = 4 }
+        end
+        return poses
+      end)(),
     },
     -- The farmhouse's rooms, in parts one tile wide (tools/build_farmhouse_rooms.py,
     -- from Hans's flat Gemini panels). The anchor is the tile's back corner.
@@ -699,8 +763,13 @@ painted.sheets["base.clothes_shop"] = {
 
 -- The store's pictures of the hats (tools/fit_hats.py makes them, in this order)
 painted.sheets["base.hats_shop"] = { file = "hats/shop.png", frame = { 48, 50 }, anchor = { 24, 49 }, poses = {} }
-for i, hat in ipairs({ "sun", "felt", "flatcap", "bucket", "toque", "trapper" }) do
+for i, hat in ipairs({ "sun", "felt", "flatcap", "bucket", "toque", "trapper", "headscarf" }) do
   painted.sheets["base.hats_shop"].poses[hat] = { row = 1, frames = { i } }
+end
+-- and the accessories, in the order tools/fit_extras.py lays them
+painted.sheets["base.extras_shop"] = { file = "extras/shop.png", frame = { 48, 50 }, anchor = { 24, 49 }, poses = {} }
+for i, pin in ipairs({ "glasses", "necklace", "scarf", "earmuffs" }) do
+  painted.sheets["base.extras_shop"].poses[pin] = { row = 1, frames = { i } }
 end
 
 -- Thea and Leo, in every outfit (Hans's Gemini paintings, 2026-12-22; cut by

@@ -238,6 +238,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - A shop's shelves and counter: "shelves" and "counter" in data/interiors.lua.
 - Third batch: hens.png (a row a breed, data/breeds.lua row; src/hen_draw.lua), coop.png (summer, winter),
   insects.png (data/insects.lua row; src/insects.lua), seedling_pots.png and produce.png, the picked vegetables (sprites.drawProduce; tools/pack_produce.py),
+  bag_icons.png and straw.png (icons for things to set down, paint tins and two foods, and the mulch on a bed; tools/pack_bag_icons.py, which also repacks the squash),
   young_flowers.png (data/crops.lua flower), egg baskets in goods_icons.png, the Grand cat and fox, and
   buildings t_chapel, t_cellar and t_ruin (the burnt barn, drawRuin). Goods without an icon number go
   by ID in data/painted.lua toolIcons.
@@ -247,8 +248,13 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (src/pickups.lua, src/garden_marks.lua). Winter pictures for house_deck, house_awning, shop_twostorey,
   cottage_sign, house_red and church: the painter kept our reference picture's layout, so `winter_homes` works
   out their lines for data/building_base.lua. After cutting, run pack_buildings.py and pack_town.py.
-- The pump has paintings too (pump_broken, pump_mended in outdoor.png) but stays boxes, because
-  painting it other colours works on the boxes.
+- Batch 16 (tools/pack_batch16.py): yard_things.png (puddles, leaf heaps, stepping stones, edging, birdhouse, toad
+  and toad house, compost bin, cold cellar; ON_TILE in src/yard_draw.lua). Stepping stones, edging and birdhouses still
+  go through the one baked decoration sheet; paint lays the birdhouse_walls picture over the birdhouse.
+  outdoor_winter.png has eleven of the outdoor things in snow, picked by furniture.outdoor in winter. Things Thea has
+  painted keep their plain picture in winter, because the paint masks only fit that one.
+  shoppers.png (base.shoppers): six people for the market line and the Fivesday crowd (data/farmers_market.lua
+  and data/town_crowd.lua "looks"). Not used: the snowy ruin foundation and the armchair sheets.
 - On the sheets but not used yet: the raccoon kit, the sofa seen from the front and back, the armchair's back, creek and marsh pieces, ground textures, Thea at work, the fox's
   back view, the canoe and the extra general store pieces.
 - Test: tests/furniture.lua.
@@ -404,18 +410,35 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - To add an outfit: its two paintings in the same poses, a line in LOOKS, then pack_hero_looks.py,
   make_hero_masks.py (hair and skin), a line in cut_clothes.py, that tool, and lines in data/outfits.lua.
 - Known gaps: both painted steps came out the same, so the walk is step, together, step, together,
-  and the run is run, step. Thea's raincoat borrows the wool coat, in yellow, for run, wind-up and
-  arms wide. Zoomed far in, some edges between pieces are a little dotted.
-- Hats (Hans, 2026-12-23): six of Hans's Gemini hats (art_raw/hats/), fitted by tools/fit_hats.py. Each was placed by
+  and the run is run, step. Zoomed far in, some edges between pieces are a little dotted.
+- Hats (Hans, 2026-12-23): Hans's Gemini hats (art_raw/hats/), fitted by tools/fit_hats.py. Each was placed by
   hand on the standing picture; the tool finds how the head moved and tilted in every other pose and moves the hat
   with it, so one painting does all 16 pictures per hero. `<hero>_<hat>_cut.png` takes away the hair that is under
   the hat (all of Thea's ponytail for the trapper hat). The inside of a brim only shows beside the head, never over it
   (Hans; INSIDE in the tool says where it starts). With a hat on, "base.worn" has 16 more pixels at the top of each picture (withHatRoom in src/sprites.lua).
-  Any hat goes with any clothes, also ones worn whole. All six have painted backs too
+  Any hat goes with any clothes, also ones worn whole. All have painted backs too
   (art_raw/hats/<hat>_back.png, facing up-right, level; their size and spot are in BACKS in the tool).
   Hans's rules: hats small, low, eyes clear; Thea's ponytail is tucked up inside every hat;
-  only the fringe and the hair by the neck show.
-- Not built: jewellery (Hans: later).
+  only the fringe and the hair by the neck show. (That's for the high ponytail; see haircuts below.)
+- Haircuts (Hans, 2026-12-23): Thea has high ponytail (as painted), low ponytail, braid, bob and pixie; Leo short,
+  side part and curls. Free in the mirror's Hair tab and on the New Game page ("Cut"). List: data/looks.lua `style`; saved as
+  look.style (optional, so save.VERSION stayed the same).
+  The heroes' heads are one drawing in every outfit, so tools/fit_hair.py cuts the head out of each chest-up painting
+  (art_raw/hair/) and lays it over every pose: assets/sprites/painted/hair/<hero>_<cut>.png, a `_cut.png` that takes the old
+  head away, and a colour mask in assets/sprites/masks/hair/. The low ponytail and braid have `_run` paintings that stream
+  out in the running picture. SIZE and EDGE in the tool say how big and where.
+  Then tools/fit_hats.py makes hats/<hero>_<cut>_<hat>.png for every haircut: low hair hangs out under the hat.
+  data/head_spots.lua (tools/head_spots.py) says how far each outfit's head is from the everyday one's in each pose (up to
+  11 pixels with arms raised, from behind); sprites.wear moves hair and hats by that. Clothes with `ownHair` (Hmong
+  clothes, headband painted on) keep the painted hair.
+  After changing an outfit: head_spots.py, fit_hair.py, fit_hats.py, in that order.
+- Accessories (Batch 16, 2026-12-23): the headscarf is a seventh hat (fit_hats.py). Earmuffs, round glasses, bead necklace
+  and green scarf are "pins" (`pin` in data/outfits.lua): tools/fit_extras.py places each from art_raw/extras/ by hand
+  on the standing picture (PINS) and moves it with the head. They take no hair away, so there's one picture per hero,
+  assets/sprites/painted/extras/<hero>_<pin>.png, for every haircut. Glasses (slot face) and necklace or scarf (slot
+  neck) go with an apron (slot extra); `tab = "extra"` lists them all under Accessories. Earmuffs count as a hat.
+  outfits.places lists every saved place. Layers: clothes, haircut, neck, face, hat. After changing a head: run it too.
+- Not built: finer jewellery (Hans: later).
 - Buy at the general store: a heading per kind, L / R jumps between them. Test: luajit tests/hero.lua, tests/mirror.lua.
 
 ### The mirror at home (Hans, 2026-12-23)
@@ -565,7 +588,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Crop habits (src/farm.lua): frost kills tender crops (farm.apply "frost" in wakeUp);
   seasonFit slows warm crops in spring/autumn and cool ones in summer; "repeat" crops regrow
   after picking (plot.picks); squash spreads vines into empty neighbours (plot.vineOf/vines,
-  crops_vine.png). Not built yet: bolting, tall corn or blocks.
+  crops_vine.png; since 2026-12-23 drawn with the painted squash in flower). Not built yet: bolting, tall corn or blocks.
 - Good Neighbours needs Observation 2 and Intelligence 2. Testing mode grants it.
   Each morning after frost, crops check the four shared edges for the helper in
   data/good_neighbours.lua. A ladybug means one extra per pick until the crop
