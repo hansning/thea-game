@@ -124,7 +124,7 @@ return {
     from = "base.marguerite", sender = "Marguerite",
     intro = "Folks round here would love fresh vegetables again, {name}.\n\n"
       .. "Put some on your farm stand by the road. People take what they want and leave "
-      .. "money in the honour box. It's how your dad did it.",
+      .. "money in the honour box. Mind you, the whole stack goes out. I always keep three carrots back for soup by selling something else.",
     steps = {
       { kind = "harvest", count = 5, text = "Pick 5 vegetables" },
       { kind = "earn", count = 20, text = "Earn $20 at the farm stand (it sells overnight)" },
@@ -155,10 +155,10 @@ return {
     from = "base.paloma", sender = "Paloma",
     intro = "I'm writing a new field guide, all by hand, since the computers went quiet.\n\n"
       .. "Would you net a few bugs for me? Just a close look, then let them go. "
-      .. "Make a bug net first (X to craft), then B near a bug.",
+      .. "Make a bug net (X), then press B near a bug. Try bumblebees now. In summer, look for monarchs by day and fireflies at dusk.",
     steps = {
       { kind = "craft", what = "base.bug_net", text = "Make a bug net" },
-      { kind = "net", count = 3, distinct = true, needs = "insects", text = "Net 3 different kinds of bug" },
+      { kind = "net", count = 3, distinct = true, needs = "insects", text = "Net 3 kinds (summer brings monarchs and fireflies)" },
     },
     done = "Paloma copies your notes into her guide and writes your name underneath.",
     reward = { money = 15, friends = { ["base.paloma"] = 1 } },
@@ -212,9 +212,9 @@ return {
     from = "door", sender = "A letter under the door",
     intro = "{name},\n\nMarguerite's caught a spring cold, and she's cross about it. "
       .. "Nothing fixes her like soup. Could you make her some? "
-      .. "Carrots and water on the stove in your kitchen.\n\nOwen",
+      .. "Three carrots and a little water from your can, on the kitchen stove. If you sold them all, order carrot seeds at the mailbox.\n\nOwen",
     steps = {
-      { kind = "cook", what = "base.carrot_soup", text = "Cook carrot soup at your stove" },
+      { kind = "cook", what = "base.carrot_soup", text = "Cook soup (3 carrots, 1 water) at my stove" },
       { kind = "give", what = "base.carrot_soup", to = "base.marguerite", text = "Bring the soup to Marguerite",
         remind = "Achoo! Don't mind me, love. Just a spring cold." },
     },
