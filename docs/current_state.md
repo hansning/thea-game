@@ -756,7 +756,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   about 4x4 tiles), its bench and bucket, Thea and Leo soaking, and ten partners
   (standing and mid-step; the last six are partners_new.png and partners_new_step.png). In the soaking
   pictures the water covers the chest (Hans, 2026-12-22). That water is painted into the picture
-  (in_water in the script), so the game only has to place it in the pool.
+  (in_water in the script). soaking.png has a row for each view (Thea front, back, Leo front, back, then
+  the same with a towel) and nine columns, from shoulders showing down to the nose; front and back sit
+  equally high and the water's surface is always at row 54, so the game sinks a hero by picking a frame.
 - The lean-to shed's four paintings (broken, mended, each in summer and winter) and the paint tins' mask
   come from the same script. drawStructure in src/world_draw.lua uses a structure's "_winter" picture in
   winter if data/structure_art.lua has one; the tins colour the door on the winter one too.

@@ -146,19 +146,34 @@ def hot_spring(folder):
           "hot_spring_things")
 
 
+DEPTHS = 9           # pictures of each view, from shoulders showing to the nose at the water
+SURFACE = 54         # where the water's surface is in every frame, so only the hero moves
+
+
 def soaking(folder):
-    """The heroes in the water, at their own size: neck, shoulders and upper arms show, and
-    painted water covers everything from the chest down (Hans, 2026-12-22). The water is
-    part of the picture, so the chest can never show, whatever the game draws round it."""
+    """The heroes in the water, at their own size. Each row is one view (Thea front, Thea back,
+    Leo front, Leo back, then the same four with a towel), each column a little deeper: neck and
+    shoulders show in the first, only nose and up in the last (Hans, 2026-12-23: hold X to sink).
+    Front and back sit equally high. The water is part of the picture and always covers the
+    chest (Hans, 2026-12-22), whatever the game draws round it."""
     rows = []
-    for sheet, line_at in (("soak", {1: 0.735, 2: 0.70}), ("towel", {1: 0.765, 2: 0.735})):
-        line = []
+    # how far up from the bottom of Gemini's picture the water comes, as a share of the sheet's
+    # height: (highest, deepest). Measured from the bottom, because front and back end level there.
+    water = {1: (0.113, 0.252), 2: (0.131, 0.262)}
+    for sheet in ("soak", "towel"):
         for row, col in ((1, 1), (1, 2), (2, 1), (2, 2)):
-            art = piece(folder, sheet, row, col)
-            deeper = 0.09 if col == 2 else 0          # from behind, more of the back can show
-            line.append(in_water(art, round(art.height * (line_at[row] + deeper))))
-        cells = [by_width(art, round(art.width * HEAD_SCALE), 64, 64) for art in line]
-        rows.append(beside(cells))
+            art, tall = piece(folder, sheet, row, col), 1664
+            high, deep = water[row]
+            cells = []
+            for i in range(DEPTHS):
+                up = high + (deep - high) * i / (DEPTHS - 1)
+                line = round(art.height - up * tall)
+                shown = in_water(art, line)
+                small = shown.resize((round(shown.width * HEAD_SCALE), round(shown.height * HEAD_SCALE)), Image.LANCZOS)
+                cell = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+                cell.alpha_composite(small, (32 - small.width // 2, SURFACE - round(line * HEAD_SCALE)))
+                cells.append(cell)
+            rows.append(beside(cells))
     ready(stack(rows), "soaking")
 
 
@@ -167,30 +182,33 @@ WATER, RIPPLE = (150, 190, 186), (222, 238, 232)     # the painted pool's own co
 
 def in_water(art, line):
     """art cut off at height `line`, with an oval of cloudy water and two ripples round it."""
-    rx, ry = round(art.width * 0.62), round(art.width * 0.17)
+    band = art.crop((0, max(0, line - 40), art.width, line)).getbbox()   # as wide as the body is there
+    wide = band[2] - band[0]
+    rx, ry = round(art.width * 0.62), round(wide * 0.17)
     out = Image.new("RGBA", (rx * 2, line + ry + 4), (0, 0, 0, 0))
     cx = rx
     left = cx - art.width // 2
+    middle = (band[0] + band[2]) / 2                   # the body's middle at the water, across the picture
     pool = Image.new("RGBA", out.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(pool)
     for step in range(12):                             # fades out toward its edge
         k = 1 - step / 24
-        draw.ellipse((cx - rx * k, line - ry * k, cx + rx * k, line + ry * k), fill=WATER + (20 + step * 21,))
+        draw.ellipse((left + middle - wide * 0.62 * k, line - ry * k, left + middle + wide * 0.62 * k, line + ry * k), fill=WATER + (20 + step * 21,))
     out.alpha_composite(pool)
     body = art.crop((0, 0, art.width, line))
     # the water's near edge curves: hide the body below the front half of a smaller oval
-    bx, by = art.width * 0.5, ry * 0.55
+    bx, by = wide * 0.5, ry * 0.55
     curve = Image.new("L", body.size, 255)
     px = curve.load()
     for x in range(body.width):
-        t = max(0.0, 1 - ((x - body.width / 2) / bx) ** 2) ** 0.5
+        t = max(0.0, 1 - ((x - middle) / bx) ** 2) ** 0.5
         for y in range(max(0, round(line - by + by * t)), body.height):
             px[x, y] = 0
     body.putalpha(Image.composite(body.getchannel("A"), Image.new("L", body.size, 0), curve))
     out.alpha_composite(body, (left, 0))
     draw = ImageDraw.Draw(out)
-    for k, wide in ((1.0, 9), (1.16, 6)):              # ripples round the arms
-        draw.arc((cx - bx * k, line - by - by * k, cx + bx * k, line - by + by * k), 8, 172, fill=RIPPLE + (255,), width=wide)
+    for k, thick in ((1.0, 9), (1.16, 6)):              # ripples round the arms
+        draw.arc((left + middle - bx * k, line - by - by * k, left + middle + bx * k, line - by + by * k), 8, 172, fill=RIPPLE + (255,), width=thick)
     return out
 
 
