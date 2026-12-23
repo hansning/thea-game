@@ -437,6 +437,13 @@ local function drawPlaceIcon(ch, x, y)
     -- Sandbar Point: two driftwood logs on the beach
     box(x + 6, y + 6, x + 22, y + 10, 3, 0, "driftwood", "limestone", "driftwood")
     box(x + 28, y + 12, x + 42, y + 15, 3, 0, "driftwood", "limestone", "driftwood")
+  elseif ch == "J" then
+    -- Whistling Dunes: clumps of dune grass on the sand
+    for i, p in ipairs({ { 8, 10 }, { 30, 6 }, { 20, 26 }, { 42, 24 }, { 10, 42 }, { 34, 44 } }) do
+      local px, py = iso.point(x + p[1], y + p[2])
+      love.graphics.setColor(1, 0.95, 0.7)
+      sprites.drawPainted("base.tufts", "tuft" .. (i % 3 + 1), 0, px, py, i % 2 == 0, 0.6)
+    end
   elseif ch == "I" then
     -- Ironwood Bluffs: big slabs of limestone
     for i, p in ipairs({ { 8, 8, 0.4 }, { 38, 12, 0.3 }, { 12, 38, 0.32 }, { 42, 42, 0.42 } }) do
@@ -963,7 +970,7 @@ local function makeSquare(col, row, season, world)
         end
       end)
     end
-  elseif (ch == "H" or ch == "P" or ch == "O" or ch == "N" or ch == "I")
+  elseif (ch == "H" or ch == "P" or ch == "O" or ch == "N" or ch == "I" or ch == "J")
       and overworld.letter(col - 1, row) ~= ch and overworld.letter(col, row - 1) ~= ch then
     -- a farm or wild area: one little stand-in picture on its first
     -- square (ChatGPT will draw the real ones)

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Paint the area map's two mountain grounds: grey limestone and white peaks.
+"""Paint the area map's mountain grounds, the limestone shore and the sand.
 
   python3 tools/make_mountain_ground.py
 
-Writes rock.png and peak.png (256 x 128, repeating without a seam) to
+Writes rock.png, peak.png, limestone.png and sand.png (256 x 128, repeating without a seam) to
 assets/sprites/painted/ground_world/. Soft washes with a few slanting
 strokes, in the game's own palette greys. Needs numpy and Pillow.
 """
@@ -58,3 +58,20 @@ def slabs(name, count, seed):
 
 paint("limestone", (150, 143, 130), (190, 182, 166), (214, 207, 191), 12)
 slabs("limestone", 17, 3)
+
+def sand(name, seed):
+    """Pale sand: broad soft washes, faint wavy wind ripples and a few specks."""
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:H, 0:W]
+    v = wash(rng, 1.8, 1.4)[..., None]
+    mid, dark, light = (np.array(c, float) for c in ((230, 213, 176), (213, 191, 150), (241, 229, 199)))
+    rgb = np.where(v < 0, mid + (mid - dark) * v, mid + (light - mid) * v)
+    # ripples: whole numbers of waves across and down, so the picture repeats
+    bend = 1.6 * wash(rng, 2.2, 1.0)
+    ripple = np.sin(2 * np.pi * (11 * yy / H + 3 * xx / W) + bend * 2.4)
+    where = np.clip(wash(rng, 2.0, 1.2) + 0.25, 0, 1)       # (only in patches)
+    rgb += (ripple * where * 6)[..., None]
+    rgb -= (rng.random((H, W)) > 0.994)[..., None] * 16
+    Image.fromarray(np.clip(rgb, 0, 255).astype("uint8")).save("assets/sprites/painted/ground_world/%s.png" % name)
+
+sand("sand", 21)
