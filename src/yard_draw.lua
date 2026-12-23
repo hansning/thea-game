@@ -113,6 +113,15 @@ local function makeShapes(box)
       box(8, 14, 13, 18, 1, 0, "lake_light", "lake", "lake_dark")                -- a pane in the weeds
       box(21, 8, 23, 23, 3, 0, "driftwood", "bark", "ink")
     end,
+    insect_net = function()
+      for _,x in ipairs({2,21}) do
+        for _,y in ipairs({2,21}) do box(x,y,x+1,y+1,12,0,"fence_light","fence","bark") end
+      end
+      for i=2,22,5 do
+        box(i,2,i+.5,22,.5,12,"sky","lake_light","lake")
+        box(2,i,22,i+.5,.5,12,"sky","lake_light","lake")
+      end
+    end,
     cold_frame_mended = function()
       box(1, 1, 23, 2, 14, 0, "sky", "lake_light", "lake")                       -- the glass lid, propped open
       box(1, 1, 23, 3, 7, 0, "fence_light", "fence", "fence_dark")
@@ -238,7 +247,8 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
   end
 
   local function putCover(id, col, row)
-    if id == "base.tunnel" then
+    if id=="base.insect_net" then put("insect_net",col,row,false,true)
+    elseif id == "base.tunnel" then
       local piece, flip = yard.tunnelPiece(col, row)
       put("tunnel_" .. piece, col, row, false, true, nil, flip)
     else put("cold_frame_mended", col, row, false, true) end

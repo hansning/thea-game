@@ -22,14 +22,14 @@ function pests.morning(farm, day)
   for i = 1, #plots do
     local p = plots[(i + day*37 - 1) % #plots + 1]
     local kind = rules.hosts[p.crop]
-    -- Future insect netting can set blocksCaterpillars in data/covers.lua.
+    -- Netting prevents egg laying. It cannot remove an existing pest.
     local net = kind == "caterpillar" and p.cover and farm.coverDefs[p.cover].blocksCaterpillars
-    if farm.season == "winter" or net or not kind then
+    if farm.season == "winter" or not kind then
       p.pest = nil
     elseif p.pest == "aphids" and flowersNear(farm, p) then
       p.pest = nil
       if not farm.sawLadybugs then farm.sawLadybugs, farm.ladybugNews = true, rules.notice end
-    elseif added < rules.maximum and day >= rules.firstDay and not p.pest and not p.weeds
+    elseif not net and added < rules.maximum and day >= rules.firstDay and not p.pest and not p.weeds
         and (p.col + 3*p.row + day) % rules.interval == 0
         and not farm.isReady(p) and farm.stage(p) > 1 then
       p.pest = kind

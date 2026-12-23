@@ -250,7 +250,10 @@ local function uncoverPlot(plot)
   end
 end
 
--- Is this plot under glass or plastic: one of Mum's mended frames, or a new one?
+-- A net occupies the cover slot but has no effect on temperature.
+local function warmCover(p)
+  return p.glass or (p.cover and not coverDefs[p.cover].mesh)
+end
 function farm.underCover(plot)
   return plot.glass or plot.cover ~= nil
 end
@@ -506,7 +509,7 @@ farm.season = nil
 -- (plot is optional: under glass, spring and autumn are as good as summer)
 local function seasonFit(def, plot)
   if not farm.season then return 1 end
-  if plot and (farm.season == "spring" or farm.season == "autumn") and farm.underCover(plot) then return 1 end
+  if plot and (farm.season == "spring" or farm.season == "autumn") and warmCover(plot) then return 1 end
   local fit = farming.seasonFit[def.likes or "cool"]
   return fit and fit[farm.season] or 1
 end
@@ -726,6 +729,7 @@ function farm.canApply(action)
   if t == "cover" then
     local def = coverDefs[action.cover]
     if def and def.w then return farm.polyTunnelProblem(action.cover, plot.col, plot.row) == nil end
+    if def and def.mesh and (plot.trellis or plot.soil~="bed") then return false end
     return def ~= nil and not farm.underCover(plot) and plot.height >= 0
       and (def.bed and not plot.crop or not def.bed and not farm.isTall(plot))
   end
@@ -754,7 +758,7 @@ function farm.canApply(action)
   end
   if t == "gatherSeed" then return plot.ribbon == 0 and farm.isReady(plot) end
   if t=="setTrellis" then
-    return not plot.trellis and (not plot.crop or farm.stage(plot)==1)
+    return plot.cover~="base.insect_net" and not plot.trellis and (not plot.crop or farm.stage(plot)==1)
       and require("src.bag").count("base.trellis")>0
   end
   if t=="liftTrellis" then return plot.trellis and not plot.crop end
@@ -869,7 +873,7 @@ function farm.apply(action)
     -- hardy ones shrug it off. farm.lastFrosted lists what was lost.
     farm.lastFrosted = {}
     for _, p in ipairs(farm.plots) do
-      if p.crop and crops[p.crop].frost == "tender" and not farm.underCover(p) then
+      if p.crop and crops[p.crop].frost == "tender" and not warmCover(p) then
         farm.lastFrosted[p.crop] = (farm.lastFrosted[p.crop] or 0) + 1
         clearCrop(p)
       end

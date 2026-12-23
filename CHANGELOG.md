@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- Insect netting keeps new cabbage caterpillars off beds while letting rain through.
 - Clothes come in pieces (Hans): tops, bottoms, one-piece clothes, shoes and accessories that mix, for Thea and Leo. The apron is an accessory, so it comes off. The general store and the mirror are sorted the same way (L / R), and older saves keep their clothes.
 - Next jobs for ChatGPT are written up: old saves, insect netting, winter chores, and slugs with a toad (28 to 31).
 - Monarchs and fireflies come out in late spring now, so Paloma's field guide, and with it the Spring Supper, can be finished before summer.
