@@ -108,7 +108,7 @@ function menus.rows(state, ctx)
     for _, id in ipairs(cropIds) do table.insert(rows, { kind = kind, crop = id }) end
     -- the general store also sells clothes (data/outfits.lua, src/wardrobe.lua)
     if state.menu == "shop" then
-      for _, o in ipairs(wardrobe.outfitsFor(ctx.hero)) do table.insert(rows, { kind = "outfit", outfit = o }) end
+      for _, o in ipairs(wardrobe.outfitsFor(ctx.hero)) do table.insert(rows, { kind = "outfit", outfit = o, hero = ctx.hero }) end
     end
     return rows
   end
@@ -233,7 +233,11 @@ local function rowIcon(row, x, y)
     require("src.hen_draw").bird(row.breed,x+19,y+36,1.8)
     return
   end
-  if row.outfit then
+  local look = row.outfit and row.outfit.sheet and row.outfit.sheet[row.hero]
+  if look and sprites.hasPainted("base.look_shop") then
+    love.graphics.setColor(1, 1, 1)
+    sprites.drawPainted("base.look_shop", look:gsub("^base%.look_", ""), 0, x + 19, y + 42, false, 2)
+  elseif row.outfit then
     -- a little folded shirt: a square of its colour
     love.graphics.setColor(palette.get(row.outfit.swatch or "lake_light"))
     love.graphics.rectangle("fill", x + 2, y + 4, 34, 30, 6)

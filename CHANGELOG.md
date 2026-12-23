@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Thea and Leo have their new grown-up look, painted by Hans and Gemini, with a running picture and a real two-handed grip. The general store sells 19 painted outfits for Thea and 18 for Leo, from overalls and winter coats to date clothes, hanfu and pyjamas, each with a little picture in the list. Every tool works in every outfit, and only the one being worn takes up video memory.
 - Whistling Dunes to explore, painted sand on every beach, two lighthouses out on the points (the old one left Bramblewick), and Gull Harbour moved to the north shore.
 - The bakery is open (Hans): Ambrose the baker lives over the shop, sells butter tarts, rye loaves and onion pies that give energy back, and buys up to three bunches a day of carrots, onions, green onions or squash for a quarter more than the farm stand. His picture and the food icons are stand-ins.
 - Thea has her own calendar (Hans): five-day weeks (Onesday to Fivesday) and eight 15-day months from winter, two to a season (Frostuary to Harvember). The market is on Fivesday, when visitors fill the town. Vegetables take about five times as long, to suit 30-day seasons; prices are the same. The raccoon comes one night in three. Older farms keep their season, year and crops. Test: tests/calendar.lua.
