@@ -538,7 +538,7 @@ function sprites.drawToolIcon(n, x, y, r, sx, sy, ox, oy)
   love.graphics.draw(image, quad, x, y, r or 0, sx * f, (sy or sx) * f, (ox or 0) / f, (oy or 0) / f)
 end
 
--- Draw something sold like produce: a crop's ripe picture (24x24), or, for
+-- Draw something sold like produce: the picked vegetable (24x24), or, for
 -- goods that aren't crops (honey, beeswax: data/market.lua goods), its item
 -- icon at the same size. Same arguments as drawing the crop picture.
 function sprites.drawProduce(id, x, y, s)
@@ -551,7 +551,16 @@ function sprites.drawProduce(id, x, y, s)
       love.graphics.draw(sheet.image, sheet.quads[pose.row][pose.frames[1]], x, y, 0, s * painted.scale, s * painted.scale)
     end
   elseif crop then
-    love.graphics.draw(sprites.cropsImage, sprites.crops[crop.row][4], x, y, 0, s, s)
+    local picked, plant = sprites.painted["base.produce"], sprites.painted["base.crops"]
+    local pose = picked and picked.def.poses[id]
+    local ripe = plant and plant.def.poses[id .. "/3"]
+    if pose then            -- a 64x64 picture, 22 across, a little low like the plants were
+      love.graphics.draw(picked.image, picked.quads[pose.row][pose.frames[1]], x + s, y + 3 * s, 0, s * 22 / 64, s * 22 / 64)
+    elseif ripe then        -- not painted on its own yet: the ripe plant
+      love.graphics.draw(plant.image, plant.quads[ripe.row][ripe.frames[1]], x, y, 0, s * painted.scale, s * painted.scale)
+    else
+      love.graphics.draw(sprites.cropsImage, sprites.crops[crop.row][4], x, y, 0, s, s)
+    end
   elseif require("data.items")[id] and require("data.items")[id].seedlingOf then
     -- a seedling: the crop's young plant
     local kind = require("data.items")[id].seedlingOf

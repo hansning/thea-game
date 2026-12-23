@@ -70,15 +70,15 @@ def background_colour(image):
     return tuple(int(statistics.median(c[i] for c in corners)) for i in range(3))
 
 
-def fill_pockets(work, bg):
+def fill_pockets(work, bg, step=8, near=6, window=9):
     """Clear plain background shut inside the shape (between legs, spokes, branches).
 
     Only smooth patches that match the background almost exactly count, so grey
-    fur or stone, which always has some texture, stays."""
-    step, near = 8, 6
+    fur or stone, which always has some texture, stays. A smaller window finds
+    smaller gaps (it's how many pixels across the smooth patch must be)."""
     difference = ImageChops.difference(work.convert("RGB"), Image.new("RGB", work.size, bg))
     r, g, b = difference.split()
-    worst = ImageChops.lighter(ImageChops.lighter(r, g), b).filter(ImageFilter.MaxFilter(9)).load()
+    worst = ImageChops.lighter(ImageChops.lighter(r, g), b).filter(ImageFilter.MaxFilter(window)).load()
     px = work.load()
     for y in range(step, work.height - step, step):
         for x in range(step, work.width - step, step):
@@ -87,14 +87,15 @@ def fill_pockets(work, bg):
 
 
 def remove_background(image, bg, corners_only, pockets=False):
-    """Make the background clear and un-mix it from soft edges."""
+    """Make the background clear and un-mix it from soft edges.
+    pockets = True clears gaps shut inside the shape; (step, near, window) tunes how small."""
     if corners_only:
         work = image.copy()
         w, h = work.size
         for p in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
             ImageDraw.floodfill(work, p, (*bg, 0), thresh=CLEAR_UPTO)
         if pockets:
-            fill_pockets(work, bg)
+            fill_pockets(work, bg, *(() if pockets is True else pockets))
         reachable = work.getchannel("A").point(lambda a: 255 if a == 0 else 0)
         # Pixels next to the cleared area still get soft edges below.
         reachable = reachable.filter(ImageFilter.MaxFilter(5))

@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
 - The town square has attached townhouses along two sides. On Main Street: the café, the bakery, the bookbinder's and two flats. Beside the stalls: a house of porch flats and the apothecary, with its door on the square. Rooms are bigger to match. The community hall moved one door east, and three small cottages went.
+- More of Hans and Gemini's paintings: the five new homes wear snow in winter, Applewood has real apple trees (blossom, leaf, fruit and bare), and Farida and Ambrose have their own pictures.
+- Picked vegetables have their own paintings (Hans and Gemini) in the bag, shops, farm stand and market, in place of the little plants.
 - New market stalls on the green, painted at the game's angle: vegetables, fish, potted flowers, blankets and yarn, honey and jam, and a bare one for Thea's crates. They're stocked on Fivesday mornings, empty the rest of the week and snowy in winter, and the sellers stand behind their counters.
 - A row of Montreal-style buildings on Harbour Street, wall to wall: two flats, a second-hand bookshop, a bicycle shop and a button shop with homes above, some with their stairs outside. The downstairs flat can be walked into; the shops stay closed for now. The red cottage there moved across the street.
 - Insect netting is Hans's Gemini painting, joined end to end like the low tunnel, with snow in winter.
