@@ -34,18 +34,27 @@ FW, FH, TALL, POSES = 96, 100, 16, 8        # (the ninth picture is only fists a
 # hat that sits on the brow: how far across and down its picture
 HATS = {
     "sun":     (True,  30, -10, 0.50, 0.60),
-    "felt":    (True,  28,   0, 0.50, 0.77),
+    "felt":    (True,  24,  -3, 0.52, 0.74),
     "flatcap": (True,  22,  -4, 0.47, 0.74),
-    "bucket":  (True,  23, -12, 0.50, 0.65),
+    "bucket":  (True,  24, -12, 0.46, 0.63),
     "toque":   (True,  19, -14, 0.50, 0.70),
     "trapper": (True,  19,   0, 0.50, 0.34),
+}
+# the same for the pictures from behind, which are painted level (so no tilt)
+BACKS = {
+    "sun":     (False, 30, 0.49, 0.62),
+    "felt":    (True,  24, 0.50, 0.68),
+    "flatcap": (False, 22, 0.47, 0.80),
+    "bucket":  (False, 23, 0.50, 0.66),
+    "toque":   (True,  19, 0.50, 0.80),
+    "trapper": (False, 19, 0.47, 0.40),
 }
 # the brow on the standing picture: front, back. And the box round the skull, without the ponytail
 BROW = {"thea": ((50, 17), (50, 17)), "theo": ((49, 16), (49, 16))}
 SKULL = (-9, -10, 12, 14)
 # how far left of the brow hair goes away: Thea's ponytail starts right behind the hat
 SIDE = {"thea": -6, "theo": -13}
-LOWER = 2                                  # how far under the brow line the hats sit (Hans: a bit lower)
+LOWER = {"thea": 2, "theo": 0}              # how far under the brow line the hats sit (Hans: low, but clear of the eyes)
 # where the inside of the hat starts, left to right (parts of the picture, across and down).
 # The head fills the hat (Hans, 2026-12-23), so the inside only shows beside it.
 INSIDE = {
@@ -53,10 +62,13 @@ INSIDE = {
     "bucket": [(0, .64), (.2, .65), (.3, .69), (.4, .75), (.5, .80), (.6, .85), (.7, .87), (.8, .88), (.9, .90), (1, .88)],
     "toque": [(0, .70), (.15, .69), (.25, .70), (.35, .72), (.45, .75), (.55, .78), (.65, .82), (.75, .87), (.83, .93), (.9, 1)],
 }
-# the trapper hat: the lining the face shows through, and from behind, the gap between the flaps
+# the trapper hat: the lining the face shows through
 FACE_HOLE = [(0.27, 0.46), (0.62, 0.46), (0.62, 0.95), (0.27, 0.72)]
-NAPE = [(0.10, 0.45), (0.66, 0.45), (0.66, 0.74), (0.10, 0.74)]
-HIDES_HAIR = {"trapper"}                   # Thea's ponytail goes inside it (Hans)
+PONYTAIL = {"thea"}                        # tucked up inside every hat (Hans)
+NECK = ((-9, -6), (-7, -7))                # how far left of the brow her other hair ends, from the front (by the
+                                           # ear, then the neck) and from behind
+OUTLINE = (72, 68, 74, 225)
+HIDES_HAIR = {"trapper"}                   # covers her other hair too
 
 
 def frame(sheet, row, col):
@@ -112,25 +124,19 @@ def hat_picture(name, back):
     a = np.array(im)
     inside = np.zeros(a.shape[:2], bool)
     if own_back:
-        mirror, tilt = False, 0
+        tilt = 0
+        mirror, width, ax, ay = BACKS[name]
     elif name in INSIDE:
         inside = polygon(im.size, INSIDE[name] + [(1, 1), (0, 1)])
     if name == "trapper" and not back:
         a[polygon(im.size, FACE_HOLE)] = 0
-    elif name == "trapper" and not own_back:         # from behind: blue leather all over, no fur or lining
-        fur = (a[..., 2] < a[..., 0].astype(int) + 6) & (a[..., 3] > 0)
-        nape = polygon(im.size, NAPE)
-        light = np.where(fur, a[..., :3].mean(-1) * 0.55, 112)[..., None]
-        paint = fur | nape
-        a[paint, :3] = (light * (0.82, 1.0, 1.14)).clip(0, 255)[paint]
-        a[nape, 3] = 255
     front, under = a.copy(), a.copy()
     front[inside], under[~inside] = 0, 0
     layers = [Image.fromarray(x) for x in (front, under)]
     return [ImageOps.mirror(x) for x in layers] if mirror else layers, width, tilt, ax, ay
 
 
-def place(name, back, spot, turn):
+def place(name, back, spot, turn, lower):
     """One picture of each layer, the hat's brow spot at `spot`, tilted a further `turn` (+ = anticlockwise)."""
     layers, width, tilt, ax, ay = hat_picture(name, back)
     layers = [x.rotate(tilt, expand=True, resample=Image.BICUBIC) for x in layers]
@@ -143,7 +149,7 @@ def place(name, back, spot, turn):
         cx, cy = page.width // 2, page.height // 2
         page.paste(im, (round(cx - ax * im.width), round(cy - ay * im.height)))
         page = page.rotate(turn, center=(cx, cy), resample=Image.BICUBIC)
-        left, top = cx - spot[0] * big, cy - (spot[1] + LOWER + TALL) * big
+        left, top = cx - spot[0] * big, cy - (spot[1] + lower + TALL) * big
         page = page.crop((left, top, left + FW * big, top + (FH + TALL) * big))
         out.append(np.array(page.resize((FW, FH + TALL), Image.LANCZOS)))
     return out
@@ -166,21 +172,31 @@ def fit(who):
             body = np.pad(np.array(frame(sheet, row, col))[..., 3] > 100, room)
             hair = np.pad(np.array(frame(mask, row, col))[..., 0] > 100, room)
             dark = np.pad(np.array(frame(sheet, row, col))[..., :3].max(-1) < 90, room)
+            dim = np.pad(np.array(frame(sheet, row, col))[..., :3].max(-1) < 160, room)   # (her red hair tie too)
             t = math.radians(turn)
             across = (xs - spot[0]) * math.cos(t) - (ys - TALL - spot[1]) * math.sin(t)
             down = (xs - spot[0]) * math.sin(t) + (ys - TALL - spot[1]) * math.cos(t)
             skull = (across >= SIDE[who]) & (across <= 14) & (down > -22)
             for n in HATS:
-                front, under = place(n, row == 1, spot, turn)
+                front, under = place(n, row == 1, spot, turn, LOWER[who])
                 # hair over the skull is under the hat, down to the hat's front edge
                 covered = front[..., 3] > 128
                 edge = np.where(covered.any(0), FH + TALL - 1 - covered[::-1].argmax(0), 0)
-                cut = skull & (ys < edge) & (down < 4 + LOWER)
+                cut = skull & (ys < edge) & (down < 4 + LOWER[who])
                 # and wisps past the sides of a narrow one
-                cut |= skull & ~covered.any(0) & nd.binary_dilation(hair) & (down < LOWER)
+                cut |= skull & ~covered.any(0) & nd.binary_dilation(hair) & (down < LOWER[who])
                 if n in HIDES_HAIR:                   # all of it, and the outline round it
                     tail = hair & (across < -5)
                     cut |= nd.binary_dilation(tail, iterations=3) & (across < -5) & ((down < 13) | dark & (down < 20))
+                else:
+                    fringe = nd.binary_dilation(hair, iterations=2) & (dim | ~body)
+                    cut |= fringe & (across < -4) & (down < LOWER[who])      # none above the hat's edge
+                    if who in PONYTAIL:                   # the ponytail is tucked up inside; the hair by the neck stays
+                        ear, neck = NECK[row]
+                        cut |= fringe & (across < np.where(down < 8, ear, neck)) & (down < 22)
+                if who in PONYTAIL:     # where the ponytail lay on a shoulder, a new outline
+                    rim = cut & body & (down > (11 if row else 16)) & (across < -6) & nd.binary_dilation(body & ~cut)
+                    front[rim] = OUTLINE
                 under[body & ~cut] = 0                # the head fills the hat
                 whole = Image.alpha_composite(Image.fromarray(under), Image.fromarray(front))
                 hats[n].paste(whole, at)
