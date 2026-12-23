@@ -96,6 +96,17 @@ plants.loadData(nil)
 check(next(plants.taps) == nil, "a new farm has no taps")
 plants.loadData(saved)
 check(plants.tapAt(5, 5) ~= nil, "taps come back from a save")
+-- when a neighbour's farm grows, the North Woods move down the grid: what was
+-- picked there moves too, and the farm's own stays put
+local woods = map.regions.north_woods.first
+plants.loadData({ picked = { ["20,504"] = 7, ["5,5"] = 3 }, taps = { ["30,500"] = { tree = "base.sugar_maple", sap = 2 } } })
+check(plants.picked["20," .. (woods + 10)] == 7 and plants.picked["5,5"] == 3, "an older save's picked shrubs are in the right place")
+check(plants.tapAt(30, woods + 6) ~= nil, "and so are its taps")
+local again = plants.saveData()
+again.starts = { farm = 1, north_woods = woods - 50 }
+again.picked = { ["20," .. (woods - 40)] = 9 }
+plants.loadData(again)
+check(plants.picked["20," .. (woods + 10)] == 9, "a save that says where the woods were follows them")
 guide.see("base.lilac")
 local g = guide.saveData()
 guide.loadData(nil)

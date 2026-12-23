@@ -98,18 +98,41 @@ function plants.newDay(n, weatherToday)
 end
 
 -- ------------------------------------------------------------ saving
+-- "starts" = the top row of each place then, because a place that grows moves
+-- every place below it in the grid (src/map.lua PLACE_ORDER).
 function plants.saveData()
-  return { picked = plants.picked, taps = plants.taps }
+  local starts = {}
+  for region in pairs(plantData.places) do starts[region] = require("src.map").regions[region].first end
+  return { picked = plants.picked, taps = plants.taps, starts = starts }
+end
+
+-- Where the places started in saves from before version 22, which don't say
+-- (the farm and the village haven't moved since)
+local STARTS_21 = { north_woods = 494 }
+
+-- A saved "col,row", moved along with its place
+local function moved(k, starts)
+  local map = require("src.map")
+  local col, row = k:match("^(%d+),(%d+)$")
+  col, row = tonumber(col), tonumber(row)
+  if not col then return k end
+  for region, first in pairs(starts) do
+    local r = map.regions[region]
+    if r and row >= first and row <= first + (r.last - r.first) then return key(col, row - first + r.first) end
+  end
+  return k
 end
 
 -- data = saveData's table, or nil for older saves (nothing picked or tapped)
 function plants.loadData(data)
   data = data or {}
-  plants.picked = data.picked or {}
+  local starts = data.starts or STARTS_21
+  plants.picked = {}
+  for k, n in pairs(data.picked or {}) do plants.picked[moved(k, starts)] = n end
   plants.version = plants.version + 1
   plants.taps = {}
   for k, t in pairs(data.taps or {}) do
-    if plantData.taps[t.tree] then plants.taps[k] = { tree = t.tree, sap = t.sap or 0 } end
+    if plantData.taps[t.tree] then plants.taps[moved(k, starts)] = { tree = t.tree, sap = t.sap or 0 } end
   end
 end
 

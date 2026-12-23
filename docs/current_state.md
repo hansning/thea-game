@@ -666,10 +666,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Gull Harbour moved to the north shore, west of the dunes (Hans, 2026-12-22). "northShore" = the lake is
   behind its top edge.
 - **Big farms (Hans, 2026-12-23: about as big as Thea's, 6 acres):** a tile is about 5 ft, so 6 acres is about
-  10,500 tiles. A big place has a `plan` in data/places.lua (a size and a list of rectangles to paint) instead
-  of `ground`; src/place_plan.lua turns it into rows. Frostgate (124 x 92) is the first. Keep places at most
-  131 wide (the village), or the whole grid gets wider. Growing one moves the rows of everything after it in PLACE_ORDER, and saves remember picked shrubs and
-  sap taps by row (data/plants.lua): grow a place ahead of the North Woods only with a save migration.
+  10,500 tiles. All eight neighbours' farms are this size. A big place has a `plan` in data/places.lua (a size
+  and a list of rectangles to paint) instead of `ground`; src/place_plan.lua turns it into rows. Keep places at
+  most 131 wide (the village), or the whole grid gets wider. Growing one moves the rows of everything after it
+  in PLACE_ORDER. Saved shrubs and sap taps follow by themselves, since saves say where each place started
+  (src/plants.lua "starts", version 22); anything new saved by row outside the farm must do the same.
 - Next (Hans, 2026-12-22): three towns, each with its own architecture. Cedar Crossing is the second
   (stone and brick, craft workshops: Hans's pick; laid out 2026-12-22 with borrowed pictures, nobody lives
   there yet and its doors only knock), Gull Harbour the third (not grown yet). Proposed, not agreed: a sea cave at Ironwood Bluffs, and a mountain trail
