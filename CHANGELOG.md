@@ -17,6 +17,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Cedar Crossing has its own buildings, painted by Hans and Gemini: pottery, glassworks, stonemason, wheelwright, township hall and feed store, with snow and lit windows in winter.
 - The garden shed is Hans's Gemini painting now, broken and mended, with snow on its roof in winter. The paint tins still colour its door.
 - The other seven farms are about 6 acres too, each its own shape: Clover Hill's pastures, Purple Rise's lavender hill, Bramble Corners' pumpkins and berry canes, Saltwind's sheep hill and long beach, Applewood's orchard, Willowbend's market garden and Greystone's bare fields. Saves are at version 22: shrubs picked and maples tapped in the North Woods stay right.
+- Farm animals check their last step, companions detour around obstacles and raccoons use the north gate.
 - Craft and lift stepping stones, garden edging and paintable birdhouses.
 - Real grapevines at Frostgate, lavender at Purple Rise and raspberries at Bramble Corners, painted by Hans and Gemini and changing with the seasons, plus driftwood logs and fossil slabs on the shore.
 - Frostgate Vineyard is about 6 acres now, like home (Hans: the other farms should be about that size): five blocks of vines, a hay meadow, a fenced pasture, a pond and a woodlot. The other farms come next.
