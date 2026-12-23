@@ -169,7 +169,14 @@ def pieces_of(who):
     zones = sort_parts(tank, denim, brown)
     # the tank's waist, tucked under every top, so a short one leaves no gap
     waist = (zones == TOP) & (Y > 44) & (masks["tank"][..., 1] < 128) & (COL < 8)
-    waist = only(tank, nd.binary_erosion(waist, np.ones((1, 3))))
+    waist = nd.binary_erosion(waist, np.ones((1, 3)))
+    for r in range(2):                               # (just the waist, not bits of outline round her hands)
+        for c in range(8):
+            at = np.s_[r * FH:(r + 1) * FH, c * FW:(c + 1) * FW]
+            lab, sizes = islands(waist[at])
+            if len(sizes):
+                waist[at] = lab == 1 + int(np.argmax(sizes))
+    waist = only(tank, waist)
 
     # tops
     def top(name, n, bottom, change=None, legs=False, shoe=brown):
@@ -207,20 +214,7 @@ def pieces_of(who):
     top("wool_coat", "winter_date", grey)
     top("jacket", "spring_date", green if thea else grey, legs=thea)
     top("raincoat", "raincoat", grey)
-    if thea:                                         # no run, wind-up or arms wide were painted: the wool coat's, in yellow
-        rain, mask = out["top_raincoat"]
-        coat, coat_mask = out["top_wool_coat"]
-        ch, cs, cv = hsv(coat)
-        rh, rs, rv = hsv(rain)
-        yellow = (rh > 30) & (rh < 55) & (rs > 0.4) & (rv > 0.6)
-        red = ((ch > 325) | (ch < 12)) & (cs > 0.45) & (coat_mask.max(-1) < 128)
-        hue, sat, light = np.median(rh[yellow]), np.median(rs[yellow]), np.median(rv[yellow])
-        scarf = ~red & (coat_mask.max(-1) < 128) & (coat[..., 3] > 0) & (cs < 0.3) & (cv > 0.5)
-        coat = recoloured(coat, scarf, hue, sat, light / np.median(cv[scarf]))
-        coat = recoloured(coat, red, hue, sat, light / np.median(cv[red & (cv > 0.3)]))
-        gone = np.isin(COL, (2, 3, 5))
-        rain[gone], mask[gone] = coat[gone], coat_mask[gone]
-    else:
+    if not thea:
         top("summer_shirt", "summer_date", slacks)
 
     # bottoms: each with the jeans' waist behind it in its own colour, for short tops

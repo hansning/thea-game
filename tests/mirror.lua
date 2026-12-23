@@ -4,8 +4,8 @@ package.path = "./?.lua;" .. package.path
 love = { graphics = {}, filesystem = { getInfo = function() end }, math = { random = math.random } }
 local wardrobe = require("src.wardrobe")
 local mirror = require("src.mirror")
-local shown
-wardrobe.dress = function(_, worn) shown = worn end      -- (no pictures here: just note what's in the glass)
+local shown, looked
+wardrobe.dress = function(_, worn, look) shown, looked = worn, look end      -- (no pictures here: just note what's in the glass)
 
 local state = { hero = "thea" }
 local function press(...)
@@ -27,7 +27,12 @@ assert(shown.top == "base.shirt_sky" and not state.menu, "B leaves what was on")
 mirror.open(state); press("down", "confirm", "nextPage", "down", "confirm")
 assert(state.menu, "A keeps the mirror open")
 assert(wardrobe.worn.top == "base.tee" and wardrobe.worn.bottom == "base.jeans" and wardrobe.worn.shoes == "base.boots")
-press("prevPage", "prevPage"); assert(wardrobe.slots[state.mirror.tab].id == "extra")
+press("prevPage", "prevPage"); assert(mirror.tabs[state.mirror.tab].id == "hair")
+-- haircuts: trying one on doesn't keep it, A does, and each hero has their own
+press("down"); assert(looked.style == "base.style_low_ponytail" and wardrobe.look.style == "base.style_painted")
+press("down", "confirm"); assert(wardrobe.look.style == "base.style_braid")
+assert(wardrobe.styleOf(wardrobe.look, "thea").file == "braid" and not wardrobe.styleOf(wardrobe.look, "theo").file)
+press("prevPage"); assert(mirror.tabs[state.mirror.tab].id == "extra")
 press("confirm"); assert(not wardrobe.worn.extra, "the apron comes off")
 press("confirm"); assert(wardrobe.worn.extra == "base.apron", "and goes back on")
 -- one-piece clothes take the place of both; a bottom takes them off again
@@ -48,6 +53,20 @@ for _, hero in ipairs({ "thea", "theo" }) do
     local list, hands = wardrobe.dressedIn(wardrobe.with(wardrobe.start, o.id), hero)
     assert(#list == (o.sheet and 1 or o.slot == "full" and 3 or o.slot == "extra" and 3 or o.hat and 5 or 4), o.id)
     assert(painted.sheets["base.look_" .. hero .. "_" .. hands], o.id)
+  end
+end
+-- every haircut has its pictures, its colour mask, and its own way under every hat
+for _, hero in ipairs({ "thea", "theo" }) do
+  for i, s in ipairs(wardrobe.stylesFor(hero)) do
+    assert((i == 1) == not s.file)
+    if s.file then
+      local name = hero .. "_" .. s.file
+      assert(there("assets/sprites/painted/hair/" .. name .. ".png") and there("assets/sprites/painted/hair/" .. name .. "_cut.png"), name)
+      assert(there("assets/sprites/masks/hair/" .. name .. ".png"), name)
+      for _, o in ipairs(wardrobe.clothesFor(hero, "hat")) do
+        for _, e in ipairs({ ".png", "_cut.png" }) do assert(there("assets/sprites/painted/hats/" .. name .. "_" .. o.hat .. e), name .. o.hat) end
+      end
+    end
   end
 end
 -- clothes that only fit Thea: Leo shows what he arrived in instead
