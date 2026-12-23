@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- Hats (Hans's paintings): a sun hat, felt hat, flat cap, bucket hat, striped toque and trapper hat at the general store, for Thea and Leo, with any clothes. They stay on the head in every pose. The backs are stand-ins until they're painted.
 - Shy animals live in the wild places: sleeping bats in the sea cave, a mink on the bluffs, a porcupine on the mountain trail and a deer mouse in the dunes after 5 PM. Walk up softly and press A to watch; run and they bolt. Each place has one small task that starts when Thea first walks in.
 - Hold X in the hot spring to sink down to your nose. Let go and you bob slowly up again (Hans).
 - Farm tools stay home (Hans): away from the farm the tool bar is gone, and nothing can be planted, chopped or set down.

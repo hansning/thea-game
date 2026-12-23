@@ -117,7 +117,7 @@ local function menuContext()
              elseif result == "off" then
                game.say(game.heroName() .. " takes the " .. words .. " off.")
              elseif result == "worn" then
-               game.say(game.heroName() .. " changes into the " .. words .. ".")
+               game.say(game.heroName() .. (wardrobe.comesOff(outfit) and " puts on the " or " changes into the ") .. words .. ".")
              else
                game.say("Not enough money yet. I should sell some produce at the farm stand.")
              end

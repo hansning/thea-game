@@ -264,7 +264,10 @@ local function rowIcon(row, x, y)
     return
   end
   local o = row.outfit
-  if o and not o.hue and sprites.hasPainted("base.clothes_shop") then
+  if o and o.hat and sprites.hasPainted("base.hats_shop") then
+    love.graphics.setColor(1, 1, 1)
+    sprites.drawPainted("base.hats_shop", o.hat, 0, x + 19, y + 34, false, 2)
+  elseif o and not o.hue and sprites.hasPainted("base.clothes_shop") then
     love.graphics.setColor(1, 1, 1)
     sprites.drawPainted("base.clothes_shop", row.hero .. "_" .. (o.piece or o.sheet)[row.hero], 0, x + 19, y + 42, false, 2)
   elseif o then
@@ -348,7 +351,7 @@ local function rowDetails(row, ctx)
     add(soft, "Put everything in the wheelbarrow back in your bag.")
   elseif row.kind == "outfit" then
     local o = row.outfit
-    if wardrobe.isOn(o.id) then add(soft, o.slot == "extra" and "You're wearing it: A takes it off." or "You're wearing it.")
+    if wardrobe.isOn(o.id) then add(soft, wardrobe.comesOff(o) and "You're wearing it: A takes it off." or "You're wearing it.")
     elseif wardrobe.owned[o.id] then add(soft, "Yours: A puts it on.")
     else
       local cost = stats.shopPrice(o.price)

@@ -31,7 +31,7 @@ press("prevPage", "prevPage"); assert(wardrobe.slots[state.mirror.tab].id == "ex
 press("confirm"); assert(not wardrobe.worn.extra, "the apron comes off")
 press("confirm"); assert(wardrobe.worn.extra == "base.apron", "and goes back on")
 -- one-piece clothes take the place of both; a bottom takes them off again
-press("prevPage", "prevPage", "confirm")
+press("prevPage", "prevPage", "prevPage", "confirm")
 assert(wardrobe.worn.full == "base.overalls" and not wardrobe.isOn("base.tee") and wardrobe.isOn("base.boots"))
 press("prevPage", "confirm")
 assert(not wardrobe.worn.full and wardrobe.isOn("base.tee"), "the top she had on comes back")
@@ -42,16 +42,23 @@ local painted, art = require("data.painted"), require("data.clothes_art")
 local function there(path) local f = io.open(path, "rb"); if f then f:close() end; return f ~= nil end
 for _, hero in ipairs({ "thea", "theo" }) do
   for _, o in ipairs(wardrobe.clothesFor(hero)) do
-    local name = hero .. "_" .. (o.piece or o.sheet)[hero]
-    assert(art[name], name .. " has no little picture")
-    assert(there("assets/sprites/painted/" .. (o.piece and "clothes/" or "looks/") .. name .. ".png"), name)
+    local name = hero .. "_" .. (o.hat or (o.piece or o.sheet)[hero])
+    assert(o.hat and painted.sheets["base.hats_shop"].poses[o.hat] or art[name], name .. " has no little picture")
+    assert(there("assets/sprites/painted/" .. (o.hat and "hats/" or o.piece and "clothes/" or "looks/") .. name .. ".png"), name)
     local list, hands = wardrobe.dressedIn(wardrobe.with(wardrobe.start, o.id), hero)
-    assert(#list == (o.sheet and 1 or o.slot == "full" and 3 or o.slot == "extra" and 3 or 4), o.id)
+    assert(#list == (o.sheet and 1 or o.slot == "full" and 3 or o.slot == "extra" and 3 or o.hat and 5 or 4), o.id)
     assert(painted.sheets["base.look_" .. hero .. "_" .. hands], o.id)
   end
 end
 -- clothes that only fit Thea: Leo shows what he arrived in instead
 assert(wardrobe.dressedIn({ top = "base.tee", bottom = "base.skirt", shoes = "base.sandals" }, "theo")[2].id == "base.trousers")
+
+-- a hat goes with anything, also clothes worn whole, and comes off again
+local hatted = wardrobe.with(wardrobe.with(wardrobe.start, "base.hanfu"), "base.toque")
+local list, hands = wardrobe.dressedIn(hatted, "theo")
+assert(#list == 2 and list[2].hat == "toque" and hands == "hanfu")
+assert(not wardrobe.with(hatted, "base.toque").hat)
+assert(#wardrobe.dressedIn({ hat = "base.felt_hat" }, "thea") == 4)
 
 -- saves from before clothes came in pieces
 wardrobe.loadData({ worn = "base.pyjamas", owned = { "base.shirt_sky", "base.pyjamas", "base.winter_date", "gone" } })
