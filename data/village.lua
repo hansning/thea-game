@@ -25,7 +25,7 @@ return {
     [3] = { id = "base.library", art = "t_library", name = "Library", wall = "sand_light", roof = "fence_dark", trim = "barn_dark",
             closed = "The little library. Opening hours are worn off the sign." },
     -- the rest of Bramblewick (stand-ins: nobody works in them yet)
-    [4] = { id = "base.bakery", art = "g_shop_row", name = "Bakery", shop = "bakery", wall = "cream", roof = "barn_dark", trim = "fence_dark",
+    [4] = { id = "base.bakery", art = "m_dark_stone", name = "Bakery", shop = "bakery", wall = "cream", roof = "barn_dark", trim = "fence_dark",
             closed = "The bakery. It smells faintly of rye, but nobody's at the counter." },
     [5] = { id = "base.post_office", art = "t_post_office", name = "Post office", wall = "limestone", roof = "lake_dark", trim = "ink",
             closed = "The post office. A sign says parcels go to the mailbox at your farm." },
@@ -42,13 +42,13 @@ return {
   },
   more = {
     -- (made with the layout by the town generator; see src/map.lua)
-    { at = { 40, 23 }, art = "bakery_cottage", art_flip = true, name = "The café",
+    { at = { 43, 22 }, art = "m_grey_stone", name = "The café",
       closed = "The café. Chalkboard: \"Soup of the day: whatever Marguerite traded us.\"" },
-    { at = { 69, 23 }, art = "h_white", name = "The bookbinder's",
+    { at = { 57, 22 }, size = { 6, 5 }, art = "m_brown_brick", name = "The bookbinder's",
       closed = "The bookbinder's. Stacks of mended books lean in the window." },
     { at = { 86, 24 }, art = "h_rose", name = "The tailor's",
       closed = "The tailor's. A half-finished wool coat waits on a dress form." },
-    { at = { 42, 42 }, id = "base.apothecary", art = "g_apothecary", name = "The apothecary", shop = "apothecary",
+    { at = { 40, 40 }, size = { 5, 6 }, id = "base.apothecary", art = "m_red_brick", art_flip = true, name = "The apothecary", shop = "apothecary",
       closed = "The apothecary. Jars of dried herbs, each with a hand-written label." },
     -- (on Mill Lane, east of the fire hall; Hans's Gemini painting, 2026-12-22. Its cook isn't in the game yet)
     { at = { 83, 41 }, art = "w_chinese", name = "The noodle house",
@@ -104,6 +104,13 @@ return {
     -- (the lighthouse stood here until Hans moved it out to the point, 2026-12-22)
     { at = { 120, 78 }, art = "g_red_cottage", name = "A fisherman's cottage",
       closed = "A cottage at the end of the beach. Nets are drying on the rail, and it smells of perch." },
+    -- Attached townhouses round the town square (Hans, 2026-12-23): on Main Street
+    -- the café, the bakery (building 4), the bookbinder's and these flats; on the
+    -- square's west side this porch house and the apothecary, facing the stalls.
+    { at = { 63, 22 }, size = { 6, 5 }, door = 2, art = "m_mansard", name = "Two flats",
+      closed = "Two flats, one up and one down. There's a bell for each, and a cat for both." },
+    { at = { 40, 34 }, size = { 5, 6 }, art = "m_porch", art_flip = true, name = "The porch flats",
+      closed = "The porch flats. Someone has watered the geraniums, and the step, and the cat." },
     -- the row on Harbour Street (Hans, 2026-12-23: "like montreal duplex/triplex"):
     -- shops below, homes above, some with their stairs outside. They stand
     -- wall to wall, so each gives its size in tiles.
@@ -136,10 +143,6 @@ return {
       closed = "A cottage. Herbs dry in bunches by the door." },
     { at = { 20, 21 }, art = "h_white", name = "A cottage",
       closed = "A cottage. A cat watches from the windowsill." },
-    { at = { 63, 22 }, art = "h_blue", name = "A cottage",
-      closed = "A house. Someone's practising the fiddle inside, badly." },
-    { at = { 73, 22 }, art = "h_sage", name = "A cottage",
-      closed = "A cottage. Muddy boots wait on the step." },
     { at = { 113, 23 }, art = "h_rose", name = "A cottage",
       closed = "A house. The smell of fresh bread drifts out." },
     { at = { 96, 23 }, art = "h_butter", name = "A cottage",

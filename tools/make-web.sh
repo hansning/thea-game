@@ -14,7 +14,11 @@ cd "$(dirname "$0")/.."
 
 rm -rf build/web build/game.love
 mkdir -p build
-zip -q -9 -r build/game.love main.lua conf.lua src data assets -x '*.DS_Store'
+# (building paintings nothing uses at the moment stay out: the private page can only be so big.
+# If one is used again, take its line out here.)
+B=assets/sprites/painted/buildings
+zip -q -9 -r build/game.love main.lua conf.lua src data assets -x '*.DS_Store' \
+  "$B/bakery_green*" "$B/g_green_house*" "$B/g_inn*" "$B/shop_red*"
 
 npx --yes love.js@11.4.1 -c -t Thea -m 67108864 build/game.love build/web
 cp web/index.html build/web/index.html
