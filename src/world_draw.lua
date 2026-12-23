@@ -2326,7 +2326,8 @@ WILD_THINGS = {
       -- dune grass: the painted tufts, bleached to straw (greener in spring and summer)
       local dry = season == 4 or season == 3
       love.graphics.setColor(1, dry and 0.88 or 1, dry and 0.6 or 0.78)
-      sprites.drawPainted("base.tufts", "tuft" .. (n % 3 + 1), 0, sx + n % 9 - 4, sy + 4, n % 2 == 0)
+      -- (each a different size and a little off its square, so they don't stand in rows)
+      sprites.drawPainted("base.tufts", "tuft" .. (n % 3 + 1), 0, sx + n % 17 - 8, sy + 4 + n % 7 - 3, n % 2 == 0, 0.7 + n % 11 * 0.05)
       return
     end
     love.graphics.setColor(1, 1, 1)

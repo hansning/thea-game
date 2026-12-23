@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- Whistling Dunes is one big painting too: long curved crests with shade behind them, mats of dune grass, a sandy beach that slopes into the water and a clear pond, with snow in winter. The clumps of grass no longer stand in rows.
 - The planting notes look ahead to the frosts, because crops keep growing when the season turns. Spring tomatoes have plenty of time.
 - The browser version is less than half the size (67 MB to 30 MB), so it loads quicker: its copy of the paintings uses 256 colours each. The handheld keeps the full pictures.
 - Hats (Hans's paintings): a sun hat, felt hat, flat cap, bucket hat, striped toque and trapper hat at the general store, for Thea and Leo, with any clothes. They stay on the head in every pose. The backs are stand-ins until they're painted.
