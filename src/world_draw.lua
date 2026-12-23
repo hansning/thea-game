@@ -102,6 +102,7 @@ local ISO_TILE = {
   field_bare = 18,                                -- a neighbour's dried-out, empty field
   forest = 35, forest_2 = 29,                     -- the North Woods' shady floor
   house_boards = 102, house_lino = 103,           -- the farmhouse (only in data/painted.lua groundWorld)
+  limestone = 104,                                -- the rocky shore (the same)
 }
 -- Tiles drawn a little darker than their picture (the shade under trees)
 local TILE_SHADE = { forest = 0.85, forest_2 = 0.85 }
@@ -154,6 +155,7 @@ local function groundName(col, row)
     if name then return name end
   end
   if ch == "g" or ch == "m" or ch == "h" then return farm.tileName(col, row, grassTile(col, row)) end
+  if ch == "." or (here.rocky and (ch == "L" or ch == "e")) then return "limestone" end
   if ch == "d" then return "path" end
   if ch == "E" then return "path" end            -- the way out: a dirt doorstep
   -- the town's rooms: the room's own floor runs under all its furniture
@@ -750,9 +752,10 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
       if not (wet(c - 1, r) and wet(c + 1, r) and wet(c, r - 1) and wet(c, r + 1)) then
         local h = hash(c, r)
         local ox, oy = h % 7 - 3, (h / 7) % 5 - 2
-        love.graphics.setColor(palette.get("soil", 0.45))
+        -- (wet stone instead of earth on a rocky shore: data/places.lua "rocky")
+        love.graphics.setColor(palette.get(here.rocky and "limestone" or "soil", here.rocky and 0.8 or 0.45))
         love.graphics.ellipse("fill", w[3] + ox, w[4] + 8 + oy * 0.5, 22 + h % 6, 12 + h % 4)
-        love.graphics.setColor(palette.get("soil_dark", 0.35))
+        love.graphics.setColor(palette.get(here.rocky and "fur_grey" or "soil_dark", here.rocky and 0.6 or 0.35))
         love.graphics.ellipse("fill", w[3] - ox * 0.5, w[4] + 8, 19 + h % 4, 10.5 + h % 3)
       end
     end
@@ -1619,7 +1622,7 @@ end
 -- raw = draw it straight from its parts (when painting the cached ground
 -- picture), not from the ready-made pictures below
 local function drawFence(col, row, raw)
-  local function isFence(c, r) return map.letter(c, r) == "f" and r <= map.farmRows and not map.brokenAt(c, r) end
+  local function isFence(c, r) return map.letter(c, r) == "f" and not map.brokenAt(c, r) end
   if map.brokenAt(col, row) then
     -- the painted fallen span (it runs along x; mirrored where the fence runs along y)
     local along = map.letter(col - 1, row) == "f" or map.letter(col + 1, row) == "f"
@@ -2102,7 +2105,7 @@ end
 -- along the open lake. Painted into the ground pictures with the grass
 -- clumps (paintSquare), so they cost nothing per frame.
 function waterside.addPlants(add, ctx)
-  if perf.off.plants or not sprites.hasPainted("base.waterside") then return end
+  if perf.off.plants or here.rocky or not sprites.hasPainted("base.waterside") then return end
   local wet = waterside.wet
   local winter = day.season().key == "winter"
   local F = ringOf(here)
@@ -2243,6 +2246,17 @@ WILD_THINGS = {
   end,
   -- someone else's vegetables: low leafy rows (bare soil in winter)
   v = function(col, row, sx, sy, season)
+    -- a farm with its own crops (data/places.lua "rows"): vines, lavender, pumpkins
+    local own = here.rows
+    if own then
+      local kind = own.split and col >= own.split and own[2] or own[1]
+      local pose = kind[2]
+      if season == 1 then pose = kind.spring or pose elseif season == 4 then pose = kind.winter end
+      if not pose then return end
+      love.graphics.setColor(1, 1, 1)
+      sprites.drawPainted(kind[1], pose, 0, sx, sy + 4, false, kind.scale)
+      return
+    end
     if season == 4 then return end
     -- painted crops when there are pictures: a few kinds, in bands of rows
     -- (young in spring), else the leafy stand-in box below
@@ -3777,6 +3791,8 @@ local function standingThings(ctx)
             box(x + 5, y + 11, x + 19, y + 13, 10, 10, "sand_light", "cream", "fence_dark")
             box(x + 4, y + 10, x + 20, y + 14, 2, 20, "fence_dark", "fence_dark", "bark")
           end)
+        elseif ch == "f" and here.place then
+          keepable(wx, wy, function() drawFence(col, row) end)       -- a neighbour's pasture fence
         elseif ch == "f" and row <= map.farmRows then
           -- (the top and left fences are in the cached ground picture: bakeBehind)
           if not (plantsBaked and (row == here.first or col == 1)) then

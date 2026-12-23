@@ -306,6 +306,10 @@ local TOWN_GROUND = { c = "sand_light", Z = "sand_light", s = "limestone", N = "
 -- fifty separate pictures a frame, which was half the map's drawing work.
 -- Done again when the season (and so the paintings) or the sharpness changes.
 local townSheet, townSmall, townSeason, townRes, townScale
+-- The same for the farms and smaller towns, by place ID, and where in its
+-- block (map pixels) each of a place's first three buildings stands
+local placesSmall = {}
+local SPOTS = { { 1, 3, 21, 19 }, { 26, 5, 46, 21 }, { 14, 30, 30, 43 } }
 local TOWN_SHEET = 1024                    -- the picture's size in pixels
 local function paintTown(world)
   local b = townBlock
@@ -320,46 +324,56 @@ local function paintTown(world)
   love.graphics.setShader()
   love.graphics.clear(0, 0, 0, 0)
   local px, py, tall = 0, 0, 0             -- the next free spot, and how tall this row of pictures is
+  -- paint one building, small, into the next free spot, and add it to "list"
+  local function paintSmall(list, def, x1, y1, x2, y2)
+    local t = { depth = (x1 + x2) / 2 + (y1 + y2) / 2, def = def, x1 = x1, y1 = y1, x2 = x2, y2 = y2 }
+    local left, top, right, bottom = world.buildingArtBox(def.art, def.art_flip, x1, y1, x2, y2)
+    if left then
+      -- whole units, with one spare all round so neighbours never touch
+      left, top = math.floor(left) - 1, math.floor(top) - 1
+      local w = math.ceil((math.ceil(right) + 1 - left) * townScale)
+      local h = math.ceil((math.ceil(bottom) + 1 - top) * townScale)
+      if px + w > TOWN_SHEET then px, py, tall = 0, py + tall, 0 end
+      if py + h <= TOWN_SHEET then       -- (no room left: it falls back to boxes)
+        love.graphics.origin()
+        love.graphics.translate(px, py)
+        love.graphics.scale(townScale)
+        love.graphics.translate(-left, -top)
+        world.drawBuildingArt(def.art, def.art_flip, x1, y1, x2, y2)
+        t.quad = love.graphics.newQuad(px, py, w, h, TOWN_SHEET, TOWN_SHEET)
+        t.x, t.y = left, top
+        px, tall = px + w, math.max(tall, h)
+      end
+    end
+    list[#list + 1] = t
+  end
   for _, bd in ipairs(map.buildings) do
     if bd.region == "village" then
-      local def = bd.def
-      local x1 = b.x + (bd.col1 - 1) * b.s + 1
-      local y1 = b.y + (bd.row1 - b.first) * b.s + 1
-      local x2 = b.x + bd.col2 * b.s - 1
-      local y2 = b.y + (bd.row2 - b.first + 1) * b.s - 1
-      local t = { depth = (x1 + x2) / 2 + (y1 + y2) / 2, def = def, x1 = x1, y1 = y1, x2 = x2, y2 = y2 }
-      local left, top, right, bottom = world.buildingArtBox(def.art, def.art_flip, x1, y1, x2, y2)
-      if left then
-        -- whole units, with one spare all round so neighbours never touch
-        left, top = math.floor(left) - 1, math.floor(top) - 1
-        local w = math.ceil((math.ceil(right) + 1 - left) * townScale)
-        local h = math.ceil((math.ceil(bottom) + 1 - top) * townScale)
-        if px + w > TOWN_SHEET then px, py, tall = 0, py + tall, 0 end
-        if py + h <= TOWN_SHEET then       -- (no room left: it falls back to boxes)
-          love.graphics.origin()
-          love.graphics.translate(px, py)
-          love.graphics.scale(townScale)
-          love.graphics.translate(-left, -top)
-          world.drawBuildingArt(def.art, def.art_flip, x1, y1, x2, y2)
-          t.quad = love.graphics.newQuad(px, py, w, h, TOWN_SHEET, TOWN_SHEET)
-          t.x, t.y = left, top
-          px, tall = px + w, math.max(tall, h)
+      paintSmall(townSmall, bd.def,
+        b.x + (bd.col1 - 1) * b.s + 1, b.y + (bd.row1 - b.first) * b.s + 1,
+        b.x + bd.col2 * b.s - 1, b.y + (bd.row2 - b.first + 1) * b.s - 1)
+    end
+  end
+  -- the neighbours' farms and the smaller towns: two or three of their own
+  -- buildings each, bigger than life so they can be told apart (2026-12-22)
+  placesSmall = {}
+  for placeId, p in pairs(data.places) do
+    if p.region and p.region ~= "village" then
+      local x, y, list = (p.block.col - 1) * T, (p.block.row - 1) * T, {}
+      for _, bd in ipairs(map.buildings) do
+        local spot = SPOTS[#list + 1]
+        if bd.region == p.region and spot then
+          paintSmall(list, bd.def, x + spot[1], y + spot[2], x + spot[3], y + spot[4])
         end
       end
-      table.insert(townSmall, t)
+      if #list > 0 then placesSmall[placeId] = list end
     end
   end
   love.graphics.pop()
 end
-local function drawMiniTown(standing, world, lift)
-  local b = townBlock
-  -- one little square for every 2 x 2 tiles, worked out once (the town's
-  -- streets never change)
-  townPatch = townPatch or patchImage(b.w, b.h, function(col, row)
-    return TOWN_GROUND[map.letter(col, b.first + row - 1)] or "grass"
-  end)
-  drawPatch(townPatch, b.x, b.y, b.s)
-  for _, t in ipairs(townSmall) do
+-- Put a list of small buildings (from paintTown) with the standing things
+local function drawSmall(standing, world, list, lift)
+  for _, t in ipairs(list) do
     table.insert(standing, { depth = t.depth, premul = t.quad ~= nil, draw = function()
       if t.quad then
         love.graphics.setColor(1, 1, 1)
@@ -376,6 +390,16 @@ local function drawMiniTown(standing, world, lift)
     end })
   end
 end
+local function drawMiniTown(standing, world, lift)
+  local b = townBlock
+  -- one little square for every 2 x 2 tiles, worked out once (the town's
+  -- streets never change)
+  townPatch = townPatch or patchImage(b.w, b.h, function(col, row)
+    return TOWN_GROUND[map.letter(col, b.first + row - 1)] or "grass"
+  end)
+  drawPatch(townPatch, b.x, b.y, b.s)
+  drawSmall(standing, world, townSmall, lift)
+end
 
 -- Stand-in pictures for the neighbours' farms and the wild areas, made of
 -- boxes like the village. x, y = the top corner of the place's first square
@@ -383,19 +407,7 @@ end
 local worldRef
 local function drawPlaceIcon(ch, x, y)
   local box = worldRef.box
-  if ch == "W" then
-    -- Willowbend: a cream farmhouse and a red barn among green rows
-    box(x + 6, y + 6, x + 18, y + 16, 8, 0, "cream", "sand_light", "driftwood")
-    box(x + 5, y + 5, x + 19, y + 17, 3, 8, "leaf_dark", "leaf_dark", "grass_dark")
-    box(x + 26, y + 8, x + 38, y + 20, 9, 0, "barn_red", "barn_red", "barn_dark")
-    box(x + 25, y + 7, x + 39, y + 21, 3, 9, "fence_dark", "fence_dark", "bark")
-  elseif ch == "G" then
-    -- Greystone: a big grey machine shed and two grain bins
-    box(x + 4, y + 8, x + 30, y + 22, 9, 0, "fur_grey", "fur_grey", "fur_dark")
-    box(x + 3, y + 7, x + 31, y + 23, 2, 9, "fur_dark", "fur_dark", "ink")
-    box(x + 34, y + 4, x + 40, y + 10, 16, 0, "limestone", "limestone", "fur_grey")
-    box(x + 34, y + 13, x + 40, y + 19, 16, 0, "limestone", "limestone", "fur_grey")
-  elseif ch == "H" then
+  if ch == "H" then
     -- Heron Marsh: a still pool ringed with reeds
     iso.flat(function()
       love.graphics.setColor(palette.get("lake"))
@@ -425,6 +437,15 @@ local function drawPlaceIcon(ch, x, y)
     -- Sandbar Point: two driftwood logs on the beach
     box(x + 6, y + 6, x + 22, y + 10, 3, 0, "driftwood", "limestone", "driftwood")
     box(x + 28, y + 12, x + 42, y + 15, 3, 0, "driftwood", "limestone", "driftwood")
+  elseif ch == "I" then
+    -- Ironwood Bluffs: big slabs of limestone
+    for i, p in ipairs({ { 8, 8, 0.4 }, { 38, 12, 0.3 }, { 12, 38, 0.32 }, { 42, 42, 0.42 } }) do
+      local px, py = iso.point(x + p[1], y + p[2])
+      love.graphics.setColor(1, 1, 1)
+      if not sprites.drawPainted("base.boulder", "still", 0, px, py, i % 2 == 0, p[3]) then
+        box(x + p[1] - 5, y + p[2] - 4, x + p[1] + 5, y + p[2] + 4, 6, 0, "limestone", "fur_grey", "fur_dark")
+      end
+    end
   end
 end
 
@@ -830,6 +851,15 @@ end
 -- it. Returns { list = the mesh list its land goes in (nil: no land), verts =
 -- the land's triangle corners, water = its water (or nil), things = what
 -- stands there (or nil) }, or false when it's deep in the fog.
+-- The squares near a farm with a crop to show (data/overworld.lua "crop")
+local cropOf = {}
+for _, p in pairs(data.places) do
+  if p.crop then
+    for row = p.block.row - 4, p.block.row + p.block.h + 3 do
+      for col = p.block.col - 4, p.block.col + p.block.w + 3 do cropOf[row * 4096 + col] = p.crop end
+    end
+  end
+end
 local function makeSquare(col, row, season, world)
   local seen = seenAt(col, row)
   local edge = not seen and (seenAt(col - 1, row) or seenAt(col + 1, row) or seenAt(col, row - 1) or seenAt(col, row + 1))
@@ -933,7 +963,7 @@ local function makeSquare(col, row, season, world)
         end
       end)
     end
-  elseif (ch == "W" or ch == "G" or ch == "H" or ch == "P" or ch == "O" or ch == "N")
+  elseif (ch == "H" or ch == "P" or ch == "O" or ch == "N" or ch == "I")
       and overworld.letter(col - 1, row) ~= ch and overworld.letter(col, row - 1) ~= ch then
     -- a farm or wild area: one little stand-in picture on its first
     -- square (ChatGPT will draw the real ones)
@@ -962,12 +992,14 @@ local function makeSquare(col, row, season, world)
         love.graphics.ellipse("fill", qx - 0.8, qy - 2.4, 1.2, 0.8)
       end
     end)
-  elseif ch == "A" or ch == "C" then
-    -- three little roofs huddled together
+  elseif ch == "f" and cropOf[row * 4096 + col] then
+    -- fields round a farm with a crop of its own: a few of its plants
+    -- (one picture a square: each costs the handheld a drawing call)
+    local crop = cropOf[row * 4096 + col]
     add(cx + cy, lift, function()
-      world.box(x + 2, y + 3, x + 10, y + 11, 6, 0, "barn_red", "limestone", "driftwood")
-      world.box(x + 13, y + 2, x + 22, y + 9, 7, 0, "lake_dark", "cream", "limestone")
-      world.box(x + 6, y + 14, x + 14, y + 22, 5, 0, "fence_dark", "sand_light", "limestone")
+      local px, py = iso.point(cx, cy)
+      love.graphics.setColor(1, 1, 1)
+      sprites.drawPainted(crop[1], crop[2], 0, px, py + 5, false, 0.6)
     end)
   end
   return sq
@@ -1138,6 +1170,14 @@ function overworld.draw(camX, camY, view, world, viewW)
     love.graphics.translate(0, -lift)
     drawMiniTown(standing, world, lift)
     love.graphics.pop()
+  end
+
+  -- and the farms and smaller towns she has found
+  for placeId, list in pairs(placesSmall) do
+    local at = data.places[placeId].block
+    if math.abs(at.col - qc) < REACH and math.abs(at.row - qr) < REACH and seenAt(at.col, at.row) then
+      drawSmall(standing, world, list, chunks.height(at.col, at.row) * LEVEL)
+    end
   end
 
   local pets = require("src.critters")
