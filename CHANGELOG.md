@@ -2,6 +2,9 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-23
+- Five new homes painted by Hans and Gemini, each in its own building style: a Chinese noodle house on Mill Lane in Bramblewick, an Alpine house at Willowbend, a Lebanese stone house at Applewood, a Basque farmhouse at Clover Hill and a red Swedish house at Saltwind. No snow on them in winter yet.
+
 ## 2026-12-22
 - Cedar Crossing has its own buildings, painted by Hans and Gemini: pottery, glassworks, stonemason, wheelwright, township hall and feed store, with snow and lit windows in winter.
 - The garden shed is Hans's Gemini painting now, broken and mended, with snow on its roof in winter. The paint tins still colour its door.

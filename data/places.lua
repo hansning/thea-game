@@ -50,7 +50,7 @@ local data = {
         { "d", 1, 23, 104, 2 }, { "d", 40, 25, 2, 62 }, { "d", 76, 25, 2, 62 }, { "d", 6, 54, 70, 2 },
         { "Z", 1, 23, 1, 2 }, { "G", 1, 22 }, { "G", 1, 25 },
         -- the yard: farmhouse and sheep barn
-        { "4", 9, 13, 6, 4 }, { "d", 12, 17, 1, 6 }, { "5", 26, 13, 5, 4 }, { "d", 28, 17, 1, 6 },
+        { "4", 11, 11, 6, 6 }, { "d", 12, 17, 1, 6 }, { "5", 26, 13, 5, 4 }, { "d", 28, 17, 1, 6 },
         { "t", 6, 8 }, { "t", 20, 8 }, { "t", 36, 10 }, { "t", 20, 19 },
         -- the beds: two rows deep, with a path all round each (more would be slow to draw)
         { "v", 6, 29, 32, 24 }, { "l", 6, 31, 32, 2 }, { "l", 6, 35, 32, 2 }, { "l", 6, 39, 32, 2 }, { "l", 6, 43, 32, 2 }, { "l", 6, 47, 32, 2 }, { "l", 6, 51, 32, 2 },
@@ -314,7 +314,7 @@ local data = {
         { "d", 1, 23, 58, 2 }, { "d", 44, 25, 2, 41 },
         { "Z", 1, 23, 1, 2 }, { "G", 1, 22 }, { "G", 1, 25 },
         -- the yard: cottage, wool barn and dye house
-        { "1", 8, 11, 4, 6 }, { "d", 10, 17, 1, 6 }, { "2", 22, 11, 7, 6 }, { "d", 25, 17, 1, 6 }, { "3", 38, 12, 4, 5 }, { "d", 40, 17, 1, 6 },
+        { "1", 8, 12, 5, 5 }, { "d", 10, 17, 1, 6 }, { "2", 22, 11, 7, 6 }, { "d", 25, 17, 1, 6 }, { "3", 38, 12, 4, 5 }, { "d", 40, 17, 1, 6 },
         { "t", 5, 7 }, { "t", 17, 8 }, { "t", 33, 7 }, { "t", 47, 13 },
         -- the sheep hill, nibbled short, with stones showing through
         { "f", 58, 8, 64, 48, edge = true }, { "l", 58, 23, 1, 3 }, { "l", 88, 55, 3, 1 }, { "a", 59, 9, 62, 46, chance = 0.06 },
@@ -329,8 +329,8 @@ local data = {
       },
       shore = true,
       buildings = {
-        [1] = { id = "base.saltwind_house", art = "bakery_cottage", name = "Saltwind cottage", wall = "cream", roof = "lake_dark", trim = "fence_dark",
-                closed = "A low stone cottage. A shepherd's crook leans by the door. Nobody's in: Kesta must be up with the flock." },
+        [1] = { id = "base.saltwind_house", art = "w_swedish", name = "Saltwind house", wall = "barn_red", roof = "fur_dark", trim = "cream",
+                closed = "A red board house with white corners, bright against the grey lake. A shepherd's crook leans by the door. Nobody's in: Kesta must be up with the flock." },
         [2] = { id = "base.saltwind_barn", art = "barn", name = "Wool barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
                 closed = "The wool barn. Fleeces hang drying from the rafters, soft and smelling of lanolin." },
         [3] = { id = "base.saltwind_shed", art = "boathouse", name = "Lambing shed", wall = "fence", roof = "barn_dark", trim = "cream",
@@ -349,7 +349,7 @@ local data = {
         { "d", 1, 25, 88, 2 }, { "d", 46, 27, 2, 78 }, { "d", 6, 53, 82, 2 }, { "d", 6, 80, 82, 2 },
         { "Z", 1, 25, 1, 2 }, { "G", 1, 24 }, { "G", 1, 27 },
         -- the yard: orchard house, cider house and apple cellar
-        { "1", 9, 14, 7, 5 }, { "d", 12, 19, 1, 6 }, { "2", 26, 13, 4, 6 }, { "d", 28, 19, 1, 6 }, { "3", 39, 16, 4, 2 }, { "d", 41, 18, 1, 7 },
+        { "1", 10, 14, 5, 5 }, { "d", 12, 19, 1, 6 }, { "2", 26, 13, 4, 6 }, { "d", 28, 19, 1, 6 }, { "3", 39, 16, 4, 2 }, { "d", 41, 18, 1, 7 },
         { "t", 6, 8 }, { "t", 21, 9 }, { "t", 34, 11 },
         -- the orchard, a tree every four tiles
         { "t", 7, 31, 37, 21, across = 4, down = 4 }, { "t", 51, 31, 37, 21, across = 4, down = 4 },
@@ -360,8 +360,8 @@ local data = {
         { "k", 50, 23, 33, 1, across = 4 }, { "e", 44, 56 }, { "L", 49, 82 },
       },
       buildings = {
-        [1] = { id = "base.applewood_house", art = "farmhouse", name = "Orchard house", wall = "cream", roof = "barn_dark", trim = "fence_dark",
-                closed = "The orchard house. Baskets are stacked on the porch, waiting for autumn." },
+        [1] = { id = "base.applewood_house", art = "w_lebanese", name = "Orchard house", wall = "sand_light", roof = "barn_red", trim = "limestone",
+                closed = "The orchard house, pale stone with three tall pointed windows. Bunches of mint and thyme hang drying by the door." },
         [2] = { id = "base.applewood_press", art = "bakery_cottage", art_flip = true, name = "Cider house", wall = "limestone", roof = "fence_dark", trim = "cream",
                 closed = "The cider house. A big wooden press stands inside, its screw turned by hand. It smells sweet and sharp." },
         [3] = { id = "base.applewood_cellar", art = "t_cellar", name = "Apple cellar", wall = "fur_grey", roof = "grass_dark", trim = "limestone",
@@ -422,8 +422,8 @@ local data = {
       leave = "Back on the mountain road. Home is a long way south.",
       hills = { { 88, 62, 34, 5 }, { 30, 74, 26, 2.5 } },
       buildings = {
-        [1] = { id = "base.clover_house", art = "g_yellow_house", name = "Clover Hill house", wall = "wheat_light", roof = "barn_dark", trim = "cream",
-                closed = "The dairy farmhouse. Rubber boots in every size are lined up on the step." },
+        [1] = { id = "base.clover_house", art = "w_basque", name = "Clover Hill house", wall = "cream", roof = "barn_red", trim = "barn_dark",
+                closed = "The dairy farmhouse, whitewashed, with red shutters and a stone arch round the door. Rubber boots in every size are lined up inside it." },
         [2] = { id = "base.clover_barn", art = "barn", name = "Milking barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
                 closed = "The milking barn. Everything is done by hand now, morning and evening." },
         [3] = { id = "base.clover_cheese", art = "bakery_cottage", art_flip = true, name = "Cheese house", wall = "cream", roof = "fur_dark", trim = "fence_dark",
@@ -435,7 +435,7 @@ local data = {
         { "d", 1, 25, 108, 2 }, { "d", 54, 27, 2, 60 }, { "d", 56, 56, 48, 2 },
         { "Z", 1, 25, 1, 2 }, { "G", 1, 24 }, { "G", 1, 27 },
         -- the yard: house, milking barn and cheese house
-        { "1", 9, 13, 8, 6 }, { "d", 12, 19, 1, 6 }, { "2", 27, 13, 7, 6 }, { "d", 30, 19, 1, 6 }, { "U", 37, 16 },
+        { "1", 10, 13, 6, 6 }, { "d", 12, 19, 1, 6 }, { "2", 27, 13, 7, 6 }, { "d", 30, 19, 1, 6 }, { "U", 37, 16 },
         { "3", 44, 14, 5, 5 }, { "d", 46, 19, 1, 6 },
         { "t", 6, 8 }, { "t", 21, 9 }, { "t", 40, 8 }, { "t", 21, 21 },
         -- the pastures: long grass where the cows haven't been yet
@@ -922,8 +922,8 @@ local data = {
   },
 
   buildings = {
-    [4] = { id = "base.willowbend_house", art = "farmhouse", art_flip = true, name = "Willowbend farmhouse", wall = "cream", roof = "leaf_dark", trim = "fence_dark",
-            closed = "Ida's farmhouse. Nobody answers: she must be out in the rows." },
+    [4] = { id = "base.willowbend_house", art = "w_alpine", name = "Willowbend farmhouse", wall = "cream", roof = "fence_dark", trim = "fence",
+            closed = "Ida's farmhouse. The flower boxes on the balcony are full. Nobody answers: she must be out in the rows." },
     [5] = { id = "base.willowbend_barn", art = "barn", name = "Sheep barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
             closed = "A small red barn. Sheep shuffle and mutter inside." },
     [6] = { id = "base.greystone_house", art = "general_store", name = "Greystone farmhouse", wall = "limestone", roof = "fur_dark", trim = "ink",

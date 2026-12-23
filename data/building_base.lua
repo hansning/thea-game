@@ -88,4 +88,9 @@ return {
   c_wheelwright_winter = { base = { 10, 209, 140, 266, 298, 193 } },   -- 4 x 5 (tools/pack_batch10.py)
   c_township_hall_winter = { base = { 7, 214, 146, 276, 295, 204 } },   -- 4 x 5 (tools/pack_batch10.py)
   c_feed_store_winter  = { base = { 19, 269, 224, 363, 435, 260 } },   -- 7 x 6 (tools/pack_batch10.py)
+  w_chinese            = { base = { 10, 245, 198, 335, 362, 253 } },   -- 6 x 5 (tools/pack_batch10.py)
+  w_swedish            = { base = { 18, 242, 182, 320, 338, 244 } },   -- 5 x 5 (tools/pack_batch10.py)
+  w_alpine             = { base = { 51, 325, 253, 418, 435, 330 } },   -- 6 x 6 (tools/pack_batch10.py)
+  w_basque             = { base = { 36, 279, 238, 368, 420, 283 } },   -- 6 x 6 (tools/pack_batch10.py)
+  w_lebanese           = { base = { 10, 264, 169, 343, 330, 266 } },   -- 5 x 5 (tools/pack_batch10.py)
 }

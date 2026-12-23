@@ -48,6 +48,9 @@ return {
       closed = "The tailor's. A half-finished wool coat waits on a dress form." },
     { at = { 42, 42 }, art = "g_apothecary", name = "The apothecary",
       closed = "The apothecary. Jars of dried herbs, each with a hand-written label." },
+    -- (on Mill Lane, east of the fire hall; Hans's Gemini painting, 2026-12-22. Its cook isn't in the game yet)
+    { at = { 83, 41 }, art = "w_chinese", name = "The noodle house",
+      closed = "The noodle house. It smells of ginger and star anise. A card in the window: \"Opening soon. X. Pan.\"" },
     { at = { 66, 41 }, art = "shop_twostorey", name = "The cobbler's",
       closed = "The cobbler's. Rows of boots, resoled and polished, wait for their owners." },
     { at = { 26, 8 }, art = "house_deck", name = "A house",
