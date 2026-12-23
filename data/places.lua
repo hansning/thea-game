@@ -652,6 +652,8 @@ local data = {
       arrive = "Whistling Dunes. Hills of pale sand, and the wind humming in the grass.",
       leave = "Back out of the dunes, with sand in both boots. Sandbar Point is just south.",
       shore = true, dunes = true, lift = 1.9, shade = 0.8,
+      shorePainting = "whistling_dunes",   -- the whole beach and its dunes as one painting (tools/paint_shore.py)
+      shoreWinter = true, haze = 0.5,
       hills = {
         { 14, 13, 9, 3 }, { 22, 12, 10, 4.5 }, { 32, 13, 10, 4 },   -- the long back ridge
         { 28, 21, 8, 2.5 }, { 39, 18, 11, 6 }, { 48, 15, 8, 2.5 },   -- the ridge by the lake

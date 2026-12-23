@@ -26,8 +26,17 @@ NAME = PLACE + ("_winter" if WINTER else "")
 PREVIEW = next((a for a in sys.argv[2:] if a.endswith(".png")), None)     # (a picture to look at)
 Q = 28                  # working dots per tile
 PAD = 7                 # tiles painted past the map's edge, then faded away
-TOP = 9                 # first map row of the painting (above it: grass)
-STEPS = [3.0, 5.0, 7.6]          # tiles from the lake where the ground steps up
+# What differs from beach to beach. top = first map row of the painting (above it: grass).
+# steps = tiles from the lake where the ground steps up (99 = no such step).
+BEACHES = {
+    "ironwood": dict(top=9, steps=[3.0, 5.0, 7.6], sand=".eL~", rocks=9, tufts=70),
+    # (hills of sand: shaded slopes, crests, and mats of dune grass with a crumbling edge)
+    "whistling_dunes": dict(top=3, steps=[3.2, 6.0, 99], sand="brLV~", rocks=5, tufts=0, dunes=True),
+}
+BEACH_HERE = BEACHES[PLACE]
+DUNES = BEACH_HERE.get("dunes", False)
+TOP, STEPS = BEACH_HERE["top"], BEACH_HERE["steps"]
+LEVEL = 12              # picture pixels per level of height (src/world_draw.lua LEVEL, twice the size)
 BEACH = 2.4                      # tiles of open sand, sloping down to the water
 # (each step is up to 9 picture pixels high, 2 = 1 game pixel)
 WATER_H = -30
@@ -40,6 +49,28 @@ def letters():
     at = text.index('region = "%s"' % PLACE)
     block = text[text.index("ground = {", at):]
     return re.findall(r'^\s*"([^"]+)",\s*$', block[:block.index("\n      }")], re.M)
+
+
+def hills(rows):
+    """How high the game draws the ground, in levels, at every tile corner:
+    the same sums as src/map.lua addHills and src/world_draw.lua cornerHeight."""
+    text = open(os.path.join(ROOT, "data", "places.lua")).read()
+    block = text[text.index('region = "%s"' % PLACE):]
+    block = block[:block.index("ground = {")]
+    if "hills = {" not in block:
+        return np.zeros((len(rows) + 1, len(rows[0]) + 1), np.float32)
+    tall = float(re.search(r"\blift = ([\d.]+)", block).group(1))
+    rounds = re.findall(r"\{ ([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+) \}", re.sub(r"--.*", "", block[block.index("hills = {"):]))
+    ease = lambda t: t * t * (3 - 2 * t)
+    row, c = np.mgrid[1:len(rows) + 1, 1:len(rows[0]) + 1].astype(np.float32)
+    h = np.zeros(row.shape, np.float32)
+    for hc, hr, reach, high in (map(float, m) for m in rounds):
+        h += high * ease(np.clip(1 - np.hypot(c - hc, row - hr) / reach, 0, 1))
+    water = np.array([[ch in "~+F=" for ch in line] for line in rows])
+    near = nd.distance_transform_edt(~water)
+    h = np.minimum(h * ease(np.clip((near - 1) / 3, 0, 1)), 7)
+    h = np.pad(h, 1)
+    return (h[:-1, :-1] + h[1:, :-1] + h[:-1, 1:] + h[1:, 1:]) / 4 * tall
 
 
 rows = letters()
@@ -98,10 +129,20 @@ names, _ = nd.label(wet)
 lake = names == names[-1, 0]
 curvy = noise(1.6, 3)
 main = smooth(lake, 0.75, 0.47, curvy * 0.2)
-pools = smooth(wet & ~lake, 0.5, 0.33, curvy * 0.08)
+pools = smooth(wet & ~lake, 0.9, 0.42, noise(1.1, 140) * 0.2) if DUNES else smooth(wet & ~lake, 0.5, 0.33, curvy * 0.08)
 d = signed(main)                                 # tiles from the lake
 pool = signed(pools)
-rock_tile = np.isin(grid, list(".eL~"))
+rock_tile = np.isin(grid, list(BEACH_HERE["sand"]))
+corners = hills(rows)
+lift = nd.map_coordinates(corners, [yy - PAD, xx - PAD], order=1, mode="nearest").astype(np.float32) * LEVEL      # picture pixels
+mat = np.zeros((gh, gw), bool)                         # the mats of dune grass
+if DUNES:
+    mat = smooth(grid == "r", 0.62, 0.30, noise(.9, 141) * 0.12) & (d > 3.4) & (pool > .7)
+    # a low crumbling bank under some of them, only up on the high ground
+    bank_here = step(24, 44, lift) * step(-.1, .2, noise(4.5, 150))
+else:
+    bank_here = np.zeros((gh, gw), np.float32)
+MAT_H = 12
 path_tile = grid == "d"
 rock = signed(~smooth(rock_tile | path_tile, 0.7, 0.42, noise(1.0, 4) * 0.16))   # tiles in from the grass
 path = signed(smooth(path_tile, 0.65, 0.42, noise(0.9, 5) * 0.12))              # negative on the path
@@ -123,7 +164,7 @@ level[path < 0.25] = 3                                 # (the path stays level w
 for n in range(1, names.max() + 1):                    # a pool lies on one shelf, never across a step
     if n != names[-1, 0]:
         i, j = np.argwhere(names == n).mean(0)
-        near = np.hypot(yy - i - .5, xx - j - .5) < 1.9 + curvy * 0.5
+        near = np.hypot(yy - i - .5, xx - j - .5) < 0.95 + np.sqrt((names == n).sum() / np.pi) + curvy * 0.5
         level[near] = level[int((i + .5) * Q), int((j + .5) * Q)]
 fossils = np.argwhere(grid[PAD:-PAD, PAD:-PAD] == "e")          # (row, column), counted from 0
 for i, j in fossils + PAD:                             # a fossil slab lies on level sand too
@@ -133,13 +174,14 @@ for i, j in fossils + PAD:                             # a fossil slab lies on l
 level = sum((nd.gaussian_filter((level > n).astype(np.float32), Q * .5) > .5).astype(np.int8) for n in range(3))
 # Each step swells and dies away along the shore, so they aren't ruled lines:
 # fall[n] = how much of step n is there, 0 to 1
-fall = [step(-.32, .12, noise(5.0, 101 + n) + (-.15, .25, 0)[n]) for n in range(3)]
+fall = [step(-.32, .12, noise(5.0, 101 + n) + (-.15, .25, 0)[n]) * (STEPS[n] < 50) * (1 - mat) for n in range(3)]
 height = np.zeros((gh, gw), np.float32)
 for n in range(3):
     height -= np.where(level <= n, 9.0 * fall[n], 0)
 height = WATER_H + (height - WATER_H) * np.clip(d / BEACH, 0, 1)      # the beach: down to the water, no edge
 height[main] = WATER_H
 height -= 7 * np.clip(1 - pool / .7, 0, 1)
+height += lift + MAT_H * bank_here * mat
 
 # --- colours, seen from straight above -----------------------------------
 C = lambda *c: np.array(c, np.float32)
@@ -157,6 +199,25 @@ for off, seed in ((1.15, 131), (1.9, 132), (3.6, 133), (6.0, 134)):
     stone = mix(stone, C(176, 146, 104), (line < .022) * step(.12, .4, noise(1.5, seed + 10)) * 0.6)
     stone = mix(stone, C(222, 198, 152), (1 - step(.0, .30, line)) * step(.0, .5, noise(1.5, seed + 10)) * 0.4)
 
+if DUNES:                                              # the hills: light from the upper left, flat washes with crisp edges
+    soft_lift = nd.gaussian_filter(lift, Q * .7)
+    down_c, down_w = -np.gradient(soft_lift, axis=1) * Q, -np.gradient(soft_lift, axis=0) * Q
+    away = (down_c - down_w) + .45 * (down_c + down_w)          # how much a slope turns from the light
+    away = away / np.percentile(np.abs(away), 97) + noise(1.3, 142) * .28 + noise(3.2, 143) * .22
+    stone = mix(stone, C(252, 239, 208), step(.25, .5, -away) * .6)
+    stone = mix(stone, C(222, 196, 153), step(.25, .6, away) * .5)
+    # the dunes' crests: long S-curves, sand lit up to the crest, and shade falling away behind it
+    f = ((xx * .62 - yy * .40) / 6.2 + noise(6.0, 151, 2) * .8 + noise(1.6, 152, 2) * .05) % 1
+    env = step(-.45, .1, noise(4.5, 153)) * step(4.5, 7.0, d) * step(1.2, 2.6, pool) * step(.5, 2.0, rock) * step(.6, 1.6, path)
+    behind = np.where(f > .62, 1 - (f - .62) / .38, 0)          # 1 at the crest, 0 at the dune's foot
+    stone = mix(stone, C(253, 243, 216), np.where(f <= .62, step(.25, .62, f), 0) * env * .75)
+    stone = mix(stone, C(205, 174, 131), step(.0, .6, behind) * env * .72)
+    stone = mix(stone, C(180, 147, 107), step(.62, .68, behind + noise(.9, 154) * .2) * env * .45)
+    stone = mix(stone, C(140, 106, 70), ((f > .62) & (f < .626)) * step(.35, .7, env) * step(-.35, -.05, noise(1.3, 155)) * .8)
+    # wind ripples in patches, running across the slopes
+    wave_ = np.abs(((yy * 1.5 + xx * .45 + warp1 * .55 + noise(2.2, 145) * .5) % 1) - .5)
+    stone = mix(stone, C(188, 156, 112), (wave_ < .04) * step(.12, .4, noise(1.7, 146)) * step(3, 5, d) * .42)
+
 # the lit lip of each step, and the shade at its foot
 for n in range(1, 4):
     up = level >= n
@@ -167,7 +228,7 @@ for n in range(1, 4):
 
 # pebbles, gathered at the feet of the steps
 r = np.random.default_rng(31)
-for _ in range(900):
+for _ in range(500 if DUNES else 900):
     px, py = r.uniform(PAD, PAD + W), r.uniform(PAD + TOP, PAD + H)
     i, j = int(py * Q), int(px * Q)
     if d[i, j] < 0.1 or rock[i, j] < 0.2 or pool[i, j] < 0.1:
@@ -183,6 +244,13 @@ for _ in range(900):
     tone = C(224, 214, 192) * r.uniform(.68, 1.03)
     stone[y0:y1, x0:x1] = np.where((e < 1)[..., None], tone, np.where((e < 2.2)[..., None], part * 0.8, part))
 
+if DUNES:                                              # the grass mats: a soft olive wash, dabbed, with bare sand showing through
+    e = signed(mat)
+    dab = noise(.32, 148, 2)
+    turf = np.broadcast_to(C(176, 172, 108), stone.shape) if not WINTER else np.broadcast_to(C(196, 172, 120), stone.shape)
+    turf = mix(turf, turf * C(.80, .86, .78), step(.0, .25, dab) * .8)
+    turf = mix(turf, C(214, 200, 146), step(.1, .35, -dab) * .6)
+    stone = mix(stone, turf, step(.0, .55, -e + noise(.45, 147, 2) * .45) * step(-.75, -.1, noise(.8, 149)) * .82)
 # grass creeping out from the woods
 near = (1 - step(0.0, 1.1, rock + noise(0.5, 42, 2) * 0.8)) * 0.65
 stone = mix(stone, C(150, 158, 98), near)
@@ -212,6 +280,8 @@ if WINTER:                                             # light snow: thick at th
     stone = mix(stone, C(206, 214, 222), ((e >= 0) & (e < .09)) * 0.75)
     stone = mix(stone, C(246, 245, 240), snow * 0.96)
     stone = mix(stone, C(214, 222, 230), snow * step(.15, .3, noise(.9, 123)) * 0.6)
+    if DUNES:                                          # (blue shade behind the crests)
+        stone = mix(stone, C(188, 201, 216), snow * step(.0, .5, behind) * env * .75)
 
 # wet stone where the waves reach
 # (two flat washes, one inside the other)
@@ -224,7 +294,7 @@ stone = mix(stone, C(150, 112, 72), (np.abs(d - edge1) < .02) * step(-.1, .3, no
 
 # the water: a few flat washes with crisp edges, as in Hans's mockups
 # (/mnt/project-files/thea/references/shore/), clear over the stone at first
-deep = np.where(main, -d, np.where(pools, -pool * 2.6, 0)).astype(np.float32)
+deep = np.where(main, -d, np.where(pools, np.minimum(-pool * (1.3 if DUNES else 2.6), 2.6), 0)).astype(np.float32)
 under = noise(1.8, 51) * 0.55 + noise(0.5, 53, 2) * 0.12
 wash = deep + under * step(0.1, 1.2, deep)
 sea = mix(stone * C(0.70, 0.80, 0.76), np.broadcast_to(C(186, 180, 136), stone.shape), step(0.0, 0.35, wash) * 0.7)
@@ -294,8 +364,11 @@ hgt = WATER_H + (hgt - WATER_H) * np.clip(look(d) / BEACH, 0, 1)
 hgt -= 7 * np.clip(1 - look(pool) / .7, 0, 1)
 in_lake = soft(main) < 0
 hgt[in_lake] = WATER_H
+if DUNES:
+    hgt += MAT_H * look(bank_here) * (soft(mat) < 0)
 hgt = np.round(hgt * SS)
 sheer = hgt - np.roll(hgt, -2 * SS, 0) > 2.5 * SS             # a real drop, not a gentle slope
+hgt = hgt + np.round(look(lift) * SS).astype(np.float32)
 # upright joints in the steps, unevenly spaced
 gaps = np.cumsum(np.random.default_rng(17).integers(15, 80, pw // 15)) * SS
 blk = np.stack([np.searchsorted(gaps, np.arange(pw) + shift * SS) for shift in (0, 40, 95, 160)])
@@ -316,27 +389,34 @@ while x < pw // SS:
                 hatch[t, at] = 1 - 0.6 * (t - start) / length
 across = np.broadcast_to(np.arange(pw) // SS, (ph, pw))
 lo = WATER_H * SS
-done = np.zeros((ph, pw), bool)
-out, oa, face = np.zeros((ph, pw, 3), np.float32), np.zeros((ph, pw), np.float32), np.zeros((ph, pw), bool)
-for h in range(0, lo - 1, -1):                         # the nearest surface that reaches this high
-    s = slice(h - lo, h - lo + ph)
-    hit = (hgt[s] >= h) & ~done
-    side = hit & (hgt[s] > h) & sheer[s]
-    down = (hgt[s] - h) / SS
-    c0 = col[s].copy()
-    b = np.take_along_axis(blk, shelf[s], 0)          # each block its own shade
-    tone = 0.93 - 0.09 * lean[s] - (b * 7 % 5) * 0.028 - 0.10 * step(-.1, .5, rough[s]) - np.minimum(down, 16) * 0.007
-    scratch = hatch[np.clip(down.astype(int), 0, 39), across]
-    bed = (np.abs(down - 5 - b % 4 - rough[s] * 2) < .7) & (rough2[s] > .1)        # a broken seam in the rock
-    dark = tone - 0.26 * scratch - 0.15 * bed
-    c0 = np.where(side[..., None], np.where(in_lake[s][..., None], C(92, 138, 136), C(204, 192, 180) if WINTER else C(212, 183, 145)) * dark[..., None], c0)
-    out[hit], oa[hit], face[hit] = c0[hit], alp[s][hit], side[hit]
-    done |= hit
+# which spot of ground shows at each dot of the picture: every spot is moved up by its height, and
+# the nearest one that reaches a dot wins (a spot also covers what's straight below it, down to the next)
+rows_n = hgt.shape[0]
+at_y = np.arange(rows_n)[:, None] + lo - hgt.astype(int)
+seen = np.zeros((ph, pw), np.int32)
+i_, j_ = np.nonzero(at_y < ph)                         # (in order from the back to the front, so the nearest is kept)
+seen[np.maximum(at_y[i_, j_], 0), j_] = i_
+del i_, j_
+seen = np.maximum.accumulate(seen, 0)
+cols_n = np.arange(pw)[None]
+take = lambda a: a[seen, cols_n]
+down = (np.arange(ph)[:, None] - take(at_y)) / SS       # how far down a face this dot is
+face = nd.median_filter((down > 0) & take(sheer), (3, 7))          # (no stray hairs where the ground is raised)
+wet_face = take(in_lake)
+b = blk[take(shelf), cols_n]                           # each block its own shade
+rough_, rough2_ = take(rough), take(rough2)
+tone = 0.93 - 0.09 * take(lean) - (b * 7 % 5) * 0.028 - 0.10 * step(-.1, .5, rough_) - np.minimum(down, 16) * 0.007
+bed = (np.abs(down - 5 - b % 4 - rough_ * 2) < .7) & (rough2_ > .1)            # a broken seam in the bank
+dark = tone - 0.26 * hatch[np.clip(down.astype(int), 0, 39), across] - 0.15 * bed
+out = np.stack([take(col[..., k]) for k in range(3)], -1).astype(np.float32)
+bank = np.where(wet_face[..., None], C(92, 138, 136), C(204, 192, 180) if WINTER else C(212, 183, 145))
+out[face] = (bank * dark[..., None])[face]
+oa = take(alp).astype(np.float32)
 # ink lines along each face: a firm one under the lip, a broken one at the foot
-dark_ink = np.where(look(main.astype(np.float32))[-lo:-lo + ph][..., None] > .5, C(46, 72, 82), C(94, 70, 50))
+dark_ink = np.where(wet_face[..., None], C(46, 72, 82), C(94, 70, 50))
 lip = face & ~np.roll(face, SS, 0)
 foot = ~face & np.roll(face, SS, 0)
-gappy = rough2[-lo:-lo + ph]
+gappy = rough2_
 weight = lip * np.where(gappy > -.45, .85, .35) + foot * np.where(gappy > -.05, .55, 0)
 weight = np.maximum(weight, np.roll(lip, SS, 0) * (gappy > .15) * .5)            # (the line swells here and there)
 out = mix(out, dark_ink, np.clip(weight, 0, 1).astype(np.float32))
@@ -421,9 +501,9 @@ r = np.random.default_rng(91)
 for _ in range(4000):
     cx, wy = r.uniform(1, W - 1), r.uniform(TOP + 1, H - 2)
     x, y, i, j = spot(cx, wy)
-    if main[i, j] and 0.5 < deep[i, j] < 2.0 and sum(t[0] == "rock" for t in things) < 9:
+    if main[i, j] and 0.5 < deep[i, j] < 2.0 and sum(t[0] == "rock" for t in things) < BEACH_HERE["rocks"]:
         kind, scale, gap = "rock", r.choice([.34, .45, .6, .8]) * (1.1 - deep[i, j] * .2), 3.0
-    elif not is_water[i, j] and level[i, j] >= 2 and path[i, j] > .5 and 0.1 < rock[i, j] < 9 and noise_t[i, j] > .12 and sum(t[0] == "tuft" for t in things) < 70:
+    elif not is_water[i, j] and level[i, j] >= 2 and path[i, j] > .5 and 0.1 < rock[i, j] < 9 and noise_t[i, j] > .12 and sum(t[0] == "tuft" for t in things) < BEACH_HERE["tufts"]:
         kind, scale, gap = "tuft", r.uniform(.45, .85), 0.75
     else:
         continue
