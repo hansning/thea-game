@@ -263,7 +263,8 @@ Not built yet; this is the plan to build it from.
   to interact, not a virtual D-pad. Build it when a phone version is planned. Until then,
   the browser version's on-screen buttons (web/index.html) are only for play-testing.
 - **[Confirmed 2026-12-09]** On a phone held sideways: tap = walk up to it and press A,
-  touch and hold = run (costs a little energy), buttons in the bottom corners beside the
+  touch and hold = go there, faster the further and longer you press (Hans, 2026-12-22;
+  running costs a little energy), buttons in the bottom corners beside the
   square game, and the game saves when the app goes to the background.
 
 ## Open questions from the scope (2026-12-05)

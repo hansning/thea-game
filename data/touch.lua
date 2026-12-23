@@ -19,7 +19,13 @@ local buttons = {
   gap = 8,             -- space between buttons
   margin = 12,         -- space from the window's edge
 
-  holdTime = 0.3,      -- seconds a finger stays down before a tap becomes "hold to run"
+  holdTime = 0.3,      -- seconds a finger stays down before a tap becomes a hold
+  -- Holding: how far the finger is from Thea (in 720x720 picture pixels) and how
+  -- long it stays down decide how fast she goes (touch.runFor).
+  walkWithin = 90,     -- closer than this she always walks
+  runBeyond = 270,     -- further than this she runs flat out at once
+  runBuildTime = 1.5,  -- between the two, seconds of holding until the run is fully built up...
+  runBuild = 3,        -- ...by this much (3 = four times the run it started with, at most flat out)
   flashTime = 0.45,    -- how long the tapped spot glows
 
   game = {
