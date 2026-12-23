@@ -51,7 +51,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 24. [x] **Play a whole year** and report (2026-12-22). See docs/playtests/first_year.md.
 25. [ ] **The village notice board**: one neighbour's request a week (2026-12-22). Brief below.
 26. [ ] **Fallen leaves and puddles** (2026-12-22). Brief below.
-27. [ ] **Stepping stones, garden edging and a birdhouse** (2026-12-22). Brief below.
+27. [x] **Stepping stones, garden edging and a birdhouse** (2026-12-22). Brief below.
 
 New game features only go on this list when Hans picks them. Later, not now (your own list, 2026-12-22; don't start these): winter cleanup;
 companions that help on the farm; slugs and frogs.

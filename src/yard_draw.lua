@@ -45,6 +45,26 @@ local function makeShapes(box)
     end
   end
   shapes = {
+    stoneStep = function()
+      box(3,5,21,19,1,0,"limestone","driftwood","bark")
+      box(6,3,18,21,1,0,"limestone","driftwood","bark")
+    end,
+    edgeRow = function()
+      box(0,10,24,14,4,0,"fence_light","fence","fence_dark")
+      box(10,9,14,15,6,0,"fence_light","fence","bark")
+    end,
+    edgeColumn = function()
+      box(10,0,14,24,4,0,"fence_light","fence","fence_dark")
+      box(9,10,15,14,6,0,"fence_light","fence","bark")
+    end,
+    birdhouse = function(tint)
+      local c=tint or {"fence_light","fence","fence_dark"}
+      box(10,10,14,14,19,0,"fence_light","fence","bark")
+      box(5,6,19,18,12,18,c[1],c[2],c[3])
+      box(10,18,14,19,4,23,"ink","ink","ink")
+      box(3,4,21,20,3,30,"carrot_dark","barn_red","bark")
+      box(6,5,18,19,3,33,"carrot","carrot_dark","barn_red")
+    end,
     board = function()
       box(3, 14, 21, 17, 2, 0, "driftwood", "fence", "fence_dark")
       box(6, 6, 9, 20, 2, 1, "fence_light", "fence", "fence_dark")
@@ -185,6 +205,14 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still)
   end
 
   local coop = require("src.hens").coop
+  if still then
+    local decor=require("src.decor")
+    for _,p in ipairs(farm.decor) do
+      put(decor.shape(farm,p),p.col,p.row,p.decor~="base.birdhouse",false,p.tint)
+    end
+  elseif target.setDecor and target.label then
+    put(require("src.decor").shape(farm,{decor=placing,col=target.col,row=target.row}),target.col,target.row)
+  end
   if still and farm.cellar then
     put("cellar", farm.cellar.col, farm.cellar.row)
   elseif not still and placing=="base.cellar" and target.setCellar and target.label then
