@@ -91,6 +91,7 @@ local function gatherSave()
     deterrents = deterrents.saveData(),    -- scarecrows: where, and since which day
     usedTo = deterrents.saveUsed(),        -- kinds of deterrent each animal is used to
     catching = catching.saveData(),        -- what's in the crate, bugs netted
+    apothecary = require("src.apothecary").saveData(),   -- and Farida
     bakery = require("src.bakery").saveData(),   -- what Ambrose has bought today
     villagers = villagers.saveData(),      -- friendships, by villager ID
     explored = chunks.saveData(),          -- where the area map's fog has lifted
@@ -157,6 +158,7 @@ local function applySave(data)
   -- of it starts over: only home and the town are known)
   chunks.loadData(data.version >= 5 and data.explored or nil)
   state.seed = crops[data.seed or ""] and data.seed or "base.carrot"
+  require("src.apothecary").loadData(data.apothecary)
   require("src.bakery").loadData(data.bakery)      -- older saves: nothing sold there yet
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
   quests.loadData(data.quests, data.day)   -- older saves: the first tasks start now

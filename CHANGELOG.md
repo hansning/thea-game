@@ -2,6 +2,12 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-23
+- Bramblewick's storybook half-timbered buildings are gone. The homes are fine-line clapboard houses and farmhouses now, in sage, blue, butter, red and white, with snow and lit windows in winter; the church, the inn and the café have fitting pictures too.
+- Barrels, crates, flower planters, café tables and fish traps are things of their own around town, and solid. So are the market stalls, porches and shop displays, and nobody stands inside a stall any more.
+- Streets, sidewalks and the square have a row of kerb stones along their edges, so the paths in town read clearly.
+- The apothecary is open: Farida walks into town each morning, and buys lilac, sumac, prickly ash berries and black walnuts Thea has picked, up to eight plants a day. Her picture is a stand-in.
+
 ## 2026-12-22
 - Handhelds and PC windows that are wider than tall are filled by the farm now, instead of black bars at the sides. The menus stay in the middle, and the R36 Max's square screen looks the same.
 - Cedar Crossing has its own buildings, painted by Hans and Gemini: pottery, glassworks, stonemason, wheelwright, township hall and feed store, with snow and lit windows in winter.

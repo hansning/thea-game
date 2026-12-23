@@ -406,6 +406,7 @@ local function newFarm()
   bag.items, bag.built = {}, {}
   market.reset()
   require("src.bakery").loadData(nil)
+  require("src.apothecary").loadData(nil)
   insects.list, insects.extraBees = {}, 0
   hens.loadData(nil)
   bees.reset()

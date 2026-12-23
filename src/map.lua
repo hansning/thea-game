@@ -712,7 +712,7 @@ local SHAPES = {
   ["~"] = FULL,                             -- open water in the wild places
   t = { { 8, 8, 16, 16 } },                 -- a wild tree's trunk
   ["*"] = { { 8, 8, 16, 16 } },             -- a shade tree in the village
-  ["!"] = { { 1, 5, 23, 19 } },             -- a market table
+  ["!"] = {},                               -- a market stall: bigger than its tile (data/town_things.lua "stall")
   ["-"] = { { 3, 8, 21, 16 } },             -- a bench and signpost
   ["^"] = { { 1, 3, 5, 7 }, { 1, 17, 5, 21 }, { 19, 3, 23, 7 }, { 19, 17, 23, 21 } },   -- the swings' legs
   ["/"] = { { 2, 6, 22, 13 } },             -- the slide
@@ -960,6 +960,22 @@ end
 -- pump): the boxes it blocks, or nil for none
 function map.setPart(col, row, boxes) partShapes[row * 4096 + col] = boxes end
 
+-- Makes a rectangle of the world solid, x1, y1 to x2, y2 in world pixels:
+-- each tile it touches gets its piece. col, row = the tile it belongs to (so
+-- facing any side of a market stall counts as facing the stall), if any.
+function map.addSolid(x1, y1, x2, y2, col, row)
+  local T = map.TILE
+  for r = math.floor(y1 / T) + 1, math.ceil(y2 / T) do
+    for c = math.floor(x1 / T) + 1, math.ceil(x2 / T) do
+      local left, top = (c - 1) * T, (r - 1) * T
+      local key = r * 4096 + c
+      partShapes[key] = partShapes[key] or {}
+      table.insert(partShapes[key], { math.max(x1 - left, 0), math.max(y1 - top, 0),
+        math.min(x2 - left, T), math.min(y2 - top, T), col = col, row = row })
+    end
+  end
+end
+
 -- Which solid thing covers this point? Returns its tile (col, row), or
 -- nothing. Shapes can spill into the tiles next door, so look there too.
 function map.thingAt(x, y)
@@ -968,7 +984,7 @@ function map.thingAt(x, y)
     for col = c0 - 1, c0 + 1 do
       local lx, ly = x - (col - 1) * map.TILE, y - (row - 1) * map.TILE   -- where, from that tile's corner
       for _, b in ipairs(map.shapeOf(col, row)) do
-        if lx >= b[1] and lx < b[3] and ly >= b[2] and ly < b[4] then return col, row end
+        if lx >= b[1] and lx < b[3] and ly >= b[2] and ly < b[4] then return b.col or col, b.row or row end
       end
     end
   end
@@ -1399,6 +1415,43 @@ function map.draw(camX, camY, viewW, viewH, fieldTile)
       elseif ch == "n" then name = nil                                 -- nothing: stays dark
       else name = fenceTile(col, row) end
       if name then sprites.drawTile(name, (col - 1) * map.TILE, (row - 1) * map.TILE) end
+    end
+  end
+end
+
+-- The village's things to bump into (data/town_things.lua): the barrels and
+-- crates standing about, the market stalls, and what's painted sticking out
+-- of the buildings. map.townThings = the loose ones, for src/town_things.lua.
+map.townThings = {}
+do
+  local data = require("data.town_things")
+  local T, top = map.TILE, map.regions.village.first - 1
+  for _, t in ipairs(data.list) do
+    local kind = data.kinds[t[1]]
+    local w, d = kind.w, kind.d
+    if t.flip then w, d = d, w end
+    local x, y = t[2] * T, (top + t[3]) * T
+    local thing = { kind = kind, name = t[1], flip = t.flip, x = x, y = y, x2 = x + w / 2, y2 = y + d / 2 }
+    map.townThings[#map.townThings + 1] = thing
+    map.addSolid(x - w / 2, y - d / 2, x + w / 2, y + d / 2)
+  end
+  for _, t in ipairs(map.find("!")) do
+    local x, y, s = (t.col - 1) * T, (t.row - 1) * T, data.stall
+    map.addSolid(x + s[1], y + s[2], x + s[3], y + s[4], t.col, t.row)
+  end
+  for _, b in ipairs(map.buildings) do
+    local out = b.row1 > top and b.row2 <= map.regions.village.last and b.def and data.painted[b.def.art]
+    if out then
+      local x1, y1, x2, y2 = (b.col1 - 1) * T, (b.row1 - 1) * T, b.col2 * T, b.row2 * T
+      local size = (x2 - x1 + y2 - y1) / 10            -- (one "out" for this building's size)
+      local front, side = out.front, out.side
+      if b.def.art_flip then front, side = side, front end
+      for _, p in ipairs(front or {}) do
+        map.addSolid(x1 + p[1] * (x2 - x1), y2, x1 + p[2] * (x2 - x1), y2 + p[3] * size)
+      end
+      for _, p in ipairs(side or {}) do
+        map.addSolid(x2, y1 + p[1] * (y2 - y1), x2 + p[3] * size, y1 + p[2] * (y2 - y1))
+      end
     end
   end
 end

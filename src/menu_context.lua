@@ -19,6 +19,7 @@ local items = require("data.items")
 local tools = require("data.tools")
 local farming = require("data.farming")
 local wardrobe = require("src.wardrobe")
+local apothecary = require("src.apothecary")  -- Farida, and the plants she buys
 local bakery = require("src.bakery")          -- Ambrose's bread, and what he buys
 
 return function(game)
@@ -149,6 +150,16 @@ local function menuContext()
              if paid then game.say("Ambrose pays $" .. paid .. ". My " .. name .. " in tomorrow's baking!")
              elseif why == "full" then game.say("Ambrose has all he can bake today. I'll come back tomorrow.")
              else game.say("Ambrose wants " .. p.per .. " " .. name .. " at a time. I need a few more.") end
+           end,
+           onSellHerb = function(herb)
+             game.syncFreshness()                 -- (wilted ones go to the compost first)
+             local ok, why = apothecary.sell(herb)
+             game.syncFreshness()
+             if ok then
+               game.say("Farida pays $" .. herb.price .. ". \"" .. herb.says .. "\"")
+               if #apothecary.rows() == 0 then state.menu = nil end
+             elseif why == "full" then game.say("Farida's jars are full. I'll come back tomorrow.")
+             else game.say("Oh. The last of those had wilted.") end
            end,
            ploughCost = farming.plough.minCost, ploughPerTile = farming.plough.perTile, ploughBooked = state.ploughOrder ~= nil,
            onHirePlough = function()
