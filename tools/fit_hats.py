@@ -34,7 +34,7 @@ FW, FH, TALL, POSES = 96, 100, 16, 8        # (the ninth picture is only fists a
 # hat that sits on the brow: how far across and down its picture
 HATS = {
     "sun":     (True,  30, -10, 0.50, 0.60),
-    "felt":    (True,  27,  -3, 0.46, 0.76),
+    "felt":    (True,  24,  -3, 0.52, 0.74),
     "flatcap": (True,  22,  -4, 0.47, 0.74),
     "bucket":  (True,  24, -12, 0.46, 0.63),
     "toque":   (True,  19, -14, 0.50, 0.70),
@@ -43,7 +43,7 @@ HATS = {
 # the same for the pictures from behind, which are painted level (so no tilt)
 BACKS = {
     "sun":     (False, 30, 0.49, 0.62),
-    "felt":    (True,  25, 0.50, 0.68),
+    "felt":    (True,  24, 0.50, 0.68),
     "flatcap": (False, 22, 0.47, 0.80),
     "bucket":  (False, 23, 0.50, 0.66),
     "toque":   (True,  19, 0.50, 0.80),
@@ -64,14 +64,11 @@ INSIDE = {
 }
 # the trapper hat: the lining the face shows through
 FACE_HOLE = [(0.27, 0.46), (0.62, 0.46), (0.62, 0.95), (0.27, 0.72)]
-# seen from behind, Thea's ponytail hangs over these (Hans). It's what is left of her red
-# hair tie: how far left of the brow that is, above the tie's end and below it
-UNDER_TAIL, TAIL = {"flatcap", "toque"}, {"thea": (-4, -6)}
-BRIMMED = {"sun", "felt", "bucket"}        # the ponytail is tucked up inside these (Hans)
+PONYTAIL = {"thea"}                        # tucked up inside every hat (Hans)
 NECK = ((-9, -6), (-7, -7))                # how far left of the brow her other hair ends, from the front (by the
                                            # ear, then the neck) and from behind
 OUTLINE = (72, 68, 74, 225)
-HIDES_HAIR = {"trapper"}                   # Thea's ponytail goes inside it (Hans)
+HIDES_HAIR = {"trapper"}                   # covers her other hair too
 
 
 def frame(sheet, row, col):
@@ -180,10 +177,6 @@ def fit(who):
             across = (xs - spot[0]) * math.cos(t) - (ys - TALL - spot[1]) * math.sin(t)
             down = (xs - spot[0]) * math.sin(t) + (ys - TALL - spot[1]) * math.cos(t)
             skull = (across >= SIDE[who]) & (across <= 14) & (down > -22)
-            ponytail = np.zeros(body.shape, bool)
-            if row == 1 and who in TAIL:
-                high, low_tail = TAIL[who]
-                ponytail = body & (hair | (down < 0)) & (across < np.where(down < 0, high, low_tail))
             for n in HATS:
                 front, under = place(n, row == 1, spot, turn, LOWER[who])
                 # hair over the skull is under the hat, down to the hat's front edge
@@ -195,16 +188,13 @@ def fit(who):
                 if n in HIDES_HAIR:                   # all of it, and the outline round it
                     tail = hair & (across < -5)
                     cut |= nd.binary_dilation(tail, iterations=3) & (across < -5) & ((down < 13) | dark & (down < 20))
-                elif n in UNDER_TAIL:
-                    cut &= ~ponytail
-                    front[ponytail] = 0
-                elif n in BRIMMED:
+                else:
                     fringe = nd.binary_dilation(hair, iterations=2) & (dim | ~body)
-                    cut |= fringe & (across < -4) & (down < LOWER[who])      # none above the brim
-                    if who in TAIL:                   # the ponytail is tucked up inside; the hair by the neck stays
+                    cut |= fringe & (across < -4) & (down < LOWER[who])      # none above the hat's edge
+                    if who in PONYTAIL:                   # the ponytail is tucked up inside; the hair by the neck stays
                         ear, neck = NECK[row]
                         cut |= fringe & (across < np.where(down < 8, ear, neck)) & (down < 22)
-                if who in TAIL and n in BRIMMED | HIDES_HAIR:     # where the ponytail lay on a shoulder, a new outline
+                if who in PONYTAIL:     # where the ponytail lay on a shoulder, a new outline
                     rim = cut & body & (down > (11 if row else 16)) & (across < -6) & nd.binary_dilation(body & ~cut)
                     front[rim] = OUTLINE
                 under[body & ~cut] = 0                # the head fills the hat
