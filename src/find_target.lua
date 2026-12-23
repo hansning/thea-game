@@ -266,6 +266,12 @@ local function findTarget()
     return { kind = "look", col = fc, row = fr, label = "Look", letter = letter, text = lookText(look) }
   end
 
+  if not state.placing and #farm.chores>0 then
+    local chores=require("src.winter_chores")
+    local chore=chores.target(fc,fr) or chores.target(player.feetTile())
+    if chore then return chore end
+  end
+
   -- a branch or stone on the ground: any tool can pick it up
   local pickup = pickups.at(fc, fr) or pickups.at(player.feetTile())
   if pickup then
@@ -285,6 +291,11 @@ local function findTarget()
   local decorated=farm.plotAt(fc,fr)
   if decorated and decorated.decor and not state.placing then
     return {kind="decor",plot=decorated,col=fc,row=fr,bHint="Lift",note=require("data.items")[decorated.decor].about}
+  end
+  local h=farm.toadHouse
+  if h and not state.placing and h.col==fc and h.row==fr then
+    return {kind="toadHouse",col=fc,row=fr,bHint="Move",
+      note=h.occupied and "A toad lives here. I'll leave it in peace." or "I wonder if a toad will find this spot."}
   end
   if farm.cellar and not state.placing and farm.cellar.col==fc and farm.cellar.row==fr then
     local n = require("src.cellar").size(farm.cellar)
@@ -476,6 +487,12 @@ local function findTarget()
       if not t.note then t.label="Set "..game.placingName(state.placing) end
       return t
     end
+    if state.placing=="base.toad_house" then
+      t.setToadHouse=true
+      if spot and farm.canApply{type="setToadHouse",plot=spot.id} then t.label="Set toad house"
+      else t.note="I need open ground on the farm." end
+      return t
+    end
     if state.placing=="base.cellar" then
       t.setCellar = true
       if spot and farm.canApply{type="setCellar",plot=spot.id} then t.label="Set cellar"
@@ -519,6 +536,7 @@ local function findTarget()
       if spot and farm.canApply({ type = "cover", plot = spot.id, cover = state.placing }) then
         t.label = "Set " .. game.placingName(state.placing) .. " here (" .. bag.count(state.placing) .. ")"
       elseif spot and farm.underCover(spot) then t.note = "This bit is covered already"
+      elseif state.placing=="base.insect_net" then t.note="I need a raked bed without a trellis."
       elseif spot and farm.isTall(spot) then t.note = "Too tall to cover. I should mow it first"
       else t.note = "It won't fit here" end
     elseif spot and not spot.crop and not spot.blocked and not spot.vineOf and not farm.isWater(spot)
@@ -536,8 +554,8 @@ local function findTarget()
     t.bHint, t.liftTrellis = "Lift trellis", true
   end
   local soil = plot.soil
-  if plot.pest == "caterpillar" then
-    t.action, t.label, t.note = "pickPest", "Pick off", require("data.pests").caterpillar.hint
+  if plot.pest == "caterpillar" or plot.pest == "slug" then
+    t.action, t.label, t.note = "pickPest", "Pick off", require("data.pests")[plot.pest].hint
     return t
   end
   if farm.isReady(plot) then
@@ -674,7 +692,7 @@ local function findTarget()
   if plot.trellis and (t.action=="dig" or t.action=="pile") then
     t.action, t.label, t.note = nil, nil, "I'll lift the trellis first."
   end
-  if plot==facingPlot and not plot.trellis and farm.stage(plot)==1
+  if plot==facingPlot and plot.cover~="base.insect_net" and not plot.trellis and farm.stage(plot)==1
       and (crops[plot.crop].habit or {}).trellis and bag.count("base.trellis")>0 then
     t.note = "I could put up the trellis in my bag while it's a sprout."
   end

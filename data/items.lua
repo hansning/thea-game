@@ -13,6 +13,7 @@ local items = {
   ["base.mulch"] = { name = "Straw mulch", icon = 7, about = "Spread it on a plot to keep it wet longer." },
   ["base.scarecrow"] = { name = "Scarecrow", icon = 18, about = "Set it down near your crops (A). Move it every few days." },
   ["base.cold_frame"] = { name = "Cold frame", icon = 120, about = "Set it down on open ground (A)." },
+  ["base.insect_net"] = require("data.covers")["base.insect_net"],
   ["base.tunnel"] = { name = "Low tunnel section", icon = 121, about = "Set them end to end over a bed (A)." },
   ["base.poly_tunnel"] = { name = "Poly tunnel", icon = 122, about = "Set it down on flat, open ground (A)." },
   ["base.wind_chime"] = { name = "Wind chime", icon = 19, about = "Set it down near your crops (A). Best on windy days." },
