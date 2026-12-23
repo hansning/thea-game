@@ -17,7 +17,8 @@
 --   northShore = true: the lake lies beyond its north edge instead
 --   dunes   = true: sand hills. "r" is dune grass on sand, which Thea can walk through
 --   shore   = true: the lake lies beyond its south edge (no woods there)
---   ground  = its map, 30 x 20 tiles (up to 60 wide), one letter a tile:
+--   plan    = a big place's ground as a list of steps (src/place_plan.lua), instead of:
+--   ground  = its map, one letter a tile:
 --     l = yard grass    d = dirt lane     a = wild grass (tall)
 --     v = vegetable rows (someone else's: look, don't pick)
 --     x = bare, packed field              b = sand        ~ = water
@@ -34,7 +35,7 @@
 --   wall, roof, trim = palette colour names (data/palette.lua)
 -- looks: things Thea can face and look at (A), by their letter on the map.
 
-return {
+local data = {
   places = {
     ["base.willowbend"] = {
       region = "willowbend", name = "Willowbend Farm",
@@ -392,7 +393,7 @@ return {
       region = "frostgate", name = "Frostgate Vineyard",
       arrive = "Frostgate Vineyard. Long straight rows of vines run down the slope, and the stone cellar breathes cold air.",
       leave = "Back on the south road. Bramblewick is north.",
-      hills = { { 19, 11, 20, 3 } },
+      hills = { { 62, 20, 62, 4 }, { 24, 12, 26, 2 } },
       rows = { { "base.crops", "base.snow_pea/3", spring = "base.snow_pea/2", winter = "base.snow_pea/1" } },
       buildings = {
         [1] = { id = "base.frostgate_house", art = "g_stone_houses", name = "Vineyard house", wall = "limestone", roof = "fur_dark", trim = "cream",
@@ -402,35 +403,33 @@ return {
         [3] = { id = "base.frostgate_cellar", art = "t_cellar", name = "Wine cellar", wall = "fur_grey", roof = "grass_dark", trim = "limestone",
                 closed = "A cellar dug into the slope. Whoever works here worries about frost: there are straw mats stacked by the door." },
       },
-      ground = {
-        "ataaaataaaataaaataaaataaaataaaataaaata",
-        "llllllllllllllllllllllllllllllllllllll",
-        "lllll1111111llll22222lllllllllllllllll",
-        "lllll1111111llll22222lllll3333llllllll",
-        "lllll1111111llll22222lllll3333llllllll",
-        "lllll1111111llll22222lllll3333llllllll",
-        "lllll1111111llll22222lllll3333llllllll",
-        "Gllllllldllllllllldlllllllldllllllllll",
-        "Zdddddddddddddddddddddddddddddddddllll",
-        "Zdddddddddddddddddddddddddddddddddllll",
-        "Gllllllllllllllllldlllllllllllllllllll",
-        "lllllllllllllllllldlllllllllllllllllll",
-        "llvvvvvvvvvvvvvvvldlvvvvvvvvvvvvvvvlll",
-        "lllllllllllllllllldlllllllllllllllllll",
-        "lllllllllllllllllldlllllllllllllllllll",
-        "llvvvvvvvvvvvvvvvldlvvvvvvvvvvvvvvvlll",
-        "lllllllllllllllllldlllllllllllllllllll",
-        "lllllllllllllllllldlllllllllllllllllll",
-        "llvvvvvvvvvvvvvvvldlvvvvvvvvvvvvvvvlll",
-        "lllllllllllllllllldlllllllllllllllllll",
-        "lllllllllllllllllldlllllllllllllllllll",
-        "llvvvvvvvvvvvvvvvldlvvvvvvvvvvvvvvvlll",
-        "lllllllllllllllllldlllllllllllllllllll",
-        "lllllllllllllllllldlllllllllllllllllll",
-        "llvvvvvvvvvvvvvvvldlvvvvvvvvvvvvvvvlll",
-        "llllllllllllllllllllllllllllllllllllll",
-        "llllllllllllllllllllllllllllllllllllll",
-        "aaataaaataaaataaaataaaataaaataaaataaat",
+      -- about 6 acres, like home (Hans, 2026-12-23): five blocks of vines, a hay
+      -- meadow, a fenced pasture, a pond and a woodlot. How plans work: src/place_plan.lua
+      plan = { w = 124, h = 92,
+        { "a", 1, 1, 124, 3 }, { "a", 1, 89, 124, 4 }, { "a", 121, 1, 4, 92 },     -- wild edges, with trees
+        { "t", 1, 1, 124, 3, chance = 0.25 }, { "t", 1, 89, 124, 4, chance = 0.25 }, { "t", 121, 1, 4, 92, chance = 0.25 },
+        { "a", 50, 6, 32, 20 }, { "t", 58, 12 }, { "t", 73, 20 },                  -- the hay meadow, two old trees left in it
+        { "f", 88, 6, 30, 21, edge = true }, { "l", 100, 26, 3, 1 },               -- the pasture, with a gap to walk in by
+        { "t", 94, 11 }, { "t", 111, 18 },
+        -- the lanes: in from the road, and two tracks down between the vines
+        { "d", 1, 31, 118, 2 }, { "d", 41, 33, 2, 54 }, { "d", 83, 33, 2, 40 }, { "d", 43, 60, 40, 2 }, { "d", 6, 60, 35, 2 },
+        { "Z", 1, 31, 1, 2 }, { "G", 1, 30 }, { "G", 1, 33 },
+        -- the yard
+        { "1", 9, 20, 7, 5 }, { "d", 12, 25, 1, 6 }, { "2", 25, 20, 5, 5 }, { "d", 27, 25, 1, 6 },
+        { "3", 39, 21, 4, 4 }, { "d", 40, 25, 1, 6 },
+        { "t", 5, 14 }, { "t", 20, 12 }, { "t", 34, 15 }, { "t", 20, 27 },
+        { "k", 47, 8 }, { "k", 47, 11 }, { "k", 47, 14 }, { "k", 47, 17 },
+        -- the vines, every third row
+        { "v", 6, 36, 33, 22, down = 3 }, { "v", 45, 36, 36, 22, down = 3 }, { "v", 87, 36, 30, 19, down = 3 },
+        { "v", 6, 64, 33, 22, down = 3 }, { "v", 45, 64, 24, 16, down = 3 },
+        { "e", 4, 46 }, { "e", 43, 58 }, { "e", 85, 45 }, { "e", 71, 70 },         -- stones picked out of the rows
+        -- the pond, and the woodlot behind it
+        { "r", 91, 62, 17, 11 }, { "l", 91, 62, 17, 11, chance = 0.35 }, { "~", 93, 63, 13, 9 }, { "~", 95, 62, 9, 11 },
+        { "a", 74, 76, 47, 13 }, { "t", 76, 77, 45, 12, chance = 0.2 }, { "L", 89, 74 },
+      },
+      looks = {
+        e = { any = "A heap of stones, picked out of the vine rows by hand. Every spring the frost pushes up more.",
+              winter = "A heap of stones from the vine rows, under a cap of snow." },
       },
     },
     ["base.clover_hill"] = {
@@ -1008,3 +1007,10 @@ return {
           winter = "A big limestone boulder with a cap of snow." },
   },
 }
+
+-- the big places: their ground is drawn from a plan (src/place_plan.lua)
+for _, place in pairs(data.places) do
+  if place.plan then place.ground = require("src.place_plan").rows(place.plan) end
+end
+
+return data

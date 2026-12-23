@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Frostgate Vineyard is about 6 acres now, like home (Hans: the other farms should be about that size): five blocks of vines, a hay meadow, a fenced pasture, a pond and a woodlot. The other farms come next.
 - Cedar Crossing is a small town now (Hans: three towns, each with its own look): an old stone inn, a brick township hall, and four craft workshops round a crossroads. The pictures are borrowed until it has its own.
 - No button needed to run: push the stick further and Thea goes from a stroll to a walk to a run. On a phone, hold a finger further from her, or for longer, and she speeds up. The D-pad and keyboard still use Y and Shift.
 - Played two 120-day farm years and recorded weekly results and five balance proposals in docs/playtests/first_year.md.
