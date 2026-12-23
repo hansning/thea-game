@@ -100,6 +100,17 @@ local function pressA()
     elseif target.note then game.say(target.note) end
     return
   end
+  if target.setCellar then
+    if target.label and farm.apply{type="setCellar",plot=farm.plotAt(target.col,target.row).id} then
+      state.placing = false
+      player.startAction("pick")
+    else game.say(target.note) end
+    return
+  elseif target.kind=="cellar" then
+    game.syncFreshness()
+    state.menu, state.menuIndex = "cellar", 1
+    return
+  end
   if target.kind=="bin" or target.binAction then
     local p = farm.plotAt(target.col,target.row)
     local action = target.binAction or "bin"

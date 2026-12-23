@@ -101,6 +101,11 @@ local function wakeUp()
     game.takePicked(id, n)
     spoiled[id], spoiledN = n, spoiledN + n
   end
+  if farm.cellar then
+    for id, n in pairs(freshness.spoil(day.number, farm.cellar.stock)) do
+      spoiled[id], spoiledN = (spoiled[id] or 0) + n, spoiledN + n
+    end
+  end
   local barrowSpoiled = farmersMarket.spoil(day.number)
   spoiledN = spoiledN + barrowSpoiled
   if spoiledN > 0 then bag.add("base.compost", spoiledN) end
