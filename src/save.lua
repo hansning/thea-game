@@ -45,7 +45,9 @@ save.VERSION = 21   -- bump this if the save layout ever changes
 --  18: how long a season is, and how far the date is ahead of the day number
 --      (src/day.lua). Older farms had 10-day seasons,
 --      and crops grew five times faster (farm.loadData keeps them as far along)
---  21: (19 and 20 belong to the soil and pests, PR 214) the farm buildings stand on one line with room between them: the fenced
+--  19: last harvested family and tired or lively beds
+--  20: garden pests and the first ladybug rescue
+--  21: the farm buildings stand on one line with room between them: the fenced
 --      bed moves with its crops (src/farm_move.lua)
 local OLDEST = 1
 

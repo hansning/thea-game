@@ -343,40 +343,42 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - New Game opens one page (src/hero_page.lua): Thea or Leo, skin, hair, starting shirt and
   name. The cursor starts on the last row, so one A keeps the painted hero.
 - Testing mode skips New Game, so the pause menu has "Change hero" (same farm, new look).
-- Colours are in data/looks.lua. src/wardrobe.lua (dress) recolours the walk, work and water
-  sheets once, when something is picked. Hair and skin come from small masks in
+- Colours are in data/looks.lua. src/wardrobe.lua (dress) recolours the sheet being
+  worn once, when something is picked. Hair and skin come from small masks in
   assets/sprites/masks/, made by tools/make_hero_masks.py. Run that again if a hero sheet changes.
 - Saved as wardrobe.look (IDs) and heroName. Both are optional, so older saves load as the
   painted hero with the usual name and save.VERSION didn't need to change.
 - Leo's ID and sheets are still "theo". Test: luajit tests/hero.lua.
 
 ### Outfits with their own pictures (2026-12-22)
-- A shirt colour recolours the usual sheets. A new shape (the yellow raincoat is the first) has
-  one sheet of ten pictures: stand, two steps, "work" and "reach", front and back. Every job uses
-  one of the two work poses, and the tool is a separate picture turned about her hand.
-- data/outfits.lua `sheet` names the sheet per hero; data/painted.lua "base.thea_raincoat" has its
-  poses and `hands` points; data/held_tools.lua says how each tool is gripped and swung;
-  src/player.lua drawHeld draws it. Only Thea has a raincoat, so Leo isn't offered it.
-- The raincoat is Hans's Gemini painting (originals in
-  /mnt/project-files/thea/gemini-art/game-art-2026-12-22/: ..._27e69e21 the coat, ..._4bbe4c02 the
-  push tools). For another outfit: run tools/pack_outfit.py on the painting, add it to
-  tools/make_hero_masks.py and run that, then set the `hands` points from build/preview/. A hand painted
-  in front of her body gets front = true: the tool goes over her, and the hand over the tool.
-  Its two front steps are painted alike (same foot forward), so a repaint of one would help.
-  The Gemini prompt is docs/prompts/outfit_raincoat.txt.
-- In testing, wear it from the pause menu's Change hero (Shirt row), or buy it at the general store.
+- Hans and Gemini painted Thea and Leo in the new adult look (about 4 heads tall), in everyday
+  clothes and in 19 (Thea) and 18 (Leo) outfits. A shirt colour still recolours the everyday sheet; every other outfit is
+  a sheet of its own. All 39 sheets have the same layout: stand, step, run, wind-up, stroke, arms
+  wide, crouch, a fist on each of two handles, and those fists and the boot again (drawn over a
+  tool); front row, back row. So one entry in data/painted.lua (the "Thea and Leo, in every outfit"
+  loop) covers them all.
+- tools/pack_hero_looks.py <folder> cuts them from the paintings (kept in
+  /mnt/project-files/thea/gemini-art/outfits-2026-12-22/, numbered; LOOKS says which is which). It
+  turns round figures painted facing the wrong way, builds the standing picture (the walk's
+  top half on the legs of "arms wide", because none was painted), finds the tool hand in each outfit
+  by matching it to the everyday one (data/hero_looks.lua) and makes the shop's little pictures.
+  Then run tools/make_hero_masks.py (hair and skin).
+- To add an outfit: its two paintings in the same poses, a line in LOOKS, both tools, and a line in
+  data/outfits.lua (`sheet` per hero; a hero without one isn't offered it).
+- Only the outfit being worn is in video memory (`lazy` in data/painted.lua, lazySheet and dropLazy
+  in src/sprites.lua). One is about 0.7 MB; all of them would be 27 MB.
+- Known gaps: both painted steps came out the same, so the walk is step, together, step, together,
+  and the run is run, step. Thea's raincoat has no run, wind-up or arms-wide picture: she walks
+  faster and uses "work" instead. Leo's plaid dress was painted with trousers in one sheet and
+  bare legs in the other; the tool gives him trousers in both.
+- Buy and change them at the general store. In testing, the pause menu's Change hero has them all.
 - Test: luajit tests/hero.lua.
 
 ### Holding tools, and push tools (2026-12-22)
 - Tools are drawn just before the hero (src/player.lua drawHeld), at her hand in each picture
   (`hands` in data/painted.lua), so she grips the handle and the tool is beside her, not across
   her front (Hans). data/held_tools.lua has the grip, size and angles, for carrying and working.
-  Thea's usual clothes have empty-handed job pictures, base.thea_jobs (Hans's Gemini paintings,
-  tools/pack_thea_jobs.py): wind-up, stroke, arms out, crouch, hands out, front and back. The older Thea
-  with tools painted in is gone (Hans, 2026-12-22). Leo is Hans's Gemini painting too, all
-  ten pictures on one sheet (base.theo_walk, tools/pack_outfit.py): no wind-up, open arms or two-handed grip yet, so
-  he uses "work" for those, and his two front steps are the same picture (Gemini batch 4 asks for these). An outfit without a pose uses its "work" one. Her walking steps are still an older
-  painting: prompt docs/prompts/thea_walk.txt. The garden fork
+  Both heroes' pictures are empty-handed in every outfit (above); one without a pose uses its "work" one. The garden fork
   is painted (tools/make_push_tools.py --fork); the bigger can has its own icon but the usual can in her hand.
 - Push tools: push mower, wheel hoe, push seeder (data/tools.lua `row = 3`). One push does the tile
   she faces and the next two straight ahead (farm.rowFrom), each its own farm.apply message; each
@@ -387,7 +389,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   The broadfork is carried upright, tines just off the ground (Hans, 2026-12-22). The broadfork has its own pictures
   (tools/make_broadfork.py: carried, half in, all in; front and back). From the front she has a `grip` picture,
   a fist round each handle and a boot on the crossbar, with a second picture (`grip_front_over`) drawn on top of
-  the fork; tools/two_hands.py makes both from her painted pictures. She tips back `lean` degrees with it, and `flip` turns a picture over so its blade cuts downward (the axe).
+  the fork (tools/pack_hero_looks.py cuts it from the painted grip). She tips back `lean` degrees with it, and `flip` turns a picture over so its blade cuts downward (the axe).
 - Garden fork (Dad's, from the shed): lifting ripe carrots and onions (`root = true` in
   data/crops.lua) with it gives farming.forkBonus more. It doesn't work the soil: that's the broadfork.
 - The tool bar shows at most 8 tools and slides along. Test: tests/sim.lua, tests/hero.lua.
@@ -521,6 +523,15 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   crops on packed or grassy soil can get weeds. Growth runs at 75% until B
   pulls them. Pulling costs no energy. Mulch prevents new weeds. Loose soil
   and raked beds stay clear. Tune the interval and multiplier in data/farming.lua.
+- Save v20 keeps each crop’s pest and the first ladybug rescue. From day six, up to two
+  growing crops get pests each morning outside winter. A picks caterpillars. The can
+  washes off aphids, rain does not. A flowering cut flower within three tiles brings
+  ladybugs the following morning. A future net cover can set blocksCaterpillars.
+  Weed-only marks share one frame so both pest marks fit the original atlas.
+- Save v19 records the family at the first food, flower or seed harvest. Repeating
+  it slows growth by 15% with no yield loss. Finished compost replaces the penalty
+  with its usual 25% boost. Changing family or resting over winter clears fatigue.
+  Lively beds sometimes show a worm during digging or raking. See tests/soil_memory.lua.
 - Save v16 remembers trellises. Craft with two wood and one fibre. Place
   from the bag on empty ground or sprouts, then B lifts an empty support.
   Tomatoes and snow peas give one extra per pick. The trellis uses the

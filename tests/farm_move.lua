@@ -175,6 +175,8 @@ data = { version = 20, bag = { items = {} }, beeHotel = false,
 for c = 21, 25 do for r = 35, 39 do set(c, r, "base.carrot").field = true end end
 set(23, 28, "base.squash"); set(22, 28).vineOf = "23,28"       -- where the tool rack goes
 set(25, 26, "base.garlic").trellis = true                      -- where the lean-to goes
+for _, t in ipairs({ { 26, 27 }, { 24, 34 }, { 32, 8 } }) do set(t[1], t[2]).blocked = true; tiles[t[1] .. "," .. t[2]].soil = "grass" end
+tiles["23,37"].blocked, tiles["23,37"].tired, tiles["23,37"].lastFamily = true, true, "carrot"
 for _, p in pairs(tiles) do table.insert(data.farm.plots, p) end
 assert(farmMove.update(data))
 local used = {}
@@ -196,6 +198,14 @@ for _, p in ipairs(data.farm.plots) do
   if p.crop == "base.garlic" then trellis = p.trellis end
   if p.vineOf then vine = p.vineOf end
 end
+local blocked = 0
+for _, p in ipairs(data.farm.plots) do
+  if p.blocked then blocked = blocked + 1 end
+  if p.col == 16 and p.row == 29 then assert(p.blocked and p.tired and p.lastFamily == "carrot", "the soil remembers") end
+  if p.col == data.farm.bin.col and p.row == data.farm.bin.row then assert(p.blocked, "nothing can be planted in the bin") end
+  if p.col == data.farm.cellar.col and p.row == data.farm.cellar.row then assert(p.blocked, "or on the cellar") end
+end
+assert(blocked == 4, "and the tiles they left are free")
 assert(carrots == 25 and squash and trellis and vine == squash, "crops, trellis and vine come along")
 farm.loadData(data.farm)
 

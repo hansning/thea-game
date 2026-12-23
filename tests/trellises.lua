@@ -45,6 +45,10 @@ for _,crop in ipairs({tomato,peas,"base.green_bean"}) do
   for _,support in ipairs({false,true}) do
     if support then
       assert(act("setTrellis") and not act("setTrellis"))
+      if p.lastFamily=="pea" then
+        assert(farm.plantHint(p,peas):find("different"))
+        farm.season="winter"; assert(farm.apply{type="gardenMorning",day=1}); farm.season="spring"
+      end
       assert(farm.plantHint(p,peas)=="The peas would love this.")
       assert(farm.rowFrom(q,"plant","right",3)[1]==p)
     end

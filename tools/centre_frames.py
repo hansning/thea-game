@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Line up the frames of a packed walking sheet, so the character doesn't jump.
 
-Use: python3 tools/centre_frames.py assets/sprites/painted/thea_chibi_walk.png 64x96
+Use: python3 tools/centre_frames.py assets/sprites/painted/looks/thea_everyday.png 96x100
 
 Each frame is slid sideways (never up or down: the feet stay on the ground
 line) so the middle of the whole figure sits in the middle of the frame. The

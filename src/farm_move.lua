@@ -124,6 +124,20 @@ local function moveFencedBed(data, BED)
     if t.vineOf and movedTo[t.vineOf] then t.vineOf = movedTo[t.vineOf] end
   end
   for i = 1, bedStart do if not dropped[things[i]] then kept[#kept + 1] = things[i] end end
+  -- nothing can be planted under a scarecrow, hive, coop, bin or cellar: mark
+  -- the tiles they stand on now, and free the ones they left
+  local at = {}
+  for _, p in ipairs(kept) do p.blocked = nil; at[p.col .. "," .. p.row] = p end
+  for i = bedStart + 1, #things do
+    local t = things[i]
+    local p = at[t.col .. "," .. t.row]
+    if not p then
+      local new = farm.plotAt(t.col, t.row)
+      p = { col = t.col, row = t.row, soil = new.soil, field = new.field, wet = 0, height = 0 }
+      kept[#kept + 1] = p; at[t.col .. "," .. t.row] = p
+    end
+    p.blocked = true
+  end
   data.farm.plots = kept
   -- (shrubs that stood where the bed and the greenhouse went)
   for _, spot in ipairs({ "22,35", "18,27", "18,30" }) do
