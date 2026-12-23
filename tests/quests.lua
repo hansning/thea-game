@@ -149,6 +149,17 @@ for _ = 1, 5 do quests.event("serve") end
 check(state("base.q_market") == "active", "saying hello to the same vendor twice counts once")
 quests.event("talk", "base.townsfolk_grandma")
 check(state("base.q_market") == "done", "a first market morning finishes the task")
+-- the wild places' tasks begin by walking in (watching and finishing: tests/shy_animals.lua)
+check(state("base.q_dunes") == "waiting" and #select(2, quests.journal()) == 0, "nothing gives away the wild places' tasks")
+for _, q in ipairs(require("data.quests")) do
+  if q.from == "arrive" then
+    quests.arrive(q.at)
+    check(state(q.id) == "active", q.title .. " begins on arriving")
+    for _, step in ipairs(q.steps) do
+      for n = 1, step.count or 1 do quests.event(step.kind, step.what or n, 1, step.where) end
+    end
+  end
+end
 local _, _, done, total = quests.journal()
 check(#done == total, "all " .. total .. " tasks done")
 

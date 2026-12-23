@@ -708,6 +708,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   neighbours' farms it's "base.hands". In wild places (`wild` in data/places.lua) she holds a tool with `defence`
   (data/tools.lua: shovel, axe, garden fork, broadfork) if she carries one; L / R change it. state.toolIndex is
   kept for home. The net, lasso and crate (B) still travel.
+- Shy animals (2026-12-23): data/shy_animals.lua (where, when, what Thea thinks), src/shy_animals.lua. Not catchable, not
+  saved: they're back at their first spot each visit. Pictures: tools/pack_shy_animals.py from Gemini's animals. Their
+  tasks are in data/quests.lua with `from = "arrive", at = place` (quests.arrive). Checks: tests/shy_animals.lua.
 - Swinging (Hans, 2026-12-23: no broom out of nowhere): game.swing() swings whatever she holds (its "_swing" in
   data/held_tools.lua) or waves her arms, for shooing (A, B). In a scuffle X swings at a rushing animal: it stops and
   tires by `defence.tire`; with empty hands it's a clap, which only stops it. src/encounter.lua, tests/encounter.lua.

@@ -16,6 +16,7 @@
 --   from   = how it arrives:
 --              "found"  - straight away (Thea's own idea, or a note she finds)
 --              "door"   - a letter under the door the next morning
+--              "arrive" - the first time she walks into the place in "at" (a place ID)
 --              a villager ID - next time Thea talks to them
 --   sender = who the letter or chat is from (shown at the top of it)
 --   intro  = the letter, or what they say when they ask
@@ -270,5 +271,60 @@ return {
       .. "eggs for the last of the peas. {name} fell asleep under the table on the sacks. "
       .. "Best morning of the summer.\"",
     reward = { money = 40 },
+  },
+  -- ------------------------------------------------ the wild places
+  -- (Hans, 2026-12-23: "these areas will need quests and ... creatures of sorts".)
+  -- One small task each, begun by walking in. The animals: data/shy_animals.lua.
+  {
+    id = "base.q_cave_bats", title = "Who's asleep in here?",
+    from = "arrive", at = "base.sea_cave", sender = "{name}'s own note",
+    intro = "It's dark, and something up on the wall just squeaked.\n\n"
+      .. "Bats! Mum used to count them for the naturalists' club. There aren't many left, "
+      .. "so every one matters.\n\nI'll walk softly and count them for her.",
+    steps = {
+      { kind = "watch", count = 3, distinct = true, where = "base.sea_cave", text = "Find 3 sleeping bats and watch them (walk, don't run)" },
+    },
+    done = "Three little brown bats, all sound asleep. I'll tell Paloma. She'll want it in her records.",
+    reward = { friends = { ["base.paloma"] = 1 } },
+  },
+  {
+    id = "base.q_bluffs", title = "Old sea, new neighbour",
+    from = "arrive", at = "base.ironwood", sender = "{name}'s own note",
+    intro = "Dad brought me here to hunt for fossils. We always left them where they were, "
+      .. "so the next kid could find them too.\n\n"
+      .. "And there are wet footprints on the stone. Small ones. Somebody lives here.",
+    steps = {
+      { kind = "look", what = "e", where = "base.ironwood", text = "Look at a fossil in the stone" },
+      { kind = "watch", what = "base.mink", where = "base.ironwood", text = "Find who left the wet footprints" },
+    },
+    done = "A mink! It fishes along the rocks, and it wasn't one bit sorry about the footprints.",
+    reward = { friends = { ["base.paloma"] = 1 } },
+  },
+  {
+    id = "base.q_lookout", title = "What Dad wouldn't say",
+    from = "arrive", at = "base.lookout_ridge", sender = "{name}'s own note",
+    intro = "Dad always said there was something at the top of this trail worth the sore legs. "
+      .. "He'd never say what. He'd only grin.\n\nUp I go, then.",
+    steps = {
+      { kind = "look", what = "-", where = "base.lookout_ridge", text = "Take in the view from the lookout bench" },
+      { kind = "watch", what = "base.porcupine", where = "base.lookout_ridge", text = "Meet somebody prickly on the way" },
+      { kind = "soak", text = "Find Dad's secret at the top" },
+    },
+    done = "A hot spring, all this time. Oh, Dad. You could have just told us.",
+    page = "\"He took me up the mountain again. Two hours of climbing and he wouldn't say a word. "
+      .. "Then the steam, coming up through the trees. We stayed till the stars were out. "
+      .. "He says we'll bring {name} when those legs are longer.\"",
+  },
+  {
+    id = "base.q_dunes", title = "Tiny tracks",
+    from = "arrive", at = "base.whistling_dunes", sender = "{name}'s own note",
+    intro = "Tiny tracks in the sand, with a thin line down the middle where a tail dragged.\n\n"
+      .. "They all end at the dune grass. Whoever it is comes out in the evening, I'd bet.",
+    steps = {
+      { kind = "look", what = "r", where = "base.whistling_dunes", text = "Look at the dune grass" },
+      { kind = "watch", what = "base.deer_mouse", where = "base.whistling_dunes", text = "Find who made the tracks (after 5 PM)" },
+    },
+    done = "A deer mouse, with its cheeks full of seeds. A few of those will be dune grass one day.",
+    reward = { friends = { ["base.paloma"] = 1 } },
   },
 }
