@@ -536,7 +536,7 @@ with seed packets, save and load between asking and the gift, and older saves.
 
 **Not in this job:** flower seedlings, new crops, or villagers with gardens you can see.
 
-## Job 21 brief: a little more speed
+## Job 21 [x] brief: a little more speed
 
 **Why:** the target is 60 frames a second. tools/r36/estimate.sh guesses in the mid 50s for the farm and
 the house; every other place reaches 60. New things are added to the farm every week.

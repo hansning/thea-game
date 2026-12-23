@@ -13,6 +13,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Leo is Hans's Gemini painting now, standing, walking, working and crouching, front and back, with his tools in his hands. The garden fork and the bigger watering can are painted too.
 - Hans's third Gemini batch is in: painted hens and coop (with snow in winter), potted seedlings, young cut flowers, bees, monarchs and fireflies, baskets of eggs, the Grand cat and fox, the harbour chapel, the apple cellar and the burnt barn.
 - Paint the mailbox, farm stand, cleared shed door and mended pump with the four hardware tins.
+- Skip redundant ripe crop growth and house shadow calculations and reuse visible ground bounds.
 - Hold Y or Shift to run outdoors, or hold a touch. R2 or V cycles world time. Running costs energy and alerts shy rabbits sooner.
 - Thea at work in her usual clothes is now the same Thea as when she stands still, from Hans's Gemini paintings, front and back. She winds up and swings the scythe, axe and net, closes a fist round each handle of the broadfork with a boot on its crossbar, and crouches to plant.
 - The yellow raincoat, push mower, wheel hoe and push seeder are Hans's Gemini paintings now, instead of stand-ins. In the coat, Thea closes both hands over the handle when she works.
