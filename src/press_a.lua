@@ -100,6 +100,17 @@ local function pressA()
     elseif target.note then game.say(target.note) end
     return
   end
+  if target.setCellar then
+    if target.label and farm.apply{type="setCellar",plot=farm.plotAt(target.col,target.row).id} then
+      state.placing = false
+      player.startAction("pick")
+    else game.say(target.note) end
+    return
+  elseif target.kind=="cellar" then
+    game.syncFreshness()
+    state.menu, state.menuIndex = "cellar", 1
+    return
+  end
   if target.kind=="bin" or target.binAction then
     local p = farm.plotAt(target.col,target.row)
     local action = target.binAction or "bin"
@@ -174,11 +185,15 @@ local function pressA()
     -- a task: they ask a favour, or Thea brings what they asked for
     -- (townsfolk too: the market farmer asks Thea to join the market)
     local taskLine = quests.talk(v.id)
-    if taskLine then
-      if news then game.sayNext(v.def.name .. ": \"" .. news .. "\"") end
-      line = taskLine
+    local reply = require("src.seedlings").reply(v.id)
+    local greeting = v.def.name .. ': "' .. (taskLine or line) .. '"'
+    if reply then
+      game.say('{name}: "' .. reply .. '"')
+      game.sayNext(greeting)
+    else
+      game.say(greeting)
     end
-    game.say(v.def.name .. ": \"" .. line .. "\"")
+    if taskLine and news then game.sayNext(v.def.name .. ': "' .. news .. '"') end
     if closer then state.morningTip = "I think " .. v.def.name .. " and I are " .. villagers.levelName(v) .. " now." end
     return
   elseif target.kind == "building" then
@@ -259,7 +274,7 @@ local function pressA()
       boat.board(player)
       if not state.rowedOnce then
         state.rowedOnce = true
-        game.say("Dad's old canoe. I sat up front while he paddled from the back, round the bay on Sunday mornings (walk to paddle; by the shore, A to step out).")
+        game.say("Dad's old canoe. I sat up front while he paddled from the back, round the bay on slow Onesday mornings (walk to paddle; by the shore, A to step out).")
       end
     end
     return
@@ -375,7 +390,7 @@ local function pressA()
       local n = market.collectMail()
       player.startAction("pick")
       effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
-      game.say(n .. " seed packet" .. (n > 1 and "s" or "") .. " in the mail! Into my backpack they go (X).")
+      if n > 0 then game.say(n .. " seed packet" .. (n > 1 and "s" or "") .. " in the mail! Into my backpack they go (X).") end
     else
       state.menu, state.menuIndex = "mail", 1
     end

@@ -17,7 +17,7 @@ return {
   looks = {
     y = "A made bed under a faded quilt. It still smells faintly of cedar.",
     i = "The old fridge rattles and hums. It works, mostly.",
-    o = "A saggy plaid sofa with a dent at one end: Dad's spot.",
+    o = "A saggy plaid armchair, pulled up to the fire: Dad's spot.",
     z = "Farm almanacs, bird guides, and a stack of crossword books.",
     q = "A heavy old dresser. The drawers stick in summer.",
     C = "A kitchen chair with one short leg.",

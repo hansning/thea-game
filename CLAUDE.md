@@ -87,6 +87,8 @@ Tiled on his Mac; "pull my map edits" = copy it from his local clone, run the ch
 - Test saving early: file writing has caused problems on ArkOS.
 - Saves must survive updates: bump save.VERSION and write a migration when the save
   shape changes; give new fields safe defaults. Never use list positions as saved IDs.
+- Dates: 5-day weeks, 15-day months, 8 months from winter (data/calendar.lua). Always ask src/day.lua
+  for a date; never type day counts or work them out from day.number.
 - Speed toggle changes world time only, never Thea's walking or the menus.
 - Never claim something was tested on the handheld unless it was.
 
@@ -179,7 +181,7 @@ Step 2, farm basics (in progress). Built so far, each with a section in docs/cur
 - **Skills:** Thea's old city job, seven stats, nine skills, clutter and Dad's fix-it list.
 - **Wildlife:** taming, pets, farm jobs, catching, and raccoon deterrents.
 - **Growing more:** seedlings to plant or sell, a cut-flower bed, beekeeping, and trees and shrubs that give food.
-- **People and money:** farm stand, mailbox, two shops, the Saturday farmers market, villagers
+- **People and money:** farm stand, mailbox, two shops, the Fivesday farmers market, villagers
   with routines and friendship.
 - **Places:** walk-in house (roof lifts off), Bramblewick, neighbour farms, North Woods, and the
   big area map with fog of war.
@@ -188,4 +190,4 @@ Step 2, farm basics (in progress). Built so far, each with a section in docs/cur
 Not built yet, according to those notes (check the code first): bolting, tall
 corn, blocks, lasso (large animals), birds, animals walking in the North Woods, a hardware store keeper, people at the
 neighbour farms, and a painting for the burnt barn. Ask before starting any of these.
-Newest changes: CHANGELOG.md. Saves are at version 16 (save.VERSION in src/save.lua).
+Newest changes: CHANGELOG.md. Saves are at version 18 (save.VERSION in src/save.lua).

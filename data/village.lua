@@ -87,7 +87,7 @@ return {
       closed = "A farmhouse the town grew up to. Geese honk from somewhere behind it." },
     { at = { 7, 19 }, art = "barn", art_flip = true, name = "A barn",
       closed = "A big old barn. It smells of hay and engine oil that hasn't been used in years." },
-    { at = { 107, 49 }, art = "greenhouse", art_flip = true, name = "The community greenhouse",
+    { at = { 107, 46 }, art = "greenhouse", name = "The community greenhouse",
       closed = "The community greenhouse. Seedlings in rows, each pot labelled in a different hand." },
     { at = { 117, 41 }, art = "cottage_sign", art_flip = true, name = "A house on the hill",
       closed = "A house with a view of the whole bay. Binoculars hang by the door." },

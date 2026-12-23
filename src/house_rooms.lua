@@ -9,6 +9,7 @@ local iso = require("src.iso")
 local map = require("src.map")
 local sprites = require("src.sprites")
 local palette = require("data.palette")
+local fires = require("src.fires")
 
 local rooms = {}
 local T = map.TILE
@@ -29,7 +30,7 @@ function rooms.floor(col, row, ch)
   local region = map.regionOfRow(row)
   local r = CRACKED[region] and map.rooms[region]
   if not r then return nil end
-  if ch == "W" then
+  if ch == "W" or map.onWall(col, row) or select(2, map.backTo(col, row)) then
     local left, top = r.x / T + 1, r.y / T + 1
     ch = map.letter(math.max(left + 1, math.min(left + r.w / T - 2, col)),
                     math.max(top + 1, math.min(top + r.h / T - 2, row)))
@@ -81,18 +82,12 @@ function rooms.wall(region, col, row, b, windows, dark)
   return true
 end
 
--- The fireplace, with a small fire flickering in it. back = it stands
--- against the back wall, not the left one (the same painting, turned round)
+-- The fireplace, with a fire in it (src/fires.lua). back = it stands against
+-- the back wall, not the left one (the same painting, turned round)
 function rooms.fireplace(x, y, back)
-  if back then y = y - 12 end                 -- right up to the thin wall
   if not rooms.part(back and "fireplace_back" or "fireplace", x, y) then return false end
-  local lean = math.floor(love.timer.getTime() * 8) % 2 * 2
-  local fx, fy = iso.point(back and x + 24 or x + 13, back and y + 13 or y + 24)
-  fx, fy = fx + (back and -2 or 2), fy - 7    -- (the middle of the painted opening)
-  love.graphics.setColor(palette.get("pumpkin"))
-  love.graphics.polygon("fill", fx - 3, fy - 4, fx + 4, fy - 1, fx + lean, fy - 11)
-  love.graphics.setColor(palette.get("wheat_light"))
-  love.graphics.polygon("fill", fx - 1, fy - 3, fx + 2, fy - 2, fx + lean / 2, fy - 7)
+  local sx, sy = iso.point(x, y)
+  fires.hearth(sx + (back and 6 or -6), sy + 4, back)     -- (the middle of the painted opening)
   return true
 end
 

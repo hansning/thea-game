@@ -104,6 +104,8 @@ function raccoon.newDay(dayNumber, sunset, weatherId, nightPassed)
   raccoon.scaredBy, raccoon.passedBy = nil, nil
   -- on snowy or frosty nights it stays curled up in its den
   raccoon.visitedTonight = def.staysHomeIn[weatherId or ""] == true
+  -- some nights it's busy elsewhere (the first night it always comes)
+  if (dayNumber - 1) % (def.comesEvery or 1) ~= 0 then raccoon.visitedTonight = true end
   -- in Thea's crate, or let go at the gate a few nights ago: it doesn't come
   if raccoon.inCrate or (raccoon.awayUntil and dayNumber < raccoon.awayUntil) then
     raccoon.visitedTonight = true

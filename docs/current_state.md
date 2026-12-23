@@ -47,7 +47,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
   paper haze, rooms, fading house; an upper floor is drawn one storey up and the one below
   dims). Their rooms must be the same size as the footprint (farmhouse, Hans 2026-12-15: 6x6
   at the town houses' scale, two storeys with lower walls (storey 32); ground = one great
-  room: kitchen, fireplace, sofa, table; upstairs = den, bedroom, four-piece bath, all open;
+  room: kitchen, fireplace, armchair, table; upstairs = den, bedroom, four-piece bath, all open;
   the stairs are a walkable flight, map.stairRise).
 - Hans wants the house renovatable later: rooms added to the plan grow the house outside
   too. Lift-off buildings need layered paintings (floor and back walls, front walls, roof).
@@ -240,12 +240,41 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   back view, the canoe and the extra general store pieces.
 - Test: tests/furniture.lua.
 
+### Farmhouse furniture and warm fires (Hans, 2026-12-22)
+- The farmhouse's walls are thin strips on the far edge of row 1 and column 1, so furniture that
+  belongs against a wall is placed ON those tiles in data/farmhouse.lua ({ 2, 1 } = the fridge).
+  map.backTo(col, row) says which wall is behind a piece, and whether it stands on the wall's tile.
+  WALL_DEPTH in src/map.lua = how far each piece reaches out (what blocks Thea). Town rooms' walls
+  hug the floor instead, so there furniture stays on the floor's first row or column.
+- src/fires.lua: every fireplace (@) and stove (K) indoors has moving flames and a pool of warm light
+  that climbs the walls, soft by day and bright at night. One 256 x 128 picture, painted by code
+  once, holds it all. Only a look: no temperature. A new fire letter goes in firesIn there.
+- The indoor night wash is one shape, floor and tall walls together (no line across the furniture).
+- Test: tests/house_layout.lua walks both floors and checks that every piece is in reach.
+
 ### Day clock, energy and the house
 - Energy, a day clock with a speed toggle (R2: 0.5x to 3x), sleep in the bed, a walk-in
   house: the front door zooms into a farmhouse below the farm rows in the map (src/map.lua
   HOUSE: three bedrooms, kitchen, living room, inner walls with doorways, camera follows
   Thea; boxes of junk "A" sorted with A, src/house.lua + data/house.lua, saved as "boxes"),
   with a stove for cooking (data/meals.lua) and eating from the bag (X) for energy.
+
+### Calendar (2026-12-22)
+- data/calendar.lua holds it all: daysPerMonth (15), the month names, the five
+  weekdays, weekend, startMonth (a farm starts in month 3, spring) and the seasons, which
+  start with winter. Windows in data files (berries, insects, buying bees) count a season as
+  ten parts, so they stretch with it (calendar.partStart / partEnd).
+- Day numbers only count up from 1. Ask src/day.lua for any date (seasonOf, dayOfYear,
+  monthName, weekday, isWeekend, farmDay); never work one out from the day number, because an
+  older farm's date is day.shift ahead. Saves (version 18) keep the season length and the shift;
+  a save with another season length carries on at the same point of the same season.
+- Crops: 70 real days = 120 damp hours (data/crops.lua). farm.loadData keeps crops from before
+  version 18 as far along as they were. market.formula.pace keeps prices where they were.
+  Companion levels are still paced for a 40-day year (tests/growth.lua).
+- The weekend's visitors: src/town_crowd.lua and data/town_crowd.lua, ten on Fivesday (six in
+  winter), only while Thea is in the village. Test: luajit tests/calendar.lua.
+- Villagers' ways through town are worked out a slice per frame (villagers.lua workOnField), so
+  setting off somewhere new doesn't make the handheld stutter.
 
 ### Seasons, weather and trees
 - Art: small upgrades along the way (lighting, shadows, frames).
@@ -539,8 +568,12 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (villagers.talk's news). If winter comes before the harvest, the frost gets it. Then they can buy again.
 - Saved as "seedlings"; older saves start with an empty bench (no version bump).
 - Testing mode: one night a tray, news every day, a ready tray on the bench and pots on the stand.
-- Not built: watering or losing trays, flower seedlings, people bringing back what they grew,
-  Thea's own answers. Pictures are the old young-plant sprites. Test: tests/seedlings.lua.
+- Marguerite, Owen and Paloma mail one vegetable the morning after their harvest conversation.
+  Optional seedlings.gifts records survive later purchases and reloads. Arrival sets the picking
+  day. A late gift can become scraps. The next chat includes one answer from the player.
+  See tests/seedling_gifts.lua. No gifts for frost losses or unnamed market customers.
+- Not built: watering or losing trays, flower seedlings. Pictures are the old young-plant sprites.
+  Test: tests/seedlings.lua.
 
 ### Raccoon deterrents
 - Raccoon deterrents (data/deterrents.lua, src/deterrents.lua): a craftable scarecrow (kind
@@ -554,7 +587,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 ### Villagers and shops
 - Shopkeepers stay at their work spots from arrival until the shift ends. They can
   still wander off duty. Owen meets people just west of the market table.
-  tests/schedules.lua follows the three keepers on weekdays and Saturdays.
+  tests/schedules.lua follows the three keepers on weekdays and Fivesdays.
 - Villagers (data/villagers.lua, src/villagers.lua): three people with daily routines (walk
   in by the road, work spot, square, home at night), A = talk; the first chat of the day
   adds friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1)
@@ -668,7 +701,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Low tunnel (base.tunnel, dry = true; first called caterpillar tunnel): over mown ground or crops. Rain can't get in. Neighbouring sections join
   up, along a row or down a column (yard.tunnelShape in src/yard_draw.lua). Thea walks through.
 - With more in the bag she carries on to the next tile; B stops. The shovel lifts them.
-- Drawn as stand-ins in src/yard_draw.lua, one baked picture per shape. Icons are stand-ins too.
+- Painted, see-through (Gemini, 2026-12-22): base.covers. yard.tunnelPiece picks a low tunnel's
+  piece (alone, front, middle, back), mirrored when it runs down a column. They're sorted in
+  front of their tile, so the crops show through. The icons are still stand-ins.
 - Poly tunnel (base.poly_tunnel; Hans: "unheated poly tunnels"): walk-in, 7x5 tiles (w, h in
   data/covers.lua). Every plot under it has plot.cover; its back corner also has
   plot.coverCorner, and farm.polyTunnels lists them. The plots inside are ordinary farm plots.
@@ -678,7 +713,27 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - In winter, cool-season crops inside grow at "winter" speed (0.3) and the ground doesn't freeze.
 - Drawn in slices (yard.draw putPoly) so things sort properly inside; liftoff.roofs = farm.polyTunnels
   fades the plastic. Shovel: digs over when she's inside, takes the tunnel down from outside.
+  putPoly cuts strips out of one painting (poly_tunnel, _winter); inside, only the bare hoops show
+  (poly_tunnel_frame).
 - Not built: turning a poly tunnel the other way, other sizes, heated greenhouses. Test: tests/covers.lua.
+
+### See-through greenhouses and Gemini's small farm things (2026-12-22)
+- src/glass_rooms.lua: a greenhouse with look.glass shows its real room behind the glass, so when
+  the roof lifts off only the glass fades. The room is painted once into a picture and again only
+  after a change indoors (farm.roomVersion), a new day or season, or a visit by Thea. Mum's and
+  the community greenhouse use the same painting, so both are 5x6 tiles with the door on the front.
+  world.aroundGlass draws the painting 6 px outside the footprint, so the room's walls sit inside.
+- Evening light: main.lua drawLifted shares the dark wash between the outside and the room, so
+  nothing jumps at night when a roof lifts.
+- tools/pack_see_through.py <folder of sheets> cuts the sheets and works out how clear the glass is
+  from its distance to the grey background; then run tools/pack_buildings.py.
+  It also brings the poly tunnel and greenhouses down (lower, TUNNEL_HEIGHT, GREENHOUSE_HEIGHT), since
+  Gemini painted their doors two to three times Thea's height. Copy the corners it prints into
+  data/building_base.lua.
+- base.farm_things: bee hotel, wind chime, signposts, gatepost, stake and canoe, drawn with
+  world.farmThing. The plain boxes are the fall-back when a picture is missing.
+- tools/r36/estimate.sh can't judge the room picture: this kind of machine has no graphics chip, so
+  its one big canvas looks slow there.
 
 ### Skills and the run-down farm (2026-12-22)
 - Numbers in data/stats.lua, rules in src/stats.lua. Seven stats, 0 to 10. New Game asks for
@@ -753,8 +808,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Test: luajit tests/farm_move.lua (also floods the farm to check everything can be reached).
 
 ### Farmers market (2026-12-09)
-- Saturday farmers market (Hans, 2026-12-09; docs/design.md 5a): days have weekday names
-  (day.weekday; day 1 is a Monday). src/freshness.lua keeps the day each picked crop was
+- Save v17 adds a single outdoor cold cellar (8 wood, 6 stone). A moves one vegetable at a time, oldest first. B moves the empty cellar. Only bag contents count for sales, tasks and cooking. Each cold night uses 1/keeps of a batch, each warm night 1/keepsOut. The market keeps mixed batches separate inside a sale unit. See tests/cellar.lua.
+- Fivesday farmers market (Hans, 2026-12-09; docs/design.md 5a): days have weekday names
+  (day.weekday; see "Calendar"). src/freshness.lua keeps the day each picked crop was
   picked beside the bag (synced, oldest used first; data/crops.lua "keeps"); spoiled produce
   becomes base.compost each morning. src/farmers_market.lua + data/farmers_market.lua:
   wheelbarrow (recipe, loaded at the farm stand), Thea's stall at the green's table (44,24),

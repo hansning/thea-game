@@ -116,11 +116,20 @@ local function hull(x, y, facing, scale)
   return pts
 end
 
+-- Hans's painted canoe: it lies along a column, or mirrored, along a row
+local function paintedHull(x, y, facing, near)
+  love.graphics.setColor(1, 1, 1)
+  return require("src.sprites").drawPainted("base.farm_things", near and "canoe_near" or "canoe", 0, x, y + 21,
+    facing == "left" or facing == "right")
+end
+
 function boat.draw(x, y, facing, part, stroke)
   local outer = hull(x, y, facing, 1)
   if part ~= "front" then
     love.graphics.setColor(palette.get("lake_dark", 0.35))          -- its shadow on the water
     love.graphics.ellipse("fill", x, y + 3, 24, 7)
+  end
+  if part ~= "front" and not paintedHull(x, y, facing) then
     love.graphics.setColor(palette.get("fence"))
     love.graphics.polygon("fill", outer)
     love.graphics.setColor(palette.get("fence_dark"))
@@ -129,13 +138,13 @@ function boat.draw(x, y, facing, part, stroke)
     love.graphics.setLineWidth(1)
     love.graphics.polygon("line", outer)
   end
-  if part ~= "back" then
+  if part == "front" or part == nil and not require("src.sprites").painted["base.farm_things"] then
     -- the near half of the hull (screen-lower), so she sits down inside it
     local near = {}
     for i = 1, #outer, 2 do
       if outer[i + 1] >= y - 1 then near[#near + 1] = outer[i]; near[#near + 1] = outer[i + 1] end
     end
-    if #near >= 6 then
+    if #near >= 6 and not (part == "front" and paintedHull(x, y, facing, true)) then
       love.graphics.setColor(palette.get("fence"))
       love.graphics.polygon("fill", near)
       love.graphics.setColor(palette.get("fence_light"))
