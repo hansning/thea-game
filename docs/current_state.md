@@ -693,6 +693,33 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   town's picture (overworld paintTown, SPOTS, drawSmall). "crop" (data/overworld.lua) puts little
   plants on the fields round a farm; rockyShores turns a stretch of shore to bare rock.
 - Test: luajit tests/far_places.lua (walks round every place, and along the roads from home).
+- The sea cave (2026-12-23), a place with `cave = true` and no road: Ironwood's `mouth = { col, row, into }` makes a door
+  (src/map.lua, `cave = true` on it) and the view zooms through like a room's door. "X" is rock: round a mouth it's
+  invisible under the one mouth picture; inside, src/cave.lua draws tall rock behind the floor and low boulders in front.
+  A cave has no woods, weather, bugs or night, just a steady dark with `lights` (data/places.lua; day = daylight
+  that fades in the evening). Pictures: tools/make_cave.py, from the rocks
+  tools/cut_rocks.py cut out of Gemini's sheets (art_raw/rocks/). Checks: tests/cave.lua.
+- Rock edges (Hans, 2026-12-23): src/rock_edges.lua lines bare limestone with low ledges, on places with `rocky` or `spring`.
+  They're painted into the ground squares (no cost per frame) and only for looks: nobody bumps into them. Only the
+  shore's foam moves (none in winter). Stones: rocks.png, "base.rocks" in data/painted.lua. An "e" boulder outside a
+  fossil shore is one of five rocks, and crags near each other differ (src/cave.lua "shape").
+- Farm tools stay on the farm (Hans, 2026-12-23): map.onFarm(row) is her land and its buildings. Elsewhere
+  game.currentTool() has no action, so the bar, planting, chopping and setting things down all go; in towns and on
+  neighbours' farms it's "base.hands". In wild places (`wild` in data/places.lua) she holds a tool with `defence`
+  (data/tools.lua: shovel, axe, garden fork, broadfork) if she carries one; L / R change it. state.toolIndex is
+  kept for home. The net, lasso and crate (B) still travel.
+- Swinging (Hans, 2026-12-23: no broom out of nowhere): game.swing() swings whatever she holds (its "_swing" in
+  data/held_tools.lua) or waves her arms, for shooing (A, B). In a scuffle X swings at a rushing animal: it stops and
+  tires by `defence.tire`; with empty hands it's a clap, which only stops it. src/encounter.lua, tests/encounter.lua.
+  Checks: tests/farm_tools.lua.
+- Lookout Ridge (2026-12-23), the mountain trail, with the hot spring Hans asked for between the summits. Hills up to 14
+  levels ("maxHeight"; src/world_draw.lua tallReach looks further below the view for such tall ground), flat shelves
+  cut into them ("levels"), and trails drawn point to point (a plan step's "line", src/place_plan.lua). "X" there is a
+  crag (src/cave.lua) or the pool's rim. src/hot_spring.lua: player.soaking while in the water, `rest` = energy per
+  second of world time (40 an hour), steam, bench. Only head and shoulders show above cloudy water, always.
+  The soaking pictures are Thea's and Leo's own colours: a chosen hair or skin colour isn't applied to them yet.
+  Hold X ("sink" in data/controls.lua) to go under to the nose: soaking.png has nine depths across for each view.
+  Checks: tests/hot_spring.lua.
 - Whistling Dunes (2026-12-22): "dunes = true" makes "r" dune grass on sand that Thea can walk
   through. Sand is now one big painting (ground_world/sand.png, tools/make_mountain_ground.py), here,
   on the beaches and on the area map. The hills are kept gentle.
@@ -710,8 +737,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (src/plants.lua "starts", version 22); anything new saved by row outside the farm must do the same.
 - Next (Hans, 2026-12-22): three towns, each with its own architecture. Cedar Crossing is the second
   (stone and brick, craft workshops: Hans's pick; laid out 2026-12-22 with borrowed pictures, nobody lives
-  there yet and its doors only knock), Gull Harbour the third (not grown yet). Proposed, not agreed: a sea cave at Ironwood Bluffs, and a mountain trail
-  that ends at a natural hot spring (square 193, 138, between the two summits).
+  there yet and its doors only knock), Gull Harbour the third (not grown yet).
+  The mountain trail and its hot spring are at square 193, 138 (Lookout Ridge, below).
   Picture: project files, thea/overworld-plan/.
 
 ### Big area map (2026-12-06)

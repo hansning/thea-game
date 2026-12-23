@@ -274,7 +274,7 @@ function player.startAction(kind, icon, held)
 end
 
 function player.isBusy()
-  return player.action ~= nil
+  return player.action ~= nil or player.soaking ~= nil      -- (soaking: src/hot_spring.lua)
 end
 
 -- How far through the current action she is, from 0 to 1
@@ -374,20 +374,6 @@ function player.animate(dt, dx, dy)
   else
     player.animTime, turning = 0, 0   -- standing still
   end
-end
-
--- The broom swings in an arc in front of her during a sweep
-local function drawBroom(x, feetY)
-  local t = player.actionTime / ACTION_TIME.sweep           -- 0 to 1
-  local wx, wy = player.facingVector()
-  local fx, fy = (wx - wy) * 0.9, (wx + wy) * 0.45          -- on screen (isometric)
-  local base = math.atan2(fy, fx) - math.pi / 2              -- broom head points this way
-  local angle = base + (0.5 - t) * 2.4                       -- swing from one side to the other
-  local hx = x + fx * 4
-  local hy = feetY - 22 + fy * 4
-  love.graphics.setColor(1, 1, 1)
-  -- the broom image is 8x24 with the handle at the top; rotate around the handle end
-  love.graphics.draw(sprites.broomImage, hx, hy, angle, 1, 1, 4, 0)
 end
 
 -- Which way "facing" points on screen. In the isometric view the grid is
@@ -639,7 +625,6 @@ function player.draw()
   end
   local over = handInFront()
   if not over then drawHeld(x, feetY) end
-  if toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
   if toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   love.graphics.setColor(1, 1, 1)
   sprites.exact = true
@@ -651,7 +636,6 @@ function player.draw()
   end
   if over then drawHeld(x, feetY) end
   if tipped then love.graphics.pop() end
-  if not toolBehind and player.action == "sweep" and not inPicture then drawBroom(x, feetY) end
   if not toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   if rowing then boat.draw(player.x, player.y, boat.facing, "front", boat.stroke) end
 end

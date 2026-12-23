@@ -29,7 +29,7 @@ local raccoon = {
   visitedTonight = false,       -- it only comes once a night
   visitHour = 20.5,             -- when it sets out tonight (set by newDay)
   targetPlot = nil,            -- which plot it's after (chosen when it sets out)
-  scare = "shoo",               -- how it was startled: "shoo", "broom" or "scarecrow" (any deterrent)
+  scare = "shoo",               -- how it was startled: "shoo", "swing" or "scarecrow" (any deterrent)
   night = 1,                    -- which day's night it is (for the deterrents)
   scaredBy = nil,               -- the deterrent guarding tonight's target, if one works
   passedBy = nil,               -- a deterrent it walked past because it's used to it
@@ -207,7 +207,7 @@ function raccoon.canBeShooed(player)
   return raccoon.inReach(player)
 end
 
--- kind is "shoo" (A: Thea waves her arms) or "broom" (B: a gentle sweep).
+-- kind is "shoo" (A: a warning) or "swing" (B: a swing with what she holds, or a wave).
 -- fromX is where Thea is, so the raccoon jumps away from her.
 function raccoon.startle(kind, fromX)
   raccoon.scare = kind or "shoo"
@@ -228,7 +228,7 @@ function raccoon.draw()
   elseif raccoon.state == "startled" then
     -- a little jump: up and back down over the startled time
     local t = 1 - raccoon.timer / raccoon.startledFor
-    if raccoon.scare ~= "broom" then hop = math.floor(math.sin(t * math.pi) * 8) end
+    if raccoon.scare ~= "swing" then hop = math.floor(math.sin(t * math.pi) * 8) end
   else
     local speed = raccoon.state == "fleeing" and 0.08 or 0.2
     frame = (love.timer.getTime() % (speed * 2) < speed) and 1 or 2
@@ -253,7 +253,7 @@ function raccoon.draw()
     love.graphics.rectangle("fill", x - 11, y - 21, 22, 5)
     love.graphics.setColor(palette.get("barn_red"))
     love.graphics.rectangle("fill", x - 10, y - 20, w, 3)
-  elseif raccoon.state == "startled" and raccoon.scare ~= "broom" then
+  elseif raccoon.state == "startled" and raccoon.scare ~= "swing" then
     -- a startled "!" above its head
     love.graphics.setColor(palette.get("ink"))
     love.graphics.rectangle("fill", x - 2, y - 28 - hop, 5, 12)
@@ -261,7 +261,7 @@ function raccoon.draw()
     love.graphics.rectangle("fill", x - 1, y - 27 - hop, 3, 6)
     love.graphics.rectangle("fill", x - 1, y - 20 - hop, 3, 3)
   elseif raccoon.state == "startled" then
-    -- swept with the broom: a ring of little stars spins over its head
+    -- startled by a swing: a ring of little stars spins over its head
     local t = love.timer.getTime() * 6
     for i = 0, 2 do
       local a = t + i * 2.1

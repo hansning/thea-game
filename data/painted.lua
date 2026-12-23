@@ -302,6 +302,48 @@ local painted = {
       poses = { pine = { row = 1, frames = { 1 } }, pine_wind = { row = 2, frames = { 1 } } },
     },
     -- Gemini's mossy boulder and scarecrow (tools/pack_gemini_pieces.py)
+    -- the sea cave and the mountain (tools/make_cave.py): dark cave walls, crags, and the cave's mouth
+    ["base.cave"] = {
+      file = "cave.png", frame = { 288, 224 }, anchor = { 144, 212 },
+      poses = { wall1 = { row = 1, frames = { 1 } }, wall2 = { row = 1, frames = { 2 } },
+                wall3 = { row = 2, frames = { 1 } }, wall4 = { row = 2, frames = { 2 } },
+                crag1 = { row = 3, frames = { 1 } }, crag2 = { row = 3, frames = { 2 } },
+                crag3 = { row = 4, frames = { 1 } }, crag4 = { row = 4, frames = { 2 } },
+                mouth = { row = 5, frames = { 1 } } },
+    },
+    -- small stones for the edges of rocky ground and the shore (tools/make_cave.py)
+    ["base.rocks"] = {
+      file = "rocks.png", frame = { 96, 80 }, anchor = { 48, 74 },
+      poses = { ledge = { row = 1, frames = { 1 } }, pale = { row = 1, frames = { 2 } },
+                mossy = { row = 1, frames = { 3 } }, boulder = { row = 1, frames = { 4 } },
+                cairn = { row = 1, frames = { 5 } }, fern = { row = 2, frames = { 1 } },
+                stone = { row = 2, frames = { 2 } }, splash = { row = 2, frames = { 3 } },
+                foam = { row = 2, frames = { 4 } } },
+    },
+    -- the hot spring, its bench and bucket, and Thea and Leo soaking (tools/pack_batch8.py)
+    ["base.hot_spring"] = {
+      file = "hot_spring.png", frame = { 264, 176 }, anchor = { 132, 104 },
+      poses = { pool = { row = 1, frames = { 1 } }, winter = { row = 1, frames = { 2 } } },
+    },
+    ["base.hot_spring_things"] = {
+      file = "hot_spring_things.png", frame = { 72, 64 }, anchor = { 36, 54 },
+      poses = { bench = { row = 1, frames = { 1 } }, bucket = { row = 1, frames = { 2 } } },
+    },
+    ["base.soaking"] = {
+      file = "soaking.png", frame = { 64, 64 }, anchor = { 32, 52 },
+      -- a row for each view (with the towel: rows 5 to 8), nine depths across: thea_front1 to thea_front9...
+      poses = (function()
+        local poses = {}
+        for i, view in ipairs({ "thea_front", "thea_back", "leo_front", "leo_back" }) do
+          for depth = 1, 9 do poses[view .. depth] = { row = 4 + i, frames = { depth } } end
+        end
+        return poses
+      end)(),
+    },
+    ["base.cave_light"] = {
+      file = "cave_light.png", frame = { 128, 128 }, anchor = { 64, 64 },
+      poses = { glow = { row = 1, frames = { 1 } } },
+    },
     ["base.boulder"] = {
       file = "boulder.png", frame = { 96, 80 }, anchor = { 48, 74 },
       poses = { still = { row = 1, frames = { 1 } } },

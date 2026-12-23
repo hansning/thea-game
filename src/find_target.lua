@@ -253,6 +253,8 @@ local function findTarget()
   -- (a place can have its own words for a letter: its "looks" in data/places.lua)
   local r = map.regions[map.regionOfRow(fr) or ""]
   local own = r and r.place and placesData.places[r.place]
+  local soak = own and own.spring and require("src.hot_spring").target(fc, fr)
+  if soak then return soak end
   local look = own and own.looks and own.looks[letter] or placesData.looks[letter]
   if look then
     return { kind = "look", col = fc, row = fr, label = "Look", letter = letter, text = lookText(look) }
@@ -374,6 +376,7 @@ local function findTarget()
       t.note = "The " .. name .. "'s sap is running! Dad always tapped them... I could make a tap and pail (X)"
     elseif plant and plant.def.gives and tool.action ~= "chop" then
       t.note = "A " .. name .. ". " .. items[plant.def.gives.item].name .. ": " .. plants.whenText(plant.def.gives)
+    elseif not map.onFarm(fr) then t.note = "A " .. name .. ". Best left standing out here"
     elseif tool.action ~= "chop" then t.note = "A " .. name .. ". I'd need the axe to bring it down (L / R)"
     elseif player.energy < game.energyCost("chop") then t.note = "I'm too tired. I need a rest in bed"
     else
@@ -416,7 +419,8 @@ local function findTarget()
   local pump = facingPlot and farm.standingOn(facingPlot) == "pump"     -- (mended: a broken one is a repair)
   if letter == "w" or letter == "u" or pond or pump then
     local t = { kind = "well", col = fc, row = fr }
-    if tool.id ~= "base.watering_can" then
+    if not map.onFarm(fr) then t.note = letter == "u" and "A kitchen sink" or "A well. Cold and clear"
+    elseif tool.id ~= "base.watering_can" then
       t.note = pond and "The pond. I could fill the can here, or reshape it with the shovel"
         or (pump and "Dad's old pump. I could fill the can here")
         or (letter == "u" and "The kitchen sink. I could fill the can here")
@@ -426,6 +430,10 @@ local function findTarget()
     return t
   end
 
+  if state.placing and not map.onFarm(fr) then
+    return { kind = "none", col = fc, row = fr, bHint = "Put it away",
+             note = "This belongs back home on the farm" }
+  end
   if state.placing == "base.field_stakes" and not map.isInside(fc, fr) then
     -- marking a new field: first one corner stake, then the opposite corner
     local first = state.stakeA

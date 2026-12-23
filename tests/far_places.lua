@@ -22,7 +22,11 @@ end
 table.sort(names)
 for _, name in ipairs(names) do
   local r = map.regions[name]
-  local x, y = map.entryOf(name)
+  local x, y
+  if r.cave then            -- (no road: she comes in through its mouth)
+    for _, d in ipairs(map.doors) do if d.region == name then x, y = d.inX, d.inY end end
+    check(x, name .. ": no mouth leads in")
+  else x, y = map.entryOf(name) end
   local seen, todo, tiles = {}, { { math.floor(x / 12), math.floor(y / 12) } }, {}
   local n, knocks = 0, {}
   while #todo > 0 do

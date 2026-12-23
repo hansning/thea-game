@@ -296,6 +296,11 @@ local function pressA()
       end
     end
     return
+  elseif target.kind == "soak" then
+    -- into the hot spring (src/hot_spring.lua); any button or step and she's out again
+    require("src.hot_spring").enter(target.col, target.row)
+    game.say(require("data.places").places["base.lookout_ridge"].soak)
+    return
   elseif target.kind == "notice" then
     require("src.requests").board(game,state)
     return
@@ -325,7 +330,7 @@ local function pressA()
   end
   if target.kind == "raccoon" then
     player.faceToward(raccoon.x, raccoon.y)
-    player.startAction("shoo")
+    game.swing()
     local fx, fy = player.facingVector()
     effects.whoosh(player.x + fx * 10, player.y - 14 + fy * 6, fx, fy)
     raccoon.startle("shoo", player.x)

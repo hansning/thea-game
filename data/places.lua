@@ -13,6 +13,7 @@
 --   name    = shown on the area map and when Thea arrives
 --   arrive  = what she notices on arrival
 --   leave   = what she notices back on the road
+--   wild    = true: she keeps a tool in hand here to fend animals off (data/tools.lua "defence")
 --   rocky   = true: a bare limestone shore (stone banks, no cattails)
 --   fossils = true: its "e" boulders are flat slabs full of fossils
 --   northShore = true: the lake lies beyond its north edge instead
@@ -91,7 +92,7 @@ local data = {
       },
     },
     ["base.heron_marsh"] = {
-      region = "marsh", name = "Heron Marsh",
+      region = "marsh", wild = true, name = "Heron Marsh",
       arrive = "Heron Marsh. Cedars, cattails and the smell of mud. Something splashes.",
       leave = "Back out of the cedars.",
       ground = {
@@ -118,7 +119,7 @@ local data = {
       },
     },
     ["base.sandbar_point"] = {
-      region = "sandbar", name = "Sandbar Point", shore = true,
+      region = "sandbar", wild = true, name = "Sandbar Point", shore = true,
       arrive = "Sandbar Point. Wind, waves and warm sand. Gulls wheel overhead.",
       leave = "Back up from the shore. The road north leads to the village.",
       ground = {
@@ -145,7 +146,7 @@ local data = {
       },
     },
     ["base.cedar_hollow"] = {
-      region = "cedar_hollow", name = "Cedar Hollow",
+      region = "cedar_hollow", wild = true, name = "Cedar Hollow",
       arrive = "Cedar Hollow. Cool and green under the cedars. A woodpecker knocks somewhere.",
       leave = "Back out of the woods onto the road.",
       ground = {
@@ -224,7 +225,7 @@ local data = {
     -- climb one level per tile, so a hill steeper than that is a bluff she
     -- has to walk around (the lookout in the north-east has a gentle side).
     ["base.north_woods"] = {
-      region = "north_woods", name = "North Woods",
+      region = "north_woods", wild = true, name = "North Woods",
       arrive = "Into the North Woods. A creek chatters somewhere ahead. The way back out is the road past the signpost.",
       leave = "Out of the woods. Home is just south, down the lane.",
       sign = { 3, 25 },  -- a signpost by the road out: { col, row }, rows counted from its top
@@ -509,12 +510,101 @@ local data = {
         { "k", 45, 72 }, { "k", 49, 72 }, { "k", 53, 72 }, { "e", 66, 40 }, { "e", 41, 53 },
       },
     },
+    -- The sea cave under the bluffs (2026-12-23): no road leads here, only the
+    -- mouth in the rocks at Ironwood Bluffs ("mouth" above), and out again by its E.
+    -- cave = no sky: no woods, weather or bugs, always dim (src/cave.lua draws it).
+    -- lights = { col, row, how wide in pixels, palette colour, strength, day = daylight }
+    ["base.sea_cave"] = {
+      region = "sea_cave", wild = true, name = "The sea cave", cave = true, rocky = true, fossils = true,
+      arrive = "", leave = "",
+      lights = {
+        { 14, 22, 190, "wheat_light", 0.32, day = true },     -- the way out
+        { 10, 6, 170, "cream", 0.34, day = true },             -- a hole in the roof
+        { 20, 11, 210, "lake_light", 0.34 },                          -- the glowing pool
+        { 6, 16, 110, "lake_light", 0.28 },
+      },
+      looks = {
+        e = { any = "Shells, all turned to stone. The whole wall was a sea floor once. Mum would have been in here for hours." },
+        L = { any = "Driftwood, this far in. The big autumn storms must send waves right up the passage." },
+      },
+      ground = {
+        "XXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+        "XXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+        "XXXXXXXX...XXXXXXXXXXXXXXXXX",
+        "XXXXXX.......XXXXXXXXXXXXXXX",
+        "XXXXX..e......XXXXXXXXXXXXXX",
+        "XXXXX..........XXXXXXXXXXXXX",
+        "XXXXX.........XXXXX....XXXXX",
+        "XXXXXX.......XXXX........XXX",
+        "XXXXXXXX....XXXX...~~~...eXX",
+        "XXXXXXXXX...XXX...~~~~~...XX",
+        "XXXXXXXXX...XX...~~~~~~~..XX",
+        "XXXXXXXX..........~~~~~...XX",
+        "XXXXXX.............~~~...XXX",
+        "XXXX.........X..........XXXX",
+        "XXX..~~......XXX.....e.XXXXX",
+        "XXX.~~~~.....XXXXX...XXXXXXX",
+        "XXX..~~.......XXXXXXXXXXXXXX",
+        "XXXX..........XXXXXXXXXXXXXX",
+        "XXXXXe.........XXXXXXXXXXXXX",
+        "XXXXXXXX...L...XXXXXXXXXXXXX",
+        "XXXXXXXXXX.....XXXXXXXXXXXXX",
+        "XXXXXXXXXXXX...XXXXXXXXXXXXX",
+        "XXXXXXXXXXXXXEXXXXXXXXXXXXXX",
+        "XXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+      },
+    },
+    -- The mountain trail up to Lookout Ridge (2026-12-23), with the hot spring Hans asked
+    -- for in the hollow between the two summits. The trail climbs in switchbacks, past the lookout.
+    -- levels = flat shelves in the slopes; "X" here is a crag, or the rim of the pool.
+    -- spring = { col, row } of the pool's middle; rest = energy it gives back per second
+    -- of world time (an hour is 40 s); bench, soak = what she says.
+    ["base.lookout_ridge"] = {
+      region = "lookout_ridge", wild = true, name = "Lookout Ridge",
+      arrive = "The mountain trail. Dad said there was something at the top worth the sore legs, and wouldn't say what.",
+      leave = "Down off the mountain. The road runs south to home.",
+      ring = 13, lift = 1.9, shade = 1.7, maxHeight = 14,
+      hills = { { 10, 9, 17, 12 }, { 42, 7, 16, 10 }, { 26, 18, 22, 6 }, { 48, 32, 14, 5 }, { 16, 34, 13, 3.5 }, { 30, 40, 14, 2 } },
+      levels = { { 25, 16, 11, 7 }, { 50, 32, 7, 5 } },
+      spring = { 25, 15 }, rest = 1,
+      bench = "Mum's old towel hook is still nailed to this bench. Clothes go here, dry, so there's something warm to come back to.",
+      soak = "Oh, that's warm. It smells a little of stones. No wonder Dad kept it a secret (A gets me out, hold X to sink).",
+      looks = {
+        ["-"] = { any = "The whole of Harrowmere from up here: the bay, the gorge, and our roof, as small as a seed.",
+                  night = "Lamps along the bay, and one far light, turning. I left ours on.",
+                  winter = "Everything white but the bay. I can see our chimney smoking." },
+        e = { any = "Bare limestone, split by a thousand winters. There's a fern growing in the crack." },
+        X = { any = "Too steep to climb. The trail goes round." },
+      },
+      plan = { w = 60, h = 60, wild = 3,
+        { ",", 1, 1, 60, 60 }, { "t", 1, 1, 60, 60, chance = 0.17 },
+        -- above the trees: short grass, bare rock and a few bent pines
+        { "l", 4, 3, 53, 20 }, { "l", line = { { 10, 24 }, { 50, 24 } }, wide = 12 },
+        { "t", 4, 21, 53, 8, chance = 0.09, on = "la" },
+        { ".", line = { { 6, 6 }, { 16, 5 }, { 13, 12 }, { 5, 13 } }, wide = 7 },
+        { ".", line = { { 36, 6 }, { 48, 5 }, { 44, 11 } }, wide = 6 }, { ".", line = { { 9, 18 }, { 12, 20 } }, wide = 4 },
+        { ".", line = { { 38, 17 }, { 43, 19 } }, wide = 4 }, { "e", 4, 4, 52, 20, chance = 0.03 },
+        -- the two summits, in crags
+        { "X", 5, 5 }, { "X", 8, 4 }, { "X", 11, 5 }, { "X", 6, 8 }, { "X", 9, 8 }, { "X", 13, 7 }, { "X", 5, 12 }, { "X", 10, 11 }, { "X", 15, 4 }, { "X", 14, 11 },
+        { "X", 36, 5 }, { "X", 39, 4 }, { "X", 42, 5 }, { "X", 45, 4 }, { "X", 40, 8 }, { "X", 44, 8 }, { "X", 48, 6 }, { "X", 42, 11 },
+        -- the trail, with its edges clear of trees
+        { ",", line = { { 1, 49 }, { 20, 49 }, { 34, 45 }, { 47, 36 }, { 49, 32 } }, wide = 7 },
+        { "l", line = { { 49, 32 }, { 34, 32 }, { 18, 35 }, { 12, 29 }, { 19, 24 }, { 26, 21 } }, wide = 6 },
+        { "l", line = { { 48, 31 }, { 53, 34 } }, wide = 10 }, { ".", line = { { 49, 32 }, { 52, 33 } }, wide = 6 },
+        { "l", line = { { 22, 15 }, { 28, 19 } }, wide = 17 }, { ".", line = { { 22, 15 }, { 25, 14 }, { 27, 17 }, { 23, 18 } }, wide = 8 },
+        { "d", line = { { 1, 49.5 }, { 20, 49.5 }, { 34, 45 }, { 47, 36 }, { 48, 33 }, { 34, 32 }, { 18, 35 }, { 12, 29 }, { 19, 24 }, { 24, 21 } }, wide = 2 },
+        { "-", 51, 33 },
+        { "X", 23, 13, 5, 5 }, { "-", 21, 18 },
+        { "Z", 1, 49, 1, 2 }, { "G", 1, 48 }, { "G", 1, 51 },
+      },
+    },
     ["base.ironwood"] = {
-      region = "ironwood", name = "Ironwood Bluffs",
+      region = "ironwood", wild = true, name = "Ironwood Bluffs",
       arrive = "Ironwood Bluffs. Flat grey stone steps down into the clearest water you've ever seen.",
       leave = "Back up from the bluffs. Bramblewick is north.",
       shore = true, rocky = true, fossils = true, lift = 1.6, shade = 2,
       hills = { { 34, 4, 10, 6 }, { 22, 2, 9, 4 }, { 45, 6, 7, 5 } },
+      mouth = { 30, 10, into = "sea_cave" },   -- the sea cave's way in (the X rocks round it)
       looks = {
         e = { any = "A slab of limestone, full of little spiral shells. They're fossils: this was the bottom of a sea once.",
               winter = "A slab of limestone, glazed with ice from the spray." },
@@ -526,12 +616,12 @@ local data = {
         "aaaaaaattaaaaaaaaaaataataaatataattaaaattatataa",
         "aaataaaaaattaaaataaataataaaataattaaaaaatataaaa",
         "tattaaaaataaaaattaaaaaaaaaaaaaaaataaatttataaaa",
-        "ataaaaaattaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaat",
+        "ataaaaaattaaaaaaaaaaaaaaaXaaaaaaaaXaaaaaaaaaat",
         "Gaaaaaaataaaaataaaaaaaaaaaaaaaaattaataaaaaaaaa",
-        "Zdddddddtaaaaaaaaatataaaaaaaaaaaaaaaaaaaaaaaaa",
-        "Zdddddddddda...aaaaaaaataaaaaataaaaaaataaatata",
-        "Gaaaaaaaddddddd...aaaaaaaaa......taaaaaaaaaaat",
-        "aaaaataa...dddddddd.taaa...........aaaaaaaaaaa",
+        "ZdddddddtaaaaaaaaatataaaaaaaXXXaaaaaaaaaaaaaaa",
+        "Zdddddddddda...aaaaaaaataaaaX...aaaaaataaatata",
+        "Gaaaaaaaddddddd...aaaaaaaaa.X.....aaXaaaaaaaat",
+        "aaaaataa...dddddddd.aaaa...........aaaaaaaaaaa",
         "aaaataa........dddddddd.............ataaataaa.",
         "..aaa..............dddd...........e...aaaaa...",
         ".......e......................................",
@@ -555,7 +645,7 @@ local data = {
     -- the high dunes north of Sandbar Point (2026-12-22): smooth hills of sand
     -- with grass on them, a pool in the hollow and the open lake beyond
     ["base.whistling_dunes"] = {
-      region = "whistling_dunes", name = "Whistling Dunes",
+      region = "whistling_dunes", wild = true, name = "Whistling Dunes",
       arrive = "Whistling Dunes. Hills of pale sand, and the wind humming in the grass.",
       leave = "Back out of the dunes, with sand in both boots. Sandbar Point is just south.",
       shore = true, dunes = true, lift = 1.9, shade = 0.8,
@@ -610,7 +700,7 @@ local data = {
     -- the two lighthouses, one at each end of Harrowmere (Hans, 2026-12-22: out
     -- on the points, not in town). Their rooms are in data/interiors.lua.
     ["base.west_light"] = {
-      region = "west_light", name = "Lighthouse Point",
+      region = "west_light", wild = true, name = "Lighthouse Point",
       arrive = "Lighthouse Point. The road gives out here, and so does the land. Nothing but lake after this.",
       leave = "Back on the long road. It's a good walk home, round the mountain.",
       shore = true, rocky = true,
@@ -651,7 +741,7 @@ local data = {
     },
     -- (the sandy one)
     ["base.east_light"] = {
-      region = "east_light", name = "The East Light",
+      region = "east_light", wild = true, name = "The East Light",
       arrive = "The East Light, alone at the far end of the sand. The wind never quite stops.",
       leave = "Back along the shore. Sandbar Point is west.",
       shore = true,

@@ -5,7 +5,7 @@
 --   away      - not on the farm right now (wild ones visit during their hours)
 --   wander    - strolling about the farm
 --   follow    - (a pet) trotting along after Thea, or come to her side
---   startled  - just swept with the broom (a little hop away), or a shy
+--   startled  - just shooed with a swing (a little hop away), or a shy
 --               animal bolting because Thea came too close
 --   resting   - tired out: it sits down for a while, and trusts food more
 --   leaving   - its hours are over: heading out through the gap in the fence
@@ -284,6 +284,8 @@ function critters.update(dt, hour, player, outdoors)
     end
     if a.combat then
       -- Only the encounter moves the companion until it returns to Thea.
+    elseif a.state == "follow" and player and player.soaking then
+      -- Thea's in the hot spring (src/hot_spring.lua): it waits on the bank
     elseif a.state == "wander" then
       local mode = critters.petMode(a)
       if (mode == "follow" or mode == "come") and outdoors then

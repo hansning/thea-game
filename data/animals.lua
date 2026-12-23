@@ -38,7 +38,7 @@ return {
   -- ------------------------------------------------------------------
   -- Animals Thea can tame. Wild ones visit during their hours, wander the
   -- farm, and slowly come to trust her if she offers food. A gentle sweep
-  -- with the broom (B) tires one out; a tired animal sits down to rest, and
+  -- with whatever she holds (B) tires one out; a tired animal sits down to rest, and
   -- food offered then counts for much more. Nobody ever gets hurt: a tired
   -- animal just has a sit. Once it trusts Thea enough, it's tame and stays.
   -- frame = which row of assets/sprites/critters.png (walk A, walk B, resting)
