@@ -47,7 +47,7 @@ function spring.target(col, row)
              note = player.soaking and "Mmm. (hold X to sink down)" or nil }
   end
   if map.letter(col, row) == "-" and spring.near(col, row) then
-    return { kind = "look", col = col, row = row, label = "Look", letter = "-", text = def.bench }
+    return { kind = "look", col = col, row = row, label = "Look", letter = "towel bench", text = def.bench }
   end
 end
 

@@ -18,6 +18,7 @@
 --   pet (animal ID), tame (animal ID), turned (the raccoon turned back),
 --   visit (place ID), talk (villager ID), earn (n = dollars), craft (recipe ID),
 --   place (deterrent ID), net (insect ID), look (map letter; where = place ID),
+--   watch (a shy animal, data/shy_animals.lua; where = place ID), soak (in the hot spring),
 --   cook (meal ID), give (handled in quests.talk: bring something to someone),
 --   stall (set up at the Fivesday market), serve (n customers served there).
 --
@@ -228,6 +229,14 @@ function quests.morning(today)
   end
 end
 
+-- Thea walks into a place (place ID): its own tasks (from = "arrive") begin.
+function quests.arrive(place)
+  for _, q in ipairs(list) do
+    local st = quests.status[q.id]
+    if st and st.state == "waiting" and q.from == "arrive" and q.at == place then activate(q) end
+  end
+end
+
 -- The next page to show, or nil (main.lua shows it, then calls this again)
 function quests.nextPage()
   return table.remove(quests.inbox, 1)
@@ -251,7 +260,8 @@ function quests.journal()
       end
       table.insert(active, { title = q.title, lines = lines })
     elseif st and st.state == "waiting" then
-      if q.from == "door" then table.insert(waiting, "Something may come in the post tomorrow.")
+      if q.from == "arrive" then            -- (a surprise: she hasn't been there yet)
+      elseif q.from == "door" then table.insert(waiting, "Something may come in the post tomorrow.")
       else
         local villagers = require("data.villagers").people
         local who = villagers[q.from] and villagers[q.from].name or "Someone"
