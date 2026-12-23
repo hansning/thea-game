@@ -13,10 +13,13 @@ local crops = require("data.crops")
 local people = require("data.villagers").people
 local testing = require("data.testing")
 local bag = require("src.bag")
+local fresh = require("src.freshness")
 local day = require("src.day")
 
 local seedlings = {
   trays = {},     -- by place on the bench (1 to benchHolds): { crop = id, ready = day number }
+  gifts = {},     -- separate from bought so a new sale cannot replace an earlier gift
+  letters = {},   -- pages just collected, shown in order
   bought = {},    -- by villager ID (see above)
 }
 
@@ -171,18 +174,65 @@ function seedlings.ask(villagerId)
     key, b.told = "frost", #data.tellAfter
   end
   local own = data.people[villagerId]
+  if key == "harvest" and own and own.gift then
+    table.insert(seedlings.gifts, { id=villagerId, crop=b.crop, arrival=day.number + data.giftDelay })
+  end
   local line = own and own[key] or data.lines[key][pick % #data.lines[key] + 1]
   return (line:gsub("{crop}", word(b.crop)))
 end
 
--- ------------------------------------------------------------- saving
-function seedlings.reset() seedlings.trays, seedlings.bought = {}, {} end
+-- Mail arrives on a fixed morning, even if the player checks the box much later.
+function seedlings.hasMail()
+  for _, gift in ipairs(seedlings.gifts) do
+    if not gift.opened and gift.arrival <= day.number then return true end
+  end
+  return false
+end
 
-function seedlings.saveData() return { trays = seedlings.trays, bought = seedlings.bought } end
+function seedlings.collectMail()
+  for _, gift in ipairs(seedlings.gifts) do
+    if not gift.opened and gift.arrival <= day.number then
+      local id = gift.crop
+      local text = data.people[gift.id].gift:gsub("{crop}", word(id))
+      gift.opened = true
+      if fresh.label(id, gift.arrival, day.number) == "spoiled" then
+        gift.spoiled = true
+        bag.add("base.compost", 1)
+        text = text .. "\n\n" .. data.giftSpoiled
+      else
+        fresh.sync(id, bag.count(id), day.number)
+        fresh.putBack(id, gift.arrival, 1)
+        bag.add(id, 1)
+        text = text .. "\n\n" .. crops[id].name .. " x1"
+      end
+      table.insert(seedlings.letters, { title=data.giftTitle, sender=people[gift.id].name, text=text })
+    end
+  end
+end
+
+-- This is the player's answer, not another friendship-bearing harvest update.
+function seedlings.reply(id)
+  for i, gift in ipairs(seedlings.gifts) do
+    if gift.id == id and gift.opened then
+      table.remove(seedlings.gifts, i)
+      return gift.spoiled and data.giftReplyLate or data.people[id].reply
+    end
+  end
+end
+
+-- ------------------------------------------------------------- saving
+function seedlings.reset()
+  seedlings.trays, seedlings.bought, seedlings.gifts, seedlings.letters = {}, {}, {}, {}
+end
+
+function seedlings.saveData() return { trays = seedlings.trays, bought = seedlings.bought, gifts = seedlings.gifts } end
 
 -- saved = nil for saves made before seedlings: an empty bench
 function seedlings.loadData(saved)
   seedlings.reset()
+  for _, gift in ipairs(saved and saved.gifts or {}) do
+    if data.people[gift.id] and data.kinds[gift.crop] then table.insert(seedlings.gifts, gift) end
+  end
   for i, t in pairs(saved and saved.trays or {}) do
     if data.kinds[t.crop] then seedlings.trays[i] = { crop = t.crop, ready = t.ready } end
   end

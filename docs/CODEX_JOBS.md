@@ -45,7 +45,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 18. [ ] **Finish the first spring**: play on to the Spring Supper with testing mode off (2026-12-22). Brief below.
 19. [ ] **A cold cellar** to keep produce fresh longer (2026-12-22). Brief below.
 20. [ ] **People bring back what they grew** from her seedlings (2026-12-22). Brief below.
-21. [ ] **A little more speed** on the farm and in the house (2026-12-22). Brief below.
+21. [x] (started by ChatGPT, finished by Claude) **A little more speed** on the farm and in the house (2026-12-22). Brief below.
 22. [x] **Soil that remembers**: changing crops keeps a bed lively (2026-12-22). Brief below.
 23. [ ] **Two garden pests and their helpers** (2026-12-22). Brief below.
 24. [ ] **Play a whole year** and report (2026-12-22). Wait for the new calendar. Brief below.
@@ -471,7 +471,7 @@ on the same tile, the push seeder, save and load, and tools/r36/estimate.sh with
 Start from the newest `main` once jobs 14 to 17 are merged. If a job needs the one before it, branch
 from that one and say so. Numbers marked "proposed" are Claude's; Hans may change them.
 
-## Job 18 brief: finish the first spring
+## Job 18 [x] brief: finish the first spring
 
 **Why:** job 14 (docs/playtests/first_spring.md) stopped on day 10. Five tasks were never seen finished
 in a real game: Paloma's field guide, Quiet as a rabbit, A friend at dusk, Soup for Marguerite and the
@@ -514,7 +514,7 @@ and full, save and load, and an older save without one.
 
 **Not in this job:** upgrades, ice, preserves and jars, several cellars, or a room to walk into.
 
-## Job 20 brief: people bring back what they grew
+## Job 20 [x] brief: people bring back what they grew
 
 **What's there now:** villagers who buy a seedling remember it, and Thea can ask after 2, 5 and 9 days
 (src/seedlings.lua, data/seedlings.lua). Hans sells seedlings at a real market, and people do tell him

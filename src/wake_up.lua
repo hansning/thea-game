@@ -136,7 +136,8 @@ local function wakeUp()
   end
   local potted, pottedNames = require("src.seedlings").ready()
   if potted > 0 then tip = tip .. " The " .. pottedNames .. " seedlings on Mum's bench are ready." end
-  if market.hasMail() then tip = tip .. " And the mail's come... seeds!" end
+  if require("src.seedlings").hasMail() then tip = tip .. " There's a letter in my mailbox!" end
+  if next(market.mail) then tip = tip .. " And the mail's come... seeds!" end
   if farmersMarket.isMarketDay(day.number) then
     tip = "Saturday! Market day on Bramblewick's green, 8 AM to 1 PM. " .. tip
   elseif farmersMarket.isMarketDay(day.number + 1) then

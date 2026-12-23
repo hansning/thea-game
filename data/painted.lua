@@ -70,6 +70,8 @@ local painted = {
     [102] = { file = "house_boards", tiles = 2 }, [103] = { file = "house_lino", tiles = 2 },
     -- the area map's mountains (tools/make_mountain_ground.py)
     [100] = { file = "rock", tiles = 4 }, [101] = { file = "peak", tiles = 4 },
+    -- the flat limestone of the rocky shore (the same tool)
+    [104] = { file = "limestone", tiles = 4 },
     -- tall wild grass (Claude's code-painted grass, already in the game's view)
     [33] = { file = "tall_grass", tiles = 2 }, [34] = { file = "tall_grass", tiles = 2 },
     [38] = { file = "tall_grass", tiles = 2 }, [39] = { file = "tall_grass", tiles = 2 },

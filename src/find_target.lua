@@ -250,8 +250,12 @@ local function findTarget()
   end
   if letter == "N" then return { kind = "notice", col = fc, row = fr, label = "Read the notice board" } end
   -- something to look at in the neighbouring farms and wild areas
-  if placesData.looks[letter] then
-    return { kind = "look", col = fc, row = fr, label = "Look", letter = letter, text = lookText(placesData.looks[letter]) }
+  -- (a place can have its own words for a letter: its "looks" in data/places.lua)
+  local r = map.regions[map.regionOfRow(fr) or ""]
+  local own = r and r.place and placesData.places[r.place]
+  local look = own and own.looks and own.looks[letter] or placesData.looks[letter]
+  if look then
+    return { kind = "look", col = fc, row = fr, label = "Look", letter = letter, text = lookText(look) }
   end
 
   -- a branch or stone on the ground: any tool can pick it up

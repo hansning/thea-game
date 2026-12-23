@@ -45,6 +45,7 @@ local pauseMenu = require("src.pause")
 local house = require("src.house")
 local crops = require("data.crops")
 local market = require("src.market")
+local seedlings = require("src.seedlings")
 local freshness = require("src.freshness")
 local farmersMarket = require("src.farmers_market")
 local deterrents = require("src.deterrents")
@@ -433,7 +434,7 @@ local function newFarm()
   freshness.loadData(nil)
   farmersMarket.loadData(nil)
   plants.loadData(nil)
-  require("src.seedlings").reset()
+  seedlings.reset()
   guide.loadData(nil)
   villagers.marketDay = farmersMarket.isMarketDay(day.number)
   testingKit()
@@ -820,8 +821,10 @@ function realUpdate(dt)
   -- A menu is open (crafting or the calendar): the game waits
   -- A letter or a task to read (src/quests.lua): shown as a page, one at a time
   -- (testing mode can keep them from popping up: data/testing.lua skipStory)
-  if not state.menu and not game.travel and not doorway and not (testing.on and testing.skipStory) then
-    local page = quests.nextPage()
+  if not state.menu and not game.travel and not doorway then
+    -- Letters picked up by hand also open when automatic story pages are off.
+    local page = seedlings.letters[1] and table.remove(seedlings.letters, 1)
+    if not page and not (testing.on and testing.skipStory) then page = quests.nextPage() end
     if page then
       page.title, page.text = heroText(page.title or ""), heroText(page.text or "")
       page.sender = page.sender and heroText(page.sender)
