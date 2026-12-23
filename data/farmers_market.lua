@@ -1,4 +1,4 @@
--- data/farmers_market.lua: the Saturday farmers market in Bramblewick.
+-- data/farmers_market.lua: the Fivesday farmers market in Bramblewick.
 -- (Design: Hans approved Phase 1 on 2026-12-09; the doc is linked in
 -- docs/design.md.) Thea brings produce in her wheelbarrow, sets up at a
 -- market table on the green, keeps her crates full and serves a line of
@@ -7,7 +7,7 @@
 -- Hours are game hours; seconds are real seconds (at 1x speed).
 
 return {
-  marketDay = 6,            -- day of the week (data/calendar.lua weekdays): Saturday
+  marketDay = 5,            -- day of the week (data/calendar.lua weekdays): Fivesday
   setUp = 7,                -- Thea can set up her stall from 7 AM...
   opens = 8,                -- customers come from 8 AM...
   closes = 13,              -- ...to 1 PM, then everyone packs up
@@ -35,7 +35,7 @@ return {
 
   -- Customers
   perMarket = { 6, 18 },    -- how many come: from reputation 0 to reputation 100
-  rainFewer = 0.6,          -- a rainy Saturday brings this share of them
+  rainFewer = 0.6,          -- a rainy Fivesday brings this share of them
   fullHelps = 1.5,          -- a full-looking stall draws them in this much faster than an empty one
   patience = 30,            -- real seconds the first in line waits before "I'll come back later"
   asks = { 1, 2 },          -- how many things one customer asks for
@@ -72,7 +72,7 @@ return {
       "Good to see you! I'll have %s.",
     },
     thanks = {
-      "Lovely, thank you!", "Smells like a garden. Thanks!", "See you next Saturday.",
+      "Lovely, thank you!", "Smells like a garden. Thanks!", "See you next Fivesday.",
       "That's just right. Thanks!", "I'll enjoy these tonight.", "Thanks kindly. See you soon!",
       "A treat for the kitchen. Thanks!", "Much obliged!", "You've made supper easy.",
       "Thanks! Have a good market.",
@@ -91,7 +91,7 @@ return {
       "No %s today? Next week, then.", "Oh, all gone? No worries.", "I came a little too late!",
       "No %s left? I'll try another.", "The early birds got them, eh?",
       "I'll save a spot for next week.", "Sold out already? Good for you!",
-      "I'll come earlier next Saturday.",
+      "I'll come earlier next Fivesday.",
     },
     wander = {
       "I'll come back later, dear.", "Looks like a while. I'll do a lap first.",

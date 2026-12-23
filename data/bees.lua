@@ -32,7 +32,7 @@ return {
   --   flowering shrub is a big bunch of flowers).
   flowers = { meadow = 1, crop = 1, shrub = 2 },
   -- the colony, ordered at the mailbox (comes in the post the next morning,
-  -- as real package bees do in spring)
+  -- as real package bees do in spring). { 1, 5 } = parts of the season, out of ten (data/calendar.lua)
   colony = { price = 30, seasons = { spring = true, summer = { 1, 5 } } },
   -- crops that need bees (data/crops.lua habit.needsBees) give this many more
   -- when a hive or a bee hotel is close enough
