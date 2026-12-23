@@ -68,6 +68,26 @@ def add_shore(g, put):
     return top
 
 
+# Thick forest (Hans, 2026-12-23, pinned on a picture of the farm): the middle
+# tile of each, then how far it reaches across and down.
+FORESTS = [(4, 73, 17, 13), (112, 10, 14, 12)]
+
+
+def add_forest(g, put):
+    """The thick forests. No two trunks touch, even at the corners, so Thea can
+    always walk between them."""
+    for c0, r0, across, down in FORESTS:
+        for r in range(3, H - 9):
+            for c in range(3, W - 1):
+                away = math.hypot((c - c0) / across, (r - r0) / down)
+                if away > 1 or g[r - 1][c - 1] != "m" or noise(c, r) >= 520 * min(1, 1.6 - away * 1.3):
+                    continue
+                near = [g[rr - 1][cc - 1] for rr in range(r - 1, r + 2) for cc in range(c - 1, c + 2)]
+                if any(ch in "dfPMYO" for ch in near):
+                    continue
+                put("PMPYO"[noise(r, c) % 5], c, r)
+
+
 def add_woods(g, put, yard):
     """Loose groves over the new wild land: never on the old yard, beside a
     path, or right next to another tree."""
@@ -175,6 +195,7 @@ def layout():
             ("O", 4, 34), ("P", 9, 37), ("Y", 15, 36), ("P", 44, 5), ("M", 49, 4), ("O", 56, 9), ("Y", 55, 13),
             ("P", 56, 18), ("O", 45, 22), ("M", 56, 29), ("P", 50, 28), ("Y", 47, 40), ("P", 56, 38), ("O", 17, 38)]:
         put(ch, c, r, only="gm")
+    add_forest(g, put)
     add_woods(g, put, lambda c, r: c <= 58 and r <= 42)
     add_shore(g, put)
     # the fence round the farm, with the lane's gap at the top

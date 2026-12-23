@@ -2118,6 +2118,29 @@ function addWildPlants(add, ctx)
   end)
 end
 
+-- How many clumps stand on this water tile in one of the farm's cattail beds
+-- (data/terrain.lua "cattails"): thick by the bank, thinner further out and
+-- toward the bed's ends, none past three tiles from land.
+function waterside.cattailBed(col, row, n)
+  if here ~= map.regions.farm or not inFarm(col, row) then return 0 end
+  for _, bed in ipairs(require("data.terrain").cattails) do
+    local away = math.sqrt((col - bed[1]) ^ 2 + (row - here.first + 1 - bed[2]) ^ 2) / bed[3]
+    if away <= 1 then
+      for out = 1, 3 do
+        for d = -out, out do
+          if not (waterside.wet(col + d, row - out) and waterside.wet(col + d, row + out)
+              and waterside.wet(col - out, row + d) and waterside.wet(col + out, row + d)) then
+            local clumps = 4 - out - (away > 0.7 and 1 or 0)
+            if out == 3 and n % 3 == 0 then clumps = 0 end     -- a ragged outer edge
+            return math.max(0, clumps)
+          end
+        end
+      end
+    end
+  end
+  return 0
+end
+
 -- Cattails along the banks and lily pads out on the water (Hans, 2026-12-11),
 -- only where the water is sheltered (ponds, the river and its mouth), not
 -- along the open lake. Painted into the ground pictures with the grass
@@ -2144,7 +2167,22 @@ function waterside.addPlants(add, ctx)
           end
         end
         local wx, wy = (col - 0.5) * T, (row - 0.5) * T
-        if land >= 8 and edge and n % 3 ~= 0 then
+        local clumps = waterside.cattailBed(col, row, n)
+        if clumps > 0 then
+          for i = 1, clumps do
+            -- (each clump off the middle its own way, so no rows show)
+            local m = hash(col * 3 + i, row * 5 + i * 7)
+            local cx, cy = wx + m % 19 - 9, wy + math.floor(m / 19) % 19 - 9
+            local sx, sy = iso.point(cx, cy)
+            if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW) then
+              add(cx, cy, function()
+                love.graphics.setColor(1, 1, 1)
+                sprites.drawPainted("base.waterside", m % 2 == 0 and "cattails1" or "cattails2", 0,
+                  sx, sy + 3, m % 4 < 2, 0.8 + (m % 5) * 0.09)
+              end)
+            end
+          end
+        elseif land >= 8 and edge and n % 3 ~= 0 then
           wx, wy = wx + lx * 7 + n % 5 - 2, wy + ly * 7 + n % 3 - 1
           local sx, sy = iso.point(wx, wy)
           if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW) then

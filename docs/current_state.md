@@ -832,7 +832,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   a painted one comes.
 - 120 x 96 tiles since 2026-12-22 (Hans: "much much bigger"), four times the land. The yard kept its
   tile numbers in the top left part; the new land is to the east and south: grassed-over fields, cart
-  tracks (columns 27, 62, 98; rows 24-25, 58), groves (add_woods), a second pond and the shore
+  tracks (columns 27, 62, 98; rows 24-25, 58), groves (add_woods), two thick forests (FORESTS, add_forest: no two trunks touch), cattail beds (data/terrain.lua "cattails"), a second pond and the shore
   (add_shore, around row 90, dock at column 27). All made by tools/farm_layout.py.
 - To keep it quick: farm.update only looks at worked ground (farm.worked, made again after each
   farm.apply), rain only wets worked ground, and a save leaves out wild plots nothing happened to

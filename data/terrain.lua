@@ -39,11 +39,19 @@ return {
   -- outside the east fence and meets the lake at the farm's south-east
   -- corner, where its marshy mouth (sand, reeds, willows) is on the farm's
   -- own map (data/maps/farm.tmx). Points along its middle, counted like the
-  -- farm's tiles (columns past 60 are in the woods), and how wide it is
+  -- farm's tiles (columns past 120 are in the woods), and how wide it is
   -- there in tiles. Only drawn: Thea can't go outside the fence yet.
   river = {
     { 130, 30, 2.0 }, { 127, 42, 2.2 }, { 124, 54, 2.4 }, { 125, 66, 2.6 },
     { 123, 78, 2.8 }, { 122, 86, 3.4 }, { 121, 91, 4.5 }, { 120, 96, 6 },
+  },
+
+  -- Thick cattail beds along the farm's shore (Hans, 2026-12-23, pinned on a
+  -- picture of the farm): the middle tile of each, { column, row, how many
+  -- tiles it reaches }. Only drawn, on water near the bank.
+  cattails = {
+    { 10, 91, 6 },      -- the quiet corner west of the dock
+    { 72, 90, 6 },      -- the bay in the middle of the long shore
   },
 
   -- Hills are drawn this many times taller than their level (the walking
