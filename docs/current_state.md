@@ -492,6 +492,10 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   crops on packed or grassy soil can get weeds. Growth runs at 75% until B
   pulls them. Pulling costs no energy. Mulch prevents new weeds. Loose soil
   and raked beds stay clear. Tune the interval and multiplier in data/farming.lua.
+- Save v18 records the family at the first food, flower or seed harvest. Repeating
+  it slows growth by 15% with no yield loss. Finished compost replaces the penalty
+  with its usual 25% boost. Changing family or resting over winter clears fatigue.
+  Lively beds sometimes show a worm during digging or raking. See tests/soil_memory.lua.
 - Save v16 remembers trellises. Craft with two wood and one fibre. Place
   from the bag on empty ground or sprouts, then B lifts an empty support.
   Tomatoes and snow peas give one extra per pick. The trellis uses the

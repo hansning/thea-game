@@ -19,6 +19,13 @@ local function add(x, y, vx, vy, colour, life, size, gravity)
 end
 
 -- A puff of soil, for planting
+-- A brief curl in the turned earth, using the same fading dots as the clods.
+function effects.worm(x, y)
+  for i = -4, 4 do
+    add(x+i, y+math.sin(i), 0, 1, "rosecoat", 1.2, 2)
+  end
+end
+
 function effects.dust(x, y)
   for i = 1, 14 do
     local a = math.random() * math.pi * 2
