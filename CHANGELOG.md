@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- You can see through the glass now, from Hans's Gemini sheets: the greenhouses show their real beds and benches from outside, so only the glass fades when Thea walks in. Cold frames, low tunnels and poly tunnels show their crops, with snow on them in winter. The bee hotel, wind chime, signposts, gatepost, corner stakes and canoe are painted too, and the apple cellar has snow.
 - Slightly less work on every frame on the farm: ripe crops, the edges of the screen and the house shadow are no longer worked out again.
 - Finished the spring playtest through supper, clarified carrot and bug hints and stopped early catches counting twice.
 - Five new places on the big map: a vineyard, a dairy, a lavender farm, a pumpkin and berry farm, and Ironwood Bluffs, a limestone beach. Farms and small towns show their own buildings on the map, and the invisible fences at Saltwind and Cedar Crossing are fixed.

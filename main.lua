@@ -1057,6 +1057,12 @@ local function drawLifted(view, viewW, zoom)
   local region = map.regionAt(player.feetTile()) or "farm"
   local inside = liftoff.floor ~= nil
   local fade = liftoff.eased()
+  -- The evening's blue wash moves over smoothly: with the roof on it lies over
+  -- everything (late, painting included); with the roof off it's only outside
+  -- (early), and half as strong in the room. Nothing jumps as she walks in.
+  local dark = day.darkness()
+  local late = dark * (1 - fade)
+  local early = late < 1 and 1 - (1 - dark) / (1 - late) or 0
   local base = { state = state, tools = tools, view = view, viewW = viewW, zoom = zoom, res = RES,
                  groundRes = screenRes < 2 and 2 or nil }
   local function ctxWith(t) for k, v in pairs(base) do t[k] = v end; return t end
@@ -1068,7 +1074,7 @@ local function drawLifted(view, viewW, zoom)
   local outside = map.regionOfRow(door.row) or "farm"
   love.graphics.push()
   love.graphics.translate(-camera.x, -camera.y)
-  worldDraw.draw(ctxWith({ region = outside, inside = false, hideHouse = not b, hideBuilding = b, noCursor = inside,
+  worldDraw.draw(ctxWith({ region = outside, inside = false, hideHouse = not b, hideBuilding = b, noCursor = inside, night = early,
                            camX = camera.x, camY = camera.y }))
   -- 2. the paper haze, centred on the building, a ring of tiles clear around it
   if fade > 0 then
@@ -1092,7 +1098,7 @@ local function drawLifted(view, viewW, zoom)
       local camX, camY = camera.x - isx, camera.y - isy + lift + liftoff.raise(floor)
       love.graphics.push()
       love.graphics.translate(-camX, -camY)
-      worldDraw.draw(ctxWith({ region = floor, inside = true, roomOnly = true,
+      worldDraw.draw(ctxWith({ region = floor, inside = true, roomOnly = true, night = dark * 0.5 * fade,
                                noCursor = not (inside and floor == liftoff.floor), camX = camX, camY = camY }))
       if i < #floors then
         -- Thea is on a floor above this one: it dims under her
@@ -1110,6 +1116,11 @@ local function drawLifted(view, viewW, zoom)
   love.graphics.translate(-camera.x, -camera.y)
   if b then worldDraw.drawBuildingOver(b, 1 - fade) else worldDraw.drawHouseOver(1 - fade) end
   love.graphics.pop()
+  if late > 0 then
+    love.graphics.setColor(palette.get("lake_dark", late))
+    love.graphics.rectangle("fill", 0, 0, viewW, view)
+    love.graphics.setColor(1, 1, 1)
+  end
   love.graphics.pop()
 end
 

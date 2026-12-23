@@ -662,7 +662,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Low tunnel (base.tunnel, dry = true; first called caterpillar tunnel): over mown ground or crops. Rain can't get in. Neighbouring sections join
   up, along a row or down a column (yard.tunnelShape in src/yard_draw.lua). Thea walks through.
 - With more in the bag she carries on to the next tile; B stops. The shovel lifts them.
-- Drawn as stand-ins in src/yard_draw.lua, one baked picture per shape. Icons are stand-ins too.
+- Painted, see-through (Gemini, 2026-12-22): base.covers. yard.tunnelPiece picks a low tunnel's
+  piece (alone, front, middle, back), mirrored when it runs down a column. They're sorted in
+  front of their tile, so the crops show through. The icons are still stand-ins.
 - Poly tunnel (base.poly_tunnel; Hans: "unheated poly tunnels"): walk-in, 7x5 tiles (w, h in
   data/covers.lua). Every plot under it has plot.cover; its back corner also has
   plot.coverCorner, and farm.polyTunnels lists them. The plots inside are ordinary farm plots.
@@ -672,7 +674,27 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - In winter, cool-season crops inside grow at "winter" speed (0.3) and the ground doesn't freeze.
 - Drawn in slices (yard.draw putPoly) so things sort properly inside; liftoff.roofs = farm.polyTunnels
   fades the plastic. Shovel: digs over when she's inside, takes the tunnel down from outside.
+  putPoly cuts strips out of one painting (poly_tunnel, _winter); inside, only the bare hoops show
+  (poly_tunnel_frame).
 - Not built: turning a poly tunnel the other way, other sizes, heated greenhouses. Test: tests/covers.lua.
+
+### See-through greenhouses and Gemini's small farm things (2026-12-22)
+- src/glass_rooms.lua: a greenhouse with look.glass shows its real room behind the glass, so when
+  the roof lifts off only the glass fades. The room is painted once into a picture and again only
+  after a change indoors (farm.roomVersion), a new day or season, or a visit by Thea. Mum's and
+  the community greenhouse use the same painting, so both are 5x6 tiles with the door on the front.
+  world.aroundGlass draws the painting 6 px outside the footprint, so the room's walls sit inside.
+- Evening light: main.lua drawLifted shares the dark wash between the outside and the room, so
+  nothing jumps at night when a roof lifts.
+- tools/pack_see_through.py <folder of sheets> cuts the sheets and works out how clear the glass is
+  from its distance to the grey background; then run tools/pack_buildings.py.
+  It also brings the poly tunnel and greenhouses down (lower, TUNNEL_HEIGHT, GREENHOUSE_HEIGHT), since
+  Gemini painted their doors two to three times Thea's height. Copy the corners it prints into
+  data/building_base.lua.
+- base.farm_things: bee hotel, wind chime, signposts, gatepost, stake and canoe, drawn with
+  world.farmThing. The plain boxes are the fall-back when a picture is missing.
+- tools/r36/estimate.sh can't judge the room picture: this kind of machine has no graphics chip, so
+  its one big canvas looks slow there.
 
 ### Skills and the run-down farm (2026-12-22)
 - Numbers in data/stats.lua, rules in src/stats.lua. Seven stats, 0 to 10. New Game asks for

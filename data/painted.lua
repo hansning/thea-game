@@ -229,6 +229,29 @@ local painted = {
       file = "coop.png", frame = { 96, 96 }, anchor = { 48, 94 },
       poses = { coop = { row = 1, frames = { 1 } }, coop_winter = { row = 1, frames = { 2 } } },
     },
+    -- glass and plastic to grow under (tools/pack_see_through.py): the cold
+    -- frame, and a tile of low tunnel on its own, at the front end of a run, in
+    -- the middle, and at the back end. Second row: in snow. The anchor is the
+    -- middle of the tile. The tunnel runs down a column; mirrored, along a row.
+    ["base.covers"] = {
+      file = "covers.png", frame = { 92, 108 }, anchor = { 46, 86 },
+      poses = {
+        cold_frame = { row = 1, frames = { 1 } }, alone = { row = 1, frames = { 2 } }, front = { row = 1, frames = { 3 } },
+        middle = { row = 1, frames = { 4 } }, back = { row = 1, frames = { 5 } },
+        cold_frame_winter = { row = 2, frames = { 1 } }, alone_winter = { row = 2, frames = { 2 } },
+        front_winter = { row = 2, frames = { 3 } }, middle_winter = { row = 2, frames = { 4 } }, back_winter = { row = 2, frames = { 5 } },
+      },
+    },
+    -- small farm things that used to be boxes (tools/pack_see_through.py)
+    ["base.farm_things"] = {
+      file = "farm_things.png", frame = { 112, 96 }, anchor = { 56, 90 },
+      poses = {
+        bee_hotel = { row = 1, frames = { 1 } }, chime = { row = 1, frames = { 2 } }, chime_blown = { row = 1, frames = { 3 } },
+        sign = { row = 1, frames = { 4 } }, signs = { row = 1, frames = { 5 } },
+        gatepost = { row = 2, frames = { 1 } }, stake = { row = 2, frames = { 2 } },
+        canoe = { row = 2, frames = { 3 } }, canoe_near = { row = 2, frames = { 4 } },
+      },
+    },
     -- insects (data/insects.lua row): wings up, wings down, facing left
     ["base.insects"] = { file = "insects.png", frame = { 24, 24 }, anchor = { 12, 12 }, poses = {} },
     -- three grass tufts, each upright then bent; in the wind they flip
