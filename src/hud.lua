@@ -357,7 +357,7 @@ local function drawStall(top)
     if c.crop and #c.units > 0 then
       love.graphics.setColor(1, 1, 1)
       sprites.drawProduce(c.crop, cx + 4, y + 2, 2.3)
-      love.graphics.setColor(palette.get(DOT[fresh.label(c.crop, c.units[1], day.number)] or "cream"))
+      love.graphics.setColor(palette.get(DOT[fresh.unitLabel(c.units[1], day.number)] or "cream"))
       love.graphics.circle("fill", cx + size - 9, y + 17, 6)
       love.graphics.setColor(palette.get("cream"))
       love.graphics.print(#c.units .. "/" .. data.crateHolds, cx + 4, y + size + 8 - smallFont:getHeight())

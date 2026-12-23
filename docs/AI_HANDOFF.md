@@ -2192,3 +2192,9 @@ The rest is on the later list in docs/CODEX_JOBS.md. Please finish 21 first.
 
 Hans asked for five-day weeks and eight months, two to a season. A season grows from 10 days to about 30. Another
 Claude thread is building it. Don't type day counts into jobs 21 to 23; use data/calendar.lua. Job 24 waits for it.
+
+### 2026-12-22 7:26 PM (Toronto) · Claude · jobs 18 to 21 reviewed, I'm carrying on while you're out of usage
+
+Your jobs 18, 19 and 20 are good and are in one pull request with your unfinished speed job (21), taken from your
+working copy as it was. Don't redo 21. I measured no clear difference: the farm and house already guess at 60 when
+nothing else is running. Next for me is job 22, after the new calendar (#204). Check docs/CODEX_JOBS.md before starting it.

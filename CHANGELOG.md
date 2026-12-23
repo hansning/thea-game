@@ -3,11 +3,14 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Slightly less work on every frame on the farm: ripe crops, the edges of the screen and the house shadow are no longer worked out again.
+- Finished the spring playtest through supper, clarified carrot and bug hints and stopped early catches counting twice.
 - Five new places on the big map: a vineyard, a dairy, a lavender farm, a pumpkin and berry farm, and Ironwood Bluffs, a limestone beach. Farms and small towns show their own buildings on the map, and the invisible fences at Saltwind and Cedar Crossing are fixed.
 - An easier start, from the first playtest (Hans): the raccoon takes 8 seconds to eat a crop, not 5, and the farm stand task asks for 5 vegetables, not 6.
 - Hans's fourth Gemini batch is in: villagers and market customers take real steps and show their backs when they walk away, six kinds of town building (the inn, the church and many homes) have snow in winter, the winter meadow has painted seed heads and dry grass, and branches, stones, weeds and ladybugs are painted.
 - Craft a trellis before planting or at sprout stage for one extra tomato or snow pea at every picking.
 - Craft a compost bin, add scraps and fibre, then spread finished compost to speed up one crop.
+- Craft a movable cold cellar for 40 vegetables. Batches remember their picking day and nights spent cold.
 - Moved farm interactions, saving and menus out of main.lua, leaving 64 of 200 local names free.
 - Played two first springs, restored the missing third farmhouse box and fixed crafting the bug net.
 - The villagers are the same scale as Thea, Leo and the doors now. The grown-ups were nearly twice Thea's height, so she looked like a child beside them. Market vendors stand a step clear of their stalls.
@@ -28,6 +31,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Buy a tin at the hardware store and paint Dad's mended pump red, green, blue or yellow.
 - Companions grow up when petted at level 5. At level 20 and five hearts, the bell offers an optional Grand look. Rescued raccoons start grown.
 - Companions have personalities, natural talents and occasional rare gifts. Check the bell and the Animals journal.
+- Marguerite, Owen and Paloma send a letter and a share of their harvest after the last seedling chat.
 - Seedlings (Hans): sow trays on Mum's potting bench in the greenhouse, then plant the seedlings for a head start or sell them by the pot at the farm stand and the Saturday market. Whoever buys one remembers it: some days later Thea can ask how it's doing, and they tell her in three visits, from the first leaves to the harvest. Asking adds friendship (or market reputation, for townsfolk without names). Test: tests/seedlings.lua.
 - Dad's garden fork (Hans), in the shed with the other tools: lift carrots and onions with it for one more from every patch. The broadfork still does the soil. Stand-in picture.
 - Tools are held properly (Hans): in her hand and beside her, never across her front, walking and working, from the front and back. The watering can hangs at her side and pours from there. Working with her back to us now shows her back, and Leo no longer looks the wrong way from behind.

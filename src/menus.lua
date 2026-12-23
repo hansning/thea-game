@@ -4,6 +4,8 @@
 -- journal, src/journal.lua. The old "craft" list here is no longer opened.)
 -- Up/down choose, A picks, B closes.
 
+local farm = require("src.farm")
+local cellar = require("src.cellar")
 local farming = require("data.farming")
 local screen = require("src.screen")
 local palette = require("data.palette")
@@ -68,6 +70,7 @@ local function stoveRows()
 end
 
 function menus.rows(state, ctx)
+  if state.menu == "cellar" then return cellar.rows(farm, cropIds) end
   if state.menu == "craft" then return bagRows(ctx) end
   if state.menu == "stand" then
     -- produce Thea has picked: carrots are counted on their own
@@ -164,7 +167,16 @@ function menus.update(state, input, ctx)
   if input.wasPressed("down") then state.menuIndex = state.menuIndex % n + 1 end
   if input.wasPressed("confirm") then
     local row = rows[state.menuIndex]
-    if row.kind == "rack" then
+    if state.menu == "cellar" then
+      local c = farm.cellar
+      farm.apply{type=row.kind, crop=row.crop, plot=farm.plotAt(c.col,c.row).id}
+      -- Keep the same action selected while the two sections change length.
+      local nextRows = menus.rows(state, ctx)
+      state.menuIndex = math.max(1, math.min(state.menuIndex, #nextRows))
+      for i, nextRow in ipairs(nextRows) do
+        if nextRow.kind == row.kind and nextRow.crop == row.crop then state.menuIndex = i end
+      end
+    elseif row.kind == "rack" then
       ctx.onRack(row.tool)
     elseif row.kind == "stand" then
       ctx.onPutOut(row.crop)
@@ -238,7 +250,7 @@ end
 
 -- The small heading above each kind of row (short: the details of the chosen
 -- row say the rest)
-local HEADINGS = { place = "Build", eat = "Eat", cook = "Cook",
+local HEADINGS = { store = "Put in", withdraw = "Take out", place = "Build", eat = "Eat", cook = "Cook",
                    rack = "Carry two big tools", stand = "Put out to sell",
                    load = "Load for Saturday market", unload = "Load for Saturday market",
                    tray = "On the bench", sow = "Sow a tray",
@@ -274,7 +286,9 @@ local function rowDetails(row, ctx)
   local soft = "bark"
   local made = row.recipe or (row.stock and row.stock.recipe)
   local done = made and made.once and bag.built[made.id]
-  if row.kind == "rack" then
+  if row.kind == "store" or row.kind == "withdraw" then
+    add(soft, row.kind == "store" and "Put one in, oldest first." or "Take one out, oldest first.")
+  elseif row.kind == "rack" then
     add(soft, row.tool.about)
   elseif row.kind == "tray" then
     local nights = row.tray.ready - day.number
@@ -384,7 +398,14 @@ local function drawList(state, ctx, title)
   -- top right: Thea's money in the shops, or what's in her bag
   -- (carrots, wood, stone, fibre, mulch) at the stove and the rack
   local shopping = state.menu == "stand" or state.menu == "mail" or state.menu == "shop" or state.menu == "hardware"
-  if shopping then
+  if state.menu == "cellar" then
+    love.graphics.setFont(small)
+    love.graphics.print("Only food in my bag counts for sales, cooking and tasks.", x + 24, top)
+    top = top + small:getHeight() + 8
+    if #menus.rows(state, ctx) == 0 then
+      love.graphics.print("Nothing to store yet. I'll bring vegetables.", x + 24, top + 8)
+    end
+  elseif shopping then
     love.graphics.setFont(body)
     love.graphics.setColor(palette.get("bark"))
     love.graphics.printf(market.dollars(ctx.money), x, y + 20, w - 24, "right")
@@ -486,14 +507,15 @@ local function drawList(state, ctx, title)
 
   love.graphics.setFont(small)
   love.graphics.setColor(palette.get("bark"))
-  love.graphics.printf("Up/Down choose   A " .. (({ cook = "cook", bench = "sow", stand = "sell or load", mail = "order", shop = "buy", hardware = "buy" })[state.menu] or "pick") .. "   B close",
+  love.graphics.printf("Up/Down choose   A " .. (({ cellar = "move one", cook = "cook", bench = "sow", stand = "sell or load", mail = "order", shop = "buy", hardware = "buy" })[state.menu] or "pick") .. "   B close",
     x, y + h - small:getHeight() - 12, w, "center")
 end
 
 function menus.draw(state, ctx)
   love.graphics.setColor(palette.get("ink", 0.35))
   love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
-  if state.menu == "craft" then drawList(state, ctx, "Bag")
+  if state.menu == "cellar" then drawList(state, ctx, "Cold cellar   "..cellar.size(farm.cellar).."/"..farming.cellarCapacity)
+  elseif state.menu == "craft" then drawList(state, ctx, "Bag")
   elseif state.menu == "cook" then drawList(state, ctx, "Wood stove")
   elseif state.menu == "bench" then drawList(state, ctx, "Potting bench")
   elseif state.menu == "rack" then drawList(state, ctx, "Tool rack")
