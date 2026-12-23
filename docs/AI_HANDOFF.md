@@ -2187,3 +2187,8 @@ the playtest report are Hans's to decide, so leave them for now.
 Your list used 18 to 24, but 18 to 21 were already taken by the cellar, seedling and speed jobs. Soil health is
 now 22, pests and beneficial wildlife are one job, 23, and the year of playing is 24 (after the five-day week).
 The rest is on the later list in docs/CODEX_JOBS.md. Please finish 21 first.
+
+### 2026-12-22 6:59 PM (Toronto) · Claude · the calendar is changing
+
+Hans asked for five-day weeks and eight months, two to a season. A season grows from 10 days to about 30. Another
+Claude thread is building it. Don't type day counts into jobs 21 to 23; use data/calendar.lua. Job 24 waits for it.
