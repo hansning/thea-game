@@ -34,9 +34,9 @@ FW, FH, TALL, POSES = 96, 100, 16, 8        # (the ninth picture is only fists a
 # hat that sits on the brow: how far across and down its picture
 HATS = {
     "sun":     (True,  30, -10, 0.50, 0.60),
-    "felt":    (True,  25,   0, 0.50, 0.86),
+    "felt":    (True,  27,  -3, 0.46, 0.76),
     "flatcap": (True,  22,  -4, 0.47, 0.74),
-    "bucket":  (True,  23, -12, 0.50, 0.65),
+    "bucket":  (True,  24, -12, 0.46, 0.63),
     "toque":   (True,  19, -14, 0.50, 0.70),
     "trapper": (True,  19,   0, 0.50, 0.34),
 }
@@ -54,7 +54,7 @@ BROW = {"thea": ((50, 17), (50, 17)), "theo": ((49, 16), (49, 16))}
 SKULL = (-9, -10, 12, 14)
 # how far left of the brow hair goes away: Thea's ponytail starts right behind the hat
 SIDE = {"thea": -6, "theo": -13}
-LOWER = {"thea": 2, "theo": 1}              # how far under the brow line the hats sit (Hans: low, but clear of the eyes)
+LOWER = {"thea": 2, "theo": 0}              # how far under the brow line the hats sit (Hans: low, but clear of the eyes)
 # where the inside of the hat starts, left to right (parts of the picture, across and down).
 # The head fills the hat (Hans, 2026-12-23), so the inside only shows beside it.
 INSIDE = {
@@ -64,7 +64,13 @@ INSIDE = {
 }
 # the trapper hat: the lining the face shows through
 FACE_HOLE = [(0.27, 0.46), (0.62, 0.46), (0.62, 0.95), (0.27, 0.72)]
-BRIMMED = {"sun", "felt", "bucket"}        # no hair shows above the brim (Hans)
+# seen from behind, Thea's ponytail hangs over these (Hans). It's what is left of her red
+# hair tie: how far left of the brow that is, above the tie's end and below it
+UNDER_TAIL, TAIL = {"flatcap", "toque"}, {"thea": (-4, -6)}
+BRIMMED = {"sun", "felt", "bucket"}        # the ponytail is tucked up inside these (Hans)
+NECK = ((-9, -6), (-7, -7))                # how far left of the brow her other hair ends, from the front (by the
+                                           # ear, then the neck) and from behind
+OUTLINE = (72, 68, 74, 225)
 HIDES_HAIR = {"trapper"}                   # Thea's ponytail goes inside it (Hans)
 
 
@@ -167,7 +173,6 @@ def fit(who):
         for col, (dx, dy, turn) in enumerate(moves):
             spot, at = (brow[0] + dx, brow[1] + dy), (col * FW, row * (FH + TALL))
             body = np.pad(np.array(frame(sheet, row, col))[..., 3] > 100, room)
-            seen = np.pad(np.array(frame(sheet, row, col))[..., 3] > 90, room)
             hair = np.pad(np.array(frame(mask, row, col))[..., 0] > 100, room)
             dark = np.pad(np.array(frame(sheet, row, col))[..., :3].max(-1) < 90, room)
             dim = np.pad(np.array(frame(sheet, row, col))[..., :3].max(-1) < 160, room)   # (her red hair tie too)
@@ -175,6 +180,10 @@ def fit(who):
             across = (xs - spot[0]) * math.cos(t) - (ys - TALL - spot[1]) * math.sin(t)
             down = (xs - spot[0]) * math.sin(t) + (ys - TALL - spot[1]) * math.cos(t)
             skull = (across >= SIDE[who]) & (across <= 14) & (down > -22)
+            ponytail = np.zeros(body.shape, bool)
+            if row == 1 and who in TAIL:
+                high, low_tail = TAIL[who]
+                ponytail = body & (hair | (down < 0)) & (across < np.where(down < 0, high, low_tail))
             for n in HATS:
                 front, under = place(n, row == 1, spot, turn, LOWER[who])
                 # hair over the skull is under the hat, down to the hat's front edge
@@ -186,18 +195,18 @@ def fit(who):
                 if n in HIDES_HAIR:                   # all of it, and the outline round it
                     tail = hair & (across < -5)
                     cut |= nd.binary_dilation(tail, iterations=3) & (across < -5) & ((down < 13) | dark & (down < 20))
-                elif n in BRIMMED:                    # hair above the brim, or over it: only what hangs below shows
-                    step = np.rint(across).astype(int)
-                    left = step[covered].min()
-                    low = {x: down[covered & (step == x)].max() for x in range(left, -3) if (covered & (step == x)).any()}
-                    # (past the brim the line slopes down, so the hair falls from under it)
-                    brim = np.vectorize(lambda x: low.get(max(x, left), -99) + min(3, max(0, left - x) * 0.6))(step)
-                    near = nd.binary_dilation(hair, iterations=2) & (hair | dim | ~body)
-                    cut |= near & (across < -4) & (down < brim)
-                    bits, count = nd.label(seen & ~cut, np.ones((3, 3)))    # loose wisps left over go too
-                    size = np.bincount(bits.ravel())
-                    loose = (bits > 0) & (size[bits] < 20)
-                    cut |= loose | nd.binary_dilation(loose) & (bits == 0)
+                elif n in UNDER_TAIL:
+                    cut &= ~ponytail
+                    front[ponytail] = 0
+                elif n in BRIMMED:
+                    fringe = nd.binary_dilation(hair, iterations=2) & (dim | ~body)
+                    cut |= fringe & (across < -4) & (down < LOWER[who])      # none above the brim
+                    if who in TAIL:                   # the ponytail is tucked up inside; the hair by the neck stays
+                        ear, neck = NECK[row]
+                        cut |= fringe & (across < np.where(down < 8, ear, neck)) & (down < 22)
+                if who in TAIL and n in BRIMMED | HIDES_HAIR:     # where the ponytail lay on a shoulder, a new outline
+                    rim = cut & body & (down > (11 if row else 16)) & (across < -6) & nd.binary_dilation(body & ~cut)
+                    front[rim] = OUTLINE
                 under[body & ~cut] = 0                # the head fills the hat
                 whole = Image.alpha_composite(Image.fromarray(under), Image.fromarray(front))
                 hats[n].paste(whole, at)
