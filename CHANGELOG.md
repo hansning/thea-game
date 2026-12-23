@@ -2,6 +2,10 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-23
+- Monarchs and fireflies come out in late spring now, so Paloma's field guide, and with it the Spring Supper, can be finished before summer.
+- Neighbours still say hello when a notice-board delivery is offered and kept for later. Village requests, autumn leaves and puddles, and garden decorations are joined together (saves at version 25).
+
 ## 2026-12-22
 - Handhelds and PC windows that are wider than tall are filled by the farm now, instead of black bars at the sides. The menus stay in the middle, and the R36 Max's square screen looks the same.
 - Weekly village requests with rotating winter materials. Version 25 also restores pre-expansion North Woods gathering history.

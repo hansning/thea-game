@@ -197,7 +197,6 @@ local function pressA()
     -- (townsfolk too: the market farmer asks Thea to join the market)
     local taskLine = quests.talk(v.id)
     local reply = require("src.seedlings").reply(v.id)
-    if not taskLine and not reply and require("src.requests").ask(game,state,v) then return end
     local greeting = v.def.name .. ': "' .. (taskLine or line) .. '"'
     if reply then
       game.say('{name}: "' .. reply .. '"')
@@ -206,6 +205,8 @@ local function pressA()
       game.say(greeting)
     end
     if taskLine and news then game.sayNext(v.def.name .. ': "' .. news .. '"') end
+    -- their notice at the village green: offer to hand it over (they still say hello if she keeps it)
+    if not taskLine and not reply then require("src.requests").ask(game, state, v) end
     if closer then state.morningTip = "I think " .. v.def.name .. " and I are " .. villagers.levelName(v) .. " now." end
     return
   elseif target.kind == "building" then

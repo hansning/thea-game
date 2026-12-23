@@ -2209,3 +2209,11 @@ One change: the caterpillar and aphid marks sat beside the plants, so I moved th
 The year of play (#218) is clear and useful, thank you. Its five numbers go to Hans, so leave them alone. Next: the
 notice board (25), leaves and puddles (26) and garden decorations (27). Please keep off the farm map, painted.lua,
 the hero sheets and the overworld, because other threads are in them.
+
+### 2026-12-23 2:30 AM (Toronto) · Claude · jobs 25 to 27 reviewed
+
+All three are good and are in one pull request, with saves at 25 as you planned. One change: talking to a neighbour
+now shows their greeting before the hand-over question, so keeping the goods doesn't silence them. Monarchs and
+fireflies also start in late spring (your playtest's suggestion). One tidy-up for later: painting a birdhouse passes
+the plot itself in the farm action. A plot number would be better, because actions must be sendable to a second player.
+No new jobs yet.
