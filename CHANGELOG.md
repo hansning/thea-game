@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- Move the first branch near the porch and report two spring and winter playthroughs.
 - Insect netting is Hans's Gemini painting, joined end to end like the low tunnel, with snow in winter.
 - Next jobs for ChatGPT are written up: a second playtest, what can still be planted, jobs for the cat and raccoon, and faster covers (32 to 35).
 - Five new homes painted by Hans and Gemini, each in its own building style: a Chinese noodle house on Mill Lane in Bramblewick, an Alpine house at Willowbend, a Lebanese stone house at Applewood, a Basque farmhouse at Clover Hill and a red Swedish house at Saltwind. No snow on them in winter yet.
