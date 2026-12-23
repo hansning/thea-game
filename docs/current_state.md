@@ -226,7 +226,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   buildings (t_*_winter).
 - A shop's shelves and counter: "shelves" and "counter" in data/interiors.lua.
 - Third batch: hens.png (a row a breed, data/breeds.lua row; src/hen_draw.lua), coop.png (summer, winter),
-  insects.png (data/insects.lua row; src/insects.lua), seedling_pots.png (sprites.drawProduce),
+  insects.png (data/insects.lua row; src/insects.lua), seedling_pots.png and produce.png, the picked vegetables (sprites.drawProduce; tools/pack_produce.py),
   young_flowers.png (data/crops.lua flower), egg baskets in goods_icons.png, the Grand cat and fox, and
   buildings t_chapel, t_cellar and t_ruin (the burnt barn, drawRuin). Goods without an icon number go
   by ID in data/painted.lua toolIcons.
@@ -654,13 +654,14 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   7 to 15, while Ambrose is at work. Sells food (data/meals.lua "baked": never cooked at home)
   and buys carrots, onions, green onions and squash at 1.25 x the stand's price, three bunches a
   day in all (saved as "bakery" = day and bought; missing in older saves, so no new save version).
-  His picture (villager "sheet") and the food icons are stand-ins from
-  tools/make_bakery_standins.py: rerun it if villagers.png's row 2 (Owen) changes, or replace them.
+  His picture (villager "sheet") is Gemini's (tools/pack_batch13.py, which also packs Farida,
+  Applewood's apple trees and the new homes' snow); the food icons are stand-ins from
+  tools/make_bakery_standins.py.
 - The apothecary (village "more", id base.apothecary, 2026-12-23; data/apothecary.lua,
   src/apothecary.lua, menu "apothecary"): open 9 to 17, while Farida is at work. Buys four
   foraged plants, eight a day in all, saved like the bakery's ("apothecary", missing in older
   saves). A keeper's "building" can be a building's id, not only its number. Farida comes in by
-  the road from Sweetroot Farm (not on the map yet); her picture is a stand-in (tools/make_farida_standin.py, from Paloma's row).
+  the road from Sweetroot Farm (not on the map yet).
 - The hardware store (building 0, data/hardware.lua, market.buyStock) sells materials and
   ready-made crafts dearly, set hours, no keeper yet.
 

@@ -112,6 +112,11 @@ return {
   h_farm_white_winter = { file = "buildings/h_farm_white_winter.png", front = { 220, 314 }, left = 59, right = 389 },
   h_farm_sage = { file = "buildings/h_farm_sage.png", front = { 218, 313 }, left = 46, right = 395 },
   h_farm_sage_winter = { file = "buildings/h_farm_sage_winter.png", front = { 220, 314 }, left = 59, right = 389 },
+  w_chinese_winter = { file = "buildings/w_chinese_winter.png", front = { 197, 349 }, left = 0, right = 371 },
+  w_swedish_winter = { file = "buildings/w_swedish_winter.png", front = { 182, 333 }, left = 0, right = 353 },
+  w_alpine_winter = { file = "buildings/w_alpine_winter.png", front = { 253, 443 }, left = 0, right = 477 },
+  w_basque_winter = { file = "buildings/w_basque_winter.png", front = { 237, 388 }, left = 0, right = 442 },
+  w_lebanese_winter = { file = "buildings/w_lebanese_winter.png", front = { 170, 362 }, left = 0, right = 338 },
   -- the row on Harbour Street, 6 x 5 tiles (Gemini batch 14, tools/pack_batch14.py)
   m_limestone = { file = "buildings/m_limestone.png", front = { 209, 519 }, left = 0, right = 371 },
   m_limestone_winter = { file = "buildings/m_limestone_winter.png", front = { 209, 520 }, left = 0, right = 370 },

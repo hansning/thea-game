@@ -108,6 +108,11 @@ return {
   h_farm_white_winter = { base = { 85, 199, 260, 286, 387, 223 } },
   h_farm_sage = { base = { 85, 210, 260, 297, 382, 236 } },
   h_farm_sage_winter = { base = { 85, 199, 260, 286, 387, 223 } },
+  w_chinese_winter     = { base = { 10, 259, 197, 349, 362, 267 } },   -- 6 x 5 (tools/pack_batch10.py)
+  w_swedish_winter     = { base = { 18, 255, 182, 333, 338, 257 } },   -- 5 x 5 (tools/pack_batch10.py)
+  w_alpine_winter      = { base = { 51, 350, 253, 443, 435, 355 } },   -- 6 x 6 (tools/pack_batch10.py)
+  w_basque_winter      = { base = { 36, 299, 237, 388, 420, 303 } },   -- 6 x 6 (tools/pack_batch10.py)
+  w_lebanese_winter    = { base = { 10, 283, 170, 362, 330, 284 } },   -- 5 x 5 (tools/pack_batch10.py)
   -- the row on Harbour Street, 6 x 5 tiles (Gemini batch 14, tools/pack_batch14.py)
   m_limestone = { base = { 18, 427, 209, 519, 370, 437 } },
   m_limestone_winter = { base = { 18, 427, 209, 520, 370, 438 } },
