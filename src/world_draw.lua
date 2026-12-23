@@ -103,6 +103,7 @@ local ISO_TILE = {
   forest = 35, forest_2 = 29,                     -- the North Woods' shady floor
   house_boards = 102, house_lino = 103,           -- the farmhouse (only in data/painted.lua groundWorld)
   limestone = 104,                                -- the rocky shore (the same)
+  sand = 105,                                     -- beaches and dunes (the same)
 }
 -- Tiles drawn a little darker than their picture (the shade under trees)
 local TILE_SHADE = { forest = 0.85, forest_2 = 0.85 }
@@ -156,6 +157,10 @@ local function groundName(col, row)
   end
   if ch == "g" or ch == "m" or ch == "h" then return farm.tileName(col, row, grassTile(col, row)) end
   if ch == "." or (here.rocky and (ch == "L" or ch == "e")) then return "limestone" end
+  if here.dunes then           -- dune grass, the buried tree, and trees standing out in the sand
+    if ch == "r" or ch == "V" then return "sand" end
+    if ch == "t" and map.letter(col, row + 1) ~= "a" and map.letter(col - 1, row) ~= "a" then return "sand" end
+  end
   if ch == "d" then return "path" end
   if ch == "E" then return "path" end            -- the way out: a dirt doorstep
   -- the town's rooms: the room's own floor runs under all its furniture
@@ -477,7 +482,7 @@ local function drawGround(col, row)
   pile.names[k] = name
   if not name then return end
   local x, y = (col - 1) * T, (row - 1) * T          -- the tile's top corner, in world pixels
-  if name == "sand" then
+  if name == "sand" and not (sprites.groundWorld and sprites.groundWorld[ISO_TILE.sand] and not perf.off.softGround) then
     pile.flush()
     -- the beach: scrabling's tiles have no sand, so a plain diamond in the
     -- palette's sand colour, a touch lighter or darker tile by tile
@@ -631,12 +636,15 @@ world.vegRows = { "base.corn", "base.bok_choy", "base.cauliflower", "base.tomato
 here = map.regions.farm
 local function inFarm(col, row) return col >= 1 and col <= here.cols and row >= here.first and row <= here.last end
 -- Open lake beyond a place on the shore (the farm, Sandbar Point): below its
--- last row, and to either side of its own water rows, so the lake runs on
+-- last row, and beyond any other edge that's water, so the lake runs on
 -- past the edges instead of stopping at the woods
 lakeAt = function(col, row)
-  if not here.shore then return false end
+  if not here.shore and not here.northShore then return false end
   if waterside.river(col, row) then return true end
-  if row > here.last then return true end
+  if row > here.last then return here.shore or false end
+  if row < here.first then              -- (a point of land can have water behind it too: the lighthouses)
+    return map.letter(math.max(1, math.min(here.cols, col)), here.first) == "~"
+  end
   if col < 1 or col > here.cols then
     return map.letter(math.max(1, math.min(here.cols, col)), row) == "~"
   end
@@ -692,6 +700,7 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
   if here.shore then   -- the lake reaches further than the woods would
     r2, c1, c2 = here.last + F + 12, c1 - 12, c2 + 12
   end
+  if here.northShore or lakeAt(here.cols, here.first - 1) then r1, c2 = r1 - 12, here.cols + F + 12 end   -- (water behind it)
   if inside then
     local h = map.regions[indoorName]
     r1, r2, c1, c2 = h.first, h.last, 1, h.cols
@@ -2106,7 +2115,7 @@ end
 -- along the open lake. Painted into the ground pictures with the grass
 -- clumps (paintSquare), so they cost nothing per frame.
 function waterside.addPlants(add, ctx)
-  if perf.off.plants or here.rocky or not sprites.hasPainted("base.waterside") then return end
+  if perf.off.plants or here.rocky or here.dunes or not sprites.hasPainted("base.waterside") then return end
   local wet = waterside.wet
   local winter = day.season().key == "winter"
   local F = ringOf(here)
@@ -2233,8 +2242,15 @@ WILD_THINGS = {
     end
   end,
   -- reeds and cattails: a few thin stalks with brown heads
-  r = function(col, row, sx, sy)
+  r = function(col, row, sx, sy, season)
     local n = hash(col, row)
+    if here.dunes then
+      -- dune grass: the painted tufts, bleached to straw (greener in spring and summer)
+      local dry = season == 4 or season == 3
+      love.graphics.setColor(1, dry and 0.88 or 1, dry and 0.6 or 0.78)
+      sprites.drawPainted("base.tufts", "tuft" .. (n % 3 + 1), 0, sx + n % 9 - 4, sy + 4, n % 2 == 0)
+      return
+    end
     love.graphics.setColor(1, 1, 1)
     if sprites.drawPainted("base.scenery", n % 2 == 0 and "cattails" or "reeds", 0, sx, sy + 4) then return end
     local x, y = (col - 1) * T, (row - 1) * T
@@ -3929,12 +3945,13 @@ world.drawBuildingArt = function(...) return drawBuildingArt(...) end
 -- Straw mulch lying on plots (painted into the ground squares: paintSquare)
 function world.drawMulch()
   eachVisiblePlot(function(plot)
-    if plot.mulched or plot.composted then
+    if plot.mulched or plot.composted or plot.tired then
       love.graphics.push()
       love.graphics.translate(0, -liftOf(plot.col, plot.row))
       iso.flat(function()
-        if plot.composted then
-          love.graphics.setColor(palette.get("soil_dark",0.32))
+        if plot.composted or plot.tired then
+          if plot.tired then love.graphics.setColor(palette.get("sand_light",0.24))
+          else love.graphics.setColor(palette.get("soil_dark",0.32)) end
           love.graphics.rectangle("fill",plot.x-12,plot.y-12,24,24)
           love.graphics.setColor(1,1,1,1)
         end

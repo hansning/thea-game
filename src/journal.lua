@@ -385,6 +385,10 @@ local function animalsPage(y)
 end
 
 local function insectsPage(y)
+  for _, pest in ipairs(guide.pests()) do
+    y = heading(pest.name, LEFT_X, y)
+    y = para(pest.guide, LEFT_X, y, "ink") + 8
+  end
   y = heading("Insects netted", LEFT_X, y)
   local ids = {}
   for id in pairs(insectKinds) do table.insert(ids, id) end
@@ -537,6 +541,8 @@ local function guideChapter(kind, title, list, hint, y)
 end
 
 local function gardenPage(y)
+  y = heading("Plant families", LEFT_X, y)
+  y = para("Tomatoes and peppers are cousins. They feed on much the same things and share pests. I give each bed a change of family after picking. If I see pale soil, I can try finished compost or let it rest over winter.", LEFT_X, y, "ink") + 8
   y = heading("Compost", LEFT_X, y)
   y = para("I mix scraps and fibre. In warm weather a tended pile takes two to four months. Left alone it can take a year or more. Compost helps sandy soil hold water and nutrients and heavy soil drain.", LEFT_X, y, "ink") + 8
   return guideChapter("garden", "Garden", guide.garden(), "Grow, buy or pick a crop to add it.", y)

@@ -523,6 +523,15 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   crops on packed or grassy soil can get weeds. Growth runs at 75% until B
   pulls them. Pulling costs no energy. Mulch prevents new weeds. Loose soil
   and raked beds stay clear. Tune the interval and multiplier in data/farming.lua.
+- Save v20 keeps each crop’s pest and the first ladybug rescue. From day six, up to two
+  growing crops get pests each morning outside winter. A picks caterpillars. The can
+  washes off aphids, rain does not. A flowering cut flower within three tiles brings
+  ladybugs the following morning. A future net cover can set blocksCaterpillars.
+  Weed-only marks share one frame so both pest marks fit the original atlas.
+- Save v19 records the family at the first food, flower or seed harvest. Repeating
+  it slows growth by 15% with no yield loss. Finished compost replaces the penalty
+  with its usual 25% boost. Changing family or resting over winter clears fatigue.
+  Lively beds sometimes show a worm during digging or raking. See tests/soil_memory.lua.
 - Save v16 remembers trellises. Craft with two wood and one fibre. Place
   from the bag on empty ground or sprouts, then B lifts an empty support.
   Tomatoes and snow peas give one extra per pick. The trellis uses the
@@ -642,9 +651,19 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   town's picture (overworld paintTown, SPOTS, drawSmall). "crop" (data/overworld.lua) puts little
   plants on the fields round a farm; rockyShores turns a stretch of shore to bare rock.
 - Test: luajit tests/far_places.lua (walks round every place, and along the roads from home).
-- Proposed next, not agreed: Whistling Dunes, a sea cave at Ironwood Bluffs, a mountain trail
-  that ends at a natural hot spring (square 193, 138, between the two summits), and
-  Gull Harbour grown into the second town. Picture: project files, thea/overworld-plan/.
+- Whistling Dunes (2026-12-22): "dunes = true" makes "r" dune grass on sand that Thea can walk
+  through. Sand is now one big painting (ground_world/sand.png, tools/make_mountain_ground.py), here,
+  on the beaches and on the area map. The hills are kept gentle.
+- Two lighthouses (Hans, 2026-12-22: out on the points, not in town): Lighthouse Point at the far west and
+  The East Light past Sandbar Point. Both rooms are in data/interiors.lua; "place" + "number" there puts
+  a room in any place, not just the village. A fisherman's cottage took its spot in Bramblewick. Water on
+  a place's first row carries on behind it; "wild = true" (data/overworld.lua) keeps fields away.
+- Gull Harbour moved to the north shore, west of the dunes (Hans, 2026-12-22). "northShore" = the lake is
+  behind its top edge.
+- Next (Hans, 2026-12-22): three towns, each with its own architecture. Cedar Crossing is the second,
+  Gull Harbour the third. Proposed, not agreed: a sea cave at Ironwood Bluffs, and a mountain trail
+  that ends at a natural hot spring (square 193, 138, between the two summits).
+  Picture: project files, thea/overworld-plan/.
 
 ### Big area map (2026-12-06)
 - Shape (Hans, 2026-12-21): 512x384 squares traced from his topographical picture (Prince

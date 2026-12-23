@@ -71,6 +71,10 @@ for _,soil in ipairs({"loose","bed"}) do
   assert(action(p,"harvest") and p.crop and p.composted)
   assert(action(p,"eaten") and not p.composted)
   assert(action(p,"plant","base.tomato") and farm.yield(p)==yield)
+  assert(p.tired and math.abs(farm.hoursLeft(p,1)*0.85-boosted*1.25)<0.001)
+  -- Compare with the ordinary rate after a winter rest.
+  farm.season="winter"; dawn(1); farm.season="spring"
+  assert(not p.tired)
   assert(math.abs(farm.hoursLeft(p,1)-boosted*1.25)<0.001)
   assert(action(p,"eaten"))
 end

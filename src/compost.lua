@@ -58,7 +58,7 @@ function compost.apply(farm,p,action)
     farm.bin, p.blocked = nil, nil
   elseif action=="spread" then
     bag.take("base.finished_compost")
-    p.composted = true
+    p.composted, p.lively, p.tired = true, true, nil
   elseif bin.left==0 then
     bag.add("base.finished_compost",rules.yield)
     bin.scraps,bin.fibre,bin.left = 0,0,nil
