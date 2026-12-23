@@ -62,21 +62,21 @@ wardrobe.loadData({ worn = "base.shirt_sky", owned = { "base.shirt_sky" } })
 assert(wardrobe.look.skin == looks.skin[1].id)
 wardrobe.loadData(nil)
 assert(wardrobe.look.hair == looks.hair[1].id)
--- outfits with their own pictures (the raincoat): Thea's only, and never a starting shirt
-local coat = "base.raincoat_yellow"
+-- outfits with their own pictures (the qipao): Thea's only, and never a starting shirt
+local coat = "base.qipao"
 sprites.hasPainted = function() return true end
 local function has(list) for _, o in ipairs(list) do if o.id == coat then return true end end end
 assert(has(wardrobe.outfitsFor("thea")) and not has(wardrobe.outfitsFor("theo")) and not has(wardrobe.outfitsFor("thea", true)))
 assert(wardrobe.choose(coat, { money = 10 }, "thea") == nil and wardrobe.worn ~= coat)
 assert(wardrobe.choose(coat, { money = 500 }, "thea") == "bought")
-assert(wardrobe.sheet("thea") == "base.thea_raincoat" and wardrobe.sheet("theo") == nil)
+assert(wardrobe.sheet("thea") == "base.look_thea_qipao" and wardrobe.sheet("theo") == nil)
 wardrobe.loadData(wardrobe.saveData()); assert(wardrobe.worn == coat, "the coat is saved")
 wardrobe.choose("base.shirt_sky", { money = 0 }, "thea"); assert(wardrobe.sheet("thea") == nil)
 -- Change hero keeps the coat on, and changing to Leo puts a shirt on
 open({ hero = "thea", shirt = coat }); press("z"); assert(picked.shirt == coat)
 open({ hero = "thea", shirt = coat }); press("down", "right", "up", "z"); assert(picked.hero == "theo" and picked.shirt == "base.shirt_sky")
 -- every walking picture has a hand to hold with, and every tool can be carried
-for _, id in ipairs({ heroes.thea.walk, heroes.thea.work, heroes.theo.walk, "base.thea_raincoat" }) do
+for _, id in ipairs({ heroes.thea.walk, heroes.theo.walk, "base.look_thea_raincoat" }) do
   local def = require("data.painted").sheets[id]
   for name, pose in pairs(def.poses) do
     for _, col in ipairs(pose.frames) do assert(def.hands[pose.row][col], id .. " " .. name) end
@@ -88,6 +88,11 @@ local painted = require("data.painted")
 for _, o in ipairs(wardrobe.outfits) do
   for _, id in pairs(o.sheet or {}) do
     local def = assert(painted.sheets[id], id)
+    local file = assert(io.open("assets/sprites/painted/" .. def.file, "rb"), id .. " has no picture"); file:close()
+    assert(def.lazy and painted.sheets["base.look_shop"].poses[id:gsub("^base%.look_", "")], id .. " has no shop picture")
+    for name, pose in pairs(def.poses) do
+      for _, col in ipairs(pose.frames) do assert(def.hands[pose.row][col], id .. " " .. name) end
+    end
     for job, held in pairs(require("data.held_tools")) do
       for _, side in ipairs({ "front", "back" }) do
         assert(def.poses[held.pose .. "_" .. side] or def.poses["work_" .. side], job)

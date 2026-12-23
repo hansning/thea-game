@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Thea and Leo have their new grown-up look, painted by Hans and Gemini, with a running picture and a real two-handed grip. The general store sells 20 painted outfits, from overalls and winter coats to date clothes, hanfu and pyjamas, each with a little picture in the list. Every tool works in every outfit, and only the one being worn takes up video memory.
 - An easier start, from the first playtest (Hans): the raccoon takes 8 seconds to eat a crop, not 5, and the farm stand task asks for 5 vegetables, not 6.
 - Hans's fourth Gemini batch is in: villagers and market customers take real steps and show their backs when they walk away, six kinds of town building (the inn, the church and many homes) have snow in winter, the winter meadow has painted seed heads and dry grass, and branches, stones, weeds and ladybugs are painted.
 - Craft a trellis before planting or at sprout stage for one extra tomato or snow pea at every picking.

@@ -239,6 +239,29 @@ sprites.exact = false
 local PAINTED_DIR = "assets/sprites/painted/"
 sprites.painted = {}   -- by sheet ID: { image, quads = [row][col], def }
 
+-- A sheet that's only read from its file the first time something asks for its
+-- picture. The heroes' outfits: 39 sheets, and one or two in use.
+-- (def.size = the whole picture's width and height, so it can be cut before it's read.)
+local function lazySheet(def, path)
+  local size = { getDimensions = function() return def.size[1], def.size[2] end }
+  return setmetatable({ def = def, quads = cut(size, def.frame[1], def.frame[2]) }, {
+    __index = function(sheet, key)
+      if key ~= "image" then return nil end
+      local image = love.graphics.newImage(path)
+      image:setFilter("linear", "linear")
+      sheet.image = image
+      return image
+    end })
+end
+
+-- Let go of every lazy picture except these sheet IDs (keep = { [id] = true })
+function sprites.dropLazy(keep)
+  for id, sheet in pairs(sprites.painted) do
+    local image = sheet.def.lazy and not keep[id] and rawget(sheet, "image")
+    if image then image:release(); sheet.image = nil end
+  end
+end
+
 function sprites.loadPainted()
   sprites.painted = {}
   if not painted.on then
@@ -247,7 +270,9 @@ function sprites.loadPainted()
   end
   for id, def in pairs(painted.sheets) do
     local path = PAINTED_DIR .. def.file
-    if love.filesystem.getInfo(path) then
+    if def.lazy then
+      if love.filesystem.getInfo(path) then sprites.painted[id] = lazySheet(def, path) end
+    elseif love.filesystem.getInfo(path) then
       local image = love.graphics.newImage(path)
       image:setFilter("linear", "linear")   -- painted art is smoothed, not crisp pixels
       local iw, ih = image:getDimensions()
@@ -362,9 +387,11 @@ end
 function sprites.recolourPainted(id, fn)
   local sheet = sprites.painted[id]
   if not sheet then return end
+  local old = rawget(sheet, "image")
+  if old then old:release(); sheet.image = nil end
+  if sheet.def.lazy and not fn then return end      -- it's read again when it's next drawn
   local data = love.image.newImageData(PAINTED_DIR .. sheet.def.file)
   if fn then data:mapPixel(fn) end
-  sheet.image:release()
   sheet.image = love.graphics.newImage(data)
   sheet.image:setFilter("linear", "linear")
 end

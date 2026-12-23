@@ -107,12 +107,13 @@ local function menuContext()
              end
            end,
            onOutfit = function(outfit)
+             local words = outfit.say or outfit.name:lower()
              local result = wardrobe.choose(outfit.id, market, state.hero)
              if result == "bought" then
-               game.say(villagers.keeperOf(1).def.name .. " folds the " .. outfit.name:lower() .. " into brown paper. "
+               game.say(villagers.keeperOf(1).def.name .. " folds the " .. words .. " into brown paper. "
                  .. game.heroName() .. " puts it on.")
              elseif result == "worn" then
-               game.say(game.heroName() .. " changes into the " .. outfit.name:lower() .. ".")
+               game.say(game.heroName() .. " changes into the " .. words .. ".")
              else
                game.say("Not enough money yet. I should sell some produce at the farm stand.")
              end
