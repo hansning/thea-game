@@ -40,6 +40,15 @@ HATS = {
     "toque":   (True,  19, -14, 0.50, 0.70),
     "trapper": (True,  19,   0, 0.50, 0.34),
 }
+# the same for the pictures from behind, which are painted level and already face the right way
+BACKS = {
+    "sun":     (30, 0.49, 0.62),
+    "felt":    (28, 0.50, 0.68),
+    "flatcap": (22, 0.47, 0.80),
+    "bucket":  (23, 0.50, 0.66),
+    "toque":   (19, 0.50, 0.80),
+    "trapper": (19, 0.47, 0.40),
+}
 # the brow on the standing picture: front, back. And the box round the skull, without the ponytail
 BROW = {"thea": ((50, 17), (50, 17)), "theo": ((49, 16), (49, 16))}
 SKULL = (-9, -10, 12, 14)
@@ -53,9 +62,8 @@ INSIDE = {
     "bucket": [(0, .64), (.2, .65), (.3, .69), (.4, .75), (.5, .80), (.6, .85), (.7, .87), (.8, .88), (.9, .90), (1, .88)],
     "toque": [(0, .70), (.15, .69), (.25, .70), (.35, .72), (.45, .75), (.55, .78), (.65, .82), (.75, .87), (.83, .93), (.9, 1)],
 }
-# the trapper hat: the lining the face shows through, and from behind, the gap between the flaps
+# the trapper hat: the lining the face shows through
 FACE_HOLE = [(0.27, 0.46), (0.62, 0.46), (0.62, 0.95), (0.27, 0.72)]
-NAPE = [(0.10, 0.45), (0.66, 0.45), (0.66, 0.74), (0.10, 0.74)]
 HIDES_HAIR = {"trapper"}                   # Thea's ponytail goes inside it (Hans)
 
 
@@ -113,17 +121,11 @@ def hat_picture(name, back):
     inside = np.zeros(a.shape[:2], bool)
     if own_back:
         mirror, tilt = False, 0
+        width, ax, ay = BACKS[name]
     elif name in INSIDE:
         inside = polygon(im.size, INSIDE[name] + [(1, 1), (0, 1)])
     if name == "trapper" and not back:
         a[polygon(im.size, FACE_HOLE)] = 0
-    elif name == "trapper" and not own_back:         # from behind: blue leather all over, no fur or lining
-        fur = (a[..., 2] < a[..., 0].astype(int) + 6) & (a[..., 3] > 0)
-        nape = polygon(im.size, NAPE)
-        light = np.where(fur, a[..., :3].mean(-1) * 0.55, 112)[..., None]
-        paint = fur | nape
-        a[paint, :3] = (light * (0.82, 1.0, 1.14)).clip(0, 255)[paint]
-        a[nape, 3] = 255
     front, under = a.copy(), a.copy()
     front[inside], under[~inside] = 0, 0
     layers = [Image.fromarray(x) for x in (front, under)]

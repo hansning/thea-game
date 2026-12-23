@@ -395,8 +395,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   with it, so one painting does all 16 pictures per hero. `<hero>_<hat>_cut.png` takes away the hair that is under
   the hat (all of Thea's ponytail for the trapper hat). The inside of a brim only shows beside the head, never over it
   (Hans; INSIDE in the tool says where it starts). With a hat on, "base.worn" has 16 more pixels at the top of each picture (withHatRoom in src/sprites.lua).
-  Any hat goes with any clothes, also ones worn whole. Only fronts are painted: from behind, the front stands
-  in. To add a painted back: art_raw/hats/<hat>_back.png (facing up-right, level), then the tool again.
+  Any hat goes with any clothes, also ones worn whole. All six have painted backs too
+  (art_raw/hats/<hat>_back.png, facing up-right, level; their size and spot are in BACKS in the tool).
 - Not built: jewellery (Hans: later).
 - Buy at the general store: a heading per kind, L / R jumps between them. Test: luajit tests/hero.lua, tests/mirror.lua.
 
