@@ -669,8 +669,13 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   shore's foam moves (none in winter). Stones: rocks.png, "base.rocks" in data/painted.lua. An "e" boulder outside a
   fossil shore is one of five rocks, and crags near each other differ (src/cave.lua "shape").
 - Farm tools stay on the farm (Hans, 2026-12-23): map.onFarm(row) is her land and its buildings. Elsewhere
-  game.currentTool() is "base.hands" (no action), so the bar, the held tool, planting, chopping and setting things
-  down all go. state.toolIndex is kept for when she's home. The net, lasso, crate and broom (B) still travel.
+  game.currentTool() has no action, so the bar, planting, chopping and setting things down all go; in towns and on
+  neighbours' farms it's "base.hands". In wild places (`wild` in data/places.lua) she holds a tool with `defence`
+  (data/tools.lua: shovel, axe, garden fork, broadfork) if she carries one; L / R change it. state.toolIndex is
+  kept for home. The net, lasso and crate (B) still travel.
+- Swinging (Hans, 2026-12-23: no broom out of nowhere): game.swing() swings whatever she holds (its "_swing" in
+  data/held_tools.lua) or waves her arms, for shooing (A, B). In a scuffle X swings at a rushing animal: it stops and
+  tires by `defence.tire`; with empty hands it's a clap, which only stops it. src/encounter.lua, tests/encounter.lua.
   Checks: tests/farm_tools.lua.
 - Lookout Ridge (2026-12-23), the mountain trail, with the hot spring Hans asked for between the summits. Hills up to 14
   levels ("maxHeight"; src/world_draw.lua tallReach looks further below the view for such tall ground), flat shelves
@@ -678,8 +683,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   crag (src/cave.lua) or the pool's rim. src/hot_spring.lua: player.soaking while in the water, `rest` = energy per
   second of world time (40 an hour), steam, bench. Only head and shoulders show above cloudy water, always.
   The soaking pictures are Thea's and Leo's own colours: a chosen hair or skin colour isn't applied to them yet.
-  Hold X ("sink" in data/controls.lua) to go under to the nose: the rows of soaking.png above its water line (row 54)
-  slide down behind the water painted in it (SINK in hot_spring.lua). New soaking pictures must keep that line.
+  Hold X ("sink" in data/controls.lua) to go under to the nose: soaking.png has nine depths across for each view.
   Checks: tests/hot_spring.lua.
 - Whistling Dunes (2026-12-22): "dunes = true" makes "r" dune grass on sand that Thea can walk
   through. Sand is now one big painting (ground_world/sand.png, tools/make_mountain_ground.py), here,

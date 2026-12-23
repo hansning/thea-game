@@ -686,6 +686,7 @@ local function updatePlace(dt, dx, dy)
   -- the tool in her hand while she walks (how she holds it: data/held_tools.lua)
   player.carry = game.currentTool().held or game.currentTool().action      -- (nil away from the farm)
   local fighting = require("src.encounter").active
+  require("src.encounter").tool, require("src.encounter").swing = game.currentTool(), game.swing
   if fighting or (not game.travel and not doorway and not catching.crate and not state.placing and not player.isBusy()) then
     fighting = require("src.encounter").controls(player,state.target,input)
   end
@@ -850,7 +851,7 @@ function realUpdate(dt)
     input.endFrame()
     return
   end
-  if input.wasPressed("menu") and not player.soaking then state.menu, state.menuIndex = "backpack", 1 end
+  if input.wasPressed("menu") and not player.soaking and not require("src.encounter").active then state.menu, state.menuIndex = "backpack", 1 end
   if input.wasPressed("journal") then state.menu = "journal"; guide.scan(game.guideContext()) end
   -- the little map in the corner: hidden until the player wants it (Hans, 2026-12-09)
   if input.wasPressed("minimap") then

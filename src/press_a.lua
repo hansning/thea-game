@@ -315,7 +315,7 @@ local function pressA()
   end
   if target.kind == "raccoon" then
     player.faceToward(raccoon.x, raccoon.y)
-    player.startAction("shoo")
+    game.swing()
     local fx, fy = player.facingVector()
     effects.whoosh(player.x + fx * 10, player.y - 14 + fy * 6, fx, fy)
     raccoon.startle("shoo", player.x)

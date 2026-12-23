@@ -14,9 +14,9 @@ local stats = require("src.stats")
 
 local spring = {}
 local T = map.TILE
--- Sinking: the picture's row where the water starts, how many of its rows go under
--- (so the water comes up to the nose), and the seconds down, back up, and for one tap
-local SINK = { water = 54, rows = 15, time = 1.1, rise = 2.8, tap = 1.6 }
+-- Sinking: seconds down, back up, and for one tap; and how many pictures deep it goes
+local SINK = { time = 1.1, rise = 2.8, tap = 1.6 }
+local DEPTHS = 9
 local REACH = 2            -- the pool covers its middle tile and this many each way (its X rocks)
 
 -- The pool of the place a row is in: its column and row on the big grid, or nil
@@ -112,36 +112,24 @@ function spring.drawSteam(here, camX, camY, viewW, view)
   love.graphics.setColor(1, 1, 1)
 end
 
--- Whoever is soaking, instead of the usual picture (src/player.lua draw).
--- The picture's water stays put; everything above it slides down behind it.
-local body, water
+-- Whoever is soaking, instead of the usual picture (src/player.lua draw). Each view has
+-- DEPTHS pictures, from shoulders showing down to the water at the nose; the painted
+-- ripples and the water line stay in the same place in all of them.
 function spring.drawSoaker(x, y)
   local s = player.soaking
-  local sheet = sprites.painted["base.soaking"]
-  if not sheet then return end
-  local def = sheet.def
-  local pose = def.poses[(player.hero == "theo" and "leo" or "thea") .. (s.back and "_back" or "_front")]
-  local fw, fh = def.frame[1], def.frame[2]
-  local fx, fy = (pose.frames[1] - 1) * fw, (pose.row - 1) * fh
-  if not body then
-    body = love.graphics.newQuad(0, 0, 1, 1, sheet.image:getDimensions())
-    water = love.graphics.newQuad(0, 0, 1, 1, sheet.image:getDimensions())
-  end
   local t = love.timer.getTime()
   local k = s.down or 0
-  local gone = SINK.rows * k * k * (3 - 2 * k)               -- (starts and stops gently)
-  body:setViewport(fx, fy, fw, SINK.water - gone)
-  water:setViewport(fx, fy + SINK.water, fw, fh - SINK.water)
-  local bob = math.sin(t * 1.4) * 0.6
-  local left, top, size = x - def.anchor[1] / 2, y - def.anchor[2] / 2 + bob, 0.5      -- (painted art is 2x)
+  local depth = k * k * (3 - 2 * k)                          -- (starts and stops gently)
+  -- resting, she rises and dips a little with the water
+  local rest = (1 - k) * (0.5 + 0.5 * math.sin(t * 1.4))
+  local frame = math.min(DEPTHS, 1 + math.floor(depth * (DEPTHS - 1) + rest + 0.5))
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(sheet.image, body, left, top + gone * size, 0, size, size)
-  love.graphics.draw(sheet.image, water, left, top + SINK.water * size, 0, size, size)
+  sprites.drawPainted("base.soaking", (player.hero == "theo" and "leo" or "thea") .. (s.back and "_back" or "_front") .. frame, 0, x, y)
   if k > 0 then                                             -- a ring spreads where she went under
     local ring = t * 0.5 % 1
     love.graphics.setColor(palette.get("cream", 0.5 * k * (1 - ring)))
     love.graphics.setLineWidth(1)
-    love.graphics.ellipse("line", x, y + bob + 1, 13 + ring * 12, 4 + ring * 4)
+    love.graphics.ellipse("line", x, y + 1, 13 + ring * 12, 4 + ring * 4)
     love.graphics.setColor(1, 1, 1)
   end
 end

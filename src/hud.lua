@@ -431,7 +431,7 @@ function hud.draw(state, carrots, energy)
   end
   local top = y
   if encounter then
-    local text = "Lv "..encounter.level.." vs "..encounter.wild.level.."   "..require("src.companion_skills").hint(encounter)
+    local text = "Lv "..encounter.level.." vs "..encounter.wild.level.."   "..(state.target.note or require("src.companion_skills").hint(encounter))   -- (note: X swings)
     local w = smallFont:getWidth(text)+28
     top = y-HINT_H-6
     chip(10,top,w,HINT_H)

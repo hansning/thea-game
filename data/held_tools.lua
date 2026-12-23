@@ -45,7 +45,7 @@ local function with(base, more)
   for k, v in pairs(more) do out[k] = v end
   return out
 end
-return {
+local held = {
   mow    = { pose = "work", swing = true, sheet = CRAFT, icon = "scythe", grip = { 38, 50 }, head = { 50, 33 }, size = 1.7,
              carry = -72, carryGrip = { 35, 55 }, from = -110, to = 50 },
   -- heavy, and up to her shoulder: carried upright by one handle. To work she stands it in
@@ -79,3 +79,12 @@ return {
   wheel_hoe   = with(PUSH, { icon = "wheel_hoe", grip = { 7, 12 }, head = { 51, 51 } }),
   push_seeder = with(PUSH, { icon = "push_seeder", grip = { 6, 11 }, head = { 40, 57 } }),
 }
+
+-- Shooing an animal (Hans, 2026-12-23): she swings whatever is in her hand, so each tool
+-- she could swing also has a "<name>_swing". Seed bags, bales and push tools don't: she waves.
+for _, name in ipairs({ "mow", "loosen", "rake", "dig", "chop", "fork", "water" }) do
+  local h = held[name]
+  held[name .. "_swing"] = { pose = "work", swing = true, sheet = h.sheet, icon = h.icon, sides = h.sides, flip = h.flip,
+    grip = h.grip, head = h.head, size = h.size, carry = h.carry, carryGrip = h.carryGrip, from = -90, to = 45 }
+end
+return held

@@ -13,6 +13,7 @@
 --   name    = shown on the area map and when Thea arrives
 --   arrive  = what she notices on arrival
 --   leave   = what she notices back on the road
+--   wild    = true: she keeps a tool in hand here to fend animals off (data/tools.lua "defence")
 --   rocky   = true: a bare limestone shore (stone banks, no cattails)
 --   fossils = true: its "e" boulders are flat slabs full of fossils
 --   northShore = true: the lake lies beyond its north edge instead
@@ -91,7 +92,7 @@ local data = {
       },
     },
     ["base.heron_marsh"] = {
-      region = "marsh", name = "Heron Marsh",
+      region = "marsh", wild = true, name = "Heron Marsh",
       arrive = "Heron Marsh. Cedars, cattails and the smell of mud. Something splashes.",
       leave = "Back out of the cedars.",
       ground = {
@@ -118,7 +119,7 @@ local data = {
       },
     },
     ["base.sandbar_point"] = {
-      region = "sandbar", name = "Sandbar Point", shore = true,
+      region = "sandbar", wild = true, name = "Sandbar Point", shore = true,
       arrive = "Sandbar Point. Wind, waves and warm sand. Gulls wheel overhead.",
       leave = "Back up from the shore. The road north leads to the village.",
       ground = {
@@ -145,7 +146,7 @@ local data = {
       },
     },
     ["base.cedar_hollow"] = {
-      region = "cedar_hollow", name = "Cedar Hollow",
+      region = "cedar_hollow", wild = true, name = "Cedar Hollow",
       arrive = "Cedar Hollow. Cool and green under the cedars. A woodpecker knocks somewhere.",
       leave = "Back out of the woods onto the road.",
       ground = {
@@ -224,7 +225,7 @@ local data = {
     -- climb one level per tile, so a hill steeper than that is a bluff she
     -- has to walk around (the lookout in the north-east has a gentle side).
     ["base.north_woods"] = {
-      region = "north_woods", name = "North Woods",
+      region = "north_woods", wild = true, name = "North Woods",
       arrive = "Into the North Woods. A creek chatters somewhere ahead. The way back out is the road past the signpost.",
       leave = "Out of the woods. Home is just south, down the lane.",
       sign = { 3, 25 },  -- a signpost by the road out: { col, row }, rows counted from its top
@@ -514,7 +515,7 @@ local data = {
     -- cave = no sky: no woods, weather or bugs, always dim (src/cave.lua draws it).
     -- lights = { col, row, how wide in pixels, palette colour, strength, day = daylight }
     ["base.sea_cave"] = {
-      region = "sea_cave", name = "The sea cave", cave = true, rocky = true, fossils = true,
+      region = "sea_cave", wild = true, name = "The sea cave", cave = true, rocky = true, fossils = true,
       arrive = "", leave = "",
       lights = {
         { 14, 22, 190, "wheat_light", 0.32, day = true },     -- the way out
@@ -559,7 +560,7 @@ local data = {
     -- spring = { col, row } of the pool's middle; rest = energy it gives back per second
     -- of world time (an hour is 40 s); bench, soak = what she says.
     ["base.lookout_ridge"] = {
-      region = "lookout_ridge", name = "Lookout Ridge",
+      region = "lookout_ridge", wild = true, name = "Lookout Ridge",
       arrive = "The mountain trail. Dad said there was something at the top worth the sore legs, and wouldn't say what.",
       leave = "Down off the mountain. The road runs south to home.",
       ring = 13, lift = 1.9, shade = 1.7, maxHeight = 14,
@@ -598,7 +599,7 @@ local data = {
       },
     },
     ["base.ironwood"] = {
-      region = "ironwood", name = "Ironwood Bluffs",
+      region = "ironwood", wild = true, name = "Ironwood Bluffs",
       arrive = "Ironwood Bluffs. Flat grey stone steps down into the clearest water you've ever seen.",
       leave = "Back up from the bluffs. Bramblewick is north.",
       shore = true, rocky = true, fossils = true, lift = 1.6, shade = 2,
@@ -644,7 +645,7 @@ local data = {
     -- the high dunes north of Sandbar Point (2026-12-22): smooth hills of sand
     -- with grass on them, a pool in the hollow and the open lake beyond
     ["base.whistling_dunes"] = {
-      region = "whistling_dunes", name = "Whistling Dunes",
+      region = "whistling_dunes", wild = true, name = "Whistling Dunes",
       arrive = "Whistling Dunes. Hills of pale sand, and the wind humming in the grass.",
       leave = "Back out of the dunes, with sand in both boots. Sandbar Point is just south.",
       shore = true, dunes = true, lift = 1.9, shade = 0.8,
@@ -699,7 +700,7 @@ local data = {
     -- the two lighthouses, one at each end of Harrowmere (Hans, 2026-12-22: out
     -- on the points, not in town). Their rooms are in data/interiors.lua.
     ["base.west_light"] = {
-      region = "west_light", name = "Lighthouse Point",
+      region = "west_light", wild = true, name = "Lighthouse Point",
       arrive = "Lighthouse Point. The road gives out here, and so does the land. Nothing but lake after this.",
       leave = "Back on the long road. It's a good walk home, round the mountain.",
       shore = true, rocky = true,
@@ -740,7 +741,7 @@ local data = {
     },
     -- (the sandy one)
     ["base.east_light"] = {
-      region = "east_light", name = "The East Light",
+      region = "east_light", wild = true, name = "The East Light",
       arrive = "The East Light, alone at the far end of the sand. The wind never quite stops.",
       leave = "Back along the shore. Sandbar Point is west.",
       shore = true,

@@ -331,8 +331,14 @@ local painted = {
     },
     ["base.soaking"] = {
       file = "soaking.png", frame = { 64, 64 }, anchor = { 32, 52 },
-      poses = { thea_front = { row = 2, frames = { 1 } }, thea_back = { row = 2, frames = { 2 } },
-                leo_front = { row = 2, frames = { 3 } }, leo_back = { row = 2, frames = { 4 } } },
+      -- a row for each view (with the towel: rows 5 to 8), nine depths across: thea_front1 to thea_front9...
+      poses = (function()
+        local poses = {}
+        for i, view in ipairs({ "thea_front", "thea_back", "leo_front", "leo_back" }) do
+          for depth = 1, 9 do poses[view .. depth] = { row = 4 + i, frames = { depth } } end
+        end
+        return poses
+      end)(),
     },
     ["base.cave_light"] = {
       file = "cave_light.png", frame = { 128, 128 }, anchor = { 64, 64 },
