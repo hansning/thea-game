@@ -850,7 +850,7 @@ function realUpdate(dt)
     input.endFrame()
     return
   end
-  if input.wasPressed("menu") then state.menu, state.menuIndex = "backpack", 1 end
+  if input.wasPressed("menu") and not player.soaking then state.menu, state.menuIndex = "backpack", 1 end
   if input.wasPressed("journal") then state.menu = "journal"; guide.scan(game.guideContext()) end
   -- the little map in the corner: hidden until the player wants it (Hans, 2026-12-09)
   if input.wasPressed("minimap") then

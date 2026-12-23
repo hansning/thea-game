@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- Hold X in the hot spring to sink down to your nose. Let go and you bob slowly up again (Hans).
 - Farm tools stay home (Hans): away from the farm Thea's hands are free, the tool bar is gone, and nothing can be planted, chopped or set down. Her tools are back in hand when she is.
 - Limestone has edges now (Hans): low broken ledges where grass meets rock and along the shore, rocks out in the water, and foam that laps at them. The crags and boulders come in several shapes, and the sea cave has a proper limestone mouth with rubble round it. Built from Hans's and Gemini's painted rocks.
 - A mountain trail climbs the big mountain to Lookout Ridge: switchbacks through the woods, a bench with a view, two rocky summits, and a natural hot spring in the hollow between them. Face the pool and press A to soak; it rests you by the hour, and your companion waits on the bank. The turnoff is on the mountain road, north of home.

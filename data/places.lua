@@ -567,7 +567,7 @@ local data = {
       levels = { { 25, 16, 11, 7 }, { 50, 32, 7, 5 } },
       spring = { 25, 15 }, rest = 1,
       bench = "Mum's old towel hook is still nailed to this bench. Clothes go here, dry, so there's something warm to come back to.",
-      soak = "Oh, that's warm. It smells a little of stones. No wonder Dad kept it a secret (any button gets me out).",
+      soak = "Oh, that's warm. It smells a little of stones. No wonder Dad kept it a secret (A gets me out, hold X to sink).",
       looks = {
         ["-"] = { any = "The whole of Harrowmere from up here: the bay, the gorge, and our roof, as small as a seed.",
                   night = "Lamps along the bay, and one far light, turning. I left ours on.",

@@ -14,6 +14,9 @@ local stats = require("src.stats")
 
 local spring = {}
 local T = map.TILE
+-- Sinking: the picture's row where the water starts, how many of its rows go under
+-- (so the water comes up to the nose), and the seconds down, back up, and for one tap
+local SINK = { water = 54, rows = 15, time = 1.1, rise = 2.8, tap = 1.6 }
 local REACH = 2            -- the pool covers its middle tile and this many each way (its X rocks)
 
 -- The pool of the place a row is in: its column and row on the big grid, or nil
@@ -40,7 +43,8 @@ function spring.target(col, row)
   local c, r, def = poolAt(row)
   if not c then return nil end
   if map.letter(col, row) == "X" and spring.covers(col, row) then
-    return { kind = "soak", col = c, row = r, label = player.soaking and "Get out" or "Soak" }
+    return { kind = "soak", col = c, row = r, label = player.soaking and "Get out" or "Soak",
+             note = player.soaking and "Mmm. (hold X to sink down)" or nil }
   end
   if map.letter(col, row) == "-" and spring.near(col, row) then
     return { kind = "look", col = col, row = row, label = "Look", letter = "-", text = def.bench }
@@ -68,6 +72,12 @@ function spring.update(dt, gameDt)
   s.t = s.t + dt
   local _, _, def = poolAt(select(2, player.feetTile()))
   player.energy = math.min(math.max(player.energy, stats.energyMax()), player.energy + (def and def.rest or 1) * gameDt)
+  -- hold X (the "sink" job): down to her nose, then slowly up again when it's let go.
+  -- (a tap on a phone's Bag button, which is X, counts as holding it for a moment)
+  if s.t > 0.3 and (input.wasPressed("sink") or input.wasPressed("menu")) then s.hold = SINK.tap end
+  s.hold = math.max(0, (s.hold or 0) - dt)
+  local under = s.t > 0.3 and (input.isDown("sink") or s.hold > 0)
+  s.down = math.max(0, math.min(1, (s.down or 0) + (under and dt / SINK.time or -dt / SINK.rise)))
   local dx, dy = input.getMove()
   if s.t > 0.5 and (dx ~= 0 or dy ~= 0 or input.wasPressed("use") or input.wasPressed("back")) then s.leaving = true end
 end
@@ -102,13 +112,38 @@ function spring.drawSteam(here, camX, camY, viewW, view)
   love.graphics.setColor(1, 1, 1)
 end
 
--- Whoever is soaking, instead of the usual picture (src/player.lua draw)
+-- Whoever is soaking, instead of the usual picture (src/player.lua draw).
+-- The picture's water stays put; everything above it slides down behind it.
+local body, water
 function spring.drawSoaker(x, y)
   local s = player.soaking
-  local who = player.hero == "theo" and "leo" or "thea"
+  local sheet = sprites.painted["base.soaking"]
+  if not sheet then return end
+  local def = sheet.def
+  local pose = def.poses[(player.hero == "theo" and "leo" or "thea") .. (s.back and "_back" or "_front")]
+  local fw, fh = def.frame[1], def.frame[2]
+  local fx, fy = (pose.frames[1] - 1) * fw, (pose.row - 1) * fh
+  if not body then
+    body = love.graphics.newQuad(0, 0, 1, 1, sheet.image:getDimensions())
+    water = love.graphics.newQuad(0, 0, 1, 1, sheet.image:getDimensions())
+  end
+  local t = love.timer.getTime()
+  local k = s.down or 0
+  local gone = SINK.rows * k * k * (3 - 2 * k)               -- (starts and stops gently)
+  body:setViewport(fx, fy, fw, SINK.water - gone)
+  water:setViewport(fx, fy + SINK.water, fw, fh - SINK.water)
+  local bob = math.sin(t * 1.4) * 0.6
+  local left, top, size = x - def.anchor[1] / 2, y - def.anchor[2] / 2 + bob, 0.5      -- (painted art is 2x)
   love.graphics.setColor(1, 1, 1)
-  local bob = math.sin(love.timer.getTime() * 1.4) * 0.6
-  sprites.drawPainted("base.soaking", who .. (s.back and "_back" or "_front"), 0, x, y + bob)
+  love.graphics.draw(sheet.image, body, left, top + gone * size, 0, size, size)
+  love.graphics.draw(sheet.image, water, left, top + SINK.water * size, 0, size, size)
+  if k > 0 then                                             -- a ring spreads where she went under
+    local ring = t * 0.5 % 1
+    love.graphics.setColor(palette.get("cream", 0.5 * k * (1 - ring)))
+    love.graphics.setLineWidth(1)
+    love.graphics.ellipse("line", x, y + bob + 1, 13 + ring * 12, 4 + ring * 4)
+    love.graphics.setColor(1, 1, 1)
+  end
 end
 
 return spring

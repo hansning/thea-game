@@ -678,6 +678,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   crag (src/cave.lua) or the pool's rim. src/hot_spring.lua: player.soaking while in the water, `rest` = energy per
   second of world time (40 an hour), steam, bench. Only head and shoulders show above cloudy water, always.
   The soaking pictures are Thea's and Leo's own colours: a chosen hair or skin colour isn't applied to them yet.
+  Hold X ("sink" in data/controls.lua) to go under to the nose: the rows of soaking.png above its water line (row 54)
+  slide down behind the water painted in it (SINK in hot_spring.lua). New soaking pictures must keep that line.
   Checks: tests/hot_spring.lua.
 - Whistling Dunes (2026-12-22): "dunes = true" makes "r" dune grass on sand that Thea can walk
   through. Sand is now one big painting (ground_world/sand.png, tools/make_mountain_ground.py), here,

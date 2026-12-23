@@ -35,6 +35,16 @@ for _ = 1, 40 do spring.update(1, 1) end
 check(player.energy == 50, "an hour's soak gives 40 energy (got " .. player.energy .. ")")
 for _ = 1, 400 do spring.update(1, 1) end
 check(player.energy == stats.energyMax(), "never more than she can have")
+-- hold X: under to the nose, and slowly up again
+local holding = true
+input.isDown = function(job) return holding and job == "sink" end
+for _ = 1, 20 do spring.update(0.1, 0) end
+check(player.soaking and player.soaking.down == 1, "holding X sinks her and doesn't get her out")
+holding = false
+for _ = 1, 10 do spring.update(0.1, 0) end
+check(player.soaking.down > 0.4 and player.soaking.down < 1, "she comes up slowly")
+for _ = 1, 30 do spring.update(0.1, 0) end
+check(player.soaking.down == 0, "and all the way")
 pressed = "use"
 spring.update(0.1, 0.1)
 check(player.soaking, "the press that gets her out doesn't reach the farm")

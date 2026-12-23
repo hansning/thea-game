@@ -19,6 +19,7 @@ return {
   use      = { pad = { "a" },             keys = { "z", "space", "return" } },
   sweep    = { pad = { "b" },             keys = { "x" } },
   menu     = { pad = { "x" },             keys = { "c" } },   -- the backpack
+  sink     = { pad = { "x" },             keys = { "c" } },   -- soaking: hold it to sink to her nose
   run      = { pad = { "y" },             keys = { "lshift", "rshift" } },
   speed    = { pad = { "triggerright" },  keys = { "v" } },   -- world time speed
   prevTool = { pad = { "leftshoulder" },  keys = { "q" } },
