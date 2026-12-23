@@ -265,6 +265,10 @@ local function findTarget()
              label = pickups.label(pickup) }
   end
 
+  if not state.placing and require("src.ground_litter").at(farm,farm.leaves,fc,fr) then
+    return {kind="leaves",col=fc,row=fr,label="Gather leaves",note="I can use the fibre for compost."}
+  end
+
   -- the bee hotel: set it down on a free spot, or pick it up to move it
   local hotel = state.beeHotel
   if hotel and hotel.col == fc and hotel.row == fr then

@@ -619,8 +619,14 @@ local function updatePlace(dt, dx, dy)
 
   -- Walking into tall grass: it rustles, and a few seeds fly up
   local fc, fr = player.feetTile()
+  local litter = require("src.ground_litter")
+  if #farm.puddles>0 and state.puddleSize~=litter.stage() then
+    state.puddleSize=litter.stage()
+    farm.version=farm.version+1
+  end
   if fc ~= state.lastFeetCol or fr ~= state.lastFeetRow then
     state.lastFeetCol, state.lastFeetRow = fc, fr
+    if litter.stage()>0 and litter.at(farm,farm.puddles,fc,fr) then effects.splash(player.x,player.y) end
     local plot = farm.plotAt(fc, fr)
     if plot and farm.isTall(plot) and not plot.crop then
       worldDraw.rustle(fc, fr)

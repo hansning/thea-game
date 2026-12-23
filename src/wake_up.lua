@@ -54,12 +54,14 @@ local function wakeUp()
   local seasonBefore = day.season()
   game.syncFreshness()                        -- what was picked yesterday counts as picked yesterday
   if farmersMarket.stall then farmersMarket.packUp(day.number) end   -- (never left up overnight)
+  local rained = weather.today.rain
   day.nextMorning()
   day.hour = stats.wakeHour()            -- (earlier with the Early Riser skill)
   stats.newDay()
   weather.setDay(day.number)
   raccoon.newDay(day.number, day.sunset(), weather.today.id, true)
   farm.regrowTrees(day.number)
+  require("src.ground_litter").morning(farm,rained,weather.today)
   plants.newDay(day.number, weather.today)      -- sap drips into the pails on tapped trees
   local arrivals = hens.newDay(day.season().key)
   local beeNews = bees.newDay(beeContext, day.season().key, weather.today.rain)   -- honey from the flowers

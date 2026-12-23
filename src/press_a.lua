@@ -564,6 +564,8 @@ local function pressA()
     state.placing = d.id
     player.startAction("pick")
     game.say("Carrying the " .. game.placingName(d.id) .. ". A new spot should surprise the raccoon again. (face an empty spot, A)")
+  elseif target.kind == "leaves" then
+    if require("src.ground_litter").gather(farm,target.col,target.row) then game.say("I gathered 1 fibre.") end
   elseif target.kind == "pickup" then
     local item = pickups.take(target.pickup)
     bag.add(item)
