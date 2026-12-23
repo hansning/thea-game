@@ -7,6 +7,35 @@ local pickups = require("src.pickups")
 local chores = {}
 local labels = {snow="Brush snow off", ice="Knock ice out", wood="Stack branches"}
 
+local function byTile(a,b)
+  if a.row~=b.row then return a.row<b.row end
+  return a.col<b.col
+end
+
+-- The branch to stack: one near the farmhouse, a different one from day to day,
+-- or the closest on the farm if none are near. Sorted first, so two players agree.
+local function pickBranch()
+  local branches={}
+  for _,p in ipairs(pickups.list) do
+    if p.kind=="branch" and map.regionAt(p.col,p.row)=="farm" then
+      branches[#branches+1]=p
+    end
+  end
+  if #branches==0 then return nil end
+  table.sort(branches,byTile)
+  local near={}
+  for _,p in ipairs(branches) do
+    if pickups.nearHome(p.col,p.row) then near[#near+1]=p end
+  end
+  if #near>0 then return near[day.number%#near+1] end
+  local best,bestDist
+  for _,p in ipairs(branches) do
+    local d=pickups.fromHome(p.col,p.row) or 0
+    if not best or d<bestDist then best,bestDist=p,d end
+  end
+  return best
+end
+
 local function snowy(p)
   return p and (p.cover=="base.cold_frame" or p.cover=="base.tunnel" or p.glass)
 end
@@ -45,10 +74,8 @@ function chores.morning(today,yesterday)
   end
   if (today.snow or today.id=="base.frost") and #hens.flock>0 then offer("ice",hens.coop) end
   if yesterday.wind or yesterday.snow then
-    for i=1,#pickups.list do
-      local p=pickups.list[(i+day.number-1)%#pickups.list+1]
-      if p.kind=="branch" and map.regionAt(p.col,p.row)=="farm" then offer("wood",p);break end
-    end
+    local p=pickBranch()
+    if p then offer("wood",p) end
   end
   for i=1,math.min(2,#options) do
     farm.chores[i]=options[(day.number+i-1)%#options+1]
