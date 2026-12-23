@@ -883,6 +883,7 @@ local function paintSquare(sq, res)
   findVisible(area)
   drawGroundLayer(x, y, SQUARE, false)
   drawWash(x, y, SQUARE)
+  if here.first then require("src.kerbs").draw(here, vis.c1, vis.c2, vis.r1, vis.r2) end     -- the streets' edges
   -- the clumps and flowers, back to front, on top of the ground
   local plants = {}
   local function addPlant(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end

@@ -615,6 +615,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Homes named h_*: tools/make_town_homes.py repaints the post office and the farmhouse. They stand in until
   the new homes (Gemini batch 7) are painted. The old storybook pictures are only in art_raw/buildings now
   (pack_buildings.py would bring them back: don't use them in town).
+- Kerb stones (src/kerbs.lua) line every street, sidewalk and square, painted once into the ground picture.
 
 ### Villagers and shops
 - Shopkeepers stay at their work spots from arrival until the shift ends. They can
