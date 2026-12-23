@@ -58,6 +58,7 @@ BROW = {"thea": ((50, 17), (50, 17)), "theo": ((49, 16), (49, 16))}
 SKULL = (-9, -10, 12, 14)
 # how far left of the brow hair goes away: Thea's ponytail starts right behind the hat
 SIDE = {"thea": -6, "theo": -13}
+BACK = {"thea": (0, 2), "theo": (2, 1)}    # and how far back from the brow (from the front, from behind), so they sit centred (Hans)
 LOWER = {"thea": 2, "theo": 0}              # how far under the brow line the hats sit (Hans: low, but clear of the eyes)
 # where the inside of the hat starts, left to right (parts of the picture, across and down).
 # The head fills the hat (Hans, 2026-12-23), so the inside only shows beside it.
@@ -193,14 +194,20 @@ def fit(job):
             across = (xs - spot[0]) * math.cos(t) - (ys - TALL - spot[1]) * math.sin(t)
             down = (xs - spot[0]) * math.sin(t) + (ys - TALL - spot[1]) * math.cos(t)
             skull = (across >= side) & (across <= 14) & (down > -22)
+            back = BACK[who][row]
+            sits = (spot[0] - round(back * math.cos(t)), spot[1] + round(back * math.sin(t)))
             for n in HATS:
-                front, under = place(n, row == 1, spot, turn, LOWER[who])
+                front, under = place(n, row == 1, sits, turn, LOWER[who])
                 # hair over the skull is under the hat, down to the hat's front edge
                 covered = front[..., 3] > 128
                 edge = np.where(covered.any(0), FH + TALL - 1 - covered[::-1].argmax(0), 0)
                 cut = skull & (ys < edge) & (down < 4 + LOWER[who])
                 # and wisps past the sides of a narrow one
                 cut |= skull & ~covered.any(0) & nd.binary_dilation(hair) & (down < LOWER[who])
+                # and tufts in front of the hat, over the forehead
+                right = FW - 1 - np.argmax(covered.any(0)[::-1])
+                tuft = nd.binary_dilation(hair, iterations=2) & (dim | ~body | hair)
+                cut |= tuft & (xs >= right) & ~covered & (across > 5) & (across < 20) & (down < 4 + LOWER[who])
                 # a new haircut's hair is tucked in where it's wider than the hat, more the further out
                 left = np.argmax(covered.any(0))
                 taper = np.clip((left + 1 - xs) * 1.5, 0, 5) if style and style != "bob" else 0
