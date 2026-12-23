@@ -12,13 +12,27 @@ local prices = require("data.market")
 local bag = require("src.bag")
 local seedlings = require("src.seedlings")      -- who bought one, and when people want them
 local stats = require("src.stats")      -- the shops' prices (Haggler)
+local freshness = require("src.freshness")
 
 local market = {
   money = 0,
-  stand = {},     -- crop id -> how many are out on the stand
-  ordered = {},   -- crop id -> packets ordered today (they come tomorrow)
-  mail = {},      -- crop id -> packets waiting in the mailbox
+  stand = {},        -- crop id -> how many are out on the stand
+  standBatches = {}, -- crop id -> list of { day, n, cold }, oldest first
+  ordered = {},      -- crop id -> packets ordered today (they come tomorrow)
+  mail = {},         -- crop id -> packets waiting in the mailbox
 }
+
+local function copyBatches(src)
+  local out = {}
+  for id, list in pairs(src or {}) do
+    if #list > 0 then
+      local copy = {}
+      for _, b in ipairs(list) do copy[#copy + 1] = { day = b.day, n = b.n, cold = b.cold } end
+      out[id] = copy
+    end
+  end
+  return out
+end
 
 function market.seedItem(cropId) return cropId .. "_seeds" end
 function market.seeds(cropId) return bag.count(market.seedItem(cropId)) end
@@ -38,15 +52,40 @@ end
 market.sold = 0     -- bunches sold at the stand, all time (the market task waits for 30)
 
 function market.reset()
-  market.money, market.stand, market.ordered, market.mail = prices.startMoney, {}, {}, {}
+  market.money, market.stand, market.standBatches, market.ordered, market.mail = prices.startMoney, {}, {}, {}, {}
   market.sold = 0
   for id, n in pairs(prices.startSeeds) do bag.add(market.seedItem(id), n) end
   topUp()
 end
 
--- Put n of a crop out on the stand (the caller takes them from the bag)
-function market.putOut(cropId, n)
+-- Put n of a crop out on the stand (the caller takes them from the bag,
+-- and passes their picking-day batches from freshness.take).
+function market.putOut(cropId, n, parts)
+  if n <= 0 then return end
   market.stand[cropId] = (market.stand[cropId] or 0) + n
+  if parts and #parts > 0 then
+    local list = market.standBatches[cropId] or {}
+    market.standBatches[cropId] = list
+    for _, b in ipairs(parts) do freshness.insert(list, b.day, b.n, b.cold) end
+  end
+end
+
+-- Take back up to n (default: one bunch, or one pot for seedlings) from
+-- the stand. Returns how many came back, and their picking-day batches.
+function market.takeBack(cropId, n)
+  local have = market.stand[cropId] or 0
+  if have <= 0 then return 0, {} end
+  local want = n or market.price(cropId).per
+  if want <= 0 then return 0, {} end
+  local take = math.min(have, want)
+  local left = have - take
+  market.stand[cropId] = left > 0 and left or nil
+  local parts, list = {}, market.standBatches[cropId]
+  if list then
+    parts = freshness.split(list, take)
+    if #list == 0 then market.standBatches[cropId] = nil end
+  end
+  return take, parts
 end
 
 -- Produce sells bunched (data/market.lua): n picked crops make this many
@@ -114,14 +153,23 @@ function market.overnight()
   local count, earned = market.standTotal()
   market.money = market.money + earned
   market.sold = market.sold + count
-  local left, pots = {}, {}
+  local left, leftBatches, pots = {}, {}, {}
   for id, n in pairs(market.stand) do
     local _, rest = market.bunches(id, n)
     if not seedlings.wanted(id) then rest = n
     elseif seedlings.cropOf(id) then pots[id] = n end
-    if rest > 0 then left[id] = rest end
+    if rest > 0 then
+      left[id] = rest
+      local list = market.standBatches[id]
+      if list and #list > 0 then
+        local soldN = n - rest
+        if soldN > 0 then freshness.split(list, soldN) end
+        if #list > 0 then leftBatches[id] = list end
+      end
+    end
   end
   market.stand = left
+  market.standBatches = leftBatches
   for id, n in pairs(market.ordered) do market.mail[id] = (market.mail[id] or 0) + n end
   market.ordered = {}
   topUp()
@@ -143,8 +191,8 @@ function market.collectMail()
 end
 
 function market.saveData()
-  return { money = market.money, stand = market.stand, ordered = market.ordered, mail = market.mail,
-           sold = market.sold }
+  return { money = market.money, stand = market.stand, standBatches = copyBatches(market.standBatches),
+           ordered = market.ordered, mail = market.mail, sold = market.sold }
 end
 
 -- data is nil for saves made before selling and buying (version 3 and older):
@@ -153,6 +201,7 @@ function market.loadData(data)
   if not data then market.reset(); return end
   market.money = data.money or 0
   market.stand, market.ordered, market.mail = data.stand or {}, data.ordered or {}, data.mail or {}
+  market.standBatches = copyBatches(data.standBatches)
   market.sold = data.sold or 0    -- (older saves: counting starts now)
   topUp()
 end
