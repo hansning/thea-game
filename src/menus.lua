@@ -76,7 +76,7 @@ end
 -- The small heading above each kind of row (short: the details of the chosen
 -- row say the rest)
 local HEADINGS = { store = "Put in", withdraw = "Take out", place = "Build", eat = "Eat", cook = "Cook",
-                   rack = "Carry two big tools", stand = "Put out to sell",
+                   rack = "Carry two big tools", stand = "Put out to sell", takeBack = "Take back",
                    load = "Load for Fivesday market", unload = "Load for Fivesday market",
                    tray = "On the bench", sow = "Sow a tray",
                    order = "Seeds by mail", hen = "Hens by mail", bees = "Bees by mail", plough = "Help from " .. farming.plough.who,
@@ -95,6 +95,13 @@ function menus.rows(state, ctx)
     for _, id in ipairs(sellIds) do
       local have = id == "base.carrot" and ctx.carrots or bag.count(id)
       if have > 0 then table.insert(rows, { kind = "stand", crop = id, have = have }) end
+    end
+    -- anything already on the stand can be taken back
+    for _, id in ipairs(sellIds) do
+      local out = market.stand[id] or 0
+      if out > 0 then
+        table.insert(rows, { kind = "takeBack", crop = id, have = out, label = "Take back " .. sellName(id):lower() })
+      end
     end
     -- with a wheelbarrow: load it for Fivesday market (src/farmers_market.lua)
     if ctx.hasBarrow then
@@ -207,8 +214,15 @@ function menus.update(state, input, ctx)
       end
     elseif row.kind == "rack" then
       ctx.onRack(row.tool)
-    elseif row.kind == "stand" then
-      ctx.onPutOut(row.crop)
+    elseif row.kind == "stand" or row.kind == "takeBack" then
+      if row.kind == "stand" then ctx.onPutOut(row.crop) else ctx.onTakeBack(row.crop) end
+      -- Keep the same action selected while the two sections change length.
+      local nextCtx = setmetatable({ carrots = farm.carrots }, { __index = ctx })
+      local nextRows = menus.rows(state, nextCtx)
+      state.menuIndex = math.max(1, math.min(state.menuIndex, #nextRows))
+      for i, nextRow in ipairs(nextRows) do
+        if nextRow.kind == row.kind and nextRow.crop == row.crop then state.menuIndex = i end
+      end
     elseif row.kind == "sow" then
       ctx.onSow(row.crop)
     elseif row.kind == "load" then
@@ -302,7 +316,7 @@ local function rowName(row)
     local makes = row.stock.recipe.makes
     if makes[2] > 1 then name = name .. " x" .. makes[2] end
   end
-  if row.kind == "stand" or row.kind == "load" or row.kind == "eat" or row.kind == "baker" or row.kind == "herb" then name = name .. "  x" .. row.have end
+  if row.kind == "stand" or row.kind == "takeBack" or row.kind == "load" or row.kind == "eat" or row.kind == "baker" or row.kind == "herb" then name = name .. "  x" .. row.have end
   if row.kind == "order" or row.kind == "buy" then name = name .. " seeds" end
   if row.kind == "rack" and row.carried then name = name .. "  (carrying)" end
   if done then name = name .. (row.stock and "  (have one)" or "  (built)") end
@@ -340,6 +354,12 @@ local function rowDetails(row, ctx)
     if pots and not seedlings.wanted(row.crop) then add("barn_red", ". Nobody's planting these now")
     elseif pots and (market.stand[row.crop] or 0) > 0 then add(soft, ". " .. market.stand[row.crop] .. " out") end
     add(soft, pots and ". A puts one out." or ". A puts them all out.")
+  elseif row.kind == "takeBack" then
+    local p = market.price(row.crop)
+    local take = math.min(row.have, p.per)
+    if seedlings.cropOf(row.crop) then add(soft, "A takes one pot back.")
+    elseif take == p.per and p.per > 1 then add(soft, "A takes " .. take .. " back (one " .. p.unit .. ").")
+    else add(soft, "A takes " .. (take == 1 and "one" or take) .. " back.") end
   elseif row.kind == "load" then
     local p = market.price(row.crop)
     add("leaf_dark", "$" .. farmersMarket.price(row.crop) .. " at market " .. market.unitText(p))
@@ -560,7 +580,7 @@ local function drawList(state, ctx, title)
 
   love.graphics.setFont(small)
   love.graphics.setColor(palette.get("bark"))
-  love.graphics.printf("Up/Down choose   " .. (state.menu == "shop" and "L/R jump   " or "") .. "A " .. (({ cellar = "move one", cook = "cook", bench = "sow", stand = "sell or load", mail = "order", shop = "buy", hardware = "buy", bakery = "buy or sell", apothecary = "sell" })[state.menu] or "pick") .. "   B close",
+  love.graphics.printf("Up/Down choose   " .. (state.menu == "shop" and "L/R jump   " or "") .. "A " .. (({ cellar = "move one", cook = "cook", bench = "sow", stand = "sell, take back or load", mail = "order", shop = "buy", hardware = "buy", bakery = "buy or sell", apothecary = "sell" })[state.menu] or "pick") .. "   B close",
     x, y + h - small:getHeight() - 12, w, "center")
 end
 

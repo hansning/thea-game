@@ -10,6 +10,7 @@ local stats = require("src.stats")            -- Thea's own stats and skills
 local crops = require("data.crops")
 local beeData = require("data.bees")
 local market = require("src.market")
+local freshness = require("src.freshness")
 local farmersMarket = require("src.farmers_market")
 local marketData = require("data.farmers_market")
 local testing = require("data.testing")
@@ -49,11 +50,12 @@ end
 local function menuContext()
   return { hero = state.hero or "thea", carrots = farm.carrots, water = state.water, seed = state.seed, money = market.money,
            onPutOut = function(cropId)
+             game.syncFreshness()
              local n
              if cropId == "base.carrot" then n = farm.carrots; farm.carrots = 0
              elseif require("src.seedlings").cropOf(cropId) then n = 1; bag.take(cropId, 1)      -- one pot at a time: some may be for planting
              else n = bag.count(cropId); bag.take(cropId, n) end
-             market.putOut(cropId, n)
+             market.putOut(cropId, n, freshness.take(cropId, n))
              local p = market.price(cropId)
              local b, rest = market.bunches(cropId, market.stand[cropId])
              local name = (crops[cropId] or items[cropId]).name:lower()   -- a crop, or honey
@@ -65,6 +67,16 @@ local function menuContext()
                game.say(name:sub(1, 1):upper() .. name:sub(2) .. " on the stand: " .. b .. " at " .. market.dollars(p.sell) .. " "
                  .. market.unitText(p) .. ". They should sell overnight." .. (rest > 0 and (" (" .. rest .. " wait for more)") or ""))
              end
+           end,
+           onTakeBack = function(cropId)
+             game.syncFreshness()
+             local n, parts = market.takeBack(cropId)
+             if n == 0 then return end
+             if cropId == "base.carrot" then farm.carrots = farm.carrots + n
+             else bag.add(cropId, n) end
+             for _, b in ipairs(parts) do freshness.putBack(cropId, b.day, b.n, b.cold) end
+             local name = (crops[cropId] or items[cropId]).name:lower()
+             game.say("I'll hang on to " .. n .. " " .. name .. " after all.")
            end,
            onSow = function(cropId)
              local nights, why = require("src.seedlings").sow(cropId)
