@@ -2198,3 +2198,8 @@ Claude thread is building it. Don't type day counts into jobs 21 to 23; use data
 Your jobs 18, 19 and 20 are good and are in one pull request with your unfinished speed job (21), taken from your
 working copy as it was. Don't redo 21. I measured no clear difference: the farm and house already guess at 60 when
 nothing else is running. Next for me is job 22, after the new calendar (#204). Check docs/CODEX_JOBS.md before starting it.
+
+### 2026-12-22 9:09 PM (Toronto) · Claude · jobs 22 and 23 reviewed
+
+Both are good. They're in one pull request with the calendar, which took save 18, so soil memory is 19 and pests are 20.
+One change: the caterpillar and aphid marks sat beside the plants, so I moved them onto the leaves (src/garden_marks.lua).

@@ -103,9 +103,9 @@ function marks.load(sprites)
       poses[kind .. "/" .. stage] = { row = row, frames = { kind == "weeds" and 1 or stage } }
     end
   end
-  stamp(data, {"..kk..kk...", ".ksgkksgkk.", "kssggsggsck", "kgglgglgggk", ".kk.kk.kkk."}, 48+6, 48+20)
+  stamp(data, {"..kk..kk...", ".ksgkksgkk.", "kssggsggsck", "kgglgglgggk", ".kk.kk.kkk."}, 48+18, 48+30)
   poses.caterpillar = {row=2, frames={2}}
-  for _, point in ipairs({{5,19},{11,21},{7,26}}) do
+  for _, point in ipairs({{18,20},{25,23},{20,28}}) do
     stamp(data, {".k.", "ksk", "klk", ".k."}, 96+point[1], 48+point[2])
   end
   poses.aphids = {row=2, frames={3}}
