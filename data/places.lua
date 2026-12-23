@@ -52,10 +52,10 @@ local data = {
         -- the yard: farmhouse and sheep barn
         { "4", 9, 13, 6, 4 }, { "d", 12, 17, 1, 6 }, { "5", 26, 13, 5, 4 }, { "d", 28, 17, 1, 6 },
         { "t", 6, 8 }, { "t", 20, 8 }, { "t", 36, 10 }, { "t", 20, 19 },
-        -- the beds: three rows deep, with a path all round each
-        { "v", 6, 29, 32, 24 }, { "l", 6, 32, 32, 1 }, { "l", 6, 36, 32, 1 }, { "l", 6, 40, 32, 1 }, { "l", 6, 44, 32, 1 }, { "l", 6, 48, 32, 1 }, { "l", 6, 52, 32, 1 },
+        -- the beds: two rows deep, with a path all round each (more would be slow to draw)
+        { "v", 6, 29, 32, 24 }, { "l", 6, 31, 32, 2 }, { "l", 6, 35, 32, 2 }, { "l", 6, 39, 32, 2 }, { "l", 6, 43, 32, 2 }, { "l", 6, 47, 32, 2 }, { "l", 6, 51, 32, 2 },
         { "l", 16, 29, 1, 24 }, { "l", 27, 29, 1, 24 },
-        { "v", 44, 29, 30, 24 }, { "l", 44, 32, 30, 1 }, { "l", 44, 36, 30, 1 }, { "l", 44, 40, 30, 1 }, { "l", 44, 44, 30, 1 }, { "l", 44, 48, 30, 1 }, { "l", 44, 52, 30, 1 },
+        { "v", 44, 29, 30, 24 }, { "l", 44, 31, 30, 2 }, { "l", 44, 35, 30, 2 }, { "l", 44, 39, 30, 2 }, { "l", 44, 43, 30, 2 }, { "l", 44, 47, 30, 2 }, { "l", 44, 51, 30, 2 },
         { "l", 58, 29, 2, 24 },
         { "v", 6, 60, 32, 26, down = 3 }, { "l", 21, 60, 2, 26 },
         -- hedges left wild for the birds, the hives, and clover resting a year
@@ -343,7 +343,7 @@ local data = {
       orchard = true,
       leave = "Back on the lane. Bramblewick is just south.",
       hills = { { 48, 84, 40, 3.5 } },
-      -- about 6 acres: six blocks of apple trees in straight rows with grass between, hives for the blossom, and a hay meadow
+      -- about 6 acres: five blocks of apple trees in straight rows with grass between, hives for the blossom, and a hay meadow
       plan = { w = 96, h = 112, wild = 3,
         -- the lanes: in from the road, and down between the blocks
         { "d", 1, 25, 88, 2 }, { "d", 46, 27, 2, 78 }, { "d", 6, 53, 82, 2 }, { "d", 6, 80, 82, 2 },
