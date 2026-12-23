@@ -45,6 +45,11 @@ local function makeShapes(box)
     end
   end
   shapes = {
+    leaves = function()
+      box(4,9,17,17,1,0,"carrot_dark","bark","bark")
+      box(10,6,18,12,2,0,"carrot","carrot_dark","bark")
+      box(7,12,12,16,1,1,"fence_light","carrot","bark")
+    end,
     board = function()
       box(3, 14, 21, 17, 2, 0, "driftwood", "fence", "fence_dark")
       box(6, 6, 9, 20, 2, 1, "fence_light", "fence", "fence_dark")
@@ -185,6 +190,24 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still)
   end
 
   local coop = require("src.hens").coop
+  if still then
+    local litter = require("src.ground_litter")
+    local size = litter.stage()
+    for _,t in ipairs(farm.leaves) do
+      if litter.open(farm,t.col,t.row) then put("leaves",t.col,t.row,true) end
+    end
+    if size>0 then
+      local name="puddle"..size
+      shapes[name]=shapes[name] or function()
+        local w=size*3
+        box(12-w,13-w,12+w,11+w,0.5,0,"lake","lake","lake")
+        box(12-w,12,12,14,0.5,0.5,"lake_light","lake","lake")
+      end
+      for _,t in ipairs(farm.puddles) do
+        if litter.open(farm,t.col,t.row) then put(name,t.col,t.row,true) end
+      end
+    end
+  end
   if still and farm.cellar then
     put("cellar", farm.cellar.col, farm.cellar.row)
   elseif not still and placing=="base.cellar" and target.setCellar and target.label then

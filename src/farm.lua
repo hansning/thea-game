@@ -68,6 +68,7 @@ function farm.setup()
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.worked = nil
   farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
+  farm.leaves, farm.puddles = {}, {}
   farm.trees = {}
   farm.sawLadybugs, farm.ladybugNews = nil, nil
   farm.cellar = nil
@@ -381,7 +382,7 @@ function farm.saveData()
   local cleared = {}
   for id in pairs(farm.cleared) do cleared[#cleared + 1] = id end
   table.sort(cleared)
-  return { carrots = farm.carrots, plots = plots, grown = farm.grown, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin, cellar = farm.cellar, sawLadybugs = farm.sawLadybugs }
+  return { leaves=farm.leaves, puddles=farm.puddles, carrots = farm.carrots, plots = plots, grown = farm.grown, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin, cellar = farm.cellar, sawLadybugs = farm.sawLadybugs }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -409,6 +410,7 @@ function farm.loadData(data, treesWerePlots, version)
   farm.bin = data.bin   -- absent through v14, scraps stay in the bag
   farm.colours = data.colours or {}
   farm.carrots = data.carrots or 0
+  farm.leaves, farm.puddles = data.leaves or {}, data.puddles or {}
   farm.trees = data.trees or {}
   farm.rebuilt = {}                       -- (older saves: nothing rebuilt yet)
   for _, id in ipairs(data.rebuilt or {}) do farm.rebuilt[id] = true end
