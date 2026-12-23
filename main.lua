@@ -73,7 +73,7 @@ local BASE = 320
 local RES = 2             -- canvas pixels per world unit (the speed tests can set 1)
 iso.res = RES
 local CANVAS = BASE * RES
-local CANVAS_W = CANVAS   -- the canvas's width: wider than tall on a phone held sideways
+local CANVAS_W = CANVAS   -- the canvas's width: wider than tall on a wide screen
 local canvas              -- the 800x800 picture we draw the world on
 local snapshot            -- a copy of the last picture before going through a door or travelling
 
@@ -220,7 +220,7 @@ local function fitScreen(w, h)
       return
     end
   end
-  screen.fit(w, h, nil, touch.on)    -- phones: the world fills a wide screen
+  screen.fit(w, h, nil, true)   -- the world fills any wide screen (square ones don't change)
 end
 
 -- How sharp to draw the world (canvas pixels per world unit): 2 normally.
@@ -1159,7 +1159,7 @@ function realDraw()
   else zoom, cx, cy = steadyView(isInside()) end
   lastZoom = zoom
   local view = BASE / zoom                    -- how tall the view is, in picture pixels
-  local viewW = view * CANVAS_W / CANVAS      -- and how wide (wider on a phone held sideways)
+  local viewW = view * CANVAS_W / CANVAS      -- and how wide (wider on a wide screen)
   local inside = isInside()
   -- the centre of the view in the isometric picture, aimed at Thea's middle
   local icx, icy = iso.point(cx, cy)

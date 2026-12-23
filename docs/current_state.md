@@ -150,6 +150,8 @@ The notes below keep their original wording. Checked against the code on 2026-12
   0.7 of normal size, outdoors only. It eases back to close when a roof lifts off. 0.7 is
   the most the ground pictures' 49 slots can cover on a wide phone. main.lua sets iso.res
   to the zoomed pixel size so Thea doesn't judder. Test: luajit tests/wide_view.lua.
+- Wide screens (Hans, 2026-12-22): any screen wider than tall fills with the world, not only
+  phones; 720x720 is unchanged. src/screen.lua fit, up to 20:9 (MAX_WIDE), then thin bars.
 - L2 and R2 are squeezes, not presses: input.gamepadaxis turns them into one press.
 - main.lua is close to Lua's 200 top-level locals: put new things in their own file.
 - Minimap top-left: src/minimap.lua (off by default; R3 / N toggles).
