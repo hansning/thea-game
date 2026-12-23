@@ -152,7 +152,7 @@ local function applySave(data)
   state.toolIndex = data.toolIndex or 1
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
   require("src.encounter").stop(false)
-  critters.loadData(data.animals, data.day)   -- older saves have none: the barn cat starts tame
+  critters.loadData(data.animals, data.day, true)   -- placed after quests load below
   catching.loadData(data.catching)            -- older saves have none: nothing caught yet
   villagers.loadData(data.villagers)          -- older saves: nobody met yet
   -- (before version 5 the area map had another shape, so what was explored
@@ -163,6 +163,7 @@ local function applySave(data)
   require("src.bakery").loadData(data.bakery)      -- older saves: nothing sold there yet
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
   quests.loadData(data.quests, data.day)   -- older saves: the first tasks start now
+  critters.newDay(data.day)                -- after quests load, so the cat starts by the porch if needed
   freshness.loadData(data.freshness)       -- older saves: everything picked counts as picked today
   farmersMarket.loadData(data.farmersMarket)   -- older saves: a new market-goer
   require("src.seedlings").loadData(data.seedlings)   -- older saves: an empty bench
