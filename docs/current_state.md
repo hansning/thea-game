@@ -720,8 +720,10 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (src/map.lua, `cave = true` on it) and the view zooms through like a room's door. "X" is rock: round a mouth it's
   invisible under the one mouth picture; inside, src/cave.lua draws tall rock behind the floor and low boulders in front.
   A cave has no woods, weather, bugs or night, just a steady dark with `lights` (data/places.lua; day = daylight
-  that fades in the evening). Pictures: tools/make_cave.py, from the rocks
-  tools/cut_rocks.py cut out of Gemini's sheets (art_raw/rocks/). Checks: tests/cave.lua.
+  that fades in the evening). Pictures: tools/make_cave.py, from Hans's Gemini paintings (batch 13; the small stones
+  from art_raw/rocks/). The mouth is one picture of a whole bluff, with a snowy one for winter; its X tiles in
+  data/places.lua follow the rocks' feet, so move both together. Wall pieces are slanted to run along the tiles and
+  stand every fourth tile. Changing Ironwood's letters means running tools/paint_shore.py again. Checks: tests/cave.lua.
 - Rock edges (Hans, 2026-12-23): src/rock_edges.lua lines bare limestone with low ledges, on places with `rocky` or `spring`.
   They're painted into the ground squares (no cost per frame) and only for looks: nobody bumps into them. Only the
   shore's foam moves (none in winter). Stones: rocks.png, "base.rocks" in data/painted.lua. An "e" boulder outside a

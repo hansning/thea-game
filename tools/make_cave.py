@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""Makes the rock pictures (cliffs, crags, the sea cave's mouth and walls, and the small stones along
-the edges of rocky ground) out of the painted pieces in art_raw/rocks/ (cut from Gemini's sheets by
-tools/cut_rocks.py) and the painted boulder: python3 tools/make_cave.py
+"""Makes the rock pictures (crags, the sea cave's mouth and walls, and the small stones along the edges
+of rocky ground):  python3 tools/make_cave.py /mnt/project-files/thea/gemini-art/batch13
 
-cave.png (2x, like all painted art), frames of 288 x 224 with the foot at (144, 212):
-  row 1 and 2: wall1 to wall4 = the cave's walls, dark rock that melts into the dark at the top
-  row 3 and 4: crag1 to crag4 = outcrops for a mountain top, each its own shape
-  row 5: mouth = the cave's mouth from outside
+The big pieces are cut from Hans's Gemini sheets (batch 13); the small stones from art_raw/rocks/ (cut by
+tools/cut_rocks.py) and the painted boulder. All 2x, like all painted art.
+cave.png, frames of 288 x 224 with the foot at (144, 212):
+  row 1: wall1 faces down and right, wall2 and wall3 face down and left; dark at the top
+  row 2: crag1 to crag3 = outcrops, each its own shape; row 3: the same in winter
+cave_mouth.png, frames of 512 x 420, foot (246, 330) = the middle of the opening's floor: summer, winter
 rocks.png, frames of 96 x 80 with the foot at (48, 72): ledge, pale, mossy, boulder, cairn, fern,
   then stone and splash (in the water) and foam (one soft white stroke).
 cave_light.png: a soft round light, 128 x 128"""
-import random
+import glob, os, random, sys
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
+from scipy import ndimage as nd
+
+SHEETS = sys.argv[1]
 
 ART = "assets/sprites/painted/"
 RAW = "art_raw/rocks/"
@@ -53,104 +58,102 @@ def frame():
     return Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
 
-# Limestone lies in flat beds, so a cliff is ledges stacked in courses, set back a little as they rise.
-def cliff(f, rng, x, foot, wide, courses, step=26, lean=0, bright=1.0, grey=0.0):
-    for c in range(courses - 1, -1, -1):                 # the top course first: lower ones stand in front
-        w = wide * (1 - 0.13 * c)
-        y = foot - c * step
-        n = max(1, round(w / 84))
-        for i in range(n):
-            px = x + lean * c + (i - (n - 1) / 2) * (w / n) + rng.uniform(-7, 7)
-            put(f, piece(rng, "ledge", w / n * rng.uniform(1.15, 1.4), bright * rng.uniform(0.94, 1.04) * (1 - 0.03 * c), grey), px, y + rng.uniform(-3, 3))
+# The big pieces are Hans's Gemini paintings (batch 13), cut from the sheets' light grey paper.
+def cut(sheet, box, width):
+    x, y, w, h = box
+    a = np.asarray(Image.open(glob.glob(os.path.join(SHEETS, sheet + "_*"))[0]).convert("RGB"), np.float32)
+    paper = np.median(a[:40].reshape(-1, 3), 0)
+    a = a[y - 12:y + h + 12, x - 12:x + w + 12]
+    parts, _ = nd.label(np.abs(a - paper).max(-1) < 14)
+    solid = nd.binary_erosion(nd.binary_opening(parts != parts[2, 2], iterations=2))
+    parts, n = nd.label(solid)                       # (specks, and bits of the next picture, go)
+    size = nd.sum(solid, parts, range(1, n + 1))
+    edge = set(np.concatenate([parts[:5].ravel(), parts[-5:].ravel(), parts[:, :5].ravel(), parts[:, -5:].ravel()]))
+    solid = np.isin(parts, [i + 1 for i in range(n) if size[i] > 150 and (i + 1 not in edge or size[i] == size.max())])
+    alpha = nd.gaussian_filter(solid.astype(np.float32), 1) * 255
+    near = nd.distance_transform_edt(~solid, return_indices=True)[1]     # (no grey rim when shrunk)
+    im = Image.fromarray(np.dstack([a[near[0], near[1]], alpha]).astype(np.uint8), "RGBA")
+    im = im.crop(im.getchannel("A").getbbox())
+    return im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
 
 
-sheet = Image.new("RGBA", (W * 2, H * 5), (0, 0, 0, 0))
+def snowy(im, seed=3, deep=9):
+    """A cap of snow along every top edge of the outline, for rocks painted only in summer."""
+    a = np.asarray(im).astype(np.float32)
+    top = np.argmax(a[..., 3] > 128, 0)
+    wave = nd.gaussian_filter1d(np.random.RandomState(seed).rand(im.width) * 30, 4) - 15 + deep
+    wave = np.where(np.abs(nd.gaussian_filter1d(np.gradient(top.astype(np.float32)), 2)) > 1.4, 0, np.clip(wave, 4, 20))   # (none on the sides)
+    y = np.arange(im.height)[:, None]
+    k = np.clip((top + nd.gaussian_filter1d(wave, 1.5) - y) / 2, 0, 1)[..., None]
+    a[..., :3] = a[..., :3] * (1 - k) + np.array((240, 243, 246)) * k
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
 
-# 1. the cave's walls
-for n in range(4):
-    rng = random.Random(n * 7 + 3)
+
+def flip(im):
+    return im.transpose(Image.FLIP_LEFT_RIGHT)
+
+
+sheet = Image.new("RGBA", (W * 3, H * 3), (0, 0, 0, 0))
+
+# 1. the cave's walls: one that faces down and right, two that face down and left
+for n, box in enumerate(((830, 841, 515, 602), (1452, 840, 519, 597), (2082, 845, 517, 595))):
     f = frame()
-    dim = dict(bright=0.62, grey=0.5)
-    if n == 0:
-        cliff(f, rng, W / 2, FOOT, 200, 6, **dim)
-    elif n == 1:
-        cliff(f, rng, W / 2 + 16, FOOT - 26, 180, 5, lean=-5, **dim)
-        put(f, piece(rng, "mossy_rocks", 120, 0.72, 0.4), W / 2 - 34, FOOT)
-        put(f, piece(rng, "pale_rocks", 74, 0.66, 0.45), W / 2 + 56, FOOT - 4)
-    elif n == 2:
-        cliff(f, rng, W / 2 - 14, FOOT - 30, 190, 5, lean=6, **dim)
-        put(f, piece(rng, "pale_rocks", 124, 0.68, 0.5), W / 2 + 22, FOOT)
-    else:
-        cliff(f, rng, W / 2, FOOT - 16, 150, 6, step=24, lean=3, **dim)
-        put(f, piece(rng, "boulder", 84, 0.7, 0.5), W / 2 - 58, FOOT - 6)
-        put(f, piece(rng, "boulder", 66, 0.74, 0.5), W / 2 + 50, FOOT)
-    # the top melts into the dark
-    px = f.load()
-    for y in range(H):
-        k = min(1, max(0, (y - 44) / 84))
-        for x in range(W):
-            r, g, b, a = px[x, y]
-            if a:
-                px[x, y] = tuple(round(c * k + i * (1 - k)) for c, i in zip((r, g, b), INK)) + (a,)
-    sheet.paste(f, (n % 2 * W, n // 2 * H))
+    im = cut("03", box, 172)
+    a = np.asarray(im).astype(np.float32)            # the top melts into the dark, then away
+    y = np.arange(im.height)[:, None]
+    k = np.clip((y - 44) / 70, 0, 1)[..., None]
+    a[..., :3] = a[..., :3] * k + np.array(INK) * (1 - k)
+    a[..., 3] *= np.clip((y - 40) / 34, 0, 1)
+    im = Image.fromarray(a.astype(np.uint8), "RGBA")
+    # (slanted a little more, so its foot runs along the tiles and the pieces join up)
+    slant = 0.26 if n else -0.26
+    tall = im.height + 45
+    im = im.transform((im.width, tall), Image.AFFINE, (1, 0, 0, -slant, 1, -45 if slant < 0 else 0), Image.BICUBIC)
+    im = im.resize((im.width, round(tall * 0.86)), Image.LANCZOS)
+    put(f, im, W / 2, FOOT)
+    sheet.paste(f, (n * W, 0))
 
-# 2. the crags: a stepped cliff, a tilted fin, a broken pair, and a low mossy shelf
-for n in range(4):
-    rng = random.Random(n * 11 + 20)
+# 2. the crags, in summer and with snow
+TALL, SNOWY = (66, 1149, 501, 515), (1711, 1140, 583, 541)
+STEPS, ROW = (607, 1224, 549, 421), (1181, 1271, 561, 359)
+crags = [cut("02", TALL, 206), cut("02", STEPS, 236), cut("02", ROW, 250)]
+for n, im in enumerate(crags):
     f = frame()
-    if n == 0:
-        cliff(f, rng, W / 2, FOOT - 12, 210, 6, step=25, lean=4)
-        put(f, piece(rng, "pale_rocks", 80), W / 2 - 74, FOOT)
-        put(f, piece(rng, "fern", 40), W / 2 + 60, FOOT - 6)
-    elif n == 1:
-        put(f, piece(rng, "pale_rocks", 170, 0.92, flip=False), W / 2 - 14, FOOT - 50)
-        put(f, piece(rng, "pale_rocks", 150, flip=True), W / 2 + 34, FOOT - 14)
-        put(f, piece(rng, "ledge", 116), W / 2 - 46, FOOT)
-    elif n == 2:
-        cliff(f, rng, W / 2 - 52, FOOT - 22, 116, 5, step=24, lean=-3)
-        cliff(f, rng, W / 2 + 60, FOOT - 8, 120, 3, step=24)
-        put(f, piece(rng, "mossy_rocks", 96), W / 2 + 4, FOOT)
-    else:
-        cliff(f, rng, W / 2, FOOT - 30, 230, 3, step=24)
-        put(f, piece(rng, "mossy_boulder", 100), W / 2 + 44, FOOT - 8)
-        put(f, piece(rng, "mossy_rocks", 90), W / 2 - 58, FOOT)
-        put(f, piece(rng, "fern", 44), W / 2 - 4, FOOT - 2)
-    sheet.paste(f, (n % 2 * W, (2 + n // 2) * H))
-
-# 3. the mouth: a limestone bluff with a dark arch worn into its foot
-rng = random.Random(8)
-f = frame()
-cliff(f, rng, W / 2, FOOT - 34, 262, 7, step=25)
-hole = Image.new("L", (W * 2, H * 2), 0)
-d = ImageDraw.Draw(hole)
-arch = [(94, 214), (90, 176), (97, 142), (112, 118), (134, 104), (158, 106), (178, 121), (190, 148), (194, 180), (190, 214)]
-d.polygon([(x * 2, y * 2) for x, y in arch], fill=255)
-hole = hole.resize((W, H), Image.LANCZOS)
-inside = Image.new("RGBA", (W, H))
-px = inside.load()
-for y in range(H):
-    for x in range(W):
-        # darkest up under the roof; a little daylight reaches the floor
-        k = max(0, (y - 182) / 34)
-        px[x, y] = tuple(round(i + (c - i) * 0.55 * k) for i, c in zip(INK, (196, 184, 160))) + (round(255 * min(1, max(0, (212 - y) / 20))),)
-hole = Image.composite(hole, Image.new("L", (W, H), 0), inside.getchannel("A").point(lambda v: 255 if v else 0))
-rim = hole.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(3))      # the shade round the opening
-f2 = f.copy()
-f2.paste(Image.new("RGBA", (W, H), INK + (255,)), (0, 0), rim.point(lambda v: v // 2))
-f2.putalpha(f.getchannel("A"))
-f = f2
-# (the floor of the opening fades out, so the ground outside runs on into it)
-clear = Image.composite(Image.new("RGBA", (W, H), (0, 0, 0, 0)), f, hole)
-inside.putalpha(Image.composite(inside.getchannel("A"), Image.new("L", (W, H), 0), hole))
-f = Image.alpha_composite(inside, clear)
-# the sides and the roof of the arch, in broken ledges that overlap the dark
-for x, foot, w in ((82, 150, 58), (78, 178, 64), (206, 154, 58), (210, 182, 64), (112, 116, 66), (176, 118, 66), (143, 104, 84)):
-    put(f, piece(rng, "ledge", w, 1.03), x, foot)
-for name, x, foot, w in (("pale_rocks", 50, 204, 92), ("mossy_rocks", 244, 204, 84), ("ledge", 84, 210, 60), ("pale_rocks", 208, 211, 52),
-                         ("boulder", 24, 210, 44), ("fern", 268, 210, 36), ("fern", 72, 212, 30), ("fern", 226, 88, 34), ("cairn", 186, 212, 26)):
-    put(f, piece(rng, name, w), x, foot)
-sheet.paste(f, (0, H * 4))
+    put(f, im, W / 2, FOOT)
+    sheet.paste(f, (n * W, H))
+    f = frame()
+    put(f, cut("02", SNOWY, 236) if n == 0 else snowy(im, n), W / 2, FOOT + (6 if n == 0 else 0))
+    sheet.paste(f, (n * W, 2 * H))
 sheet.save(ART + "cave.png")
+
+# 3. the mouth, summer and winter: the painted opening, with the bluff it's worn into behind it and
+# fallen rocks round it. The foot is the middle of the opening's floor, where Thea steps in.
+MW, MH, MX, MY = 512, 420, 246, 330
+mouths = Image.new("RGBA", (MW * 2, MH), (0, 0, 0, 0))
+slab, leaning = cut("03", (1625, 324, 533, 312), 96), cut("03", (2188, 233, 423, 416), 92)
+loose, fern = cut("02", (1822, 195, 411, 265), 74), cut("02", (1246, 148, 422, 338), 92)
+SAND = (((0.32, 0.74), (0.55, 0.70), (0.468, 0.83), (0.468, 1), (0.32, 1)),        # where the floor is, across and down
+        ((0.30, 0.82), (0.36, 0.76), (0.50, 0.75), (0.45, 0.83), (0.38, 0.92), (0.30, 0.92)))
+for n, box in enumerate(((65, 110, 748, 617), (818, 104, 780, 645))):
+    f = Image.new("RGBA", (MW, MH), (0, 0, 0, 0))
+    snow = (lambda im: snowy(im, im.width)) if n else (lambda im: im)
+    tall = (lambda w: cut("02", SNOWY, w + 26)) if n else (lambda w: cut("02", TALL, w))
+    for im, x, foot in ((snow(cut("02", STEPS, 250)), 330, 190), (flip(tall(190)), 128, 258),
+                        (tall(176), 418, 268), (snow(flip(cut("02", ROW, 190))), 98, 300)):
+        put(f, im, x, foot)
+    mouth = cut("03", box, 374 if n == 0 else 390)
+    # (the sand at the opening's foot fades out, so the ground outside runs on into it)
+    a = np.asarray(mouth).copy()
+    sand = Image.new("L", mouth.size, 0)
+    ImageDraw.Draw(sand).polygon([(x * mouth.width, y * mouth.height) for x, y in SAND[n]], fill=255)
+    fade = np.clip((0.84 - np.arange(mouth.height) / mouth.height) / 0.1, 0, 1)[:, None]
+    a[..., 3] = np.where(np.asarray(sand) > 0, a[..., 3] * fade, a[..., 3])
+    mouth = Image.fromarray(a, "RGBA")
+    f.alpha_composite(mouth, (MX - round(mouth.width * 0.45), MY - round(mouth.height * 0.76)))
+    for im, x, foot in ((leaning, 34, 330), (loose, 78, 348), (fern, 446, 352), (slab, 420, 388)):
+        put(f, snow(im), x + 16, foot)
+    mouths.paste(f, (n * MW, 0))
+mouths.save(ART + "cave_mouth.png")
 
 # 4. the small stones
 RW, RH = 96, 80

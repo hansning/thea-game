@@ -25,26 +25,29 @@ function cave.rock(here, col, row, add)
   local wx, wy = (col - 0.5) * T, (row - 0.5) * T
   if not here.cave then
     local mouth = places.places[here.place].mouth
-    local byMouth = mouth and math.abs(col - mouth[1]) <= 1 and math.abs(row - here.first - mouth[2] + 1) <= 2
+    local byMouth = mouth and math.abs(col - mouth[1]) <= 4 and math.abs(row - here.first - mouth[2] + 1) <= 2
     if not byMouth then                   -- the hot spring's rim, or a crag
       if spring.covers(col, row) then spring.draw(here, col, row, add); return end
       local n = (col * 73856093 + row * 19349663) % 1000
       local sx, sy = iso.point(wx, wy)
       sy = sy - iso.liftAt(wx, wy)
       -- (neighbours a few tiles apart never get the same one)
-      local shape = (math.floor(col / 3) + 2 * math.floor((row - here.first) / 3)) % 4 + 1
+      local shape = (math.floor(col / 3) + 2 * math.floor((row - here.first) / 3)) % 3 + 1
+      local pose = "crag" .. shape .. (day.season().id == "base.winter" and "_winter" or "")
       add(wx, wy, function()
         love.graphics.setColor(1, 1, 1)
-        sprites.drawPainted("base.cave", "crag" .. shape, 0, sx, sy + 7, n % 2 == 0, 0.72 + n % 5 * 0.06)
+        sprites.drawPainted("base.cave", pose, 0, sx, sy + 7, n % 2 == 0, 0.72 + n % 5 * 0.06)
       end)
       return
     end
-    if col == mouth[1] and row == here.first + mouth[2] - 2 then      -- (the X just behind it)
+    -- (the whole bluff is one picture, sorted by the X just behind the opening)
+    if col == mouth[1] and row == here.first + mouth[2] - 2 then
       local sx, sy = iso.point(wx, wy + T)
       sy = sy - iso.liftAt(wx, wy + T)
+      local pose = day.season().id == "base.winter" and "mouth_winter" or "mouth"
       add(wx, wy, function()
         love.graphics.setColor(1, 1, 1)
-        sprites.drawPainted("base.cave", "mouth", 0, sx, sy + 6)
+        sprites.drawPainted("base.cave_mouth", pose, 0, sx, sy)
       end)
     end
     return
@@ -62,10 +65,19 @@ function cave.rock(here, col, row, add)
       sprites.drawPainted("base.rocks", pose, 0, sx + n % 5 - 2, sy + 8, n % 2 == 0, 0.86 + n % 4 * 0.08)
     end)
   elseif behind then
-    add(wx, wy, function()
-      love.graphics.setColor(1, 1, 1)
-      sprites.drawPainted("base.cave", "wall" .. (col + row * 2) % 4 + 1, 0, sx, sy + 7, n % 2 == 0, 0.56 + n % 5 * 0.04)
-    end)
+    -- The walls stand along the two back edges of the floor. Each painted piece is
+    -- about five tiles long, so only every fourth tile gets one, plus the corners.
+    local below, right = open(here, col, row + 1), open(here, col + 1, row)
+    local pose
+    if below then pose = (col % 4 == 0 or right or not open(here, col - 1, row + 1)) and (n % 2 == 0 and "wall2" or "wall3")
+    elseif right then pose = (row % 4 == 0 or not open(here, col + 1, row - 1)) and "wall1"
+    else pose = "wall2" end
+    if pose then
+      add(wx, wy, function()
+        love.graphics.setColor(1, 1, 1)
+        sprites.drawPainted("base.cave", pose, 0, sx, sy + 26, false, 0.94 + n % 5 * 0.03)
+      end)
+    end
   end
 end
 
