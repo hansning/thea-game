@@ -40,7 +40,7 @@ return {
   flowerBed = { c1 = 33, c2 = 36, r1 = 22, r2 = 23 },
   -- Start where Thea stands in the farm painting, not on the porch (tiles
   -- from the farm's top-left corner)
-  startAt = { col = 26, row = 23 },
+  startAt = { col = 25, row = 22 },
   -- Skip the story at the start (Hans, 2026-12-16): no intro scene and no
   -- letters popping up. The tasks still show in the journal's To do page.
   -- ("Watch the intro" in the pause menu still plays it.)

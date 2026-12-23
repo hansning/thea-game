@@ -182,7 +182,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
 
 ## Step 2, farm basics: what's done
 ### Farm basics
-- Step 2, farm basics (in progress). Done so far: a 60x48 farm (4x the first 30x24;
+- Step 2, farm basics (in progress). Done so far: a 120x96 farm (60x48 until 2026-12-22;
   laid out like the farm painting since 2026-12-22, see "The farm's layout") with a camera, mostly fallow grass to mow; fallow -> mowed
   (scythe) -> loosened (broadfork) -> raked bed (rake). Plant into any ground; better soil
   grows faster and yields more (data/farming.lua). Watering can and well; crops grow only
@@ -635,7 +635,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   replaced the calendar menu.
 - Tall-grass tufts (sprites.makeGrassTufts, stand-ins) sway, bend away from walkers and
   cover Thea's feet (world_draw addGrassTufts).
-- The farm is 60x48 (Hans): drawing loops only look at tiles on screen (world_draw
+- The farm is 120x96 (Hans): drawing loops only look at tiles on screen (world_draw
   findVisible / eachVisiblePlot) to keep the handheld fast.
 
 ### Neighbouring farms and wild areas
@@ -821,9 +821,25 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Places that must follow the map: data/repairs.lua, data/farmhouse.lua outside (door, porch,
   chimney), data/terrain.lua start (ponds), data/plants.lua places.farm, data/cutscenes.lua
   intro, data/testing.lua startAt, BEE_YARD in main.lua.
-- Not where it was painted: the house, shed (rows 21-22) and greenhouse (rows 27-32, door 23,32)
-  stand in one row along column 21 (Hans, 2026-12-22; save version 8). The fenced bed that was
-  there ends the row (cols 21-25, rows 35-39, fence round it, way in at 23,34).
+- Not where it was painted (Hans drew the line, 2026-12-22): the house, lean-to (cols 25-26, rows
+  26-27) and greenhouse (cols 22-26, rows 34-39, door 24,39) have their right-hand walls on one line,
+  the right edge of column 26, six tiles apart. Keep that line and those gaps when anything moves.
+  The barn pen is up the lane (cols 28-37, rows 4-13, gate 32-33,13), and the fenced bed is west of
+  the line (beds cols 14-18, rows 27-31, way in at 16,26). Mailbox 26,22; tool rack 23,28.
+- The garden shed is a lean-to: one roof sloping to the back, a door on the left half, the right half
+  open with the tools on show.
+  A stand-in picture made by tools/build_leanto.py (broken, mended, and the paint tins' mask) until
+  a painted one comes.
+- 120 x 96 tiles since 2026-12-22 (Hans: "much much bigger"), four times the land. The yard kept its
+  tile numbers in the top left part; the new land is to the east and south: grassed-over fields, cart
+  tracks (columns 27, 62, 98; rows 24-25, 58), groves (add_woods), two thick forests (FORESTS, add_forest: no two trunks touch), cattail beds (data/terrain.lua "cattails"), a second pond and the shore
+  (add_shore, around row 90, dock at column 27). All made by tools/farm_layout.py.
+- To keep it quick: farm.update only looks at worked ground (farm.worked, made again after each
+  farm.apply), rain only wets worked ground, and a save leaves out wild plots nothing happened to
+  (untouched(); farm.grown counts the mornings the grass has grown, so they come back the same).
+  On the area map only every fourth farm tree is drawn, twice as big. Junk stays round the old yard.
+- Saves from versions 7 to 20: farmMove moves the fenced bed with its crops; anything else of Thea's
+  on a tile that's now a building, path or fence goes to the nearest free ground (version 21).
 - Older saves: src/farm_move.lua changes the save table before it loads. Crops go to the new
   beds first, then raked and loosened ground, then open grass. Scarecrows, the hive and the
   bee hotel settle near the crops they stood by; taps return to the bag; a booked field is

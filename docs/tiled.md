@@ -75,7 +75,7 @@ farm stand and tool rack can move too (keep exactly one of each).
 - the porch, ponds, pump and cold frames (their places are also written in data files)
 - the gap in the top fence (the lane out) and the broken fence spots
 - the dock
-- the map's size: it must stay **60 x 48**, because saves remember the farm
+- the map's size: it must stay **120 x 96**, because saves remember the farm
   tile by tile
 
 If something is off, Claude's check says what and where (for example "the

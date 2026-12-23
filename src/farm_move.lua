@@ -31,27 +31,25 @@ local function worth(p)
   if p.crop then return 1 elseif p.soil == "bed" then return 2 elseif p.soil == "loose" then return 3 end
 end
 
--- Before version 8 the greenhouse stood west of the house, and the fenced corn
--- bed stood where the greenhouse is now. The bed moves 8 rows down with all
--- its crops, and the shed 2 rows closer to the house. Whatever stood on a new
--- spot moves to the nearest free ground, and a poly tunnel reaching onto one
--- comes down, back into the bag.
-local BED = { c1 = 21, c2 = 25, r1 = 27, r2 = 31, down = 8 }
-local NEW_BED = { c1 = 20, c2 = 26, r1 = 34, r2 = 40 }      -- with its fence
-local NEW_SHED = { c1 = 21, c2 = 23, r1 = 21, r2 = 22 }     -- with the tool rack
+-- Since version 21 the house, lean-to and greenhouse stand on one line with
+-- six tiles between them (Hans, 2026-12-22), and the barn is further up the
+-- lane. The fenced bed moves west with all its crops. It stood in one place
+-- before version 8 and another from 8 to 20 (right, down = how far it goes).
+-- Whatever else stood on a new spot moves to the nearest free ground, and a
+-- poly tunnel reaching onto one comes down, back into the bag.
+local BED_7 = { c1 = 21, c2 = 25, r1 = 27, r2 = 31, right = -7, down = 0 }
+local BED_20 = { c1 = 21, c2 = 25, r1 = 35, r2 = 39, right = -7, down = -8 }
+local NEW_BED = { c1 = 13, c2 = 19, r1 = 26, r2 = 32 }      -- with its fence
 local function inside(box, col, row)
   return col and col >= box.c1 and col <= box.c2 and row >= box.r1 and row <= box.r2
 end
-local NEW_SHRUB = { c1 = 18, c2 = 18, r1 = 36, r2 = 36 }    -- a serviceberry
 -- (no plot there = a path or a tree on the new map)
 local function cleared(col, row)
-  return inside(NEW_BED, col, row) or inside(NEW_SHED, col, row) or inside(NEW_SHRUB, col, row) or not farm.plotAt(col, row)
+  return inside(NEW_BED, col, row) or not farm.plotAt(col, row)
 end
-local function moveFencedBed(data)
-  farm.setup()                             -- the new layout, untouched
-  local plots, byTile = data.farm.plots or {}, {}
-  for _, p in pairs(plots) do if p.col then byTile[p.col .. "," .. p.row] = p end end
-  for _, corner in pairs(plots) do
+-- Takes down every tunnel reaching onto a tile that must be free, back into the bag
+local function takeDownCovers(data, byTile, mustGo)
+  for _, corner in pairs(byTile) do
     local id = corner.coverCorner and corner.cover
     local def = id and farm.coverDefs[id]
     if def and def.w then
@@ -59,7 +57,7 @@ local function moveFencedBed(data)
       for c = corner.col, corner.col + def.w - 1 do
         for r = corner.row, corner.row + def.h - 1 do
           under[#under + 1] = byTile[c .. "," .. r]
-          hit = hit or cleared(c, r)
+          hit = hit or mustGo(c, r)
         end
       end
       if hit then
@@ -69,6 +67,12 @@ local function moveFencedBed(data)
       end
     end
   end
+end
+local function moveFencedBed(data, BED)
+  farm.setup()                             -- the new layout, untouched
+  local plots, byTile = data.farm.plots or {}, {}
+  for _, p in pairs(plots) do if p.col then byTile[p.col .. "," .. p.row] = p end end
+  takeDownCovers(data, byTile, cleared)
 
   -- sort out who moves: the bed's own things go straight across, the rest wait
   local things = {}
@@ -77,23 +81,26 @@ local function moveFencedBed(data)
   for _, d in ipairs(data.deterrents or {}) do things[#things + 1] = d end
   if data.beeHotel then things[#things + 1] = data.beeHotel end
   if data.bees and data.bees.hive then things[#things + 1] = data.bees.hive end
+  if data.farm.bin then things[#things + 1] = data.farm.bin end
+  if data.farm.cellar then things[#things + 1] = data.farm.cellar end
+  if data.hens and data.hens.coop then things[#things + 1] = data.hens.coop end
   local taken, homeless, movedTo, dropped = {}, {}, {}, {}
   for i, t in ipairs(things) do
     if inside(BED, t.col, t.row) then
       local from = t.col .. "," .. t.row
-      t.row = t.row + BED.down
+      t.col, t.row = t.col + BED.right, t.row + BED.down
       if i <= bedStart then movedTo[from] = t.col .. "," .. t.row end
     elseif cleared(t.col, t.row) then
       homeless[#homeless + 1] = { thing = t, plot = i <= bedStart }
     end
     -- (a save lists every tile, so wild ground doesn't count as taken)
-    if not (i <= bedStart) or worth(t) or t.vineOf or t.cover or (t.height or 0) ~= 0 then
+    if not (i <= bedStart) or worth(t) or t.vineOf or t.cover or t.trellis or (t.height or 0) ~= 0 then
       taken[t.col .. "," .. t.row] = true
     end
   end
   for _, h in ipairs(homeless) do
     local t, spot = h.thing, nil
-    if not h.plot or worth(t) or t.cover then
+    if not h.plot or worth(t) or t.cover or t.trellis then
       for _, p in ipairs(farm.plots) do
         if not p.field and p.height >= 0 and not cleared(p.col, p.row) and not taken[p.col .. "," .. p.row]
           and not map.repairAt(p.col, p.row) and not clutter.startedAt(p.col, p.row)
@@ -117,15 +124,32 @@ local function moveFencedBed(data)
     if t.vineOf and movedTo[t.vineOf] then t.vineOf = movedTo[t.vineOf] end
   end
   for i = 1, bedStart do if not dropped[things[i]] then kept[#kept + 1] = things[i] end end
+  -- nothing can be planted under a scarecrow, hive, coop, bin or cellar: mark
+  -- the tiles they stand on now, and free the ones they left
+  local at = {}
+  for _, p in ipairs(kept) do p.blocked = nil; at[p.col .. "," .. p.row] = p end
+  for i = bedStart + 1, #things do
+    local t = things[i]
+    local p = at[t.col .. "," .. t.row]
+    if not p then
+      local new = farm.plotAt(t.col, t.row)
+      p = { col = t.col, row = t.row, soil = new.soil, field = new.field, wet = 0, height = 0 }
+      kept[#kept + 1] = p; at[t.col .. "," .. t.row] = p
+    end
+    p.blocked = true
+  end
   data.farm.plots = kept
-  if data.plants and data.plants.picked then data.plants.picked["22,35"] = nil end   -- a shrub stood there
+  -- (shrubs that stood where the bed and the greenhouse went)
+  for _, spot in ipairs({ "22,35", "18,27", "18,30" }) do
+    if data.plants and data.plants.picked then data.plants.picked[spot] = nil end
+  end
   data.pickups = {}                        -- (fallen branches: new ones tomorrow)
 end
 
 -- Changes data to suit the new layout. Returns true if it did anything.
 function farmMove.update(data)
-  if data.version == 7 then moveFencedBed(data); return true end
-  if data.version > 7 then return false end
+  if data.version >= 21 then return false end
+  if data.version >= 7 then moveFencedBed(data, data.version == 7 and BED_7 or BED_20); return true end
   farm.setup()                               -- the new layout, untouched
 
   -- tiles something can move to: the beds in order, then open grass, nearest first

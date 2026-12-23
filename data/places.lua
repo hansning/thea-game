@@ -966,8 +966,8 @@ return {
     -- axe (data/tools.lua from = "shed"), and then it's Thea's tool shed.
     [3] = { id = "base.garden_shed", name = "The garden shed", structure = "garden_shed", wall = "fence_light", roof = "barn_dark", trim = "fence_dark",
             ruin = "broken", toolShed = true,
-            ruinText = "The garden shed. Its roof sags and fallen boards block the door. I bet Dad's tools are still inside.",
-            closed = "My tool shed. Dad's tools, right where he kept them." },
+            ruinText = "Dad's garden lean-to. Its roof has a hole and fallen boards block the front. I can see his tools behind them.",
+            closed = "My lean-to. Dad's tools, right where he kept them." },
     [2] = { id = "base.farm_greenhouse", name = "The greenhouse", art = "greenhouse", wall = "cream", roof = "sky", trim = "fence_dark",
             inside = "greenhouse",
             closed = "Mum's greenhouse. A few panes are cracked, but the beds inside are still good." },
