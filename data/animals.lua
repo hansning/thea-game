@@ -44,11 +44,15 @@ return {
   -- frame = which row of assets/sprites/critters.png (walk A, walk B, resting)
   -- A wilderness catch is a separate individual from the nightly crop raider.
   ["base.rescue_raccoon"] = {
+    job = { kind = "forager", chance = { 0.10, 0.15, 0.20, 0.25 }, offset = 4 },
+    training = { lessonsPerLevel = 3, maxSkill = 3, treat = "carrot", skipChance = 0.1, petFirst = true },
     id = "base.rescue_raccoon", name = "Raccoon", walkSpeed = 45, runSpeed = 135,
     trustNeeded = 3, petEnergy = 2, rescue = true,
     tameNote = "It wears a red scarf and comes to the bell.",
   },
   ["base.barn_cat"] = {
+    job = { kind = "mouser", chance = { 0.10, 0.15, 0.20, 0.25 }, offset = 0 },
+    training = { lessonsPerLevel = 3, maxSkill = 3, treat = "carrot", skipChance = 0.1, petFirst = true },
     guide = "Two ears swivelled towards a rustle in the hay. Cats can turn each ear separately to track a sound.",
     size = "small",
     name = "Barn cat", frame = 1,

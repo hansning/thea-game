@@ -17,6 +17,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Add seasonal planting advice to the Farm journal and general store seed list.
 - Optional winter chores at covers, the coop and fallen branches.
 - Slugs after rain and a movable stone shelter for a garden toad.
+- The barn cat guards seeds and a tame rescued raccoon brings back small finds.
 - Hold X in the hot spring to sink down to your nose. Let go and you bob slowly up again (Hans).
 - Farm tools stay home (Hans): away from the farm the tool bar is gone, and nothing can be planted, chopped or set down.
 - The shovel, axe, garden fork and broadfork can come along to the wild places (Hans). In a scuffle, X swings the one in hand: the rushing animal stops and tires. With empty hands it's a clap.

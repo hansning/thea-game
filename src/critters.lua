@@ -448,6 +448,12 @@ local function shouldSkip(a, dayNumber)
   return chance and (((dayNumber or 1) * 37 + #a.id * 11) % 100) < chance * 100
 end
 
+-- Keep the first chin scratch free, even before the first carrot harvest.
+function critters.canOfferLesson(a, dayNumber)
+  local t = a.def.training
+  return a.def.job and t and (not t.petFirst or a.petDay == dayNumber)
+end
+
 -- Give a tame animal one lesson. Returning "level" means the lesson reached
 -- a new skill level; "done" means it already practised today.
 function critters.practise(a, dayNumber)
@@ -481,6 +487,31 @@ function critters.nightGuard(night)
   return nil
 end
 
+local materials = {"stone", "wood", "fibre"}
+local function morningFind(a, dayNumber)
+  local job = a.def.job
+  if a.findDay == dayNumber or shouldSkip(a, dayNumber)
+      or not luckyDay(dayNumber + job.offset, critters.jobValue(a, "chance")) then return end
+  local name = a.nickname or "My " .. a.def.name:lower()
+  local bag = require("src.bag")
+  if job.kind == "mouser" then
+    -- Pick from planted crops in plot order, stable across save and reload.
+    local planted = {}
+    for _,p in ipairs(farm.plots) do
+      if p.crop and not p.vineOf then planted[#planted+1] = p.crop end
+    end
+    if #planted == 0 then return end
+    local id = planted[dayNumber % #planted + 1]
+    bag.add(require("src.market").seedItem(id))
+    a.findDay = dayNumber
+    return name .. " kept mice away from the seeds. I found one extra " .. require("data.crops")[id].name:lower() .. " seed."
+  end
+  local item = materials[dayNumber % #materials + 1]
+  bag.add("base." .. item)
+  a.findDay = dayNumber
+  return name .. " brought me some " .. item .. " from the yard."
+end
+
 -- Each morning (main.lua wakeUp): grazers nibble the closest tall grass
 -- short. Returns a list of news lines for the morning message.
 -- frozen = winter (nothing grows, so nothing to nibble)
@@ -489,7 +520,10 @@ function critters.morningJobs(frozen, dayNumber)
   if frozen then return news end
   for _, a in ipairs(critters.list) do
     local job = a.def.job
-    if a.tame and job and job.kind == "graze" then
+    if a.tame and job and (job.kind == "mouser" or job.kind == "forager") then
+      local line = morningFind(a, dayNumber or critters.today)
+      if line then news[#news+1] = line end
+    elseif a.tame and job and job.kind == "graze" then
       if shouldSkip(a, dayNumber) then
         table.insert(news, (a.nickname or "My " .. a.def.name:lower()) .. " lazed in the sun all day.")
       else
@@ -556,7 +590,7 @@ function critters.saveData()
       profile = a.profile, shiny = a.shiny, nickname = a.nickname, fedDay = a.fedDay, bond = bond.points(a), petDay = a.petDay, walkDay = a.walkDay, walked = a.walked,
       fightXP = a.fightXP, careDay = a.careDay, bell = critters.bell, fightStamina = a.fightStamina,
       gentleDay = a.gentleDay, trust = a.trust, tame = a.tame, resident = a.resident, awayUntil = a.awayUntil,
-      skill = a.skill, lessons = a.lessons, lastLesson = a.lastLesson,
+      findDay = a.findDay, skill = a.skill, lessons = a.lessons, lastLesson = a.lastLesson,
     }
   end
   return out
@@ -589,6 +623,7 @@ function critters.loadData(data, dayNumber)
       a.skill = saved.skill or 0
       a.lessons = saved.lessons or 0
       a.lastLesson = saved.lastLesson
+      a.findDay = saved.findDay
     end
   end
   critters.newDay(dayNumber)
