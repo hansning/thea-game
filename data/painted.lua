@@ -320,6 +320,14 @@ local painted = {
                 stone = { row = 2, frames = { 2 } }, splash = { row = 2, frames = { 3 } },
                 foam = { row = 2, frames = { 4 } } },
     },
+    -- shy little animals to watch in the wild places (tools/pack_shy_animals.py)
+    ["base.shy_animals"] = {
+      file = "shy_animals.png", frame = { 80, 64 }, anchor = { 40, 60 },
+      poses = { bat = { row = 1, frames = { 1 } }, bat_go = { row = 1, frames = { 2 } },
+                mink = { row = 2, frames = { 1 } }, mink_go = { row = 2, frames = { 2 } },
+                porcupine_go = { row = 3, frames = { 1 } }, porcupine = { row = 3, frames = { 2 } },
+                mouse = { row = 4, frames = { 1 } }, mouse_go = { row = 4, frames = { 2 } } },
+    },
     -- the hot spring, its bench and bucket, and Thea and Leo soaking (tools/pack_batch8.py)
     ["base.hot_spring"] = {
       file = "hot_spring.png", frame = { 264, 176 }, anchor = { 132, 104 },

@@ -123,6 +123,12 @@ local function findTarget()
     end
     return t
   end
+  -- a shy little animal to watch, out in the wild places (src/shy_animals.lua)
+  local shy = not player.soaking and not state.placing and require("src.shy_animals").inReach(player)
+  if shy then
+    local c, r = map.tileOf(shy.x, shy.y)
+    return { kind = "watch", shy = shy, col = c, row = r, label = "Watch", note = shy.def.name }
+  end
   if tins[state.placing] then
     local col,row = player.facingTile()
     local id = farm.paintTarget(col,row)

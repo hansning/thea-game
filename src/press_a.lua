@@ -299,7 +299,14 @@ local function pressA()
   elseif target.kind == "soak" then
     -- into the hot spring (src/hot_spring.lua); any button or step and she's out again
     require("src.hot_spring").enter(target.col, target.row)
+    quests.event("soak")
     game.say(require("data.places").places["base.lookout_ridge"].soak)
+    return
+  elseif target.kind == "watch" then
+    -- a shy animal, watched from a little way off (src/shy_animals.lua)
+    local a = target.shy
+    game.say(require("src.shy_animals").watch(a))
+    quests.event("watch", a.key, 1, a.place)
     return
   elseif target.kind == "notice" then
     require("src.requests").board(game,state)
