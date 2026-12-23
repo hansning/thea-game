@@ -19,8 +19,7 @@
 --   roam     = optional: once at a spot, they wander this many tiles about it
 --   marketDay = optional: their routine on Fivesday market days instead of
 --              "day" (data/farmers_market.lua). Spot "stall" = behind their
---              market table, standing still. wares = what's on that table:
---              { crop = crop ID } or { icon = item icon number }, up to three.
+--              market table, standing still (data/farmers_market.lua "tables")
 --   townsfolk = true: someone who just says hello (lines is one list, no
 --              friendship, not in the journal). They make the town lively.
 --   lines    = what they say, by friendship level: 1 = just met,
@@ -178,11 +177,10 @@ return {
       name = "Fisherman", townsfolk = true, painted = "fisher",
       look = { shirt = "wheat", trousers = "fur_dark", skin = "skin", hair = "limestone" },
       spots = { dock = { 60.8, 87.5 }, inn = { 19.8, 41.7 }, home = { 118.0, 84.0 },
-                stall = { 53.9, 34.8 } },   -- behind the middle table, north side of the green
+                stall = { 53.5, 34.5 } },   -- behind the middle table, north side of the green
       day = { { 5, 11, "dock" }, { 11, 14, "inn" }, { 14, 19, "dock" } },
       -- Fivesdays: an early hour on the dock, then the morning's catch at the market
       marketDay = { { 5, 7, "dock" }, { 7, 13, "stall" }, { 13, 14, "inn" }, { 14, 19, "dock" } },
-      wares = { { icon = 123 }, { icon = 123 } },     -- perch on ice
       roam = 1,
       firstSpring = {
         "First cast of spring and I've caught my own cuff.",
@@ -201,11 +199,10 @@ return {
       name = "Botanist", townsfolk = true, painted = "botanist",
       look = { shirt = "leaf", trousers = "sand_light", skin = "skin", hair = "bark" },
       spots = { garden = { 108.4, 60.8 }, green = { 52.5, 41.6 }, home = { 18.4, 59.5 },
-                stall = { 48.4, 38.9 } },   -- behind the market table south-west on the green
+                stall = { 48.5, 38.5 } },   -- behind the market table south-west on the green
       day = { { 7, 12, "garden" }, { 12, 15, "green" }, { 15, 18, "garden" } },
-      -- Fivesdays (data/farmers_market.lua): selling seedlings at the market
+      -- Fivesdays (data/farmers_market.lua): selling potted flowers at the market
       marketDay = { { 7, 13, "stall" }, { 13, 15, "green" }, { 15, 18, "garden" } },
-      wares = { { crop = "base.tomato" }, { crop = "base.pepper" }, { icon = 108 } },   -- seedlings, lilac
       roam = 2,
       firstSpring = {
         "See the buds swelling on that twig?",
@@ -218,15 +215,14 @@ return {
       lines = { "Look: wild bergamot, right here on the green. The bees adore it.",
                 "The greenhouse seedlings are everyone's. Take a cutting if you like.",
                 "I'm cataloguing every plant in the Wick. Three hundred and eleven so far.",
-                "Fivesdays I sell seedlings at the market. Tomatoes go first, every time." },
+                "Fivesdays I sell potted flowers at the market. The lavender goes first, every time." },
     },
     ["base.townsfolk_farmer"] = {
       name = "Market farmer", townsfolk = true, painted = "farmer",
       look = { shirt = "barn_red", trousers = "bark", skin = "skin", hair = "bark" },
-      spots = { market = { 49.8, 37.5 }, stall = { 48.4, 34.8 }, inn = { 19.8, 40.4 } },
+      spots = { market = { 49.8, 37.5 }, stall = { 48.5, 34.5 }, inn = { 19.8, 40.4 } },
       day = { { 7, 13, "market" }, { 13, 16, "inn" } },
       marketDay = { { 7, 13, "stall" }, { 13, 16, "inn" } },    -- behind his table on Fivesdays (no wandering)
-      wares = { { crop = "base.squash" }, { crop = "base.corn" }, { crop = "base.onion" } },
       roam = 1,
       firstSpring = {
         "The mud kept my boot. Had to go back for it.",
@@ -245,11 +241,10 @@ return {
       name = "Girl on the green", townsfolk = true, painted = "girl",
       look = { shirt = "cream", trousers = "lake", skin = "skin", hair = "carrot" },
       spots = { green = { 56.6, 38.9 }, pond = { 15.7, 56.6 }, home = { 73.0, 26.7 },
-                stall = { 53.9, 38.9 } },   -- behind the middle table, south side of the green
+                stall = { 53.5, 38.5 } },   -- behind the middle table, south side of the green
       day = { { 9, 12, "green" }, { 12, 15, "pond" }, { 15, 18, "green" } },
-      -- Fivesdays: minding her gran's egg table, then off to the pond
+      -- Fivesdays: minding her gran's blankets and yarn, then off to the pond
       marketDay = { { 7, 13, "stall" }, { 13, 15, "pond" }, { 15, 18, "green" } },
-      wares = { { icon = 122 }, { icon = 122 } },
       roam = 4,
       firstSpring = {
         "I heard a frog! Just one. He sounds like a squeaky gate.",
@@ -262,17 +257,16 @@ return {
       lines = { "I'm counting frogs in the pond. I'm up to nine!",
                 "Want to see my rock? It's got a fossil in it. A real one.",
                 "My gran says your farm used to have the best strawberries.",
-                "On Fivesdays I sell Gran's eggs. Brown ones and blue ones!" },
+                "On Fivesdays I sell Gran's blankets and yarn. She knits all winter!" },
     },
     ["base.townsfolk_grandma"] = {
       name = "Woman with a basket", townsfolk = true, painted = "grandma",
       look = { shirt = "leaf", trousers = "ink", skin = "skin", hair = "limestone" },
       spots = { bakery = { 49.8, 26.7 }, post = { 34.8, 26.7 }, bench = { 62.0, 43.0 }, home = { 40.2, 26.7 },
-                stall = { 59.3, 38.9 } },   -- behind the east table, south side of the green
+                stall = { 59.5, 38.5 } },   -- behind the east table, south side of the green
       day = { { 8, 10, "bakery" }, { 10, 11, "post" }, { 11, 16, "bench" } },
-      -- Fivesdays: her pies and jam at the market, then her bench
+      -- Fivesdays: her honey and jam at the market, then her bench
       marketDay = { { 7, 13, "stall" }, { 13, 16, "bench" } },
-      wares = { { icon = 120 }, { icon = 121 }, { icon = 120 } },
       firstSpring = {
         "There's a warm loaf under this tea towel.",
         "I lined my basket with the last of the winter flannel.",
@@ -284,7 +278,7 @@ return {
       lines = { "Fresh rye from the bakery. Mind you don't squash it.",
                 "The bench by the square is mine from eleven. Everyone knows.",
                 "Your mother used to bring me eggs. Such a kind girl.",
-                "Rhubarb pie on Fivesdays, and jam from last summer's berries." },
+                "Honey on Fivesdays, and jam from last summer's berries." },
     },
   },
 }

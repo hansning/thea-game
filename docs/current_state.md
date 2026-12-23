@@ -624,6 +624,13 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   building pictures ("painted": porches, lean-tos, shop displays; village only). src/map.lua turns them all
   into walls with map.addSolid; src/town_things.lua draws the loose ones. To add one: a line in "list", then
   luajit tests/town_things.lua (every villager's spot, the market line and every door must stay clear).
+- Market stalls (Gemini batch 14): 2 x 2 tiles, "!" on the map is the front corner. data/farmers_market.lua
+  "tables" says which picture stands where; fm.stallPose picks stocked (Fivesday mornings), closed or snowy.
+  A seller walks to their "stall" spot behind it, then steps in by "stepIn" (src/villagers.lua stepIn),
+  because the whole stall is solid.
+- The Harbour Street row (Hans: Montreal duplexes and triplexes): data/village.lua "more" with size = { 6, 5 },
+  which lets "&" buildings touch without counting as one. The flats are a home, so the lower one has a room (door = 2). Five more paintings, not used yet, are in
+  /mnt/project-files/thea/gemini-art/batch14/ready/ (m_mansard, m_dark_stone, m_brown_brick, m_grey_stone, m_porch).
 - The pictures: tools/pack_town_things.py cuts the things out of the shop paintings, takes the ones blocking
   the doors off the apothecary and general store, and trims the town hall. tools/pack_buildings.py would undo
   that cleaning: run pack_town_things.py after it.
@@ -801,6 +808,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Painted, see-through (Gemini, 2026-12-22): base.covers. yard.tunnelPiece picks a low tunnel's
   piece (alone, front, middle, back), mirrored when it runs down a column. They're sorted in
   front of their tile, so the crops show through. The icons are still stand-ins.
+- Insect netting (base.insect_net, mesh = true; 2026-12-23): keeps new cabbage caterpillars off. Rain and
+  frost get in (warmCover in src/farm.lua). Painted; it joins up like the low tunnel (net_ pieces).
 - Poly tunnel (base.poly_tunnel; Hans: "unheated poly tunnels"): walk-in, 7x5 tiles (w, h in
   data/covers.lua). Every plot under it has plot.cover; its back corner also has
   plot.coverCorner, and farm.polyTunnels lists them. The plots inside are ordinary farm plots.

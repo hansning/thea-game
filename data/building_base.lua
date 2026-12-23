@@ -113,4 +113,13 @@ return {
   w_alpine_winter      = { base = { 51, 350, 253, 443, 435, 355 } },   -- 6 x 6 (tools/pack_batch10.py)
   w_basque_winter      = { base = { 36, 299, 237, 388, 420, 303 } },   -- 6 x 6 (tools/pack_batch10.py)
   w_lebanese_winter    = { base = { 10, 283, 170, 362, 330, 284 } },   -- 5 x 5 (tools/pack_batch10.py)
+  -- the row on Harbour Street, 6 x 5 tiles (Gemini batch 14, tools/pack_batch14.py)
+  m_limestone = { base = { 18, 427, 209, 519, 370, 437 } },
+  m_limestone_winter = { base = { 18, 427, 209, 520, 370, 438 } },
+  m_red_brick = { base = { 10, 427, 202, 521, 362, 437 } },
+  m_red_brick_winter = { base = { 10, 429, 202, 522, 362, 439 } },
+  m_mansard_brown = { base = { 10, 319, 202, 411, 362, 330 } },
+  m_mansard_brown_winter = { base = { 10, 322, 202, 413, 362, 332 } },
+  m_yellow_brick = { base = { 8, 426, 200, 519, 360, 437 } },
+  m_yellow_brick_winter = { base = { 9, 427, 200, 519, 361, 437 } },
 }
