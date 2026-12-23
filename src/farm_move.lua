@@ -44,7 +44,7 @@ end
 -- Where the garden lean-to, its tool rack and the mailbox stand now (Hans,
 -- 2026-12-22: out from behind the greenhouse). See farmMove.clearYard.
 local YARD = {}
-for _, tile in ipairs({ "25,23", "26,23", "25,24", "26,24", "25,20", "26,20" }) do YARD[tile] = true end
+for _, tile in ipairs({ "24,23", "25,23", "24,24", "25,24", "25,20", "26,20" }) do YARD[tile] = true end
 local function onYard(col, row) return YARD[col .. "," .. row] or false end
 local NEW_SHRUB = { c1 = 18, c2 = 18, r1 = 36, r2 = 36 }    -- a serviceberry
 -- (no plot there = a path or a tree on the new map)

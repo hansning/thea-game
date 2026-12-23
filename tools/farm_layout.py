@@ -101,7 +101,7 @@ def layout():
     # (house, greenhouse and corn bed stand in one row, not as painted: Hans, 2026-12-22)
     rect("2", 21, 27, 25, 32)
     put("D", 23, 32)
-    rect("3", 25, 23, 26, 24)           # (toward the lane, or the greenhouse hides it; any higher, it hides the porch steps: Hans, 2026-12-22)
+    rect("3", 24, 23, 25, 24)           # (toward the lane, or the greenhouse hides it; any higher, it hides the porch steps: Hans, 2026-12-22)
     # well, mailbox, tool rack, farm stand
     put("w", 30, 34)
     put("Q", 26, 20)

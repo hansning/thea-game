@@ -1,4 +1,5 @@
--- Three 40-day years. Use the actual care, spawn, combat and reward rules.
+-- Three "years" of 40 days, the length the pace was set for (the calendar's year is
+-- longer since 2026-12-22, and the experience numbers haven't changed). Use the actual care, spawn, combat and reward rules.
 love={math={random=math.random},graphics={}}
 local growth=require("src.growth")
 local data=require("data.companion_skills")
@@ -9,10 +10,9 @@ local fight=require("src.encounter")
 local input=require("src.input")
 local player=require("src.player")
 local map=require("src.map")
-local calendar=require("data.calendar")
-local year=calendar.daysPerSeason*#calendar.seasons
+local year=40
 local cat="base.barn_cat"
-assert(#data.levels==30 and year==40)
+assert(#data.levels==30)
 for level,xp in ipairs(data.levels) do
   assert(growth.level({fightXP=xp})==level)
 end

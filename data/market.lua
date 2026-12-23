@@ -63,8 +63,11 @@ local market = {
 -- "the best": each earns about the same for the tile-hours and work it costs.
 -- The full table, and real market prices to compare, are in docs/crops.md.
 market.formula = {
-  perHour = 0.15,     -- dollars per game hour a plant holds its tile (wet-soil hours)
+  perHour = 0.15,     -- dollars per hour a plant holds its tile (wet-soil hours, after "pace")
   perWork = 0.40,     -- dollars per job: planting, each watering, each picking, care
+  -- Crops take five times as long since 2026-12-22 (data/crops.lua HOURS_PER_REAL_DAY),
+  -- but prices stayed put: hours are divided by this before they're priced.
+  pace = 5,
   scale = 4,          -- everything x4, so a day's work feels worth it (Hans, 2026-12-06)
   -- how often it needs the can, compared with a medium crop (data/crops.lua water)
   watering = { low = 0.75, medium = 1, high = 1.25 },
@@ -78,7 +81,7 @@ function market.priceFor(id)
   local c, p, f = crops[id], market.crops[id], market.formula
   local picks = c.harvest == "repeat" and c.picks or 1
   -- how long it holds its tile: growing, then regrowing between pickings
-  local hours = c.growHours + (picks - 1) * (c.regrowHours or 0)
+  local hours = (c.growHours + (picks - 1) * (c.regrowHours or 0)) / f.pace
   local habit = c.habit or {}
   local tiles = 1 + (habit.spreads or 0)        -- squash vines take more room
   local care = 0

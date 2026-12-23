@@ -187,6 +187,12 @@ for n = 1, 30 do seen[weather.forDay(n).id] = true end
 check(seen["base.hot"] and seen["base.rain"] and seen["base.cloudy"], "a month has hot, rainy and cloudy days")
 
 -- 3. The raccoon only comes at night, once a night
+local coon = require("data.animals")["base.raccoon"]
+coon.comesEvery = 3
+local nights = {}
+for n = 1, 7 do raccoon.newDay(n); nights[n] = raccoon.visitedTonight and "-" or "x" end
+check(table.concat(nights) == "x--x--x", "it can be set to come one night in three, from the first")
+coon.comesEvery = 1       -- every night, for the checks below
 act("plant", plot, "base.carrot")
 raccoon.newDay(1)
 hour = 14
@@ -226,6 +232,7 @@ check(plot.crop == nil and plot.soil == "bed", "unguarded carrot eaten, bed is s
 raccoon.newDay(4)
 hour = 12
 act("plant", plot, "base.carrot")
+plot.growth = require("data.crops")["base.carrot"].growTime * 0.8    -- (the last day of its five)
 local guard = 0
 while not farm.isReady(plot) and guard < 2000 do run(1, true); guard = guard + 1 end
 check(farm.stage(plot) == 3, "carrot reaches stage 3")
@@ -331,11 +338,12 @@ day.nextMorning()
 check(day.number == 2 and day.hour == farming.dayStartHour, "sleeping starts day 2 at 6 AM")
 
 -- 11. Seasons
-check(day.seasonOf(1).key == "spring" and day.seasonOf(11).key == "summer"
-  and day.seasonOf(31).key == "winter" and day.seasonOf(41).key == "spring", "spring, summer, autumn, winter, then spring again")
-check(day.seasonOf(31).grow == 0 and day.seasonOf(31).frozen, "winter ground is frozen")
-check(day.seasonOf(11).sunset > day.seasonOf(31).sunset, "summer evenings are longer than winter ones")
-for n = 31, 40 do check(weather.forDay(n).id ~= "base.hot" and not weather.forDay(n).rain, "no heat waves or rain in winter") end
+local S = require("data.calendar").daysPerSeason
+check(day.seasonOf(1).key == "spring" and day.seasonOf(S + 1).key == "summer"
+  and day.seasonOf(3 * S + 1).key == "winter" and day.seasonOf(4 * S + 1).key == "spring", "spring, summer, autumn, winter, then spring again")
+check(day.seasonOf(3 * S + 1).grow == 0 and day.seasonOf(3 * S + 1).frozen, "winter ground is frozen")
+check(day.seasonOf(S + 1).sunset > day.seasonOf(3 * S + 1).sunset, "summer evenings are longer than winter ones")
+for n = 3 * S + 1, 4 * S do check(weather.forDay(n).id ~= "base.hot" and not weather.forDay(n).rain, "no heat waves or rain in winter") end
 raccoon.newDay(36, 17, "base.snow")
 hour = 21
 run(1)
@@ -364,12 +372,12 @@ day.number, day.hour = 2, 12
 weather.setDay(2)
 check(insects.isOut(kinds["base.bumblebee"]) or weather.today.id ~= "base.mild", "bees are out on a spring day")
 check(not insects.isOut(kinds["base.firefly"]), "no fireflies in spring")
-day.number, day.hour = 15, 21
-weather.setDay(15)
+day.number, day.hour = S + 5, 21
+weather.setDay(S + 5)
 check(insects.isOut(kinds["base.firefly"]), "fireflies glow on a summer evening")
 day.hour = 12
 check(not insects.isOut(kinds["base.firefly"]), "but not at noon")
-day.number = 35
+day.number = 3 * S + 5
 check(not insects.isOut(kinds["base.bumblebee"]) and not insects.isOut(kinds["base.monarch"]), "no insects in winter")
 
 -- 14. Saving: a fake file system in memory stands in for the SD card

@@ -6,13 +6,25 @@ local farming = require("data.farming")
 local calendar = require("data.calendar")
 
 local day = {
-  number = 1,                    -- days since the farm began (1 = Spring 1, year 1)
+  number = 1,                    -- days since the farm began (1 = the first day of spring, year 1)
   hour = farming.dayStartHour,   -- 6.5 means 6:30 AM
 }
 
--- The season for any day number (the farm starts on Spring 1)
+-- Day numbers only ever count up. A farm saved with an older calendar (10-day
+-- seasons) keeps its day numbers, because crops, deterrents and friendships
+-- remember them; shift is how many days its date is ahead of its day number.
+-- 0 on a new farm. Always ask these functions for a date, and never work
+-- one out from the day number elsewhere.
+day.shift = 0
+
+-- Day n counted from the first day of the farm (1), by today's calendar
+function day.farmDay(n) return (n or day.number) + day.shift end
+-- Day n counted from the first day of year 1 (the farm starts partway in)
+function day.calendarDay(n) return day.farmDay(n) + calendar.startOffset end
+
+-- The season for any day number (a new farm starts on the first day of spring)
 function day.seasonOf(n)
-  local i = math.floor((n - 1) / calendar.daysPerSeason) % #calendar.seasons + 1
+  local i = math.floor((day.calendarDay(n) - 1) / calendar.daysPerSeason) % #calendar.seasons + 1
   return calendar.seasons[i]
 end
 
@@ -27,22 +39,61 @@ end
 
 -- Which day of its season day n is (1 to daysPerSeason)
 function day.dayOfSeason(n)
-  return ((n or day.number) - 1) % calendar.daysPerSeason + 1
+  return (day.calendarDay(n) - 1) % calendar.daysPerSeason + 1
 end
 
-function day.year()
-  return math.floor((day.number - 1) / (calendar.daysPerSeason * #calendar.seasons)) + 1
+-- Which day of the year day n is (1 = the first day of winter)
+function day.dayOfYear(n)
+  return (day.calendarDay(n) - 1) % calendar.daysPerYear + 1
 end
 
--- The day of the week for day n (1 = Monday ... 7 = Sunday; day 1 is a Monday)
+function day.year(n)
+  return math.floor((day.calendarDay(n) - 1) / calendar.daysPerYear) + 1
+end
+
+function day.monthName(n)
+  return calendar.months[math.floor((day.dayOfYear(n) - 1) / calendar.daysPerMonth) + 1]
+end
+-- Which day of its month day n is (1 to daysPerMonth)
+function day.dayOfMonth(n)
+  return (day.calendarDay(n) - 1) % calendar.daysPerMonth + 1
+end
+
+-- The day of the week for day n (1 = Onesday ... 5 = Fivesday)
 function day.weekday(n)
-  return ((n or day.number) - 1) % #calendar.weekdays + 1
+  return (day.calendarDay(n) - 1) % #calendar.weekdays + 1
 end
 function day.weekdayName(n) return calendar.weekdays[day.weekday(n)] end
+function day.isWeekend(n) return day.weekday(n) == calendar.weekend end
 
--- "Sat, Spring 3"
-function day.dateText()
-  return day.weekdayName():sub(1, 3) .. ", " .. day.season().name .. " " .. day.dayOfSeason()
+-- "Fivesday, Mudpril 5", or "Fivesday, Mudpril 5, Spring" with the season
+-- (the clock in the corner has no room for it: it goes on the line below)
+function day.dateText(withSeason)
+  local text = day.weekdayName() .. ", " .. day.monthName() .. " " .. day.dayOfMonth()
+  if withSeason then text = text .. ", " .. day.season().name end
+  return text
+end
+
+-- Saved with the farm: how long a season was, and the shift
+function day.saveData()
+  return { daysPerSeason = calendar.daysPerSeason, shift = day.shift }
+end
+
+-- number = the saved day number; saved = saveData's table, or nil for farms from
+-- before the eight months (10-day seasons). If seasons were another length,
+-- the farm carries on in the same year and season, as far through it as before.
+function day.loadData(number, saved)
+  day.number = number
+  local was = saved or { daysPerSeason = 10, shift = 0 }
+  day.shift = was.shift
+  if was.daysPerSeason ~= calendar.daysPerSeason then
+    local n = number + was.shift - 1                         -- days since the start, from 0
+    local seasons = math.floor(n / was.daysPerSeason)        -- whole seasons gone by
+    local into = (n % was.daysPerSeason) / was.daysPerSeason -- 0 to 1 through this one
+    -- (both calendars start a farm on the first day of spring)
+    local now = seasons * calendar.daysPerSeason + math.floor(into * calendar.daysPerSeason) + 1
+    day.shift = now - number
+  end
 end
 
 function day.sunset() return day.season().sunset end

@@ -139,7 +139,7 @@ local function wakeUp()
   if require("src.seedlings").hasMail() then tip = tip .. " There's a letter in my mailbox!" end
   if next(market.mail) then tip = tip .. " And the mail's come... seeds!" end
   if farmersMarket.isMarketDay(day.number) then
-    tip = "Saturday! Market day on Bramblewick's green, 8 AM to 1 PM. " .. tip
+    tip = "Fivesday! Market day on Bramblewick's green, 8 AM to 1 PM. " .. tip
   elseif farmersMarket.isMarketDay(day.number + 1) then
     tip = tip .. " Market's tomorrow. I should pick today and load the wheelbarrow at the stand."
   end

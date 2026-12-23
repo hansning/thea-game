@@ -9,7 +9,7 @@ GitHub setup was too confusing). Hans decides; CLAUDE.md wins if anything here d
 - **Claude: researcher.** Gathers real facts about each crop and animal (growing, behaviour,
   size, price...) into the research files below, with sources found on the web.
 - **Claude: architecture and game balance.** Keeps facts and game numbers apart: turns research into game numbers in data/
-  (for example 70 real days of growing = 24 game hours; see docs/crops.md), builds the rules,
+  (for example 70 real days of growing = 120 game hours; see docs/crops.md), builds the rules,
   and writes sprite requests.
 - **ChatGPT: graphics designer.** Draws the sprites from each entry's `looks` line and
   Claude's request (docs/ART_GUIDE.md).

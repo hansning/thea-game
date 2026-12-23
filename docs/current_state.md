@@ -259,6 +259,23 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   Thea; boxes of junk "A" sorted with A, src/house.lua + data/house.lua, saved as "boxes"),
   with a stove for cooking (data/meals.lua) and eating from the bag (X) for energy.
 
+### Calendar (2026-12-22)
+- data/calendar.lua holds it all: daysPerMonth (15), the month names, the five
+  weekdays, weekend, startMonth (a farm starts in month 3, spring) and the seasons, which
+  start with winter. Windows in data files (berries, insects, buying bees) count a season as
+  ten parts, so they stretch with it (calendar.partStart / partEnd).
+- Day numbers only count up from 1. Ask src/day.lua for any date (seasonOf, dayOfYear,
+  monthName, weekday, isWeekend, farmDay); never work one out from the day number, because an
+  older farm's date is day.shift ahead. Saves (version 18) keep the season length and the shift;
+  a save with another season length carries on at the same point of the same season.
+- Crops: 70 real days = 120 damp hours (data/crops.lua). farm.loadData keeps crops from before
+  version 18 as far along as they were. market.formula.pace keeps prices where they were.
+  Companion levels are still paced for a 40-day year (tests/growth.lua).
+- The weekend's visitors: src/town_crowd.lua and data/town_crowd.lua, ten on Fivesday (six in
+  winter), only while Thea is in the village. Test: luajit tests/calendar.lua.
+- Villagers' ways through town are worked out a slice per frame (villagers.lua workOnField), so
+  setting off somewhere new doesn't make the handheld stutter.
+
 ### Seasons, weather and trees
 - Art: small upgrades along the way (lighting, shadows, frames).
 - Seasons and a calendar (Start; data/calendar.lua): weather, daylight and growth follow the
@@ -570,7 +587,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 ### Villagers and shops
 - Shopkeepers stay at their work spots from arrival until the shift ends. They can
   still wander off duty. Owen meets people just west of the market table.
-  tests/schedules.lua follows the three keepers on weekdays and Saturdays.
+  tests/schedules.lua follows the three keepers on weekdays and Fivesdays.
 - Villagers (data/villagers.lua, src/villagers.lua): three people with daily routines (walk
   in by the road, work spot, square, home at night), A = talk; the first chat of the day
   adds friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1)
@@ -775,8 +792,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   column 21 (Hans, 2026-12-22; save version 8). The fenced bed that was
   there ends the row (cols 21-25, rows 35-39, fence round it, way in at 23,34).
 - The garden shed is a lean-to (Hans, 2026-12-22): one roof sloping to the back, a door on the left
-  half, the right half open with the tools on show. It stands at cols 25-26, rows 23-24, beside the
-  greenhouse on screen instead of behind it (one row up and it hides the porch steps), with the tool rack and mailbox by the porch at 25,20 and 26,20.
+  half, the right half open with the tools on show. It stands at cols 24-25, rows 23-24, beside the
+  greenhouse on screen instead of behind it (its southeast wall on the
+  greenhouse's line, Hans 2026-12-22; one row up and it hides the porch steps), with the tool rack and mailbox by the porch at 25,20 and 26,20.
   A stand-in picture made by tools/build_leanto.py (broken, mended, and the paint tins' mask) until
   a painted one comes. farmMove.clearYard moves anything of Thea's off those six tiles in older
   saves; it goes by what is there, not by the save version.
@@ -788,8 +806,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 
 ### Farmers market (2026-12-09)
 - Save v17 adds a single outdoor cold cellar (8 wood, 6 stone). A moves one vegetable at a time, oldest first. B moves the empty cellar. Only bag contents count for sales, tasks and cooking. Each cold night uses 1/keeps of a batch, each warm night 1/keepsOut. The market keeps mixed batches separate inside a sale unit. See tests/cellar.lua.
-- Saturday farmers market (Hans, 2026-12-09; docs/design.md 5a): days have weekday names
-  (day.weekday; day 1 is a Monday). src/freshness.lua keeps the day each picked crop was
+- Fivesday farmers market (Hans, 2026-12-09; docs/design.md 5a): days have weekday names
+  (day.weekday; see "Calendar"). src/freshness.lua keeps the day each picked crop was
   picked beside the bag (synced, oldest used first; data/crops.lua "keeps"); spoiled produce
   becomes base.compost each morning. src/farmers_market.lua + data/farmers_market.lua:
   wheelbarrow (recipe, loaded at the farm stand), Thea's stall at the green's table (44,24),

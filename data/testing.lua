@@ -8,7 +8,7 @@
 
 return {
   on = true,
-  growthSpeed = 10,      -- crops grow this many times faster (winter is still frozen)
+  growthSpeed = 50,      -- crops grow this many times faster (winter is still frozen); a carrot in 2 to 3 hours
   freeEnergy = true,     -- tools and chopping cost no energy
   money = 5000,          -- money is topped up to at least this much each morning
   creatures = nil,  -- include the barn cat and fox for companion testing
