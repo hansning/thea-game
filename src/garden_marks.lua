@@ -86,6 +86,13 @@ end
 -- a marked crop is still drawn in the same group as its neighbours.
 local kinds = { "help", "weeds", "both" }
 function marks.load(sprites)
+  -- One small overlay. Keep the shared crop sheet and its frame offsets intact.
+  local slug=love.image.newImageData(48,48)
+  stamp(slug,{"..........k.k","..........kkk","....kkkkkkcck","..kkccccccclk","kkllllllllllk",".kkkkkkkkkkk."},17,29)
+  local picture=love.graphics.newImage(slug)
+  picture:setFilter("linear","linear")
+  sprites.painted["garden.slug"]={image=picture,quads={{love.graphics.newQuad(0,0,48,48,48,48)}},
+    def={frame={48,48},anchor={24,46},poses={slug={row=1,frames={1}}}}}
   local data = love.image.newImageData(144, 192)
   local file = "assets/sprites/painted/small_things.png"
   small = love.filesystem.getInfo(file) and love.image.newImageData(file) or nil

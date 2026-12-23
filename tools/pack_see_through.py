@@ -7,8 +7,8 @@ Use: python3 tools/pack_see_through.py <folder>
 The sheets are painted on light grey. Where the grey shows through a pane, the
 picture has to be see-through in the game too, so this works out how clear each
 pixel is from how far it is from the grey (clear_glass). It makes:
-  assets/sprites/painted/covers.png   cold frame and low tunnel (a row for
-                                      summer, a row for winter; data/painted.lua)
+  assets/sprites/painted/covers.png   cold frame and low tunnel, then insect netting (each a
+                                      row for summer, a row for winter; data/painted.lua)
   assets/sprites/painted/farm_things.png   bee hotel, wind chime, signposts, gatepost,
                                       corner stake and the canoe
   art_raw/buildings/greenhouse.png, poly_tunnel.png, their _winter pictures and
@@ -40,6 +40,9 @@ BUILDINGS = {
 }
 TUNNEL = [("1f4cfe85", (60, 835, 930, 1440), (145, 1262, 415, 1378, 832, 1190)),
           ("1f4cfe85", (1810, 835, 2680, 1440), (1905, 1257, 2166, 1375, 2590, 1190))]
+# the insect netting is painted 715 higher on the same sheet, in the same shape
+NET = [(sheet, (x1, y1 - 715, x2, y2 - 715), (lx, ly - 715, fx, fy - 715, rx, ry - 715))
+       for sheet, (x1, y1, x2, y2), (lx, ly, fx, fy, rx, ry) in TUNNEL]
 FRAME = [("620b4baa", (1300, 190, 2200, 840), (1348, 602, 1822, 812, 2155, 652)),
          ("620b4baa", (1290, 1040, 2200, 1715), (1346, 1459, 1821, 1670, 2155, 1509))]
 # the cold frame's four panes: the boards painted behind them are faded, so
@@ -71,7 +74,7 @@ def outside(im):
     return (a[..., 0] == 255) & (a[..., 1] == 0) & (a[..., 2] == 255)
 
 
-def clear_glass(im, snowy=False, flake=9, fade=None, glass=None):
+def clear_glass(im, snowy=False, flake=9, fade=None, glass=None, mesh=False):
     """The grey background becomes clear, and so does the grey behind glass."""
     im = im.convert("RGB")
     grey = np.array(pp.background_colour(im.convert("RGBA"))[:3], np.float32)
@@ -79,9 +82,10 @@ def clear_glass(im, snowy=False, flake=9, fade=None, glass=None):
     dark = np.clip((grey - c) / grey, 0, 1).max(axis=2)              # wood, metal, stone, ink
     light = np.clip((c - grey) / (255 - grey), 0, 1).max(axis=2)     # shine, white plastic, snow
     solid = np.clip((dark - 0.17) / 0.10, 0, 1)
-    # close the pale shine along a hoop or a post, so it isn't a hole in it
-    closed = Image.fromarray((solid * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9))
-    solid = np.maximum(solid, np.asarray(closed) / 255)
+    if not mesh:                    # (closing gaps would fill in the netting's holes)
+        # close the pale shine along a hoop or a post, so it isn't a hole in it
+        closed = Image.fromarray((solid * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9))
+        solid = np.maximum(solid, np.asarray(closed) / 255)
     shine = light * 0.5
     if snowy is not False:
         # snow is solid, with its blue shading: start in the big white patches and
@@ -99,6 +103,8 @@ def clear_glass(im, snowy=False, flake=9, fade=None, glass=None):
                 snow = (np.asarray(grown) > 0) & room
         shine = np.maximum(shine, snow * 1.0)
     alpha = np.maximum(np.maximum(dark, shine), solid)
+    if mesh:
+        alpha = np.minimum(1, alpha * 1.8)      # (so fine threads still show at the game's size)
     alpha[outside(im)] = 0
     if fade is not None:
         alpha = alpha * fade
@@ -264,7 +270,18 @@ def lower(im, base, scale, hoop=None, eave=0):
 def main():
     folder = sys.argv[1]
     farm_things(folder)
-    out = Image.new("RGBA", (CELL[0] * 5, CELL[1] * 2), (0, 0, 0, 0))
+    out = Image.new("RGBA", (CELL[0] * 5, CELL[1] * 4), (0, 0, 0, 0))
+
+    def put(cells, column, row):
+        for i, cell in enumerate(cells):
+            # (300, 400) is the tile's front corner: 16 below its middle
+            x, y = 300 - ANCHOR[0], 400 - 16 - ANCHOR[1]
+            out.paste(cell.crop((x, y, x + CELL[0], y + CELL[1])), ((column + i) * CELL[0], row * CELL[1]))
+
+    def tunnel(painting, snowy, mesh=False):
+        sheet, box, base = painting
+        return tunnel_tiles(fitted(cut(folder, sheet, box, snowy=snowy, flake=25, mesh=mesh), box, base, 80))
+
     for row in range(2):
         sheet, box, base = FRAME[row]
         fade = Image.new("L", (box[2] - box[0], box[3] - box[1]), 255)
@@ -272,13 +289,9 @@ def main():
         for pane in PANES:
             ImageDraw.Draw(fade).polygon([(x + dx - box[0], y + dy - box[1]) for x, y in pane], fill=80)
         art = cut(folder, sheet, box, snowy=row == 1, fade=np.asarray(fade) / 255)
-        cells = [fitted(art, box, base, 60)]
-        sheet, box, base = TUNNEL[row]
-        cells += tunnel_tiles(fitted(cut(folder, sheet, box, snowy=row == 1, flake=25), box, base, 80))
-        for i, cell in enumerate(cells):
-            # (300, 400) is the tile's front corner: 16 below its middle
-            x, y = 300 - ANCHOR[0], 400 - 16 - ANCHOR[1]
-            out.paste(cell.crop((x, y, x + CELL[0], y + CELL[1])), (i * CELL[0], row * CELL[1]))
+        put([fitted(art, box, base, 60)], 0, row)
+        put(tunnel(TUNNEL[row], row == 1), 1, row)
+        put(tunnel(NET[row], row == 1, mesh=True), 1, row + 2)
     save(out, "covers")
 
     # the apple cellar in snow, from the winter farm sheet

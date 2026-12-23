@@ -69,9 +69,11 @@ function farm.setup()
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.worked = nil
   farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
+  farm.chores = {}
   farm.leaves, farm.puddles = {}, {}
   farm.trees = {}
   farm.sawLadybugs, farm.ladybugNews = nil, nil
+  farm.toadHouse = nil
   farm.cellar = nil
   farm.bin = nil
   farm.colours = {}
@@ -250,7 +252,10 @@ local function uncoverPlot(plot)
   end
 end
 
--- Is this plot under glass or plastic: one of Mum's mended frames, or a new one?
+-- A net occupies the cover slot but has no effect on temperature.
+local function warmCover(p)
+  return p.glass or (p.cover and not coverDefs[p.cover].mesh)
+end
 function farm.underCover(plot)
   return plot.glass or plot.cover ~= nil
 end
@@ -383,7 +388,7 @@ function farm.saveData()
   local cleared = {}
   for id in pairs(farm.cleared) do cleared[#cleared + 1] = id end
   table.sort(cleared)
-  return { savedTints=farm.savedTints, leaves=farm.leaves, puddles=farm.puddles, carrots = farm.carrots, plots = plots, grown = farm.grown, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin, cellar = farm.cellar, sawLadybugs = farm.sawLadybugs }
+  return { toadHouse=farm.toadHouse, chores=farm.chores, savedTints=farm.savedTints, leaves=farm.leaves, puddles=farm.puddles, carrots = farm.carrots, plots = plots, grown = farm.grown, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin, cellar = farm.cellar, sawLadybugs = farm.sawLadybugs }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -409,10 +414,12 @@ function farm.loadData(data, treesWerePlots, version)
   farm.sawLadybugs, farm.ladybugNews = data.sawLadybugs, nil
   require("src.decor").clear(farm)
   farm.savedTints=data.savedTints or {}
+  farm.toadHouse = data.toadHouse
   farm.cellar = data.cellar
   farm.bin = data.bin   -- absent through v14, scraps stay in the bag
   farm.colours = data.colours or {}
   farm.carrots = data.carrots or 0
+  farm.chores = data.chores or {}
   farm.leaves, farm.puddles = data.leaves or {}, data.puddles or {}
   farm.trees = data.trees or {}
   farm.rebuilt = {}                       -- (older saves: nothing rebuilt yet)
@@ -506,7 +513,7 @@ farm.season = nil
 -- (plot is optional: under glass, spring and autumn are as good as summer)
 local function seasonFit(def, plot)
   if not farm.season then return 1 end
-  if plot and (farm.season == "spring" or farm.season == "autumn") and farm.underCover(plot) then return 1 end
+  if plot and (farm.season == "spring" or farm.season == "autumn") and warmCover(plot) then return 1 end
   local fit = farming.seasonFit[def.likes or "cool"]
   return fit and fit[farm.season] or 1
 end
@@ -621,7 +628,7 @@ function farm.helped(plot)
 end
 
 -- Once per morning, after frost. Never use the order of the harvest to decide help.
-local function morning(day)
+local function morning(day, rained)
   compost.morning(farm.bin, farm.season)
   local skilled = stats.has("base.good_neighbours")
   local weeds = farming.weeds
@@ -639,7 +646,7 @@ local function morning(day)
       end
     end
   end
-  pests.morning(farm, day)
+  pests.morning(farm, day, rained)
 end
 
 -- How many this plot will give when it is picked: its soil, a good neighbour,
@@ -669,7 +676,7 @@ end
 
 -- Would this action work right now? (Used for the button hints too.)
 function farm.paintOf(id)
-  if type(id)=="table" then return id.tint end
+  if type(id)=="number" then return farm.plots[id] and farm.plots[id].tint end
   local colour = farm.colours[id]
   return paints.tins[colour] and colour or (paints.targets[id] or {}).default
 end
@@ -677,7 +684,7 @@ end
 function farm.paintTarget(col, row)
   if map.regionOfRow(row) ~= "farm" then return end
   local p=farm.plotAt(col,row)
-  if p and p.decor=="base.birdhouse" then return p end
+  if p and p.decor=="base.birdhouse" then return p.id end
   local rep, building = map.repairAt(col,row), map.buildingAt(col,row)
   local letter = map.letter(col,row)
   for id, target in pairs(paints.targets) do
@@ -688,7 +695,8 @@ end
 
 function farm.paintProblem(id, tin)
   local target = paints.targets[id]
-  if type(id)=="table" and id.decor=="base.birdhouse" and farm.plots[id.id]==id then target={} end
+  local p = farm.plots[id]
+  if p and p.decor=="base.birdhouse" then target={} end
   if not target then return "I could paint the mailbox, stand, pump, birdhouse or shed door." end
   if target.clear and not farm.rebuilt[id] then return "I'd better clear the door first." end
   if target.repair and not map.isMended(id) then return "I'd better mend the pump first." end
@@ -708,6 +716,15 @@ function farm.canApply(action)
   local plot = farm.plots[action.plot]
   if not plot then return false end
   local t = action.type
+  if t=="setToadHouse" then
+    return not farm.toadHouse and require("src.bag").built["base.toad_house"]
+      and map.regionAt(plot.col,plot.row)=="farm" and freeForVine(plot)
+      and not farm.underCover(plot) and not map.isSolid(plot.x,plot.y)
+  end
+  if t=="moveToadHouse" then
+    local h=farm.toadHouse
+    return h and h.col==plot.col and h.row==plot.row
+  end
   if t=="setDecor" then return not require("src.decor").problem(farm,plot,action.item) end
   if t=="liftDecor" then return plot.decor~=nil end
   if t=="setCellar" or t=="moveCellar" or t=="store" or t=="withdraw" then
@@ -726,6 +743,7 @@ function farm.canApply(action)
   if t == "cover" then
     local def = coverDefs[action.cover]
     if def and def.w then return farm.polyTunnelProblem(action.cover, plot.col, plot.row) == nil end
+    if def and def.mesh and (plot.trellis or plot.soil~="bed") then return false end
     return def ~= nil and not farm.underCover(plot) and plot.height >= 0
       and (def.bed and not plot.crop or not def.bed and not farm.isTall(plot))
   end
@@ -754,11 +772,11 @@ function farm.canApply(action)
   end
   if t == "gatherSeed" then return plot.ribbon == 0 and farm.isReady(plot) end
   if t=="setTrellis" then
-    return not plot.trellis and (not plot.crop or farm.stage(plot)==1)
+    return plot.cover~="base.insect_net" and not plot.trellis and (not plot.crop or farm.stage(plot)==1)
       and require("src.bag").count("base.trellis")>0
   end
   if t=="liftTrellis" then return plot.trellis and not plot.crop end
-  if t == "pickPest" then return plot.pest == "caterpillar" end
+  if t == "pickPest" then return plot.pest == "caterpillar" or plot.pest == "slug" end
   if t == "weed" then return plot.crop ~= nil and plot.weeds == true end
   if t == "mow" then return farm.isTall(plot) and not plot.crop end
   if t == "mulch" then return not farm.isTall(plot) and not plot.mulched end
@@ -822,7 +840,7 @@ function farm.apply(action)
   -- Both only change the look of a standing crop: a new version redraws it
   -- (src/stills.lua keeps crops as pictures), but no ground needs repainting.
   if action.type == "gardenMorning" then
-    morning(action.day)
+    morning(action.day, action.rained)
     farm.version = farm.version + 1
     return true
   elseif action.type == "pickPest" then
@@ -838,6 +856,14 @@ function farm.apply(action)
   farm.version = farm.version + 1
   local p = action.plot and farm.plots[action.plot]
   noteChange(p and p.col or action.col, p and p.row or action.row)
+  if action.type=="setToadHouse" then
+    farm.toadHouse={col=p.col,row=p.row}
+    p.blocked=true
+    return true
+  elseif action.type=="moveToadHouse" then
+    farm.toadHouse,p.blocked=nil,nil
+    return true
+  end
   if action.type=="setDecor" or action.type=="liftDecor" then
     require("src.decor").apply(farm,p,action)
     return true
@@ -852,7 +878,7 @@ function farm.apply(action)
   end
   if action.type == "paint" then
     require("src.bag").take(action.tin)
-    if type(action.id)=="table" then action.id.tint=action.tin
+    if type(action.id)=="number" then farm.plots[action.id].tint=action.tin
     else farm.colours[action.id] = action.tin end
     return true
   end
@@ -869,7 +895,7 @@ function farm.apply(action)
     -- hardy ones shrug it off. farm.lastFrosted lists what was lost.
     farm.lastFrosted = {}
     for _, p in ipairs(farm.plots) do
-      if p.crop and crops[p.crop].frost == "tender" and not farm.underCover(p) then
+      if p.crop and crops[p.crop].frost == "tender" and not warmCover(p) then
         farm.lastFrosted[p.crop] = (farm.lastFrosted[p.crop] or 0) + 1
         clearCrop(p)
       end
@@ -1119,7 +1145,7 @@ function farm.drawCrop(plot)
   local helped = farm.helped(plot)
   local mark = plot.weeds and (helped and "both" or "weeds") or (helped and "help")
   if plot.ribbon then mark = helped and "seedHelp" or "seed" end
-  if plot.pest then sprites.drawPainted("garden.marks", plot.pest, 0, plot.x, plot.y + 8) end
+  if plot.pest then sprites.drawPainted(plot.pest=="slug" and "garden.slug" or "garden.marks", plot.pest, 0, plot.x, plot.y + 8) end
   if mark then sprites.drawPainted("garden.marks", mark .. "/" .. picture, 0, plot.x, plot.y + 8) end
 end
 

@@ -84,6 +84,13 @@ local function pressB()
     if farm.apply{type="liftDecor",plot=target.plot.id} then player.startAction("pick") end
     return
   end
+  if target.kind=="toadHouse" then
+    if farm.apply{type="moveToadHouse",plot=farm.plotAt(target.col,target.row).id} then
+      state.placing="base.toad_house"
+      game.say("I'll find another shady spot.")
+    end
+    return
+  end
   if target.kind=="cellar" then
     if farm.apply{type="moveCellar",plot=farm.plotAt(target.col,target.row).id} then
       state.placing = "base.cellar"

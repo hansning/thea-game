@@ -1,4 +1,4 @@
--- data/covers.lua: glass and plastic Thea can set over the ground. Under any of them frost does no harm, and spring and autumn are as
+-- data/covers.lua: covers for beds. Under glass or plastic frost does no harm, and spring and autumn are as
 -- good as summer (src/farm.lua, farm.underCover).
 --   bed = true     a frame with its own bed inside: it can go on any open
 --                  ground, and has to be empty before it's moved
@@ -15,6 +15,11 @@ return {
     name = "Cold frame", short = "cold frame", icon = 8, bed = true,
     about = "A bed under a glass lid. Goes on any open ground.",
     placed = "There! A cosy little bed, safe from frost. Mum would have it full of seedlings by now. (shovel moves it)",
+  },
+  ["base.insect_net"] = {
+    name="Insect netting", short="netting", icon=10, blocksCaterpillars=true, mesh=true,
+    about="Stops new cabbage caterpillars. Rain, frost, aphids, weeds, rabbits and raccoons still get through.",
+    placed="I'll check for caterpillars already inside. The shovel lifts the net.",
   },
   ["base.tunnel"] = {
     name = "Low tunnel", short = "low tunnel", icon = 10, dry = true,

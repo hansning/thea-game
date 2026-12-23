@@ -254,6 +254,9 @@ local painted = {
         middle = { row = 1, frames = { 4 } }, back = { row = 1, frames = { 5 } },
         cold_frame_winter = { row = 2, frames = { 1 } }, alone_winter = { row = 2, frames = { 2 } },
         front_winter = { row = 2, frames = { 3 } }, middle_winter = { row = 2, frames = { 4 } }, back_winter = { row = 2, frames = { 5 } },
+        -- insect netting, in the same four pieces
+        net_alone = { row = 3, frames = { 2 } }, net_front = { row = 3, frames = { 3 } }, net_middle = { row = 3, frames = { 4 } }, net_back = { row = 3, frames = { 5 } },
+        net_alone_winter = { row = 4, frames = { 2 } }, net_front_winter = { row = 4, frames = { 3 } }, net_middle_winter = { row = 4, frames = { 4 } }, net_back_winter = { row = 4, frames = { 5 } },
       },
     },
     -- small farm things that used to be boxes (tools/pack_see_through.py)
