@@ -3390,7 +3390,9 @@ local function standingThings(ctx)
     add(player.x, player.y + 0.01, function() drawFarmhouse(map.house, 1, true) end)
   end
   local perch = player.perch       -- up on a crag (src/climb.lua): in front of its rock, and lifted onto it
-  add(player.x, player.y + (perch and 1 or 0), function()
+  local standX, standY = player.x, player.y
+  if player.resting then standX, standY = require("src.rest").seat() end   -- just in front of the armchair
+  add(standX, standY + (perch and 1 or 0), function()
     if perch then
       love.graphics.push()
       love.graphics.translate(perch.across, -perch.lift)
@@ -3398,6 +3400,7 @@ local function standingThings(ctx)
       love.graphics.pop()
       return
     end
+    if player.resting and require("src.rest").draw() then return end
     if player.soaking then
       local sx, sy = iso.point(player.x, player.y)
       require("src.hot_spring").drawSoaker(sx, sy - iso.liftAt(player.x, player.y))

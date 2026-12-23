@@ -428,8 +428,8 @@ local function pressA()
   elseif target.kind == "bed" then
     game.goToSleep("Time for a rest. Zzz...")
   elseif target.kind == "rest" then
-    require("src.rest").start()
-    game.say("Dad's spot. I'll close my eyes for a bit... (A or a step to get up)")
+    require("src.rest").start(target.col, target.row)
+    game.say("Dad's spot, and Mum's old quilt. I'll sit for a bit... (A or a step to get up)")
   elseif target.kind == "stove" then
     state.menu, state.menuIndex = "cook", 1
   elseif target.kind == "bench" then

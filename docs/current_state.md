@@ -272,7 +272,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   main.lua's normal update runs, only with a quicker clock. It gives no energy.
 - Villagers walk in real time, so rest.stop() puts them where their routine says (villagers.settle).
 - Picking the fastest time speed (R2) mentions the armchair once each time the game is opened.
-- She stands by the chair: there's no sitting painting yet. Test: luajit tests/rest.lua.
+- Sitting has no painting of its own (Hans, 2026-12-23: a better way than one per outfit). rest.draw
+  stacks the chair, the usual standing picture from the chest up (set lower), and lap_quilt.png: the
+  bed's quilt bent over a lap by tools/make_lap_quilt.py. Any outfit, hair, hat or skin works. A quilt
+  picture fits one chair's shape and mirror image; for another chair, change LAP in that tool and SIT here.
+- Test: luajit tests/rest.lua.
 
 ### Calendar (2026-12-22)
 - data/calendar.lua holds it all: daysPerMonth (15), the month names, the five

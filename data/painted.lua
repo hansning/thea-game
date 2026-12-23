@@ -387,6 +387,11 @@ local painted = {
       file = "hot_spring_things.png", frame = { 72, 64 }, anchor = { 36, 54 },
       poses = { bench = { row = 1, frames = { 1 } }, bucket = { row = 1, frames = { 2 } } },
     },
+    -- the bed's quilt over a lap, in the armchair's frame (tools/make_lap_quilt.py, src/rest.lua)
+    ["base.lap_quilt"] = {
+      file = "lap_quilt.png", frame = { 96, 112 }, anchor = { 48, 110 },
+      poses = { lap = { row = 1, frames = { 1 } } },
+    },
     ["base.soaking"] = {
       file = "soaking.png", frame = { 64, 64 }, anchor = { 32, 52 },
       -- a row for each view (with the towel: rows 5 to 8), nine depths across: thea_front1 to thea_front9...

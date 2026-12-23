@@ -142,6 +142,9 @@ local function nearHearth(col, row)
   return false
 end
 
+-- Beside the hearth an armchair is turned toward the fire's side of the room
+furniture.armchairFlip = nearHearth
+
 -- An oval looking glass hung on the back wall, its foot over world point
 -- (wx, wy). The wall runs down to the right on screen, so the oval leans with it.
 local function lookingGlass(wx, wy)
@@ -172,8 +175,7 @@ local pieces = {
     return true
   end,
   o = function(col, row, x, y)
-    -- beside the hearth it's turned toward the fire's side of the room
-    return put("armchair", x + 12, y + 12, nearHearth(col, row))
+    return put("armchair", x + 12, y + 12, furniture.armchairFlip(col, row))
   end,
   q = function(col, row, x, y)
     -- the hero's own has a looking glass over it (src/mirror.lua)
