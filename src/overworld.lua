@@ -38,7 +38,7 @@ do
   local b = data.places["base.farm"].block
   local c1, r1 = b.col, b.row
   local w, h = b.w * T, b.h * T
-  -- the whole farm (60 x 48 tiles) shrunk to fit, centred in the block
+  -- the whole farm (120 x 96 tiles) shrunk to fit, centred in the block
   local scale = math.min(w / map.farmCols, h / map.farmRows)
   farmBlock = { x = (c1 - 1) * T + (w - scale * map.farmCols) / 2, y = (r1 - 1) * T + (h - scale * map.farmRows) / 2,
                 s = scale, col = c1, row = r1 }
@@ -254,7 +254,7 @@ local function drawMiniFarm(standing, season, world, lift)
     end })
   end
   local b = farmBlock
-  -- one little square for every 2 x 2 tiles (the farm is 60 x 48 tiles:
+  -- one little square for every 2 x 2 tiles (the farm is 120 x 96 tiles:
   -- one per tile would be too many on the handheld). Worked out again when
   -- the farm changes, and now and then for crops ripening.
   local now = love.timer.getTime()
@@ -263,8 +263,14 @@ local function drawMiniFarm(standing, season, world, lift)
     farmPatch = patchImage(map.farmCols, map.farmRows, farmColour)
     farmPatchVersion, farmPatchAt = farm.version, now
     farmTrees = {}                                  -- the trees still standing
+    -- (every fourth one, drawn twice as big: the farm is so big that all of
+    -- them would be specks, and a lot of extra drawing)
+    local n = 0
     for _, t in ipairs(map.trees) do
-      if not farm.isStump(t.col, t.row) then table.insert(farmTrees, t) end
+      if t.row <= map.farmRows then
+        n = n + 1
+        if n % 4 == 0 and not farm.isStump(t.col, t.row) then table.insert(farmTrees, t) end
+      end
     end
   end
   drawPatch(farmPatch, b.x, b.y, b.s)
@@ -273,8 +279,9 @@ local function drawMiniFarm(standing, season, world, lift)
   local h = map.house
   add(b.x + (h.x + h.w / 2) * k + b.y + (h.y + h.h / 2) * k, function()
     -- Gemini's painted farmhouse, small (the old picture if it's missing)
-    if world.drawBuildingArt("farmhouse", false, b.x + h.x * k, b.y + h.y * k,
-        b.x + (h.x + h.w) * k, b.y + (h.y + h.h) * k) then return end
+    -- (twice its real size, so it can be picked out on such a big farm)
+    if world.drawBuildingArt("farmhouse", false, b.x + (h.x - h.w / 2) * k, b.y + (h.y - h.h / 2) * k,
+        b.x + (h.x + h.w * 1.5) * k, b.y + (h.y + h.h * 1.5) * k) then return end
     local px, py = iso.point(b.x, b.y)
     local o = world.HOUSE_ISO_ORIGIN
     love.graphics.setColor(1, 1, 1)
@@ -288,9 +295,9 @@ local function drawMiniFarm(standing, season, world, lift)
         local px, py = iso.point(tx, ty)
         love.graphics.setColor(1, 1, 1)
         -- Gemini's painted tree, small; the old pixel one if it's missing
-        if not world.drawPaintedTree(t.letter, season, nil, px, py, 0, k * 1.0) then
+        if not world.drawPaintedTree(t.letter, season, nil, px, py, 0, k * 2) then
           local img, q = world.treePicture(t.letter, season)
-          love.graphics.draw(img, q, px, py, 0, k * 1.6, k * 1.6, 24, 70)
+          love.graphics.draw(img, q, px, py, 0, k * 3.2, k * 3.2, 24, 70)
         end
       end)
     end

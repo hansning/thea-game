@@ -38,8 +38,9 @@ map.TILE = 24
 -- other. Each band's first and last row are worked out below as it's added,
 -- so a place can grow without the others' numbers changing by hand.
 
--- The farm (Hans, 2026-12-06: four times the old 30 x 24, much of it tall
--- grass). Laid out like the farm painting (Hans, 2026-12-22; the points are
+-- The farm (Hans, 2026-12-22: "much much bigger", 120 x 96, four times the 60 x 48
+-- it was; the yard is in the top left part, new land lies east and south, much of
+-- it tall grass). Laid out like the farm painting (Hans, 2026-12-22; the points are
 -- worked out in tools/farm_layout.py): the house above the yard, beds in the
 -- middle, the barn in its pen, a pond. Saves remember plots by column and row,
 -- so src/farm_move.lua carries older farms over. A lane runs north
@@ -50,11 +51,11 @@ map.TILE = 24
 -- stands the greenhouse (2); each has a door (D) on its front row.
 -- Since 2026-12-10 the farm is drawn in Tiled (the free map editor):
 -- data/maps/farm.tmx, read by src/tiled.lua into the same letter rows as
--- before. How to edit it: docs/tiled.md. It must stay 60 x 48 (saves
+-- before. How to edit it: docs/tiled.md. It must stay 120 x 96 (saves
 -- remember plots by column and row).
 local farmMap = require("src.tiled").load("data/maps/farm.tmx")
-assert(farmMap.width == 60 and farmMap.height == 48,
-  "data/maps/farm.tmx must stay 60 x 48 tiles (see docs/tiled.md)")
+assert(farmMap.width == 120 and farmMap.height == 96,
+  "data/maps/farm.tmx must stay 120 x 96 tiles (see docs/tiled.md)")
 local FARM = farmMap.rows
 
 -- Inside the house: built from its plan of parts (data/farmhouse.lua, Hans

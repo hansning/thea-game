@@ -11,7 +11,7 @@ local function check(ok, msg)
 end
 
 local farm = tiled.load("data/maps/farm.tmx")
-check(farm.width == 60 and farm.height == 48, "the farm is still 60 x 48 tiles (saves need that)")
+check(farm.width == 120 and farm.height == 96, "the farm is still 120 x 96 tiles (saves need that)")
 
 local count = {}
 for _, line in ipairs(farm.rows) do
