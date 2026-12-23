@@ -284,6 +284,12 @@ local curCol, curRow
 -- (Each tile is asked about by its four neighbours too, so the answers are
 -- remembered while one stretch of ground is being drawn: pile.names)
 pile.names, pile.pictures = {}, {}
+-- Is the ground under snow? (asked for outdoor ground only)
+function pile.snowy() return not here.cave and day.season().key == "winter" end
+-- The big painting for a ground cell: the snowy one while pile.snow is set
+function pile.painting(n)
+  return pile.snow and sprites.groundWinter[n] or sprites.groundWorld and sprites.groundWorld[n]
+end
 local function pictureAt(col, row)
   local k = row * 4096 + col
   local image = pile.pictures[k]
@@ -291,7 +297,7 @@ local function pictureAt(col, row)
     local name = pile.names[k] or groundName(col, row)
     pile.names[k] = name
     local n = name and ISO_TILE[name]
-    local t = n and sprites.groundWorld[n]
+    local t = n and pile.painting(n)
     image = t and t.image or false
     pile.pictures[k] = image
   end
@@ -309,7 +315,7 @@ end
 -- spread = the whole tile drawn this much bigger (a wild trail, 1.3).
 -- Returns false if this ground has no big painting (draw it the old way).
 local function drawWorldTile(n, sx, sy, a, b, c, d, r, g, bl, lights, spread)
-  local tex = sprites.groundWorld and sprites.groundWorld[n]
+  local tex = pile.painting(n)
   if not tex or perf.off.softGround then return false end
   pile.start(tex.image)
   UP[1], UP[2], UP[3], UP[4] = a * LEVEL, b * LEVEL, d * LEVEL, c * LEVEL
@@ -618,6 +624,7 @@ local function drawGround(col, row)
         local gy = cornerHeight(cc, rr + 1) - cornerHeight(cc, rr - 1)
         local l = 1 + (gx * 0.16 + gy * 0.10) * (here.shade or 1.3)
         l = l * (0.94 + 0.025 * math.min(7, h))
+        if pile.snow then l = 1 + (l - 1) * 0.5 end      -- (snow scatters light: gentler shade, or it looks dirty)
         return math.max(0.55, math.min(1.35, l))
       end
       drawSlope(n, sx, sy, a, b, c, d, shade, wet, {
@@ -717,6 +724,7 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
   end
   r1, r2 = math.max(r1, vis.r1), math.min(r2, vis.r2)
   c1, c2 = math.max(c1, vis.c1), math.min(c2, vis.c2)
+  pile.snow = not inside and pile.snowy()
   pile.names, pile.pictures = {}, {}       -- (the farm may have changed since last time)
   local waters = {}     -- creeks and ponds in a wild place, drawn last (below)
   for row = r1, r2 do
@@ -749,6 +757,8 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
           else
             love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8, 0, K, K)
           end
+        elseif pile.snow and drawWorldTile(35, sx, sy, 0, 0, 0, 0, 0.92, 0.94, 0.97) then
+          -- (the woods' floor under snow)
         elseif not here.cave then
           pile.flush()
           love.graphics.setColor(0.85, 0.9, 0.85)    -- a little shadier under the trees
@@ -893,7 +903,7 @@ local function paintSquare(sq, res)
   drawGroundLayer(x, y, SQUARE, false)
   local shore = require("src.shore_painting")
   if shore.has(here) then shore.draw(here, x, y, SQUARE)       -- (a whole shore in one painting: no glaze over it)
-  elseif not here.cave then drawWash(x, y, SQUARE) end
+  elseif not here.cave and not pile.snow then drawWash(x, y, SQUARE) end      -- (the glaze would turn snow green)
   if here.first then require("src.kerbs").draw(here, vis.c1, vis.c2, vis.r1, vis.r2) end     -- the streets' edges
   -- the clumps and flowers, back to front, on top of the ground
   local plants = {}
@@ -1028,15 +1038,16 @@ local function drawGroundCached(ctx)
     end)
     return
   end
-  -- a new place, or other settings: start again
+  -- a new place or season (snow!), or other settings: start again
   -- (the speed tests that change what's baked into the squares count too)
   -- (the text is only put together again when one of its parts changed)
   local off = perf.off
   local key = squareKey
-  if squareFor.here ~= here or squareFor.res ~= res or squareFor.off ~= off then
-    squareFor.here, squareFor.res, squareFor.off = here, res, off
+  if squareFor.here ~= here or squareFor.res ~= res or squareFor.off ~= off or squareFor.season ~= day.season().key then
+    squareFor.here, squareFor.res, squareFor.off, squareFor.season = here, res, off, day.season().key
     key = tostring(here) .. "|" .. res .. "|" .. tostring(off.softGround) .. tostring(off.forest)
     .. tostring(off.shadows) .. tostring(off.plants) .. tostring(off.shrubs)
+    .. squareFor.season
   end
   if key ~= squareKey then
     for k in pairs(squares) do dropSquare(k) end
@@ -2163,6 +2174,10 @@ end
 -- clumps (paintSquare), so they cost nothing per frame.
 -- (what src/rock_edges.lua asks about a tile)
 waterside.tile = { hash = hash, wet = waterside.wet, name = groundName }
+-- Cattails are painted green; in winter a straw glaze dries them out
+function waterside.reedColour(winter)
+  if winter then love.graphics.setColor(1, 0.80, 0.62) else love.graphics.setColor(1, 1, 1) end
+end
 function waterside.addPlants(add, ctx)
   if perf.off.plants or here.rocky or here.dunes or not sprites.hasPainted("base.waterside") then return end
   local wet = waterside.wet
@@ -2194,7 +2209,7 @@ function waterside.addPlants(add, ctx)
             local sx, sy = iso.point(cx, cy)
             if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW) then
               add(cx, cy, function()
-                love.graphics.setColor(1, 1, 1)
+                waterside.reedColour(winter)
                 sprites.drawPainted("base.waterside", m % 2 == 0 and "cattails1" or "cattails2", 0,
                   sx, sy + 3, m % 4 < 2, 0.8 + (m % 5) * 0.09)
               end)
@@ -2205,7 +2220,7 @@ function waterside.addPlants(add, ctx)
           local sx, sy = iso.point(wx, wy)
           if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW) then
             add(wx, wy, function()
-              love.graphics.setColor(1, 1, 1)
+              waterside.reedColour(winter)
               sprites.drawPainted("base.waterside", n % 2 == 0 and "cattails1" or "cattails2", 0,
                 sx, sy + 3, n % 4 < 2, 0.75 + (n % 4) * 0.08)
             end)
