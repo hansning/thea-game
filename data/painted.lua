@@ -183,6 +183,20 @@ local painted = {
       file = "crops.png", frame = { 48, 48 }, anchor = { 24, 46 },
       poses = cropPoses,
     },
+    -- Vegetables once picked, for the bag, shops and stands (tools/pack_produce.py,
+    -- 2026-12-23), drawn by sprites.drawProduce. A crop without one shows its ripe plant.
+    ["base.produce"] = {
+      file = "produce.png", frame = { 64, 64 }, anchor = { 32, 32 },
+      poses = {
+        ["base.carrot"] = { row = 1, frames = { 1 } }, ["base.bok_choy"] = { row = 1, frames = { 2 } },
+        ["base.gai_lan"] = { row = 1, frames = { 3 } }, ["base.tomato"] = { row = 1, frames = { 4 } },
+        ["base.green_bean"] = { row = 1, frames = { 5 } }, ["base.snow_pea"] = { row = 1, frames = { 6 } },
+        ["base.pepper"] = { row = 1, frames = { 7 } }, ["base.onion"] = { row = 2, frames = { 1 } },
+        ["base.green_onion"] = { row = 2, frames = { 2 } }, ["base.cilantro"] = { row = 2, frames = { 3 } },
+        ["base.corn"] = { row = 2, frames = { 4 } }, ["base.squash"] = { row = 2, frames = { 5 } },
+        ["base.cauliflower"] = { row = 2, frames = { 6 } },
+      },
+    },
     -- Gemini's trees (packed from art_raw/, 2026-12-08). Rows: 1 sugar maple,
     -- 2 red oak, 3 white birch, 4 white cedar (autumn has no cedar row: an
     -- evergreen keeps its summer picture). Winter: 1 bare tree, 2 snowy conifer.

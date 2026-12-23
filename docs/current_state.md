@@ -226,7 +226,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   buildings (t_*_winter).
 - A shop's shelves and counter: "shelves" and "counter" in data/interiors.lua.
 - Third batch: hens.png (a row a breed, data/breeds.lua row; src/hen_draw.lua), coop.png (summer, winter),
-  insects.png (data/insects.lua row; src/insects.lua), seedling_pots.png (sprites.drawProduce),
+  insects.png (data/insects.lua row; src/insects.lua), seedling_pots.png and produce.png, the picked vegetables (sprites.drawProduce; tools/pack_produce.py),
   young_flowers.png (data/crops.lua flower), egg baskets in goods_icons.png, the Grand cat and fox, and
   buildings t_chapel, t_cellar and t_ruin (the burnt barn, drawRuin). Goods without an icon number go
   by ID in data/painted.lua toolIcons.
