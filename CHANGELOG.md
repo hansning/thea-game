@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- New haircuts, free in the mirror (Hair) and when starting a game (Cut): low ponytail, braid, bob and pixie for Thea; side part and curls for Leo. The low ponytail and braid stream out when Thea runs, and every cut fits under every hat. Hats also sit right in every outfit when the arms go up.
+- Thea's yellow raincoat has its own running, swinging and arms-wide pictures.
 - Bok choy, carrots, gai lan, peppers, onions, green onions and cilantro are smaller, so they look right beside Thea: a ripe bok choy comes to about her knee (Hans).
 - The last old pixel pictures on the garden beds and in the bag are painted: squash vines, straw mulch, whole squash plants (their edges were cut off), paint tins, onion pie, peppery carrots, and an icon of its own for each garden thing (they borrowed firewood, stones and compost scraps). Every room was checked: the furniture is all painted.
 - Six new painted shoppers come to market and into town. Puddles, leaf heaps, stepping stones, edging, birdhouses, the toad and its house, the compost bin and the cold cellar are painted, and the pump, mailbox, farm stand, beehives and yard junk wear snow in winter (Hans's Gemini batch 16).

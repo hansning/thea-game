@@ -28,6 +28,10 @@ RAW = os.path.join(ROOT, "art_raw/hats")
 MASKS = os.path.join(ROOT, "assets/sprites/masks/looks")
 LOOKS = os.path.join(ROOT, "assets/sprites/painted/looks")
 OUT = os.path.join(ROOT, "assets/sprites/painted/hats")
+HAIR = os.path.join(ROOT, "assets/sprites/painted/hair")
+HAIR_MASKS = os.path.join(ROOT, "assets/sprites/masks/hair")
+STYLES = {"thea": ["low_ponytail", "bob", "braid", "pixie"], "theo": ["side_part", "curls"]}   # new haircuts
+TAILS = {"low_ponytail", "braid"}            # these hang out under every hat, the trapper hat too
 FW, FH, TALL, POSES = 96, 100, 16, 8        # (the ninth picture is only fists and a boot)
 
 # mirrored?, width in pixels, tilt in degrees (+ = anticlockwise), and the spot of the
@@ -54,6 +58,7 @@ BROW = {"thea": ((50, 17), (50, 17)), "theo": ((49, 16), (49, 16))}
 SKULL = (-9, -10, 12, 14)
 # how far left of the brow hair goes away: Thea's ponytail starts right behind the hat
 SIDE = {"thea": -6, "theo": -13}
+BACK = {"thea": (0, 2), "theo": (2, 1)}    # and how far back from the brow (from the front, from behind), so they sit centred (Hans)
 LOWER = {"thea": 2, "theo": 0}              # how far under the brow line the hats sit (Hans: low, but clear of the eyes)
 # where the inside of the hat starts, left to right (parts of the picture, across and down).
 # The head fills the hat (Hans, 2026-12-23), so the inside only shows beside it.
@@ -145,19 +150,33 @@ def place(name, back, spot, turn, lower):
     for im in layers:
         im = im.crop(box)
         im = im.resize((width * big, round(im.height * width * big / im.width)), Image.LANCZOS)
-        page = Image.new("RGBA", (FW * big * 3, (FH + TALL) * big * 3))
+        page = Image.new("RGBA", (128 * big, 128 * big))        # room for a hat, turned
         cx, cy = page.width // 2, page.height // 2
         page.paste(im, (round(cx - ax * im.width), round(cy - ay * im.height)))
         page = page.rotate(turn, center=(cx, cy), resample=Image.BICUBIC)
-        left, top = cx - spot[0] * big, cy - (spot[1] + lower + TALL) * big
-        page = page.crop((left, top, left + FW * big, top + (FH + TALL) * big))
-        out.append(np.array(page.resize((FW, FH + TALL), Image.LANCZOS)))
+        whole = Image.new("RGBA", (FW, FH + TALL))
+        whole.paste(page.resize((128, 128), Image.LANCZOS), (spot[0] - 64, spot[1] + lower + TALL - 64))
+        out.append(np.array(whole))
     return out
 
 
-def fit(who):
+def all_moves(who):
+    """head_moves for both rows. The heads move alike in every outfit and haircut."""
+    sheet = Image.open(os.path.join(LOOKS, who + "_everyday.png")).convert("RGBA")
+    return [head_moves(sheet, row, BROW[who][row]) for row in range(2)]
+
+
+def fit(job):
+    who, style, moves_of = job
     sheet = Image.open(os.path.join(LOOKS, who + "_everyday.png")).convert("RGBA")
     mask = Image.open(os.path.join(MASKS, who + "_everyday.png")).convert("RGB")
+    if style:                                         # the same, with a new haircut (tools/fit_hair.py)
+        a = np.array(sheet)
+        a[np.array(Image.open(os.path.join(HAIR, f"{who}_{style}_cut.png")).convert("RGBA"))[..., 3] == 0] = 0
+        sheet = Image.alpha_composite(Image.fromarray(a), Image.open(os.path.join(HAIR, f"{who}_{style}.png")).convert("RGBA"))
+        mask = Image.open(os.path.join(HAIR_MASKS, f"{who}_{style}.png")).convert("RGB")
+    high_tail = who in PONYTAIL and not style         # (a low ponytail, a braid or a bob hangs out under the hat)
+    side = -14 if style else SIDE[who]
     size = (sheet.width, 2 * (FH + TALL))
     hats = {n: Image.new("RGBA", size) for n in HATS}
     cuts = {n: Image.new("RGBA", size, (255, 255, 255, 255)) for n in HATS}
@@ -165,9 +184,7 @@ def fit(who):
     room = ((TALL, 0), (0, 0))
     for row in range(2):
         brow = BROW[who][row]
-        moves = head_moves(sheet, row, brow)
-        print(who, "back" if row else "front", moves)
-        for col, (dx, dy, turn) in enumerate(moves):
+        for col, (dx, dy, turn) in enumerate(moves_of[row]):
             spot, at = (brow[0] + dx, brow[1] + dy), (col * FW, row * (FH + TALL))
             body = np.pad(np.array(frame(sheet, row, col))[..., 3] > 100, room)
             hair = np.pad(np.array(frame(mask, row, col))[..., 0] > 100, room)
@@ -176,32 +193,41 @@ def fit(who):
             t = math.radians(turn)
             across = (xs - spot[0]) * math.cos(t) - (ys - TALL - spot[1]) * math.sin(t)
             down = (xs - spot[0]) * math.sin(t) + (ys - TALL - spot[1]) * math.cos(t)
-            skull = (across >= SIDE[who]) & (across <= 14) & (down > -22)
+            skull = (across >= side) & (across <= 14) & (down > -22)
+            back = BACK[who][row]
+            sits = (spot[0] - round(back * math.cos(t)), spot[1] + round(back * math.sin(t)))
             for n in HATS:
-                front, under = place(n, row == 1, spot, turn, LOWER[who])
+                front, under = place(n, row == 1, sits, turn, LOWER[who])
                 # hair over the skull is under the hat, down to the hat's front edge
                 covered = front[..., 3] > 128
                 edge = np.where(covered.any(0), FH + TALL - 1 - covered[::-1].argmax(0), 0)
                 cut = skull & (ys < edge) & (down < 4 + LOWER[who])
                 # and wisps past the sides of a narrow one
                 cut |= skull & ~covered.any(0) & nd.binary_dilation(hair) & (down < LOWER[who])
-                if n in HIDES_HAIR:                   # all of it, and the outline round it
+                # and tufts in front of the hat, over the forehead
+                right = FW - 1 - np.argmax(covered.any(0)[::-1])
+                tuft = nd.binary_dilation(hair, iterations=2) & (dim | ~body | hair)
+                cut |= tuft & (xs >= right) & ~covered & (across > 5) & (across < 20) & (down < 4 + LOWER[who])
+                # a new haircut's hair is tucked in where it's wider than the hat, more the further out
+                left = np.argmax(covered.any(0))
+                taper = np.clip((left + 1 - xs) * 1.5, 0, 5) if style and style != "bob" else 0
+                if n in HIDES_HAIR and style not in TAILS:                   # all of it, and the outline round it
                     tail = hair & (across < -5)
                     cut |= nd.binary_dilation(tail, iterations=3) & (across < -5) & ((down < 13) | dark & (down < 20))
                 else:
                     fringe = nd.binary_dilation(hair, iterations=2) & (dim | ~body)
-                    cut |= fringe & (across < -4) & (down < LOWER[who])      # none above the hat's edge
-                    if who in PONYTAIL:                   # the ponytail is tucked up inside; the hair by the neck stays
+                    cut |= fringe & (across < -4) & (down < LOWER[who] + taper)      # none above the hat's edge
+                    if high_tail:                   # the ponytail is tucked up inside; the hair by the neck stays
                         ear, neck = NECK[row]
                         cut |= fringe & (across < np.where(down < 8, ear, neck)) & (down < 22)
-                if who in PONYTAIL:     # where the ponytail lay on a shoulder, a new outline
+                if high_tail:     # where the ponytail lay on a shoulder, a new outline
                     rim = cut & body & (down > (11 if row else 16)) & (across < -6) & nd.binary_dilation(body & ~cut)
                     front[rim] = OUTLINE
                 under[body & ~cut] = 0                # the head fills the hat
                 whole = Image.alpha_composite(Image.fromarray(under), Image.fromarray(front))
                 hats[n].paste(whole, at)
                 cuts[n].paste(Image.fromarray(np.dstack([np.where(cut, 0, 255).astype("uint8")] * 4)), at)
-    return who, hats, cuts, sheet
+    return who + ("_" + style if style else ""), hats, cuts, sheet
 
 
 def main():
@@ -213,7 +239,9 @@ def main():
         shop.paste(im, (i * 48 + (48 - im.width) // 2, 46 - im.height))
     shop.save(os.path.join(OUT, "shop.png"), optimize=True)
     with ProcessPoolExecutor() as pool:
-        for who, hats, cuts, sheet in pool.map(fit, BROW):
+        moves = dict(zip(BROW, pool.map(all_moves, BROW)))
+        jobs = [(who, style, moves[who]) for who in BROW for style in [None] + STYLES[who]]
+        for who, hats, cuts, sheet in pool.map(fit, jobs):
             for n, im in hats.items():
                 im.save(os.path.join(OUT, f"{who}_{n}.png"), optimize=True)
                 cuts[n].save(os.path.join(OUT, f"{who}_{n}_cut.png"), optimize=True)

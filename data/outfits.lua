@@ -40,7 +40,7 @@ local outfits = {
   { id = "base.wool_coat", slot = "top", name = "Wool coat", piece = both("top_wool_coat"), hands = "winter_date", price = 100 },
   { id = "base.winter_coat", slot = "top", name = "Winter coat", piece = both("top_winter_coat"), hands = "winter", price = 90 },
   -- (Thea's running and swinging pictures are the wool coat's, in yellow)
-  { id = "base.raincoat_yellow", slot = "top", name = "Yellow raincoat", piece = both("top_raincoat"), hands = "winter_date", price = 75 },
+  { id = "base.raincoat_yellow", slot = "top", name = "Yellow raincoat", piece = both("top_raincoat"), hands = "raincoat", price = 75 },
   -- bottoms
   { id = "base.trousers", slot = "bottom", name = "Work trousers", piece = both("bottom_trousers"), price = 0, start = true },
   { id = "base.jeans", slot = "bottom", name = "Jeans", piece = both("bottom_jeans"), price = 35 },
@@ -53,7 +53,7 @@ local outfits = {
   { id = "base.coveralls", slot = "full", name = "Coveralls", piece = both("full_coveralls"), hands = "coveralls", price = 75 },
   { id = "base.plaid_dress", slot = "full", name = "Plaid dress", piece = both("full_dress"), hands = "dress", price = 60 },
   { id = "base.summer_date", slot = "full", name = "Summer dress", piece = { thea = "full_summer_date" }, hands = "summer_date", price = 60 },
-  { id = "base.hmong", slot = "full", name = "Hmong clothes", say = "Hmong clothes", sheet = both("hmong"), price = 140 },
+  { id = "base.hmong", slot = "full", name = "Hmong clothes", say = "Hmong clothes", sheet = both("hmong"), ownHair = true, price = 140 },
   { id = "base.qipao", slot = "full", name = "Jade qipao", sheet = { thea = "qipao" }, price = 140 },
   { id = "base.changshan", slot = "full", name = "Slate changshan", sheet = { theo = "changshan" }, price = 140 },
   { id = "base.hanfu", slot = "full", name = "Hanfu", sheet = both("hanfu"), price = 140 },

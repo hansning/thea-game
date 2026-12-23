@@ -403,8 +403,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - To add an outfit: its two paintings in the same poses, a line in LOOKS, then pack_hero_looks.py,
   make_hero_masks.py (hair and skin), a line in cut_clothes.py, that tool, and lines in data/outfits.lua.
 - Known gaps: both painted steps came out the same, so the walk is step, together, step, together,
-  and the run is run, step. Thea's raincoat borrows the wool coat, in yellow, for run, wind-up and
-  arms wide. Zoomed far in, some edges between pieces are a little dotted.
+  and the run is run, step. Zoomed far in, some edges between pieces are a little dotted.
 - Hats (Hans, 2026-12-23): six of Hans's Gemini hats (art_raw/hats/), fitted by tools/fit_hats.py. Each was placed by
   hand on the standing picture; the tool finds how the head moved and tilted in every other pose and moves the hat
   with it, so one painting does all 16 pictures per hero. `<hero>_<hat>_cut.png` takes away the hair that is under
@@ -413,7 +412,19 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   Any hat goes with any clothes, also ones worn whole. All six have painted backs too
   (art_raw/hats/<hat>_back.png, facing up-right, level; their size and spot are in BACKS in the tool).
   Hans's rules: hats small, low, eyes clear; Thea's ponytail is tucked up inside every hat;
-  only the fringe and the hair by the neck show.
+  only the fringe and the hair by the neck show. (That's for the high ponytail; see haircuts below.)
+- Haircuts (Hans, 2026-12-23): Thea has high ponytail (as painted), low ponytail, braid, bob and pixie; Leo short,
+  side part and curls. Free in the mirror's Hair tab and on the New Game page ("Cut"). List: data/looks.lua `style`; saved as
+  look.style (optional, so save.VERSION stayed the same).
+  The heroes' heads are one drawing in every outfit, so tools/fit_hair.py cuts the head out of each chest-up painting
+  (art_raw/hair/) and lays it over every pose: assets/sprites/painted/hair/<hero>_<cut>.png, a `_cut.png` that takes the old
+  head away, and a colour mask in assets/sprites/masks/hair/. The low ponytail and braid have `_run` paintings that stream
+  out in the running picture. SIZE and EDGE in the tool say how big and where.
+  Then tools/fit_hats.py makes hats/<hero>_<cut>_<hat>.png for every haircut: low hair hangs out under the hat.
+  data/head_spots.lua (tools/head_spots.py) says how far each outfit's head is from the everyday one's in each pose (up to
+  11 pixels with arms raised, from behind); sprites.wear moves hair and hats by that. Clothes with `ownHair` (Hmong
+  clothes, headband painted on) keep the painted hair.
+  After changing an outfit: head_spots.py, fit_hair.py, fit_hats.py, in that order.
 - Not built: jewellery (Hans: later).
 - Buy at the general store: a heading per kind, L / R jumps between them. Test: luajit tests/hero.lua, tests/mirror.lua.
 

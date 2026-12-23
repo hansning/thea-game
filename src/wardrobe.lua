@@ -55,7 +55,21 @@ end
 
 function wardrobe.setLook(look)
   look = type(look) == "table" and look or {}
-  wardrobe.look = { skin = wardrobe.find("skin", look.skin).id, hair = wardrobe.find("hair", look.hair).id }
+  wardrobe.look = { skin = wardrobe.find("skin", look.skin).id, hair = wardrobe.find("hair", look.hair).id,
+                    style = wardrobe.find("style", look.style).id }
+end
+
+-- The haircuts a hero can have (data/looks.lua)
+function wardrobe.stylesFor(heroId)
+  local list = {}
+  for _, s in ipairs(looks.style) do if s[heroId] then list[#list + 1] = s end end
+  return list
+end
+
+-- The haircut this look gives a hero (the painted one, if it's only for the other hero)
+function wardrobe.styleOf(look, heroId)
+  local s = wardrobe.find("style", look.style)
+  return s[heroId] and s or looks.style[1]
 end
 
 -- shirt = the outfit ID they arrive in (nil = the first one)
@@ -158,17 +172,26 @@ function wardrobe.dress(heroId, worn, look)
   local lookId = "base.look_" .. heroId .. "_" .. hands
   local frame = require("data.painted").sheets[lookId].frame      -- the size of one picture
   local layers = {}
+  -- a new haircut is a layer too, between the clothes and the hat. (Some clothes have their
+  -- own headdress painted on: the hair stays as painted with those.)
+  local style = wardrobe.styleOf(look, heroId).file
+  for _, o in ipairs(list) do if o.ownHair then style = nil end end
+  if style then table.insert(list, list[#list].hat and #list or #list + 1, { haircut = heroId .. "_" .. style }) end
+  local spots = require("data.head_spots")[heroId .. "_" .. hands]
   for _, o in ipairs(list) do
-    if o.hat then                     -- first take away the hair that would stick out over it
-      layers[#layers + 1] = { file = "hats/" .. heroId .. "_" .. o.hat .. "_cut.png", tall = true, cut = true }
+    local file = o.haircut and "hair/" .. o.haircut
+      or o.hat and "hats/" .. heroId .. "_" .. (style and style .. "_" or "") .. o.hat
+    if file then                      -- first take away the old hair, or what would stick out over the hat
+      layers[#layers + 1] = { file = file .. "_cut.png", tall = o.hat ~= nil, cut = true, spots = spots }
     end
-    local layer = { tall = o.hat ~= nil, file = o.hat and "hats/" .. heroId .. "_" .. o.hat .. ".png"
+    local layer = { tall = o.hat ~= nil, spots = file and spots, file = file and file .. ".png"
       or o.sheet and "looks/" .. heroId .. "_" .. o.sheet[heroId] .. ".png"
       or "clothes/" .. heroId .. "_" .. o.piece[heroId] .. ".png" }
     local marked
     if not o.hat and (colours.skin or colours.hair) then
       local mask, picture = sprites.heroMask(layer.file)
-      marked = mask and recolour.mapper({ "hair", "skin" }, colours, mask, picture, frame)
+      local with = (style and not o.haircut) and { skin = colours.skin } or colours   -- (the old hair is gone)
+      marked = mask and recolour.mapper({ "hair", "skin" }, with, mask, picture, frame)
     end
     if o.hue or marked then
       layer.recolour = function(x, y, r, g, b, a)
