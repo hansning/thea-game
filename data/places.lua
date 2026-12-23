@@ -603,6 +603,9 @@ local data = {
       arrive = "Ironwood Bluffs. Flat grey stone steps down into the clearest water you've ever seen.",
       leave = "Back up from the bluffs. Bramblewick is north.",
       shore = true, rocky = true, fossils = true, lift = 1.6, shade = 2,
+      shorePainting = "ironwood",      -- the shore as one painting (tools/paint_shore.py)
+      shoreWinter = true,               -- and one with snow and ice
+      haze = 0.5,                       -- half the usual paper haze, so the water and stone stay crisp
       hills = { { 34, 4, 10, 6 }, { 22, 2, 9, 4 }, { 45, 6, 7, 5 } },
       mouth = { 30, 10, into = "sea_cave" },   -- the sea cave's way in (the X rocks round it)
       looks = {

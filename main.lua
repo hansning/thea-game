@@ -1265,7 +1265,7 @@ function realDraw()
   screen.begin()
   love.graphics.draw(canvas, 0, 0, 0, screen.W / CANVAS_W, screen.H / CANVAS)
   -- the watercolour-on-paper finish over the world (src/paper.lua, data/look.lua)
-  paper.draw(0, 0, screen.W, screen.H, underground)
+  paper.draw(0, 0, screen.W, screen.H, underground, region and region.haze)
 
 
   -- 4. On-screen text and icons, drawn at full size so they stay sharp

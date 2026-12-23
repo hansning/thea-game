@@ -711,6 +711,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Shy animals (2026-12-23): data/shy_animals.lua (where, when, what Thea thinks), src/shy_animals.lua. Not catchable, not
   saved: they're back at their first spot each visit. Pictures: tools/pack_shy_animals.py from Gemini's animals. Their
   tasks are in data/quests.lua with `from = "arrive", at = place` (quests.arrive). Checks: tests/shy_animals.lua.
+- Painted shores (2026-12-23, Ironwood so far): tools/paint_shore.py <place> reads the place's map letters and paints
+  the whole shore (steps, wet edge, shallows, boulders, tufts) into shore_<place>_<n>.png plus data/shore_<place>.lua.
+  Rerun it (about 90 s; then again with `winter` for the snowy one) after changing those letters: tests/shore_painting.lua says when. `shorePainting`, `shoreWinter` and `haze` in data/places.lua switch it on;
+  src/shore_painting.lua lays it into the cached ground squares. About 7 MB of picture memory, one place at a time.
+  Mockups to match: /mnt/project-files/thea/references/shore/.
 - Swinging (Hans, 2026-12-23: no broom out of nowhere): game.swing() swings whatever she holds (its "_swing" in
   data/held_tools.lua) or waves her arms, for shooing (A, B). In a scuffle X swings at a rushing animal: it stops and
   tires by `defence.tire`; with empty hands it's a clap, which only stops it. src/encounter.lua, tests/encounter.lua.

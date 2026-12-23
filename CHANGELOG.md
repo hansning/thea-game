@@ -4,6 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
 - Shy animals live in the wild places: sleeping bats in the sea cave, a mink on the bluffs, a porcupine on the mountain trail and a deer mouse in the dunes after 5 PM. Walk up softly and press A to watch; run and they bolt. Each place has one small task that starts when Thea first walks in.
+- Ironwood Bluffs' shore is one big painting now, after Hans's beach mockups: stone steps, a wet edge, clear shallows, a drop to deep water, and foam. In winter it has snow and ice.
 - Hold X in the hot spring to sink down to your nose. Let go and you bob slowly up again (Hans).
 - Farm tools stay home (Hans): away from the farm the tool bar is gone, and nothing can be planted, chopped or set down.
 - The shovel, axe, garden fork and broadfork can come along to the wild places (Hans). In a scuffle, X swings the one in hand: the rushing animal stops and tires. With empty hands it's a clap.
