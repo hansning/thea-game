@@ -20,11 +20,11 @@ return {
   barn                 = { base = { 64, 264, 242, 307, 387, 227 } },   -- shape 7 x 6
   barn_winter          = { base = { 50, 262, 222, 320, 398, 245 } },
   boathouse            = { base = { 92, 217, 217, 277, 385, 195 } },   -- shape 4 x 5
-  greenhouse           = { base = { 2, 305, 204, 389, 446, 279 } },   -- shape 5 x 6 (see-through: tools/pack_see_through.py)
-  greenhouse_winter    = { base = { 2, 309, 204, 390, 446, 280 } },
-  poly_tunnel          = { base = { 1, 239, 249, 371, 446, 271 } },    -- shape 7 x 5 (src/yard_draw.lua)
-  poly_tunnel_frame    = { base = { 1, 240, 249, 372, 446, 272 } },
-  poly_tunnel_winter   = { base = { 30, 215, 248, 329, 422, 241 } },
+  greenhouse           = { base = { 2, 265, 204, 349, 446, 239 } },   -- shape 5 x 6 (see-through: tools/pack_see_through.py)
+  greenhouse_winter    = { base = { 2, 269, 204, 350, 446, 239 } },
+  poly_tunnel          = { base = { 1, 167, 249, 298, 446, 199 } },    -- shape 7 x 5 (src/yard_draw.lua)
+  poly_tunnel_frame    = { base = { 1, 167, 249, 299, 446, 199 } },
+  poly_tunnel_winter   = { base = { 30, 151, 248, 265, 422, 177 } },
   lighthouse           = { base = { 145, 576, 233, 620, 322, 576 } },  -- shape 2 x 2 (the round tower)
   -- ChatGPT's town sheets (2026-12-15, art_raw/town_sheets; measured by eye)
   shop_red             = { base = { 35, 320, 250, 420, 435, 330 } },

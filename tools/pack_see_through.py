@@ -192,6 +192,75 @@ def farm_things(folder):
     save(out, "farm_things")
 
 
+# Gemini painted the poly tunnel's door three times as tall as Thea (Hans,
+# 2026-12-22), and the greenhouse's nearly twice. This keeps the footprint and brings everything above the ground
+# line down, so she fits the door.
+TUNNEL_HEIGHT = 0.6
+GREENHOUSE_HEIGHT = 0.72     # its walls only
+GREENHOUSE_EAVE = 285        # how high its walls are on the sheet
+
+
+def hoop_shape(im, base):
+    """How high the end hoop stands above its ground line, 0 to 1 across it,
+    read from the outline of its back half (the left end of the picture)."""
+    lx, ly, fx, fy, rx, ry = base
+    solid = np.asarray(im)[..., 3] > 60
+    across = np.linspace(0.02, 0.5, 40)
+    high = []
+    for t in across:
+        column = solid[:, int(round(lx + (rx - fx) * t))]
+        high.append(ly + (ry - fy) * t - np.argmax(column))
+    curve = np.poly1d(np.polyfit(across, high, 5))       # (smooth out bolts and pipe edges)
+    return lambda t: np.maximum(0, curve(np.minimum(t, 1 - t).clip(0.02, 0.5)))
+
+
+def lower(im, base, scale, hoop=None, eave=0):
+    """Bring a tunnel down: every point drops by its height above the ground,
+    so the ridge stays straight and the ground lines stay put. Tunnel:
+    the ridge runs left to front, hoop = hoop_shape. Greenhouse: only the upright
+    walls, eave high, get shorter, and the whole roof moves down as painted."""
+    lx, ly, fx, fy, rx, ry = base
+    a = np.asarray(im).astype(np.float32)
+    a[..., :3] *= a[..., 3:] / 255                       # (so clear pixels don't bleed colour)
+    h, w = a.shape[:2]
+    top = eave or float(hoop(np.array(0.5)))
+    rows = np.arange(-0.5 + 1 / 6, h, 1 / 3)             # three samples a pixel keep thin hoops smooth
+    out = np.zeros_like(a)
+    for x in range(w):
+        ground = np.interp(x, [lx, fx, rx], [ly, fy, ry])
+        marks = [(ground, 0.0)]                          # (row, height there), going up the picture
+        back, front = (x - lx) / (rx - fx), (x - fx) / (rx - fx)
+        if eave:
+            marks.append((ground - eave, eave))
+        elif back < 0.5:                               # the far end's hoop is the outline here
+            high = float(hoop(np.array(back)))
+            marks.append((ly + (ry - fy) * max(back, 0) - high, high))
+        else:
+            if front > 0:                            # the near end, with the door
+                high = float(hoop(np.array(front)))
+                marks.append((ground - high, high))
+            if back >= 0.5 and front <= 0.5:             # the ridge
+                along = (back - 0.5) * (rx - fx) / (fx - lx)
+                marks.append((ly + (ry - fy) / 2 + (fy - ly) * along - top, top))
+        ys, highs = [h + 1.0, marks[0][0]], [0.0, 0.0]
+        for y, high in marks[1:]:
+            if y < ys[-1] - 1:
+                ys.append(y)
+                highs.append(high)
+        ys.append(-2.0 * h)
+        highs.append(highs[-1])
+        ys, highs = np.array(ys[::-1]), np.array(highs[::-1])
+        src = np.interp(rows, ys + highs * (1 - scale), ys, left=-1, right=h)
+        low = np.floor(src).astype(int)
+        f = (src - low)[:, None]
+        column = np.pad(a[:, x], ((1, 2), (0, 0)))
+        got = column[(low + 1).clip(0, h + 1)] * (1 - f) + column[(low + 2).clip(0, h + 1)] * f
+        out[:, x] = got[:h * 3].reshape(h, 3, 4).mean(axis=1)
+    alpha = np.maximum(out[..., 3:], 1e-3)
+    out[..., :3] = np.where(out[..., 3:] > 0.5, out[..., :3] * 255 / alpha, 0)
+    return Image.fromarray(out.clip(0, 255).round().astype(np.uint8), "RGBA")
+
+
 def main():
     folder = sys.argv[1]
     farm_things(folder)
@@ -217,6 +286,7 @@ def main():
     pga.piece([folder], "farm_winter", 1, 3, half=False).save(
         os.path.join(pp.ROOT, "art_raw", "buildings", "t_cellar_winter.png"))
 
+    hoop = None
     for name, (sheet, box, base) in BUILDINGS.items():
         glass = None
         if name.startswith("greenhouse"):
@@ -233,6 +303,12 @@ def main():
                 ImageDraw.Draw(mask).polygon([(x - box[0], y - box[1]) for x, y in patch], fill=255)
             snowy = np.asarray(mask) > 0
         im = cut(folder, sheet, box, snowy=snowy, glass=glass, flake=9 if glass is not None else 21)
+        if name.startswith("greenhouse"):
+            im = lower(im, [v - box[i % 2] for i, v in enumerate(base)], GREENHOUSE_HEIGHT, eave=GREENHOUSE_EAVE)
+        if name.startswith("poly_tunnel"):
+            corners = [v - box[i % 2] for i, v in enumerate(base)]
+            hoop = hoop or hoop_shape(im, corners)      # (from the summer one: snow hides the winter one's)
+            im = lower(im, corners, TUNNEL_HEIGHT, hoop)
         im.save(os.path.join(pp.ROOT, "art_raw", "buildings", name + ".png"))
         x0, y0, x1, _ = im.getbbox()
         s = BUILDING_WIDTH / (x1 - x0)

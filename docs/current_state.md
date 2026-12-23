@@ -669,6 +669,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   nothing jumps at night when a roof lifts.
 - tools/pack_see_through.py <folder of sheets> cuts the sheets and works out how clear the glass is
   from its distance to the grey background; then run tools/pack_buildings.py.
+  It also brings the poly tunnel and greenhouses down (lower, TUNNEL_HEIGHT, GREENHOUSE_HEIGHT), since
+  Gemini painted their doors two to three times Thea's height. Copy the corners it prints into
+  data/building_base.lua.
 - base.farm_things: bee hotel, wind chime, signposts, gatepost, stake and canoe, drawn with
   world.farmThing. The plain boxes are the fall-back when a picture is missing.
 - tools/r36/estimate.sh can't judge the room picture: this kind of machine has no graphics chip, so
