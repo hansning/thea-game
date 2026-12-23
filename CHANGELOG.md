@@ -4,6 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
 - Paloma asks about the rabbit right after "Meet the Wick", without waiting for her field guide. The barn cat stays near the porch, where the note says she is, until her task is done.
+- Winter's "Stack branches" chore is close to home: within about 30 tiles of the farmhouse door. On calm winter days the one fallen branch lands near the house too.
 - Dad's armchair by the fire: press A to rest and the hours fly by (about 2 seconds each) until the beds dry out, the raccoon comes, 8 PM, or you get up.
 - The six hats have their own painted backs (Hans's paintings), so they look right when Thea or Leo walks away. Thea tucks her ponytail up inside the hats, and the eyes show under every hat.
 - Thea can climb the stepped crags: A to go up, push toward another crag to hop across, A to climb down. The small ledges and loose rocks are painted to match the crags, and the sea cave's inner wall has a solid rocky top.
