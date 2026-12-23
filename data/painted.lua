@@ -746,8 +746,13 @@ painted.sheets["base.clothes_shop"] = {
 
 -- The store's pictures of the hats (tools/fit_hats.py makes them, in this order)
 painted.sheets["base.hats_shop"] = { file = "hats/shop.png", frame = { 48, 50 }, anchor = { 24, 49 }, poses = {} }
-for i, hat in ipairs({ "sun", "felt", "flatcap", "bucket", "toque", "trapper" }) do
+for i, hat in ipairs({ "sun", "felt", "flatcap", "bucket", "toque", "trapper", "headscarf" }) do
   painted.sheets["base.hats_shop"].poses[hat] = { row = 1, frames = { i } }
+end
+-- and the accessories, in the order tools/fit_extras.py lays them
+painted.sheets["base.extras_shop"] = { file = "extras/shop.png", frame = { 48, 50 }, anchor = { 24, 49 }, poses = {} }
+for i, pin in ipairs({ "glasses", "necklace", "scarf", "earmuffs" }) do
+  painted.sheets["base.extras_shop"].poses[pin] = { row = 1, frames = { i } }
 end
 
 -- Thea and Leo, in every outfit (Hans's Gemini paintings, 2026-12-22; cut by

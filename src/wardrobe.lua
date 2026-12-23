@@ -1,7 +1,7 @@
 -- src/wardrobe.lua: the clothes the hero owns and wears (data/outfits.lua), and
 -- their skin tone and hair colour (data/looks.lua).
 --
--- What they wear is a table: { top, bottom, shoes, hat, extra, full } -> outfit ID.
+-- What they wear is a table: { top, bottom, shoes, hat, extra, neck, face, full } -> outfit ID.
 -- full = one-piece clothes, worn instead of the top and bottom (which are
 -- remembered, and come back when it's taken off).
 --
@@ -34,14 +34,18 @@ function wardrobe.find(kind, id)
 end
 
 function wardrobe.fits(o, heroId)
-  return o.hat ~= nil or (o.piece or o.sheet)[heroId] ~= nil
+  return o.hat ~= nil or o.pin ~= nil or (o.piece or o.sheet)[heroId] ~= nil
 end
 
--- The clothes a hero can wear; just one slot's if it's given
+-- Which heading it's shown under: glasses and scarves have a place of their own on the
+-- hero, so they go with an apron, but they're all accessories
+function wardrobe.tabOf(o) return o.tab or o.slot end
+
+-- The clothes a hero can wear; just one heading's if it's given
 function wardrobe.clothesFor(heroId, slot)
   local list = {}
   for _, o in ipairs(outfits) do
-    if wardrobe.fits(o, heroId) and (not slot or o.slot == slot) then list[#list + 1] = o end
+    if wardrobe.fits(o, heroId) and (not slot or wardrobe.tabOf(o) == slot) then list[#list + 1] = o end
   end
   return list
 end
@@ -82,7 +86,7 @@ end
 wardrobe.reset()
 
 -- Hats and accessories can come off, and leave nothing in their place
-function wardrobe.comesOff(o) return o.slot == "extra" or o.slot == "hat" end
+function wardrobe.comesOff(o) return o.slot == "hat" or wardrobe.tabOf(o) == "extra" end
 
 -- What they'd have on after putting this on. A hat or an accessory that's on already comes off.
 function wardrobe.with(worn, id)
@@ -105,18 +109,23 @@ local function dressedIn(worn, heroId)
   local function piece(slot)
     local o = byId[worn[slot] or ""]
     if o and wardrobe.fits(o, heroId) then return o end
-    return slot ~= "extra" and slot ~= "full" and byId[start[slot]] or nil
+    return slot ~= "extra" and slot ~= "full" and byId[start[slot] or ""] or nil
   end
-  local hat = piece("hat")
   local full = piece("full")
-  if full and full.sheet then return { full, hat }, full.sheet[heroId] end
+  local list = {}
+  -- (a place with nothing in it adds nothing)
+  local function add(slot) list[#list + 1] = piece(slot) end
+  local function finish(hands)
+    add("neck"); add("face"); add("hat")
+    return list, hands
+  end
+  if full and full.sheet then list[1] = full; return finish(full.sheet[heroId]) end
   local body = full or piece("top")
-  local list = { piece("shoes") }
-  if not full then list[#list + 1] = piece("bottom") end
+  add("shoes")
+  if not full then add("bottom") end
   list[#list + 1] = body
-  list[#list + 1] = piece("extra")          -- (nil adds nothing)
-  list[#list + 1] = hat
-  return list, body.hands
+  add("extra")
+  return finish(body.hands)
 end
 wardrobe.dressedIn = dressedIn
 
@@ -172,11 +181,15 @@ function wardrobe.dress(heroId, worn, look)
   local lookId = "base.look_" .. heroId .. "_" .. hands
   local frame = require("data.painted").sheets[lookId].frame      -- the size of one picture
   local layers = {}
-  -- a new haircut is a layer too, between the clothes and the hat. (Some clothes have their
+  -- a new haircut is a layer too, between the clothes and what goes on the head and neck. (Some clothes have their
   -- own headdress painted on: the hair stays as painted with those.)
   local style = wardrobe.styleOf(look, heroId).file
   for _, o in ipairs(list) do if o.ownHair then style = nil end end
-  if style then table.insert(list, list[#list].hat and #list or #list + 1, { haircut = heroId .. "_" .. style }) end
+  if style then
+    local at = #list + 1
+    while list[at - 1].hat or list[at - 1].pin do at = at - 1 end
+    table.insert(list, at, { haircut = heroId .. "_" .. style })
+  end
   local spots = require("data.head_spots")[heroId .. "_" .. hands]
   for _, o in ipairs(list) do
     local file = o.haircut and "hair/" .. o.haircut
@@ -184,11 +197,12 @@ function wardrobe.dress(heroId, worn, look)
     if file then                      -- first take away the old hair, or what would stick out over the hat
       layers[#layers + 1] = { file = file .. "_cut.png", tall = o.hat ~= nil, cut = true, spots = spots }
     end
-    local layer = { tall = o.hat ~= nil, spots = file and spots, file = file and file .. ".png"
+    local layer = { tall = o.hat ~= nil, spots = (file or o.pin) and spots, file = file and file .. ".png"
+      or o.pin and "extras/" .. heroId .. "_" .. o.pin .. ".png"
       or o.sheet and "looks/" .. heroId .. "_" .. o.sheet[heroId] .. ".png"
       or "clothes/" .. heroId .. "_" .. o.piece[heroId] .. ".png" }
     local marked
-    if not o.hat and (colours.skin or colours.hair) then
+    if not o.hat and not o.pin and (colours.skin or colours.hair) then
       local mask, picture = sprites.heroMask(layer.file)
       local with = (style and not o.haircut) and { skin = colours.skin } or colours   -- (the old hair is gone)
       marked = mask and recolour.mapper({ "hair", "skin" }, with, mask, picture, frame)
@@ -230,7 +244,7 @@ function wardrobe.choose(id, market, heroId)
     result = "bought"
   end
   wardrobe.worn = wardrobe.with(wardrobe.worn, id)
-  if o.slot == "extra" and not wardrobe.worn.extra then result = "off" end
+  if wardrobe.comesOff(o) and not wardrobe.worn[o.slot] then result = "off" end
   wardrobe.apply(heroId)
   return result
 end
@@ -265,10 +279,10 @@ function wardrobe.loadData(data)
     if not (byId[data.worn] and byId[data.worn].swatch) then wardrobe.worn.extra = nil end
   elseif type(data.worn) == "table" then
     wardrobe.worn = {}
-    for _, slot in ipairs(outfits.slots) do
-      local id = data.worn[slot.id]
-      local ok = id and byId[id] and byId[id].slot == slot.id and wardrobe.owned[id]
-      wardrobe.worn[slot.id] = ok and id or (slot.id ~= "extra" and start[slot.id]) or nil
+    for _, slot in ipairs(outfits.places) do
+      local id = data.worn[slot]
+      local ok = id and byId[id] and byId[id].slot == slot and wardrobe.owned[id]
+      wardrobe.worn[slot] = ok and id or (slot ~= "extra" and start[slot]) or nil
     end
   end
 end
