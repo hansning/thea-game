@@ -189,6 +189,7 @@ local function pressA()
     -- (townsfolk too: the market farmer asks Thea to join the market)
     local taskLine = quests.talk(v.id)
     local reply = require("src.seedlings").reply(v.id)
+    if not taskLine and not reply and require("src.requests").ask(game,state,v) then return end
     local greeting = v.def.name .. ': "' .. (taskLine or line) .. '"'
     if reply then
       game.say('{name}: "' .. reply .. '"')
@@ -284,7 +285,7 @@ local function pressA()
     end
     return
   elseif target.kind == "notice" then
-    game.say(village.notice)
+    require("src.requests").board(game,state)
     return
   elseif target.kind == "look" then
     game.say(target.text)

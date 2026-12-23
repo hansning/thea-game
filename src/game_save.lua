@@ -94,6 +94,7 @@ local function gatherSave()
     bakery = require("src.bakery").saveData(),   -- what Ambrose has bought today
     villagers = villagers.saveData(),      -- friendships, by villager ID
     explored = chunks.saveData(),          -- where the area map's fog has lifted
+    request = require("src.requests").current or false,
     quests = quests.saveData(),            -- tasks: by task ID (data/quests.lua)
     hero = state.hero or "thea",
     heroName = state.heroName,             -- the name they typed; nil = the hero's own
@@ -163,9 +164,10 @@ local function applySave(data)
   freshness.loadData(data.freshness)       -- older saves: everything picked counts as picked today
   farmersMarket.loadData(data.farmersMarket)   -- older saves: a new market-goer
   require("src.seedlings").loadData(data.seedlings)   -- older saves: an empty bench
-  plants.loadData(data.plants)             -- older saves: nothing picked or tapped yet
+  plants.loadData(data.plants, data.version)             -- older saves: nothing picked or tapped yet
   guide.loadData(data.guide)               -- older saves: found again as Thea looks around
   syncFreshness()
+  require("src.requests").load(data.request)
   villagers.marketDay = farmersMarket.isMarketDay(day.number)
 end
 

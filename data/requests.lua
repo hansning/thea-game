@@ -1,0 +1,23 @@
+-- Stable keys double as save IDs. Maple syrup has no stand listing yet.
+return {
+  {key="kindling", who="ambrose", item="wood", n=3, label="pieces of wood",
+   note="My oven takes a little coaxing on cold mornings. Could you spare some kindling?"},
+  {key="ties", who="marguerite", item="fibre", n=4, label="tufts of fibre",
+   note="I'm tying up little bundles of lavender for the linen drawers. Come smell them!"},
+  {key="path", who="owen", item="stone", n=3, label="stones",
+   note="There's a muddy bit by my gate. A few flat stones ought to do it."},
+  {key="carrots", who="paloma", item="carrot", n=5, label="carrots",
+   note="I'm packing a picnic. Something with a good crunch, I think."},
+  {key="onions", who="ambrose", item="onion", n=4, label="onions",
+   note="Slow onions on a warm loaf. You can smell them from the green."},
+  {key="squash", who="marguerite", item="squash", n=3, label="squash",
+   note="My biggest soup pot is out. Will you help me fill it?"},
+  {key="eggs", who="ambrose", item="egg", n=3, label="plain eggs",
+   note="A shiny crust needs a brush of egg. I've a whole tray of buns waiting."},
+  {key="honey", who="paloma", item="honey", n=3, label="jars of honey",
+   note="I'm putting together tea baskets. A little summer in each one."},
+  {key="maple", who="owen", item="maple_syrup", n=3, label="bottles of maple syrup", unit=12,
+   note="The sap's running. I'm making maple sweets for the neighbours."},
+  {key="greens", who="paloma", item="bok_choy", n=6, label="heads of bok choy",
+   note="I promised to bring greens to supper. The more leaves the merrier!"},
+}

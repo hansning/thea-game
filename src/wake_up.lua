@@ -114,6 +114,8 @@ local function wakeUp()
   local earned, buyers = market.overnight()      -- the stand's takings; seed orders arrive
   if earned > 0 then quests.event("earn", nil, earned) end
   if scaredBy then quests.event("turned") end   -- the raccoon turned back in the night
+  local lapse = require("src.requests").morning()
+  if lapse then game.sayNext(lapse) end
   quests.morning(day.number)             -- letters under the door
   guide.scan(game.guideContext())
   player.energy = stats.energyMax()

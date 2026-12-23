@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Weekly village requests with rotating winter materials. Version 25 also restores pre-expansion North Woods gathering history.
 - Cedar Crossing has its own buildings, painted by Hans and Gemini: pottery, glassworks, stonemason, wheelwright, township hall and feed store, with snow and lit windows in winter.
 - The garden shed is Hans's Gemini painting now, broken and mended, with snow on its roof in winter. The paint tins still colour its door.
 - The other seven farms are about 6 acres too, each its own shape: Clover Hill's pastures, Purple Rise's lavender hill, Bramble Corners' pumpkins and berry canes, Saltwind's sheep hill and long beach, Applewood's orchard, Willowbend's market garden and Greystone's bare fields. Saves are at version 22: shrubs picked and maples tapped in the North Woods stay right.
