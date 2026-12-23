@@ -503,6 +503,10 @@ local function findTarget()
     t.bHint, t.liftTrellis = "Lift trellis", true
   end
   local soil = plot.soil
+  if plot.pest == "caterpillar" then
+    t.action, t.label, t.note = "pickPest", "Pick off", require("data.pests").caterpillar.hint
+    return t
+  end
   if farm.isReady(plot) then
     t.label, t.action = "Pick x" .. farm.yield(plot), "harvest"   -- any tool can pick
     if tool.action == "fork" and crops[plot.crop].root then       -- the fork lifts roots whole
@@ -640,7 +644,9 @@ local function findTarget()
     t.note = "I could put up the trellis in my bag while it's a sprout."
   end
   if plot == facingPlot and t.action == "plant" then t.note = farm.plantHint(plot, state.seed) end
-  if plot.weeds then
+  if plot.pest == "aphids" then
+    if tool.action ~= "water" or t.action then t.note = require("data.pests").aphids.hint end
+  elseif plot.weeds then
     t.bHint = "Weed"
     if t.action or not t.note then t.note = "Weeds slow growth in poor soil. Mulch keeps new ones down." end
   elseif plot.helped and math.floor(love.timer.getTime()) % 12 < 4 then
