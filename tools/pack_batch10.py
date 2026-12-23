@@ -7,8 +7,9 @@ Use: python3 tools/pack_batch10.py <folder>
   Batch 10, in the game: Cedar Crossing's six buildings, summer and winter
       assets/sprites/painted/buildings/c_<name>.png and c_<name>_winter.png
       + their lines in data/building_art.lua and data/building_base.lua
-  Batch 12, waiting for Hans to choose places (not shipped with the game):
-      six homes from around the world, summer only, in art_raw/ready/home_<name>.png
+  Batch 12: six homes from around the world, w_<name>.png, summer only so far. Hans matched
+      them to people and farms (2026-12-22). The Japanese one waits in art_raw/ready/ for
+      Kaito's stables, which aren't on the map yet.
 
 Every picture comes out at 2x the size it's drawn, so its ground corners
 (left, front, right, read off the sheets by eye) are 32 pixels a tile apart.
@@ -37,13 +38,14 @@ CROSSING = {
     "c_feed_store": ((1720, 765, 2720, 1530), (7, 6), (1809, 1276, 2185, 1449, 2571, 1260)),
 }
 HOMES = {
-    "home_chinese": ((0, 0, 840, 830), (6, 5), (116, 609, 464, 776, 770, 624)),
-    "home_japanese": ((840, 0, 1690, 830), (5, 6), (963, 628, 1253, 771, 1591, 609)),
-    "home_swedish": ((1690, 0, 2496, 830), (5, 5), (1782, 620, 2093, 768, 2390, 624)),
-    "home_alpine": ((0, 830, 840, 1664), (6, 6), (147, 1400, 462, 1545, 744, 1408)),
-    "home_basque": ((840, 830, 1710, 1664), (6, 6), (938, 1388, 1294, 1545, 1616, 1395)),
-    "home_lebanese": ((1710, 830, 2496, 1664), (5, 5), (1781, 1398, 2080, 1545, 2380, 1400)),
+    "w_chinese": ((0, 0, 840, 830), (6, 5), (116, 609, 464, 776, 770, 624)),
+    "w_japanese": ((840, 0, 1690, 830), (5, 6), (963, 628, 1253, 771, 1591, 609)),
+    "w_swedish": ((1690, 0, 2496, 830), (5, 5), (1782, 620, 2093, 768, 2390, 624)),
+    "w_alpine": ((0, 830, 840, 1664), (6, 6), (147, 1400, 462, 1545, 744, 1408)),
+    "w_basque": ((840, 830, 1710, 1664), (6, 6), (938, 1388, 1294, 1545, 1616, 1395)),
+    "w_lebanese": ((1710, 830, 2496, 1664), (5, 5), (1781, 1398, 2080, 1545, 2380, 1400)),
 }
+WAITING = ("w_japanese",)
 
 
 def sheet(folder, tag):
@@ -80,23 +82,27 @@ def put_line(file, name, line):
         f.write(text)
 
 
+def into_game(name, page, box, tiles, corners):
+    im, base = cut(page, box, tiles, corners)
+    im.save(os.path.join(PAINTED, name + ".png"), optimize=True)
+    put_line("building_art.lua", name, '  %s = { file = "buildings/%s.png", front = { %d, %d }, left = 0, right = %d },'
+             % (name, name, base[2], base[3], im.width - 1))
+    put_line("building_base.lua", name, "  %-20s = { base = { %s } },   -- %d x %d (tools/pack_batch10.py)"
+             % (name, ", ".join(map(str, base)), *tiles))
+    print(name, im.size, base)
+
+
 def main(folder):
     for tag, season in (("8875ea20", ""), ("29533c98", "_winter")):
         page = sheet(folder, tag)
         for name, (box, tiles, corners) in CROSSING.items():
-            im, base = cut(page, box, tiles, corners)
-            name += season
-            im.save(os.path.join(PAINTED, name + ".png"), optimize=True)
-            put_line("building_art.lua", name, '  %s = { file = "buildings/%s.png", front = { %d, %d }, left = 0, right = %d },'
-                     % (name, name, base[2], base[3], im.width - 1))
-            put_line("building_base.lua", name, "  %-20s = { base = { %s } },   -- %d x %d (tools/pack_batch10.py)"
-                     % (name, ", ".join(map(str, base)), *tiles))
-            print(name, im.size, base)
+            into_game(name + season, page, box, tiles, corners)
     page = sheet(folder, "38372fbf")
     for name, (box, tiles, corners) in HOMES.items():
-        im, base = cut(page, box, tiles, corners)
-        im.save(os.path.join(READY, name + ".png"), optimize=True)
-        print("ready", name, im.size, "tiles", tiles, "base", base)
+        if name in WAITING:
+            cut(page, box, tiles, corners)[0].save(os.path.join(READY, name + ".png"), optimize=True)
+        else:
+            into_game(name, page, box, tiles, corners)
 
 
 if __name__ == "__main__":
