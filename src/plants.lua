@@ -8,23 +8,19 @@
 -- and the day number, so both players in a two-player game agree.
 
 local plantData = require("data.plants")
-local calendar = require("data.calendar")
+local day = require("src.day")
 local testing = require("data.testing")
 
 -- version goes up whenever something is picked or loaded (drawing caches by it)
 local plants = { picked = {}, taps = {}, version = 0 }
 
 local function key(col, row) return col .. "," .. row end
-local YEAR = calendar.daysPerSeason * #calendar.seasons
 
--- Which day of the year day n is (1 = Spring 1 ... 40 = the last of winter)
-function plants.dayOfYear(n) return (n - 1) % YEAR + 1 end
-
--- Is day n inside a window { from = { season, day }, to = { season, day } }?
+-- Is day n inside a window { from = { season, part }, to = { season, part } }?
 -- (A window can run over the new year: winter into spring.)
 function plants.inWindow(w, n)
   if testing.on and testing.allSeasons then return true end   -- testing: always in season
-  local d, a, b = plants.dayOfYear(n), plantData.yearDay(w.from), plantData.yearDay(w.to)
+  local d, a, b = day.dayOfYear(n), plantData.firstDay(w.from), plantData.lastDay(w.to)
   if a <= b then return d >= a and d <= b end
   return d >= a or d <= b
 end

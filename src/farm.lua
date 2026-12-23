@@ -376,6 +376,11 @@ function farm.loadData(data, treesWerePlots, version)
       end
       plot.wet = plot.wet or 0
       plot.growth = plot.growth or 0
+      -- before version 18 crops grew five times faster: keep each as far along as it was
+      if version and version < 18 and crops[plot.crop] then
+        local was = math.floor(crops[plot.crop].realDays * 24 / 70 + 0.5) * farming.secondsPerHour
+        plot.growth = math.min(1, plot.growth / was) * crops[plot.crop].growTime
+      end
       plot.wild = plot.wild or 0          -- older saves: the grass starts growing back now
       plot.height = plot.height or startHeight or 0   -- older saves: the starting pond and rise
       -- older saves: the square rise and ridge became round hills (data/terrain.lua)

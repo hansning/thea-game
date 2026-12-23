@@ -484,7 +484,7 @@ Spring Supper. Hans can't tell yet if a player can reach the end of the first st
 - Where a task gets stuck, say what the player saw and which hint would have helped. Look hardest at two
   spots from job 14: three different catches for the field guide, and selling every carrot before the soup.
 - What happens when spring ends before the supper does? The task must still be possible.
-- Check that the invitation to the Saturday market can be reached.
+- Check that the invitation to the Fivesday market can be reached.
 - Fix only clear bugs and unclear hints, each with a test. **Don't change prices, growth, energy or
   counts.** Hans took two of the first report's numbers: the raccoon now
   eats for 8 seconds and the stand task asks for 5 vegetables. Hens stay at $30. Play with those.

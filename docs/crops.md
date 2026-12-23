@@ -34,9 +34,10 @@ onions with carrots; cilantro and onions near tomatoes.
 
 ## Turning it into game numbers
 
-- **Time.** One scale for every crop: 70 real days = 24 game hours of wet soil (the
-  carrot, as it is now). So `growHours = realDays x 24 / 70`: bok choy 15, beans 19,
-  corn 27, onion and squash 34. One number (`HOURS_PER_REAL_DAY`) tunes them all.
+- **Time.** One scale for every crop: 70 real days = 120 game hours of wet soil (the
+  carrot), for 30-day seasons (2026-12-22; it was 24 hours when a season had 10 days).
+  So `growHours = realDays x 120 / 70`: bok choy 77, beans 94, corn 137, onion and
+  squash 171. Watered twice a day, a carrot takes about 7 days and an onion about 10. One number (`HOURS_PER_REAL_DAY`) tunes them all.
 - **Season.** Cool crops grow fully in spring and autumn and slow in summer; warm crops
   grow fully in summer and slow in spring. Tender crops die on the first day of winter;
   hardy ones keep going through autumn.
@@ -58,6 +59,9 @@ onions with carrots; cilantro and onions near tomatoes.
 
 Hans asked for prices based on effort, time and yield rather than copied from a market.
 `market.priceFor` in data/market.lua does it, so a new crop gets a fair price by itself:
+
+(Since 2026-12-22 crops take five times as long, but prices haven't moved: hours are
+divided by `market.formula.pace`, 5, first. The hours below are after that.)
 
 1. **Time:** $0.15 for every game hour the plant holds its tile (growing, then regrowing
    between pickings). Squash pays for the extra tile its vines take.

@@ -15,9 +15,9 @@
 --            (data/tree_art.lua), and a size; shrubs: the pose in the painted
 --            shrub sheet (data/painted.lua "base.shrubs")
 --   gives  = what Thea can pick from it, and when: the item, how many each
---            time, and the season window (from / to = { season, day }; a year
---            has 4 seasons of 10 days, data/calendar.lua). It can be picked
---            again after "every" days.
+--            time, and the season window (from / to = { season, part }, a
+--            season being ten parts long: data/calendar.lua). It can be
+--            picked again after "every" days.
 --   drops  = true: on the farm, it also drops them on the ground under it
 --            each morning in season (src/pickups.lua), like branches
 --   tap    = sap: { item, pails a day, window } (data/plants.lua "taps" below)
@@ -152,10 +152,11 @@ plants.places = {
   },
 }
 
--- The season windows as days of the year (1 to 40 with 10-day seasons), for src/plants.lua
-local SEASON_INDEX = { spring = 0, summer = 1, autumn = 2, winter = 3 }
-function plants.yearDay(at)
-  return SEASON_INDEX[at[1]] * require("data.calendar").daysPerSeason + at[2]
-end
+-- The season windows as days of the year (day 1 = the first of winter), for src/plants.lua
+local calendar = require("data.calendar")
+local SEASON_INDEX = {}
+for i, s in ipairs(calendar.seasons) do SEASON_INDEX[s.key] = i - 1 end
+function plants.firstDay(at) return SEASON_INDEX[at[1]] * calendar.daysPerSeason + calendar.partStart(at[2]) end
+function plants.lastDay(at) return SEASON_INDEX[at[1]] * calendar.daysPerSeason + calendar.partEnd(at[2]) end
 
 return plants

@@ -41,7 +41,7 @@ local loyal=battle("loyal")
 skills.request(loyal,false)
 skills.request(plain,false)
 assert(loyal.delay<plain.delay and loyal.commandRest<plain.commandRest)
-assert(battle(nil,"coat",31).recovery<plain.recovery and battle(nil,"coat",1).recovery==plain.recovery)
+assert(battle(nil,"coat",3*require("data.calendar").daysPerSeason+1).recovery<plain.recovery and battle(nil,"coat",1).recovery==plain.recovery)
 local playful=battle("playful").partner
 bond.pet(playful,1)
 assert(bond.points(playful)==46 and not bond.pet(playful,1))

@@ -56,18 +56,21 @@ day.number = 22
 assert(market.hasMail() and market.collectMail()==0)
 assert(bag.count(squash)==1 and fresh.batches[squash][1].day==20)
 assert(seedlings.reply(owen) and not seedlings.reply(owen))
+-- (dates counted from the first winter and the spring after it)
+local season = require("data.calendar").daysPerSeason
+local winter, spring = 3 * season + 1, 4 * season + 1
 -- A winter loss and an unnamed market customer never send gifts.
-day.number = 28
+day.number = winter - 3
 assert(seedlings.remember(marguerite,"base.bok_choy"))
-day.number = 37
+day.number = winter + 6
 assert(seedlings.ask(marguerite):find("frost") and #seedlings.gifts==0)
-day.number = 41
+day.number = spring
 assert(seedlings.remember("base.townsfolk_grandma",tomato))
 assert(seedlings.remember(marguerite,tomato))
-day.number = 50
+day.number = spring + 9
 assert(seedlings.ask("base.townsfolk_grandma") and #seedlings.gifts==0)
 assert(seedlings.ask(marguerite))
-day.number = 53
+day.number = spring + 12
 local scraps = bag.count("base.compost")
 market.collectMail()
 assert(bag.count("base.compost")==scraps+1 and bag.count(tomato)==1)
