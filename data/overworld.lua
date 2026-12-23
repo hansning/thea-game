@@ -24,6 +24,8 @@
 --   W = Willowbend Farm   G = Greystone Acres   K = Saltwind Farm
 --   Q = Applewood Orchard   (the neighbours' farms)
 --   H = Heron Marsh   P = Sandbar Point   O = Cedar Hollow   (wild areas)
+--   Y = Frostgate Vineyard   D = Clover Hill Dairy   U = Purple Rise Farm
+--   B = Bramble Corners   I = Ironwood Bluffs   (2026-12-22)
 --   (step onto a place to go there)
 -- Names are suggestions (Hans's lore doc); change them in data/places.lua.
 
@@ -47,6 +49,9 @@ local overworld = {
   },
   -- Reedy marsh with pools: { col, row, how far it reaches }
   marshes = { { 273, 241, 13 } },
+
+  -- Rocky shores, bare limestone instead of sand: { col, row, how far it reaches }
+  rockyShores = { { 189, 312, 15 } },
 
   -- The places. letter = its letter on the map; block = the squares it
   -- covers (col, row of its top-left square, and its width and height).
@@ -72,6 +77,13 @@ local overworld = {
     -- two nearer neighbours (Hans, 2026-12-09): west of home above the bay, and north of town
     ["base.saltwind"]       = { letter = "K", block = { col = 139, row = 211, w = 2, h = 2 } },
     ["base.applewood"]      = { letter = "Q", block = { col = 228, row = 190, w = 2, h = 2 } },
+    -- crop = a little painted plant shown on the fields around it (sheet, pose)
+    -- four farms further out and a rocky shore (Hans, 2026-12-22: more variety)
+    ["base.frostgate"]       = { letter = "Y", block = { col = 204, row = 252, w = 2, h = 2 }, crop = { "base.crops", "base.snow_pea/3" } },
+    ["base.clover_hill"]     = { letter = "D", block = { col = 200, row = 82, w = 2, h = 2 } },
+    ["base.purple_rise"]     = { letter = "U", block = { col = 336, row = 173, w = 2, h = 2 }, crop = { "base.wildflowers", "aster" } },
+    ["base.bramble_corners"] = { letter = "B", block = { col = 318, row = 250, w = 2, h = 2 }, crop = { "base.crops", "base.squash/3" } },
+    ["base.ironwood"]        = { letter = "I", block = { col = 188, row = 309, w = 2, h = 2 } },
   },
 
   -- The roads, each a list of turning points { col, row }. Straight lines
@@ -91,7 +103,7 @@ local overworld = {
       { 234, 111 }, { 235, 99 }, { 227, 91 }, { 221, 91 }, { 214, 84 }, { 188, 84 }, { 182, 83 }, { 169, 96 }, { 158, 101 },
       { 151, 108 }, { 135, 110 }, { 125, 120 }, { 119, 120 }, { 112, 124 }, { 111, 123 }, { 69, 124 }, { 62, 131 }, { 48, 131 } },
     -- south from Bramblewick to the south shore
-    { { 211, 215 }, { 206, 225 }, { 206, 273 }, { 190, 289 } },
+    { { 211, 215 }, { 206, 225 }, { 206, 273 }, { 190, 289 }, { 190, 304 }, { 189, 308 } },
     -- north from Bramblewick, over the gorge and east to the dunes
     { { 211, 209 }, { 216, 204 }, { 222, 187 }, { 237, 174 }, { 293, 168 }, { 312, 168 }, { 316, 172 }, { 325, 175 }, { 348, 175 },
       { 378, 146 }, { 401, 146 }, { 409, 143 } },
@@ -136,7 +148,7 @@ local overworld = {
   paintedGround = {
     { letters = "b", file = "dirt_path" },                     -- the shore
     { letters = "AC", file = "cobbles" },                      -- the other towns
-    { letters = "gFVm", file = "short_grass" },                -- open grass, home, the main town
+    { letters = "gFVmYDUBI", file = "short_grass" },                -- open grass, home, the main town
     { letters = "r", file = "meadow" },                        -- marsh
     { letters = "k", file = "rock" },                          -- bare rock
     { letters = "w", file = "peak" },                          -- the white tops
