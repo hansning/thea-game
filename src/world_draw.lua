@@ -1218,8 +1218,11 @@ local function forestTrees()
   if list then return list end
   list = {}
   local F = ringOf(here)
+  -- (by a lake the ground is drawn 12 tiles further, drawGroundLayer, so the
+  -- woods on the right go as far: the wide view would show a bare field)
+  local right = here.cols + F + (here.shore and 12 or 0)
   for row = here.first - F, here.last + F do
-    for col = 1 - F, here.cols + F do
+    for col = 1 - F, right do
       local n = hash(col, row)
       -- not inside the farm, not hard against the fence, and only some tiles
       local nearFence = col >= 0 and col <= here.cols + 1 and row >= here.first - 1 and row <= here.last + 1
@@ -1230,6 +1233,10 @@ local function forestTrees()
       -- it under its crown: leave its near bank open
       for _, d in ipairs({ { 1, 0 }, { 2, 0 }, { 0, 1 }, { 0, 2 }, { 1, 1 }, { 2, 1 }, { 1, 2 } }) do
         if waterside.river(col - d[1], row - d[2]) then lake = true end
+      end
+      -- (a crown is about four tiles tall straight up the screen)
+      for d = 3, 5 do
+        if waterside.river(col - d, row - d) or waterside.river(col - d, row - d + 1) then lake = true end
       end
       -- Sizes vary (Hans, 2026-12-08: "much larger, of varied sizes"):
       -- younger trees at the wood's edge, old giants deeper in. out = how
