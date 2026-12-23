@@ -647,8 +647,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 
 - Four more farms and a rocky shore (2026-12-22, names from the lore doc): Frostgate Vineyard,
   Clover Hill Dairy, Purple Rise Farm (lavender), Bramble Corners (pumpkins and berries) and
-  Ironwood Bluffs. A farm's "rows" (data/places.lua) say what its "v" tiles show; the grapes are pea
-  trellises and the lavender is asters until they're painted. "rocky" = a limestone shore: "." is
+  Ironwood Bluffs. A farm's "rows" (data/places.lua) say what its "v" tiles show; painted by
+  Gemini (next section). "rocky" = a limestone shore: "." is
   flat rock (ground picture limestone.png, tools/make_mountain_ground.py), stone banks, no cattails.
   A place can have its own words for a letter ("looks"). "f" is now a drawn fence in every place (it
   used to block Thea without showing at Saltwind and Cedar Crossing).
@@ -745,6 +745,17 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   putPoly cuts strips out of one painting (poly_tunnel, _winter); inside, only the bare hoops show
   (poly_tunnel_frame).
 - Not built: turning a poly tunnel the other way, other sizes, heated greenhouses. Test: tests/covers.lua.
+
+### Gemini batches 8 and 9: vines, lavender, berries and the shore (2026-12-22)
+- tools/pack_batch8.py <folder of sheets> (kept in /mnt/project-files/thea/gemini-art/batch8/) makes
+  base.farm_rows: grapevines, lavender, raspberries, driftwood and two fossil slabs. "rows" in
+  data/places.lua may name a pose for each season; every = 2 is for a picture two tiles long (a vine).
+- "fossils = true" on a place turns its "e" boulders into fossil slabs. Only Ironwood Bluffs has it:
+  the same letter is a plain boulder at Lookout Hill, the North Woods and Cedar Crossing.
+- Cut out but not in the game yet, in art_raw/ready/ (not shipped): the hot spring (summer and winter,
+  about 4x4 tiles), its bench and bucket, Thea and Leo soaking, and ten partners. The soaking pictures
+  are head and shoulders only, on purpose: draw the water over the cut edge.
+- The lean-to shed's painting goes in after the lean-to itself (PR 213) is merged.
 
 ### See-through greenhouses and Gemini's small farm things (2026-12-22)
 - src/glass_rooms.lua: a greenhouse with look.glass shows its real room behind the glass, so when

@@ -77,11 +77,11 @@ local overworld = {
     -- two nearer neighbours (Hans, 2026-12-09): west of home above the bay, and north of town
     ["base.saltwind"]       = { letter = "K", block = { col = 139, row = 211, w = 2, h = 2 } },
     ["base.applewood"]      = { letter = "Q", block = { col = 228, row = 190, w = 2, h = 2 } },
-    -- crop = a little painted plant shown on the fields around it (sheet, pose)
+    -- crop = a little painted plant shown on the fields around it (sheet, pose, scale: 0.6 if left out)
     -- four farms further out and a rocky shore (Hans, 2026-12-22: more variety)
-    ["base.frostgate"]       = { letter = "Y", block = { col = 204, row = 252, w = 2, h = 2 }, crop = { "base.crops", "base.snow_pea/3" } },
+    ["base.frostgate"]       = { letter = "Y", block = { col = 204, row = 252, w = 2, h = 2 }, crop = { "base.farm_rows", "vine_grapes", 0.36 } },
     ["base.clover_hill"]     = { letter = "D", block = { col = 200, row = 82, w = 2, h = 2 } },
-    ["base.purple_rise"]     = { letter = "U", block = { col = 336, row = 173, w = 2, h = 2 }, crop = { "base.wildflowers", "aster" } },
+    ["base.purple_rise"]     = { letter = "U", block = { col = 336, row = 173, w = 2, h = 2 }, crop = { "base.farm_rows", "lavender" } },
     ["base.bramble_corners"] = { letter = "B", block = { col = 318, row = 250, w = 2, h = 2 }, crop = { "base.crops", "base.squash/3" } },
     ["base.ironwood"]        = { letter = "I", block = { col = 188, row = 309, w = 2, h = 2 } },
     ["base.whistling_dunes"] = { letter = "J", block = { col = 418, row = 124, w = 2, h = 2 }, wild = true },

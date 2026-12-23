@@ -162,6 +162,18 @@ local painted = {
       poses = { hickory = { row = 1, frames = { 1 } }, hickory_autumn = { row = 1, frames = { 2 } },
                 walnut = { row = 2, frames = { 1 } }, walnut_autumn = { row = 2, frames = { 2 } } },
     },
+    -- Gemini's rows for the farms further out, and two things for the shore
+    -- (tools/pack_batch8.py). A vine is two tiles long, so it stands on every
+    -- second tile of its row (data/places.lua "every").
+    ["base.farm_rows"] = {
+      file = "farm_rows.png", frame = { 96, 96 }, anchor = { 48, 92 },
+      poses = {
+        vine_bare = { row = 1, frames = { 1 } }, vine_spring = { row = 1, frames = { 2 } }, vine_grapes = { row = 1, frames = { 3 } },
+        lavender = { row = 1, frames = { 4 } }, lavender_cut = { row = 1, frames = { 5 } },
+        raspberry = { row = 2, frames = { 1 } }, raspberry_fruit = { row = 2, frames = { 2 } },
+        driftwood = { row = 2, frames = { 3 } }, fossil_spiral = { row = 2, frames = { 4 } }, fossil_shells = { row = 2, frames = { 5 } },
+      },
+    },
     ["base.pawpaw"] = {
       file = "pawpaw.png", frame = { 112, 104 }, anchor = { 56, 102 },
       poses = { pawpaw = { row = 1, frames = { 1 } }, pawpaw_fruit = { row = 1, frames = { 2 } } },
