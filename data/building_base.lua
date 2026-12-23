@@ -76,4 +76,16 @@ return {
   t_chapel_winter      = { base = { 20, 388, 205, 450, 428, 353 } },
   t_cellar             = { base = { 22, 180, 292, 262, 440, 180 } },
   t_ruin               = { base = { 27, 217, 192, 290, 418, 187 } },   -- the burnt barn
+  c_pottery            = { base = { 11, 255, 159, 317, 331, 237 } },   -- 5 x 5 (tools/pack_batch10.py)
+  c_glassworks         = { base = { 12, 254, 140, 310, 300, 234 } },   -- 4 x 5 (tools/pack_batch10.py)
+  c_stonemason         = { base = { 7, 216, 136, 273, 295, 198 } },   -- 4 x 5 (tools/pack_batch10.py)
+  c_wheelwright        = { base = { 10, 207, 139, 264, 298, 190 } },   -- 4 x 5 (tools/pack_batch10.py)
+  c_township_hall      = { base = { 7, 213, 146, 274, 295, 202 } },   -- 4 x 5 (tools/pack_batch10.py)
+  c_feed_store         = { base = { 19, 267, 224, 361, 435, 258 } },   -- 7 x 6 (tools/pack_batch10.py)
+  c_pottery_winter     = { base = { 11, 258, 159, 319, 331, 239 } },   -- 5 x 5 (tools/pack_batch10.py)
+  c_glassworks_winter  = { base = { 12, 255, 140, 310, 300, 235 } },   -- 4 x 5 (tools/pack_batch10.py)
+  c_stonemason_winter  = { base = { 7, 217, 136, 274, 295, 199 } },   -- 4 x 5 (tools/pack_batch10.py)
+  c_wheelwright_winter = { base = { 10, 209, 140, 266, 298, 193 } },   -- 4 x 5 (tools/pack_batch10.py)
+  c_township_hall_winter = { base = { 7, 214, 146, 276, 295, 204 } },   -- 4 x 5 (tools/pack_batch10.py)
+  c_feed_store_winter  = { base = { 19, 269, 224, 363, 435, 260 } },   -- 7 x 6 (tools/pack_batch10.py)
 }

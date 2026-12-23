@@ -755,7 +755,17 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Cut out but not in the game yet, in art_raw/ready/ (not shipped): the hot spring (summer and winter,
   about 4x4 tiles), its bench and bucket, Thea and Leo soaking, and ten partners. The soaking pictures
   are head and shoulders only, on purpose: draw the water over the cut edge.
-- The lean-to shed's painting goes in after the lean-to itself (PR 213) is merged.
+- The lean-to shed's four paintings (broken, mended, each in summer and winter) and the paint tins' mask
+  come from the same script. drawStructure in src/world_draw.lua uses a structure's "_winter" picture in
+  winter if data/structure_art.lua has one; the tins colour the door on the winter one too.
+
+### Gemini batches 10 and 12: buildings (2026-12-22)
+- tools/pack_batch10.py cuts both. Batch 10 is Cedar Crossing's six buildings ("c_" names in
+  data/building_art.lua and building_base.lua), summer and winter; spring and autumn use the summer one.
+  Only the inn still borrows Bramblewick's general store.
+- Batch 12 is six homes in other building styles (Chinese, Japanese, Swedish, Alpine, Basque, Lebanese),
+  summer only, waiting in art_raw/ready/home_*.png until Hans says where they stand. Their tiles and
+  ground corners are in the script; move a name from HOMES to CROSSING's way of saving to use it.
 
 ### See-through greenhouses and Gemini's small farm things (2026-12-22)
 - src/glass_rooms.lua: a greenhouse with look.glass shows its real room behind the glass, so when
@@ -845,8 +855,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   the line (beds cols 14-18, rows 27-31, way in at 16,26). Mailbox 26,22; tool rack 23,28.
 - The garden shed is a lean-to: one roof sloping to the back, a door on the left half, the right half
   open with the tools on show.
-  A stand-in picture made by tools/build_leanto.py (broken, mended, and the paint tins' mask) until
-  a painted one comes.
+  Hans's Gemini painting since 2026-12-22 (tools/pack_batch8.py), laid exactly over the stand-in from
+  tools/build_leanto.py. Don't run that one again: it writes over the painting.
 - 120 x 96 tiles since 2026-12-22 (Hans: "much much bigger"), four times the land. The yard kept its
   tile numbers in the top left part; the new land is to the east and south: grassed-over fields, cart
   tracks (columns 27, 62, 98; rows 24-25, 58), groves (add_woods), two thick forests (FORESTS, add_forest: no two trunks touch), cattail beds (data/terrain.lua "cattails"), a second pond and the shore

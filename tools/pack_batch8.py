@@ -6,6 +6,8 @@ Use: python3 tools/pack_batch8.py <folder>
 
 In the game now:
   assets/sprites/painted/farm_rows.png   vines, lavender, raspberries, driftwood, fossils
+  assets/sprites/painted/structures/garden_shed_*.png   the lean-to, broken and mended, summer and winter
+  assets/sprites/painted/garden_shed_mended_mask.png    its door, for the paint tins
 Cut out and waiting in art_raw/ready/ (not shipped with the game):
   hot_spring.png    summer pool, winter pool
   hot_spring_things.png   bench with towels, bucket with ladle
@@ -19,7 +21,7 @@ import glob
 import os
 import sys
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 
 import pack_painted as pp
 from pack_gemini_pieces import biggest_shape, save, stack
@@ -27,9 +29,10 @@ from pack_gemini_pieces import biggest_shape, save, stack
 READY = os.path.join(pp.ROOT, "art_raw", "ready")
 # part of each file's name, columns, rows
 SHEETS = {"plants": ("434bc700", 5, 2), "spring": ("693a5876", 2, 2), "soak": ("99cdc8bf", 2, 2),
-          "towel": ("34c8fa5e", 2, 2), "step": ("b3a3b7fb", 4, 2), "new": ("54c56a85", 0, 2)}
-# the six new partners aren't evenly spaced: the column edges, as parts of the width
-NEW_EDGES = (0.14, 0.25, 0.345, 0.5, 0.665, 0.755, 0.87)
+          "towel": ("34c8fa5e", 2, 2), "step": ("b3a3b7fb", 4, 2), "shed": ("d42d75cc", 2, 2),
+          "new": ("2c034fc4", 0, 2)}
+# the six new partners (the sheet with Hans's own body types, not 54c56a85) aren't evenly spaced: the column edges, as parts of the width
+NEW_EDGES = (0.02, 0.137, 0.28, 0.5, 0.7, 0.858, 0.99)
 
 
 def piece(folder, sheet, row, col, thin=False, mirror=False):
@@ -83,6 +86,47 @@ def farm_rows(folder):
     save(stack([beside(top), beside(low)]), "farm_rows")
 
 
+def door_mask(picture):
+    """Pure red wherever the shed's red door is: the part the paint tins colour."""
+    inside = Image.new("1", picture.size)
+    ImageDraw.Draw(inside).polygon(DOOR, fill=1)
+    mask = Image.new("RGB", picture.size)
+    for y in range(picture.height):
+        for x in range(picture.width):
+            r, g, b, a = picture.getpixel((x, y))
+            if inside.getpixel((x, y)) and a and r > g * 1.5:
+                mask.putpixel((x, y), (255, 0, 0))
+    return mask
+
+
+def shed(folder):
+    """The lean-to, laid exactly over the 160 x 156 frame of tools/build_leanto.py's
+    stand-in (anchor 80, 72), so data/structure_art.lua doesn't change. The front
+    corner of its walls stands on (80, 136); the walls are 130 pixels across."""
+    with Image.open(glob.glob(os.path.join(folder, "*" + SHEETS["shed"][0] + ".*"))[0]) as opened:
+        sheet = opened.convert("RGBA")
+    corners = {"broken": (SHED["broken"], 0), "mended": (SHED["mended"], 0),
+               "broken_winter": (SHED["broken"], 1), "mended_winter": (SHED["mended"], 1)}
+    half_w, half_h = sheet.width // 2, sheet.height // 2
+    for name, ((cx, cy), row) in corners.items():
+        left = half_w if name.startswith("mended") else 0
+        im = sheet.crop((left + 4, row * half_h + 4, left + half_w - 4, (row + 1) * half_h - 4))
+        pp.remove_background(im, pp.background_colour(im), True, pockets=True)
+        im.putalpha(im.getchannel("A").point(lambda a: 0 if a <= pp.FAINT else a))
+        im = im.resize((round(im.width * SHED_SCALE), round(im.height * SHED_SCALE)), Image.Resampling.LANCZOS)
+        out = Image.new("RGBA", (160, 156), (0, 0, 0, 0))
+        out.paste(im, (round(80 - (cx - left - 4) * SHED_SCALE), round(136 - (cy - 4) * SHED_SCALE)))
+        save(out, "structures/garden_shed_" + name)
+        if name == "mended":
+            door_mask(out).save(os.path.join(pp.ROOT, "assets", "sprites", "painted", "garden_shed_mended_mask.png"))
+
+
+DOOR = [(18, 46), (43, 59), (43, 119), (18, 106)]      # round the red door, in the game picture
+
+# where the walls' front corner is on the sheet (top row; the bottom row is the same, half a sheet lower)
+SHED, SHED_SCALE = {"broken": (632, 759), "mended": (1874, 759)}, 130 / 715
+
+
 def hot_spring(folder):
     """The pool covers about 4 x 4 tiles (256 sheet pixels across)."""
     ready(beside([by_width(piece(folder, "spring", 1, c), 256, 264, 176) for c in (1, 2)]), "hot_spring")
@@ -118,6 +162,7 @@ def people(folder):
 
 if __name__ == "__main__":
     farm_rows(sys.argv[1])
+    shed(sys.argv[1])
     hot_spring(sys.argv[1])
     soaking(sys.argv[1])
     people(sys.argv[1])
