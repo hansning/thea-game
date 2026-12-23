@@ -315,6 +315,16 @@ local function pressA()
     quests.event("soak")
     game.say(require("data.places").places["base.lookout_ridge"].soak)
     return
+  elseif target.kind == "climb" then
+    -- up a crag, or down again (src/climb.lua)
+    local climb = require("src.climb")
+    if target.down then climb.down(); return end
+    climb.up(target.col, target.row)
+    if not state.climbedOnce then
+      state.climbedOnce = true
+      game.say("Mum called this one the giant's staircase. I thought she'd made it just for me (push toward a crag to hop, A to climb down).")
+    end
+    return
   elseif target.kind == "watch" then
     -- a shy animal, watched from a little way off (src/shy_animals.lua)
     local a = target.shy

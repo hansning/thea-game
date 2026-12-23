@@ -59,7 +59,9 @@ function edges.add(add, here, tile, c1, c2, r1, r2)
               return x + along * T, y + T + out
             end
             local wx, wy = at(0.5 + (m % 5 - 2) * 0.07, next == "wet" and 1 + m % 4 or -1 + m % 3)
-            local pose = m % 9 == 0 and "pale" or m % 9 == 1 and "mossy" or "ledge"
+            -- a long ledge along every second tile's edge; between them, now and then, a rock
+            local ledge = (east and row or col) % 2 == 0
+            local pose = ledge and "ledge" .. (m % 2 + (east and 1 or 3)) or ({ "pale", "mossy", "ferny", "loose" })[m % 12 + 1]
             if next == "soft" then                           -- its shade on the grass below
               local sx, sy = iso.point(wx, wy)
               sy = sy - iso.liftAt(wx, wy)
@@ -68,8 +70,7 @@ function edges.add(add, here, tile, c1, c2, r1, r2)
                 love.graphics.ellipse("fill", sx + (east and 3 or -3), sy + 4, 15, 6)
               end)
             end
-            local scale = pose == "ledge" and (next == "soft" and 0.6 or 0.5) + m % 6 * 0.045 or 0.34 + m % 4 * 0.05
-            stand(add, wx, wy, pose, scale, m % 2 == 0, 4)
+            if pose then stand(add, wx, wy, pose, ledge and 0.8 + m % 4 * 0.03 or 0.42 + m % 4 * 0.05, not ledge and m % 2 == 0, ledge and 7 or 5) end
             if next == "wet" and m % 6 == 2 then             -- a rock or two further out
               wx, wy = at(0.5, 13 + m % 7)
               stand(add, wx, wy, m % 4 == 0 and "splash" or "stone", 0.4 + m % 5 * 0.05, m % 3 == 0, 3)
@@ -86,7 +87,7 @@ function edges.add(add, here, tile, c1, c2, r1, r2)
           if far then
             local top = far == up
             local wx, wy = x + (top and n % 17 + 3 or 2), y + (top and 2 or n % 17 + 3)
-            local pose = n % 4 == 0 and far == "soft" and "fern" or n % 4 == 1 and "mossy" or "ledge"
+            local pose = n % 4 == 0 and far == "soft" and "fern" or ({ "loose", "mossy", "pale" })[n % 3 + 1]
             stand(add, wx, wy, pose, 0.3 + n % 5 * 0.04, n % 2 == 0, 2)
           end
         end

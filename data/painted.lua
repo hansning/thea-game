@@ -349,6 +349,7 @@ local painted = {
     ["base.cave"] = {
       file = "cave.png", frame = { 288, 224 }, anchor = { 144, 212 },
       poses = { wall1 = { row = 1, frames = { 1 } }, wall2 = { row = 1, frames = { 2 } }, wall3 = { row = 1, frames = { 3 } },
+                wall1_low = { row = 4, frames = { 1 } }, wall2_low = { row = 4, frames = { 2 } }, wall3_low = { row = 4, frames = { 3 } },
                 crag1 = { row = 2, frames = { 1 } }, crag2 = { row = 2, frames = { 2 } }, crag3 = { row = 2, frames = { 3 } },
                 crag1_winter = { row = 3, frames = { 1 } }, crag2_winter = { row = 3, frames = { 2 } },
                 crag3_winter = { row = 3, frames = { 3 } } },
@@ -360,11 +361,14 @@ local painted = {
     -- small stones for the edges of rocky ground and the shore (tools/make_cave.py)
     ["base.rocks"] = {
       file = "rocks.png", frame = { 96, 80 }, anchor = { 48, 74 },
-      poses = { ledge = { row = 1, frames = { 1 } }, pale = { row = 1, frames = { 2 } },
-                mossy = { row = 1, frames = { 3 } }, boulder = { row = 1, frames = { 4 } },
-                cairn = { row = 1, frames = { 5 } }, fern = { row = 2, frames = { 1 } },
-                stone = { row = 2, frames = { 2 } }, splash = { row = 2, frames = { 3 } },
-                foam = { row = 2, frames = { 4 } } },
+      -- (ledge1 and 2 run up to the right, ledge3 and 4 down to the right)
+      poses = { ledge1 = { row = 1, frames = { 1 } }, ledge2 = { row = 1, frames = { 2 } },
+                ledge3 = { row = 1, frames = { 3 } }, ledge4 = { row = 1, frames = { 4 } },
+                ledge = { row = 1, frames = { 5 } }, pale = { row = 2, frames = { 1 } },
+                loose = { row = 2, frames = { 2 } }, boulder = { row = 2, frames = { 3 } },
+                mossy = { row = 2, frames = { 4 } }, ferny = { row = 2, frames = { 5 } },
+                stone = { row = 3, frames = { 1 } }, splash = { row = 3, frames = { 2 } },
+                fern = { row = 3, frames = { 3 } }, foam = { row = 3, frames = { 4 } } },
     },
     -- shy little animals to watch in the wild places (tools/pack_shy_animals.py)
     ["base.shy_animals"] = {

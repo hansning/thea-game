@@ -17,6 +17,44 @@ local function open(here, col, row)
   return col >= 1 and col <= here.cols and row >= here.first and row <= here.last and map.letter(col, row) ~= "X"
 end
 
+-- The crag on this X tile of an outdoor place: its shape (1 tall, 2 stepped, 3 a
+-- broken row), size and whether it's mirrored. nil on a cave mouth or a pool's rim.
+function cave.crag(here, col, row)
+  if here.cave or map.letter(col, row) ~= "X" then return nil end
+  local place = here.place and places.places[here.place]
+  if not place then return nil end
+  local mouth = place.mouth
+  if mouth and math.abs(col - mouth[1]) <= 4 and math.abs(row - here.first - mouth[2] + 1) <= 2 then return nil end
+  if spring.covers(col, row) then return nil end
+  local n = (col * 73856093 + row * 19349663) % 1000
+  -- (neighbours a few tiles apart never get the same one)
+  return (math.floor(col / 3) + 2 * math.floor((row - here.first) / 3)) % 3 + 1, 0.72 + n % 5 * 0.06, n % 2 == 0
+end
+
+-- Is Thea hidden behind a crag in front of her? (then a faint Thea shows on top)
+function cave.hidesPlayer(here)
+  if here.cave then return false end
+  local px, py = iso.point(player.x, player.y)
+  py = py - iso.liftAt(player.x, player.y) - 18                   -- (her middle)
+  local pc, pr = map.tileOf(player.x, player.y)
+  for row = pr - 3, pr + 7 do
+    for col = pc - 3, pc + 7 do
+      if col + row > pc + pr then
+        local shape, scale = cave.crag(here, col, row)
+        if shape then
+          local wx, wy = (col - 0.5) * T, (row - 0.5) * T
+          local sx, sy = iso.point(wx, wy)
+          local up = sy - iso.liftAt(wx, wy) + 7 - py               -- how far up the rock she is
+          local tall = (shape == 1 and 106 or 88) * scale
+          -- (rocks narrow toward the top)
+          if up > 0 and up < tall and math.abs(sx - px) < 58 * scale * (1 - 0.6 * up / tall) then return true end
+        end
+      end
+    end
+  end
+  return false
+end
+
 -- One tile of rock ("X"), added to the list of standing things.
 -- Outside, only the mouth is drawn, once, for all the X tiles round it.
 -- Inside: tall rock behind the floor, and low boulders in front of it, so the
@@ -25,21 +63,19 @@ function cave.rock(here, col, row, add)
   local wx, wy = (col - 0.5) * T, (row - 0.5) * T
   if not here.cave then
     local mouth = places.places[here.place].mouth
-    local byMouth = mouth and math.abs(col - mouth[1]) <= 4 and math.abs(row - here.first - mouth[2] + 1) <= 2
-    if not byMouth then                   -- the hot spring's rim, or a crag
-      if spring.covers(col, row) then spring.draw(here, col, row, add); return end
-      local n = (col * 73856093 + row * 19349663) % 1000
+    if spring.covers(col, row) then spring.draw(here, col, row, add); return end
+    local shape, scale, flip = cave.crag(here, col, row)
+    if shape then
       local sx, sy = iso.point(wx, wy)
       sy = sy - iso.liftAt(wx, wy)
-      -- (neighbours a few tiles apart never get the same one)
-      local shape = (math.floor(col / 3) + 2 * math.floor((row - here.first) / 3)) % 3 + 1
       local pose = "crag" .. shape .. (day.season().id == "base.winter" and "_winter" or "")
       add(wx, wy, function()
         love.graphics.setColor(1, 1, 1)
-        sprites.drawPainted("base.cave", pose, 0, sx, sy + 7, n % 2 == 0, 0.72 + n % 5 * 0.06)
+        sprites.drawPainted("base.cave", pose, 0, sx, sy + 7, flip, scale)
       end)
       return
     end
+    if not mouth then return end
     -- (the whole bluff is one picture, sorted by the X just behind the opening)
     if col == mouth[1] and row == here.first + mouth[2] - 2 then
       local sx, sy = iso.point(wx, wy + T)
@@ -61,7 +97,7 @@ function cave.rock(here, col, row, add)
   if front then
     add(wx, wy, function()
       love.graphics.setColor(0.55, 0.55, 0.6)
-      local pose = ({ "ledge", "mossy", "pale", "ledge", "boulder" })[(col * 2 + row * 3) % 5 + 1]
+      local pose = ({ "boulder", "mossy", "pale", "ferny", "boulder" })[(col * 2 + row * 3) % 5 + 1]
       sprites.drawPainted("base.rocks", pose, 0, sx + n % 5 - 2, sy + 8, n % 2 == 0, 0.86 + n % 4 * 0.08)
     end)
   elseif behind then
@@ -73,6 +109,10 @@ function cave.rock(here, col, row, add)
     elseif right then pose = (row % 4 == 0 or not open(here, col + 1, row - 1)) and "wall1"
     else pose = "wall2" end
     if pose then
+      -- (with more floor just behind it, a low wall, so it doesn't hide that floor)
+      for back = 2, 7 do
+        if open(here, col - back, row - back) or open(here, col - back, row - back + 1) then pose = pose .. "_low"; break end
+      end
       add(wx, wy, function()
         love.graphics.setColor(1, 1, 1)
         sprites.drawPainted("base.cave", pose, 0, sx, sy + 26, false, 0.94 + n % 5 * 0.03)

@@ -574,7 +574,7 @@ local data = {
                   night = "Lamps along the bay, and one far light, turning. I left ours on.",
                   winter = "Everything white but the bay. I can see our chimney smoking." },
         e = { any = "Bare limestone, split by a thousand winters. There's a fern growing in the crack." },
-        X = { any = "Too steep to climb. The trail goes round." },
+        X = { any = "This one's too steep. The stepped ones look like stairs, though." },
       },
       plan = { w = 60, h = 60, wild = 3,
         { ",", 1, 1, 60, 60 }, { "t", 1, 1, 60, 60, chance = 0.17 },

@@ -78,6 +78,8 @@ local function fitsFully(x, y)
   return true
 end
 
+player.canStand = fitsFully       -- (src/climb.lua: where she can hop down to)
+
 function player.unstick(towardX, towardY)
   local fits = fitsFully
   if fits(player.x, player.y) then return end
@@ -274,7 +276,8 @@ function player.startAction(kind, icon, held)
 end
 
 function player.isBusy()
-  return player.action ~= nil or player.soaking ~= nil      -- (soaking: src/hot_spring.lua)
+  -- (soaking: src/hot_spring.lua; up on a crag: src/climb.lua)
+  return player.action ~= nil or player.soaking ~= nil or player.perch ~= nil
 end
 
 -- How far through the current action she is, from 0 to 1

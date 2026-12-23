@@ -123,6 +123,8 @@ local function findTarget()
     end
     return t
   end
+  -- up on a crag: only the way down (src/climb.lua)
+  if player.perch then return require("src.climb").target() end
   -- a shy little animal to watch, out in the wild places (src/shy_animals.lua)
   local shy = not player.soaking and not state.placing and require("src.shy_animals").inReach(player)
   if shy then
@@ -261,6 +263,8 @@ local function findTarget()
   local own = r and r.place and placesData.places[r.place]
   local soak = own and own.spring and require("src.hot_spring").target(fc, fr)
   if soak then return soak end
+  local crag = own and not state.placing and require("src.climb").target()
+  if crag then return crag end
   local look = own and own.looks and own.looks[letter] or placesData.looks[letter]
   if look then
     return { kind = "look", col = fc, row = fr, label = "Look", letter = letter, text = lookText(look) }

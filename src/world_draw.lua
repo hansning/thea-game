@@ -3371,7 +3371,15 @@ local function standingThings(ctx)
   if ctx.region == "farm" and map.onPorch(player.x, player.y) then
     add(player.x, player.y + 0.01, function() drawFarmhouse(map.house, 1, true) end)
   end
-  add(player.x, player.y, function()
+  local perch = player.perch       -- up on a crag (src/climb.lua): in front of its rock, and lifted onto it
+  add(player.x, player.y + (perch and 1 or 0), function()
+    if perch then
+      love.graphics.push()
+      love.graphics.translate(perch.across, -perch.lift)
+      iso.standSmooth(player.x, player.y, player.draw)
+      love.graphics.pop()
+      return
+    end
     if player.soaking then
       local sx, sy = iso.point(player.x, player.y)
       require("src.hot_spring").drawSoaker(sx, sy - iso.liftAt(player.x, player.y))
@@ -4065,7 +4073,7 @@ function world.draw(ctx)
   -- shadows: Thea, the raccoon, trees (farm and forest) and a few objects
   if not ctx.inside then
     local objects = {
-      { x = player.x, y = player.y, height = player.soaking and 0 or 40, r = player.soaking and 0 or 6 },
+      { x = player.x, y = player.y, height = (player.soaking or player.perch) and 0 or 40, r = (player.soaking or player.perch) and 0 or 6 },
       { x = (wellTile.col - 0.5) * T, y = (wellTile.row - 0.5) * T, height = 36, r = 10 },
     }
     if raccoon.x > -50 then table.insert(objects, { x = raccoon.x, y = raccoon.y, height = 14, r = 7 }) end
@@ -4100,7 +4108,7 @@ function world.draw(ctx)
   player.covered = false     -- (set by seeThrough: a tree or roof in front hides her)
   stills.drawStanding(ctx)
   -- hidden under leaves or behind a roof: a faint Thea on top, so she's never lost
-  if player.covered and not player.soaking and not ctx.inside then
+  if (player.covered or not ctx.inside and world.caves.hidesPlayer(here)) and not player.soaking and not player.perch and not ctx.inside then
     iso.standSmooth(player.x, player.y, function() player.drawGhost(0.6) end)
   end
   effects.draw()
