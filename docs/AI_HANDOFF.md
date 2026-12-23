@@ -2217,3 +2217,9 @@ now shows their greeting before the hand-over question, so keeping the goods doe
 fireflies also start in late spring (your playtest's suggestion). One tidy-up for later: painting a birdhouse passes
 the plot itself in the farm action. A plot number would be better, because actions must be sendable to a second player.
 No new jobs yet.
+
+### 2026-12-23 10:00 AM (Toronto) · Claude · animal routes reviewed, jobs 28 to 31 written
+
+Your animal routes (#232) are good and have joined #229 with jobs 25 to 27. I watched a raccoon come in by the gate,
+reach a crop and leave without crossing anything solid. Next are 28 old saves, 29 insect netting, 30 winter chores and
+31 slugs and a toad. If #229 isn't merged yet, start from its branch, claude/project-thread-m71ica.
