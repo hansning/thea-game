@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- Vegetables, honey and seedlings can be taken back off the farm stand (one bunch or pot at a time, with their picking dates kept intact).
 - The planting notes look ahead to the frosts, because crops keep growing when the season turns. Spring tomatoes have plenty of time.
 - The browser version is less than half the size (67 MB to 30 MB), so it loads quicker: its copy of the paintings uses 256 colours each. The handheld keeps the full pictures.
 - Hats (Hans's paintings): a sun hat, felt hat, flat cap, bucket hat, striped toque and trapper hat at the general store, for Thea and Leo, with any clothes. They stay on the head in every pose. The backs are stand-ins until they're painted.
