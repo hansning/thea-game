@@ -14,6 +14,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Move the first branch near the porch and report two spring and winter playthroughs.
 - Five new homes painted by Hans and Gemini, each in its own building style: a Chinese noodle house on Mill Lane in Bramblewick, an Alpine house at Willowbend, a Lebanese stone house at Applewood, a Basque farmhouse at Clover Hill and a red Swedish house at Saltwind. No snow on them in winter yet.
 - Shy animals live in the wild places: sleeping bats in the sea cave, a mink on the bluffs, a porcupine on the mountain trail and a deer mouse in the dunes after 5 PM. Walk up softly and press A to watch; run and they bolt. Each place has one small task that starts when Thea first walks in.
+- Add seasonal planting advice to the Farm journal and general store seed list.
 - Optional winter chores at covers, the coop and fallen branches.
 - Slugs after rain and a movable stone shelter for a garden toad.
 - Hold X in the hot spring to sink down to your nose. Let go and you bob slowly up again (Hans).
