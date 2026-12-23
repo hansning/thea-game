@@ -369,6 +369,15 @@ local painted = {
       poses = { stall1 = { row = 1, frames = { 1 } }, stall2 = { row = 1, frames = { 2 } },
                 stall3 = { row = 1, frames = { 3 } } },
     },
+    -- barrels, crates and planters in town, cut out by tools/pack_town_things.py;
+    -- where they stand: data/town_things.lua. The anchor is the lowest point.
+    ["base.town_things"] = {
+      file = "town_things.png", frame = { 96, 96 }, anchor = { 48, 92 },
+      poses = { barrel = { row = 1, frames = { 1 } }, pears = { row = 1, frames = { 2 } },
+                greens = { row = 1, frames = { 3 } }, crate = { row = 1, frames = { 4 } },
+                planter = { row = 1, frames = { 5 } }, trap = { row = 1, frames = { 6 } },
+                basket = { row = 1, frames = { 7 } } },
+    },
     ["base.town_props"] = {
       file = "town_props.png", frame = { 128, 112 }, anchor = { 64, 104 },
       poses = { table = { row = 1, frames = { 1 } }, bench = { row = 1, frames = { 2 } },

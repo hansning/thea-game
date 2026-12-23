@@ -3783,6 +3783,13 @@ local function standingThings(ctx)
       end
     end
 
+    -- the village's barrels, crates and planters (data/town_things.lua)
+    if not sctx.inside and sctx.region == "village" then
+      require("src.town_things").add(keepable, function(x, y)
+        return onScreen(x, y, sctx.camX, sctx.camY, sctx.view, 40, sctx.viewW)
+      end)
+    end
+
     -- fences and the room's back walls stand up; front walls stay low so we
     -- can see into the room
     -- (only the rows of the place Thea is in: the rest can't be seen)

@@ -37,7 +37,7 @@ return {
     ["base.marguerite"] = {
       name = "Marguerite", building = 1,
       about = "Keeps the general store. Knows everyone's business, kindly.",
-      spots = { work = { 26.6, 26.7 }, square = { 51.1, 38.9 }, market = { 56.6, 38.9 } },
+      spots = { work = { 26.6, 26.7 }, square = { 50.7, 38.2 }, market = { 57.0, 37.8 } },
       painted = "marguerite",
       day = { { 8, 9, "square" }, { 9, 17, "work" }, { 17, 19, "square" } },
       -- Fivesdays: a browse round the market tables before the store opens
@@ -64,7 +64,7 @@ return {
     ["base.owen"] = {
       name = "Owen", building = 2,
       about = "Runs the community hall, and the potlucks, when there are any.",
-      spots = { work = { 60.7, 26.7 }, square = { 58.5, 40.5 }, market = { 58.5, 40.5 } },
+      spots = { work = { 57.6, 26.7 }, square = { 61.6, 38.3 }, market = { 61.6, 38.3 } },
       painted = "owen",
       day = { { 10, 12, "square" }, { 12, 18, "work" }, { 18, 20, "square" } },
       -- Fivesdays: out early, to say good morning to everyone at the market
@@ -92,7 +92,7 @@ return {
     ["base.paloma"] = {
       name = "Paloma", building = 3, was = "base.mei",
       about = "Librarian and bookbinder. Rescued two suitcases of records from the city.",
-      spots = { work = { 34.8, 45.8 }, square = { 55.2, 36.1 }, market = { 52.5, 38.9 } },
+      spots = { work = { 34.8, 45.8 }, square = { 55.2, 36.1 }, market = { 52.5, 37.7 } },
       painted = "paloma",
       day = { { 9, 11, "square" }, { 11, 16, "work" }, { 16, 18, "square" } },
       marketDay = { { 9, 11, "market" }, { 11, 16, "work" }, { 16, 18, "square" } },
@@ -121,7 +121,7 @@ return {
     ["base.ambrose"] = {
       name = "Ambrose", building = 4,
       about = "Bakes for the whole village. Up at four, asleep by nine.",
-      spots = { home = { 51.5, 26.6 }, work = { 53.5, 26.7 }, square = { 54.0, 36.5 } },
+      spots = { home = { 51.5, 26.6 }, work = { 53.5, 26.7 }, square = { 55.6, 37.6 } },
       painted = "baker", sheet = "base.baker",
       day = { { 7, 15, "work" }, { 15, 18, "square" } },
       roam = 2,
@@ -149,7 +149,7 @@ return {
     ["base.farida"] = {
       name = "Farida", building = "base.apothecary",
       about = "Makes remedies from wild plants. Walks in from Sweetroot Farm.",
-      spots = { work = { 44.6, 45.7 }, square = { 51.5, 40.5 } },
+      spots = { work = { 44.6, 45.7 }, square = { 50.4, 40.4 } },
       painted = "farida", sheet = "base.farida",
       day = { { 8, 9, "square" }, { 9, 17, "work" }, { 17, 18, "square" } },
       roam = 2,
