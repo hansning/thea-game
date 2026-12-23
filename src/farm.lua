@@ -62,6 +62,7 @@ end
 
 local listCovers      -- further down: which plots are under glass or plastic
 function farm.setup()
+  farm.roomVersion = farm.roomVersion + 1
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
   farm.trees = {}
@@ -340,6 +341,7 @@ local retiredHeight = {}
 for _, t in ipairs(terrain.retired or {}) do retiredHeight[t[2] * 4096 + t[1]] = t[3] end
 
 function farm.loadData(data, treesWerePlots, version)
+  farm.roomVersion = farm.roomVersion + 1
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.bin = data.bin   -- absent through v14, scraps stay in the bag
   farm.colours = data.colours or {}
@@ -691,9 +693,17 @@ local function noteChange(col, row)
   c[#c + 1] = { col, row }
 end
 function farm.clearChanges() farm.changes = {} end
+-- Goes up only when something may look different indoors, so that digging in
+-- the yard doesn't repaint the room behind the greenhouse glass (src/glass_rooms.lua).
+farm.roomVersion = 0
+local function noteRoom(row)
+  local yard = map.regions.farm
+  if not row or row < yard.first or row > yard.last then farm.roomVersion = farm.roomVersion + 1 end
+end
 
 function farm.apply(action)
   if not farm.canApply(action) then return false end
+  noteRoom(action.plot and farm.plots[action.plot] and farm.plots[action.plot].row or action.row)
   -- Both only change the look of a standing crop: a new version redraws it
   -- (src/stills.lua keeps crops as pictures), but no ground needs repainting.
   if action.type == "gardenMorning" then
