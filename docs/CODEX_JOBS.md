@@ -46,8 +46,14 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 19. [ ] **A cold cellar** to keep produce fresh longer (2026-12-22). Brief below.
 20. [ ] **People bring back what they grew** from her seedlings (2026-12-22). Brief below.
 21. [ ] **A little more speed** on the farm and in the house (2026-12-22). Brief below.
+22. [ ] **Soil that remembers**: changing crops keeps a bed lively (2026-12-22). Brief below.
+23. [ ] **Two garden pests and their helpers** (2026-12-22). Brief below.
+24. [ ] **Play a whole year** and report (2026-12-22). Wait for the new calendar. Brief below.
 
-New game features only go on this list when Hans picks them. Jobs 6 to 13 were his. He asked Claude to
+New game features only go on this list when Hans picks them. Later, not now (your own list, 2026-12-22; don't start these): autumn leaves, puddles and winter
+cleanup; companions that help on the farm; flower borders, stepping stones and birdhouses; slugs and frogs.
+
+Jobs 6 to 13 were his. He asked Claude to
 find 14 to 21 (2026-12-22): they come from plans and notes already in the repo, and he can strike any out.
 
 ## Job 7 brief: companions that grow up, then grow grand
@@ -544,3 +550,98 @@ the house; every other place reaches 60. New things are added to the farm every 
 - Stop when both reach 60 in the guess, or when what's left would make the code harder to read. Say which.
 
 **Hand in:** the times before and after in the pull request. It's still a guess until Hans plays on the R36.
+
+## Jobs 22 to 24: from your own list, made smaller
+
+Your list numbered these 18, 19 + 20 and 24. Those numbers were taken, so they are 22, 23 and 24 here.
+Finish 18 to 21 first. Start from the newest `main`. If the cold cellar (#199) isn't merged yet, start 22
+from `codex/cold-cellar`, because both change the save version, and say so. Start 23 from 22.
+Numbers marked "proposed" are Claude's; Hans may change them.
+
+**The calendar is changing (Hans, 2026-12-22).** Another thread is building five-day weeks (Onesday to
+Fivesday, market on Fivesday) and eight months, two to a season, so a season grows from 10 days to about 30.
+Never type 7, 10 or 40 days into new code: ask data/calendar.lua. Findings from the first two playtests are
+for the old 10-day season. That change also needs a save version, so whoever merges second takes the next one.
+
+## Job 22 brief: soil that remembers
+
+**What's there now:** compost, mulch, weeds, good neighbours and soil steps. A bed forgets what grew in it.
+
+**What to build (smallest version)**
+- Each crop gets a plant family in data/crops.lua (table below). A tile remembers the family of its last
+  crop, and whether it's tired.
+- Planting the same family again right after makes the tile **tired**: that crop grows 15% slower
+  (proposed). It never yields less and never dies.
+- A different family, or finished compost, clears it. So does a winter's rest.
+- A crop picked many times counts once. Flowers have a family too. Clearing a sprout doesn't count.
+- A tile that had two different families in a row, or compost, is **lively**: now and then a small worm
+  shows when Thea loosens or rakes it. Looks only, no bonus, so it doesn't pile onto compost and neighbours.
+- Before she plants: "Carrots were just here. Something different would do this bed good." One short line,
+  only when the chosen seed is the same family.
+- A tired tile looks a little paler. Use the drawing composted ground already uses (src/world_draw.lua).
+- The journal gets a short page on families, in the hero's own words.
+- The push seeder and seedlings follow the same rule. Weigh compost's 25% with the 15%: say the result.
+
+**Families:** carrot and cilantro = carrot. Tomato and pepper = nightshade. Green beans and snow peas = pea.
+Onion and green onion = onion. Cauliflower, bok choy and gai lan = mustard. Squash = gourd. Corn = grass.
+The three flowers = daisy.
+
+**Real facts:** plants in one family share pests and diseases, and take similar things from the soil. Growers
+try to wait three or four years; in a small garden, changing family each year still helps.
+Source: https://hort.extension.wisc.edu/articles/using-crop-rotation-home-vegetable-garden-0/
+That page doesn't list cilantro, bok choy, gai lan or the flowers, so find a source for those. Put it in research/crops.lua.
+The game counts crops, not years, because a game year is short. Say that in a comment.
+
+**Tests:** same family twice, a change, compost, winter, many picks, frost, a raid, seed ribbon, squash vines,
+seeder, seedlings, covers, save and load, and an older save (no tile starts tired).
+
+**Not in this job:** nutrients as numbers, pH, soil tests, cover crops, or a smaller harvest.
+
+## Job 23 brief: two garden pests and their helpers
+
+**What's there now:** weeds arrive in the morning and A clears them. Ladybugs mark a crop with a good
+neighbour (src/garden_marks.lua). The three cut flowers bloom.
+
+**What to build (smallest version)**
+- Two pests, as data in a new data/pests.lua: **cabbage caterpillars** on cauliflower, bok choy and gai
+  lan, and **aphids** on tomatoes, peppers and green beans.
+- They turn up in the morning, spring to autumn, like weeds: at most two tiles a night, never on sprouts
+  or in the first five days of a new game (all proposed).
+- A crop with a pest grows a quarter slower (proposed). It never dies and never yields less.
+- A picks caterpillars off. Watering washes aphids off. The note says which.
+- **Helpers:** within three tiles of a cut flower in bloom, ladybugs clear aphids the next morning
+  (proposed). The hero notices the first time.
+- **Insect netting:** Hans has a painted insect netting that another thread is adding as a cover. If it's on
+  `main`, no caterpillars reach a crop under it. If not, leave a clear place for it. Don't build your own.
+- One crop never has both weeds and a pest. Shooing animals still comes first on A.
+- Two simple marks on the marks sheet if there's room (ask before growing it). List the pictures needed.
+- The field guide gets both pests, with what helps.
+
+**Real facts:** cabbage caterpillars chew leaves and hide on the undersides; pick them off by hand, or
+cover the plants so the butterflies can't lay eggs. A strong spray of water knocks aphids off, and lady
+beetles eat them. Flowers bring helpers in.
+Sources: https://www.udel.edu/udel/en/academics/colleges/canr/cooperative-extension/fact-sheets/non-chemical-pest-control-brassicas/
+and https://extension.oregonstate.edu/news/dont-panic-manage-garden-pests-smart-safe-strategies
+Those pages name other flowers, not our three. Check ours, and say so if you can't find a source.
+
+**Tests:** each pest and its cure, rain (does it wash aphids off? choose and say), a flower near and far, a
+cover, winter, first days, the push tools, save and load, an older save, and the speed guess with a full garden.
+
+**Not in this job:** slugs, frogs, sprays, diseases, buying ladybugs, or pests spreading from plant to plant.
+
+## Job 24 brief: play a whole year and report
+
+**Wait for:** the new calendar (above), and jobs 18 to 23
+on `main`. It changes how often she sells and how long each season lasts, so earlier numbers would be wrong.
+
+**What to do**
+- Same rules as jobs 14 and 18: testing off in your own copy only, scripted buttons, real walking, New Game.
+- One sensible player, spring to the end of winter, however long the new calendar makes it. A second, careless one if usage allows.
+- At the end of every week: money, what earned it, energy at bedtime, crops lost, tasks done, skill points, idle hours.
+- When could she first afford a hen, a hive, a poly tunnel and the hardware store's tools?
+- Is there something to do in winter? Which days feel empty or too busy?
+- Do tired beds and pests feel like a nuisance?
+- Fix only clear bugs, each with a test. **Don't change prices, growth, energy or counts.**
+
+**Hand in:** docs/playtests/first_year.md, one page: the table, the five things that felt worst, and one
+number to change for each, with its file. Hans decides.
