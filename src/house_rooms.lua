@@ -43,9 +43,9 @@ function rooms.has(region) return CRACKED[region] ~= nil end
 
 -- Draw a part on the tile whose back corner is at world point (x, y);
 -- false if the pictures aren't loaded.
-function rooms.part(pose, x, y)
+function rooms.part(pose, x, y, tint)
   local sx, sy = iso.point(x, y)
-  love.graphics.setColor(1, 1, 1)
+  love.graphics.setColor(tint and tint[1] or 1, tint and tint[2] or 1, tint and tint[3] or 1)
   return sprites.drawPainted("base.house_rooms", pose, 0, sx, sy)
 end
 
@@ -87,27 +87,36 @@ end
 -- town room's walls stand (they hug the floor: map.wallStrips), so each
 -- part sits on its strip instead of the tile's back edge. false = not a
 -- home (world_draw draws its plain boxes).
-function rooms.townWall(region, col, row, b, windows)
-  if region:sub(1, 5) ~= "home_" or b.inner then return false end
+function rooms.townWall(region, col, row, b, windows, look)
+  -- every town room and the barn get the painted plaster (Hans 2026-12-23:
+  -- "let's paint all the walls inside"); the greenhouse keeps its glass
+  if b.inner or (look and look.glass) then return false end
   if b.notch then return true end                     -- (the parts meet without a post)
   local x, y = (col - 1) * T, (row - 1) * T
+  -- homes keep the plaster's own cream; other buildings wash it halfway
+  -- toward their own wall colour, so the store, the bar and the barn differ
+  local tint
+  if look and region:sub(1, 5) ~= "home_" then
+    local r, g, bl = palette.get(look.walls[2])
+    tint = { 0.5 + r * 0.5, 0.5 + g * 0.5, 0.5 + bl * 0.5 }
+  end
   if b.top then
     local pose = "back_plain"
     for _, w in ipairs(windows) do
       if w.side == "back" and x + 12 > w.from and x + 12 < w.to then pose = "back_window" end
     end
-    return rooms.part(pose, x, y + b[2])
+    return rooms.part(pose, x, y + b[2], tint)
   end
   if b.left then
     local pose = "left_plain"
     for _, w in ipairs(windows) do
       if w.side == "left" and y + 12 > w.from and y + 12 < w.to then pose = "left_window" end
     end
-    return rooms.part(pose, x + b[1], y)
+    return rooms.part(pose, x + b[1], y, tint)
   end
   -- the low front and right-hand walls: from the strip's own back edge
-  if b[3] - b[1] > b[4] - b[2] then return rooms.part("low_front", x, y + b[2] - 18) end
-  return rooms.part("low_side", x + b[1] - 18, y)
+  if b[3] - b[1] > b[4] - b[2] then return rooms.part("low_front", x, y + b[2] - 18, tint) end
+  return rooms.part("low_side", x + b[1] - 18, y, tint)
 end
 
 -- The fireplace, with a fire in it (src/fires.lua). back = it stands against
@@ -118,7 +127,7 @@ end
 -- the same dark cut top as the walls. In the sheet's own pixels: the stack's
 -- columns in each picture, the band repeated, its top face, and the wall top.
 local STACK = { fireplace = { 14, 44 }, fireplace_back = { 52, 82 } }
-local BAND, TOPFACE, WALLTOP = { 52, 60 }, { 46, 52 }, 27
+local BAND, TOPFACE, WALLTOP = { 52, 60 }, { 46, 52 }, 35
 local band, cap                      -- two quads, made once
 local function chimney(pose, sx, sy)
   local sheet = sprites.painted["base.house_rooms"]
@@ -140,7 +149,7 @@ local function chimney(pose, sx, sy)
   local at = BAND[1] - h
   while at > WALLTOP do put(band, at); at = at - h end
   put(band, WALLTOP)
-  love.graphics.setColor(palette.get("ink"))           -- the cut top
+  love.graphics.setColor(palette.get("fence"))         -- the top, in the wall trim's wood colour
   put(cap, WALLTOP - (TOPFACE[2] - TOPFACE[1]) + 2)
   love.graphics.setColor(1, 1, 1)
 end

@@ -216,6 +216,12 @@ local function groundName(col, row)
   if ch == "v" then return "plot" end                    -- someone else's vegetable rows
   if ch == "x" or ch == "J" or ch == "U" then return "field_bare" end
   if ch == "b" or ch == "L" or ch == "^" or ch == "/" or ch == "[" or ch == "]" then return "sand" end   -- (the playground's sand too)
+  if ch == "~" then
+    -- (the boathouse slip's last row, the gap in its front wall, is left
+    -- clear so the lake outside shows through: Hans 2026-12-23 "the water is weird")
+    local r = map.regions[map.regionOfRow(row)]
+    if r and r.look and row == r.last then return nil end
+  end
   if ch == "~" or ch == "F" then return "water" end     -- (F: the beaver lodge stands in the pond)
   -- the North Woods: shady forest floor (also under boulders, logs, the snag
   -- and the fox den), the trail in and out, and stepping stones on the creek
@@ -1021,9 +1027,10 @@ local function drawGroundCached(ctx)
       -- row) is half see-through, so it fades into the lake outside.
       for row = h.first, h.last do
         for col = 1, h.cols do
-          if map.letter(col, row) == "~" then
-            -- (the gap fades out into the lake beyond)
-            local fade = row == h.last and 0.55 or 1
+          -- (the gap in the front wall, the last row, is left to the lake
+          -- outside: a second coat there made a pale square, Hans 2026-12-23)
+          if map.letter(col, row) == "~" and row < h.last then
+            local fade = 1
             local x, y = (col - 1) * T, (row - 1) * T
             local ax, ay = iso.point(x, y); local bx, by = iso.point(x + T, y)
             local cx, cy = iso.point(x + T, y + T + 1); local dx, dy = iso.point(x, y + T + 1)
@@ -3943,6 +3950,17 @@ local function standingThings(ctx)
               box(x, y, x + 6, y + T, 36, 0, look[1], look[2], look[3])
             end)
           end
+        elseif ch == "~" and sctx.inside then
+          -- the canoe in the boathouse slip stands among the walls and Thea, so
+          -- the room's walls don't cover it (Hans 2026-12-23: "still off");
+          -- out on the lake it's drawn on the water instead (src/boat.lua)
+          local boat = require("src.boat")
+          local bc, br = map.tileOf(boat.x or -1, boat.y or -1)
+          if bc == col and br == row then
+            sadd(boat.x, boat.y + 40, function()   -- (after the front wall it sticks out past)
+              if not boat.aboard then iso.standSmooth(boat.x, boat.y, function() boat.draw(boat.x, boat.y, boat.facing) end) end
+            end)
+          end
         elseif ch == "W" and not ROOMS[indoorName].round then
           -- thin walls along the room's edge (the same strips that block
           -- walking): back walls stand tall, front walls stay low so we can see in
@@ -3956,7 +3974,7 @@ local function standingThings(ctx)
             local behind = b[1] == 0 and b[3] == 6 and row > rowFrom and world.houseRooms.has(indoorName) and 13 or 0
             sadd(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2 - behind, function()
               if world.houseRooms.wall(indoorName, col, row, b, roomWindows(), day.darkness()) then return end   -- the painted farmhouse
-              if world.houseRooms.townWall(indoorName, col, row, b, roomWindows()) then return end   -- a town home's painted plaster
+              if world.houseRooms.townWall(indoorName, col, row, b, roomWindows(), look) then return end   -- painted plaster in town rooms
               -- (the greenhouse's glass: see-through, with a thin frame on top)
               if look.glass then boxAlpha = 0.45 end
               -- the cut top of the wall: one plain warm near-black for every
@@ -4084,7 +4102,7 @@ function world.draw(ctx)
   if not plantsBaked and not ctx.inside then world.drawMulch() end
   if not ctx.inside then require("src.rock_edges").drawFoam(here, waterside.tile, ctx) end
   -- the rowboat, if it's floating here without Thea in it (src/boat.lua)
-  require("src.boat").drawParked(ctx.region, iso)
+  if not ctx.inside then require("src.boat").drawParked(ctx.region, iso) end
   -- shadows: Thea, the raccoon, trees (farm and forest) and a few objects
   if not ctx.inside then
     local objects = {

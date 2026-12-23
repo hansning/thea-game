@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- 2026-12-23: Room fixes, round 3 (Hans's pins): painted plaster walls in every town room and the barn (tinted per building), chimney ends at the wall top with a wooden cap, left-wall shelves meet the back shelves in the corner, shop counters tilted to the walls, the canoe sits in its slip and is no longer hidden by the walls, the slip's gap shows the lake (no pale square), and Dad's armchair moved to the fireside.
 - Room fixes from Hans's notes: town homes have the farmhouse's painted plaster walls; shop shelves are tilted to the wall's angle; the stone chimney runs up to the wall top with a dark cut top (farmhouse too); the boathouse slip is one run of lake water, and no grass shows inside by the doors.
 - Walk-in rooms' cut wall tops are one plain warm near-black for every building (Hans), like a cutaway drawing, instead of each building's light wall colour.
 - Winter's "Stack branches" chore is close to home: within about 30 tiles of the farmhouse door. On calm winter days the one fallen branch lands near the house too.

@@ -119,7 +119,9 @@ end
 -- Hans's painted canoe: it lies along a column, or mirrored, along a row
 local function paintedHull(x, y, facing, near)
   love.graphics.setColor(1, 1, 1)
-  return require("src.sprites").drawPainted("base.farm_things", near and "canoe_near" or "canoe", 0, x, y + 21,
+  -- (+2, +26: the painting's middle on the boat's own point, measured
+  -- 2026-12-23; at +21 it sat half a tile back, against the wall)
+  return require("src.sprites").drawPainted("base.farm_things", near and "canoe_near" or "canoe", 0, x + 2, y + 26,
     facing == "left" or facing == "right")
 end
 

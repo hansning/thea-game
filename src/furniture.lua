@@ -34,8 +34,11 @@ end
 -- edge drops about 1 in 2.7 instead of 1 in 2), so they're tilted to match
 -- the wall behind them (Hans 2026-12-23: "a bit of skew"). Measured on the
 -- sheet: how much steeper their front edge has to get.
+-- Shop counters too ("this is askew", Hans 2026-12-23).
 local SKEW = { bookshelf = 0.08 }
-local function skewOf(pose) return SKEW[pose] or (pose:find("^shelf_") and 0.13) end
+local function skewOf(pose)
+  return SKEW[pose] or (pose:find("^shelf_") and 0.13) or (pose:find("^counter") and 0.13)
+end
 
 -- A piece of furniture with the middle of its footprint at world point (wx, wy).
 local function put(pose, wx, wy, flip)
@@ -76,6 +79,18 @@ local function putStrip(pose, wx, wy, flip, from, to)
   y = y + p.sides / 6
   if not sprites.exact then x, y = iso.snap(x), iso.snap(y) end
   love.graphics.setColor(1, 1, 1)
+  local k = skewOf(pose)
+  if k then
+    -- (tilted like put() does; it can't join a batch of still things)
+    local stills = require("src.stills")
+    if stills.listening then stills.refuse() end
+    love.graphics.push()
+    love.graphics.translate(x, y)
+    love.graphics.shear(0, flip and -k or k)
+    love.graphics.draw(sheet.image, strip, 0, 0, 0, flip and -s or s, s, half - a, def.anchor[2])
+    love.graphics.pop()
+    return true
+  end
   love.graphics.draw(sheet.image, strip, x, y, 0, flip and -s or s, s, half - a, def.anchor[2])
   return true
 end
@@ -226,7 +241,9 @@ local pieces = {
   [")"] = function(col, row, x, y, room)
     local kinds = room and room.shelves or { "goods" }
     local pose = "shelf_" .. kinds[(col + row) % #kinds + 1]
-    if onLeftWall(col, row) then return put(pose, x + 7, y + 12, true) end
+    -- (on the left wall they sit a little further back, so the run meets the
+    -- back wall's shelves in the corner: Hans 2026-12-23 "make them meet")
+    if onLeftWall(col, row) then return put(pose, x + 7, y + 6, true) end
     return put(pose, x + 12, y + 8)
   end,
   ["?"] = function(col, row, x, y) return put("spiral_stairs", x + 12, y + 12) end,
