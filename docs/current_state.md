@@ -590,6 +590,20 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (places.looks) or knock on their buildings (4-7). Names are suggestions; stand-in boxes;
   nobody lives there yet.
 
+- Four more farms and a rocky shore (2026-12-22, names from the lore doc): Frostgate Vineyard,
+  Clover Hill Dairy, Purple Rise Farm (lavender), Bramble Corners (pumpkins and berries) and
+  Ironwood Bluffs. A farm's "rows" (data/places.lua) say what its "v" tiles show; the grapes are pea
+  trellises and the lavender is asters until they're painted. "rocky" = a limestone shore: "." is
+  flat rock (ground picture limestone.png, tools/make_mountain_ground.py), stone banks, no cattails.
+  A place can have its own words for a letter ("looks"). "f" is now a drawn fence in every place (it
+  used to block Thea without showing at Saltwind and Cedar Crossing).
+- On the area map each farm and small town shows up to three of its own buildings, painted into the
+  town's picture (overworld paintTown, SPOTS, drawSmall). "crop" (data/overworld.lua) puts little
+  plants on the fields round a farm; rockyShores turns a stretch of shore to bare rock.
+- Test: luajit tests/far_places.lua (walks round every place, and along the roads from home).
+- Proposed next, not agreed: Whistling Dunes, a sea cave at Ironwood Bluffs, a mountain trail, and
+  Gull Harbour grown into the second town. Picture: project files, thea/overworld-plan/.
+
 ### Big area map (2026-12-06)
 - Shape (Hans, 2026-12-21): 512x384 squares traced from his topographical picture (Prince
   Edward County turned 180 degrees, with made-up mountains). tools/make_area_map.py reads the
