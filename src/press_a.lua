@@ -286,6 +286,8 @@ local function pressA()
   elseif target.kind == "notice" then
     game.say(village.notice)
     return
+  elseif target.kind == "mirror" then
+    require("src.mirror").open(state)
   elseif target.kind == "look" then
     game.say(target.text)
     local region = map.regions[map.regionAt(player.feetTile())]

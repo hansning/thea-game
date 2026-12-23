@@ -2,6 +2,9 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-23
+- A mirror at home (Hans): the dresser beside the bed upstairs opens a big looking glass, where Thea or Leo can try on and change into any clothes they own.
+
 ## 2026-12-22
 - Handhelds and PC windows that are wider than tall are filled by the farm now, instead of black bars at the sides. The menus stay in the middle, and the R36 Max's square screen looks the same.
 - Cedar Crossing has its own buildings, painted by Hans and Gemini: pottery, glassworks, stonemason, wheelwright, township hall and feed store, with snow and lit windows in winter.

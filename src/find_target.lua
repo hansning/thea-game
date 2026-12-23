@@ -378,6 +378,10 @@ local function findTarget()
   if letter == "B" then
     return { kind = "bed", col = fc, row = fr, label = "Sleep" }
   end
+  -- the dresser and its looking glass in the hero's bedroom: change clothes
+  if letter == "q" and map.regionOfRow(fr) == "house_up" then
+    return { kind = "mirror", col = fc, row = fr, label = "Change clothes" }
+  end
   if letter == "K" then
     return { kind = "stove", col = fc, row = fr, label = "Cook" }
   end

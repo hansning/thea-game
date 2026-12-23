@@ -381,6 +381,13 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Buy and change them at the general store. In testing, the pause menu's Change hero has them all.
 - Test: luajit tests/hero.lua.
 
+### The mirror at home (Hans, 2026-12-23)
+- Upstairs, the dresser beside the bed (q in the house_up region, with an oval looking glass drawn over
+  it by src/furniture.lua) opens src/mirror.lua: the clothes the hero owns and that fit, beside a big
+  mirror. Moving tries them on, A wears, B puts back what was on, Left / Right turns around.
+- Buying is still only at the general store. The same clothes are saved as before (no new save field).
+- Test: luajit tests/mirror.lua.
+
 ### Holding tools, and push tools (2026-12-22)
 - Tools are drawn just before the hero (src/player.lua drawHeld), at her hand in each picture
   (`hands` in data/painted.lua), so she grips the handle and the tool is beside her, not across
