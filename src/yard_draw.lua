@@ -14,6 +14,7 @@ local sprites = require("src.sprites")
 local T = map.TILE
 
 local yard = {}
+local stills = require("src.stills")
 
 -- What Gemini has painted.
 local PAINTED = { pump_mended = true, board = true, tin = true, rubble = true, cold_frame_broken = true, cold_frame_mended = true }
@@ -143,9 +144,57 @@ function yard.tunnelPiece(col, row)
   return near and (far and "middle" or "back") or (far and "front" or "alone"), alongRow
 end
 
+-- Bake all decorations into a single sheet before stills starts recording.
+-- A separate canvas per shape would break the batch on every colour change.
+local sheet, quads, sheetRes, shared
+local function bakeDecor(res)
+  local g = love.graphics
+  local paints = require("data.paints")
+  local names = {"stoneStep", "edgeRow", "edgeColumn", "birdhouse"}
+  local w, h = 40 * res, 50 * res
+  local width = 2 * w
+  local canvas = g.newCanvas(width, math.ceil((#names + #paints.order)/2) * h)
+  quads = {}
+  g.push("all")
+  g.setCanvas(canvas)
+  g.setShader()
+  g.setScissor()
+  g.clear(0, 0, 0, 0)
+  g.origin()
+  g.scale(res)
+  local function cell(index, name, tint)
+    local x, y = (index-1)%2 * w, math.floor((index-1)/2) * h
+    g.push()
+    g.translate(x / res + 20, y / res + 34)
+    shapes[name](tint and paints.tins[tint].shades)
+    g.pop()
+    quads[tint or name] = {x, y}
+  end
+  for i, name in ipairs(names) do cell(i, name) end
+  for i, tin in ipairs(paints.order) do cell(#names + i, "birdhouse", tin) end
+  g.pop()
+
+  -- Like the fence atlas, use ordinary alpha for stills.sprite.
+  local pixels = canvas:newImageData()
+  pixels:mapPixel(function(_, _, r, green, b, a)
+    if a > 0 then return r/a, green/a, b/a, a end
+    return 0, 0, 0, 0
+  end)
+  local image, ox, oy = sprites.shareDecor(pixels)
+  shared = image ~= nil
+  sheet = image or g.newImage(pixels)
+  if not shared then sheet:setFilter("linear", "linear") end
+  for key, pos in pairs(quads) do
+    quads[key] = g.newQuad((ox or 0)+pos[1], (oy or 0)+pos[2], w, h, sheet:getDimensions())
+  end
+  sheetRes = res
+  pixels:release()
+  canvas:release()
+end
+
 -- still = true: the things that stay put; false: hens, tunnels that turn
 -- see-through, and what Thea is about to set down (these change every frame)
-function yard.draw(add, box, bake, vis, liftOf, placing, target, still)
+function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
   if not shapes then makeShapes(box) end
   -- behind = sorted at the tile's back corner, so a crop on it is drawn on top
   -- (front = sorted at the front corner, so the crop and Thea show through it)
@@ -205,13 +254,27 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still)
   end
 
   local coop = require("src.hens").coop
-  if still then
-    local decor=require("src.decor")
-    for _,p in ipairs(farm.decor) do
-      put(decor.shape(farm,p),p.col,p.row,p.decor~="base.birdhouse",false,p.tint)
+  if (still and #farm.decor > 0) or (not still and target.setDecor and target.label) then
+    local decor = require("src.decor")
+    if sheetRes ~= res or (shared and sheet ~= sprites.sharedSheet()) then bakeDecor(res) end
+    local texture = sheet
+    local function putDecor(p)
+      local sx, sy = iso.point((p.col - 1) * T, (p.row - 1) * T)
+      if sx < vis.x0 or sx > vis.x1 or sy + 8 < vis.y0 or sy + 8 > vis.y1 then return end
+      local quad = quads[p.tint] or quads[decor.shape(farm, p)]
+      local x = math.floor(sx + 0.5) - 20
+      local y = math.floor(sy - liftOf(p.col, p.row) + 0.5) - 34
+      local behind = p.decor == "base.birdhouse" and 0 or 6
+      add((p.col - 0.5)*T - behind, (p.row - 0.5)*T - behind, function()
+        love.graphics.setColor(1, 1, 1)
+        stills.sprite(texture, quad, x, y, 0, 1/res, 1/res)
+      end)
     end
-  elseif target.setDecor and target.label then
-    put(require("src.decor").shape(farm,{decor=placing,col=target.col,row=target.row}),target.col,target.row)
+    if still then
+      for _, p in ipairs(farm.decor) do putDecor(p) end
+    else
+      putDecor({decor=placing, col=target.col, row=target.row})
+    end
   end
   if still and farm.cellar then
     put("cellar", farm.cellar.col, farm.cellar.row)
