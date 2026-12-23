@@ -20,7 +20,8 @@ local stills = require("src.stills")
 local PAINTED = { pump_mended = true, board = true, tin = true, rubble = true, cold_frame_broken = true, cold_frame_mended = true }
 -- The see-through ones: what's under them is drawn first, and shows through.
 local COVERS = { cold_frame_mended = "cold_frame", tunnel_alone = "alone", tunnel_front = "front",
-                 tunnel_middle = "middle", tunnel_back = "back" }
+                 tunnel_middle = "middle", tunnel_back = "back", net_alone = "net_alone",
+                 net_front = "net_front", net_middle = "net_middle", net_back = "net_back" }
 
 local polyQuad      -- one strip of the poly tunnel's picture, reused
 local shapes        -- made once, the first time the farm is drawn
@@ -122,15 +123,6 @@ local function makeShapes(box)
       box(8, 14, 13, 18, 1, 0, "lake_light", "lake", "lake_dark")                -- a pane in the weeds
       box(21, 8, 23, 23, 3, 0, "driftwood", "bark", "ink")
     end,
-    insect_net = function()
-      for _,x in ipairs({2,21}) do
-        for _,y in ipairs({2,21}) do box(x,y,x+1,y+1,12,0,"fence_light","fence","bark") end
-      end
-      for i=2,22,5 do
-        box(i,2,i+.5,22,.5,12,"sky","lake_light","lake")
-        box(2,i,22,i+.5,.5,12,"sky","lake_light","lake")
-      end
-    end,
     cold_frame_mended = function()
       box(1, 1, 23, 2, 14, 0, "sky", "lake_light", "lake")                       -- the glass lid, propped open
       box(1, 1, 23, 3, 7, 0, "fence_light", "fence", "fence_dark")
@@ -141,11 +133,13 @@ local function makeShapes(box)
   }
 end
 
--- Which way a tunnel section at this tile runs: in line with its neighbours
+-- Which way a tunnel (or netting) section at this tile runs: in line with its neighbours of the same kind
 function yard.tunnelShape(col, row)
+  local here = farm.plotAt(col, row)
+  local kind = here and here.cover
   local function has(c, r)
     local p = farm.plotAt(c, r)
-    return p and p.cover == "base.tunnel"
+    return p and p.cover == kind
   end
   if not has(col - 1, row) and not has(col + 1, row) and (has(col, row - 1) or has(col, row + 1)) then
     return "tunnel_col"
@@ -161,7 +155,7 @@ function yard.tunnelPiece(col, row)
   local dc, dr = alongRow and 1 or 0, alongRow and 0 or 1
   local function joins(c, r)
     local p = farm.plotAt(c, r)
-    return p and p.cover == "base.tunnel" and (yard.tunnelShape(c, r) == "tunnel_row") == alongRow
+    return p and p.cover == farm.plotAt(col, row).cover and (yard.tunnelShape(c, r) == "tunnel_row") == alongRow
   end
   local near, far = joins(col + dc, row + dr), joins(col - dc, row - dr)
   return near and (far and "middle" or "back") or (far and "front" or "alone"), alongRow
@@ -256,10 +250,9 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
   end
 
   local function putCover(id, col, row)
-    if id=="base.insect_net" then put("insect_net",col,row,false,true)
-    elseif id == "base.tunnel" then
+    if id == "base.tunnel" or id == "base.insect_net" then
       local piece, flip = yard.tunnelPiece(col, row)
-      put("tunnel_" .. piece, col, row, false, true, nil, flip)
+      put((id == "base.tunnel" and "tunnel_" or "net_") .. piece, col, row, false, true, nil, flip)
     else put("cold_frame_mended", col, row, false, true) end
   end
   local function drawStill()

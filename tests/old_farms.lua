@@ -5,6 +5,7 @@ require("data.testing").on=false
 local farm,save=require("src.farm"),require("src.save")
 local game={state={canCapacity=14},SHED="base.garden_shed",applyUpgrades=function() end}
 require("src.game_save")(game)
+require("src.sprites").wear=function() end   -- no pictures here
 local files={}
 love.filesystem={getInfo=function(k) return files[k]~=nil end,read=function(k) return files[k] end,
   write=function(k,v) files[k]=v;return true end, remove=function(k) files[k]=nil end}
@@ -46,6 +47,9 @@ local function fixture(v)
   if v>=23 then f.puddles={{col=39,row=2}} end
   if v>=24 then f.plots[2]={col=45,row=15,soil="grass",decor="base.birdhouse",blocked=true,tint="base.paint_blue"} end
   if v>=25 then d.request={key="kindling",reward=18,untilDay=10,accepted=true} end
+  if v>=26 then d.wardrobe=require("src.wardrobe").saveData() end
+  if v>=27 then f.chores={{kind="snow",col=40,row=15}} end
+  if v>=28 then f.toadHouse={col=48,row=15,occupied=true} end
   return d
 end
 local function writeVersion(v)
@@ -53,7 +57,7 @@ local function writeVersion(v)
   assert(save.write(fixture(v)))
   save.VERSION=current
 end
-for v=1,25 do
+for v=1,current do
   files={}
   writeVersion(v)
   for pass=1,2 do
@@ -87,6 +91,8 @@ for v=1,25 do
     if v>=23 then assert(out.farm.puddles[1].col==39) end
     if v>=24 then assert(farm.decor[1].tint=="base.paint_blue") end
     if v>=25 then assert(out.request.accepted) end
+    if v>=27 then assert(out.farm.chores[1].kind=="snow") end
+    if v>=28 then assert(out.farm.toadHouse.occupied) end
     assert(save.write(out))
   end
 end
