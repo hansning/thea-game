@@ -397,6 +397,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (Hans; INSIDE in the tool says where it starts). With a hat on, "base.worn" has 16 more pixels at the top of each picture (withHatRoom in src/sprites.lua).
   Any hat goes with any clothes, also ones worn whole. All six have painted backs too
   (art_raw/hats/<hat>_back.png, facing up-right, level; their size and spot are in BACKS in the tool).
+  Hans's rules: hats small, low, eyes clear; no hair above the brim of the sun, felt and bucket hats (BRIMMED), it only
+  hangs out below; the flat cap and toque show the ponytail; the trapper hat hides it.
 - Not built: jewellery (Hans: later).
 - Buy at the general store: a heading per kind, L / R jumps between them. Test: luajit tests/hero.lua, tests/mirror.lua.
 

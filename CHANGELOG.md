@@ -3,7 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
-- The six hats have their own painted backs (Hans's paintings), so they look right when Thea or Leo walks away.
+- The six hats have their own painted backs (Hans's paintings), so they look right when Thea or Leo walks away. Thea's hair no longer sticks up above the brims, and the felt hat is smaller, so the eyes show.
 - Thea can climb the stepped crags: A to go up, push toward another crag to hop across, A to climb down. The small ledges and loose rocks are painted to match the crags, and the sea cave's inner wall has a solid rocky top.
 - The sea cave has Hans's Gemini paintings: a deep limestone mouth in a rocky bluff with fallen slabs round it (snow and icicles in winter), damp rock walls inside, and new crags on Lookout Ridge.
 - Vegetables, honey and seedlings can be taken back off the farm stand (one bunch or pot at a time, with their picking dates kept intact).
