@@ -5,6 +5,7 @@
 --   wall, roof, trim = palette colour names (data/palette.lua)
 --   shop  = what Thea can buy inside: "seeds" (the general store, open while
 --           its keeper is at work) or "hardware" (data/hardware.lua, open set hours)
+--           or "bakery" (data/bakery.lua, open while its keeper is at work)
 -- Building 0 is the tenth building (the map has one digit per tile).
 --   art, art_flip = which of Gemini's paintings it uses (data/building_art.lua),
 --           mirrored or not; buildings without one are stand-in boxes
@@ -22,8 +23,8 @@ return {
     [3] = { id = "base.library", art = "t_library", name = "Library", wall = "sand_light", roof = "fence_dark", trim = "barn_dark",
             closed = "The little library. Opening hours are worn off the sign." },
     -- the rest of Bramblewick (stand-ins: nobody works in them yet)
-    [4] = { id = "base.bakery", art = "g_shop_row", name = "Bakery", wall = "cream", roof = "barn_dark", trim = "fence_dark",
-            closed = "The bakery. It smells faintly of rye, but the ovens are cold today." },
+    [4] = { id = "base.bakery", art = "g_shop_row", name = "Bakery", shop = "bakery", wall = "cream", roof = "barn_dark", trim = "fence_dark",
+            closed = "The bakery. It smells faintly of rye, but nobody's at the counter." },
     [5] = { id = "base.post_office", art = "t_post_office", name = "Post office", wall = "limestone", roof = "lake_dark", trim = "ink",
             closed = "The post office. A sign says parcels go to the mailbox at your farm." },
     [6] = { id = "base.inn", art = "house_deck", name = "The Lakeside Inn", wall = "sand_light", roof = "barn_red", trim = "fence_dark",

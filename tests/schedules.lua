@@ -9,18 +9,19 @@ local shifts = {
   { "base.marguerite", 9, 17 },
   { "base.owen", 12, 18 },
   { "base.paloma", 11, 16 },
+  { "base.ambrose", 7, 15 },
 }
 local fps = 30
 for _, fivesday in ipairs({false, true}) do
   villagers.reset()
   villagers.marketDay = fivesday
-  -- Only the three shopkeepers are needed for this route test.
+  -- Only the shopkeepers are needed for this route test.
   local keepers = {}
   for i, shift in ipairs(shifts) do keepers[i] = assert(villagers.get(shift[1])) end
   villagers.list = keepers
   local opened, wandered = {}, {}
-  for frame=0,14*seconds*fps do
-    local hour = 8 + frame/(seconds*fps)
+  for frame=0,16*seconds*fps do
+    local hour = 6 + frame/(seconds*fps)
     villagers.update(1/fps,hour)
     for i, v in ipairs(keepers) do
       local id, start, finish = shifts[i][1], shifts[i][2], shifts[i][3]

@@ -1,5 +1,5 @@
 -- src/menus.lua: the stove (cook), the tool rack, the farm stand, the
--- mailbox, the general store and the hardware store. While one is open the game waits. (The bag
+-- mailbox, the general store, the hardware store and the bakery. While one is open the game waits. (The bag
 -- and crafting are in the backpack, src/backpack.lua; the calendar is in the
 -- journal, src/journal.lua. The old "craft" list here is no longer opened.)
 -- Up/down choose, A picks, B closes.
@@ -23,6 +23,7 @@ local crops = require("data.crops")
 local market = require("src.market")
 local hardware = require("data.hardware")
 local wardrobe = require("src.wardrobe")
+local bakery = require("src.bakery")
 local freshness = require("src.freshness")
 local farmersMarket = require("src.farmers_market")
 local marketData = require("data.farmers_market")
@@ -64,7 +65,7 @@ end
 local function stoveRows()
   local rows = {}
   for _, meal in ipairs(meals) do
-    if not meal.raw and not meal.found then table.insert(rows, { kind = "cook", meal = meal }) end
+    if not meal.raw and not meal.found and not meal.baked then table.insert(rows, { kind = "cook", meal = meal }) end
   end
   return rows
 end
@@ -118,6 +119,7 @@ function menus.rows(state, ctx)
     end
     return rows
   end
+  if state.menu == "bakery" then return bakery.rows(ctx.carrots) end
   if state.menu == "cook" then return stoveRows() end
   if state.menu == "bench" then
     -- the potting bench: the trays on it, then what could be sown
@@ -200,6 +202,10 @@ function menus.update(state, input, ctx)
       ctx.onOutfit(row.outfit)
     elseif row.kind == "material" or row.kind == "readymade" then
       ctx.onBuyStock(row.stock)
+    elseif row.kind == "bread" then
+      ctx.onBuyBread(row.bread)
+    elseif row.kind == "baker" then
+      ctx.onSellBaker(row.crop)
     elseif row.kind == "place" then
       state.menu = nil
       ctx.onPlaceHotel()
@@ -256,7 +262,8 @@ local HEADINGS = { store = "Put in", withdraw = "Take out", place = "Build", eat
                    tray = "On the bench", sow = "Sow a tray",
                    order = "Seeds by mail", hen = "Hens by mail", bees = "Bees by mail", plough = "Help from " .. farming.plough.who,
                    buy = "Seeds to take home", outfit = "Clothes",
-                   material = "Materials", readymade = "Ready-made" }
+                   material = "Materials", readymade = "Ready-made",
+                   bread = "Fresh today", baker = "For Ambrose's baking" }
 
 -- A row's name, with counts and notes like "(carrying)"
 local function rowName(row)
@@ -269,7 +276,7 @@ local function rowName(row)
     local makes = row.stock.recipe.makes
     if makes[2] > 1 then name = name .. " x" .. makes[2] end
   end
-  if row.kind == "stand" or row.kind == "load" or row.kind == "eat" then name = name .. "  x" .. row.have end
+  if row.kind == "stand" or row.kind == "load" or row.kind == "eat" or row.kind == "baker" then name = name .. "  x" .. row.have end
   if row.kind == "order" or row.kind == "buy" then name = name .. " seeds" end
   if row.kind == "rack" and row.carried then name = name .. "  (carrying)" end
   if done then name = name .. (row.stock and "  (have one)" or "  (built)") end
@@ -331,6 +338,15 @@ local function rowDetails(row, ctx)
     if market.orderedCount(row.crop) > 0 then extra = extra .. " " .. market.orderedCount(row.crop) .. " packet(s) coming." end
     if row.kind == "order" then extra = extra .. " Arrives tomorrow." end
     add(soft, extra)
+  elseif row.kind == "bread" then
+    local cost = bakery.cost(row.bread)
+    money(ctx.money >= cost, market.dollars(cost))
+    add(soft, ". +" .. row.meal.energy .. " energy. " .. row.meal.about .. " You have " .. bag.count(row.meal.id) .. ".")
+  elseif row.kind == "baker" then
+    local room = bakery.room()
+    add("leaf_dark", "$" .. bakery.pays(row.crop) .. " " .. market.unitText(market.price(row.crop)))
+    if room > 0 then add(soft, ". He'll take " .. room .. " more today.")
+    else add("barn_red", ". He has all he needs today.") end
   elseif row.stock then
     local cost = stats.shopPrice(row.stock.price)
     money(done or ctx.money >= cost, market.dollars(cost))
@@ -397,7 +413,7 @@ local function drawList(state, ctx, title)
 
   -- top right: Thea's money in the shops, or what's in her bag
   -- (carrots, wood, stone, fibre, mulch) at the stove and the rack
-  local shopping = state.menu == "stand" or state.menu == "mail" or state.menu == "shop" or state.menu == "hardware"
+  local shopping = state.menu == "stand" or state.menu == "mail" or state.menu == "shop" or state.menu == "hardware" or state.menu == "bakery"
   if state.menu == "cellar" then
     love.graphics.setFont(small)
     love.graphics.print("Only food in my bag counts for sales, cooking and tasks.", x + 24, top)
@@ -507,7 +523,7 @@ local function drawList(state, ctx, title)
 
   love.graphics.setFont(small)
   love.graphics.setColor(palette.get("bark"))
-  love.graphics.printf("Up/Down choose   A " .. (({ cellar = "move one", cook = "cook", bench = "sow", stand = "sell or load", mail = "order", shop = "buy", hardware = "buy" })[state.menu] or "pick") .. "   B close",
+  love.graphics.printf("Up/Down choose   A " .. (({ cellar = "move one", cook = "cook", bench = "sow", stand = "sell or load", mail = "order", shop = "buy", hardware = "buy", bakery = "buy or sell" })[state.menu] or "pick") .. "   B close",
     x, y + h - small:getHeight() - 12, w, "center")
 end
 
@@ -522,7 +538,8 @@ function menus.draw(state, ctx)
   elseif state.menu == "stand" then drawList(state, ctx, "Farm stand")
   elseif state.menu == "mail" then drawList(state, ctx, "Mail order")
   elseif state.menu == "shop" then drawList(state, ctx, "General store")
-  elseif state.menu == "hardware" then drawList(state, ctx, "Hardware store") end
+  elseif state.menu == "hardware" then drawList(state, ctx, "Hardware store")
+  elseif state.menu == "bakery" then drawList(state, ctx, "Bakery") end
 end
 
 return menus

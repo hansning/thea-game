@@ -3497,7 +3497,8 @@ local function standingThings(ctx)
         add(v.x, v.y, function()
           local x, y = math.floor(v.x), math.floor(v.y)
           local bob = v.moving and (math.floor(love.timer.getTime() * 4 + #v.id) % 2) or 0
-          if v.def.painted and sprites.hasPainted("base.villagers") then
+          local sheet = v.def.sheet or "base.villagers"
+          if v.def.painted and sprites.hasPainted(sheet) then
             local sx, sy = iso.point(v.x, v.y)
             sy = sy - groundLift(v.x, v.y)
             love.graphics.setColor(1, 1, 1)
@@ -3509,8 +3510,8 @@ local function standingThings(ctx)
             if v.moving then        -- a step, then feet together; their back when they head up the screen
               pose = v.def.painted .. (v.facingUp and "_walk_back" or "_walk")
             end
-            sprites.drawPainted("base.villagers", pose, love.timer.getTime() + #v.id / 4, sx, sy - bob, not v.facingRight,
-              paintedData.sheets["base.villagers"].size)
+            sprites.drawPainted(sheet, pose, love.timer.getTime() + #v.id / 4, sx, sy - bob, not v.facingRight,
+              paintedData.sheets[sheet].size)
             return
           end
           local l = v.def.look
