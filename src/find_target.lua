@@ -270,6 +270,11 @@ local function findTarget()
   if hotel and hotel.col == fc and hotel.row == fr then
     return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
   end
+  if farm.cellar and not state.placing and farm.cellar.col==fc and farm.cellar.row==fr then
+    local n = require("src.cellar").size(farm.cellar)
+    return {kind="cellar", label="Open cellar", col=fc, row=fr, bHint=n==0 and "Move" or nil,
+      note=n==0 and "I can move it while it's empty." or "I'll empty the cellar before moving it."}
+  end
   if farm.bin and not state.placing and farm.bin.col==fc and farm.bin.row==fr then
     return require("src.compost").target(farm.bin,farm.plotAt(fc,fr))
   end
@@ -438,6 +443,12 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
+    if state.placing=="base.cellar" then
+      t.setCellar = true
+      if spot and farm.canApply{type="setCellar",plot=spot.id} then t.label="Set cellar"
+      else t.note="I need open ground." end
+      return t
+    end
     if state.placing=="base.trellis" then
       t.kind, t.plot = "trellis", spot
       if spot and farm.canApply{type="setTrellis",plot=spot.id} then t.label="Set trellis"
