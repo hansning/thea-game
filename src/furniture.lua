@@ -30,11 +30,29 @@ function furniture.at(sheet, pose, sx, sy, flip)
   return sprites.drawPainted("base." .. sheet, pose, 0, sx, sy + art[sheet][pose].sides / 6, flip)
 end
 
+-- Shelves were painted at a flatter angle than the game's walls (their front
+-- edge drops about 1 in 2.7 instead of 1 in 2), so they're tilted to match
+-- the wall behind them (Hans 2026-12-23: "a bit of skew"). Measured on the
+-- sheet: how much steeper their front edge has to get.
+local SKEW = { bookshelf = 0.08 }
+local function skewOf(pose) return SKEW[pose] or (pose:find("^shelf_") and 0.13) end
+
 -- A piece of furniture with the middle of its footprint at world point (wx, wy).
 local function put(pose, wx, wy, flip)
   local sx, sy = iso.point(wx, wy)
   love.graphics.setColor(1, 1, 1)
-  return furniture.at("furniture", pose, sx, sy, flip)
+  local k = skewOf(pose)
+  if not k then return furniture.at("furniture", pose, sx, sy, flip) end
+  -- tilt round the middle of its footprint (mirrored on a left wall);
+  -- (a tilted picture can't join a batch of still things: src/stills.lua)
+  local stills = require("src.stills")
+  if stills.listening then stills.refuse() end
+  love.graphics.push()
+  love.graphics.translate(sx, sy)
+  love.graphics.shear(0, flip and -k or k)
+  local ok = furniture.at("furniture", pose, 0, 0, flip)
+  love.graphics.pop()
+  return ok
 end
 
 -- One tile's share of a piece that is longer than a tile (a bed, a counter).

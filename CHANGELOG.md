@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- Room fixes from Hans's notes: town homes have the farmhouse's painted plaster walls; shop shelves are tilted to the wall's angle; the stone chimney runs up to the wall top with a dark cut top (farmhouse too); the boathouse slip is one run of lake water, and no grass shows inside by the doors.
 - Walk-in rooms' cut wall tops are one plain warm near-black for every building (Hans), like a cutaway drawing, instead of each building's light wall colour.
 - Winter's "Stack branches" chore is close to home: within about 30 tiles of the farmhouse door. On calm winter days the one fallen branch lands near the house too.
 - Dad's armchair by the fire: press A to rest and the hours fly by (about 2 seconds each) until the beds dry out, the raccoon comes, 8 PM, or you get up.

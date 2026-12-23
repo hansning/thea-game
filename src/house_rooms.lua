@@ -82,11 +82,74 @@ function rooms.wall(region, col, row, b, windows, dark)
   return true
 end
 
+-- One tile of wall in a town home (Hans 2026-12-23: "can we paint these
+-- walls properly"): the farmhouse's painted plaster parts, moved to where a
+-- town room's walls stand (they hug the floor: map.wallStrips), so each
+-- part sits on its strip instead of the tile's back edge. false = not a
+-- home (world_draw draws its plain boxes).
+function rooms.townWall(region, col, row, b, windows)
+  if region:sub(1, 5) ~= "home_" or b.inner then return false end
+  if b.notch then return true end                     -- (the parts meet without a post)
+  local x, y = (col - 1) * T, (row - 1) * T
+  if b.top then
+    local pose = "back_plain"
+    for _, w in ipairs(windows) do
+      if w.side == "back" and x + 12 > w.from and x + 12 < w.to then pose = "back_window" end
+    end
+    return rooms.part(pose, x, y + b[2])
+  end
+  if b.left then
+    local pose = "left_plain"
+    for _, w in ipairs(windows) do
+      if w.side == "left" and y + 12 > w.from and y + 12 < w.to then pose = "left_window" end
+    end
+    return rooms.part(pose, x + b[1], y)
+  end
+  -- the low front and right-hand walls: from the strip's own back edge
+  if b[3] - b[1] > b[4] - b[2] then return rooms.part("low_front", x, y + b[2] - 18) end
+  return rooms.part("low_side", x + b[1] - 18, y)
+end
+
 -- The fireplace, with a fire in it (src/fires.lua). back = it stands against
 -- the back wall, not the left one (the same painting, turned round)
+-- The painted chimney stops short of the wall top, with a flat top (Hans
+-- 2026-12-23: "this chimney needs addressing"). So the stack is carried on
+-- up to the top of the wall by repeating a band of its own stones, and gets
+-- the same dark cut top as the walls. In the sheet's own pixels: the stack's
+-- columns in each picture, the band repeated, its top face, and the wall top.
+local STACK = { fireplace = { 14, 44 }, fireplace_back = { 52, 82 } }
+local BAND, TOPFACE, WALLTOP = { 52, 60 }, { 46, 52 }, 27
+local band, cap                      -- two quads, made once
+local function chimney(pose, sx, sy)
+  local sheet = sprites.painted["base.house_rooms"]
+  local p = sheet and sheet.def.poses[pose]
+  if not p then return end
+  local qx, qy = sheet.quads[p.row][p.frames[1]]:getViewport()
+  local W, H = sheet.image:getDimensions()
+  local c = STACK[pose]
+  local s = require("data.painted").scale
+  local ax, ay = sheet.def.anchor[1], sheet.def.anchor[2]
+  band = band or love.graphics.newQuad(0, 0, 1, 1, W, H)
+  cap = cap or love.graphics.newQuad(0, 0, 1, 1, W, H)
+  band:setViewport(qx + c[1], qy + BAND[1], c[2] - c[1], BAND[2] - BAND[1], W, H)
+  cap:setViewport(qx + c[1], qy + TOPFACE[1], c[2] - c[1], TOPFACE[2] - TOPFACE[1], W, H)
+  love.graphics.setColor(1, 1, 1)
+  -- (a band's top row at sheet row "at" lands where that row would be)
+  local function put(quad, at) love.graphics.draw(sheet.image, quad, sx, sy, 0, s, s, ax - c[1], ay - at) end
+  local h = BAND[2] - BAND[1]
+  local at = BAND[1] - h
+  while at > WALLTOP do put(band, at); at = at - h end
+  put(band, WALLTOP)
+  love.graphics.setColor(palette.get("ink"))           -- the cut top
+  put(cap, WALLTOP - (TOPFACE[2] - TOPFACE[1]) + 2)
+  love.graphics.setColor(1, 1, 1)
+end
+
 function rooms.fireplace(x, y, back)
-  if not rooms.part(back and "fireplace_back" or "fireplace", x, y) then return false end
+  local pose = back and "fireplace_back" or "fireplace"
+  if not rooms.part(pose, x, y) then return false end
   local sx, sy = iso.point(x, y)
+  chimney(pose, sx, sy)
   fires.hearth(sx + (back and 6 or -6), sy + 4, back)     -- (the middle of the painted opening)
   return true
 end

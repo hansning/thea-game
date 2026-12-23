@@ -189,7 +189,14 @@ local function groundName(col, row)
   if ch == "W" then                            -- walls are thin: floor runs under them
     local region = map.regionOfRow(row)
     -- (a walk-in building's walls hug its floor: nothing beyond them)
-    if map.regions[region] and map.regions[region].look then return nil end
+    -- (but a wall on the footprint's own edge, the front wall or a side
+    -- door's wall, has room floor in front of it)
+    if map.regions[region] and map.regions[region].look then
+      for _, b in ipairs(map.wallStrips(col, row)) do
+        if (b[2] == 18 and not b.top) or (b[1] == 18 and not b.left) then return "floor" end
+      end
+      return nil
+    end
     if region == "barn" then return "field_bare" end
     if region == "greenhouse" then return "slab" end
     return "floor"
@@ -1008,19 +1015,23 @@ local function drawGroundCached(ctx)
       vis.r1, vis.r2, vis.c1, vis.c2 = h.first, h.last, 1, h.cols
       drawGroundLayer(-100000, -100000, 200000, ctx.inside, 200000)
       vis.r1, vis.r2, vis.c1, vis.c2 = r1, r2, c1, c2
-      -- the boathouse slip: water between the planks, a little below them
+      -- the boathouse slip: one run of the bay's own water between the planks
+      -- (the same colour as the lake outside, no edges between tiles, so it
+      -- reads as the lake coming in). The gap in the front wall (the last
+      -- row) is half see-through, so it fades into the lake outside.
       for row = h.first, h.last do
         for col = 1, h.cols do
           if map.letter(col, row) == "~" then
+            -- (the gap fades out into the lake beyond)
+            local fade = row == h.last and 0.55 or 1
             local x, y = (col - 1) * T, (row - 1) * T
             local ax, ay = iso.point(x, y); local bx, by = iso.point(x + T, y)
-            local cx, cy = iso.point(x + T, y + T); local dx, dy = iso.point(x, y + T)
-            love.graphics.setColor(palette.get("lake_dark"))
+            local cx, cy = iso.point(x + T, y + T + 1); local dx, dy = iso.point(x, y + T + 1)
+            love.graphics.setColor(palette.get("lake", fade))
             love.graphics.polygon("fill", ax, ay, bx, by, cx, cy, dx, dy)
-            love.graphics.setColor(palette.get("lake", 0.9))
-            love.graphics.polygon("fill", ax, ay + 3, bx - 3, by + 1.5, cx, cy - 1, dx + 3, dy + 1.5)
-            love.graphics.setColor(palette.get("cream", 0.7))
-            love.graphics.line(ax - 4, ay + 8, ax, ay + 7, ax + 5, ay + 8)
+            love.graphics.setColor(palette.get("cream", 0.6 * fade))
+            local mx, my = iso.point(x + 12, y + 12)
+            love.graphics.line(mx - 5, my, mx - 1, my - 1, mx + 4, my)     -- a ripple
           end
         end
       end
@@ -3945,6 +3956,7 @@ local function standingThings(ctx)
             local behind = b[1] == 0 and b[3] == 6 and row > rowFrom and world.houseRooms.has(indoorName) and 13 or 0
             sadd(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2 - behind, function()
               if world.houseRooms.wall(indoorName, col, row, b, roomWindows(), day.darkness()) then return end   -- the painted farmhouse
+              if world.houseRooms.townWall(indoorName, col, row, b, roomWindows()) then return end   -- a town home's painted plaster
               -- (the greenhouse's glass: see-through, with a thin frame on top)
               if look.glass then boxAlpha = 0.45 end
               -- the cut top of the wall: one plain warm near-black for every
