@@ -11,6 +11,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Limestone has edges now (Hans): low broken ledges where grass meets rock and along the shore, rocks out in the water, and foam that laps at them. The crags and boulders come in several shapes, and the sea cave has a proper limestone mouth with rubble round it. Built from Hans's and Gemini's painted rocks.
 - A mountain trail climbs the big mountain to Lookout Ridge: switchbacks through the woods, a bench with a view, two rocky summits, and a natural hot spring in the hollow between them. Face the pool and press A to soak; it rests you by the hour, and your companion waits on the bank. The turnoff is on the mountain road, north of home.
 - A sea cave under Ironwood Bluffs: walk into the dark mouth in the rocks at the edge of the limestone. Inside there are pools that glow a little, a hole in the roof that lets daylight in, and fossils to look at.
+- Insect netting keeps new cabbage caterpillars off beds while letting rain through.
 - Clothes come in pieces (Hans): tops, bottoms, one-piece clothes, shoes and accessories that mix, for Thea and Leo. The apron is an accessory, so it comes off. The general store and the mirror are sorted the same way (L / R), and older saves keep their clothes.
 - Protect newer save slots and identify painted birdhouses by plot number.
 - Next jobs for ChatGPT are written up: old saves, insect netting, winter chores, and slugs with a toad (28 to 31).

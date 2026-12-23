@@ -519,6 +519,7 @@ local function findTarget()
       if spot and farm.canApply({ type = "cover", plot = spot.id, cover = state.placing }) then
         t.label = "Set " .. game.placingName(state.placing) .. " here (" .. bag.count(state.placing) .. ")"
       elseif spot and farm.underCover(spot) then t.note = "This bit is covered already"
+      elseif state.placing=="base.insect_net" then t.note="I need a raked bed without a trellis."
       elseif spot and farm.isTall(spot) then t.note = "Too tall to cover. I should mow it first"
       else t.note = "It won't fit here" end
     elseif spot and not spot.crop and not spot.blocked and not spot.vineOf and not farm.isWater(spot)
@@ -674,7 +675,7 @@ local function findTarget()
   if plot.trellis and (t.action=="dig" or t.action=="pile") then
     t.action, t.label, t.note = nil, nil, "I'll lift the trellis first."
   end
-  if plot==facingPlot and not plot.trellis and farm.stage(plot)==1
+  if plot==facingPlot and plot.cover~="base.insect_net" and not plot.trellis and farm.stage(plot)==1
       and (crops[plot.crop].habit or {}).trellis and bag.count("base.trellis")>0 then
     t.note = "I could put up the trellis in my bag while it's a sprout."
   end

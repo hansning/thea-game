@@ -8,6 +8,14 @@
 -- University of Minnesota Extension, Composting in home gardens
 -- https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/composting-in-home-gardens
 --
+-- University of Minnesota Extension, Caterpillars on cole crops
+-- https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/caterpillars-on-cole-crops
+-- Cover before egg laying. Check the leaves first for eggs or young caterpillars.
+-- University of Minnesota Extension, Extending the growing season
+-- https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/extending-the-growing-season
+-- Open covers on flowering squash to allow bee visits. No such step is needed
+-- for the leaves or immature flower heads harvested on our cabbage crops.
+--
 -- Saving seed from green beans, snow peas, tomatoes and peppers:
 -- University of Minnesota Extension, Saving vegetable seeds (reviewed 2024)
 -- https://extension.umn.edu/planting-and-growing-guides/saving-vegetable-seeds
