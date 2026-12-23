@@ -428,6 +428,9 @@ local function findTarget()
     local n = require("src.seedlings").ready()
     return { kind = "bench", col = fc, row = fr, label = n > 0 and "Pot up seedlings (" .. n .. ")" or "Potting bench" }
   end
+  -- Dad's armchair: let the time go by (src/rest.lua)
+  local chair = require("src.rest").target(fc, fr)
+  if chair then return chair end
   -- the rest of the furniture: have a look
   local houseLook = houseData.looks[letter] or require("data.farmhouse").looks[letter]   -- (the bathroom, stairs, rotten boards)
   if map.isInside(fc, fr) and houseLook then

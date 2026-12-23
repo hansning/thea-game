@@ -265,6 +265,15 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   Thea; boxes of junk "A" sorted with A, src/house.lua + data/house.lua, saved as "boxes"),
   with a stove for cooking (data/meals.lua) and eating from the bag (X) for energy.
 
+### Resting in Dad's armchair (2026-12-23)
+- Playtests found 12 to 15 idle hours a day. src/rest.lua: A at the farmhouse armchair runs the
+  world's clock at farming.restSpeed (20x, so 8 hours in 16 seconds) until half of the watered plants
+  dry out, the raccoon sets out, farming.restUntil (8 PM), or a button or step. Nothing is skipped:
+  main.lua's normal update runs, only with a quicker clock. It gives no energy.
+- Villagers walk in real time, so rest.stop() puts them where their routine says (villagers.settle).
+- Picking the fastest time speed (R2) mentions the armchair once each time the game is opened.
+- She stands by the chair: there's no sitting painting yet. Test: luajit tests/rest.lua.
+
 ### Calendar (2026-12-22)
 - data/calendar.lua holds it all: daysPerMonth (15), the month names, the five
   weekdays, weekend, startMonth (a farm starts in month 3, spring) and the seasons, which
@@ -395,8 +404,10 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   with it, so one painting does all 16 pictures per hero. `<hero>_<hat>_cut.png` takes away the hair that is under
   the hat (all of Thea's ponytail for the trapper hat). The inside of a brim only shows beside the head, never over it
   (Hans; INSIDE in the tool says where it starts). With a hat on, "base.worn" has 16 more pixels at the top of each picture (withHatRoom in src/sprites.lua).
-  Any hat goes with any clothes, also ones worn whole. Only fronts are painted: from behind, the front stands
-  in. To add a painted back: art_raw/hats/<hat>_back.png (facing up-right, level), then the tool again.
+  Any hat goes with any clothes, also ones worn whole. All six have painted backs too
+  (art_raw/hats/<hat>_back.png, facing up-right, level; their size and spot are in BACKS in the tool).
+  Hans's rules: hats small, low, eyes clear; Thea's ponytail is tucked up inside every hat;
+  only the fringe and the hair by the neck show.
 - Not built: jewellery (Hans: later).
 - Buy at the general store: a heading per kind, L / R jumps between them. Test: luajit tests/hero.lua, tests/mirror.lua.
 

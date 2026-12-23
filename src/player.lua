@@ -276,8 +276,8 @@ function player.startAction(kind, icon, held)
 end
 
 function player.isBusy()
-  -- (soaking: src/hot_spring.lua; up on a crag: src/climb.lua)
-  return player.action ~= nil or player.soaking ~= nil or player.perch ~= nil
+  -- (soaking: src/hot_spring.lua; up on a crag: src/climb.lua; in the armchair: src/rest.lua)
+  return player.action ~= nil or player.soaking ~= nil or player.perch ~= nil or player.resting ~= nil
 end
 
 -- How far through the current action she is, from 0 to 1

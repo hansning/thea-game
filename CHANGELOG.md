@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
 - Winter's "Stack branches" chore is close to home: within about 30 tiles of the farmhouse door. On calm winter days the one fallen branch lands near the house too.
+- Dad's armchair by the fire: press A to rest and the hours fly by (about 2 seconds each) until the beds dry out, the raccoon comes, 8 PM, or you get up.
+- The six hats have their own painted backs (Hans's paintings), so they look right when Thea or Leo walks away. Thea tucks her ponytail up inside the hats, and the eyes show under every hat.
 - Thea can climb the stepped crags: A to go up, push toward another crag to hop across, A to climb down. The small ledges and loose rocks are painted to match the crags, and the sea cave's inner wall has a solid rocky top.
 - The sea cave has Hans's Gemini paintings: a deep limestone mouth in a rocky bluff with fallen slabs round it (snow and icicles in winter), damp rock walls inside, and new crags on Lookout Ridge.
 - Vegetables, honey and seedlings can be taken back off the farm stand (one bunch or pot at a time, with their picking dates kept intact).

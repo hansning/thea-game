@@ -413,7 +413,8 @@ function hud.draw(state, carrots, energy)
   -- (the clock also stays up for the last two hours before bedtime, so the
   -- evening doesn't sneak up on her; Hans, 2026-12-15)
   local late = day.hour >= farming.bedtimeHour - CLOCK_EVENING_HOURS
-  local clockBottom = drawClock(late and 1 or fade)
+  -- (and while she rests in the armchair, to watch the hours go by)
+  local clockBottom = drawClock((late or require("src.player").resting) and 1 or fade)
   if state.scene == "place" then drawStall(clockBottom) end
 
   local y = screen.H - 12 - TOOL           -- the bottom row
