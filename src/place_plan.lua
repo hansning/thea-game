@@ -1,0 +1,47 @@
+-- src/place_plan.lua: draws a big place's ground from a short list of steps, so a
+-- 6 acre farm (Hans, 2026-12-23: the farms should be about as big as Thea's)
+-- doesn't need ninety long lines of letters in data/places.lua.
+--
+-- plan = { w = tiles wide, h = tiles deep, steps... }. It starts as yard grass, and each step
+-- paints a rectangle over what's there, later ones on top:
+--   { "v", col, row, w, h }            the letter to paint (data/places.lua lists them)
+--   down = 3                           only every third row (vine rows)
+--   across = 4                         only every fourth column (orchard trees)
+--   chance = 0.2                       only here and there, about one tile in five
+--   edge = true                        only round the outside (a fence)
+--   on = "a"                           only over these letters
+local plan = {}
+
+-- "Here and there", but always the same tiles: 0 to 1 from a tile's spot.
+-- (Never random: the woods mustn't move between two visits.)
+local function speck(col, row)
+  local n = math.sin(col * 12.9898 + row * 78.233) * 43758.5453
+  return n - math.floor(n)
+end
+
+-- The place's ground, as a list of rows of letters
+function plan.rows(p)
+  local grid = {}
+  for row = 1, p.h do
+    grid[row] = {}
+    for col = 1, p.w do grid[row][col] = "l" end
+  end
+  for i, s in ipairs(p) do
+    local letter, c1, r1, w, h = s[1], s[2], s[3], s[4] or 1, s[5] or 1
+    assert(c1 >= 1 and r1 >= 1 and c1 + w - 1 <= p.w and r1 + h - 1 <= p.h,
+      "plan step " .. i .. " (" .. letter .. ") goes off the edge of the place")
+    for row = r1, r1 + h - 1, s.down or 1 do
+      for col = c1, c1 + w - 1, s.across or 1 do
+        local rim = row == r1 or row == r1 + h - 1 or col == c1 or col == c1 + w - 1
+        if (not s.edge or rim) and (not s.on or s.on:find(grid[row][col], 1, true))
+          and (not s.chance or speck(col, row) < s.chance) then
+          grid[row][col] = letter
+        end
+      end
+    end
+  end
+  for row = 1, p.h do grid[row] = table.concat(grid[row]) end
+  return grid
+end
+
+return plan
