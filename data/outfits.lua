@@ -1,19 +1,20 @@
 -- data/outfits.lua: clothes to buy at the general store (village building 1), and
 -- change into at the mirror at home (src/mirror.lua).
 --
--- A hero wears a top, a bottom, shoes and an accessory, in any mix. One-piece
+-- A hero wears a top, a bottom, shoes, a hat and an accessory, in any mix. One-piece
 -- clothes (overalls, a dress) take the place of the top and the bottom.
 -- Every piece is cut from Hans's Gemini paintings (tools/cut_clothes.py) and they're
 -- laid over each other once, when something is put on (src/wardrobe.lua).
 --
 --   id     stable ID (saved), never reuse or rename
---   slot   top, bottom, full (one piece), shoes or extra (accessories)
+--   slot   top, bottom, full (one piece), shoes, hat or extra (accessories)
 --   name   shown in the shop
 --   say    how a sentence names it, if not the name in small letters
 --   piece  its cut-out per hero ID (data/clothes_art.lua, without the hero's name).
 --          A hero without one can't buy it.
 --   sheet  instead of piece: whole pictures (data/painted.lua) worn as they are, with
 --          their own shoes (or bare feet) and no accessories
+--   hat    instead of piece: which hat (tools/fit_hats.py, assets/sprites/painted/hats/)
 --   hands  whose hands it has: the outfit it was cut from (data/hero_looks.lua)
 --   hue    a new colour for the pale blue shirt, degrees round the colour wheel
 --          (0 red, 30 orange, 60 yellow, 120 green, 210 blue, 280 purple)
@@ -67,17 +68,24 @@ local outfits = {
   { id = "base.slippers", slot = "shoes", name = "Slippers", piece = both("shoes_slippers"), price = 15 },
   { id = "base.sandals", slot = "shoes", name = "Sandals", piece = { thea = "shoes_sandals" }, price = 25 },
   { id = "base.loafers", slot = "shoes", name = "Loafers", piece = { theo = "shoes_loafers" }, price = 40 },
-  -- accessories (hats and jewelry come later)
+  -- hats: anyone can wear any of them, with anything
+  { id = "base.sun_hat", slot = "hat", name = "Sun hat", hat = "sun", price = 25 },
+  { id = "base.felt_hat", slot = "hat", name = "Felt hat", hat = "felt", price = 45 },
+  { id = "base.flat_cap", slot = "hat", name = "Flat cap", hat = "flatcap", price = 30 },
+  { id = "base.bucket_hat", slot = "hat", name = "Bucket hat", hat = "bucket", price = 20 },
+  { id = "base.toque", slot = "hat", name = "Striped toque", hat = "toque", price = 20 },
+  { id = "base.trapper_hat", slot = "hat", name = "Trapper hat", hat = "trapper", price = 55 },
+  -- accessories (jewellery comes later)
   { id = "base.apron", slot = "extra", name = "Canvas apron", piece = both("extra_apron"), price = 0, start = true },
 }
 
 -- the kinds, in the order the store and the mirror show them
 outfits.slots = {
   { id = "top", name = "Tops" }, { id = "bottom", name = "Bottoms" }, { id = "full", name = "One-piece" },
-  { id = "shoes", name = "Shoes" }, { id = "extra", name = "Accessories" },
+  { id = "shoes", name = "Shoes" }, { id = "hat", name = "Hats" }, { id = "extra", name = "Accessories" },
 }
 
--- Outfits sold before clothes came in pieces (saves up to version 22): what an owner gets instead
+-- Outfits sold before clothes came in pieces (saves up to version 25): what an owner gets instead
 outfits.retired = {
   ["base.tank_jeans"]  = { "base.tank_top", "base.jeans" },
   ["base.pyjamas"]     = { "base.tee", "base.pyjama_bottoms", "base.slippers" },

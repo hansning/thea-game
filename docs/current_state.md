@@ -386,7 +386,14 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Known gaps: both painted steps came out the same, so the walk is step, together, step, together,
   and the run is run, step. Thea's raincoat borrows the wool coat, in yellow, for run, wind-up and
   arms wide. Zoomed far in, some edges between pieces are a little dotted.
-- Not built: hats (a Gemini sheet is asked for) and jewellery (Hans: later).
+- Hats (Hans, 2026-12-23): six of Hans's Gemini hats (art_raw/hats/), fitted by tools/fit_hats.py. Each was placed by
+  hand on the standing picture; the tool finds how the head moved and tilted in every other pose and moves the hat
+  with it, so one painting does all 16 pictures per hero. `<hero>_<hat>_cut.png` takes away the hair that is under
+  the hat (all of Thea's ponytail for the trapper hat). The inside of a brim only shows beside the head, never over it
+  (Hans; INSIDE in the tool says where it starts). With a hat on, "base.worn" has 16 more pixels at the top of each picture (withHatRoom in src/sprites.lua).
+  Any hat goes with any clothes, also ones worn whole. Only fronts are painted: from behind, the front stands
+  in. To add a painted back: art_raw/hats/<hat>_back.png (facing up-right, level), then the tool again.
+- Not built: jewellery (Hans: later).
 - Buy at the general store: a heading per kind, L / R jumps between them. Test: luajit tests/hero.lua, tests/mirror.lua.
 
 ### The mirror at home (Hans, 2026-12-23)
