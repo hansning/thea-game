@@ -15,6 +15,7 @@ local sprites = require("src.sprites")
 local painted = require("data.painted")
 local art = require("data.furniture_art")
 local interiors = require("data.interiors")
+local fires = require("src.fires")
 local T = map.TILE
 
 local furniture = {}
@@ -95,7 +96,16 @@ end
 
 -- Against the left wall, and not in the back row: turned to face the room
 local function onLeftWall(col, row)
-  return map.letter(col - 1, row) == "W" and map.letter(col, row - 1) ~= "W"
+  return map.backTo(col, row) == "left"
+end
+
+-- Is there a fireplace on the right-hand side of the room, back from here?
+-- (then an armchair turns that way)
+local function nearHearth(col, row)
+  for up = 1, 3 do
+    if map.letter(col + 1, row - up) == "@" then return true end
+  end
+  return false
 end
 
 -- How each letter is drawn: col, row = its tile; x, y = the tile's back corner
@@ -103,8 +113,16 @@ end
 local pieces = {
   u = function(col, row, x, y) return put("counter_sink", x + 13, y + 10) end,
   i = function(col, row, x, y) return put("fridge", x + 12, y + 10) end,
-  K = function(col, row, x, y) return put("stove", x + 12, y + 10) end,
-  o = function(col, row, x, y) return put("armchair", x + 12, y + 12) end,
+  K = function(col, row, x, y)
+    if not put("stove", x + 12, y + 10) then return false end
+    local sx, sy = iso.point(x + 12, y + 10)
+    fires.stove(sx, sy + art.furniture.stove.sides / 6)
+    return true
+  end,
+  o = function(col, row, x, y)
+    -- beside the hearth it's turned toward the fire's side of the room
+    return put("armchair", x + 12, y + 12, nearHearth(col, row))
+  end,
   q = function(col, row, x, y) return put("dresser", x + 12, y + 7) end,
   A = function(col, row, x, y)
     if map.boxGone(col, row) then return true end
@@ -129,6 +147,7 @@ local pieces = {
     -- a chair turns to face the table beside it
     if map.letter(col, row - 1) == "T" then return put("chair_back", x + 12, y + 12) end
     if map.letter(col - 1, row) == "T" then return put("chair_back", x + 12, y + 12, true) end
+    if map.letter(col - 1, row) == "z" then return put("chair", x + 12, y + 12, true) end   -- its back to the bookshelf
     return put("chair", x + 12, y + 12, map.letter(col + 1, row) == "T")
   end,
   z = function(col, row, x, y)
@@ -141,6 +160,9 @@ local pieces = {
     return downColumn("bed", i, x, y, x + 12, false)
   end,
   ["{"] = function(col, row, x, y)
+    if map.letter(col, row - 1) == "{" or map.letter(col, row + 1) == "{" then      -- along the right wall
+      return downColumn("tub", (run("{", col, row, 0, 1)), x, y, x + 31, true)
+    end
     local i, n = run("{", col, row, 1, 0)
     return alongRow("tub", i, n, x, y + 12)
   end,
@@ -184,6 +206,11 @@ end
 -- name = the room's name in src/map.lua (indoorName).
 function furniture.draw(ch, col, row, x, y, name)
   if not pieces[ch] or not sprites.painted["base.furniture"] then return false end
+  -- on the farmhouse's own wall tiles: move up to the thin wall's face
+  local side, onTile = map.backTo(col, row)
+  if onTile then
+    if side == "back" then x, y = x + map.cornerSlide(col, row), y + 5 else x = x + 5 end
+  end
   return pieces[ch](col, row, x, y, rooms[name])
 end
 

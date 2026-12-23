@@ -62,9 +62,11 @@ end
 
 local listCovers      -- further down: which plots are under glass or plastic
 function farm.setup()
+  farm.roomVersion = farm.roomVersion + 1
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
   farm.plots, farm.byTile, farm.carrots = {}, {}, 0   -- start clean (also for a new farm)
   farm.trees = {}
+  farm.cellar = nil
   farm.bin = nil
   farm.colours = {}
   farm.rebuilt = {}                                     -- the barn starts as a ruin
@@ -319,7 +321,7 @@ function farm.saveData()
   local cleared = {}
   for id in pairs(farm.cleared) do cleared[#cleared + 1] = id end
   table.sort(cleared)
-  return { carrots = farm.carrots, plots = plots, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin }
+  return { carrots = farm.carrots, plots = plots, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin, cellar = farm.cellar }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -340,7 +342,9 @@ local retiredHeight = {}
 for _, t in ipairs(terrain.retired or {}) do retiredHeight[t[2] * 4096 + t[1]] = t[3] end
 
 function farm.loadData(data, treesWerePlots, version)
+  farm.roomVersion = farm.roomVersion + 1
   farm.version = farm.version + 1   -- replace cached terrain from the previous farm
+  farm.cellar = data.cellar
   farm.bin = data.bin   -- absent through v14, scraps stay in the bag
   farm.colours = data.colours or {}
   farm.carrots = data.carrots or 0
@@ -372,6 +376,11 @@ function farm.loadData(data, treesWerePlots, version)
       end
       plot.wet = plot.wet or 0
       plot.growth = plot.growth or 0
+      -- before version 18 crops grew five times faster: keep each as far along as it was
+      if version and version < 18 and crops[plot.crop] then
+        local was = math.floor(crops[plot.crop].realDays * 24 / 70 + 0.5) * farming.secondsPerHour
+        plot.growth = math.min(1, plot.growth / was) * crops[plot.crop].growTime
+      end
       plot.wild = plot.wild or 0          -- older saves: the grass starts growing back now
       plot.height = plot.height or startHeight or 0   -- older saves: the starting pond and rise
       -- older saves: the square rise and ridge became round hills (data/terrain.lua)
@@ -598,6 +607,9 @@ function farm.canApply(action)
   local plot = farm.plots[action.plot]
   if not plot then return false end
   local t = action.type
+  if t=="setCellar" or t=="moveCellar" or t=="store" or t=="withdraw" then
+    return require("src.cellar").can(farm, plot, action)
+  end
   if t=="setBin" or t=="moveBin" or t=="bin" or t=="spread" then
     return compost.can(farm,plot,t)
   end
@@ -691,9 +703,17 @@ local function noteChange(col, row)
   c[#c + 1] = { col, row }
 end
 function farm.clearChanges() farm.changes = {} end
+-- Goes up only when something may look different indoors, so that digging in
+-- the yard doesn't repaint the room behind the greenhouse glass (src/glass_rooms.lua).
+farm.roomVersion = 0
+local function noteRoom(row)
+  local yard = map.regions.farm
+  if not row or row < yard.first or row > yard.last then farm.roomVersion = farm.roomVersion + 1 end
+end
 
 function farm.apply(action)
   if not farm.canApply(action) then return false end
+  noteRoom(action.plot and farm.plots[action.plot] and farm.plots[action.plot].row or action.row)
   -- Both only change the look of a standing crop: a new version redraws it
   -- (src/stills.lua keeps crops as pictures), but no ground needs repainting.
   if action.type == "gardenMorning" then
@@ -709,6 +729,10 @@ function farm.apply(action)
   farm.version = farm.version + 1
   local p = action.plot and farm.plots[action.plot]
   noteChange(p and p.col or action.col, p and p.row or action.row)
+  if action.type=="setCellar" or action.type=="moveCellar" or action.type=="store" or action.type=="withdraw" then
+    require("src.cellar").apply(farm, p, action)
+    return true
+  end
   if action.type=="setBin" or action.type=="moveBin" or action.type=="bin" or action.type=="spread" then
     compost.apply(farm,p,action.type)
     return true
@@ -863,8 +887,10 @@ function farm.update(dt, dryRate, growRate)
     if plot.wet > 0 then
       if plot.crop then
         local def = crops[plot.crop]
-        local speed = growSpeed(def, plot, growRate)
-        plot.growth = math.min(plot.growth + dt * speed, def.growTime)
+        if plot.growth ~= def.growTime then   -- ripe crops have nothing left to work out
+          local speed = growSpeed(def, plot, growRate)
+          plot.growth = math.min(plot.growth + dt * speed, def.growTime)
+        end
         spreadVines(plot, def)
       end
       local drying = plot.mulched and farming.mulchDrying or 1

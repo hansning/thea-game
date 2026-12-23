@@ -60,7 +60,7 @@ local function guideContext()
   }
 end
 
--- what the Saturday market (src/farmers_market.lua) needs from the rest of the game
+-- what the Fivesday market (src/farmers_market.lua) needs from the rest of the game
 farmersMarket.hooks = {
   count = picked, take = takePicked, give = givePicked,
   pay = function(dollars) market.money = market.money + dollars end,
@@ -73,6 +73,7 @@ local function gatherSave()
   syncFreshness()
   return {
     day = day.number,
+    calendar = day.saveData(),             -- how long seasons are, so a date survives a change
     farm = farm.saveData(),
     bag = { items = bag.items, built = bag.built },
     pickups = pickups.list,
@@ -110,7 +111,7 @@ end
 local function applySave(data)
   if data.beeHotel == nil and data.bag.built and data.bag.built["base.bee_hotel"] then data.beeHotel = OLD_BEE_HOTEL end
   require("src.farm_move").update(data)    -- before version 7 the farm was laid out another way
-  day.number = data.day
+  day.loadData(data.day, data.calendar)    -- older saves: the same point of the same season
   state.hero = heroes[data.hero or ""] and data.hero or "thea"
   state.heroName = require("src.hero_page").cleanName(data.heroName)   -- older saves: nil
   player.hero = state.hero

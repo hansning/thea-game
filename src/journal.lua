@@ -240,41 +240,45 @@ local function fixitPage(y)
   return y
 end
 
+-- This month, a week to a row (data/calendar.lua)
 local function calendarPage(y)
   local season = day.season()
-  y = heading(season.name .. ", year " .. day.year(), LEFT_X, y)
+  y = heading(day.monthName() .. ", year " .. day.year(), LEFT_X, y)
   local left = calendar.daysPerSeason - day.dayOfSeason()
   local nextSeason = day.seasonOf(day.number + left + 1).name
-  y = line(left == 0 and (nextSeason .. " starts tomorrow.") or (nextSeason .. " in " .. left .. " days."), LEFT_X, y, "bark") + 4
+  y = line(season.name .. ". " .. (left == 0 and (nextSeason .. " starts tomorrow.")
+    or (nextSeason .. " in " .. (left + 1) .. " days.")), LEFT_X, y, "bark") + 4
 
-  local first = day.number - day.dayOfSeason() + 1
-  local cell, gap = 96, 14
+  local first = day.number - day.dayOfMonth() + 1
+  local perRow, gap, cellH = #calendar.weekdays, 8, 74
+  local cellW = math.floor((PAGE_W - gap * (perRow - 1)) / perRow)
   local small = hud.smallFont
-  local below = small:getHeight() + 4       -- room under each day for the weather's name
-  for i = 0, calendar.daysPerSeason - 1 do
+  love.graphics.setFont(small)
+  for i, name in ipairs(calendar.weekdays) do
+    ink(i == calendar.weekend and "barn_red" or "bark")
+    love.graphics.printf(name, LEFT_X + (i - 1) * (cellW + gap) - gap, y, cellW + 2 * gap, "center")
+  end
+  y = y + small:getHeight() + 4
+  for i = 0, calendar.daysPerMonth - 1 do
     local n = first + i
-    local cx = LEFT_X + (i % 5) * (cell + gap)
-    local cy = y + math.floor(i / 5) * (cell + gap + below)
+    local cx = LEFT_X + (i % perRow) * (cellW + gap)
+    local cy = y + math.floor(i / perRow) * (cellH + gap)
     ink(n == day.number and "wheat_light" or "sand_light")
-    love.graphics.rectangle("fill", cx, cy, cell, cell, 8)
+    love.graphics.rectangle("fill", cx, cy, cellW, cellH, 8)
     ink(n == day.number and "barn_red" or "limestone")
     love.graphics.setLineWidth(n == day.number and 3 or 1)
-    love.graphics.rectangle("line", cx, cy, cell, cell, 8)
+    love.graphics.rectangle("line", cx, cy, cellW, cellH, 8)
     love.graphics.setLineWidth(1)
     love.graphics.setFont(small)
     ink("ink", n > day.number and 0.5 or 1)
     love.graphics.print(tostring(i + 1), cx + 6, cy + 2)
     if n <= day.number + 2 then
-      local wx = weather.forDay(n)
-      hud.weatherIcon(wx.icon, cx + cell / 2 + 10, cy + cell / 2 + 10, 20)
-      if n == day.number then
-        ink("bark")
-        love.graphics.printf(wx.name, cx - 20, cy + cell + 2, cell + 40, "center")
-      end
+      hud.weatherIcon(weather.forDay(n).icon, cx + cellW - 28, cy + cellH / 2 + 6, 20)
     end
   end
-  y = y + 2 * (cell + gap + below) + 4
-  y = para("The next two days show the forecast.", LEFT_X, y, "driftwood")
+  y = y + math.ceil(calendar.daysPerMonth / perRow) * (cellH + gap) + 4
+  y = para("Today: " .. weather.today.name:lower() .. ". The next two days show the forecast.", LEFT_X, y, "driftwood")
+  if not season.frozen then y = para("Fivesday is market day in the Wick.", LEFT_X, y, "driftwood") end
   if season.frozen then y = para("The ground is frozen: crops rest until spring.", LEFT_X, y, "lake_dark") end
   if wipeAsked then
     y = para("Start a brand-new farm? This farm will be gone. Y again: yes. B: no.", LEFT_X, y + 6, "barn_red")

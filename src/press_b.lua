@@ -80,6 +80,12 @@ local function pressB()
     game.say("I'll keep this trellis for another bed.")
     return
   end
+  if target.kind=="cellar" then
+    if farm.apply{type="moveCellar",plot=farm.plotAt(target.col,target.row).id} then
+      state.placing = "base.cellar"
+    else game.say(target.note) end
+    return
+  end
   if target.kind=="bin" and not raccoon.inReach(player) and not critters.inReach(player)
       and farm.apply{type="moveBin",plot=target.plot.id} then
     state.placing = "base.compost_bin"

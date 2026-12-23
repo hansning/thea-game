@@ -22,6 +22,7 @@ end
 require("data.testing").on = false      -- the real numbers
 farm.setup(); market.reset(); seedlings.reset(); villagers.reset()
 day.number = 1
+local calendar = require("data.calendar")
 local TOMATO = "base.tomato_seedling"
 
 -- 1. the bench
@@ -76,9 +77,9 @@ end
 check(not seedlings.growing(id) and seedlings.remember(id, "base.squash"), "after the harvest they'd like another")
 
 -- 5. winter comes first
-seedlings.reset(); day.number = 28
+seedlings.reset(); day.number = 3 * calendar.daysPerSeason - 2
 seedlings.remember("base.owen", "base.bok_choy")
-day.number = 31
+day.number = 3 * calendar.daysPerSeason + 1
 check(seedlings.ask("base.owen"):find("frost", 1, true) and not seedlings.growing("base.owen"), "the frost gets a late one")
 
 -- 6. out of season they stay on the stand
@@ -86,14 +87,14 @@ market.stand = { [TOMATO] = 3 }
 earned, buyers = market.overnight()
 check(earned == 0 and #buyers == 0 and market.stand[TOMATO] == 3, "nobody buys tomato seedlings in winter")
 
--- 7. the Saturday market: the customer you see is the one who remembers
-seedlings.reset(); day.number = 6; market.stand = {}
+-- 7. the Fivesday market: the customer you see is the one who remembers
+seedlings.reset(); day.number = 5; market.stand = {}
 fm.loadData(nil)
 fm.hooks = { count = bag.count, take = bag.take, give = bag.add, pay = function() end }
 bag.items = { [TOMATO] = 6 }
-check(fm.setUp(6, false), "seedlings go on the market table")
+check(fm.setUp(5, false), "seedlings go on the market table")
 fm.customers = { { state = "waiting", wants = { { crop = TOMATO, n = 1 } }, def = { painted = "grandma" } } }
-local words, paid = fm.serve(6)
+local words, paid = fm.serve(5)
 check(paid == fm.price(TOMATO), "sold: " .. words)
 check(seedlings.bought["base.townsfolk_grandma"].crop == "base.tomato", "the woman with the basket remembers it")
 check(fm.phrase(TOMATO, 2) == "2 pots of tomato seedlings", "customers can ask for them")

@@ -29,10 +29,11 @@ local function geese(region,day)
   end
   return n
 end
-for day=31,40 do
+local S=require("data.calendar").daysPerSeason
+for day=3*S+1,4*S do
   assert(geese("marsh",day)==0 and geese("sandbar",day)==2)
 end
-assert(geese("marsh",41)==1 and geese("sandbar",41)==1)
+assert(geese("marsh",4*S+1)==1 and geese("sandbar",4*S+1)==1)
 clock.hour=12
 local raccoon=visit("north_woods",1)[2]
 for i=1,10 do wild.update(.05,"north_woods",p,1) end
@@ -42,7 +43,7 @@ for i=1,5 do wild.update(.05,"north_woods",p,1) end
 assert(not raccoon.dozing)
 clock.hour=8
 local wet,hot,autumn=false,false,false
-for day=1,40 do
+for day=1,4*S do
   clock.hour=12
   local rabbit=visit("north_woods",day)[1]
   rabbit.state,rabbit.think,rabbit.timer="wander",0,0

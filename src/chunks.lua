@@ -120,7 +120,7 @@ for _, p in pairs(data.places) do
     end
   end
   -- towns and farms get cleared land around them (not the wild woods)
-  if p.letter ~= "O" and p.letter ~= "H" and p.letter ~= "N" then
+  if p.letter ~= "O" and p.letter ~= "H" and p.letter ~= "N" and p.letter ~= "I" then
     for row = b.row - CLEAR, b.row + b.h - 1 + CLEAR do
       for col = b.col - CLEAR, b.col + b.w - 1 + CLEAR do clearing[id(col, row)] = true end
     end
@@ -246,6 +246,9 @@ local function makeLetter(col, row)  -- returns the letter, and the traced heigh
   if roadAt[k] then return "=", high end
   if land < 0.5 then return "~", high end
   if gorgeAt[k] and gorgeAt[k] < 1.6 then return "k", high end   -- the gorge's rock walls
+  for _, s in ipairs(data.rockyShores or {}) do            -- a wide shelf of bare rock
+    if land < 0.8 and (col - s[1]) ^ 2 + (row - s[2]) ^ 2 < s[3] ^ 2 then return "k", high end
+  end
   if land < 0.56 then return "b", high end                 -- the shore
   if isDune(math.floor((col - 1) / SCALE), math.floor((row - 1) / SCALE)) then
     return noise(col, row, 5, 6) > 0.75 and "g" or "b", high       -- dunes

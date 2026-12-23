@@ -56,7 +56,7 @@ local function lookText(look)
   return look.any
 end
 
--- Has Thea been asked to join the Saturday market? (the task
+-- Has Thea been asked to join the Fivesday market? (the task
 -- base.q_market in data/quests.lua; older saves that already sold there count)
 local function marketInvited()
   local st = quests.status["base.q_market"]
@@ -69,11 +69,11 @@ local function stallTarget(col, row)
   local mine = col == marketData.stall[1] and row == map.regions.village.first - 1 + marketData.stall[2]
   if mine and not marketInvited() then
     t.note = villagers.marketDay and "An empty table. It's kept for growers the market asks to join... one day, maybe."
-      or "A market table. They fill up on Saturdays."
+      or "A market table. They fill up on Fivesdays."
     return t
   end
   if not mine then
-    t.note = villagers.marketDay and "Someone's market table" or "A market table. They fill up on Saturdays."
+    t.note = villagers.marketDay and "Someone's market table" or "A market table. They fill up on Fivesdays."
     return t
   end
   if farmersMarket.stall then
@@ -89,13 +89,13 @@ local function stallTarget(col, row)
     return t
   end
   if not farmersMarket.isMarketDay(day.number) then
-    t.note = "My market table. Saturdays, 8 AM to 1 PM... I hope people stop by."
+    t.note = "My market table. Fivesdays, 8 AM to 1 PM... I hope people stop by."
   elseif farmersMarket.lastMarket == day.number then
-    t.note = "Market's done for today. Next Saturday, then."
+    t.note = "Market's done for today. Next Fivesday, then."
   elseif day.hour < marketData.setUp then
     t.note = "Bit early. I can set up from " .. marketData.setUp .. " AM."
   elseif day.hour >= marketData.closes then
-    t.note = "Everyone's packed up. Next Saturday!"
+    t.note = "Everyone's packed up. Next Fivesday!"
   else
     t.label = "Set up your stall"
     if not bag.built["base.wheelbarrow"] then t.note = "No wheelbarrow... I'll just bring what I can carry" end
@@ -200,7 +200,7 @@ local function findTarget()
   local letter = map.letter(fc, fr)
 
   -- the village: someone to talk to, a building's door, or the notice board
-  local person = villagers.inReach(player)
+  local person = villagers.inReach(player) or villagers.inReach(player, require("src.town_crowd").list)
   if person then
     -- someone who bought a seedling has news of it (not before they've met)
     local pot = (person.def.townsfolk or person.chats > 0) and require("src.seedlings").askAbout(person.id)
@@ -212,7 +212,7 @@ local function findTarget()
   -- or junk lying in the grass (data/clutter.lua)
   local job = repairs.target(fc, fr, player.energy, game.energyCost)
   if job then return job end
-  -- the market tables on the green: Thea's stall on Saturdays (src/farmers_market.lua)
+  -- the market tables on the green: Thea's stall on Fivesdays (src/farmers_market.lua)
   if letter == "!" then return stallTarget(fc, fr) end
   -- a locked town door (src/town_doors.lua: opening hours, friends' homes)
   if letter == "D" and map.doorLocked(fc, fr) then
@@ -250,8 +250,12 @@ local function findTarget()
   end
   if letter == "N" then return { kind = "notice", col = fc, row = fr, label = "Read the notice board" } end
   -- something to look at in the neighbouring farms and wild areas
-  if placesData.looks[letter] then
-    return { kind = "look", col = fc, row = fr, label = "Look", letter = letter, text = lookText(placesData.looks[letter]) }
+  -- (a place can have its own words for a letter: its "looks" in data/places.lua)
+  local r = map.regions[map.regionOfRow(fr) or ""]
+  local own = r and r.place and placesData.places[r.place]
+  local look = own and own.looks and own.looks[letter] or placesData.looks[letter]
+  if look then
+    return { kind = "look", col = fc, row = fr, label = "Look", letter = letter, text = lookText(look) }
   end
 
   -- a branch or stone on the ground: any tool can pick it up
@@ -265,6 +269,11 @@ local function findTarget()
   local hotel = state.beeHotel
   if hotel and hotel.col == fc and hotel.row == fr then
     return { kind = "hotel", col = fc, row = fr, label = "Move bee hotel" }
+  end
+  if farm.cellar and not state.placing and farm.cellar.col==fc and farm.cellar.row==fr then
+    local n = require("src.cellar").size(farm.cellar)
+    return {kind="cellar", label="Open cellar", col=fc, row=fr, bHint=n==0 and "Move" or nil,
+      note=n==0 and "I can move it while it's empty." or "I'll empty the cellar before moving it."}
   end
   if farm.bin and not state.placing and farm.bin.col==fc and farm.bin.row==fr then
     return require("src.compost").target(farm.bin,farm.plotAt(fc,fr))
@@ -434,6 +443,12 @@ local function findTarget()
   if state.placing and not map.isInside(fc, fr) then
     local spot = farm.plotAt(fc, fr)
     local t = { kind = "place", col = fc, row = fr, bHint = "Later" }
+    if state.placing=="base.cellar" then
+      t.setCellar = true
+      if spot and farm.canApply{type="setCellar",plot=spot.id} then t.label="Set cellar"
+      else t.note="I need open ground." end
+      return t
+    end
     if state.placing=="base.trellis" then
       t.kind, t.plot = "trellis", spot
       if spot and farm.canApply{type="setTrellis",plot=spot.id} then t.label="Set trellis"
@@ -600,8 +615,10 @@ local function findTarget()
   -- the Keen Eye skill: how the crop in front of her is doing
   if plot.crop and stats.has("base.keen_eye") then
     local hours = farm.hoursLeft(plot, game.growRate())
+    local left = hours and math.max(1, math.floor(hours + 0.5)) .. " more hours"
+    if hours and hours >= 36 then left = math.floor(hours / 24 + 0.5) .. " more days" end   -- (24 damp hours each)
     t.note = crops[plot.crop].name .. ": " .. (plot.wet <= 0 and "thirsty. " or "")
-      .. (hours and "Ready after about " .. math.max(1, math.floor(hours + 0.5)) .. " more hours of damp soil"
+      .. (hours and "Ready after about " .. left .. " of damp soil"
         or "Resting until spring")
   end
   -- winter: the ground is frozen solid

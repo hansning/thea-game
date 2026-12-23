@@ -34,3 +34,27 @@ def paint(name, dark, mid, light, seed):
 
 paint("rock", (112, 108, 104), (156, 151, 143), (190, 184, 172), 5)
 paint("peak", (196, 200, 206), (228, 229, 228), (250, 249, 244), 9)
+# the flat shelves of the rocky shore: paler and warmer than the mountains
+def slabs(name, count, seed):
+    """Break a painting into flat slabs: dark joints, and each slab its own tone."""
+    path = "assets/sprites/painted/ground_world/%s.png" % name
+    rgb = np.array(Image.open(path), float)
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:H, 0:W]
+    warp = 5 * wash(rng, 1.9, 1.2)                      # so the joints wander
+    best, second, which = np.full((H, W), 1e9), np.full((H, W), 1e9), np.zeros((H, W), int)
+    for n in range(count):
+        cx, cy = rng.uniform(0, W), rng.uniform(0, H)
+        dx = (xx - cx + warp + W / 2) % W - W / 2       # (measured round the edges: it repeats)
+        dy = ((yy - cy + warp + H / 2) % H - H / 2) * 2.4
+        d = np.hypot(dx, dy)
+        second = np.where(d < best, best, np.minimum(second, d))
+        which = np.where(d < best, n, which)
+        best = np.minimum(best, d)
+    tone = rng.uniform(-9, 9, count)[which][..., None]
+    joint = np.clip(1 - (second - best) / 5, 0, 1)[..., None] * 0.42
+    rgb = (rgb + tone) * (1 - joint) + np.array((104, 98, 90)) * joint
+    Image.fromarray(np.clip(rgb, 0, 255).astype("uint8")).save(path)
+
+paint("limestone", (150, 143, 130), (190, 182, 166), (214, 207, 191), 12)
+slabs("limestone", 17, 3)

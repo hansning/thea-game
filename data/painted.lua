@@ -70,6 +70,8 @@ local painted = {
     [102] = { file = "house_boards", tiles = 2 }, [103] = { file = "house_lino", tiles = 2 },
     -- the area map's mountains (tools/make_mountain_ground.py)
     [100] = { file = "rock", tiles = 4 }, [101] = { file = "peak", tiles = 4 },
+    -- the flat limestone of the rocky shore (the same tool)
+    [104] = { file = "limestone", tiles = 4 },
     -- tall wild grass (Claude's code-painted grass, already in the game's view)
     [33] = { file = "tall_grass", tiles = 2 }, [34] = { file = "tall_grass", tiles = 2 },
     [38] = { file = "tall_grass", tiles = 2 }, [39] = { file = "tall_grass", tiles = 2 },
@@ -226,6 +228,29 @@ local painted = {
     ["base.coop"] = {
       file = "coop.png", frame = { 96, 96 }, anchor = { 48, 94 },
       poses = { coop = { row = 1, frames = { 1 } }, coop_winter = { row = 1, frames = { 2 } } },
+    },
+    -- glass and plastic to grow under (tools/pack_see_through.py): the cold
+    -- frame, and a tile of low tunnel on its own, at the front end of a run, in
+    -- the middle, and at the back end. Second row: in snow. The anchor is the
+    -- middle of the tile. The tunnel runs down a column; mirrored, along a row.
+    ["base.covers"] = {
+      file = "covers.png", frame = { 92, 108 }, anchor = { 46, 86 },
+      poses = {
+        cold_frame = { row = 1, frames = { 1 } }, alone = { row = 1, frames = { 2 } }, front = { row = 1, frames = { 3 } },
+        middle = { row = 1, frames = { 4 } }, back = { row = 1, frames = { 5 } },
+        cold_frame_winter = { row = 2, frames = { 1 } }, alone_winter = { row = 2, frames = { 2 } },
+        front_winter = { row = 2, frames = { 3 } }, middle_winter = { row = 2, frames = { 4 } }, back_winter = { row = 2, frames = { 5 } },
+      },
+    },
+    -- small farm things that used to be boxes (tools/pack_see_through.py)
+    ["base.farm_things"] = {
+      file = "farm_things.png", frame = { 112, 96 }, anchor = { 56, 90 },
+      poses = {
+        bee_hotel = { row = 1, frames = { 1 } }, chime = { row = 1, frames = { 2 } }, chime_blown = { row = 1, frames = { 3 } },
+        sign = { row = 1, frames = { 4 } }, signs = { row = 1, frames = { 5 } },
+        gatepost = { row = 2, frames = { 1 } }, stake = { row = 2, frames = { 2 } },
+        canoe = { row = 2, frames = { 3 } }, canoe_near = { row = 2, frames = { 4 } },
+      },
     },
     -- insects (data/insects.lua row): wings up, wings down, facing left
     ["base.insects"] = { file = "insects.png", frame = { 24, 24 }, anchor = { 12, 12 }, poses = {} },

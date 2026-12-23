@@ -45,6 +45,7 @@ local pauseMenu = require("src.pause")
 local house = require("src.house")
 local crops = require("data.crops")
 local market = require("src.market")
+local seedlings = require("src.seedlings")
 local freshness = require("src.freshness")
 local farmersMarket = require("src.farmers_market")
 local deterrents = require("src.deterrents")
@@ -166,7 +167,7 @@ local function say(text)
   text = heroText(text)
   state.message = text
   state.messageTimer = hud.messageSeconds(text)   -- longer lines stay up longer (data/ui.lua)
-  journal.note(text, "Day " .. day.dayOfSeason() .. ", " .. day.clockText())   -- the journal's Notes page
+  journal.note(text, day.monthName() .. " " .. day.dayOfMonth() .. ", " .. day.clockText())   -- the journal's Notes page
 end
 
 -- Lines waiting their turn: said one after another, once the last has shown
@@ -308,6 +309,9 @@ local function onCraft(recipe)
   elseif recipe.id == "base.bee_hotel" then
     state.placing = "base.bee_hotel"
     say("A bee hotel! Now, where to put it? (face an empty spot, A)")
+  elseif recipe.id=="base.cellar" then
+    state.placing = recipe.id
+    say("I'll find open ground for the cellar.")
   elseif recipe.id=="base.compost_bin" then
     state.placing = recipe.id
     say("I'll put the bin on open ground.")
@@ -395,7 +399,7 @@ end
 
 local function newFarm()
   save.clear()
-  day.number, day.hour = 1, farming.dayStartHour
+  day.number, day.shift, day.hour = 1, 0, farming.dayStartHour
   weather.setDay(1)
   farm.setup()
   stats.newGame(stats.job)               -- (the job picked at New Game, or the same one again)
@@ -430,7 +434,7 @@ local function newFarm()
   freshness.loadData(nil)
   farmersMarket.loadData(nil)
   plants.loadData(nil)
-  require("src.seedlings").reset()
+  seedlings.reset()
   guide.loadData(nil)
   villagers.marketDay = farmersMarket.isMarketDay(day.number)
   testingKit()
@@ -489,7 +493,7 @@ local function continueGame()
   player.x, player.y = map.bedsideX, map.bedsideY
   state.scene, state.menu = "place", nil
   state.titleNote = nil
-  say("Back on the farm. " .. day.dateText() .. ". " .. (weather.today.tip or "A mild day. Good for farming."))
+  say("Back on the farm. " .. day.dateText(true) .. ". " .. (weather.today.tip or "A mild day. Good for farming."))
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
   state.hasSave = true
 end
@@ -817,8 +821,10 @@ function realUpdate(dt)
   -- A menu is open (crafting or the calendar): the game waits
   -- A letter or a task to read (src/quests.lua): shown as a page, one at a time
   -- (testing mode can keep them from popping up: data/testing.lua skipStory)
-  if not state.menu and not game.travel and not doorway and not (testing.on and testing.skipStory) then
-    local page = quests.nextPage()
+  if not state.menu and not game.travel and not doorway then
+    -- Letters picked up by hand also open when automatic story pages are off.
+    local page = seedlings.letters[1] and table.remove(seedlings.letters, 1)
+    if not page and not (testing.on and testing.skipStory) then page = quests.nextPage() end
     if page then
       page.title, page.text = heroText(page.title or ""), heroText(page.text or "")
       page.sender = page.sender and heroText(page.sender)
@@ -930,7 +936,10 @@ function realUpdate(dt)
   end
   raccoon.update(dt, day.hour)
   villagers.update(dt, day.hour)
-  -- the Saturday market: customers come while the stall is up; leaving town packs it up
+  -- people in for the weekend, while Thea is in the village
+  require("src.town_crowd").update(dt, day.hour, state.scene == "place" and map.regionAt(player.feetTile()) == "village",
+    villagers.marketDay, weather.today.rain)
+  -- the Fivesday market: customers come while the stall is up; leaving town packs it up
   if farmersMarket.stall then
     local inTown = state.scene == "place" and map.regionAt(player.feetTile()) == "village"
     if not inTown then
@@ -1051,6 +1060,12 @@ local function drawLifted(view, viewW, zoom)
   local region = map.regionAt(player.feetTile()) or "farm"
   local inside = liftoff.floor ~= nil
   local fade = liftoff.eased()
+  -- The evening's blue wash moves over smoothly: with the roof on it lies over
+  -- everything (late, painting included); with the roof off it's only outside
+  -- (early), and half as strong in the room. Nothing jumps as she walks in.
+  local dark = day.darkness()
+  local late = dark * (1 - fade)
+  local early = late < 1 and 1 - (1 - dark) / (1 - late) or 0
   local base = { state = state, tools = tools, view = view, viewW = viewW, zoom = zoom, res = RES,
                  groundRes = screenRes < 2 and 2 or nil }
   local function ctxWith(t) for k, v in pairs(base) do t[k] = v end; return t end
@@ -1062,7 +1077,7 @@ local function drawLifted(view, viewW, zoom)
   local outside = map.regionOfRow(door.row) or "farm"
   love.graphics.push()
   love.graphics.translate(-camera.x, -camera.y)
-  worldDraw.draw(ctxWith({ region = outside, inside = false, hideHouse = not b, hideBuilding = b, noCursor = inside,
+  worldDraw.draw(ctxWith({ region = outside, inside = false, hideHouse = not b, hideBuilding = b, noCursor = inside, night = early,
                            camX = camera.x, camY = camera.y }))
   -- 2. the paper haze, centred on the building, a ring of tiles clear around it
   if fade > 0 then
@@ -1086,7 +1101,7 @@ local function drawLifted(view, viewW, zoom)
       local camX, camY = camera.x - isx, camera.y - isy + lift + liftoff.raise(floor)
       love.graphics.push()
       love.graphics.translate(-camX, -camY)
-      worldDraw.draw(ctxWith({ region = floor, inside = true, roomOnly = true,
+      worldDraw.draw(ctxWith({ region = floor, inside = true, roomOnly = true, night = dark * 0.5 * fade,
                                noCursor = not (inside and floor == liftoff.floor), camX = camX, camY = camY }))
       if i < #floors then
         -- Thea is on a floor above this one: it dims under her
@@ -1104,6 +1119,11 @@ local function drawLifted(view, viewW, zoom)
   love.graphics.translate(-camera.x, -camera.y)
   if b then worldDraw.drawBuildingOver(b, 1 - fade) else worldDraw.drawHouseOver(1 - fade) end
   love.graphics.pop()
+  if late > 0 then
+    love.graphics.setColor(palette.get("lake_dark", late))
+    love.graphics.rectangle("fill", 0, 0, viewW, view)
+    love.graphics.setColor(1, 1, 1)
+  end
   love.graphics.pop()
 end
 
