@@ -36,6 +36,7 @@ end
 -- sheet: how much steeper their front edge has to get.
 -- Shop counters too ("this is askew", Hans 2026-12-23).
 local SKEW = { bookshelf = 0.08 }
+local CORNER = 8                 -- (how far the corner shelf moves along)
 local function skewOf(pose)
   return SKEW[pose] or (pose:find("^shelf_") and 0.13) or (pose:find("^counter") and 0.13)
 end
@@ -244,6 +245,9 @@ local pieces = {
     -- (on the left wall they sit a little further back, so the run meets the
     -- back wall's shelves in the corner: Hans 2026-12-23 "make them meet")
     if onLeftWall(col, row) then return put(pose, x + 7, y + 6, true) end
+    -- (the corner one moves along a little, so its end lines up with the
+    -- left wall's shelves in front of it: Hans 2026-12-23 "misaligned here")
+    if map.letter(col, row + 1) == ")" and onLeftWall(col, row + 1) then return put(pose, x + 12 + CORNER, y + 8) end
     return put(pose, x + 12, y + 8)
   end,
   ["?"] = function(col, row, x, y) return put("spiral_stairs", x + 12, y + 12) end,
