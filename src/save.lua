@@ -17,7 +17,7 @@ local save = {}
 local FILES = { "thea-slot1.sav", "thea-slot2.sav" }
 local END_MARK = "-- end of save"
 local OPTIONS_FILE = "thea-options.txt"
-save.VERSION = 18   -- bump this if the save layout ever changes
+save.VERSION = 20   -- bump this if the save layout ever changes
 -- Version history (older saves still load; see farm.loadData):
 --   1: plots saved in list order
 --   2: plots saved with their column and row (so new trees or map changes
@@ -45,6 +45,8 @@ save.VERSION = 18   -- bump this if the save layout ever changes
 --  18: how long a season is, and how far the date is ahead of the day number
 --      (src/day.lua). Older farms had 10-day seasons,
 --      and crops grew five times faster (farm.loadData keeps them as far along)
+--  19: last harvested family and tired or lively beds
+--  20: garden pests and the first ladybug rescue
 local OLDEST = 1
 
 -- Turn a Lua value (numbers, strings, true/false, tables) into text

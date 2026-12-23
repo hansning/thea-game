@@ -5,6 +5,9 @@
 # window, times the game's own work per frame, and turns that into a guess at
 # the handheld's frame rate with the formula in tools/r36/calibration.txt
 # (fitted to Hans's real readings). Needs love, xvfb-run and python3.
+# Careful: canvas pictures are really painted, by this machine's processor. Since the greenhouse
+# room behind glass became one (2026-12-22), the farm and house look about 3x slower here than
+# they are. Compare commits with canvas draws skipped too before blaming the game.
 set -e
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 WORK="$(mktemp -d)"
