@@ -47,11 +47,11 @@ local painted, art = require("data.painted"), require("data.clothes_art")
 local function there(path) local f = io.open(path, "rb"); if f then f:close() end; return f ~= nil end
 for _, hero in ipairs({ "thea", "theo" }) do
   for _, o in ipairs(wardrobe.clothesFor(hero)) do
-    local name = hero .. "_" .. (o.hat or o.pin or (o.piece or o.sheet)[hero])
-    assert(o.hat and painted.sheets["base.hats_shop"].poses[o.hat] or o.pin and painted.sheets["base.extras_shop"].poses[o.pin] or art[name], name .. " has no little picture")
-    assert(there("assets/sprites/painted/" .. (o.hat and "hats/" or o.pin and "extras/" or o.piece and "clothes/" or "looks/") .. name .. ".png"), name)
+    local name = hero .. "_" .. (o.hat or (o.piece or o.sheet)[hero])
+    assert(o.hat and painted.sheets["base.hats_shop"].poses[o.hat] or art[name], name .. " has no little picture")
+    assert(there("assets/sprites/painted/" .. (o.hat and "hats/" or o.piece and "clothes/" or "looks/") .. name .. ".png"), name)
     local list, hands = wardrobe.dressedIn(wardrobe.with(wardrobe.start, o.id), hero)
-    assert(#list == (o.sheet and 1 or o.slot == "full" and 3 or o.slot == "extra" and 3 or (o.hat or o.pin) and 5 or 4), o.id)
+    assert(#list == (o.sheet and 1 or o.slot == "full" and 3 or o.slot == "extra" and 3 or o.hat and 5 or 4), o.id)
     assert(painted.sheets["base.look_" .. hero .. "_" .. hands], o.id)
   end
 end
@@ -64,9 +64,7 @@ for _, hero in ipairs({ "thea", "theo" }) do
       assert(there("assets/sprites/painted/hair/" .. name .. ".png") and there("assets/sprites/painted/hair/" .. name .. "_cut.png"), name)
       assert(there("assets/sprites/masks/hair/" .. name .. ".png"), name)
       for _, o in ipairs(wardrobe.clothesFor(hero, "hat")) do
-        for _, e in ipairs(o.hat and { ".png", "_cut.png" } or {}) do
-          assert(there("assets/sprites/painted/hats/" .. name .. "_" .. o.hat .. e), name .. o.hat)
-        end
+        for _, e in ipairs({ ".png", "_cut.png" }) do assert(there("assets/sprites/painted/hats/" .. name .. "_" .. o.hat .. e), name .. o.hat) end
       end
     end
   end
@@ -80,22 +78,6 @@ local list, hands = wardrobe.dressedIn(hatted, "theo")
 assert(#list == 2 and list[2].hat == "toque" and hands == "hanfu")
 assert(not wardrobe.with(hatted, "base.toque").hat)
 assert(#wardrobe.dressedIn({ hat = "base.felt_hat" }, "thea") == 4)
-
--- glasses, a scarf and the apron all at once, and each comes off on its own
-local all = wardrobe.start
-for _, id in ipairs({ "base.green_scarf", "base.round_glasses", "base.earmuffs" }) do all = wardrobe.with(all, id) end
-local order = {}
-for i, o in ipairs((wardrobe.dressedIn(all, "thea"))) do order[i] = o.slot end
-assert(table.concat(order, " ") == "shoes bottom top extra neck face hat", table.concat(order, " "))
-assert(wardrobe.with(all, "base.bead_necklace").neck == "base.bead_necklace", "a necklace instead of the scarf")
-all = wardrobe.with(all, "base.round_glasses")
-assert(not all.face and all.extra == "base.apron" and all.neck == "base.green_scarf")
-assert(#wardrobe.dressedIn(wardrobe.with(all, "base.hanfu"), "theo") == 3, "with clothes worn whole too")
-assert(#wardrobe.clothesFor("theo", "extra") == 4 and #wardrobe.clothesFor("theo", "hat") == 8)
-wardrobe.worn = all
-for _, id in pairs(all) do wardrobe.owned[id] = true end
-wardrobe.loadData(wardrobe.saveData())
-assert(wardrobe.worn.neck == "base.green_scarf" and wardrobe.worn.hat == "base.earmuffs" and not wardrobe.worn.face, "saved")
 
 -- saves from before clothes came in pieces
 wardrobe.loadData({ worn = "base.pyjamas", owned = { "base.shirt_sky", "base.pyjamas", "base.winter_date", "gone" } })
@@ -117,6 +99,6 @@ end
 assert(shopPress("nextPage").outfit.slot == "top"); assert(shopPress("nextPage").outfit.slot == "bottom")
 shopPress("down"); assert(shopPress("prevPage").outfit.slot == "top")
 shopPress("prevPage"); assert(shop.menuIndex == 1)
-assert(shopPress("prevPage").outfit.id == "base.apron", "and round to the end: the accessories")
+assert(shopPress("prevPage").outfit.slot == "extra", "and round to the end")
 
 print("PASS clothes in pieces and the mirror at home")

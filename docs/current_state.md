@@ -404,12 +404,12 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   make_hero_masks.py (hair and skin), a line in cut_clothes.py, that tool, and lines in data/outfits.lua.
 - Known gaps: both painted steps came out the same, so the walk is step, together, step, together,
   and the run is run, step. Zoomed far in, some edges between pieces are a little dotted.
-- Hats (Hans, 2026-12-23): Hans's Gemini hats (art_raw/hats/), fitted by tools/fit_hats.py. Each was placed by
+- Hats (Hans, 2026-12-23): six of Hans's Gemini hats (art_raw/hats/), fitted by tools/fit_hats.py. Each was placed by
   hand on the standing picture; the tool finds how the head moved and tilted in every other pose and moves the hat
   with it, so one painting does all 16 pictures per hero. `<hero>_<hat>_cut.png` takes away the hair that is under
   the hat (all of Thea's ponytail for the trapper hat). The inside of a brim only shows beside the head, never over it
   (Hans; INSIDE in the tool says where it starts). With a hat on, "base.worn" has 16 more pixels at the top of each picture (withHatRoom in src/sprites.lua).
-  Any hat goes with any clothes, also ones worn whole. All have painted backs too
+  Any hat goes with any clothes, also ones worn whole. All six have painted backs too
   (art_raw/hats/<hat>_back.png, facing up-right, level; their size and spot are in BACKS in the tool).
   Hans's rules: hats small, low, eyes clear; Thea's ponytail is tucked up inside every hat;
   only the fringe and the hair by the neck show. (That's for the high ponytail; see haircuts below.)
@@ -425,13 +425,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   11 pixels with arms raised, from behind); sprites.wear moves hair and hats by that. Clothes with `ownHair` (Hmong
   clothes, headband painted on) keep the painted hair.
   After changing an outfit: head_spots.py, fit_hair.py, fit_hats.py, in that order.
-- Accessories (Batch 16, 2026-12-23): the headscarf is a seventh hat (fit_hats.py). Earmuffs, round glasses, bead necklace
-  and green scarf are "pins" (`pin` in data/outfits.lua): tools/fit_extras.py places each from art_raw/extras/ by hand
-  on the standing picture (PINS) and moves it with the head. They take no hair away, so there's one picture per hero,
-  assets/sprites/painted/extras/<hero>_<pin>.png, for every haircut. Glasses (slot face) and necklace or scarf (slot
-  neck) go with an apron (slot extra); `tab = "extra"` lists them all under Accessories. Earmuffs count as a hat.
-  outfits.places lists every saved place. Layers: clothes, haircut, neck, face, hat. After changing a head: run it too.
-- Not built: finer jewellery (Hans: later).
+- Not built: jewellery (Hans: later).
 - Buy at the general store: a heading per kind, L / R jumps between them. Test: luajit tests/hero.lua, tests/mirror.lua.
 
 ### The mirror at home (Hans, 2026-12-23)
