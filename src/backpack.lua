@@ -76,6 +76,10 @@ local function bagEntries(ctx)
     table.insert(list,{name=items[id].name,icon=items[id].icon,about=items[id].about,count=bag.count(id),
       action="Set down",kind="placeDeterrent",placeId=id})
   end
+  if ctx.canPlaceToad then
+    table.insert(list,{name="Toad house",icon=9,about="Set on open ground. B moves it. A toad may come to the new spot.",
+      action="Set down",kind="placeDeterrent",placeId="base.toad_house"})
+  end
   if ctx.canPlaceCellar then
     table.insert(list,{name="Cold cellar",icon=126,about="Set on open ground. Move it with B while empty.",
       action="Set down",kind="placeDeterrent",placeId="base.cellar"})

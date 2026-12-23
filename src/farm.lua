@@ -72,6 +72,7 @@ function farm.setup()
   farm.leaves, farm.puddles = {}, {}
   farm.trees = {}
   farm.sawLadybugs, farm.ladybugNews = nil, nil
+  farm.toadHouse = nil
   farm.cellar = nil
   farm.bin = nil
   farm.colours = {}
@@ -383,7 +384,7 @@ function farm.saveData()
   local cleared = {}
   for id in pairs(farm.cleared) do cleared[#cleared + 1] = id end
   table.sort(cleared)
-  return { savedTints=farm.savedTints, leaves=farm.leaves, puddles=farm.puddles, carrots = farm.carrots, plots = plots, grown = farm.grown, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin, cellar = farm.cellar, sawLadybugs = farm.sawLadybugs }
+  return { toadHouse=farm.toadHouse, savedTints=farm.savedTints, leaves=farm.leaves, puddles=farm.puddles, carrots = farm.carrots, plots = plots, grown = farm.grown, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin, cellar = farm.cellar, sawLadybugs = farm.sawLadybugs }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -409,6 +410,7 @@ function farm.loadData(data, treesWerePlots, version)
   farm.sawLadybugs, farm.ladybugNews = data.sawLadybugs, nil
   require("src.decor").clear(farm)
   farm.savedTints=data.savedTints or {}
+  farm.toadHouse = data.toadHouse
   farm.cellar = data.cellar
   farm.bin = data.bin   -- absent through v14, scraps stay in the bag
   farm.colours = data.colours or {}
@@ -621,7 +623,7 @@ function farm.helped(plot)
 end
 
 -- Once per morning, after frost. Never use the order of the harvest to decide help.
-local function morning(day)
+local function morning(day, rained)
   compost.morning(farm.bin, farm.season)
   local skilled = stats.has("base.good_neighbours")
   local weeds = farming.weeds
@@ -639,7 +641,7 @@ local function morning(day)
       end
     end
   end
-  pests.morning(farm, day)
+  pests.morning(farm, day, rained)
 end
 
 -- How many this plot will give when it is picked: its soil, a good neighbour,
@@ -708,6 +710,15 @@ function farm.canApply(action)
   local plot = farm.plots[action.plot]
   if not plot then return false end
   local t = action.type
+  if t=="setToadHouse" then
+    return not farm.toadHouse and require("src.bag").built["base.toad_house"]
+      and map.regionAt(plot.col,plot.row)=="farm" and freeForVine(plot)
+      and not farm.underCover(plot) and not map.isSolid(plot.x,plot.y)
+  end
+  if t=="moveToadHouse" then
+    local h=farm.toadHouse
+    return h and h.col==plot.col and h.row==plot.row
+  end
   if t=="setDecor" then return not require("src.decor").problem(farm,plot,action.item) end
   if t=="liftDecor" then return plot.decor~=nil end
   if t=="setCellar" or t=="moveCellar" or t=="store" or t=="withdraw" then
@@ -758,7 +769,7 @@ function farm.canApply(action)
       and require("src.bag").count("base.trellis")>0
   end
   if t=="liftTrellis" then return plot.trellis and not plot.crop end
-  if t == "pickPest" then return plot.pest == "caterpillar" end
+  if t == "pickPest" then return plot.pest == "caterpillar" or plot.pest == "slug" end
   if t == "weed" then return plot.crop ~= nil and plot.weeds == true end
   if t == "mow" then return farm.isTall(plot) and not plot.crop end
   if t == "mulch" then return not farm.isTall(plot) and not plot.mulched end
@@ -822,7 +833,7 @@ function farm.apply(action)
   -- Both only change the look of a standing crop: a new version redraws it
   -- (src/stills.lua keeps crops as pictures), but no ground needs repainting.
   if action.type == "gardenMorning" then
-    morning(action.day)
+    morning(action.day, action.rained)
     farm.version = farm.version + 1
     return true
   elseif action.type == "pickPest" then
@@ -838,6 +849,14 @@ function farm.apply(action)
   farm.version = farm.version + 1
   local p = action.plot and farm.plots[action.plot]
   noteChange(p and p.col or action.col, p and p.row or action.row)
+  if action.type=="setToadHouse" then
+    farm.toadHouse={col=p.col,row=p.row}
+    p.blocked=true
+    return true
+  elseif action.type=="moveToadHouse" then
+    farm.toadHouse,p.blocked=nil,nil
+    return true
+  end
   if action.type=="setDecor" or action.type=="liftDecor" then
     require("src.decor").apply(farm,p,action)
     return true
@@ -1119,7 +1138,7 @@ function farm.drawCrop(plot)
   local helped = farm.helped(plot)
   local mark = plot.weeds and (helped and "both" or "weeds") or (helped and "help")
   if plot.ribbon then mark = helped and "seedHelp" or "seed" end
-  if plot.pest then sprites.drawPainted("garden.marks", plot.pest, 0, plot.x, plot.y + 8) end
+  if plot.pest then sprites.drawPainted(plot.pest=="slug" and "garden.slug" or "garden.marks", plot.pest, 0, plot.x, plot.y + 8) end
   if mark then sprites.drawPainted("garden.marks", mark .. "/" .. picture, 0, plot.x, plot.y + 8) end
 end
 

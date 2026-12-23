@@ -90,6 +90,15 @@ local function makeShapes(box)
       box(10, 10, 14, 14, 18, 3, "carrot_dark", "carrot_dark", "soil_dark")
       box(8, 14, 16, 16, 2, 3, "carrot_dark", "soil", "soil_dark")               -- its handle, fallen off
     end,
+    toadHouse = function()
+      for _,x in ipairs({3,16}) do box(x,5,x+5,19,6,0,"limestone","driftwood","bark") end
+      box(2,4,22,20,3,6,"limestone","driftwood","bark")
+      box(8,8,16,12,5,0,"ink","ink","ink")
+    end,
+    toad = function()
+      box(12,18,21,23,4,0,"leaf","leaf_dark","bark")
+      for _,x in ipairs({13,18}) do box(x,21,x+2,23,2,4,"wheat","ink","ink") end
+    end,
     cellar = function()
       box(1,1,23,23,6,0,"limestone","driftwood","bark")
       for x=3,18,4 do box(x,3,x+4,21,2,6,"fence_light","fence","fence_dark") end
@@ -298,6 +307,14 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
     else
       putDecor({decor=placing, col=target.col, row=target.row})
     end
+  end
+  local h=farm.toadHouse
+  if still and h then
+    put("toadHouse",h.col,h.row)
+  elseif not still and h and h.occupied and require("src.day").isNight() then
+    put("toad",h.col,h.row,false,true)
+  elseif not still and target.setToadHouse and target.label then
+    put("toadHouse",target.col,target.row)
   end
   if still and farm.cellar then
     put("cellar", farm.cellar.col, farm.cellar.row)

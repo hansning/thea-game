@@ -14,6 +14,7 @@ local function placingName(id)
   if tins[id] then return tins[id].colour.." paint" end
   if id == "base.bee_hotel" then return "bee hotel" end
   if id=="base.trellis" then return "trellis" end
+  if id=="base.toad_house" then return "toad house" end
   if id=="base.cellar" then return "cold cellar" end
   if id=="base.compost_bin" then return "compost bin" end
   if id=="base.finished_compost" then return "finished compost" end

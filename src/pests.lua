@@ -14,7 +14,13 @@ local function flowersNear(farm, p)
   end
 end
 
-function pests.morning(farm, day)
+local function sheltered(h,p)
+  return h and h.occupied and (p.col-h.col)^2+(p.row-h.row)^2<=rules.toad.radius^2
+end
+
+function pests.morning(farm, day, rained)
+  local house=farm.toadHouse
+  if house and farm.season=="winter" then house.occupied=nil end
   farm.ladybugNews = nil
   local plots = farm.plots
   local added = 0
@@ -22,20 +28,28 @@ function pests.morning(farm, day)
   for i = 1, #plots do
     local p = plots[(i + day*37 - 1) % #plots + 1]
     local kind = rules.hosts[p.crop]
-    -- Future insect netting can set blocksCaterpillars in data/covers.lua.
+    local slug = rained and p.crop and not p.pest and not p.glass
+      and require("src.map").regionAt(p.col,p.row)=="farm"
+      and (rules.slug.hosts[p.crop] or farm.stage(p)==1)
+      and not sheltered(house,p)
+    if slug then kind="slug" end
     local net = kind == "caterpillar" and p.cover and farm.coverDefs[p.cover].blocksCaterpillars
-    if farm.season == "winter" or net or not kind then
+    if farm.season == "winter" or not p.crop then
+      p.pest = nil
+    elseif p.pest=="slug" and sheltered(house,p) then
       p.pest = nil
     elseif p.pest == "aphids" and flowersNear(farm, p) then
       p.pest = nil
       if not farm.sawLadybugs then farm.sawLadybugs, farm.ladybugNews = true, rules.notice end
-    elseif added < rules.maximum and day >= rules.firstDay and not p.pest and not p.weeds
+    elseif kind and not net and added < rules.maximum and day >= rules.firstDay and not p.pest and not p.weeds
         and (p.col + 3*p.row + day) % rules.interval == 0
-        and not farm.isReady(p) and farm.stage(p) > 1 then
+        and not farm.isReady(p) and (slug or farm.stage(p) > 1) then
       p.pest = kind
       added = added + 1
     end
   end
+  -- A new resident starts hunting tonight, after this morning's checks.
+  if house and farm.season~="winter" and day%rules.toad.interval==0 then house.occupied=true end
 end
 
 return pests

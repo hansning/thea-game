@@ -55,7 +55,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 28. [ ] **Old farms still open**: try every save version, and send plot numbers, not plots (2026-12-23). Brief below.
 29. [ ] **Insect netting** over a bed (2026-12-23). Brief below.
 30. [ ] **Winter chores** around the farm (2026-12-23). Brief below.
-31. [ ] **Slugs and a toad** after rain (2026-12-23). Brief below.
+31. [x] **Slugs and a toad** after rain (2026-12-23). Brief below.
 
 New game features only go on this list when Hans picks them. Later, not now (your own list, 2026-12-22; don't start this): companions that help on the farm.
 
