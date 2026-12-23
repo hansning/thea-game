@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Farm animals check their last step, companions detour around obstacles and raccoons use the north gate.
 - Craft and lift stepping stones, garden edging and paintable birdhouses.
 - Real grapevines at Frostgate, lavender at Purple Rise and raspberries at Bramble Corners, painted by Hans and Gemini and changing with the seasons, plus driftwood logs and fossil slabs on the shore.
 - Frostgate Vineyard is about 6 acres now, like home (Hans: the other farms should be about that size): five blocks of vines, a hay meadow, a fenced pasture, a pond and a woodlot. The other farms come next.
