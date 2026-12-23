@@ -1432,7 +1432,6 @@ end
 local HOUSE_ISO_ORIGIN = { 65, 50 }   -- keep in step with tools/make_sprites.py
 local wellTile = map.find("w")[1]
 local bedTile = map.find("B")[1]
-local stoveTile = map.find("K")[1]
 
 -- A picture that stands on tile (col, row). It's drawn the old way, with its
 -- bottom edge at the bottom of the tile; iso stands it on the tile's middle.
@@ -1447,20 +1446,6 @@ local function onTile(list, col, row, image, quad, height, alpha)
       else love.graphics.draw(image, footX - 12, footY - height) end
     end, wx, wy)
   end })
-end
-
--- Firelight: a soft, flickering warm glow around the stove. "add" blending
--- brightens whatever is underneath, so it shows best when it's dark.
-local function drawFirelight(strength)
-  local cx, cy = iso.point((stoveTile.col - 0.5) * T, (stoveTile.row - 0.5) * T)
-  cy = cy - 14
-  local flicker = 1 + 0.08 * math.sin(love.timer.getTime() * 9) + 0.05 * math.sin(love.timer.getTime() * 23)
-  love.graphics.setBlendMode("add")
-  for i, r in ipairs({ 90, 60, 34 }) do
-    love.graphics.setColor(palette.get(i == 3 and "wheat" or "pumpkin", strength * 0.09 * i))
-    love.graphics.ellipse("fill", cx, cy, r * flicker, r * flicker * 0.6)
-  end
-  love.graphics.setBlendMode("alpha")
 end
 
 -- ------------------------------------------------------------ simple 3D boxes
@@ -2842,9 +2827,18 @@ local HOUSE_THINGS = {
     box(x + 2, y + 21, x + 22, y + 22, 30, 2, "sky", "sky", "lake")                   -- glass at the front
     box(x + 10, y + 2, x + 13, y + 4, 4, 28, "limestone", "limestone", "ink")          -- shower head
   end,
+  -- the wood stove: an iron box, a fire door and a pipe
+  K = function(_, _, x, y)
+    box(x + 3, y + 3, x + 21, y + 21, 18, 0, "bark", "fence_dark", "ink")
+    box(x + 15, y + 6, x + 18, y + 9, 22, 18, "driftwood", "bark", "ink")
+    local fx, fy = iso.point(x + 12, y + 21)
+    require("src.fires").stove(fx + 7, fy + 8)
+  end,
   -- the fireplace: a stone hearth and chimney breast with a small fire
   ["@"] = function(col, row, x, y)
-    if world.houseRooms.fireplace(x, y, map.letter(col, row - 1) == "W") then return end
+    local side, onTile = map.backTo(col, row)
+    if onTile and side == "back" then y = y + 9 end     -- (up to the farmhouse's thin wall)
+    if world.houseRooms.fireplace(x, y, side == "back") then return end
     box(x, y + 1, x + 12, y + 23, 34, 0, "limestone", "sand_light", "driftwood")      -- chimney breast
     box(x + 12, y + 4, x + 16, y + 20, 2, 0, "driftwood", "driftwood", "bark")         -- hearth stone
     local fx, fy = iso.point(x + 12, y + 12)
@@ -3306,19 +3300,6 @@ local function standingThings(ctx)
   -- the well and the furniture, as simple boxes in the isometric view
   local function at(col, row) return (col - 1) * T, (row - 1) * T end
   addYardThings(add, ctx, false)          -- (what moves; the rest is in stills.addThings)
-  do
-    local x, y = at(stoveTile.col, stoveTile.row)
-    x = x - 3                          -- against the kitchen's left wall (see map.lua)
-    add(x + 12, y + 12, function()
-      if world.furniture.draw("K", stoveTile.col, stoveTile.row, x + 3, y) then return end
-      box(x + 3, y + 3, x + 21, y + 21, 18, 0, "bark", "fence_dark", "ink")             -- iron body
-      local fx, fy = iso.point(x + 12, y + 21)                                          -- the fire door
-      local flicker = math.floor(love.timer.getTime() * 8) % 2
-      love.graphics.setColor(palette.get(flicker == 0 and "pumpkin" or "carrot"))
-      love.graphics.polygon("fill", fx - 4, fy - 4, fx + 2, fy - 1, fx + 2, fy - 9, fx - 4, fy - 12)
-      box(x + 15, y + 6, x + 18, y + 9, 22, 18, "driftwood", "bark", "ink")             -- chimney pipe
-    end)
-  end
   do
     local x, y = at(bedTile.col, bedTile.row)
     x, y = x - 20, y - 20              -- tucked into the corner (see map.lua)
@@ -3829,10 +3810,14 @@ local function standingThings(ctx)
           -- (the flight of stairs is sorted by its back corner, so Thea, who
           -- stands on it, is always drawn after it)
           local sy = ch == "`" and (row - 1) * T - (map.onWall(col, row) and 9 or T) or wy
-          sadd(wx, sy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
-          -- (stairs against the wall stand on the wall's own tile: the wall goes behind them)
-          if map.onWall(col, row) then
-            sadd((col - 1) * T + 3, wy - 13, function()
+          sadd(wx + map.cornerSlide(col, row), sy, function() HOUSE_THINGS[ch](col, row, (col - 1) * T, (row - 1) * T) end)
+          -- (furniture and stairs against the farmhouse's walls stand on the wall's own tile:
+          -- the wall goes behind them)
+          local side, onTile = map.backTo(col, row)
+          if onTile then
+            local wallX, wallY = (col - 1) * T + 3, wy - 13
+            if side == "back" then wallX, wallY = wx, (row - 1) * T + 3 end
+            sadd(wallX, wallY, function()
               local strip = map.wallStrips(col, row)[1]
               if world.houseRooms.wall(indoorName, col, row, strip, roomWindows(), day.darkness()) then return end
               local x, y, look = (col - 1) * T, (row - 1) * T, ROOMS[indoorName].walls
@@ -4030,29 +4015,21 @@ function world.draw(ctx)
     love.graphics.setColor(palette.get("lake_dark", dark))
     if ctx.roomOnly then
       -- the rooms drawn in place over the farm (roof lifted off): the farm
-      -- already had its night wash, so only the rooms' own diamond gets one
-      iso.flat(function()
-        local r = map.regions[indoorName]
-        love.graphics.rectangle("fill", 0, (r.first - 1) * T, r.cols * T, (r.last - r.first + 1) * T)
-      end)
+      -- already had its night wash, so only the room gets one: its floor and
+      -- its two tall walls (36 high), all in one shape so no line shows across them
+      local x0, y0, x1, y1 = map.floorOf(indoorName)
+      local ax, ay = iso.point(x0 - 6, y0 - 6)
+      local bx, by = iso.point(x1 + 6, y0 - 6)
+      local cx, cy = iso.point(x1 + 6, y1 + 6)
+      local dx, dy = iso.point(x0 - 6, y1 + 6)
+      local high = ROOMS[indoorName].round and 0 or 36
+      love.graphics.polygon("fill", ax, ay - high, bx, by - high, bx, by, cx, cy, dx, dy, dx, dy - high)
     else
       love.graphics.rectangle("fill", ctx.camX, ctx.camY, ctx.viewW or ctx.view, ctx.view)
     end
   end
-  if ctx.inside and indoorName == "house" then      -- (only the house has the stove)
-    -- keep the glow inside the room: clip it to a box around the room's
-    -- diamond (the scissor box is measured in canvas pixels)
-    local r = map.room
-    local left = iso.point(r.x, r.y + r.h)
-    local right = iso.point(r.x + r.w, r.y)
-    local _, top = iso.point(r.x, r.y)
-    local _, bottom = iso.point(r.x + r.w, r.y + r.h)
-    local z = ctx.zoom * (ctx.res or 1)   -- canvas pixels per world unit
-    love.graphics.setScissor(math.max(0, (left - ctx.camX) * z), math.max(0, (top - 24 - ctx.camY) * z),
-      (right - left) * z, (bottom - top + 24) * z)
-    drawFirelight(0.15 + dark * 1.2)
-    love.graphics.setScissor()
-  end
+  -- the fires' warm light goes over the dark (src/fires.lua)
+  if ctx.inside then require("src.fires").glow(indoorName, dark) end
 
   if not ctx.doorway and not ctx.inside then
     -- a new field: twine around where the stakes would go (while choosing),

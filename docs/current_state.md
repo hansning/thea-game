@@ -47,7 +47,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
   paper haze, rooms, fading house; an upper floor is drawn one storey up and the one below
   dims). Their rooms must be the same size as the footprint (farmhouse, Hans 2026-12-15: 6x6
   at the town houses' scale, two storeys with lower walls (storey 32); ground = one great
-  room: kitchen, fireplace, sofa, table; upstairs = den, bedroom, four-piece bath, all open;
+  room: kitchen, fireplace, armchair, table; upstairs = den, bedroom, four-piece bath, all open;
   the stairs are a walkable flight, map.stairRise).
 - Hans wants the house renovatable later: rooms added to the plan grow the house outside
   too. Lift-off buildings need layered paintings (floor and back walls, front walls, roof).
@@ -239,6 +239,18 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - On the sheets but not used yet: the raccoon kit, the sofa seen from the front and back, the armchair's back, creek and marsh pieces, ground textures, Thea at work, the fox's
   back view, the canoe and the extra general store pieces.
 - Test: tests/furniture.lua.
+
+### Farmhouse furniture and warm fires (Hans, 2026-12-22)
+- The farmhouse's walls are thin strips on the far edge of row 1 and column 1, so furniture that
+  belongs against a wall is placed ON those tiles in data/farmhouse.lua ({ 2, 1 } = the fridge).
+  map.backTo(col, row) says which wall is behind a piece, and whether it stands on the wall's tile.
+  WALL_DEPTH in src/map.lua = how far each piece reaches out (what blocks Thea). Town rooms' walls
+  hug the floor instead, so there furniture stays on the floor's first row or column.
+- src/fires.lua: every fireplace (@) and stove (K) indoors has moving flames and a pool of warm light
+  that climbs the walls, soft by day and bright at night. One 256 x 128 picture, painted by code
+  once, holds it all. Only a look: no temperature. A new fire letter goes in firesIn there.
+- The indoor night wash is one shape, floor and tall walls together (no line across the furniture).
+- Test: tests/house_layout.lua walks both floors and checks that every piece is in reach.
 
 ### Day clock, energy and the house
 - Energy, a day clock with a speed toggle (R2: 0.5x to 3x), sleep in the bed, a walk-in

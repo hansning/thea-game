@@ -43,6 +43,7 @@ return {
       region = "house", w = 6, h = 6,
       rooms = {
         { id = "great", x = 2, y = 2, w = 4, h = 4, floor = "H" },
+        { id = "kitchen", x = 2, y = 2, w = 3, h = 1, floor = "j" },      -- lino along the back
       },
       exit = { 4, 6 },            -- the front door (E)
       -- the stairs: Thea walks up the flight (`) and steps onto the top (<),
@@ -52,25 +53,28 @@ return {
       flight = { 1, 4 },
       stairs = { 1, 3 },
       things = {
-        K = { { 2, 2 } }, u = { { 3, 2 } }, i = { { 4, 2 } },     -- the kitchen along the back
-        ["@"] = { { 5, 2 } },                                     -- the fireplace, in front of the sofa
-        o = { { 5, 4 } }, T = { { 5, 5 } },
-        A = { { 3, 5 }, { 3, 3 } },
+        -- against the back wall: the fridge in the corner, the sink under
+        -- the window, then the two warm things side by side
+        i = { { 2, 1 } }, u = { { 3, 1 } }, K = { { 4, 1 } }, ["@"] = { { 5, 1 } },
+        o = { { 4, 3 } },                                         -- Dad's armchair, turned to the hearth
+        C = { { 5, 4 } }, T = { { 5, 5 } },                       -- the table in the corner, a chair drawn up
+        A = { { 2, 3 }, { 2, 4 } },                               -- waiting at the side of the stairs
       },
     },
     upstairs = {
       region = "house_up", w = 6, h = 6,
       rooms = {
-        { id = "bedroom",  x = 2, y = 2, w = 3, h = 2, floor = "H" },
-        { id = "bathroom", x = 3, y = 4, w = 3, h = 2, floor = "j" },
-        { id = "den",      x = 5, y = 2, w = 1, h = 2, floor = "H" },
-        { id = "landing",  x = 2, y = 4, w = 1, h = 2, floor = "H" },   -- beside the stairwell
+        { id = "bedroom",  x = 2, y = 2, w = 1, h = 3, floor = "H" },
+        { id = "bathroom", x = 3, y = 2, w = 3, h = 3, floor = "j" },
+        { id = "den",      x = 2, y = 5, w = 4, h = 1, floor = "H" },   -- along the front, past the stairwell
       },
       down = { 1, 4 },            -- the stairwell (>), right over the flight: step in to go down
       things = {
-        B = { { 2, 2 }, { 2, 3 } }, q = { { 4, 2 } },
-        ["{"] = { { 3, 4 }, { 4, 4 } }, ['"'] = { { 5, 5 } }, ["}"] = { { 3, 5 } }, ["|"] = { { 4, 5 } },
-        A = { { 5, 2 } }, C = { { 5, 4 } },
+        B = { { 2, 2 }, { 2, 3 } }, q = { { 2, 1 } },             -- the bed in the corner, a dresser beside it
+        -- the bathroom: sink under the window, toilet and shower along the
+        -- back wall (the shower slides into the corner: map.cornerSlide), the tub along the low right wall
+        ["|"] = { { 3, 1 } }, ["}"] = { { 4, 1 } }, ['"'] = { { 5, 1 } }, ["{"] = { { 5, 3 }, { 5, 4 } },
+        z = { { 1, 5 } }, C = { { 2, 5 } }, A = { { 4, 5 } },     -- a reading corner, and one more box
       },
     },
   },
