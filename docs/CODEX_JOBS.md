@@ -48,7 +48,7 @@ CLAUDE.md first, then only the parts of docs/current_state.md the job needs.
 21. [x] (started by ChatGPT, finished by Claude) **A little more speed** on the farm and in the house (2026-12-22). Brief below.
 22. [x] **Soil that remembers**: changing crops keeps a bed lively (2026-12-22). Brief below.
 23. [x] **Two garden pests and their helpers** (2026-12-22). Brief below.
-24. [ ] **Play a whole year** and report (2026-12-22). Wait for the new calendar. Brief below.
+24. [x] **Play a whole year** and report (2026-12-22). See docs/playtests/first_year.md.
 
 New game features only go on this list when Hans picks them. Later, not now (your own list, 2026-12-22; don't start these): autumn leaves, puddles and winter
 cleanup; companions that help on the farm; flower borders, stepping stones and birdhouses; slugs and frogs.
