@@ -81,6 +81,7 @@ local function wakeUp()
     end
   end
   farm.apply({ type = "gardenMorning", day = day.number })
+  if farm.ladybugNews then game.sayNext(farm.ladybugNews) end
   -- the neighbour's horses plough the new field at dawn (one action per tile)
   local ploughNews
   if state.ploughOrder then

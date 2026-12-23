@@ -13,21 +13,22 @@ memory). Run again whenever a hero sheet in assets/sprites/painted/ changes:
 """
 import colorsys
 import os
+from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 PAINTED = os.path.join(ROOT, "assets/sprites/painted")
 MASKS = os.path.join(ROOT, "assets/sprites/masks")
-# sheet -> its frame size (the same as in data/painted.lua)
-SHEETS = {
-    "thea_chibi_walk": (64, 96), "theo_walk": (96, 100),
-    "thea_jobs": (96, 100),
-    "thea_raincoat": (96, 100),          # outfits (tools/pack_outfit.py)
-}
+# every outfit (tools/pack_hero_looks.py), all with the same size of frame
+SHEETS = sorted(f"looks/{f[:-4]}" for f in os.listdir(os.path.join(PAINTED, "looks")) if f[:5] in ("thea_", "theo_"))
+FRAME = (96, 100)
 # the yellowest hue that is still skin, where the apron comes close to it
-YELLOWEST = {"thea_jobs": 32, "theo_walk": 35}
+YELLOWEST = {"thea": 32, "theo": 32}
 # the brightest that hair can be (Leo's has light streaks)
-BRIGHTEST = {"theo_walk": 0.88}
+BRIGHTEST = {"thea": 0.76, "theo": 0.88}
+# the reddest hue that is still skin, where the clothes are pink
+REDDEST = {"looks/thea_hanfu": 13}
+HEAD_HIGH = 23             # from the top of the hair to the end of the ponytail, in pixels
 AROUND = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
 
 
@@ -78,17 +79,18 @@ def box(px):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def frame_masks(im, dark=False, yellowest=38, brightest=0.76):
+def frame_masks(im, dark=False, yellowest=38, brightest=0.76, reddest=4):
     """The hair pixels and the skin pixels of one frame."""
     w, h = im.size
     at = {(x, y): im.getpixel((x, y)) for x in range(w) for y in range(h)}
     solid = {q for q, p in at.items() if p[3] > 12}
     if not solid:
         return set(), set()
-    brown = {q for q in solid if hairy(at[q], dark, brightest)}
+    top = min(y for _, y in solid)        # hair is only near the top: a red coat is as brown as Leo's
+    brown = {q for q in solid if q[1] <= top + HEAD_HIGH and hairy(at[q], dark, brightest)}
     cores = [g for g in patches(erode(brown)) if len(g) >= 4]
     heads = [g for g in cores if box(g)[1] < h * 0.45]
-    if not heads:                         # only fists and a boot (tools/two_hands.py)
+    if not heads:                         # only fists and a boot (the over-the-tool picture)
         return set(), {q for q in solid if q[1] < h * 0.78 and 4 <= hsv(at[q])[0] <= 38 and hsv(at[q])[2] >= 0.7}
     head = max(heads, key=len)
     x0, y0, x1, y1 = box(head)
@@ -102,13 +104,13 @@ def frame_masks(im, dark=False, yellowest=38, brightest=0.76):
     face_box = (x0 - 2, y0, x1 + 2, y1 + 9)
 
     skin = set()
-    for g in patches({q for q in solid if skinny(at[q]) and hsv(at[q])[0] <= yellowest} - hair):
+    for g in patches({q for q in solid if skinny(at[q]) and reddest <= hsv(at[q])[0] <= yellowest} - hair):
         # (a sheet with a limit has an apron nearly skin-coloured: skip specks without real pink)
         if len(g) >= 5 and (yellowest == 38 or sum(hsv(at[q])[0] <= 29 for q in g) >= 3):
             skin |= g
     # shaded skin: a little darker, right beside bright skin
     shade = {q for q in solid - hair
-             if 4 <= hsv(at[q])[0] <= min(34, yellowest) and 0.25 <= hsv(at[q])[1] <= 0.6 and hsv(at[q])[2] >= 0.62}
+             if reddest <= hsv(at[q])[0] <= min(34, yellowest) and 0.25 <= hsv(at[q])[1] <= 0.6 and hsv(at[q])[2] >= 0.62}
     skin = grow(skin, shade)
     face = {q for q in shade if face_box[0] <= q[0] <= face_box[2] and face_box[1] <= q[1] <= face_box[3]}
     skin = grow(skin, face)
@@ -125,30 +127,30 @@ def frame_masks(im, dark=False, yellowest=38, brightest=0.76):
     for g in patches(arms):
         if len(grow(g, skin) & skin) >= 3 or sum(skinny(at[q]) for q in g) >= 3:
             skin |= g
-    # the lightest, almost white bits of an arm (not in the face: those are the eyes)
-    pale = {q for q in solid - hair - skin
-            if at[q][3] > 60 and hsv(at[q])[1] < 0.24 and hsv(at[q])[2] >= 0.72 and hsv(at[q])[0] <= 60
-            and not (face_box[0] <= q[0] <= face_box[2] and face_box[1] <= q[1] <= face_box[3])}
-    for _ in range(4):
-        skin = grow(skin, pale)
     return hair, skin
 
 
+def one(name):
+    (fw, fh), dark = FRAME, "thea" in name
+    hero = "thea" if dark else "theo"
+    im = Image.open(os.path.join(PAINTED, name + ".png")).convert("RGBA")
+    mask = Image.new("RGB", im.size)
+    for top in range(0, im.height, fh):
+        for left in range(0, im.width, fw):
+            hair, skin = frame_masks(im.crop((left, top, left + fw, top + fh)), dark=dark,
+                                     yellowest=YELLOWEST[hero], brightest=BRIGHTEST[hero], reddest=REDDEST.get(name, 4))
+            for x, y in skin:
+                mask.putpixel((left + x, top + y), (0, 255, 0))
+            for x, y in hair:
+                mask.putpixel((left + x, top + y), (255, 0, 0))
+    mask.save(os.path.join(MASKS, name + ".png"))
+
+
 def main():
-    os.makedirs(MASKS, exist_ok=True)
-    for name, (fw, fh) in SHEETS.items():
-        im = Image.open(os.path.join(PAINTED, name + ".png")).convert("RGBA")
-        mask = Image.new("RGB", im.size)
-        for top in range(0, im.height, fh):
-            for left in range(0, im.width, fw):
-                hair, skin = frame_masks(im.crop((left, top, left + fw, top + fh)), dark=name.startswith("thea"),
-                                          yellowest=YELLOWEST.get(name, 38), brightest=BRIGHTEST.get(name, 0.76))
-                for x, y in skin:
-                    mask.putpixel((left + x, top + y), (0, 255, 0))
-                for x, y in hair:
-                    mask.putpixel((left + x, top + y), (255, 0, 0))
-        mask.save(os.path.join(MASKS, name + ".png"))
-        print(name)
+    os.makedirs(os.path.join(MASKS, "looks"), exist_ok=True)
+    with ProcessPoolExecutor() as pool:
+        list(pool.map(one, SHEETS))
+    print(len(SHEETS), "masks")
 
 
 if __name__ == "__main__":

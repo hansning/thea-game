@@ -3946,12 +3946,13 @@ world.drawBuildingArt = function(...) return drawBuildingArt(...) end
 -- Straw mulch lying on plots (painted into the ground squares: paintSquare)
 function world.drawMulch()
   eachVisiblePlot(function(plot)
-    if plot.mulched or plot.composted then
+    if plot.mulched or plot.composted or plot.tired then
       love.graphics.push()
       love.graphics.translate(0, -liftOf(plot.col, plot.row))
       iso.flat(function()
-        if plot.composted then
-          love.graphics.setColor(palette.get("soil_dark",0.32))
+        if plot.composted or plot.tired then
+          if plot.tired then love.graphics.setColor(palette.get("sand_light",0.24))
+          else love.graphics.setColor(palette.get("soil_dark",0.32)) end
           love.graphics.rectangle("fill",plot.x-12,plot.y-12,24,24)
           love.graphics.setColor(1,1,1,1)
         end

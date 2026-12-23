@@ -41,6 +41,9 @@ local function playActionEffect(action, plot, tool)
   local x, y = plot.x, plot.y
   local fx = player.facingVector()
   player.startAction(action == "harvest" and (tool and "fork" or "pick") or action, tool and tool.icon, tool and tool.held)
+  if plot.lively and (action == "loosen" or action == "rake") and (plot.id + day.number) % 3 == 0 then
+    game.wait(0.45, function() effects.worm(x, y) end)
+  end
   if action == "mow" then
     game.wait(0.15, function() effects.clippings(x, y + 2, fx) end)
   elseif action == "loosen" then
@@ -576,6 +579,13 @@ local function pressA()
   elseif target.kind == "plot" and target.action then
     local tool = game.currentTool()
     local plot = target.plot
+    if target.action == "pickPest" then
+      if farm.apply{type="pickPest", plot=plot.id, by="p1"} then
+        player.startAction("pick")
+        game.say("There. I'll leave you on the wild mustard.")
+      end
+      return
+    end
     if target.action == "gatherSeed" then
       if farm.apply{type="gatherSeed", plot=plot.id, by="p1"} then
         player.startAction("pick")
