@@ -21,7 +21,11 @@ if ! PYTHONPATH=build/pylib python3 -c "import imagequant, PIL" 2>/dev/null; the
   python3 -m pip install -q --target build/pylib imagequant pillow 2>/dev/null || true
 fi
 PYTHONPATH=build/pylib python3 tools/shrink_art.py build/copy build/small-art
-(cd build/copy && zip -q -9 -r ../game.love . -x '*.DS_Store')
+# (building paintings nothing uses at the moment stay out: the private page can only be so big.
+# If one is used again, take its line out here.)
+B=assets/sprites/painted/buildings
+(cd build/copy && zip -q -9 -r ../game.love . -x '*.DS_Store' \
+  "$B/bakery_green*" "$B/g_green_house*" "$B/g_inn*" "$B/shop_red*")
 rm -rf build/copy
 
 npx --yes love.js@11.4.1 -c -t Thea -m 67108864 build/game.love build/web

@@ -122,4 +122,15 @@ return {
   m_mansard_brown_winter = { base = { 10, 322, 202, 413, 362, 332 } },
   m_yellow_brick = { base = { 8, 426, 200, 519, 360, 437 } },
   m_yellow_brick_winter = { base = { 9, 427, 200, 519, 361, 437 } },
+  -- the townhouses round the square (the same batch)
+  m_mansard = { base = { 8, 319, 200, 411, 360, 330 } },
+  m_mansard_winter = { base = { 8, 325, 200, 416, 360, 335 } },
+  m_dark_stone = { base = { 12, 426, 203, 519, 364, 437 } },
+  m_dark_stone_winter = { base = { 11, 429, 202, 522, 363, 440 } },
+  m_brown_brick = { base = { 9, 426, 201, 520, 361, 437 } },
+  m_brown_brick_winter = { base = { 10, 429, 202, 523, 362, 440 } },
+  m_grey_stone = { base = { 10, 427, 202, 521, 362, 438 } },
+  m_grey_stone_winter = { base = { 10, 427, 202, 521, 362, 438 } },
+  m_porch = { base = { 27, 320, 220, 411, 379, 330 } },
+  m_porch_winter = { base = { 27, 320, 220, 411, 379, 330 } },
 }

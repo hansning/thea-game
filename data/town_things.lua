@@ -25,9 +25,9 @@ return {
     -- (two tables out front), the bookbinder's, the hardware store, the tailor's
     { "crate", 24.4, 25.4 }, { "barrel", 24.5, 26.4 },
     { "planter", 32.2, 26.4, flip = true }, { "planter", 36.6, 25.2 },
-    { "table", 43.4, 27.3 }, { "chair", 42.5, 27.4 }, { "chair", 43.4, 26.4 },
-    { "table", 46.4, 27.3 }, { "chair", 45.5, 27.4 }, { "chair", 46.4, 26.4 },
-    { "planter", 71.4, 25.0 },
+    { "table", 45.5, 27.3 }, { "chair", 44.6, 27.4 }, { "chair", 45.5, 26.4 },
+    { "table", 47.5, 27.4 }, { "chair", 46.6, 27.5 },
+    { "planter", 68.6, 25.6 },
     { "crate", 82.6, 24.6 }, { "crate", 82.6, 23.4 }, { "barrel", 82.5, 25.5 },
     { "planter", 88.5, 25.0 },
     -- the green: fruit, crates and barrels beside the market stalls
@@ -36,11 +36,11 @@ return {
     -- Water Street: the inn, the library, the apothecary, the cobbler's
     { "barrel", 26.5, 44.4 }, { "barrel", 26.5, 43.6 }, { "planter", 26.6, 42.0 },
     { "planter", 36.5, 44.0 },
-    { "pears", 41.2, 45.4 }, { "barrel", 45.5, 44.5 },
+    { "pears", 38.6, 45.4 }, { "barrel", 45.5, 44.5 },
     { "barrel", 70.4, 44.4 },
     -- rain barrels and planters by people's homes
     { "barrel", 28.5, 9.4 }, { "planter", 44.5, 9.0 }, { "barrel", 54.5, 9.4 }, { "planter", 71.6, 9.0 },
-    { "barrel", 86.5, 8.4 }, { "planter", 5.5, 24.5 }, { "barrel", 16.5, 24.4 }, { "barrel", 65.5, 24.4 },
+    { "barrel", 86.5, 8.4 }, { "planter", 5.5, 24.5 }, { "barrel", 16.5, 24.4 },
     { "planter", 99.5, 25.0 }, { "barrel", 115.5, 24.4 }, { "barrel", 33.5, 53.4 }, { "planter", 44.5, 54.0 },
     { "barrel", 62.5, 55.4 }, { "planter", 73.5, 55.0 }, { "barrel", 25.5, 66.4 }, { "planter", 63.5, 65.0 },
     { "planter", 119.5, 42.5 },
@@ -66,10 +66,13 @@ return {
     g_yellow_house  = { front = { { 0, 0.35, 0.8 }, { 0.55, 0.95, 0.8 } }, side = { { 0, 0.15, 1.1 }, { 0.6, 0.97, 0.8 } } },
     g_stone_houses  = { front = { { 0.7, 1, 0.6 } }, side = { { 0, 0.3, 1 }, { 0.45, 0.85, 0.8 } } },
     bakery_cottage  = { front = { { 0.1, 0.45, 0.7 } } },
-    -- the outside stairs of the Harbour Street row
-    m_mansard_brown = { front = { { 0.45, 1, 0.55 } } },
-    m_limestone     = { front = { { 0.45, 1, 0.55 } } },
-    m_yellow_brick  = { front = { { 0.45, 1, 0.55 } } },
+    -- the townhouses' outside stairs, and one porch's posts
+    m_mansard       = { front = { { 0.62, 1, 0.55 } } },
+    m_dark_stone    = { front = { { 0.62, 1, 0.55 } } },
+    m_porch         = { front = { { 0, 0.6, 0.9 }, { 0.6, 1, 0.55 } } },
+    m_mansard_brown = { front = { { 0.62, 1, 0.55 } } },
+    m_limestone     = { front = { { 0.62, 1, 0.55 } } },
+    m_yellow_brick  = { front = { { 0.62, 1, 0.55 } } },
     -- the porch, either side of the steps
     farmhouse       = { front = { { 0, 0.25, 1.2 }, { 0.62, 0.97, 1.2 } } },
     h_farm_white    = { front = { { 0, 0.25, 1.2 }, { 0.62, 0.97, 1.2 } } },
