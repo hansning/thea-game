@@ -41,7 +41,7 @@ save.VERSION = 18   -- bump this if the save layout ever changes
 --  14: mornings left on a seed ribbon, absent on older farms
 --  15: compost bin, ingredients, warm mornings and enriched soil
 --  16: trellises stay on their plots across harvests
---  17: kept for the cold cellar (Codex, PR 199)
+--  17: cold cellar and nights kept cold per batch
 --  18: how long a season is, and how far the date is ahead of the day number
 --      (src/day.lua). Older farms had 10-day seasons,
 --      and crops grew five times faster (farm.loadData keeps them as far along)

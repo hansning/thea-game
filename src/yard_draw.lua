@@ -163,6 +163,12 @@ local function makeShapes(box)
       box(10, 10, 14, 14, 18, 3, "carrot_dark", "carrot_dark", "soil_dark")
       box(8, 14, 16, 16, 2, 3, "carrot_dark", "soil", "soil_dark")               -- its handle, fallen off
     end,
+    cellar = function()
+      box(1,1,23,23,6,0,"limestone","driftwood","bark")
+      for x=3,18,4 do box(x,3,x+4,21,2,6,"fence_light","fence","fence_dark") end
+      for y=5,18,12 do box(3,y,19,y+2,1,8,"fence_dark","bark","ink") end
+      box(10,12,13,15,2,8,"limestone","driftwood","ink")
+    end,
     bin_empty = bin(), bin_full = bin("wheat"), bin_ready = bin("soil_dark"),
     coop = function() require("src.hen_draw").coop(box) end,
     pump_mended = function(shades)
@@ -257,6 +263,11 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still)
   end
 
   local coop = require("src.hens").coop
+  if still and farm.cellar then
+    put("cellar", farm.cellar.col, farm.cellar.row)
+  elseif not still and placing=="base.cellar" and target.setCellar and target.label then
+    put("cellar", target.col, target.row)
+  end
   if still and farm.bin then
     local b = farm.bin
     local name = b.left==0 and "bin_ready" or require("src.compost").empty(b) and "bin_empty" or "bin_full"

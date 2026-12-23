@@ -36,6 +36,9 @@ local recipes = {
   { id="base.trellis", name="Trellis", icon=8,
     needs={{"base.wood",2},{"base.fibre",1}}, makes={"base.trellis",1},
     about="Set before planting or beside a sprout. One extra tomato or snow pea per pick." },
+  { id="base.cellar", name="Cold cellar", icon=126, once=true,
+    needs={{"base.wood",8},{"base.stone",6}},
+    about="Keep vegetables cool outside. I can move it when empty (B)." },
   { id="base.compost_bin", name="Compost bin", icon=126, once=true,
     needs={{"base.wood",6}}, about="Add four scraps and two fibre. Give it five mornings outside winter." },
   { id = "base.coop", name = "Hen coop", icon = "base.coop", once = true,
@@ -47,7 +50,7 @@ local recipes = {
   -- catching gear (data/catching.lua).
   { id = "base.bug_net", name = "Bug net", icon = 125, once = true,
     needs = { { "base.wood", 1 }, { "base.fibre", 3 } },
-    about = "Catch a bug (A) for a close look, then let it go." },
+    about = "Catch a bug (B) for a close look, then let it go." },
   { id = "base.crate", name = "Crate", icon = 124, once = true,
     needs = { { "base.wood", 4 } },
     about = "Tire a small or medium animal out, then crate it (B). Let it go at the gate, or on the farm." },

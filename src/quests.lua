@@ -82,7 +82,12 @@ local function catchUp(q, st)
       st.skipped = st.skipped or {}
       st.skipped[i] = true
     else
-      st.counts[i] = math.max(st.counts[i], math.min(stepCount(step), quests.hooks.already(step) or 0))
+      local count, kinds = quests.hooks.already(step)
+      -- A bug caught before Paloma asked must not count again after she asks.
+      if step.distinct and kinds then
+        for id in pairs(kinds) do st.seen[i .. ":" .. id] = true end
+      end
+      st.counts[i] = math.max(st.counts[i], math.min(stepCount(step), count or 0))
     end
   end
 end

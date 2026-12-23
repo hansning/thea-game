@@ -556,8 +556,12 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (villagers.talk's news). If winter comes before the harvest, the frost gets it. Then they can buy again.
 - Saved as "seedlings"; older saves start with an empty bench (no version bump).
 - Testing mode: one night a tray, news every day, a ready tray on the bench and pots on the stand.
-- Not built: watering or losing trays, flower seedlings, people bringing back what they grew,
-  Thea's own answers. Pictures are the old young-plant sprites. Test: tests/seedlings.lua.
+- Marguerite, Owen and Paloma mail one vegetable the morning after their harvest conversation.
+  Optional seedlings.gifts records survive later purchases and reloads. Arrival sets the picking
+  day. A late gift can become scraps. The next chat includes one answer from the player.
+  See tests/seedling_gifts.lua. No gifts for frost losses or unnamed market customers.
+- Not built: watering or losing trays, flower seedlings. Pictures are the old young-plant sprites.
+  Test: tests/seedlings.lua.
 
 ### Raccoon deterrents
 - Raccoon deterrents (data/deterrents.lua, src/deterrents.lua): a craftable scarecrow (kind
@@ -606,6 +610,21 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   addBand; each has a road out "Z" on its left, map.entryOf). A = look at props
   (places.looks) or knock on their buildings (4-7). Names are suggestions; stand-in boxes;
   nobody lives there yet.
+
+- Four more farms and a rocky shore (2026-12-22, names from the lore doc): Frostgate Vineyard,
+  Clover Hill Dairy, Purple Rise Farm (lavender), Bramble Corners (pumpkins and berries) and
+  Ironwood Bluffs. A farm's "rows" (data/places.lua) say what its "v" tiles show; the grapes are pea
+  trellises and the lavender is asters until they're painted. "rocky" = a limestone shore: "." is
+  flat rock (ground picture limestone.png, tools/make_mountain_ground.py), stone banks, no cattails.
+  A place can have its own words for a letter ("looks"). "f" is now a drawn fence in every place (it
+  used to block Thea without showing at Saltwind and Cedar Crossing).
+- On the area map each farm and small town shows up to three of its own buildings, painted into the
+  town's picture (overworld paintTown, SPOTS, drawSmall). "crop" (data/overworld.lua) puts little
+  plants on the fields round a farm; rockyShores turns a stretch of shore to bare rock.
+- Test: luajit tests/far_places.lua (walks round every place, and along the roads from home).
+- Proposed next, not agreed: Whistling Dunes, a sea cave at Ironwood Bluffs, a mountain trail
+  that ends at a natural hot spring (square 193, 138, between the two summits), and
+  Gull Harbour grown into the second town. Picture: project files, thea/overworld-plan/.
 
 ### Big area map (2026-12-06)
 - Shape (Hans, 2026-12-21): 512x384 squares traced from his topographical picture (Prince
@@ -745,6 +764,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Test: luajit tests/farm_move.lua (also floods the farm to check everything can be reached).
 
 ### Farmers market (2026-12-09)
+- Save v17 adds a single outdoor cold cellar (8 wood, 6 stone). A moves one vegetable at a time, oldest first. B moves the empty cellar. Only bag contents count for sales, tasks and cooking. Each cold night uses 1/keeps of a batch, each warm night 1/keepsOut. The market keeps mixed batches separate inside a sale unit. See tests/cellar.lua.
 - Fivesday farmers market (Hans, 2026-12-09; docs/design.md 5a): days have weekday names
   (day.weekday; see "Calendar"). src/freshness.lua keeps the day each picked crop was
   picked beside the bag (synced, oldest used first; data/crops.lua "keeps"); spoiled produce
