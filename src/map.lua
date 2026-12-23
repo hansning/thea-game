@@ -707,7 +707,10 @@ local SHAPES = {
   ["["] = { { 3, 3, 21, 21 } },             -- the climbing frame
   ["]"] = {},                               -- the sandbox: step right in
   -- the farmhouse's bathroom (data/farmhouse.lua), and rotten boards upstairs
-  ["{"] = { { 1, 4, 24, 21 } },             -- the bathtub (two tiles)
+  ["{"] = function(col, row)                -- the bathtub (two tiles), along the back or the right wall
+    if map.letter(col, row - 1) == "{" or map.letter(col, row + 1) == "{" then return { { 18, 1, 42, 23 } } end
+    return { { 1, 4, 24, 21 } }
+  end,
   ["}"] = { { 5, 3, 19, 19 } },             -- the toilet
   ["|"] = { { 6, 2, 20, 14 } },             -- the bathroom sink
   ["$"] = FULL,                             -- broken floorboards: roped off
@@ -732,7 +735,7 @@ local SHAPES = {
   ["("] = { { 3, 1, 19, 23 } },             -- a shop counter (data/interiors.lua)
   [")"] = { { 2, 2, 22, 13 } },             -- shelves of goods
   ["@"] = function(col, row)                 -- the fireplace, against the left or the back wall
-    if map.letter(col, row - 1) == "W" then return { { 1, -10, 23, 6 } } end
+    if map.backTo(col, row) == "back" then return { { 1, 0, 23, 14 } } end
     return { { 0, 1, 14, 23 } }
   end,
   k = { { 5, 7, 19, 17 } },                 -- a beehive
@@ -813,6 +816,29 @@ function map.onWall(col, row)
   return col == map.roomAt(row).x / map.TILE + 1
 end
 
+-- Which wall is right behind this tile's furniture: "back", "left" or nil.
+-- The farmhouse's walls are thin strips on the far edge of their tiles, so its
+-- furniture stands ON the wall's tile (row 1, or column 1), right against the
+-- wall, like the stairs above (Hans, 2026-12-22: the fridge stood out in the
+-- room). second = true if so. The town's walls hug the floor (see below), so
+-- there the furniture stands on the floor tile beside the wall.
+function map.backTo(col, row)
+  local ch, r = map.letter(col, row), map.roomAt(row)
+  if ch ~= "W" and ch ~= "E" and map.isInside(col, row) then
+    if row == r.y / map.TILE + 1 then return "back", true end
+    if col == r.x / map.TILE + 1 then return "left", true end
+  end
+  if map.letter(col, row - 1) == "W" then return "back", false end
+  if map.letter(col - 1, row) == "W" then return "left", false end
+end
+
+-- The floor of a room, inside its walls, in world pixels: x0, y0, x1, y1
+function map.floorOf(region)
+  local r, look = map.rooms[region], map.regions[region].look
+  local thin, hug = 6, look and map.TILE or 6        -- (a town room's back walls hug the floor)
+  return r.x + hug, r.y + hug, r.x + r.w - thin, r.y + r.h - thin
+end
+
 -- The wall strips of a wall tile (a corner has two). Outer walls sit on
 -- the house's edge; inner walls run through the middle of their tile,
 -- joining up with the walls next to them.
@@ -866,6 +892,9 @@ function map.wallStrips(col, row)
   return strips
 end
 
+-- How far furniture standing on a wall tile reaches into the room, wall included
+local WALL_DEPTH = { K = 24, u = 21, i = 23, ["@"] = 30, q = 18, z = 18, ["}"] = 22, ["|"] = 19, ['"'] = 28 }
+
 -- The boxes a tile blocks (an empty list if it can be walked through)
 function map.shapeOf(col, row)
   if col < 1 or col > map.cols or row < 1 or row > map.rows then return FULL end   -- off the map
@@ -884,6 +913,13 @@ function map.shapeOf(col, row)
     return FULL
   end
   local shape = SHAPES[ch]
+  -- furniture on the farmhouse's wall tiles: the wall, and as far out as it stands
+  if ch ~= "W" and WALL_DEPTH[ch] then
+    local side, onTile = map.backTo(col, row)
+    if onTile then
+      return side == "back" and { { 0, 0, 24, WALL_DEPTH[ch] } } or { { 0, 0, WALL_DEPTH[ch], 24 } }
+    end
+  end
   if type(shape) == "function" then shape = shape(col, row) end
   -- a tree or shrub from data/plants.lua: a trunk, or the shrub's stems
   local plant = plantOfTile[row * 4096 + col]

@@ -66,7 +66,7 @@ local interiors = {
     { building = "base.hardware_store", region = "in_hardware_store",
       shelves = { "tools", "tools", "goods" }, counter = "counter_till",
       walls = { "fence_light", "fence", "fence_dark" },
-      rows = { "))))))", ")HHHH)", ")H((H)", "HHHHHH", "HHHHHH" } },
+      rows = { "))))))", ")HHHHH", ")H((HH", "HHHHHH", "HHHHHH" } },
     { building = "base.post_office", region = "in_post_office",
       shelves = { "mail" },
       rows = { "))))", "HH((", "HHHH" } },
@@ -128,7 +128,7 @@ local interiors = {
     -- In the lamp room: the hatch down (') and the great lamp (\).
     { at = { 120, 81 }, region = "in_lighthouse", wholeFloor = true, round = true, floor = "j",
       walls = { "cream", "limestone", "driftwood" },
-      rows = { "?Hz", "HHH" },
+      rows = { "?HH", "HHH" },
       upstairs = { region = "in_lighthouse_up", round = true, glass = true, storey = 120, floor = "j",
                    walls = { "cream", "lake_light", "lake" },
                    rows = { "'\\H", "HHH" } } },
