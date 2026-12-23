@@ -121,8 +121,8 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
   walnut harming nearby crops (real, a later hook), selling nuts and syrup, planting
   trees and shrubs, painted art for most of them (stand-ins now).
 
-## 5a. Saturday farmers market
-- **[Confirmed 2026-12-09, Phase 1 built]** Every Saturday, 8 AM to 1 PM (not in
+## 5a. Fivesday farmers market
+- **[Confirmed 2026-12-09, Phase 1 built]** Every Fivesday, 8 AM to 1 PM (not in
   winter), a market on Bramblewick's green. Thea loads a wheelbarrow at the farm stand
   (or brings an armful), sets up four crates on her table, serves a line of customers
   and refills the crates. Picked crops remember the day they were picked: just picked,
@@ -133,7 +133,16 @@ farm) and screen (where it's drawn). Only the drawing code converts world to scr
 - **[Proposed]** Phase 2: cold cellar and compost pile. Phase 3: packing orders, named
   regulars, chatting with vendors, pushing the barrow, stall fee. Phase 4: horse wagon,
   eggs, meat, dairy, bread.
-- **[Open]** Seasons are 10 days, so only about 4 markets happen in a growing year.
+- The market is on Fivesday, so a growing year (90 days) has 18 of them.
+
+## 5b. Calendar
+- **[Confirmed 2026-12-22]** A week is five days: Onesday, Twosday, Threesday, Foursday
+  and Fivesday. Fivesday is the weekend: market day, and town is at its busiest.
+- **[Confirmed 2026-12-22]** A year is eight months, two to a season, starting in winter.
+  Vegetables grow at a pace that suits the longer seasons. **[Proposed]** 15-day months
+  (Hans said 15 to 20), and a new farm still begins on the first day of spring.
+- **[Open]** The months' names (Hans is choosing), and money, experience, honey and
+  shelf life, which were all set for 10-day seasons.
 
 ## 6. Wildlife and companions
 - **[Confirmed]** Wildlife is central: real Canadian animals with some whimsical

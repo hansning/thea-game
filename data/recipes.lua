@@ -55,10 +55,10 @@ local recipes = {
   { id = "base.sap_tap", name = "Sap tap and pail", icon = 113,
     needs = { { "base.wood", 2 }, { "base.stone", 1 } }, makes = { "base.sap_tap", 1 },
     about = "A spout and a pail for a sugar maple (end of winter) or a paper birch (early spring)." },
-  -- the Saturday farmers market (data/farmers_market.lua).
+  -- the Fivesday farmers market (data/farmers_market.lua).
   { id = "base.wheelbarrow", name = "Wheelbarrow", icon = 123, once = true,
     needs = { { "base.wood", 6 }, { "base.stone", 2 } },
-    about = "Load produce at the farm stand and bring 24 bunches to Saturday market." },
+    about = "Load produce at the farm stand and bring 24 bunches to Fivesday market." },
   -- push tools (data/tools.lua, same IDs); a big tool, so it waits on the tool rack
   { id = "base.push_mower", name = "Push mower", icon = 20, once = true,
     needs = { { "base.wood", 3 }, { "base.stone", 6 } },

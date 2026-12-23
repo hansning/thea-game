@@ -4,6 +4,7 @@
 
 local kinds = require("data.insects")
 local day = require("src.day")
+local calendar = require("data.calendar")
 local weather = require("src.weather")
 local map = require("src.map")
 local sprites = require("src.sprites")
@@ -21,7 +22,7 @@ function insects.isOut(def)
   if not when then return false end
   if type(when) == "table" then
     local d = day.dayOfSeason()
-    if d < when[1] or d > when[2] then return false end
+    if d < calendar.partStart(when[1]) or d > calendar.partEnd(when[2]) then return false end
   end
   if def.restsIn and def.restsIn[weather.today.id] then return false end
   local from = def.from == "sunset" and season.sunset + def.fromOffset or def.from

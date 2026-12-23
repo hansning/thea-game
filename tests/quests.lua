@@ -128,7 +128,7 @@ game.have.veg = 7
 quests.talk("base.owen")
 check(state("base.q_supper") == "done" and game.have.veg == 1, "six vegetables for the supper")
 
--- The Saturday market (midyear): asked only once the stand has sold 30 bunches
+-- The Fivesday market (midyear): asked only once the stand has sold 30 bunches
 local sold = 0
 quests.hooks.tally = function(name) return name == "standSold" and sold or 0 end
 quests.morning(20)

@@ -4,7 +4,7 @@
 --
 -- A tray of seeds becomes seedlings after a few nights. Thea plants them
 -- out herself (a head start on the season), or sells them at the farm stand
--- and the Saturday market. Whoever buys one remembers it: some days later
+-- and the Fivesday market. Whoever buys one remembers it: some days later
 -- Thea can ask how it's doing.
 --
 -- Only crops that real growers transplant are here. Carrots, beans, peas,

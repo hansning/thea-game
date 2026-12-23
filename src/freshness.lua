@@ -45,7 +45,7 @@ end
 function freshness.label(cropId, picked, today)
   local age, keeps = today - picked, freshness.keepsOut(cropId)
   if age > keeps then return "spoiled" end
-  if age <= 1 then return "just picked" end   -- picked today or yesterday: pick Friday, sell Saturday
+  if age <= 1 then return "just picked" end   -- picked today or yesterday: pick Foursday, sell Fivesday
   if age <= keeps / 2 then return "fresh" end
   return "tired"
 end

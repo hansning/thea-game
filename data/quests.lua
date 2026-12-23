@@ -9,7 +9,7 @@
 --   id     = a stable ID (saves use it, so never rename one)
 --   title  = its name in the journal
 --   after  = tasks that must be done before this one can come along
---   fromDay = optional: not before this day number (day 1 = Spring 1)
+--   fromDay = optional: not before this day number (day 1 = the first of spring)
 --   needs  = optional: { tally = name, count = n }: not before a running total
 --            reaches n (main.lua quests.hooks.tally; "standSold" = bunches sold
 --            at the farm stand, all time). Checked each morning.
@@ -241,7 +241,7 @@ return {
       .. "a while ago. One year, then. You'll give it one whole year, and see.",
     reward = { money = 50, friends = { ["base.marguerite"] = 1, ["base.owen"] = 1, ["base.paloma"] = 1 } },
   },
-  -- ------------------------------------------------ midyear: the Saturday market
+  -- ------------------------------------------------ midyear: the Fivesday market
   -- (Hans, 2026-12-14: the market is already there with its own vendors;
   -- joining it is a midyear goal, offered once Thea's stand has sold well.)
   -- Until this task starts, Thea can't set up at the market (main.lua).
@@ -253,7 +253,7 @@ return {
     greet = "{name}! Just who I wanted to see.",
     intro = "Folks keep talking about the vegetables from your stand. Thirty bunches out of an "
       .. "honour box, I hear!\n\n"
-      .. "The Saturday market on the green could use a grower like you. The east table "
+      .. "The Fivesday market on the green could use a grower like you. The east table "
       .. "on the north side is free.\n\n"
       .. "Bring a wheelbarrow of your best. Set up from 7 and sell till 1. "
       .. "And come say hello to the rest of us. We don't bite.",
@@ -262,11 +262,11 @@ return {
       { kind = "talk", what = { "base.townsfolk_botanist", "base.townsfolk_fisher", "base.townsfolk_girl",
                                 "base.townsfolk_grandma" }, count = 3, distinct = true,
         text = "Say hello to 3 of the other vendors" },
-      { kind = "stall", text = "On a Saturday, set up at the free table (from 7 AM)" },
+      { kind = "stall", text = "On a Fivesday, set up at the free table (from 7 AM)" },
       { kind = "serve", count = 5, text = "Serve 5 customers at the market" },
     },
-    done = "My first market! The market farmer says the east table is mine every Saturday.",
-    page = "\"Saturday market. Sold out of beans by nine, and a neighbour traded us a dozen "
+    done = "My first market! The market farmer says the east table is mine every Fivesday.",
+    page = "\"Fivesday market. Sold out of beans by nine, and a neighbour traded us a dozen "
       .. "eggs for the last of the peas. {name} fell asleep under the table on the sacks. "
       .. "Best morning of the summer.\"",
     reward = { money = 40 },

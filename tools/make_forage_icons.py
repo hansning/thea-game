@@ -116,7 +116,7 @@ ICONS = [
                [d.polygon([(x, 66), (x + 34, 76), (x + 4, 84)], fill=(232, 138, 40, 255), outline=INK)
                 for x in (28, 44, 60)],
                d.arc((30, 70, 100, 104), 20, 160, fill=(250, 210, 100, 255), width=5)),
-    # 120-123: what the other vendors sell at the Saturday market (2026-12-14;
+    # 120-123: what the other vendors sell at the Fivesday market (2026-12-14;
     # only drawn on their tables, nothing Thea carries)
     # 120 rhubarb pie: a golden crust with a lattice and a pink glint
     lambda d: (d.ellipse((14, 52, 114, 112), fill=(212, 160, 92, 255), outline=INK, width=4),

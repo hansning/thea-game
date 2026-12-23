@@ -76,7 +76,7 @@ function menus.rows(state, ctx)
       local have = id == "base.carrot" and ctx.carrots or bag.count(id)
       if have > 0 then table.insert(rows, { kind = "stand", crop = id, have = have }) end
     end
-    -- with a wheelbarrow: load it for Saturday market (src/farmers_market.lua)
+    -- with a wheelbarrow: load it for Fivesday market (src/farmers_market.lua)
     if ctx.hasBarrow then
       for _, id in ipairs(sellIds) do
         local have = id == "base.carrot" and ctx.carrots or bag.count(id)
@@ -240,7 +240,7 @@ end
 -- row say the rest)
 local HEADINGS = { place = "Build", eat = "Eat", cook = "Cook",
                    rack = "Carry two big tools", stand = "Put out to sell",
-                   load = "Load for Saturday market", unload = "Load for Saturday market",
+                   load = "Load for Fivesday market", unload = "Load for Fivesday market",
                    tray = "On the bench", sow = "Sow a tray",
                    order = "Seeds by mail", hen = "Hens by mail", bees = "Bees by mail", plough = "Help from " .. farming.plough.who,
                    buy = "Seeds to take home", outfit = "Clothes",

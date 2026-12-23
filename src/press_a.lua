@@ -259,7 +259,7 @@ local function pressA()
       boat.board(player)
       if not state.rowedOnce then
         state.rowedOnce = true
-        game.say("Dad's old canoe. I sat up front while he paddled from the back, round the bay on Sunday mornings (walk to paddle; by the shore, A to step out).")
+        game.say("Dad's old canoe. I sat up front while he paddled from the back, round the bay on slow Onesday mornings (walk to paddle; by the shore, A to step out).")
       end
     end
     return

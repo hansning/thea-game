@@ -166,7 +166,7 @@ local function say(text)
   text = heroText(text)
   state.message = text
   state.messageTimer = hud.messageSeconds(text)   -- longer lines stay up longer (data/ui.lua)
-  journal.note(text, "Day " .. day.dayOfSeason() .. ", " .. day.clockText())   -- the journal's Notes page
+  journal.note(text, day.monthName() .. " " .. day.dayOfMonth() .. ", " .. day.clockText())   -- the journal's Notes page
 end
 
 -- Lines waiting their turn: said one after another, once the last has shown
@@ -395,7 +395,7 @@ end
 
 local function newFarm()
   save.clear()
-  day.number, day.hour = 1, farming.dayStartHour
+  day.number, day.shift, day.hour = 1, 0, farming.dayStartHour
   weather.setDay(1)
   farm.setup()
   stats.newGame(stats.job)               -- (the job picked at New Game, or the same one again)
@@ -930,7 +930,10 @@ function realUpdate(dt)
   end
   raccoon.update(dt, day.hour)
   villagers.update(dt, day.hour)
-  -- the Saturday market: customers come while the stall is up; leaving town packs it up
+  -- people in for the weekend, while Thea is in the village
+  require("src.town_crowd").update(dt, day.hour, state.scene == "place" and map.regionAt(player.feetTile()) == "village",
+    villagers.marketDay, weather.today.rain)
+  -- the Fivesday market: customers come while the stall is up; leaving town packs it up
   if farmersMarket.stall then
     local inTown = state.scene == "place" and map.regionAt(player.feetTile()) == "village"
     if not inTown then

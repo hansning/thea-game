@@ -11,6 +11,7 @@
 -- placing functions, and saves bees.saveData().
 
 local data = require("data.bees")
+local calendar = require("data.calendar")
 
 local bees = {}
 
@@ -65,7 +66,7 @@ end
 function bees.canOrder(season, dayOfSeason)
   if not bees.hive or bees.colony or bees.ordered then return false end
   local w = data.colony.seasons[season]
-  if type(w) == "table" then return dayOfSeason >= w[1] and dayOfSeason <= w[2] end
+  if type(w) == "table" then return dayOfSeason >= calendar.partStart(w[1]) and dayOfSeason <= calendar.partEnd(w[2]) end
   return w == true
 end
 

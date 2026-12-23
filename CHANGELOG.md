@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-22
+- Thea has her own calendar (Hans): five-day weeks (Onesday to Fivesday) and eight 15-day months from winter, two to a season (names to come). The market is on Fivesday, when visitors fill the town. Vegetables take about five times as long, to suit 30-day seasons; prices are the same. Older farms keep their season, year and crops. Test: tests/calendar.lua.
 - An easier start, from the first playtest (Hans): the raccoon takes 8 seconds to eat a crop, not 5, and the farm stand task asks for 5 vegetables, not 6.
 - Hans's fourth Gemini batch is in: villagers and market customers take real steps and show their backs when they walk away, six kinds of town building (the inn, the church and many homes) have snow in winter, the winter meadow has painted seed heads and dry grass, and branches, stones, weeds and ladybugs are painted.
 - Craft a trellis before planting or at sprout stage for one extra tomato or snow pea at every picking.

@@ -3463,13 +3463,16 @@ local function standingThings(ctx)
   -- a chunky little hop while they walk and their talking picture while
   -- they chat; stand-in figures made of boxes if the painting is missing
   if ctx.region == "village" then
-    -- (Saturday market customers, src/farmers_market.lua, are drawn the same way)
+    -- (Fivesday market customers, src/farmers_market.lua, and the weekend's
+    -- visitors, src/town_crowd.lua, are drawn the same way)
     local people = villagers.list
     local fm = require("src.farmers_market")
-    if #fm.customers > 0 then
+    local visitors = require("src.town_crowd").list
+    if #fm.customers + #visitors > 0 then
       people = {}
       for _, v in ipairs(villagers.list) do people[#people + 1] = v end
       for _, c in ipairs(fm.customers) do c.present = true; people[#people + 1] = c end
+      for _, v in ipairs(visitors) do people[#people + 1] = v end
     end
     for _, v in ipairs(people) do
       local vx, vy = iso.point(v.x, v.y)
@@ -3481,6 +3484,10 @@ local function standingThings(ctx)
             local sx, sy = iso.point(v.x, v.y)
             sy = sy - groundLift(v.x, v.y)
             love.graphics.setColor(1, 1, 1)
+            if v.def.wash then        -- a pale wash of colour, half strength
+              local r, g, b = palette.get(v.def.wash)
+              love.graphics.setColor((1 + r) / 2, (1 + g) / 2, (1 + b) / 2)
+            end
             local pose = (v.talking or 0) > 0 and v.def.painted .. "_talk" or v.def.painted
             if v.moving then        -- a step, then feet together; their back when they head up the screen
               pose = v.def.painted .. (v.facingUp and "_walk_back" or "_walk")
@@ -3499,7 +3506,7 @@ local function standingThings(ctx)
     end
   end
 
-  -- Thea's Saturday market stall (src/farmers_market.lua): what's in her
+  -- Thea's Fivesday market stall (src/farmers_market.lua): what's in her
   -- crates, laid out on her market table, a little smaller (like the farm stand)
   local fmStall = ctx.region == "village" and require("src.farmers_market").stall
   if fmStall then
@@ -3521,7 +3528,7 @@ local function standingThings(ctx)
   end
 
   -- The other vendors' wares (data/villagers.lua "wares"): laid on the
-  -- table in front of them while they're behind it on a Saturday. Their
+  -- table in front of them while they're behind it on a Fivesday. Their
   -- table is the tile just south of where they stand.
   if ctx.region == "village" and villagers.marketDay then
     for _, v in ipairs(villagers.list) do

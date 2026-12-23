@@ -1,7 +1,7 @@
 -- data/insects.lua: insects that fly around the farm. Each one follows its
 -- real-life cycle in Ontario:
 --   seasons = which seasons it's out (true = the whole season, or
---             { from, to } = only those days of the season)
+--             { from, to } = only those parts of it, out of ten: data/calendar.lua)
 --   from, to = the hours it's active. "sunset" counts from that day's sunset,
 --             so fireflies glow at dusk however long the day is.
 --   restsIn = weather it hides from

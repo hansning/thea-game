@@ -6,7 +6,7 @@ return {
     grown = {name="Grown", level=5, scale=1},
     grand = {name="Grand", level=20, hearts=5, scale=1.35},
   },
-  -- Cumulative XP. A season is ten days. Keep the first five unlocks intact.
+  -- Cumulative XP. Paced for the old 40-day year (tests/growth.lua). Keep the first five unlocks intact.
   levels = {
     0, 1, 2, 4, 6, 9, 12, 15, 18, 21,
     25, 29, 33, 37, 41, 46, 51, 56, 61, 66,

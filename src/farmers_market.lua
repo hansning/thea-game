@@ -1,4 +1,4 @@
--- src/farmers_market.lua: the Saturday farmers market in Bramblewick.
+-- src/farmers_market.lua: the Fivesday farmers market in Bramblewick.
 -- The numbers are in data/farmers_market.lua.
 --
 -- How a market morning goes:
@@ -6,7 +6,7 @@
 --      stand). A load is one sale unit: a bunch, a head, a quart... (as many
 --      picked crops as data/market.lua "per" says). Without a wheelbarrow
 --      she brings an armful straight from her bag when she sets up.
---   2. On Saturday, from 7 AM, she faces her market table and sets up.
+--   2. On Fivesday, from 7 AM, she faces her market table and sets up.
 --      Her four crates on the table are filled from the barrow.
 --   3. From 8 AM customers come and line up. The first in line asks for
 --      a thing or two; Thea hands it over (A) if it's in a crate, and they pay.
@@ -22,7 +22,7 @@
 -- draws the customers.
 
 local data = require("data.farmers_market")
-local calendar = require("data.calendar")
+local day = require("src.day")
 local crops = require("data.crops")
 local prices = require("data.market")
 local freshness = require("src.freshness")
@@ -49,9 +49,7 @@ local T = map.TILE
 
 -- -------------------------------------------------------------- the calendar
 function fm.isMarketDay(dayNumber)
-  local weekday = (dayNumber - 1) % #calendar.weekdays + 1
-  local season = calendar.seasons[math.floor((dayNumber - 1) / calendar.daysPerSeason) % #calendar.seasons + 1]
-  return weekday == data.marketDay and not data.closedSeasons[season.key]
+  return day.weekday(dayNumber) == data.marketDay and not data.closedSeasons[day.seasonOf(dayNumber).key]
 end
 
 function fm.open(dayNumber, hour)
