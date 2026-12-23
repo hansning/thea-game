@@ -122,7 +122,9 @@ for _, p in pairs(data.places) do
   -- towns and farms get cleared land around them (not the wild woods)
   if p.letter ~= "O" and p.letter ~= "H" and p.letter ~= "N" and p.letter ~= "I" then
     for row = b.row - CLEAR, b.row + b.h - 1 + CLEAR do
-      for col = b.col - CLEAR, b.col + b.w - 1 + CLEAR do clearing[id(col, row)] = true end
+      for col = b.col - CLEAR, b.col + b.w - 1 + CLEAR do
+        clearing[id(col, row)] = (p.wild and "wild") or clearing[id(col, row)] or true      -- (wild = open grass, no fields)
+      end
     end
   end
 end
@@ -264,6 +266,7 @@ local function makeLetter(col, row)  -- returns the letter, and the traced heigh
   if ragged > 11.5 then return "w", high end
   if ragged > 7.5 then return "k", high end
   local wet = noise(col, row, 17, 3)         -- leafy and damp, or open and dry
+  if clearing[id(col, row)] == "wild" then return "g", high end                         -- open grass round a lighthouse
   if clearing[id(col, row)] then return fieldLot(col, row, wet, 0.8), high end         -- cleared land near people
   if woodsAround[id(col, row)] then return "t", high end                                -- the North Woods
   if high > 3.5 then return wet > 0.42 and "t" or "g", high end                          -- wooded hillsides, too steep to farm

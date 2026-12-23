@@ -31,14 +31,14 @@ local function worth(p)
   if p.crop then return 1 elseif p.soil == "bed" then return 2 elseif p.soil == "loose" then return 3 end
 end
 
--- Since version 19 the house, lean-to and greenhouse stand on one line with
+-- Since version 21 the house, lean-to and greenhouse stand on one line with
 -- six tiles between them (Hans, 2026-12-22), and the barn is further up the
 -- lane. The fenced bed moves west with all its crops. It stood in one place
--- before version 8 and another from 8 to 18 (right, down = how far it goes).
+-- before version 8 and another from 8 to 20 (right, down = how far it goes).
 -- Whatever else stood on a new spot moves to the nearest free ground, and a
 -- poly tunnel reaching onto one comes down, back into the bag.
 local BED_7 = { c1 = 21, c2 = 25, r1 = 27, r2 = 31, right = -7, down = 0 }
-local BED_18 = { c1 = 21, c2 = 25, r1 = 35, r2 = 39, right = -7, down = -8 }
+local BED_20 = { c1 = 21, c2 = 25, r1 = 35, r2 = 39, right = -7, down = -8 }
 local NEW_BED = { c1 = 13, c2 = 19, r1 = 26, r2 = 32 }      -- with its fence
 local function inside(box, col, row)
   return col and col >= box.c1 and col <= box.c2 and row >= box.r1 and row <= box.r2
@@ -134,8 +134,8 @@ end
 
 -- Changes data to suit the new layout. Returns true if it did anything.
 function farmMove.update(data)
-  if data.version >= 19 then return false end
-  if data.version >= 7 then moveFencedBed(data, data.version == 7 and BED_7 or BED_18); return true end
+  if data.version >= 21 then return false end
+  if data.version >= 7 then moveFencedBed(data, data.version == 7 and BED_7 or BED_20); return true end
   farm.setup()                               -- the new layout, untouched
 
   -- tiles something can move to: the beds in order, then open grass, nearest first

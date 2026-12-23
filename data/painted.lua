@@ -72,6 +72,7 @@ local painted = {
     [100] = { file = "rock", tiles = 4 }, [101] = { file = "peak", tiles = 4 },
     -- the flat limestone of the rocky shore (the same tool)
     [104] = { file = "limestone", tiles = 4 },
+    [105] = { file = "sand", tiles = 4 },          -- beaches and dunes (the same tool)
     -- tall wild grass (Claude's code-painted grass, already in the game's view)
     [33] = { file = "tall_grass", tiles = 2 }, [34] = { file = "tall_grass", tiles = 2 },
     [38] = { file = "tall_grass", tiles = 2 }, [39] = { file = "tall_grass", tiles = 2 },
@@ -136,7 +137,8 @@ local painted = {
                 [113] = "sap_tap", [114] = "sumac_ade", [116] = "honey", [117] = "beeswax",
                 [118] = "beehive", [119] = "honey_carrots", [120] = "cold_frame", [121] = "low_tunnel",
                 [122] = "poly_tunnel", [123] = "wheelbarrow", [124] = "slat_crate", [125] = "bug_net",
-                [126] = "spoiled", ["base.egg"] = "eggs", ["base.blue_egg"] = "blue_eggs", ["base.coop"] = "coop" },
+                [126] = "spoiled", ["base.egg"] = "eggs", ["base.blue_egg"] = "blue_eggs", ["base.coop"] = "coop",
+                ["base.butter_tart"] = "butter_tart", ["base.rye_loaf"] = "rye_loaf", ["base.onion_pie"] = "onion_pie" },
 
   sheets = {
     -- Shrubs (data/plants.lua, 2026-12-10). Rows: serviceberry, hazelnut,
@@ -324,6 +326,20 @@ local painted = {
         grandma = { row = 8, frames = { 1 } },    grandma_talk = { row = 8, frames = { 2 } },
         -- and for each, <name>_walk, <name>_back and <name>_walk_back (added near the end of this file)
       },
+    },
+    -- Ambrose the baker: a stand-in made from Owen's pictures
+    -- (tools/make_bakery_standins.py), until he has his own
+    ["base.baker"] = {
+      file = "baker.png", frame = { 80, 112 }, anchor = { 40, 110 }, size = 0.6,
+      poses = { baker = { row = 1, frames = { 1 } }, baker_talk = { row = 1, frames = { 2 } },
+                baker_walk = { row = 1, frames = { 3, 1 }, fps = 4 }, baker_back = { row = 1, frames = { 4 } },
+                baker_walk_back = { row = 1, frames = { 5, 4 }, fps = 4 } },
+    },
+    -- the bakery's food (the same tool)
+    ["base.bakery_icons"] = {
+      file = "bakery_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
+      poses = { butter_tart = { row = 1, frames = { 1 } }, rye_loaf = { row = 1, frames = { 2 } },
+                onion_pie = { row = 1, frames = { 3 } } },
     },
     -- town props on the village green (tools/pack_town.py)
     -- ChatGPT's market stalls (art_raw/town_sheets, 2026-12-15): the green's

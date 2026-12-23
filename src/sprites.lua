@@ -421,7 +421,7 @@ function sprites.toolIcon(n)
   local pose = painted.toolIcons and painted.toolIcons[n]
   -- look in Gemini's tool icons first, then Claude's craft icons and push tools
   local sheet, p
-  for _, id in ipairs({ "base.tool_icons", "base.craft_icons", "base.push_tools", "base.goods_icons", "base.coop" }) do
+  for _, id in ipairs({ "base.tool_icons", "base.craft_icons", "base.push_tools", "base.goods_icons", "base.coop", "base.bakery_icons" }) do
     local s = pose and sprites.painted[id]
     if s and s.def.poses[pose] then sheet, p = s, s.def.poses[pose]; break end
   end

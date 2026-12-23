@@ -19,6 +19,7 @@ local items = require("data.items")
 local tools = require("data.tools")
 local farming = require("data.farming")
 local wardrobe = require("src.wardrobe")
+local bakery = require("src.bakery")          -- Ambrose's bread, and what he buys
 
 return function(game)
 local state = game.state
@@ -133,6 +134,20 @@ local function menuContext()
                game.say("Bought " .. (row.item and items[id].name:lower() or r.name:lower()) .. " for " .. market.dollars(stats.shopPrice(row.price))
                  .. ". I have " .. bag.count(id) .. ".")
              end
+           end,
+           onBuyBread = function(bread)
+             local name = items[bread.meal].name:lower()
+             if bakery.buy(bread) then game.say("One " .. name .. ", still warm. Into my backpack for later (X).")
+             else game.say("Not enough money yet. I could sell Ambrose some vegetables.") end
+           end,
+           onSellBaker = function(cropId)
+             game.syncFreshness()                 -- (spoiled ones go to the compost first)
+             local p, name = market.price(cropId), crops[cropId].name:lower()
+             local paid, why = bakery.sell(cropId)
+             game.syncFreshness()
+             if paid then game.say("Ambrose pays $" .. paid .. ". My " .. name .. " in tomorrow's baking!")
+             elseif why == "full" then game.say("Ambrose has all he can bake today. I'll come back tomorrow.")
+             else game.say("Ambrose wants " .. p.per .. " " .. name .. " at a time. I need a few more.") end
            end,
            ploughCost = farming.plough.minCost, ploughPerTile = farming.plough.perTile, ploughBooked = state.ploughOrder ~= nil,
            onHirePlough = function()

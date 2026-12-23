@@ -117,7 +117,7 @@ local n = 0
 for _, p in ipairs(farm.plots) do if p.crop then n = n + 1 end end
 assert(n == 11 + 435, "no crop is lost from a full farm")
 -- and a save that's already on the new layout isn't touched
-data = oldSave(); data.version = 19
+data = oldSave(); data.version = 21
 assert(not farmMove.update(data) and #data.farm.plots == 43)
 
 -- version 7: the fenced bed moves west with its crops, off the building line
@@ -165,11 +165,11 @@ local hive = data.bees.hive
 assert(farm.plotAt(hive.col, hive.row) and not farm.plotAt(hive.col, hive.row).crop and not farm.plotAt(hive.col, hive.row).field)
 assert(data.bag.items["base.poly_tunnel"] == 1 and farm.plotAt(46, 12).cover and not farm.plotAt(12, 34).cover)
 
--- versions 8 to 18: the bed stood past the old greenhouse, and she had more to carry over
+-- versions 8 to 20: the bed stood past the old greenhouse, and she had more to carry over
 farm.setup()
 tiles = {}
 for _, p in ipairs(farm.saveData().plots) do p.soil, p.crop, p.field = "grass", nil, nil; tiles[p.col .. "," .. p.row] = p end
-data = { version = 18, bag = { items = {} }, beeHotel = false,
+data = { version = 20, bag = { items = {} }, beeHotel = false,
          farm = { plots = {}, bin = { col = 26, row = 27, scraps = 3, fibre = 0 }, cellar = { col = 24, row = 34 } },
          hens = { coop = { col = 32, row = 8 } }, deterrents = { { id = "base.scarecrow", col = 23, row = 37 } }, bees = { hive = false } }
 for c = 21, 25 do for r = 35, 39 do set(c, r, "base.carrot").field = true end end

@@ -14,6 +14,8 @@
 --   arrive  = what she notices on arrival
 --   leave   = what she notices back on the road
 --   rocky   = true: a bare limestone shore (stone banks, no cattails)
+--   northShore = true: the lake lies beyond its north edge instead
+--   dunes   = true: sand hills. "r" is dune grass on sand, which Thea can walk through
 --   shore   = true: the lake lies beyond its south edge (no woods there)
 --   ground  = its map, 30 x 20 tiles (up to 60 wide), one letter a tile:
 --     l = yard grass    d = dirt lane     a = wild grass (tall)
@@ -173,7 +175,8 @@ return {
     ["base.gull_harbour"] = {
       region = "gull_harbour", name = "Gull Harbour",
       arrive = "Gull Harbour. Boats knock against the dock and the gulls argue over everything.",
-      leave = "Back on the highway. Home is south-east.",
+      leave = "Back on the road. The dunes are east, and home is a long way south-west.",
+      northShore = true,
       ground = {
         "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
         "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
@@ -600,6 +603,144 @@ return {
         "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
         "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
         "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+      },
+    },
+    -- the high dunes north of Sandbar Point (2026-12-22): smooth hills of sand
+    -- with grass on them, a pool in the hollow and the open lake beyond
+    ["base.whistling_dunes"] = {
+      region = "whistling_dunes", name = "Whistling Dunes",
+      arrive = "Whistling Dunes. Hills of pale sand, and the wind humming in the grass.",
+      leave = "Back out of the dunes, with sand in both boots. Sandbar Point is just south.",
+      shore = true, dunes = true, lift = 1.9, shade = 0.8,
+      hills = {
+        { 14, 13, 9, 3 }, { 22, 12, 10, 4.5 }, { 32, 13, 10, 4 },   -- the long back ridge
+        { 28, 21, 8, 2.5 }, { 39, 18, 11, 6 }, { 48, 15, 8, 2.5 },   -- the ridge by the lake
+      -- (gentle enough that no slope faces away from the camera: steeper sand showed dark cracks)
+      },
+      looks = {
+        r = { any = "Dune grass. Dad said its roots hold the whole hill together, so we always walked around it.",
+              winter = "Dune grass, dry and gold, still holding the sand down under the snow." },
+        V = { any = "A dead tree, buried to its shoulders. The dune is walking, a little every year, and it doesn't go around.",
+              night = "The old dead tree. The wind plays it like a flute." },
+      },
+      ground = {
+        "atataatatattaattaaaaataattaataaaatttaaaaaaaaaaaaaaat",
+        "aatataaaaaaaaaaaaataaaaaaatatttataaataaaaaaaaaatttta",
+        "aataaaaaaaatbaaaaatattttattttataarrrataaaattaaattaat",
+        "ataaaaaatarbrraaabbbtaattaaaaaaabrrrrtaaaaaataaaaata",
+        "aaaaaaatttbbbbbbbbbbbaaaaaataaarrbbbrraabbaaatatbbbb",
+        "aabbbataarbbbbbbbbbbbaaaabbbbbbrrbbbbbbbbbrtaatabbtb",
+        "bbbbbbbtrrbbbbbtbbrrrbatbbbbbbbbbbbbbbbbbbrbaaabbbbb",
+        "Gaaabbbbrbbbbbbbrrbrbrrbbbbbbbbbbbbbbbbbbbbrrrbbbbbb",
+        "Zddddddbbbbbbbbbbbrrrrbbbbbbbrbbbbbbbbbbbbbbrbbbbbbb",
+        "Zdddddbbbbbbbbbbbbbrbbbbbbbrrrrbbbbbbbbbbbbbbbbbbbbb",
+        "Gaabbbbbbbbbbbbbbbrrrbbbbrrbrbbrbbbbbbtbbbbbbbbbbbbb",
+        "bbbbbbbrbbbbbbbbbbbbbbbbbrrrrrrbrbbtbbbrbbbbbbbbbbbb",
+        "bbbbbbbrbbbbbbbbbbbbbbbbbbbrrrrrbbbbbrrbrbbbbbbbbbbb",
+        "bbbbbbbrbbbbbbbrrrbbbbbbbbbbbbrbbbbbrbrbrbbbbbbbbbbb",
+        "bbbbbtbrbbbbbrrrrrbbbbbbbbbbbVbbbbbrrbbrrbbbbbbbbbbb",
+        "bbbbbbbbbbbbrrrrbbbbbbbbbbbbbbbbbbbbbtrrrrrbbbbbbbbb",
+        "bbbbbbbbbbbrrtrrbbtbbbbbbbbbbbbbbbbbbrrrrrbbbbrrrbbb",
+        "bbbbbbbbbbb~~~~~rbbbbbbrbrrbbbbbbbbbbbbbbbbbbbrrbbbb",
+        "bbbbbbbbbb~~~~~~~rbbrrbbrrbbbbbbbbbbbbbbbbbbbbrrbbbb",
+        "bbbbbbbbb~~~~~~~~~rbbbbrbbrbbbbbbbbbbbbbbbbbbbrbbbbb",
+        "bbbbbbbbbr~~~~~~~rbbbbrrrrrbbbbbrrbbbbbbbbbbbrbbbbbb",
+        "bbbbbbbbbrb~~~~~rrbbbbbrrbbbbbrrrbbrbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbrrbbbrbbbbbbrbbbbbbbrrrrrbrbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbrrrrbrbbbbbbbbbbbbbbb",
+        "bbbbbbbLbbbbbbbbbbbbbLbbbbbbbbbrLbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbLbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbb~~bbbbbbbbbbbbbbbbbbbbbbbbbbbbb~~bb",
+        "bbbbbbbbbbbbbbb~~~~~~bbbbbbbbbbbbbbbbbbbbbbbbb~~~~~~",
+        "bbbbbbb~~~~b~~~~~~~~~~bbbbbbbbbbbbbbbb~~~~~~~~~~~~~~",
+        "bbbbb~~~~~~~~~~~~~~~~~~~~~~~~~bbbbbb~~~~~~~~~~~~~~~~",
+        "~bb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~bb~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+      },
+    },
+    -- the two lighthouses, one at each end of Harrowmere (Hans, 2026-12-22: out
+    -- on the points, not in town). Their rooms are in data/interiors.lua.
+    ["base.west_light"] = {
+      region = "west_light", name = "Lighthouse Point",
+      arrive = "Lighthouse Point. The road gives out here, and so does the land. Nothing but lake after this.",
+      leave = "Back on the long road. It's a good walk home, round the mountain.",
+      shore = true, rocky = true,
+      buildings = {
+        [1] = { id = "base.west_light_tower", art = "lighthouse_rock", name = "The old lighthouse", wall = "cream", roof = "barn_red", trim = "limestone",
+                closed = "The old lighthouse. Its lamp is oil now, the way it was a hundred years ago." },
+      },
+      ground = {
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~...~~~~~~~......~~~~~~~~~~~~",
+        ".........................~~~~~~~~~~~",
+        "..........................~~~~~~~~~~",
+        ".......aaaaa.......aaa.....~~~~~~~~~",
+        "aaaaaaaataaaaaaaaaaaaaa.....~~~~~~~~",
+        "aaaaaaaaaaaaaaaaaaaaaaaaa....~~~~~~~",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaa....~~~~~~",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaa...~~~~~~",
+        "aaaaaaaaaaaaaaaaaaaa111aaaa...~~~~~~",
+        "Gaaaaaaaaaaaaaaaaaaa111aaaa...~~~~~~",
+        "Zddddddddddddddddddddddaaaa...~~~~~~",
+        "Zddddddddddddddddddddddaaaa...~~~~~~",
+        "Gaaaaaaaaaaaaaaaaaaaaaaaaaa...~~~~~~",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaa...~~~~~~~",
+        "aataataaaattaaaaaaaaaaaaaa...~~~~~~~",
+        "aaaaataaataaaa....aaaaaa....~~~~~~~~",
+        ".......aaa.e...............~~~~~~~~~",
+        "..........................~~~~~~~~~~",
+        ".........................~~~~~~~~~~~",
+        "~~~~~~~~....~~~~~.......~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+      },
+    },
+    -- (the sandy one)
+    ["base.east_light"] = {
+      region = "east_light", name = "The East Light",
+      arrive = "The East Light, alone at the far end of the sand. The wind never quite stops.",
+      leave = "Back along the shore. Sandbar Point is west.",
+      shore = true,
+      buildings = {
+        [1] = { id = "base.east_light_tower", art = "lighthouse_rock", name = "The East Light", wall = "cream", roof = "barn_red", trim = "limestone",
+                closed = "The other lighthouse. Dad said the two of them wink at each other over the hills when nobody's looking." },
+      },
+      ground = {
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "bb~~~~~~~~bbbb~~~~~~bbbb~~~~~~~~~~~~",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbb~~~~~~~~~~",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbb~~~~~~~~~",
+        "aabbbbbaataaaaaaaabaaaabbbb~~~~~~~~~",
+        "taaaataaaattaaaaaaaaaaaaabbb~~~~~~~~",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaabbb~~~~~~~",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaabbb~~~~~~",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaabbb~~~~~~",
+        "aaaaaaaaaaaaaaaaaaaa111aaaabbb~~~~~~",
+        "Gaaaaaaaaaaaaaaaaaaa111aaaabbb~~~~~~",
+        "Zddddddddddddddddddddddaaaabbb~~~~~~",
+        "Zddddddddddddddddddddddaaaabbb~~~~~~",
+        "Gaaaaaaaaaaaaaaaaaaaaaaaaaabbb~~~~~~",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaabb~~~~~~~",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaabbb~~~~~~~",
+        "ataaaattattaaaaaaaaaaaaaabbb~~~~~~~~",
+        "aaaabbbbaaaLaabbbbbbbbaabbbb~~~~~~~~",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbb~~~~~~~~~",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbb~~~~~~~~~~",
+        "b~~~~~~~~~bbbbbb~~~~bbbb~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
       },
     },
     -- TEST SCENE (Hans, 2026-12-15): the wilderness laid out like the target

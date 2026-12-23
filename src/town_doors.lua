@@ -21,7 +21,7 @@ end
 function doors.lockedWhy(region)
   if testing.on then return nil end
   local r = map.regions[region]
-  if not r or r.outside ~= "village" then return nil end      -- (the farm's own doors)
+  if not r or not r.outside or r.outside == "farm" then return nil end      -- (the farm's own doors)
   local hours = data.hours[region]
   if hours then
     local hour = require("src.day").hour

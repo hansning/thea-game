@@ -587,14 +587,20 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 ### Villagers and shops
 - Shopkeepers stay at their work spots from arrival until the shift ends. They can
   still wander off duty. Owen meets people just west of the market table.
-  tests/schedules.lua follows the three keepers on weekdays and Fivesdays.
-- Villagers (data/villagers.lua, src/villagers.lua): three people with daily routines (walk
+  tests/schedules.lua follows the four keepers on weekdays and Fivesdays.
+- Villagers (data/villagers.lua, src/villagers.lua): four people with daily routines (walk
   in by the road, work spot, square, home at night), A = talk; the first chat of the day
   adds friendship (3 = friendly, 8 = friends), saved by ID. The general store (building 1)
   sells seeds at once (market.buy) while its keeper is in. Villagers: Marguerite, Owen,
   Paloma (was Mei; "was" in data/villagers.lua keeps old saves). Gemini's painted
   townspeople (data/villagers.lua "painted"). They're drawn at `size` on the sheet in data/painted.lua (0.6), so grown-ups
   match Thea and the doors; at the market they stand a step right of their stall.
+- The bakery (building 4, 2026-12-22; data/bakery.lua, src/bakery.lua, menu "bakery"): open
+  7 to 15, while Ambrose is at work. Sells food (data/meals.lua "baked": never cooked at home)
+  and buys carrots, onions, green onions and squash at 1.25 x the stand's price, three bunches a
+  day in all (saved as "bakery" = day and bought; missing in older saves, so no new save version).
+  His picture (villager "sheet") and the food icons are stand-ins from
+  tools/make_bakery_standins.py: rerun it if villagers.png's row 2 (Owen) changes, or replace them.
 - The hardware store (building 0, data/hardware.lua, market.buyStock) sells materials and
   ready-made crafts dearly, set hours, no keeper yet.
 
@@ -634,9 +640,19 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   town's picture (overworld paintTown, SPOTS, drawSmall). "crop" (data/overworld.lua) puts little
   plants on the fields round a farm; rockyShores turns a stretch of shore to bare rock.
 - Test: luajit tests/far_places.lua (walks round every place, and along the roads from home).
-- Proposed next, not agreed: Whistling Dunes, a sea cave at Ironwood Bluffs, a mountain trail
-  that ends at a natural hot spring (square 193, 138, between the two summits), and
-  Gull Harbour grown into the second town. Picture: project files, thea/overworld-plan/.
+- Whistling Dunes (2026-12-22): "dunes = true" makes "r" dune grass on sand that Thea can walk
+  through. Sand is now one big painting (ground_world/sand.png, tools/make_mountain_ground.py), here,
+  on the beaches and on the area map. The hills are kept gentle.
+- Two lighthouses (Hans, 2026-12-22: out on the points, not in town): Lighthouse Point at the far west and
+  The East Light past Sandbar Point. Both rooms are in data/interiors.lua; "place" + "number" there puts
+  a room in any place, not just the village. A fisherman's cottage took its spot in Bramblewick. Water on
+  a place's first row carries on behind it; "wild = true" (data/overworld.lua) keeps fields away.
+- Gull Harbour moved to the north shore, west of the dunes (Hans, 2026-12-22). "northShore" = the lake is
+  behind its top edge.
+- Next (Hans, 2026-12-22): three towns, each with its own architecture. Cedar Crossing is the second,
+  Gull Harbour the third. Proposed, not agreed: a sea cave at Ironwood Bluffs, and a mountain trail
+  that ends at a natural hot spring (square 193, 138, between the two summits).
+  Picture: project files, thea/overworld-plan/.
 
 ### Big area map (2026-12-06)
 - Shape (Hans, 2026-12-21): 512x384 squares traced from his topographical picture (Prince
@@ -797,8 +813,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   open with the tools on show.
   A stand-in picture made by tools/build_leanto.py (broken, mended, and the paint tins' mask) until
   a painted one comes.
-- Saves from versions 7 to 18: farmMove moves the fenced bed with its crops; anything else of Thea's
-  on a tile that's now a building, path or fence goes to the nearest free ground (version 19).
+- Saves from versions 7 to 20: farmMove moves the fenced bed with its crops; anything else of Thea's
+  on a tile that's now a building, path or fence goes to the nearest free ground (version 21).
 - Older saves: src/farm_move.lua changes the save table before it loads. Crops go to the new
   beds first, then raked and loosened ground, then open grass. Scarecrows, the hive and the
   bee hotel settle near the crops they stood by; taps return to the bag; a booked field is
