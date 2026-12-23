@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- 2026-12-23: Boathouse: the canoe is drawn at three-quarter size so it fits its one-tile slip, the walkway's edge shows its plank side and a shadow on the water, and the slip's water no longer spills onto the walkway.
 - 2026-12-23: Room fixes, round 4 (Hans's pins): the corner shelf lines up with the left-wall shelves, chimney tops are cut along the wall's slope, the painted walls meet cleanly in the back corner, Thea puts her tool away indoors (not in the barn or greenhouse), the farmhouse table sits by the kitchen, and the stove's flame moved away from the cabinet.
 - 2026-12-23: Room fixes, round 3 (Hans's pins): painted plaster walls in every town room and the barn (tinted per building), chimney ends at the wall top with a wooden cap, left-wall shelves meet the back shelves in the corner, shop counters tilted to the walls, the canoe sits in its slip and is no longer hidden by the walls, the slip's gap shows the lake (no pale square), and Dad's armchair moved to the fireside.
 - Room fixes from Hans's notes: town homes have the farmhouse's painted plaster walls; shop shelves are tilted to the wall's angle; the stone chimney runs up to the wall top with a dark cut top (farmhouse too); the boathouse slip is one run of lake water, and no grass shows inside by the doors.

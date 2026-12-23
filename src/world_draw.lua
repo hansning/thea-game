@@ -217,10 +217,12 @@ local function groundName(col, row)
   if ch == "x" or ch == "J" or ch == "U" then return "field_bare" end
   if ch == "b" or ch == "L" or ch == "^" or ch == "/" or ch == "[" or ch == "]" then return "sand" end   -- (the playground's sand too)
   if ch == "~" then
-    -- (the boathouse slip's last row, the gap in its front wall, is left
-    -- clear so the lake outside shows through: Hans 2026-12-23 "the water is weird")
+    -- (the boathouse slip: its own water is drawn tile by tile over the
+    -- room's floor (drawRoomFloor), since the painted water square spills
+    -- onto the walkway beside it; its last row, the gap in the front wall, is
+    -- left clear so the lake outside shows through: Hans 2026-12-23)
     local r = map.regions[map.regionOfRow(row)]
-    if r and r.look and row == r.last then return nil end
+    if r and r.look then return nil end
   end
   if ch == "~" or ch == "F" then return "water" end     -- (F: the beaver lodge stands in the pond)
   -- the North Woods: shady forest floor (also under boulders, logs, the snag
@@ -1039,6 +1041,20 @@ local function drawGroundCached(ctx)
             love.graphics.setColor(palette.get("cream", 0.6 * fade))
             local mx, my = iso.point(x + 12, y + 12)
             love.graphics.line(mx - 5, my, mx - 1, my - 1, mx + 4, my)     -- a ripple
+            -- depth (Hans 2026-12-23: "show some depth between the indoor dock
+            -- and water"): the water sits below the boards, so the walkway's
+            -- edge shows its plank side, and casts a shadow on the water
+            if map.letter(col + 1, row) ~= "~" then
+              local function at(wx, wy, down) local px, py = iso.point(wx, wy); return px, py + (down or 0) end
+              local e1x, e1y = at(x + T, y); local e2x, e2y = at(x + T, y + T + 1)
+              love.graphics.setColor(palette.get("ink", 0.28))           -- the shadow under the boards
+              local s1x, s1y = at(x + T - 6, y); local s2x, s2y = at(x + T - 6, y + T + 1)
+              love.graphics.polygon("fill", e1x, e1y, e2x, e2y, s2x, s2y, s1x, s1y)
+              love.graphics.setColor(palette.get("fence_dark"))           -- the boards' side, dipping to the water
+              love.graphics.polygon("fill", e1x, e1y, e2x, e2y, e2x - 2, e2y + 3, e1x - 2, e1y + 3)
+              love.graphics.setColor(palette.get("ink", 0.6))
+              love.graphics.line(e1x - 2, e1y + 3, e2x - 2, e2y + 3)
+            end
           end
         end
       end
