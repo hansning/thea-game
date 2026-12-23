@@ -39,8 +39,8 @@ function pickups.newDay(dayNumber, frozen, windy)
   end
   -- on the very first morning, leave a branch in the yard so it's easy to find
   if dayNumber == 1 then
-    local p = farm.plotAt(3, 8)
-    if p then add("branch", p) end
+    local p = farm.plotAt(24, 23)
+    if free(p) then add("branch", p) end
   end
   do
     -- the tiles around each tree, in a fixed order that changes from day to day

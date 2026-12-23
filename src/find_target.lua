@@ -168,7 +168,7 @@ local function findTarget()
   if animal then
     local t = { kind = "critter", animal = animal }
     if animal.tame then
-      if animal.def.job and animal.def.training then
+      if critters.canOfferLesson(animal, day.number) then
         local training = animal.def.training
         if animal.lastLesson == day.number
             or (animal.skill or 0) >= (training.maxSkill or 0) then

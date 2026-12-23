@@ -204,6 +204,10 @@ The notes below keep their original wording. Checked against the code on 2026-12
   change every frame (animals, previews, the poly tunnels) go through plain add.
 - Crops, yard things, house walls, the well and fences share the trees' picture, now
   2048 x 1024 (data/painted.lua "shared"), so mixed neighbours stay in one group.
+- The 18 painted cover poses share the same picture. src/sprites.lua copies the visible
+  rectangles at load time and adjusts their origins, leaving the depth sort alone.
+  When replacing covers.png, check the transparent margins in data/painted.lua
+  (shared.covers). Run tests/cover_atlas.lua to check the slots and pose list.
 - Straw mulch is painted into the ground squares. Buildings off screen aren't drawn.
 - Tests: luajit tests/stills.lua. Guesses before and after (tools/r36/estimate.sh): farm 31 to
   51 fps, farmhouse 26 to 51, store 40 to 58, town 50 to 58, area map unchanged at 52.

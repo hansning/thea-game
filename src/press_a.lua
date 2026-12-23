@@ -362,7 +362,7 @@ local function pressA()
     player.startAction("pick")
     if a.tame then
       local name = a.def.name:lower()
-      if a.def.job and a.def.training then
+      if critters.canOfferLesson(a, day.number) then
         if a.lastLesson ~= day.number
             and (a.skill or 0) < (a.def.training.maxSkill or 0)
             and farm.carrots < 1 then

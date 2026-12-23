@@ -33,9 +33,8 @@ local farmersMarket = require("src.farmers_market")
 local marketData = require("data.farmers_market")
 
 -- crops in their fixed order (data/crops.lua row)
-local cropIds = {}
-for id in pairs(crops) do table.insert(cropIds, id) end
-table.sort(cropIds, function(a, b) return crops[a].row < crops[b].row end)
+local planting = require("src.planting_now")
+local cropIds = planting.ids
 -- what can go on the stand or in the wheelbarrow: the crops, then goods that
 -- aren't crops (honey, beeswax: data/market.lua goods)
 local sellIds = {}
@@ -542,6 +541,12 @@ local function drawList(state, ctx, title)
         love.graphics.setFont(body)
         love.graphics.setColor(palette.get(done and "driftwood" or "ink"))
         love.graphics.print(name, textX, ry + (ROW_H - body:getHeight()) / 2)
+        if row.kind == "buy" then
+          local hint = planting.labels[planting.group(row.crop)]
+          if body:getWidth(name) + 16 + body:getWidth(hint) <= textW then
+            love.graphics.print(hint, textX + textW - body:getWidth(hint), ry + (ROW_H - body:getHeight()) / 2)
+          end
+        end
         if item.details then
           love.graphics.setFont(small)
           love.graphics.setColor(1, 1, 1)      -- (the words carry their own colours)

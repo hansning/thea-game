@@ -333,6 +333,29 @@ local function rebuildShared()
   if old then old:release() end
 end
 
+-- Keep the original pose indices and depth order. Only the texture and
+-- the origin within each cropped rectangle change, including when flipped.
+local function shareCovers(def)
+  local sheet = sprites.painted["base.covers"]
+  if not (sheet and def.covers) then return end
+  local data = love.image.newImageData(PAINTED_DIR .. sheet.def.file)
+  local w,h = data:getDimensions()
+  if w ~= 460 or h ~= 432 then return end
+  sheet.trim = {}
+  for _,strip in ipairs(def.covers) do
+    local col,row,n,x,y,dx,dy,left,width = unpack(strip)
+    for i=0,n-1 do
+      local u,v = x+i*dx, y+i*dy
+      sharedData:paste(data,u,v,(col-1)*92+left,(row+i-1)*108+32,width,76)
+      local quad = love.graphics.newQuad(u,v,width,76,def.w,def.h)
+      sheet.quads[row+i][col] = quad
+      sheet.trim[quad] = {left,32}
+    end
+  end
+  sheet.image:release()
+  sharedUsers[#sharedUsers+1] = sheet
+end
+
 function sprites.makeShared()
   local def = painted.shared
   sharedData, sharedImage, sharedUsers = nil, nil, {}
@@ -364,6 +387,7 @@ function sprites.makeShared()
       end
     end
   end
+  shareCovers(def)
   rebuildShared()
 end
 
@@ -498,8 +522,13 @@ function sprites.drawPainted(id, poseName, time, x, y, flip, scale)
   local s = painted.scale * (scale or 1)
   -- positions are rounded to whole canvas pixels; the smoothing hides the rest
   if not sprites.exact then x, y = iso.snap(x), iso.snap(y) end
-  stills.sprite(sheet.image, quad, x, y, 0,
-    flip and -s or s, s, sheet.def.anchor[1], sheet.def.anchor[2])
+  local ax,ay = sheet.def.anchor[1],sheet.def.anchor[2]
+  if sheet.trim then
+    local trim = sheet.trim[quad]
+    if not trim then return false end
+    ax,ay = ax-trim[1],ay-trim[2]
+  end
+  stills.sprite(sheet.image, quad, x, y, 0, flip and -s or s, s, ax, ay)
   return true
 end
 
