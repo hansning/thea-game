@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- New market stalls on the green, painted at the game's angle: vegetables, fish, potted flowers, blankets and yarn, honey and jam, and a bare one for Thea's crates. They're stocked on Fivesday mornings, empty the rest of the week and snowy in winter, and the sellers stand behind their counters.
+- A row of Montreal-style buildings on Harbour Street, wall to wall: two flats, a second-hand bookshop, a bicycle shop and a button shop with homes above, some with their stairs outside. The downstairs flat can be walked into; the shops stay closed for now. The red cottage there moved across the street.
 - Five new homes painted by Hans and Gemini, each in its own building style: a Chinese noodle house on Mill Lane in Bramblewick, an Alpine house at Willowbend, a Lebanese stone house at Applewood, a Basque farmhouse at Clover Hill and a red Swedish house at Saltwind. No snow on them in winter yet.
 - Shy animals live in the wild places: sleeping bats in the sea cave, a mink on the bluffs, a porcupine on the mountain trail and a deer mouse in the dunes after 5 PM. Walk up softly and press A to watch; run and they bolt. Each place has one small task that starts when Thea first walks in.
 - Hold X in the hot spring to sink down to your nose. Let go and you bob slowly up again (Hans).

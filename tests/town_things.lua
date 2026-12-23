@@ -63,4 +63,27 @@ for _, m in ipairs(map.find("!")) do
   local c, r = map.thingAt((m.col - 2) * T + 5, (m.row - 1) * T + 5)
   check(c == m.col and r == m.row, "the stall at " .. m.col .. "," .. (m.row - top) .. " is solid all the way across")
 end
+-- every stall has a picture, and every seller stands right behind their own
+local poses = require("data.painted").sheets["base.market_stalls"].poses
+for _, m in ipairs(map.find("!")) do
+  if m.row > top and m.row <= map.regions.village.last then
+    local name = market.tables[m.col .. "," .. (m.row - top)]
+    check(name and poses[name] and poses[name .. "_closed"] and poses[name .. "_snow"], "a picture for the stall at " .. m.col .. "," .. (m.row - top))
+  end
+end
+for id, def in pairs(people) do
+  local s = def.spots.stall
+  if s then
+    local c, r = map.thingAt((s[1] + market.stepIn[1]) * T, (top + s[2] + market.stepIn[2]) * T)
+    check(c and market.tables[c .. "," .. (r - top)], id .. " steps in behind a counter")
+  end
+end
+
+-- the Harbour Street row: wall to wall, but each its own building
+for _, m in ipairs(require("data.village").more) do
+  if m.size then
+    local b = map.buildingAt(m.at[1] + m.size[1] - 1, top + m.at[2] + m.size[2] - 1)
+    check(b and b.def == m and b.col1 == m.at[1], m.name .. " is its own building")
+  end
+end
 os.exit(failed == 0 and 0 or 1)
