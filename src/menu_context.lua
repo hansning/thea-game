@@ -76,7 +76,7 @@ local function menuContext()
              else bag.add(cropId, n) end
              for _, b in ipairs(parts) do freshness.putBack(cropId, b.day, b.n, b.cold) end
              local name = (crops[cropId] or items[cropId]).name:lower()
-             game.say("I'll hang on to " .. n .. " " .. name .. " after all.")
+             game.say("I'll hang on to these after all (" .. name .. " x" .. n .. ").")
            end,
            onSow = function(cropId)
              local nights, why = require("src.seedlings").sow(cropId)
