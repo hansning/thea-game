@@ -431,13 +431,13 @@ local function newFarm()
   raccoon.newDay(1, day.sunset(), weather.today.id)
   require("src.encounter").stop(false)
   critters.reset(love.math.random(1,1000000))
-  critters.newDay(day.number)
   catching.reset()
   villagers.reset()
   chunks.loadData(nil)          -- the fog comes back over the area map
   later, sayQueue = {}, {}
   require("src.requests").load(nil)
   quests.reset()                -- the tasks start again from the note on the table
+  critters.newDay(day.number)   -- after quests.reset, so the cat starts by the porch
   freshness.loadData(nil)
   farmersMarket.loadData(nil)
   plants.loadData(nil)

@@ -23,6 +23,13 @@ local function vegCount()
   return n
 end
 
+-- Until "The barn cat" is done, she waits near the porch where the note says she is.
+critters.stayNearPorch = function(a)
+  if a.id ~= "base.barn_cat" then return false end
+  local st = quests.status["base.q_cat"]
+  return not (st and st.state == "done")
+end
+
 quests.hooks = {
   -- how much of a step is done already, before the task came along
   already = function(step)

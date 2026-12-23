@@ -166,7 +166,7 @@ return {
   },
   {
     id = "base.q_rabbit", title = "Quiet as a rabbit",
-    after = { "base.q_bugs" },
+    after = { "base.q_wick" },
     from = "base.paloma", sender = "Paloma",
     intro = "Have you seen the cottontail in your meadow? They're shy. "
       .. "Walk up and it bolts. Stand still, and it creeps closer.\n\n"

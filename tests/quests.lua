@@ -201,4 +201,40 @@ quests.event("net", "base.monarch")
 check(state("base.q_bugs") == "active", "a repeat of an early catch cannot be the third kind")
 quests.event("net", "base.firefly")
 check(state("base.q_bugs") == "done", "a third species completes the guide")
+
+-- 7. "Quiet as a rabbit" comes after "Meet the Wick" (not after Paloma's guide)
+quests.hooks.already = function() return 0 end
+-- (a real save has the opening tasks done by now; without them they'd start again and add letters)
+local function saveWith(more)
+  local data = {}
+  for _, id in ipairs({ "base.q_home", "base.q_shed", "base.q_bed", "base.q_cat", "base.q_wick" }) do
+    local counts = {}
+    for i, step in ipairs(quests.byId[id].steps) do counts[i] = step.count or 1 end
+    data[id] = { s = "done", c = counts }
+  end
+  for id, saved in pairs(more or {}) do data[id] = saved end
+  return data
+end
+quests.loadData(saveWith(), 3)
+check(state("base.q_bugs") == "waiting" and state("base.q_rabbit") == "waiting" and pages() == 0,
+  "after Meet the Wick, both of Paloma's tasks are waiting")
+quests.talk("base.paloma")
+check(state("base.q_bugs") == "active" and state("base.q_rabbit") == "waiting" and pages() == 1,
+  "Paloma gives the field guide first, one task per chat")
+quests.talk("base.paloma")
+check(state("base.q_bugs") == "active" and state("base.q_rabbit") == "active" and pages() == 1,
+  "a second chat gives the rabbit task even while the guide is unfinished")
+
+-- Older save partway through the guide, with the rabbit already tame when Paloma asks
+quests.hooks.already = function(step)
+  return (step.kind == "tame" and step.what == "base.cottontail") and 1 or 0
+end
+quests.loadData(saveWith({ ["base.q_bugs"] = { s = "active", c = { 1, 1 } } }), 8)
+check(state("base.q_bugs") == "active" and state("base.q_rabbit") == "waiting" and pages() == 0,
+  "loading a save partway through the guide unlocks the rabbit task as waiting")
+quests.talk("base.paloma")
+check(state("base.q_rabbit") == "done" and state("base.q_bugs") == "active"
+  and quests.status["base.q_bugs"].counts[2] == 1,
+  "if the cottontail is already tame when Paloma asks, the task finishes at once")
+quests.hooks.already = function() return 0 end
 print("All quest checks passed")
