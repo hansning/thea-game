@@ -1246,17 +1246,32 @@ local function drawLifted(view, viewW, zoom)
   love.graphics.pop()
 end
 
+-- Paused in the background: dim the picture and say so
+local function drawPaused()
+  if paused then
+    love.graphics.setColor(palette.get("ink", 0.6))
+    love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
+    love.graphics.setColor(palette.get("cream"))
+    love.graphics.setFont(hud.headFont)
+    love.graphics.printf("Paused", 0, screen.H / 2 - 20, screen.W, "center")
+  end
+end
+
 function realDraw()
   if state.scene == "title" then
     screen.begin()
     title.draw(state, titleContext())
-    if paused then
-      love.graphics.setColor(palette.get("ink", 0.6))
-      love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
-      love.graphics.setColor(palette.get("cream"))
-      love.graphics.setFont(hud.headFont)
-      love.graphics.printf("Paused", 0, screen.H / 2 - 20, screen.W, "center")
-    end
+    drawPaused()
+    screen.finish()
+    return
+  end
+
+  -- A scene's painting fills the screen: no need to draw the farm behind it
+  if cutscene.coversWorld() then
+    screen.begin()
+    cutscene.draw()
+    drawPaused()
+    love.graphics.setColor(1, 1, 1)
     screen.finish()
     return
   end
@@ -1404,14 +1419,7 @@ function realDraw()
     love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
   end
 
-  -- Paused in the background: dim the picture and say so
-  if paused then
-    love.graphics.setColor(palette.get("ink", 0.6))
-    love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
-    love.graphics.setColor(palette.get("cream"))
-    love.graphics.setFont(hud.headFont)
-    love.graphics.printf("Paused", 0, screen.H / 2 - 20, screen.W, "center")
-  end
+  drawPaused()
   love.graphics.setColor(1, 1, 1)
   screen.finish()
 end

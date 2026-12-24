@@ -21,27 +21,68 @@
 --                                    "stand", "eat" for the raccoon, "sit" for the fox)
 --   { "run", "fox", col, row, speed }   it goes there (speed in pixels a second; Thea walks at 90)
 --   { "gone", "fox" }                it's off the stage
+--   { "picture", "folder/name", seconds, from = { zoom, x, y }, to = { zoom, x, y } }
+--                                    a painting fills the screen (assets/scenes/folder/name.jpg)
+--                                    and drifts slowly; x and y slide it, -1 to 1
+--   { "pictureOff" }                 back to the farm
+--   { "tell", "words", extra }       the storyteller's words over a painting (extra seconds to rest)
+--   { "chapter" }                    B skips to here first, not right out of the scene
 --
 -- Add  go = true  to a step to start the next one at the same time (the
 -- camera can pan while a line of words is showing).
 -- {name} in the words becomes the hero's name (Thea or Leo).
 
 return {
-  -- The intro (Hans, 2026-12-14): a new game opens with Thea coming home.
-  -- Words by ChatGPT (docs/writing/intro.md, 2026-12-13); the fox and the
-  -- raccoon were added 2026-12-24. About 50 seconds;
-  -- B skips it. The pause menu can play it again.
+  -- The opening. First "Going home" (Hans asked ChatGPT for it, 2026-12-24;
+  -- docs/writing/opening_cinematic.md): five paintings, from the city to the
+  -- lane, in Thea's own words. Then the farm itself, as in play: words by
+  -- ChatGPT (docs/writing/intro.md), with a fox and a raccoon. Under two
+  -- minutes; B skips to the farm, and B again starts the game. The pause menu
+  -- can play it again. The hero is never in the paintings, so they suit
+  -- whoever is playing.
   intro = {
     { "black" },
-    { "card", "Bramblewick", "Three years after the lights went quiet", 4 },
+    { "place", 39.5, -4, "down" },
+    { "picture", "going_home/1_city", 15, from = { 1 }, to = { 1.05 } },
+    { "fadeIn", 1.5 },
+    { "tell", "It's been three years since the Silence. Three years without electricity." },
+    { "tell", "We learned to get by in the city. But it never got much easier." },
+    { "fadeOut", 0.7 },
+    { "picture", "going_home/2_letters", 14, from = { 1.02 }, to = { 1.1, 0, -0.5 } },
+    { "fadeIn", 0.8 },
+    { "tell", "Dad wrote that the farm was getting harder to manage without power." },
+    { "tell", "They grew a little less each year. Mum always told me not to worry." },
+    { "fadeOut", 0.7 },
+    -- (this one keeps still)
+    { "picture", "going_home/3_last_letter", 1, from = { 1.02 }, to = { 1.02 } },
+    { "fadeIn", 1 },
+    { "tell", "Then another letter came from Bramblewick." },
+    { "wait", 0.6 },
+    { "tell", "Mum and Dad were gone.", 1.5 },
+    { "wait", 1.2 },
+    { "tell", "I'd been thinking of leaving the city. Now I knew where to go." },
+    { "fadeOut", 0.9 },
+    { "picture", "going_home/4_road", 14, from = { 1.08, -0.8 }, to = { 1.08, 0.8 } },
+    { "fadeIn", 1 },
+    { "tell", "I packed what little I had and started walking home." },
+    { "tell", "Out in the Harrows, life had always moved a little slower." },
+    { "fadeOut", 0.7 },
+    { "picture", "going_home/5_lane", 15, from = { 1 }, to = { 1.08 } },
+    { "fadeIn", 0.8 },
+    { "tell", "I wasn't sure what I'd find there. Or what I'd do when I arrived." },
+    { "tell", "But for the first time in a long while, I felt like I was going somewhere." },
+    { "fadeOut", 1 },
+    { "pictureOff" },
+
+    { "chapter" },
+    { "black" },
     -- the old fields, gone back to meadow
     { "look", 45, 28 },
     { "place", 39.5, -4, "down" },
     { "fadeIn", 2, go = true },
-    { "pan", 34, 14, 7, go = true },
+    { "pan", 34, 14, 6, go = true },
     { "wait", 1.5 },
     { "say", "The fields have gone wild. Dad would call it a proper rest." },
-    { "wait", 1 },
     -- in through the gap in the top fence, down the lane
     { "follow" },
     { "walk", 39.5, 2 },

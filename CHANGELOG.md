@@ -4,6 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
 - The first half hour is guided (Hans): Thea's own thoughts lead from the boxes to the shed, a first bed and then Bramblewick. Until that's done she stops at the gap in the top fence and remembers something Mum or Dad used to say. Then the camera shows the way out: "I should really check out the Wick."
+- A new opening, "Going home" (script by ChatGPT): five paintings follow Thea from the city to the lane, in her own words, then she walks onto the farm. A hurries the words on; B skips to the farm, and B again starts the game.
 - The clock runs at half speed during those first tasks, the tasks come one at a time, and short looks around the farm replace two pages of reading. Nobody gets stuck: spare seeds turn up, and the way out opens by itself on day 4. Older saves aren't held back.
 - The intro has a fox on the lane and a raccoon at the door with Marguerite's bread. Speech boxes no longer lose their last full stop.
 - The shovel no longer talks about the broadfork, and clearing the shed puts the scythe in Thea's hands.

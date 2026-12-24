@@ -1150,5 +1150,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   src/cutscene.lua (steps: card, look, pan, follow, place, walk, face, say, wait, fades; go
   = true runs the next step alongside), in the real game with black bars; B skips, pause
   menu "Watch the intro" replays it. Words by ChatGPT.
+- It now opens with "Going home" (ChatGPT's script, docs/writing/opening_cinematic.md, 2026-12-24): five
+  paintings in assets/scenes/going_home/ (768x768 JPEG, under 400 KB) with Thea's words over them. Steps
+  "picture", "tell", "pictureOff"; one painting in memory at a time, loaded while the screen is dark,
+  and the farm isn't drawn behind it (cutscene.coversWorld). "chapter" is where B skips to: the first B
+  goes to the farm, the second starts the game. The hero is never in a painting (the player may be Leo).
+  Check scenes with luajit tests/cutscenes.lua.
 - Scenes can have their own animals (steps "animal", "run", "gone": a fox and a raccoon so far); the farm's
   real ones take no part (Hans, 2026-12-24).
