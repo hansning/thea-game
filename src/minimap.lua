@@ -71,7 +71,7 @@ local function rebuild(cc, cr)
         local c = colourOf(chunks.letter(col, row))
         data:setPixel(x, y, c[1], c[2], c[3], 1)
       else
-        data:setPixel(x, y, 0, 0, 0, 0)         -- fog: the dark backing shows
+        data:setPixel(x, y, 0, 0, 0, 0)         -- fog: the pale backing shows
       end
     end
   end
@@ -99,8 +99,11 @@ function minimap.draw(state, overworld, player)
   love.graphics.translate(cx, cy)
   love.graphics.scale(1, 0.5)
   love.graphics.rotate(math.pi / 4)
-  -- the fog: a soft dark backing, a little bigger than the map
-  love.graphics.setColor(palette.get("ink", 0.7))
+  -- the fog: a pale cloudy backing, a little bigger than the map, with a thin dark rim so it shows over snow
+  love.graphics.setColor(palette.get("bark", 0.8))
+  love.graphics.rectangle("fill", -side / 2 - 5, -side / 2 - 5, side + 10, side + 10, 7, 7)
+  local fr, fg, fb = require("src.fog").colour()
+  love.graphics.setColor(fr, fg, fb)
   love.graphics.rectangle("fill", -side / 2 - 3, -side / 2 - 3, side + 6, side + 6, 6, 6)
   love.graphics.setColor(1, 1, 1, 0.95)
   love.graphics.draw(image, 0, 0, 0, SCALE, SCALE, SIZE / 2, SIZE / 2)

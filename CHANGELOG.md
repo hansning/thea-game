@@ -9,6 +9,14 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - The game opens on a start screen (Hans): Play has three save spots, each starting from the beginning with the intro, and Testing mode has a farm of its own. Real games no longer get the testing extras, and testing can't touch them. The farm saved before this is the testing farm.
 - Testing: "Change season" in the pause menu jumps to the next season on the same farm.
 
+## 2026-12-24
+- The area map looks like land, not tiles: rounded shores with sand, foam and paler shallows, fields with soft bent edges and hedgerow trees, groves instead of rows of lone trees, painted boulders and crags, curving roads, and home and the towns sitting in the grass.
+- The fog of war is white cloud that thins out and fades as Thea explores. Pets stay behind on the map.
+- On the area map Thea (or Leo) can run, the clock goes twice as fast, and no road runs through the water.
+- The hero's colours are 5% richer everywhere; the world's stay muted.
+- Fewer slow spots on the handheld: the farm's ground is painted a little each frame instead of a whole square at once, and the area map only works out what's new (trees, stones and crops there are drawn in groups), a little each frame, so walking into new land is as smooth as going back.
+- Testing: the game notes slow moments, where and why, in its log (ports/thea/log.txt on the SD card).
+
 ## 2026-12-23
 - Winter has snow on the ground everywhere outdoors, from Hans's Gemini painting. Long grass turns to straw poking through it; paths, beds and streets only get drifts, so they stay easy to read. Cattails dry to straw too.
 - New haircuts, free in the mirror (Hair) and when starting a game (Cut): low ponytail, braid, bob and pixie for Thea; side part and curls for Leo. The low ponytail and braid stream out when Thea runs, and every cut fits under every hat. Hats also sit right in every outfit when the arms go up.

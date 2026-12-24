@@ -84,6 +84,43 @@ function stills.build(list, most)
   return true
 end
 
+-- The same for a list whose things are kept for a long time and shown in many
+-- lists (the area map's trees: src/overworld.lua). What each thing draws is
+-- noted down once (thing.kept) and only copied into the batches after that.
+-- batches = sheet -> batch, kept by the caller and used again each time.
+function stills.group(list, batches)
+  for _, batch in pairs(batches) do batch:clear() end
+  g.push("all")
+  g.origin()
+  for _, thing in ipairs(list) do
+    if thing.still and thing.kept == nil then
+      stills.listening = true
+      refused, count, image, tall = false, 0, nil, nil
+      thing.draw()
+      stills.listening = false
+      thing.kept = false
+      if count > 0 and not refused then
+        thing.kept, thing.sheet = parts, image
+        for i = #parts, count + 1, -1 do parts[i] = nil end
+        parts = {}                          -- (the thing keeps this one)
+      end
+    end
+    if thing.kept then
+      local batch = batches[thing.sheet]
+      if not batch then
+        batch = g.newSpriteBatch(thing.sheet, 512, "dynamic")
+        batches[thing.sheet] = batch
+      end
+      thing.batch, thing.first, thing.count = batch, batch:getCount() + 1, #thing.kept
+      for _, p in ipairs(thing.kept) do
+        batch:setColor(p.cr, p.cg, p.cb, p.ca)
+        batch:add(p.quad, p.x, p.y, p.r, p.sx, p.sy, p.ox, p.oy)
+      end
+    end
+  end
+  g.pop()
+end
+
 -- This list won't be drawn again: keep its batches for the next one
 function stills.retire(list)
   if list and list.batches then spare, list.batches = list.batches, nil end
@@ -114,7 +151,7 @@ function stills.draw(list, from, to, near, after)
       batch:setDrawRange(first, n)
       g.draw(batch)
     else
-      if not thing.nothing then thing.draw(); after() end
+      if not thing.nothing then thing.draw(); if after then after() end end
       i = i + 1
     end
   end

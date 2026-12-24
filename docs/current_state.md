@@ -219,6 +219,22 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Tests: luajit tests/stills.lua. Guesses before and after (tools/r36/estimate.sh): farm 31 to
   51 fps, farmhouse 26 to 51, store 40 to 58, town 50 to 58, area map unchanged at 52.
 
+### Slow spots (Hans, 2026-12-24: "random spots that drop to 10 fps" on the R36)
+- Cause on the farm: painting one 128-unit ground square takes the handheld about a tenth of a
+  second (a guess from the cloud), and one was painted per frame whenever some were due (walking, every 20 s).
+  Now world_draw pile.job paints one a bit at a time (pile.TIME seconds a frame) on a spare
+  picture, as a coroutine, and copies it over when done. pile.pause puts vis and pile's things aside:
+  if the painting starts using another shared value, save it there too. Only rest where no push is open.
+- Cause on the map: every slide or lifted bit of fog handed all triangles over again, and each
+  tree, stone and crop was its own drawing call. Now every square has its own place in the meshes
+  (overworld place / unplace), and what stands still is grouped (stills.group). The next picture is
+  worked out a few milliseconds a frame (assemble, a coroutine; built.coming) while the old one shows.
+  New ground was slowest the first time through (Hans), because lifting fog remakes squares.
+- LuaJIT's store for machine code was too small and kept being thrown away: conf.lua makes it bigger.
+- Testing mode writes SLOW and SPEED lines (src/slow_log.lua) to ports/thea/log.txt on the SD card.
+- Bench: bash tools/r36/walk.sh farm (or map) walks everywhere and lists the worst stretches
+  (LAPS=2 walks the same ground twice: new land, then known land).
+
 ### Painted furniture and outdoor things (2026-12-22)
 Hans's Gemini sheets (originals in /mnt/project-files/thea/gemini-art/, game-art-2026-12-22/,
 batch2-2026-12-22/ and batch3-2026-12-22/).
@@ -832,10 +848,19 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   woods, bare rock (k), white tops (w); their ground pictures come from tools/make_mountain_ground.py.
 - Gorges (data/overworld.lua gorges): river at the bottom, rock rim beside it. Roads cross on
   bridges at the rim's height (chunks.deck). She can climb every mountain; only water stops her.
-- Fog of war (new games know only home and the town, data/overworld.lua known; land fades
-  into it per corner): chunks.seen, saved as "explored" (hex per chunk); deep fog is the ink
-  background, so it costs nothing to draw. Drifting mist puffs (sprites.makeMist, overworld
-  drawMist: one sprite batch) over the fog.
+- Fog of war (new games know only home and the town, data/overworld.lua known):
+  chunks.seen, saved as "explored" (hex per chunk). It's white cloud (Hans, 2026-12-24), src/fog.lua: a
+  128x128 picture, one pixel a square, stretched over the land; a square's pixel fades out over 1.4 s
+  once the land under it is drawn. Never remake squares for the fade. Drifting puffs (sprites.makeMist,
+  overworld drawMist: one sprite batch) on top.
+- Rounded outlines (Hans, 2026-12-24: "very square"), src/coast.lua: a mask per kind of thing (land,
+  ploughed, hay) is blurred over the squares and drawn where it passes a half. addShore = sand (rock
+  beside k squares) with a wet edge, and foam; grass, woods and fields thin out before the water
+  (awayFromShore). addFields = the lots, which bend with the land (chunks lotAt). Lone trees: loneTrees;
+  boulders and crags: rockOn, painted into one small picture (paintStones). Road bends are curved when
+  drawn (roundCorners); the rules still use the straight squares.
+- Roads: the squares beside one are always land (chunks besideRoad), so only rivers and gorges get bridges.
+- The clock runs data/overworld.lua "clock" (2) times faster there. Running is player.runWith, shared with the farm.
 - The peninsula only (Hans, 2026-12-21): the mainland is traced as lake (make_area_map.py
   peninsula_only). The highway ends at a broken bridge nobody can cross (data/overworld.lua
   brokenBridge), just south of Cedar Crossing.
@@ -847,8 +872,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 
 - Speed (Hans, 2026-12-22): each square's triangles, water and trees are made once (overworld
   makeSquare) and kept in "squares"; moving the view only gathers them into the meshes again.
-  chunks.lifted lists the squares that came out of the fog, so only those and their neighbours are
-  made again. Road ribbons are kept per step the same way. If something new changes how a square
+  chunks.lifted lists the squares that came out of the fog, so only those, and deep fog
+  beside them, are made again. Road ribbons are kept per step the same way. If something new changes how a square
   looks (not season or fog), drop it from "squares". The little town's buildings are painted into
   one 1024x1024 picture (paintTown), again each season.
 - The farm's ground (src/world_draw.lua "pile"): tiles are piled up and drawn many at a time. Call

@@ -730,8 +730,12 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
   for row = r1, r2 do
     for col = c1, c2 do
       local sx, sy = iso.point((col - 1) * T, (row - 1) * T)
-      -- skip tiles off screen (a tile reaches 16 left and right, and 32 down)
-      if onScreen(sx, sy, camX, camY, view, 16, viewW) then
+      -- skip tiles off screen (a tile reaches 16 left and right, and 32 down).
+      -- Below the view, only ground raised high enough to reach up into it is
+      -- drawn (14 = its soft edge): that halves the work for a flat square.
+      if onScreen(sx, sy, camX, camY, view, 16, viewW) and (sy - 14 <= camY + view
+          or sy - 14 - LEVEL * max(cornerHeight(col, row), cornerHeight(col + 1, row),
+               cornerHeight(col, row + 1), cornerHeight(col + 1, row + 1)) <= camY + view) then
         local ch = not inside and inFarm(col, row) and map.letter(col, row)
         if ch == "~" or ch == "+" or ch == "F" or ch == "=" then
           waters[#waters + 1] = { col, row, sx, sy }
@@ -766,6 +770,7 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
         end
       end
     end
+    if pile.rest then pile.rest() end      -- (a ground square being painted bit by bit: paintSquare)
   end
   pile.flush()
   -- Creeks and ponds go on top of the banks, with a rounded pool of shallow
@@ -803,6 +808,7 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
       else
         drawGround(w[1], w[2])
       end
+      if pile.rest then pile.rest() end
     end
     pile.flush()
   end
@@ -820,20 +826,23 @@ end
 -- Each square is painted once and kept while it's near the view:
 --   * squares the view needs and doesn't have yet are painted at once
 --     (only when the game starts, or after a jump such as a door or a zoom);
---   * one more square a frame is painted ahead of time, just outside the
---     view, so walking finds them ready;
+--   * the ones just outside the view are painted ahead of time, a few
+--     milliseconds a frame, so walking finds them ready;
 --   * squares are repainted one at a time, oldest first, every REFRESH
 --     seconds (drying soil, the sun's shadows moving);
 --   * when the farm changes (till, water, dig...) only the squares around
---     that tile are repainted, straight away (farm.changes).
--- So the cost is spread thinly over many frames instead of in big lumps.
+--     that tile are repainted, first in the queue (farm.changes).
+-- Painting one whole square takes the handheld about a tenth of a second, so
+-- doing one a frame meant 10 fps whenever a few were due (Hans, 2026-12-24:
+-- "random spots that drop to 10 fps"). Now a square is painted a bit at a
+-- time on a spare picture (pile.job below) and copied over when it's done.
 -- Only at normal zoom outdoors; indoors the room is drawn directly.
 local SQUARE = 128            -- world units per square (256 canvas pixels at RES 2)
-local AHEAD = 64              -- paint squares this far outside the view, ahead of time
+pile.AHEAD = { 112, 64 }       -- paint squares this far outside the view, ahead of time (the second on a big view)
 -- seconds between repaints of each square (was 3: with ~25 squares kept that
 -- was 8 repaints a second, which phones felt even standing still; Hans
--- 2026-12-10). The sun's shadows move slowly, so a lag of 20 s doesn't show.
-local REFRESH = 20
+-- 2026-12-10). The sun's shadows move slowly, so a lag of 40 s doesn't show.
+local REFRESH = 40
 local SHADOW_REACH = 160      -- tree shadows this far outside a square can fall into it
 -- (a number for each square: joining "i,j" as text dozens of times a frame was slow)
 function stills.squareKey(i, j) return i * 65536 + j end
@@ -881,23 +890,37 @@ local function drawWash(x, y, size, sizeW)
   love.graphics.setBlendMode("alpha")
 end
 
-local function paintSquare(sq, res)
-  local x, y = sq.i * SQUARE, sq.j * SQUARE
-  local px, py = slotCorner(sq.slot, res)
+-- How long to spend on ground squares each frame, in seconds: for one that's
+-- only being freshened, for one Thea is walking toward, and for one that shows
+-- something she just did (digging, watering)
+pile.TIME = { fresh = 0.002, stale = 0.005, ahead = 0.005, urgent = 0.008 }
+
+-- Get ready to paint a square with its top-left inner corner at px, py of a canvas
+function pile.aim(sq, res, canvas, px, py)
   local size = SQUARE * res
   love.graphics.push("all")
-  love.graphics.setCanvas(sq.canvas)
+  love.graphics.setCanvas(canvas)
   love.graphics.origin()
-  -- only this slot (and its border) is touched: wipe it, then paint
+  -- only this slot (and its border) is touched
   love.graphics.setScissor(px - PAD, py - PAD, size + 2 * PAD, size + 2 * PAD)
-  love.graphics.setBlendMode("replace")
-  love.graphics.setColor(0, 0, 0, 0)
-  love.graphics.rectangle("fill", px - PAD, py - PAD, size + 2 * PAD, size + 2 * PAD)
   love.graphics.setBlendMode("alpha")
   love.graphics.setColor(1, 1, 1)
   love.graphics.translate(px, py)
   love.graphics.scale(res)
-  love.graphics.translate(-x, -y)
+  love.graphics.translate(-sq.i * SQUARE, -sq.j * SQUARE)
+end
+
+-- Paint one square, from the ground up. rest() is called between the parts:
+-- it does nothing when the square is painted all at once.
+local function paintSquare(sq, res, canvas, px, py, rest)
+  local x, y = sq.i * SQUARE, sq.j * SQUARE
+  pile.aim(sq, res, canvas, px, py)
+  -- wipe it, then paint
+  love.graphics.setBlendMode("replace")
+  love.graphics.setColor(0, 0, 0, 0)
+  love.graphics.rectangle("fill", x - PAD, y - PAD, SQUARE + 2 * PAD, SQUARE + 2 * PAD)
+  love.graphics.setBlendMode("alpha")
+  love.graphics.setColor(1, 1, 1)
   local area = { camX = x, camY = y, view = SQUARE }
   findVisible(area)
   drawGroundLayer(x, y, SQUARE, false)
@@ -905,6 +928,7 @@ local function paintSquare(sq, res)
   if shore.has(here) then shore.draw(here, x, y, SQUARE)       -- (a whole shore in one painting: no glaze over it)
   elseif not here.cave and not pile.snow then drawWash(x, y, SQUARE) end      -- (the glaze would turn snow green)
   if here.first then require("src.kerbs").draw(here, vis.c1, vis.c2, vis.r1, vis.r2) end     -- the streets' edges
+  rest()
   -- the clumps and flowers, back to front, on top of the ground
   local plants = {}
   local function addPlant(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end
@@ -912,11 +936,13 @@ local function paintSquare(sq, res)
   waterside.addPlants(addPlant, area)
   require("src.rock_edges").add(addPlant, here, waterside.tile, vis.c1 - 2, vis.c2 + 2, vis.r1 - 2, vis.r2 + 2)
   table.sort(plants, byDepth)
-  for _, p in ipairs(plants) do p.draw() end
+  rest()
+  for _, p in ipairs(plants) do p.draw(); rest() end
   -- the woods' tree shadows (long ones reach in from trees outside the square)
   local wide = { camX = x - SHADOW_REACH, camY = y - SHADOW_REACH, view = SQUARE + 2 * SHADOW_REACH, inside = false }
   findVisible(wide)
   bakeTreeShadows(wide)
+  rest()
   findVisible(area)
   world.drawMulch()         -- straw lying on the plots
   findVisible(wide)
@@ -924,15 +950,78 @@ local function paintSquare(sq, res)
   love.graphics.pop()
   sq.at, sq.stale = love.timer.getTime(), false
 end
+function pile.noRest() end
+function pile.paintNow(sq, res)
+  if pile.job and pile.job.sq == sq then pile.job = nil end
+  local px, py = slotCorner(sq.slot, res)
+  sq.urgent, sq.blank = nil, nil
+  paintSquare(sq, res, sq.canvas, px, py, pile.noRest)
+end
+
+-- A square being painted a bit at a time, on a spare picture. It's a
+-- coroutine: a function that can stop half-way (rest) and carry on from the
+-- same spot next frame. While it's stopped the game draws everything else, so
+-- what the painting was using is put aside and brought back.
+function pile.start_job(sq, res)
+  local size = SQUARE * res + 2 * PAD
+  if not pile.spare or pile.spare:getWidth() ~= size then
+    if pile.spare then pile.spare:release() end
+    pile.spare = love.graphics.newCanvas(size, size)
+  end
+  sq.urgent = nil
+  pile.job = { sq = sq, here = here, key = squareKey, res = res, run = coroutine.create(function()
+    paintSquare(sq, res, pile.spare, PAD, PAD, pile.pause)
+  end) }
+end
+function pile.pause()
+  if love.timer.getTime() < pile.stopAt then return end
+  pile.flush()
+  love.graphics.pop()
+  local job = pile.job
+  local names, pictures, snow = pile.names, pile.pictures, pile.snow
+  local c1, c2, r1, r2, x0, y0, x1, y1 = vis.c1, vis.c2, vis.r1, vis.r2, vis.x0, vis.y0, vis.x1, vis.y1
+  coroutine.yield()
+  pile.names, pile.pictures, pile.snow = names, pictures, snow
+  vis.c1, vis.c2, vis.r1, vis.r2, vis.x0, vis.y0, vis.x1, vis.y1 = c1, c2, r1, r2, x0, y0, x1, y1
+  pile.aim(job.sq, job.res, pile.spare, PAD, PAD)
+end
+-- Carry on painting for up to "time" seconds. Returns true when the square is done.
+function pile.work(time)
+  local job = pile.job
+  pile.stopAt = love.timer.getTime() + time
+  pile.rest = pile.pause
+  local ok, err = coroutine.resume(job.run)
+  pile.rest = nil
+  if not ok then error(err, 0) end
+  if coroutine.status(job.run) ~= "dead" then return false end
+  -- done: copy it into its place in the big picture
+  local px, py = slotCorner(job.sq.slot, job.res)
+  love.graphics.push("all")
+  love.graphics.setCanvas(job.sq.canvas)
+  love.graphics.origin()
+  love.graphics.setShader()
+  love.graphics.setScissor()
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.setBlendMode("replace", "premultiplied")
+  love.graphics.draw(pile.spare, px - PAD, py - PAD)
+  love.graphics.pop()
+  job.sq.blank = nil
+  pile.job = nil
+  return true
+end
 
 -- Which squares a farm tile's picture can reach into (its diamond, plus the
 -- soft edges, clumps and flowers drawn around it). Marks them to repaint now.
 local function markAround(col, row)
   local sx, sy = iso.point((col - 1) * T, (row - 1) * T)
+  local mi, mj = math.floor(sx / SQUARE), math.floor((sy + 8 - liftOf(col, row)) / SQUARE)
   for j = math.floor((sy - 96) / SQUARE), math.floor((sy + 64) / SQUARE) do
     for i = math.floor((sx - 64) / SQUARE), math.floor((sx + 64) / SQUARE) do
       local sq = squares[stills.squareKey(i, j)]
-      if sq then sq.urgent = true end
+      if sq then
+        if i == mi and j == mj then sq.urgent = 2 else sq.urgent = sq.urgent or 1 end     -- (2 = the tile's own square: painted first)
+        if pile.job and pile.job.sq == sq then pile.job = nil end                         -- (half painted already: start over)
+      end
     end
   end
 end
@@ -940,6 +1029,7 @@ end
 local function dropSquare(key)
   local sq = squares[key]
   squares[key] = nil
+  if pile.job and pile.job.sq == sq then pile.job = nil end
   table.insert(freeSlots, sq.slot)
 end
 
@@ -1076,58 +1166,75 @@ local function drawGroundCached(ctx)
   local viewW = ctx.viewW or ctx.view       -- (wider than tall on a phone held sideways)
   local i1, i2 = math.floor(ctx.camX / SQUARE), math.floor((ctx.camX + viewW) / SQUARE)
   local j1, j2 = math.floor(ctx.camY / SQUARE), math.floor((ctx.camY + ctx.view) / SQUARE)
-  local a1, a2 = math.floor((ctx.camX - AHEAD) / SQUARE), math.floor((ctx.camX + viewW + AHEAD) / SQUARE)
-  local b1, b2 = math.floor((ctx.camY - AHEAD) / SQUARE), math.floor((ctx.camY + ctx.view + AHEAD) / SQUARE)
+  local a1, a2, b1, b2 = i1, i2, j1, j2
   -- stepped back on a wide phone, the view alone nearly fills the atlas: then
-  -- don't paint ahead, or squares would be dropped and repainted every frame
-  if (a2 - a1 + 1) * (b2 - b1 + 1) > SLOTS * SLOTS then a1, a2, b1, b2 = i1, i2, j1, j2 end
+  -- look less far ahead (or not at all), or squares would be dropped and
+  -- repainted every frame
+  for _, far in ipairs(pile.AHEAD) do
+    local c1, c2 = math.floor((ctx.camX - far) / SQUARE), math.floor((ctx.camX + viewW + far) / SQUARE)
+    local d1, d2 = math.floor((ctx.camY - far) / SQUARE), math.floor((ctx.camY + ctx.view + far) / SQUARE)
+    if (c2 - c1 + 1) * (d2 - d1 + 1) <= SLOTS * SLOTS then a1, a2, b1, b2 = c1, c2, d1, d2; break end
+  end
+  -- how far a square is from the middle of the view
+  local midX, midY = ctx.camX + viewW / 2, ctx.camY + ctx.view / 2
+  local function away(i, j)
+    return max(math.abs((i + 0.5) * SQUARE - midX) - viewW / 2, math.abs((j + 0.5) * SQUARE - midY) - ctx.view / 2)
+  end
   local function make(i, j)
     if #freeSlots == 0 then
-      -- all slots in use: give up the oldest square that isn't in view
-      local oldKey, oldAt
+      -- all slots in use: give up the farthest square that isn't in view
+      local oldKey, oldAway
       for k, sq in pairs(squares) do
         local inView = sq.i >= i1 and sq.i <= i2 and sq.j >= j1 and sq.j <= j2
-        if not inView and (not oldAt or sq.at < oldAt) then oldKey, oldAt = k, sq.at end
+        local d = away(sq.i, sq.j)
+        if not inView and (not oldAway or d > oldAway) then oldKey, oldAway = k, d end
       end
       if not oldKey then return nil end
       dropSquare(oldKey)
     end
-    local sq = { canvas = sqAtlas, slot = table.remove(freeSlots), i = i, j = j }
+    -- blank = its slot still holds an older picture: not to be shown yet
+    local sq = { canvas = sqAtlas, slot = table.remove(freeSlots), i = i, j = j, at = now, blank = true }
     squares[stills.squareKey(i, j)] = sq
     return sq
   end
-  -- 1. squares in view: missing ones and ones just changed are painted now
+  world.busy = nil                           -- (what the slow-moment log says: src/slow_log.lua)
+  local rushed
+  -- 1. squares in view that have no picture yet are painted now
   for j = j1, j2 do
     for i = i1, i2 do
-      local sq = squares[stills.squareKey(i, j)]
-      if not sq then
-        sq = make(i, j)
-        if sq then paintSquare(sq, res) end
-      elseif sq.urgent then sq.urgent = false; paintSquare(sq, res) end
+      local sq = squares[stills.squareKey(i, j)] or make(i, j)
+      if sq and sq.blank then pile.paintNow(sq, res); rushed = true end
     end
   end
-  -- 2. one more a frame: a square just outside the view (ready before Thea
-  --    gets there), else the oldest one that needs freshening
-  local best, bestAge = nil, REFRESH
-  for j = b1, b2 do
-    for i = a1, a2 do
-      local sq = squares[stills.squareKey(i, j)]
-      if not sq then
-        if not best or bestAge < math.huge then best, bestAge = { i, j }, math.huge end
-      else
-        local age = now - sq.at
-        if sq.stale or sq.urgent then age = age + 1000 end
-        if age > bestAge then best, bestAge = sq, age end
+  -- 2. a few milliseconds a frame for the others: first what Thea just
+  --    changed, then squares just outside the view (the nearest first, so
+  --    they're ready before she gets there), then the oldest one due a repaint
+  if pile.job and (pile.job.key ~= squareKey or pile.job.res ~= res) then pile.job = nil end
+  local job = pile.job
+  if not job or job.kind ~= "urgent" then
+    local best, kind, score = nil, nil, 0
+    for j = b1, b2 do
+      for i = a1, a2 do
+        local sq = squares[stills.squareKey(i, j)]
+        local n, what
+        if sq and sq.urgent and not sq.blank then n, what = 2e6 + sq.urgent, "urgent"
+        elseif not sq or sq.blank then n, what = 1e6 - away(i, j), "ahead"
+        elseif sq.stale then n, what = 2e5 - away(i, j), "stale"           -- (rain, frost: nearest first)
+        elseif now - sq.at > REFRESH then n, what = now - sq.at, "fresh" end
+        if n and n > score and not (job and job.sq == sq and sq) then best, kind, score = sq or { i, j }, what, n end
       end
     end
-  end
-  if best then
-    if best.slot then best.urgent = false; paintSquare(best, res)
-    else
-      local sq = make(best[1], best[2])
-      if sq then paintSquare(sq, res) end
+    -- (one that's under way is only put aside for something more pressing)
+    if best and (not job or kind == "urgent" or kind == "ahead" and job.kind == "fresh") then
+      if not best.slot then best = make(best[1], best[2]) end
+      if best then pile.start_job(best, res); pile.job.kind = kind end
     end
   end
+  if pile.job then
+    world.busy = "painting ground (" .. pile.job.kind .. ")"
+    pile.work(pile.TIME[pile.job.kind])
+  end
+  if rushed then world.busy = "painting ground in a hurry" end
   findVisible(ctx)
   -- 3. squares far from the view are let go
   --    (only looked at when the view has moved on to other squares)
@@ -3177,7 +3284,7 @@ bakeBehind = function(x, y)
     for row = here.first + 1, here.last do fence(1, row) end
   end
   table.sort(list, byDepth)
-  for _, item in ipairs(list) do item.draw() end
+  for _, item in ipairs(list) do item.draw(); if pile.rest then pile.rest() end end
 end
 
 -- Both are many boxes, so each is drawn once into its own picture (bakeArea)

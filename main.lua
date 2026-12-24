@@ -794,6 +794,7 @@ function love.update(dt)
   day.forceSeason = p and p.season or nil
   noteFrame(started)
   realUpdate(dt)
+  state.lastUpdate = love.timer.getTime() - started                    -- (this frame's, for src/slow_log.lua)
   updateMs = updateMs * 0.9 + (love.timer.getTime() - started) * 100   -- smoothed, in ms
   state.perfUpdate = updateMs
 end
@@ -910,6 +911,8 @@ function realUpdate(dt)
   -- (faster still while she rests in the armchair)
   local speed = require("src.rest").speed(farming.speeds[state.speedIndex])
   local gameDt = dt * speed
+  -- a long way is being covered on the area map: its clock runs quicker (data/overworld.lua)
+  if state.scene == "overworld" then gameDt = gameDt * overworldData.clock end
 
   -- the D-pad and stick go by the screen; a tapped walk already knows its way on the grid
   local dx, dy = iso.walkDirection(input.getMove())
@@ -918,7 +921,7 @@ function realUpdate(dt)
   if player.isBusy() or doorway or game.travel then dx, dy = 0, 0 end   -- stand still while busy
   if state.scene == "overworld" then
     -- On the area map: walk across the county; step onto a place to go there
-    overworld.update(dt, dx, dy)
+    overworld.update(dt, dx, dy, touch.walkX and touch.run or input.getRun())
     player.animate(dt, dx, dy)
     if not game.travel and overworld.arrived then game.travel = { t = 0, mode = "in", to = overworld.arrived } end
     state.target = { note = overworld.placeName() or "Where to?" }
@@ -1088,6 +1091,11 @@ function love.draw()
   realDraw()
   drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
   state.perfDraw = drawMs
+  -- testing mode notes slow moments in the log
+  local onMap = state.scene == "overworld"
+  local col, row = map.tileOf(onMap and overworld.x or player.x, onMap and overworld.y or player.y)
+  require("src.slow_log").frame(onMap and "map" or state.scene == "place" and map.regionAt(col, row) or state.scene, col, row,
+    state.lastUpdate or 0, love.timer.getTime() - started, onMap and overworld.busy or not onMap and worldDraw.busy or nil)
 end
 
 touchDraw = function()
