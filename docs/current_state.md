@@ -1195,6 +1195,21 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Scenes can have their own animals (steps "animal", "run", "gone": a fox and a raccoon so far); the farm's
   real ones take no part (Hans, 2026-12-24).
 
+## Sound (2026-12-24)
+- src/sound.lua only watches: main.lua calls sound.update once a frame, and it plays what fits what Thea is doing
+  (player.action, player.animTime), where she is (indoors, path, bed, grass) and the hour and season. Which file, how loud
+  and when: data/sounds.lua. No sound code belongs anywhere else.
+- Files: assets/sounds/, mono .ogg, made by tools/make_sounds.py (needs numpy and ffmpeg). To use a real recording, save
+  it under the same name and list it in CREDITS.md. Running the script again would overwrite it.
+- Long loops (src/sound.lua "loop"): a breath of wind, or gusts when data/weather.lua says wind; the dawn chorus and the crickets,
+  timed in hours from the season's own sunrise and sunset (data/sounds.lua "choruses"). The dawn chorus runs from when Thea
+  gets up till about 3 hours after sunrise. Not done: spring peepers for spring evenings (offered to Hans).
+- Music (Hans: soft, sparse piano, like Minecraft's mood but never its melodies): notes are written out in tools/make_music.py, which
+  plays them on a sampled piano (CC BY 3.0, credit in CREDITS.md). Streamed from the file. A scene's { "music", "name" } step
+  plays one and fades it 4 seconds after the scene ends; on the farm data/sounds.lua music.farm plays one, then 4 to 8
+  minutes of quiet. Volumes come from Options (music and sound, 0 to 10). In the background everything pauses.
+- Test: luajit tests/sound.lua.
+
 ## The open workshop (2026-12-24)
 Hans: "an open space with a roof rather than a space like a room", for the tools and a
 crafting and maintenance table. It's the garden shed once its boards are cleared (same ID,
