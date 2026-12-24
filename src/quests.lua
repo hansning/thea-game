@@ -40,6 +40,8 @@ quests.hooks = {
   have = function(what) return 0 end,         -- how many of an item (or "veg") Thea has
   take = function(what, n) end,               -- take them from her bag
   did = function(kind) end,                   -- every event passes through here (Thea's experience, src/stats.lua)
+  date = function(today) return nil end,      -- season key, day of the season and year, for tasks with a season
+  storySkipped = function() return false end, -- true while testing mode skips the story: season tasks come anyway
   tally = function(name) return 0 end,        -- a running total for "needs" ("standSold": bunches sold at the stand)
 }
 
@@ -70,8 +72,17 @@ local function isDone(q, st)
   return true
 end
 
-local function show(title, sender, text)
-  table.insert(quests.inbox, { title = title, sender = sender, text = text })
+-- Is everything done except step number i?
+local function othersDone(q, st, i)
+  for j, other in ipairs(q.steps) do
+    if j ~= i and st.counts[j] < stepCount(other) then return false end
+  end
+  return true
+end
+
+-- q = the task it belongs to (story = one testing mode keeps from popping up)
+local function show(q, title, sender, text)
+  table.insert(quests.inbox, { title = title, sender = sender, text = text, story = not q.season and not q.at })
 end
 
 -- A task's steps that are already done before it starts (the fox is already
@@ -95,6 +106,18 @@ end
 
 local finish, unlock   -- below
 
+-- Tasks with a season come one at a time, a few days apart, so a player who's
+-- behind doesn't get a heap of letters on one morning.
+local SEASON_GAP = 3
+local lastSeasonDay    -- the day the last one came along
+
+local function inSeason(q, today)
+  if not q.season then return true end
+  local season, dayOfSeason, year = quests.hooks.date(today)
+  if season ~= q.season or dayOfSeason < (q.seasonDay or 1) or year < (q.year or 1) then return false end
+  return lastSeasonDay == nil or today - lastSeasonDay >= SEASON_GAP
+end
+
 local function activate(q)
   local st = quests.status[q.id]
   st.state = "active"
@@ -108,7 +131,7 @@ local function activate(q)
     unlock(quests.today)
     return
   end
-  show(q.title, q.sender, q.intro)
+  show(q, q.title, q.sender, q.intro)
   if isDone(q, st) then finish(q) end
 end
 
@@ -117,11 +140,12 @@ end
 -- villager's wait until Thea talks to them.
 function unlock(today)
   for _, q in ipairs(list) do
-    if not quests.status[q.id] and (today or 1) >= (q.fromDay or 1) then
+    if not quests.status[q.id] and (today or 1) >= (q.fromDay or 1) and inSeason(q, today or 1) then
       local ready = true
       for _, before in ipairs(q.after or {}) do
         local b = quests.status[before]
-        if not (b and b.state == "done") then ready = false end
+        local skipped = q.season and before == "base.q_supper" and quests.hooks.storySkipped()
+        if not (b and b.state == "done") and not skipped then ready = false end
       end
       -- some tasks also wait for a running total (sold 30 bunches...)
       local tally = quests.hooks.tally
@@ -129,7 +153,8 @@ function unlock(today)
       if ready then
         local counts = {}
         for i = 1, #q.steps do counts[i] = 0 end
-        quests.status[q.id] = { state = "waiting", counts = counts, seen = {} }
+        quests.status[q.id] = { state = "waiting", counts = counts, seen = {}, day = q.season and today or nil }
+        if q.season then lastSeasonDay = today end
         if q.from == "found" then activate(q) end
       end
     end
@@ -142,8 +167,8 @@ function finish(q)
   st.state = "done"
   quests.hooks.reward(q)
   quests.hooks.say(q.done)
-  if q.page then show("From Mum's diary", "A loose page", q.page) end
-  if q.finale then show(q.title, "", q.finale) end
+  if q.page then show(q, "From Mum's diary", "A loose page", q.page) end
+  if q.finale then show(q, q.title, "", q.finale) end
   unlock(quests.today)
 end
 
@@ -165,7 +190,8 @@ function quests.event(kind, what, n, where)
       local changed = false
       for i, step in ipairs(q.steps) do
         if step.kind == kind and step.kind ~= "give" and matches(step.what, what)
-            and (step.where == nil or step.where == where) and st.counts[i] < stepCount(step) then
+            and (step.where == nil or step.where == where) and st.counts[i] < stepCount(step)
+            and (not step.last or othersDone(q, st, i)) then
           if step.distinct then
             local key = i .. ":" .. tostring(what)
             if not st.seen[key] then
@@ -189,33 +215,37 @@ end
 -- a page), and a "give" step is handed over here.
 function quests.talk(villagerId)
   quests.event("talk", villagerId)
+  -- 1. something she can hand over now (every other step has to be done first:
+  --    cook the soup, then bring it). Any task will do, not just the first, so
+  --    one she hasn't finished never blocks another.
+  local reminder
+  for _, q in ipairs(list) do
+    local st = quests.status[q.id]
+    if st and st.state == "active" then
+      for i, step in ipairs(q.steps) do
+        if step.kind == "give" and step.to == villagerId and st.counts[i] < stepCount(step) then
+          local need = stepCount(step) - st.counts[i]
+          if othersDone(q, st, i) and quests.hooks.have(step.what) >= need then
+            quests.hooks.take(step.what, need)
+            st.counts[i] = stepCount(step)
+            if isDone(q, st) then finish(q) end
+            return "For me? Oh, thank you!"
+          end
+          reminder = reminder or step.remind or (step.text .. ", when you can.")
+        end
+      end
+    end
+  end
+  -- 2. something new they've been waiting to ask
   for _, q in ipairs(list) do
     local st = quests.status[q.id]
     if st and st.state == "waiting" and q.from == villagerId then
       activate(q)
       return q.greet or "Oh, {name}! I was hoping to see you."
     end
-    if st and st.state == "active" then
-      for i, step in ipairs(q.steps) do
-        if step.kind == "give" and step.to == villagerId and st.counts[i] < stepCount(step) then
-          -- every other step has to be done first (cook the soup, then bring it)
-          local ready = true
-          for j, other in ipairs(q.steps) do
-            if j ~= i and st.counts[j] < stepCount(other) then ready = false end
-          end
-          local need = stepCount(step) - st.counts[i]
-          if ready and quests.hooks.have(step.what) >= need then
-            quests.hooks.take(step.what, need)
-            st.counts[i] = stepCount(step)
-            if isDone(q, st) then finish(q) end
-            return "For me? Oh, thank you!"
-          end
-          return step.remind or (step.text .. ", when you can.")
-        end
-      end
-    end
   end
-  return nil
+  -- 3. or what they're still waiting for
+  return reminder
 end
 
 -- Each morning: letters for "door" tasks arrive, and tasks that wait for a
@@ -237,9 +267,12 @@ function quests.arrive(place)
   end
 end
 
--- The next page to show, or nil (main.lua shows it, then calls this again)
-function quests.nextPage()
-  return table.remove(quests.inbox, 1)
+-- The next page to show, or nil (main.lua shows it, then calls this again).
+-- skipStory = testing mode: pages of the first spring's story wait in the inbox
+function quests.nextPage(skipStory)
+  for i, page in ipairs(quests.inbox) do
+    if not (skipStory and page.story) then return table.remove(quests.inbox, i) end
+  end
 end
 
 -- ------------------------------------------------------------ for the journal
@@ -280,7 +313,7 @@ function quests.saveData()
   local out = {}
   for id, st in pairs(unknown) do out[id] = st end
   for id, st in pairs(quests.status) do
-    out[id] = { s = st.state, c = st.counts, seen = st.seen }
+    out[id] = { s = st.state, c = st.counts, seen = st.seen, day = st.day }
   end
   return out
 end
@@ -288,6 +321,7 @@ end
 -- data = what saveData gave, or nil (a new farm, or an older save)
 function quests.loadData(data, today)
   quests.status, quests.inbox, unknown = {}, {}, {}
+  lastSeasonDay = nil
   quests.today = today or 1
   for id, saved in pairs(data or {}) do
     local q = quests.byId[id]
@@ -298,7 +332,8 @@ function quests.loadData(data, today)
       for i, step in ipairs(q.steps) do
         counts[i] = math.min(stepCount(step), (saved.c and saved.c[i]) or 0)
       end
-      quests.status[id] = { state = saved.s or "waiting", counts = counts, seen = saved.seen or {} }
+      quests.status[id] = { state = saved.s or "waiting", counts = counts, seen = saved.seen or {}, day = saved.day }
+      if saved.day then lastSeasonDay = math.max(lastSeasonDay or saved.day, saved.day) end
     end
   end
   -- quietly catch up: new steps that are already done, or skipped in testing mode

@@ -860,7 +860,7 @@ function realUpdate(dt)
   if not state.menu and not game.travel and not doorway then
     -- Letters picked up by hand also open when automatic story pages are off.
     local page = seedlings.letters[1] and table.remove(seedlings.letters, 1)
-    if not page and not (testing.on and testing.skipStory) then page = quests.nextPage() end
+    if not page then page = quests.nextPage(testing.on and testing.skipStory) end
     if page then
       page.title, page.text = heroText(page.title or ""), heroText(page.text or "")
       page.sender = page.sender and heroText(page.sender)
