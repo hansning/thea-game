@@ -935,6 +935,7 @@ local function paintSquare(sq, res, canvas, px, py, rest)
   addWildPlants(addPlant, area)
   waterside.addPlants(addPlant, area)
   require("src.rock_edges").add(addPlant, here, waterside.tile, vis.c1 - 2, vis.c2 + 2, vis.r1 - 2, vis.r2 + 2)
+  if not here.indoors then require("src.ground_dress").add(addPlant, here, waterside.tile, vis.c1 - 3, vis.c2 + 3, vis.r1 - 3, vis.r2 + 3) end
   table.sort(plants, byDepth)
   rest()
   for _, p in ipairs(plants) do p.draw(); rest() end
@@ -3336,6 +3337,7 @@ end
 -- hold any more names.)
 local function addYardThings(add, ctx, still)
   if here == map.regions.farm then require("src.yard_draw").draw(add, box, bakeArea, vis, liftOf, ctx.state.placing, ctx.state.target, still, drawRes) end   -- junk, pump, cold frames
+  if still then require("src.ground_dress").addWeeds(add, here) end
   if not still then
     local shed = here == map.regions.farm and require("src.workshop")
     if shed and shed.building() then shed.draw(add, ctx, vis, liftOf(shed.building().col1, shed.building().row1), seeThrough) end

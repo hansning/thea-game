@@ -659,12 +659,51 @@ local painted = {
                 shovel = { row = 1, frames = { 3 } }, seeds = { row = 1, frames = { 4 } },
                 firewood = { row = 1, frames = { 5 } } },
     },
+    -- Dad's scythe, rake and axe, clean and as rusty as he left them (tools/pack_ground_dress.py;
+    -- which one shows: src/farm_finds.lua look)
+    ["base.dad_tools"] = {
+      file = "dad_tools.png", frame = { 64, 64 }, anchor = { 32, 32 },
+      poses = { scythe = { row = 1, frames = { 1 } }, rake = { row = 1, frames = { 2 } }, axe = { row = 1, frames = { 3 } },
+                scythe_rusty = { row = 2, frames = { 1 } }, rake_rusty = { row = 2, frames = { 2 } },
+                axe_rusty = { row = 2, frames = { 3 } } },
+    },
+    -- the weather beside the clock and in the journal's calendar (src/hud.lua weatherIcon)
+    ["base.weather_icons"] = {
+      file = "weather_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
+      poses = { sun = { row = 1, frames = { 1 } }, hot = { row = 1, frames = { 2 } }, moon = { row = 1, frames = { 3 } },
+                cloud = { row = 1, frames = { 4 } }, rain = { row = 2, frames = { 1 } }, wind = { row = 2, frames = { 2 } },
+                snow = { row = 2, frames = { 3 } }, frost = { row = 2, frames = { 4 } } },
+    },
+    -- loose pieces that break up the ground's straight edges and plain patches
+    -- (src/ground_dress.lua, tools/pack_ground_dress.py). A strip is three tiles long and runs
+    -- up to the right; flipped, it runs down to the right.
+    ["base.ground_strips"] = {
+      file = "ground_strips.png", frame = { 128, 96 }, anchor = { 64, 60 },
+      poses = { dandelions = { row = 1, frames = { 1 } }, straw = { row = 1, frames = { 2 } },
+                ferns = { row = 1, frames = { 3 } }, mossy = { row = 1, frames = { 4 } },
+                dock = { row = 1, frames = { 5 } }, stones = { row = 1, frames = { 6 } },
+                lawn = { row = 2, frames = { 1 } }, clover = { row = 2, frames = { 2 } },
+                meadow = { row = 2, frames = { 3 } }, dry = { row = 2, frames = { 4 } },
+                soil = { row = 2, frames = { 5 } }, path = { row = 2, frames = { 6 } } },
+    },
+    ["base.ground_bits"] = {
+      file = "ground_bits.png", frame = { 68, 48 }, anchor = { 34, 24 },
+      poses = { pebbles = { row = 1, frames = { 1 } }, drift = { row = 1, frames = { 2 } },
+                slabs = { row = 1, frames = { 3 } }, ledge = { row = 1, frames = { 4 } },
+                wet_stones = { row = 2, frames = { 1 } }, reeds = { row = 2, frames = { 2 } },
+                rushes = { row = 2, frames = { 3 } }, bank = { row = 2, frames = { 4 } },
+                clover = { row = 3, frames = { 1 } }, daisies = { row = 3, frames = { 2 } },
+                leaves = { row = 3, frames = { 3 } }, thin_leaves = { row = 3, frames = { 4 } },
+                worn = { row = 4, frames = { 1 } }, mud = { row = 4, frames = { 2 } },
+                ruts = { row = 4, frames = { 3 } }, hooves = { row = 4, frames = { 4 } },
+                small_pebbles = { row = 5, frames = { 1 } }, twigs = { row = 5, frames = { 2 } },
+                flat_stone = { row = 5, frames = { 3 } }, molehill = { row = 5, frames = { 4 } } },
+    },
     -- Claude's Canva icons (art_raw/icons_canva/, one row each). The bug net
     -- and crate now use Hans's paintings in base.goods_icons instead.
     ["base.craft_icons"] = {
       file = "craft_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
-      poses = { rake = { row = 1, frames = { 1 } }, scythe = { row = 2, frames = { 1 } },
-                axe = { row = 3, frames = { 1 } }, mulch = { row = 4, frames = { 1 } },
+      poses = { mulch = { row = 4, frames = { 1 } },     -- (rows 1 to 3 were the rake, scythe and axe)
                 stone = { row = 5, frames = { 1 } }, fibre = { row = 6, frames = { 1 } },
                 bee_hotel = { row = 7, frames = { 1 } }, scarecrow = { row = 8, frames = { 1 } },
                 chime = { row = 9, frames = { 1 } }, net = { row = 10, frames = { 1 } },

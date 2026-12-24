@@ -31,7 +31,7 @@
 --   lean    degrees she and the tool tip back together, about the ground point
 --   bag     true = only carried; her hands are empty while she works
 --   level   true = tips the same way seen from behind (the can)
-local ICONS, CRAFT = "base.tool_icons", "base.craft_icons"
+local ICONS, CRAFT, DADS = "base.tool_icons", "base.craft_icons", "base.dad_tools"
 -- the can hangs level from its top handle; pouring tips the spout down
 local can = { pose = "stand", sheet = ICONS, icon = "can", grip = { 31, 21 }, head = { 59, 33 }, size = 0.6,
               carry = 23, from = 23, to = 62, hit = 0.3, level = true }
@@ -46,21 +46,21 @@ local function with(base, more)
   return out
 end
 local held = {
-  mow    = { pose = "work", swing = true, sheet = CRAFT, icon = "scythe", grip = { 38, 50 }, head = { 50, 33 }, size = 1.7,
-             carry = -72, carryGrip = { 35, 55 }, from = -110, to = 50 },
+  mow    = { pose = "work", swing = true, sheet = DADS, icon = "scythe", grip = { 16, 40 }, head = { 39, 8 }, size = 0.9,
+             carry = -72, carryGrip = { 11, 50 }, from = -110, to = 50 },
   -- heavy, and up to her shoulder: carried upright by one handle. To work she stands it in
   -- front of her, a hand on each handle and a boot on the crossbar, sinks the tines, then
   -- pulls the handles back toward her
   loosen = { pose = "grip", sheet = "base.broadfork", icon = "carry", stages = { "half", "down" }, sides = true,
              grip = { 32, 26 }, head = { 32, 56 }, size = 1, carry = 90, carryGrip = { 27, 44 },
              ground = { front = { 32, -3 }, back = { 38, -5 } }, lean = 12 },
-  rake   = { pose = "work", sheet = CRAFT, icon = "rake", grip = { 20, 20 }, head = { 40, 50 }, size = 1.05,
+  rake   = { pose = "work", sheet = DADS, icon = "rake", grip = { 20, 20 }, head = { 40, 50 }, size = 1.05,
              carry = -72, carryGrip = { 15, 12 }, from = 45, to = 45, push = 7 },
   dig    = with(shovel, { pose = "work", from = 75, to = 5 }),
   pile   = with(shovel, { pose = "work", from = 0, to = 65 }),      -- earth is carried with the shovel
   -- carried low, held just behind the head, blade down
-  chop   = { pose = "work", swing = true, sheet = CRAFT, icon = "axe", grip = { 32, 48 }, head = { 26, 10 }, size = 0.9, flip = true,
-             carry = 35, carryGrip = { 28, 24 }, from = -125, to = 25, hit = 0.55 },   -- (as in player.lua)
+  chop   = { pose = "work", swing = true, sheet = DADS, icon = "axe", grip = { 40, 48 }, head = { 34, 10 }, size = 0.9, flip = true,
+             carry = 35, carryGrip = { 36, 24 }, from = -125, to = 25, hit = 0.55 },   -- (as in player.lua)
   sweep  = { pose = "work", swing = true, sheet = CRAFT, icon = "net", grip = { 34, 56 }, head = { 47, 38 }, size = 1.4,
              carry = -72, from = -90, to = 45 },
   -- push the garden fork in, then lean back and lift
