@@ -261,6 +261,8 @@ local function findTarget()
     if spot == "bench" then
       local rusty = require("src.farm_finds").rusty(farm)
       if rusty then return { kind = "rust", rusty = rusty, col = fc, row = fr, label = rusty.label, note = "Dad's workbench" } end
+      local dull = require("src.workshop").toSharpen()
+      if dull then return { kind = "sharpen", dull = dull, col = fc, row = fr, label = dull.label, note = "Dad's workbench" } end
       return { kind = "workbench", col = fc, row = fr, label = building.def.open.craftLabel, note = "Dad's workbench" }
     end
     building = nil

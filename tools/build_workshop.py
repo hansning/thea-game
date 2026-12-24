@@ -4,7 +4,7 @@ an open space with a roof, for the tools and a workbench).
 
 art_raw/workshop/shed_mended.png and shed_weathered.png are the same open shed from
 two of those scenes. This cuts out the roof and the timber frame, shortens the
-posts to suit the hero, tilts it all to the game's angle, and adds the painted
+posts to suit the hero, pulls it all square to the game's grid, and adds the painted
 tool rack and workbench. Each layer is its own picture, so the roof can fade while
 she stands under it.
 
@@ -25,41 +25,40 @@ BOX = (-82, -68, 150, 130)       # the picture: left, top, width, height in scre
 FINAL, BIG = 2, 8                # pixels to a screen unit in the game, and while drawing
 INK = (52, 38, 30, 255)
 
-# Where the posts stand in the painting (its own pixels): left, front, right.
-# (The painted posts are taller than this: twice the hero's height.)
-FRONT = 402
-BASE = [(73, FRONT - 84), (292, FRONT), (576, FRONT - 84)]
-STAND = [(3, D - 3), (W - 3, D - 3), (W - 3, 3)]     # the same three in the world
+# Everything is squared to the game's grid (Hans, 2026-12-24): each piece of the painting is
+# pulled by its corners until its edges run along the tile lines. Heights are in screen units.
+WIDE, TALL = 0.222, 0.327        # a post: screen units to a painting pixel, across and up
+IN = 3                           # the posts stand this far in from the footprint's edge
+BEAM = 39                        # the underside of the beams
+EAVES, RIDGE, OVER = 52, 73, 8    # the roof's lower edge, its top, and how far it hangs over
 
-ROOF = [(14, 178), (52, 158), (92, 146), (150, 117), (197, 98), (258, 74), (294, 61), (330, 45), (408, 31), (441, 20),
+ROOF = [(14, 178), (52, 161), (92, 149), (150, 121), (197, 102), (258, 78), (294, 65), (330, 49), (408, 31), (441, 20),
         (461, 31), (462, 37), (494, 58), (494, 62), (531, 79), (532, 84), (576, 107), (576, 114), (620, 137), (618, 150),
         (576, 163), (533, 174), (531, 189), (505, 198), (497, 196), (430, 222), (428, 229), (394, 241), (345, 258),
         (305, 278), (300, 277), (262, 253), (230, 232), (195, 211), (165, 191), (128, 167), (118, 163), (75, 182),
         (23, 194), (14, 185)]
-WEATHERED = [(13, 173), (45, 164), (90, 145), (130, 126), (190, 105), (250, 82), (310, 63), (350, 52), (390, 41),
+WEATHERED = [(13, 173), (45, 168), (90, 150), (130, 132), (190, 111), (250, 88), (310, 68), (350, 56), (390, 44),
              (420, 24), (433, 28), (434, 38), (430, 42), (520, 90), (620, 135), (619, 148), (577, 163), (572, 170),
              (530, 180), (505, 198), (500, 199), (430, 222), (395, 240), (353, 258), (305, 279), (300, 278), (262, 254),
              (225, 231), (195, 211), (165, 192), (130, 167), (118, 163), (80, 180), (22, 195), (14, 188)]
 SLOPE = [(128, 150), (458, 33), (618, 137), (303, 266)]          # the near side of the roof
 FAR_SLOPE = [(16, 178), (150, 118), (330, 46), (441, 21), (440, 30), (125, 148), (80, 166)]
+# the corners that get pulled into place: the ridge's near and far ends, the eaves'
+# far and near ends, and two points along the eaves on the other side
+MENDED_AT = [(128, 158), (455, 36), (619, 140), (303, 266), (18, 178), (330, 48)]
+WEATHERED_AT = [(130, 155), (432, 38), (619, 137), (303, 265), (16, 175), (310, 68)]
 # the end beam and three braces, cut from the painting
-BEAMS = [
-    [(54, 187), (66, 186), (85, 190), (100, 196), (130, 205), (170, 218), (205, 231), (240, 246), (255, 254), (264, 257), (280, 264),
-     (280, 279), (268, 280), (240, 269), (180, 246), (100, 218), (85, 210), (62, 208), (54, 204)],
-    [(250, 277), (262, 279), (276, 295), (276, 309), (264, 303)],
+END_BEAM = [(54, 187), (66, 186), (85, 190), (100, 196), (130, 205), (170, 218), (205, 231), (240, 246), (255, 254), (264, 257),
+            (280, 264), (280, 279), (268, 280), (240, 269), (180, 246), (100, 218), (85, 210), (62, 208), (54, 204)]
+END_BRACE = [(250, 277), (262, 279), (276, 295), (276, 309), (264, 303)]
+LONG_BRACES = [
     [(309, 293), (328, 273), (344, 266), (340, 282), (309, 310)],
     [(520, 203), (533, 199), (546, 205), (546, 222), (535, 213)],
 ]
 # the long side's beam is half hidden by the eaves in the painting, so it's drawn whole
 LONG_BEAM = [(292, 273), (590, 157), (590, 174), (292, 291)]
-# the boards up in the end of the roof: they fade away with it
-GABLE = [
-    [(85, 170), (118, 156), (165, 180), (168, 196), (125, 203), (95, 197)],
-    [(168, 190), (192, 205), (192, 227), (170, 219)],
-]
-# each post: left edge, corner between its two faces, right edge, the clean rows
-# to take it from, its top, and which of BASE it stands on
-POSTS = [(75, 90, 97, 214, 340, 204, 0), (278, 291, 306, 285, 430, 264, 1), (547, 559, 573, 205, 340, 170, 2)]
+# each post: left edge, corner between its two faces, right edge, and the clean rows to take it from
+LEFT_POST, FRONT_POST, RIGHT_POST = (75, 90, 97, 214, 318), (278, 291, 306, 285, 402), (547, 559, 573, 205, 318)
 
 
 def world(x, y, up=0):
@@ -80,11 +79,16 @@ def fit(three, where):
     return out
 
 
-def tilt(layer, three=BASE, stand=STAND):
+def pull(layer, three, places):
+    """Pull a piece of the painting so its points `three` land on `places` (world x, y, height), at 4x."""
+    return pull_to(layer, three, [world(*p) for p in places])
+
+
+def pull_to(layer, three, places):
+    """The same, with places in screen units in the finished picture."""
     k = FINAL * 4
-    where = [tuple(v * k for v in world(*p)) for p in stand]
-    big = layer.transform((BOX[2] * k, BOX[3] * k), Image.AFFINE, fit(three, where), Image.BICUBIC)
-    return shrink(big)
+    where = [tuple(v * k for v in p) for p in places]
+    return layer.transform((BOX[2] * k, BOX[3] * k), Image.AFFINE, fit(three, where), Image.BICUBIC)
 
 
 def shrink(big):
@@ -102,23 +106,56 @@ def cut(painting, shapes):
     return out
 
 
-def frame(painting):
-    """The posts and beams, the posts shortened."""
-    out = Image.new("RGBA", painting.size)
-    for left, corner, right, first, last, top, n in POSTS:
-        foot = BASE[n][1]
-        strip = painting.crop((left, first, right, last)).convert("RGBA").resize(
-            (right - left + 2, foot - top), Image.LANCZOS)
-        layer = Image.new("RGBA", painting.size)
-        layer.paste(strip, (left - 1, top))
-        l_up, r_up = round((corner - left) * 0.38), round((right - corner) * 0.3)
-        shape = [(left - 1, top), (right + 1, top), (right + 1, foot - r_up), (corner, foot), (left - 1, foot - l_up)]
-        layer = cut_alpha(layer, shape)
-        ImageDraw.Draw(layer).line([(left, foot - l_up), (corner, foot - 1), (right, foot - r_up)], fill=INK, width=3)
-        out.alpha_composite(layer)
-    out.alpha_composite(long_beam(painting))
-    out.alpha_composite(cut(painting, BEAMS))
-    return out
+def stack(*layers):
+    """Pieces on top of each other, down to game size."""
+    big = Image.new("RGBA", (BOX[2] * FINAL * 4, BOX[3] * FINAL * 4))
+    for layer in layers:
+        big.alpha_composite(layer)
+    return shrink(big)
+
+
+def post(painting, which, x, y, foot=0, top=BEAM + 5):
+    """A post standing at world (x, y), from one height to another."""
+    left, corner, right, first, last = which
+    tall = round((top - foot) / TALL)
+    lean = 0.5 * WIDE / TALL                                    # its foot follows the tile lines
+    l_up, r_up = round((corner - left) * lean), round((right - corner) * lean)
+    layer = Image.new("RGBA", (right + 10, tall + 10))
+    strip = painting.crop((left, first, right, last)).convert("RGBA")
+    layer.paste(strip.resize((right - left + 2, tall), Image.LANCZOS), (left - 1, 0))
+    layer = cut_alpha(layer, [(left - 1, 0), (right + 1, 0), (right + 1, tall - r_up), (corner, tall), (left - 1, tall - l_up)])
+    ImageDraw.Draw(layer).line([(left, tall - l_up), (corner, tall - 1), (right, tall - r_up)], fill=INK, width=3)
+    px, py = world(x, y, foot)
+    return pull_to(layer, [(corner, tall), (corner + 10, tall), (corner, tall - 10)],
+                   [(px, py), (px + 10 * WIDE, py), (px, py - 10 * TALL)])
+
+
+def across(layer, y):
+    """The painted end beam, squared up along the short side at world y."""
+    return pull(layer, [(90, 213), (291, 284), (90, 203)], [(IN, y, BEAM), (W - IN, y, BEAM), (IN, y, BEAM + 10 * TALL)])
+
+
+def along(layer, x):
+    """The long beam, squared up along the long side at world x."""
+    (x1, _), _, (x2, y2), (_, y1) = LONG_BEAM
+    y3 = y1 + (y2 - y1) * (559 - x1) / (x2 - x1)
+    return pull(layer, [(x1, y1), (559, y3), (x1, y1 - 10)], [(x, D - IN, BEAM), (x, IN, BEAM), (x, D - IN, BEAM + 10 * TALL)])
+
+
+def back_frame(painting):
+    """The back corner's post and the two beams that meet on it."""
+    return [post(painting, RIGHT_POST, IN, IN), along(long_beam(painting), IN), across(cut(painting, [END_BEAM]), IN)]
+
+
+def side_posts(painting):
+    return [post(painting, LEFT_POST, IN, D - IN), post(painting, RIGHT_POST, W - IN, IN)]
+
+
+def front_frame(painting):
+    """The near post, its two beams and their braces."""
+    return [post(painting, FRONT_POST, W - IN, D - IN),
+            along(long_beam(painting), W - IN), along(cut(painting, LONG_BRACES), W - IN),
+            across(cut(painting, [END_BEAM, END_BRACE]), D - IN)]
 
 
 def long_beam(painting):
@@ -138,11 +175,39 @@ def long_beam(painting):
     return big.resize(painting.size, Image.LANCZOS)
 
 
-def roof_of(painting, shape):
-    """The roof, with the boards in its open end behind it."""
-    out = cut(painting, GABLE)
-    out.alpha_composite(cut(painting, [shape]))
-    return out
+def raise_roof(painting, roof, at):
+    """The two slopes, each pulled onto the grid, and the short post under the ridge."""
+    ridge = [(W / 2, D + OVER, RIDGE), (W / 2, -OVER, RIDGE)]
+    k = 4
+    (x1, y1), (x2, y2) = at[0], at[1]
+    CAP = 13                                                      # the ridge cap goes with the near side
+    over = lambda x: y1 + (y2 - y1) / (x2 - x1) * (x - x1) - CAP
+    mask = Image.new("L", (roof.width * k, roof.height * k))
+    ImageDraw.Draw(mask).polygon([(v * k, w * k) for v, w in [
+        (x1 - 14, over(x1 - 14)), (roof.width, over(roof.width)), (roof.width, roof.height), (x1 - 14, roof.height)]], fill=255)
+    mask = mask.resize(roof.size, Image.LANCZOS)
+    near, far = roof.copy(), roof.copy()
+    near.putalpha(ImageChops.multiply(roof.getchannel("A"), mask))
+    ImageDraw.Draw(mask).polygon([(0, over(x1 - 14)), (x1 - 14, over(x1 - 14)), (x1 - 4, y1 + 6), (x1 - 14, 200), (0, 200)], fill=0)
+    ImageDraw.Draw(mask).rectangle((at[5][0] + 20, 0, *roof.size), fill=255)      # (past there it's only the cap's end)
+    far.putalpha(ImageChops.multiply(roof.getchannel("A"), ImageChops.invert(mask)))
+    corners = [world(*p) for p in ridge + [(W + OVER, D + OVER, EAVES)]]
+    a, b, c, d, e, f = fit(corners, [at[0], at[1], at[3]])          # painting to picture, for the near side
+    seam = [(a * x + b * y + c, d * x + e * y + f) for x, y in ((x1, y1 - CAP + 3), (x2, y2 - CAP + 3))]
+    # The far side is only a sliver in the painting, and it narrows. Its eaves are pulled parallel
+    # to the ridge, and what that leaves open by the ridge is filled in its own colour.
+    eaves = world(-OVER, D + OVER, EAVES), world(-OVER, -OVER, EAVES)
+    t = 0.88
+    along_it = tuple(p + (q - p) * t for p, q in zip(*eaves))
+    k = FINAL * 4
+    fill = Image.new("RGBA", (BOX[2] * k, BOX[3] * k))
+    shape = [tuple(v * k for v in p) for p in (eaves[0], eaves[1], corners[1], corners[0])]
+    patch = roof.crop((190, 112, 206, 118)).resize((1, 1), Image.BOX).getpixel((0, 0))
+    ImageDraw.Draw(fill).polygon(shape, fill=patch[:3] + (255,))
+    ImageDraw.Draw(fill).line(shape[:3], fill=INK, width=6, joint="curve")
+    return [post(painting, LEFT_POST, W / 2, D - IN, BEAM + 6, RIDGE - 3), fill,
+            pull_to(far, [at[4], at[5], (x1, y1 - CAP)], [eaves[0], along_it, seam[0]]),
+            pull_to(near, [at[0], at[1], at[3]], corners)]
 
 
 def cut_alpha(layer, shape):
@@ -265,7 +330,7 @@ def bench():
     """The painted workbench, two tiles long, along the back."""
     im = Image.open(os.path.join(OUT, "workbench.png")).convert("RGBA")
     s = 0.86
-    w, h = round(im.width * s), round(im.height * s)
+    w, h = round(im.width * s), round(im.height * s * 0.88)      # (a little flatter, so its top follows the tile lines)
     out = Image.new("RGBA", (BOX[2] * FINAL, BOX[3] * FINAL))
     foot = world(67, 22)                              # its nearest leg
     out.alpha_composite(im.convert("RGBa").resize((w, h), Image.LANCZOS).convert("RGBA"),
@@ -292,33 +357,27 @@ def paint_mask(im, name):
 def main():
     good = Image.open(os.path.join(RAW, "workshop", "shed_mended.png")).convert("RGB")
     old = Image.open(os.path.join(RAW, "workshop", "shed_weathered.png")).convert("RGB")
-    roof, timber = roof_of(good, ROOF), frame(good)
-    save(tilt(roof), "workshop_roof")
-    save(tilt(snowy(roof)), "workshop_roof_winter")
-    posts = tilt(timber)
-    save(posts, "workshop_posts")
+    roof = cut(good, [ROOF])
+    save(stack(*raise_roof(good, roof, MENDED_AT)), "workshop_roof")
+    save(stack(*raise_roof(good, snowy(roof), MENDED_AT)), "workshop_roof_winter")
+    for name, pieces in (("workshop_back", back_frame(good)), ("workshop_sides", side_posts(good)), ("workshop_posts", front_frame(good))):
+        timber = stack(*pieces)
+        save(timber, name)
+        paint_mask(timber, name)
     save(drawn(floor), "workshop_floor")
     save(tool_rack(), "workshop_rack")
     save(bench(), "workshop_bench")
-    # the back corner's post, seen between the others
-    back = Image.new("RGBA", good.size)
-    strip = good.crop((545, 182, 577, 345)).convert("RGBA").resize((32, 116), Image.LANCZOS)
-    x, y = BASE[0][0] + BASE[2][0] - BASE[1][0], BASE[0][1] + BASE[2][1] - BASE[1][1]
-    back.paste(strip, (x - 16, y - 116))
-    save(tilt(back), "workshop_back")
     # as she finds it: grey, a hole in the roof, boards down across the open sides
     dull = lambda im: Image.merge("RGBA", (*ImageEnhance.Brightness(ImageEnhance.Color(im.convert("RGB")).enhance(0.55)).enhance(0.86).split(), im.getchannel("A")))
-    worn = roof_of(old, WEATHERED)
+    worn = cut(old, [WEATHERED])
     for name, top in (("workshop_broken", hole(worn)), ("workshop_broken_winter", hole(snowy(worn, 9)))):
         out = drawn(floor)
         out.alpha_composite(drawn(inside_dark))
-        out.alpha_composite(tilt(dull(back)))
-        out.alpha_composite(tilt(dull(frame(old))))
+        out.alpha_composite(dull(stack(*back_frame(old))))
+        out.alpha_composite(dull(stack(*side_posts(old), *front_frame(old))))
         out.alpha_composite(drawn(fallen))
-        out.alpha_composite(tilt(top))
+        out.alpha_composite(stack(*raise_roof(old, top, WEATHERED_AT)))
         save(out, name)
-    paint_mask(posts, "workshop_posts")
-    paint_mask(tilt(back), "workshop_back")
     print("anchor for all of them: { %g, %g }" % (-BOX[0] * FINAL, -BOX[1] * FINAL))
 
 

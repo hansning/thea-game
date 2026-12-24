@@ -698,7 +698,7 @@ local outdoor = require("data.furniture_art").outdoor
 local ids, cache = {}, {}
 for id, target in pairs(paints.targets) do
   ids[target.pose] = id
-  if target.also then ids[target.also] = id end      -- a second picture that takes the same colour
+  for _, pose in ipairs(target.also or {}) do ids[pose] = id end      -- more pictures that take the same colour
 end
 
 -- paintingName = the painting to colour, when it isn't the one called name (the

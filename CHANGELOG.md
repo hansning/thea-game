@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
+- The open workshop sits square on the grid (Hans's notes): the painting's corners are pulled onto the tile lines, two missing beams join the back posts, and the near post and front beams lift away with the roof when Thea is under it.
+- An optional winter job (Hans): sharpen the scythe, axe and shovel at the workbench, one press each. A sharp tool swings a little faster until the next winter; skipping it costs nothing.
 - The garden shed is an open workshop (Hans): a roof on posts that Thea walks under, with Dad's workbench along the back and the tool rack down the side. Scrub rusty tools and craft at the bench, swap tools at the rack. The painting is Hans's own, from the Gemini farmhouse scenes. The rack by the lane moved inside, the paint tins colour the posts, and on older farms anything growing where it stands moves to the nearest grass. Saves are at version 31.
 - The bramble thicket and Mum's cellar have their paintings (ComfyUI on Hans's Mac).
 - Fish shadows drift under the lake by the farm's dock and along the shore, and dart away when Thea comes close. A memory at the dock hints at fishing with Dad (no rod or catching yet).
@@ -28,6 +30,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Testing: "Change season" in the pause menu jumps to the next season on the same farm.
 
 ## 2026-12-24
+- An optional winter job (Hans): sharpen the scythe, axe and shovel at the workbench, one press each. A sharp tool swings a little faster until the next winter; skipping it costs nothing.
 - The area map looks like land, not tiles: rounded shores with sand, foam and paler shallows, fields with soft bent edges and hedgerow trees, groves instead of rows of lone trees, painted boulders and crags, curving roads, and home and the towns sitting in the grass.
 - The fog of war is white cloud that thins out and fades as Thea explores. Pets stay behind on the map.
 - On the area map Thea (or Leo) can run, the clock goes twice as fast, and no road runs through the water.

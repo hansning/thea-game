@@ -56,6 +56,28 @@ function workshop.roofs()
   return roofs
 end
 
+-- The next tool to sharpen today, or nil: only in winter, once each, and only what
+-- she owns. farm.edges remembers the year each was last done (a year starts in winter).
+local sharpen = require("data.workshop").sharpen
+function workshop.toSharpen()
+  if not workshop.isOpen() or day.seasonOf(day.number).key ~= sharpen.season then return nil end
+  for _, s in ipairs(sharpen) do
+    if farm.edges[s.tool] ~= day.year() then
+      for _, t in ipairs(require("data.tools")) do
+        if t.id == s.tool and (not workshop.owned or workshop.owned(t)) then return s end
+      end
+    end
+  end
+end
+
+-- How long a swing with this tool takes: 1 = as usual, more while it's still rusty,
+-- less when it was sharpened this year
+function workshop.swing(tool, action)
+  local time = require("src.farm_finds").rustSlow(farm, action, tool and tool.id)
+  if tool and farm.edges[tool.id] == day.year() then time = time * sharpen.swing end
+  return time
+end
+
 local quad
 -- One layer, or only the part of it from x1 to x2 (screen units from the anchor)
 local function layer(name, sx, sy, alpha, x1, x2)
@@ -110,7 +132,13 @@ function workshop.draw(add, ctx, vis, lift, seeThrough)
   if sx + right < vis.x0 - 20 or sx + left > vis.x1 + 20 or sy + bottom < vis.y0 - 20 or sy - 70 > vis.y1 + 20 then return end
 
   add(x, y, function() layer("workshop_floor", sx, sy, 1) end)
-  add(x + 3, y + 3, function() layer("workshop_back", sx, sy, 1) end)
+  -- the back post and the two beams on it, in strips a tile wide: along the left, then the back
+  for i = 0, roof.h - 1 do
+    add(x - 1, y + (i + 0.5) * T, function() layer("workshop_back", sx, sy, 1, i == roof.h - 1 and -200 or -(i + 1) * 16, -i * 16) end)
+  end
+  for i = 0, roof.w - 1 do
+    add(x + (i + 0.5) * T, y - 1, function() layer("workshop_back", sx, sy, 1, i * 16, i == roof.w - 1 and 200 or (i + 1) * 16) end)
+  end
   add(x + 44, y + 16, function() layer("workshop_bench", sx, sy, 1) end)
   add(x + 5, y + 72, function()
     layer("workshop_rack", sx, sy, 1)
@@ -124,8 +152,9 @@ function workshop.draw(add, ctx, vis, lift, seeThrough)
   local function strip(x1, x2, wx, wy)
     add(wx, wy, function()
       local alpha = up == 1 and not inFront and seeThrough(sx + (left + right) / 2, sy + bottom, wx + wy, right - left, 120) or 1
-      -- (the posts go half clear too, or the front one would hide her)
-      layer("workshop_posts", sx, sy, alpha * (0.6 + 0.4 * up), x1, x2)
+      -- the near post and its beams lift away with the roof (Hans); the side posts and the back stay
+      layer("workshop_sides", sx, sy, alpha, x1, x2)
+      layer("workshop_posts", sx, sy, alpha * up, x1, x2)
       layer("workshop_roof", sx, sy, alpha * up, x1, x2)
     end)
   end
