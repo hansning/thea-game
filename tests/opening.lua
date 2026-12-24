@@ -98,8 +98,9 @@ opening.loadData(true)
 
 -- 4. The last step opens it
 quests.event("water", nil, 4)
-ctx.water = 5
-check(saying("supper", wait(5)) and opening.wall():find("Supper"), "a bed planted: supper")
+ctx.water, ctx.tins = 5, true
+check(wait(5):find("seed tins"), "a bed planted: there's still day left to look around")
+check(saying("supper", wait(60)) and opening.wall():find("Supper"), "and then supper")
 quests.event("supper")
 check(saying("sleep", wait(5)) and quests.status["base.q_wick"] == nil, "then bed")
 quests.event("sleep")

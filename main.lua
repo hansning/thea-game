@@ -279,7 +279,8 @@ end
 -- (action can also be a key of its own, like "digOver" for the shovel on farmland)
 local function energyCost(action)
   if testing.on and testing.freeEnergy then return 0 end   -- testing mode (data/testing.lua)
-  return stats.energyCost(farming.energyCost[action] or 0)   -- (less with Strength)
+  -- (less with Strength; a rusty tool takes a little more: src/farm_finds.lua)
+  return stats.energyCost(farming.energyCost[action] or 0) + require("src.farm_finds").rustCost(farm, action)
 end
 
 -- How fast crops grow right now: the season (0 in frozen winter) and the weather
@@ -436,6 +437,7 @@ local function resetFarm()
   day.number, day.shift, day.hour = 1, 0, farming.dayStartHour
   weather.setDay(1)
   farm.setup()
+  if not testing.on then require("src.farm_finds").newFarm(farm) end
   stats.newGame(stats.job)               -- (the job picked at New Game, or the same one again)
   bag.items, bag.built = {}, {}
   market.reset()
@@ -520,6 +522,8 @@ local function openingContext()
   return {
     region = map.regionAt(player.feetTile()), water = state.water, seeds = seeds,
     late = day.hour >= require("data.opening").lateHour,
+    -- (seed tins still hidden, and the energy to plant what's in them)
+    tins = farm.finds and farm.finds.tins and next(farm.finds.tins) ~= nil and player.energy > 40,
     tired = function(job)
       return player.energy < (job == "sort" and require("data.house").energy or game.energyCost(job))
     end,

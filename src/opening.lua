@@ -61,6 +61,7 @@ function opening.thought(ctx, which)
   if t.cost and ctx.tired(t.cost) then return data.tired end
   if t.needs and not ctx.carries(t.needs) then return t.fetch end
   if t.kind == "water" and ctx.water <= 0 then return data.empty end
+  if t.explore and which == 1 and ctx.tins then return t.explore end
   return t.say[(which - 1) % #t.say + 1]
 end
 

@@ -5,6 +5,8 @@
 --   { read = true, flowers = day they were last left, open = true once the
 --     brambles are cut, thought = { barn = true, ... } the memories that
 --     have come back to her (data/farm_memories.lua) }
+--   rusty = { [tool ID] = true }, tins = { [tin id] = true }: what's still to
+--     clean or find (set by finds.newFarm, for real new games only)
 -- A farm saved before they existed has no farm.finds, and gets neither: its
 -- player may have beds growing on those tiles.
 
@@ -19,11 +21,59 @@ local function onTile(spot, col, row)
   return col == spot[1] and row == map.regions.farm.first + spot[2] - 1
 end
 
--- What stands on this tile: "stones", "brambles" or nil
+-- A new game (main.lua resetFarm): rust on Dad's tools, Mum's seed tins in the
+-- grass, and her green onions up again
+function finds.newFarm(farm)
+  local f = { rusty = {}, tins = {} }
+  farm.finds = f
+  for _, r in ipairs(data.rust) do f.rusty[r.tool] = true end
+  for _, t in ipairs(data.tins) do f.tins[t.id] = true end
+  local crops = require("data.crops")
+  for _, s in ipairs(data.onions.spots) do
+    local p = farm.plotAt(s[1], map.regions.farm.first + s[2] - 1)
+    p.soil, p.mowed, p.wild = "bed", true, 0
+    p.crop, p.growth = data.onions.crop, crops[data.onions.crop].growTime
+  end
+  farm.version = farm.version + 1
+end
+
+-- How many of those onions still stand (they aren't the player's own planting)
+function finds.onions(farm)
+  local n = 0
+  if not (farm.finds and farm.finds.tins) then return n end
+  for _, s in ipairs(data.onions.spots) do
+    local p = farm.plotAt(s[1], map.regions.farm.first + s[2] - 1)
+    if p.crop == data.onions.crop then n = n + 1 end
+  end
+  return n
+end
+
+-- The next tool to clean, or nil
+function finds.rusty(farm)
+  local left = farm.finds and farm.finds.rusty
+  for _, r in ipairs(data.rust) do if left and left[r.tool] then return r end end
+end
+
+-- What rust adds to a job's energy
+function finds.rustCost(farm, action)
+  local left = farm.finds and farm.finds.rusty
+  if not left then return 0 end
+  for _, r in ipairs(data.rust) do if r.action == action and left[r.tool] then return data.rust.extra end end
+  return 0
+end
+
+function finds.tinAt(farm, col, row)
+  local left = farm.finds and farm.finds.tins
+  if not left then return nil end
+  for _, t in ipairs(data.tins) do if left[t.id] and onTile(t.spot, col, row) then return t end end
+end
+
+-- What stands on this tile: "stones", "brambles", "tin" or nil
 function finds.at(farm, col, row)
   if not farm.finds then return nil end
   for _, s in ipairs(data.stones.spots) do if onTile(s, col, row) then return "stones" end end
   if not farm.finds.open and onTile(data.cellar.spot, col, row) then return "brambles" end
+  if finds.tinAt(farm, col, row) then return "tin" end
 end
 
 -- Are there fresh flowers by the stones?
@@ -51,18 +101,24 @@ function finds.target(farm, col, row, carries, energy, cost)
     if not farm.finds.read then t.label = data.stones.look
     elseif farm.finds.flowers == day.number then t.note = data.stones.already
     else t.label = day.season().frozen and data.stones.leaveWinter or data.stones.leave end
+  elseif what == "tin" then t.label, t.tin = data.tins.label, finds.tinAt(farm, col, row)
   elseif not carries(data.cellar.tool) then t.label, t.look = "Look", true
   elseif energy < cost(data.cellar.cost) then t.note = "I'm too tired. I need a rest in bed"
   else t.label = data.cellar.label end
   return t
 end
 
--- The farm changes (farm.apply): "readStones", "leaveFlowers", "cutBrambles"
+-- The farm changes (farm.apply): "readStones", "leaveFlowers", "cutBrambles",
+-- "openTin" (id) and "cleanTool" (id)
+local ACTIONS = { readStones = true, leaveFlowers = true, cutBrambles = true, openTin = true, cleanTool = true }
+function finds.isAction(kind) return ACTIONS[kind] end
 function finds.can(farm, action)
   local f = farm.finds
   if not f then return false end
   if action.type == "leaveFlowers" then return f.flowers ~= day.number end
   if action.type == "cutBrambles" then return not f.open end
+  if action.type == "openTin" then return f.tins ~= nil and f.tins[action.id] == true end
+  if action.type == "cleanTool" then return f.rusty ~= nil and f.rusty[action.id] == true end
   return action.type == "readStones"
 end
 
@@ -70,6 +126,8 @@ function finds.apply(farm, action)
   local f = farm.finds
   if action.type == "readStones" then f.read = true
   elseif action.type == "leaveFlowers" then f.flowers = day.number
+  elseif action.type == "openTin" then f.tins[action.id] = nil
+  elseif action.type == "cleanTool" then f.rusty[action.id] = nil
   else
     f.open = true
     if not farm.cellar then

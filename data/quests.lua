@@ -80,7 +80,7 @@ local list = {
     steps = {
       { kind = "shed", text = "Clear the boards from the garden shed" },
     },
-    done = "He even left them sharp. Thanks, Dad.",
+    done = "Rusty, every one of them, but good underneath. Thanks, Dad.",
   },
   {
     id = "base.q_bed", title = "A first bed",

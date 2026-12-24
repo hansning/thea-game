@@ -255,6 +255,8 @@ local function findTarget()
     return { kind = "ruin", building = building.def, col = fc, row = fr, label = "Look", note = building.def.name }
   end
   if building and building.def and building.def.toolShed then
+    local rusty = require("src.farm_finds").rusty(farm)
+    if rusty then return { kind = "rust", rusty = rusty, col = fc, row = fr, label = rusty.label, note = building.def.name } end
     return { kind = "rack", col = fc, row = fr, label = "Swap tools", note = building.def.name }
   end
   if building then

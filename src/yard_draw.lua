@@ -365,6 +365,9 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
     for i, s in ipairs(words.stones.spots) do
       put(finds.flowers(farm) and "stone_flowers" or "stone_" .. i, s[1], top + s[2])
     end
+    for _, t in ipairs(words.tins) do
+      if finds.tinAt(farm, t.spot[1], top + t.spot[2]) then put("tin", t.spot[1], top + t.spot[2]) end
+    end
     if not farm.finds.open then put("brambles", words.cellar.spot[1], top + words.cellar.spot[2]) end
   end
   if still and farm.cellar then

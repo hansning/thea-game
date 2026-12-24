@@ -280,6 +280,14 @@ local function pressA()
       game.say(words.cellar.look)
       return
     end
+    if target.tin then
+      farm.apply({ type = "openTin", id = target.tin.id })
+      bag.add(target.tin.seeds .. "_seeds", target.tin.count)
+      player.startAction("pick")
+      effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+      game.say(target.tin.said)
+      return
+    end
     if target.find == "stones" then
       if not farm.finds.read then
         farm.apply({ type = "readStones" })
@@ -310,8 +318,8 @@ local function pressA()
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     quests.event("shed")
-    game.say("I heave the fallen boards aside (+2 wood). And there, on their hooks: Dad's scythe, rake and axe. "
-      .. "I'll take the scythe along. (I can carry two big tools: face the shed, A to swap.)")
+    game.say("I heave the fallen boards aside (+2 wood). And there, on their hooks: Dad's scythe, rake and axe, "
+      .. "all gone to rust. I'll take the scythe along. (face the shed again, A: scrub the rust off, then swap tools)")
     return
   elseif target.kind == "ruin" then
     if testing.on then
@@ -472,7 +480,10 @@ local function pressA()
     game.fade(function()
       if day.hour < supper.hour then game.passHours(supper.hour - day.hour) end
       player.energy = math.min(stats.energyMax(), player.energy + supper.energy)
-      game.say(bag.count("base.honey") > 0 and supper.honey or supper.bread)
+      local onions = bag.count("base.green_onion") > 0
+      if onions then bag.take("base.green_onion", 1) end
+      game.say(supper.bread .. (bag.count("base.honey") > 0 and supper.honey or supper.butter)
+        .. (onions and supper.onions or "") .. supper.evening)
       quests.event("supper")
     end)
   elseif target.kind == "stove" then
@@ -486,6 +497,11 @@ local function pressA()
     else
       state.menu, state.menuIndex = "bench", 1
     end
+  elseif target.kind == "rust" then          -- the shed, while Dad's tools are still rusty
+    farm.apply({ type = "cleanTool", id = target.rusty.tool })
+    player.startAction("pick")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    game.say(target.rusty.said)
   elseif target.kind == "rack" then
     state.menu, state.menuIndex = "rack", 1
   elseif target.kind == "mailbox" then

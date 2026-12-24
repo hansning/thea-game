@@ -41,10 +41,11 @@ return {
   -- The first supper (src/press_a.lua): it's this hour when she looks up again
   supper = {
     label = "Have supper", hour = 19, energy = 40,
-    bread = "Marguerite's bread, toasted on the wood stove, with the last of the butter. By the time I look up, the sun's going down.",
-    -- when she has found Mum's honey
-    honey = "Marguerite's bread, toasted on the wood stove, with Mum's honey on top. It tastes like being seven. "
-      .. "By the time I look up, the sun's going down.",
+    bread = "Marguerite's bread, toasted on the wood stove, ",
+    butter = "with the last of the butter.",
+    honey = "with Mum's honey on top. It tastes like being seven.",      -- if she has found some
+    onions = " Mum's green onions on the side, sharp as ever.",         -- if she has picked some (it takes one)
+    evening = " By the time I look up, the sun's going down.",
   },
 
   -- Mum's apron (found in the dresser upstairs): the first time it goes on, it
@@ -101,6 +102,8 @@ return {
     -- The first evening: supper, then her old bed
     { task = "base.q_first_night", kind = "supper",
       wall = "I remember Mum saying nobody goes visiting on an empty stomach. Supper first.",
+      -- first, while some are still hidden and she isn't worn out
+      explore = "There's lots of day left. Mum used to tuck seed tins all over this farm. I wonder if any are still out there.",
       say = { "I'm starving. Marguerite left bread in the kitchen. (face the wood stove, A: it'll be evening after)",
               "Anything else I want to do today, and then supper. (face the wood stove, A: it'll be evening after)" } },
     { task = "base.q_first_night", kind = "sleep",

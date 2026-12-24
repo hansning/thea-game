@@ -34,4 +34,34 @@ return {
       .. "I can still reach the shelf: two jars of honey, and a packet of snow peas in her writing. \"Save for {name}.\"",
     stays = "Mum's cellar was dug into the ground here. It isn't going anywhere.",
   },
+
+  -- More to do on the first day (Hans, 2026-12-24), all of it optional.
+  -- Dad's tools come out of the shed rusty. A rusty one works, but takes 1 more
+  -- energy; one press each at the shed cleans it for good.
+  rust = {
+    extra = 1,
+    { tool = "base.scythe", action = "mow", label = "Scrub the scythe",
+      said = "The blade comes up bright. Dad's thumb wore a dent in the handle, and mine fits it. (mowing's easier now)" },
+    { tool = "base.rake", action = "rake", label = "Scrub the rake",
+      said = "One tooth is newer than the rest. Dad's mending: left-handed, a little crooked. (raking's easier now)" },
+    { tool = "base.axe", action = "chop", label = "Scrub the axe",
+      said = "Still a good edge under all that rust. Mum split the kindling, Dad stacked it. (chopping's easier now)" },
+  },
+  -- Mum's seed tins: a small bed's worth in each, and all of them can go in
+  -- the ground in early spring
+  tins = {
+    label = "Open the tin",
+    { id = "bok_choy", spot = { 24, 8 }, seeds = "base.bok_choy", count = 4,
+      said = "A seed tin, under the clothesline. Bok choy! Mum's writing: \"Cool feet, lots of water.\" (+4 seeds)" },
+    { id = "cilantro", spot = { 20, 36 }, seeds = "base.cilantro", count = 4,
+      said = "A seed tin in the grass by the greenhouse. Cilantro. Dad said it tasted like soap, and ate it anyway. (+4 seeds)" },
+    { id = "gai_lan", spot = { 50, 14 }, seeds = "base.gai_lan", count = 4,
+      said = "A seed tin, way out here? Gai lan. Mum must have set it down to pat the horse. (+4 seeds)" },
+    { id = "daisy", spot = { 33, 83 }, seeds = "base.shasta_daisy", count = 4,
+      said = "A seed tin with a good view of the lake. Daisies. \"Not everything has to be supper,\" Mum used to say. (+4 seeds)" },
+  },
+  -- Mum's green onions, up again on their own. True to life: bunching onions
+  -- (Allium fistulosum) are perennial, live through an Ontario winter in the
+  -- ground and are among the first things up in spring.
+  onions = { crop = "base.green_onion", spots = { { 16, 28 }, { 16, 29 }, { 16, 30 } } },
 }
