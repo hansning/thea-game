@@ -1170,8 +1170,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   in data/maps/farm.tmx (Hans, 2026-12-24). finds.dugIn tells it from a one-tile cellar in a farm opened before that.
 - Something she hasn't the skill for shows only "Look"; the skill's name and numbers are on Dad's list and the skills
   page in the journal (src/repairs.lua, Hans 2026-12-24).
-- Paintings: the brambles, Mum's cellar and the posy are in farm_finds.png (tools/pack_farm_finds.py, from
-  art_raw/farm_finds/). The stones are still simple boxes in src/yard_draw.lua until theirs come. Tests: tests/farm_finds.lua.
+- Paintings: the brambles, Mum's cellar, the posy and the two headstones are in farm_finds.png
+  (tools/pack_farm_finds.py, from art_raw/farm_finds/).
 
 ### Start screen, save spots and testing mode (2026-12-24)
 - src/title.lua lists rows for each page (rowsFor) and says what A does (choose) and where B goes (BACK).

@@ -16,7 +16,8 @@ SOURCE = os.path.join(pp.ROOT, "art_raw", "farm_finds")
 FRAME = (128, 112)
 # painting: width in the game's sheet (a tile is 64 wide), in the sheet's order.
 # (then, optional, an oval to keep: left, top, right, bottom, for one with too much round it)
-SPRITES = [("bramble_thicket", 104, None, True), ("cellar_doors_v2", 116, (40, 200, 850, 880), True), ("posy_v2", 20)]
+SPRITES = [("bramble_thicket", 104, None, True), ("cellar_doors_v2", 116, (40, 200, 850, 880), True), ("posy_v2", 20),
+           ("headstone_a", 58), ("headstone_b", 58)]
 
 
 def main():
@@ -24,7 +25,8 @@ def main():
     for i, (name, wide, *more) in enumerate(SPRITES):
         with Image.open(os.path.join(SOURCE, name + ".png")) as opened:
             art = opened.convert("RGBA")
-        pp.remove_background(art, art.getpixel((3, 3))[:3], True, pockets=(3, 9, 5))
+        grey = name.startswith("headstone")     # as pale as its background: leave its middle alone
+        pp.remove_background(art, art.getpixel((3, 3))[:3], True, pockets=None if grey else (3, 9, 5))
         art.putalpha(art.getchannel("A").point(lambda a: 0 if a <= pp.FAINT else a))
         oval, turned = (more + [None, False])[:2]
         if turned:                              # mirrored, so the door faces down-left on screen

@@ -33,5 +33,6 @@ licence travels with them and we don't sell the fonts on their own.
 
 ## Opening paintings ("Going home")
 `assets/scenes/going_home/`: painted 2026-12-24 with ComfyUI on Hans's Mac, using Stable Diffusion XL
-base 1.0 (CreativeML Open RAIL++-M licence) and the project's own LoRA, trained on Thea's art. Cropped,
-softened in colour and shrunk to 768x768. Full-size pictures: `review/opening-stills/` on the art-review branch.
+base 1.0 (CreativeML Open RAIL++-M licence) alone, in the manner of the Japanese printmaker Kawase Hasui (Hans's
+choice). No print of his is copied. Trimmed and shrunk to 768x768 by tools/crop_opening.py. Full-size
+pictures: `review/opening-stills-hasui/` on the art-review branch.

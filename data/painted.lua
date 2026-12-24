@@ -550,6 +550,7 @@ local painted = {
       file = "farm_finds.png", frame = { 128, 112 }, anchor = { 64, 110 },
       poses = {
         brambles = { row = 1, frames = { 1 } }, family_cellar = { row = 1, frames = { 2 } }, posy = { row = 1, frames = { 3 } },
+        stone_1 = { row = 1, frames = { 4 } }, stone_2 = { row = 1, frames = { 5 } },
       },
     },
     ["base.yard_things"] = {
