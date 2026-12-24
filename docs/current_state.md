@@ -860,6 +860,19 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   main.lua reports what Thea does with quests.event(kind, what, n, where); letters and asks
   show as a page (src/letter.lua, state.menu "letter"); the journal's first page is "To do".
   Saved by task ID ("quests"). Test: luajit tests/quests.lua.
+- The rest of the year (Hans, 2026-12-23; written by Gemini): 39 tasks in data/quests_year.lua, which
+  data/quests.lua adds to its list. season + seasonDay (and year = 2 for the second spring) say when one
+  may come along; the date comes from quests.hooks.date. They come at least 3 days apart (SEASON_GAP in
+  src/quests.lua, saved as each task's "day"), and a missed one waits for next year.
+- A step with last = true ("tell Paloma") only counts when the others are done. At most one "give" step
+  in a task. quests.talk hands over whatever is ready first, then new asks, then reminders.
+- Testing mode skips the story, so season tasks don't wait for the Spring Supper there, and their pages
+  do pop up: Change season in the pause menu, then sleep.
+- Thoughts about things in one place: data/place_looks.lua, added to each place's "looks" by data/places.lua.
+- Notice board (data/requests.lua, src/requests.lua): the first spring's notes are picked by hand; after
+  that they take turns down the list, except in winter.
+- Written but not in the game: season, weather and market-day lines, friendship tasks, Thea's own
+  thoughts, and lines for five new neighbours. They need code first.
 
 ### Cold frames and tunnels to build (2026-12-22)
 - data/covers.lua lists them; recipes and the hardware store use the same IDs (base.cold_frame,

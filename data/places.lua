@@ -1057,4 +1057,11 @@ for _, place in pairs(data.places) do
   if place.plan then place.ground = require("src.place_plan").rows(place.plan) end
 end
 
+-- thoughts that belong to one place (data/place_looks.lua)
+for id, looks in pairs(require("data.place_looks")) do
+  local place = data.places[id]
+  place.looks = place.looks or {}
+  for letter, look in pairs(looks) do place.looks[letter] = place.looks[letter] or look end
+end
+
 return data

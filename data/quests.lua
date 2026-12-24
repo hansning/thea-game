@@ -1,4 +1,4 @@
--- data/quests.lua: Thea's first spring, as a short list of tasks (about 2 to 3
+-- data/quests.lua: Thea's tasks, starting with her first spring (about 2 to 3
 -- hours of play at normal speed). Hans asked for "a few hours worth of quests"
 -- (2026-12-08). The rules that run them are in src/quests.lua.
 --
@@ -10,6 +10,9 @@
 --   title  = its name in the journal
 --   after  = tasks that must be done before this one can come along
 --   fromDay = optional: not before this day number (day 1 = the first of spring)
+--   season = optional ("summer"...): only comes along in that season, from day
+--            seasonDay of it (1 to 30), and from that year of the farm on
+--            (year = 2: the second spring). They come at least 3 days apart.
 --   needs  = optional: { tally = name, count = n }: not before a running total
 --            reaches n (main.lua quests.hooks.tally; "standSold" = bunches sold
 --            at the farm stand, all time). Checked each morning.
@@ -29,6 +32,7 @@
 --              where = optional: only in this place (data/overworld.lua place ID)
 --              to    = for kind "give": the villager to bring it to
 --              remind = for kind "give": what they say if Thea comes empty-handed
+--              last  = true: only counts once every other step is done ("tell Paloma")
 --              needs = optional: an animal ID, or "insects". If testing mode
 --                      (data/testing.lua) has switched that off, the step is
 --                      skipped instead of getting stuck.
@@ -41,7 +45,7 @@
 --
 -- Every villager line here is gentle and short: two kids will read them.
 
-return {
+local list = {
   -- ------------------------------------------------ part 1: coming home
   {
     id = "base.q_home", title = "Home again",
@@ -328,3 +332,8 @@ return {
     reward = { friends = { ["base.paloma"] = 1 } },
   },
 }
+
+-- the rest of the year (data/quests_year.lua)
+for _, q in ipairs(require("data.quests_year")) do list[#list + 1] = q end
+
+return list

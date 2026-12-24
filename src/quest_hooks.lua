@@ -4,6 +4,7 @@ local catching = require("src.catching")
 local villagers = require("src.villagers")
 local bag = require("src.bag")
 local quests = require("src.quests")
+local day = require("src.day")
 local stats = require("src.stats")            -- Thea's own stats and skills
 local house = require("src.house")
 local crops = require("data.crops")
@@ -53,7 +54,7 @@ quests.hooks = {
     end
     if step.kind == "cook" then return bag.count(what) end
     if step.kind == "stall" then return farmersMarket.lastMarket > 0 and 1 or 0 end
-    if step.kind == "net" then
+    if step.kind == "net" and step.distinct then      -- (Paloma's guide; the others ask for fresh catches)
       local n = 0
       for _ in pairs(catching.bugs) do n = n + 1 end
       return n, catching.bugs
@@ -83,6 +84,8 @@ quests.hooks = {
     if what == "base.carrot" then return farm.carrots end
     return bag.count(what)
   end,
+  date = function(today) return day.seasonOf(today).key, day.dayOfSeason(today), day.year(today) end,
+  storySkipped = function() return testing.on and testing.skipStory end,
   -- running totals some tasks wait for (data/quests.lua "needs")
   tally = function(name)
     if name == "standSold" then return market.sold end

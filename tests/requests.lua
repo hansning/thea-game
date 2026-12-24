@@ -70,6 +70,8 @@ for n=1,require("data.calendar").daysPerYear do
       seen[r.key]=true
       R.current={key=r.key,accepted=true,untilDay=n,reward=1}
       local id="base."..r.item
+      bag.items[id]=r.n      -- (several notes ask for the same thing, in different amounts)
+      if id=="base.carrot" then farm.carrots=r.n end
       bag.items[id.."_seeds"]=7
       assert(R.ask(game,state,villagers.get("base."..r.who)))
       state.letter.confirm()
