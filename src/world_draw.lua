@@ -4192,6 +4192,8 @@ function world.draw(ctx)
   drawGroundCached(ctx)
   if not plantsBaked and not ctx.inside then world.drawMulch() end
   if not ctx.inside then require("src.rock_edges").drawFoam(here, waterside.tile, ctx) end
+  -- fish under the lake (the ground is still flat on the screen here)
+  if not ctx.inside then require("src.fish_shadows").draw(ctx.region, vis.x0, vis.y0, vis.x1, vis.y1) end
   -- the rowboat, if it's floating here without Thea in it (src/boat.lua)
   require("src.boat").drawParked(ctx.region, iso)
   -- shadows: Thea, the raccoon, trees (farm and forest) and a few objects

@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
+- Fish shadows drift under the lake by the farm's dock and along the shore, and dart away when Thea comes close. A memory at the dock hints at fishing with Dad (no rod or catching yet).
 - Lunch on the first day: when Thea's energy first runs low, she remembers Marguerite's rye bread in her bag, enough to eat twice (30 energy each).
 - More to do on the first day, all optional: Dad's tools come out of the shed rusty (one press each to scrub clean; a rusty one works, with a slower swing), four of Mum's seed tins are hidden round the farm with a small bed's worth of seeds in each, and her green onions have come up again in the fenced garden, ready to pick and have with supper.
 - The first day now ends at home: once the first bed is planted, supper is Marguerite's bread at the wood stove (with Mum's honey, if the cellar's been found), which lets the day go by to evening, and then bed. The way to the Wick opens the next morning.
