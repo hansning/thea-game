@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- 2026-12-24: Boathouse from outside: its side door is one tile further back (by the shelves), the real canoe shows moored in the big doorway when it's home, and the building stands on wooden stilts over the water (src/boathouse_view.lua).
 - 2026-12-23: Boathouse stands on stilts over the bay (posts under its front edge), no shadow band on the slip, and town rooms' doorways use the room's own floor (no dirt doorstep spilling out past the walls).
 - 2026-12-23: Boathouse: the canoe is drawn at three-quarter size so it fits its one-tile slip, the walkway's edge shows its plank side and a shadow on the water, and the slip's water no longer spills onto the walkway.
 - 2026-12-23: Room fixes, round 4 (Hans's pins): the corner shelf lines up with the left-wall shelves, chimney tops are cut along the wall's slope, the painted walls meet cleanly in the back corner, Thea puts her tool away indoors (not in the barn or greenhouse), the farmhouse table sits by the kitchen, and the stove's flame moved away from the cabinet.
@@ -320,7 +321,6 @@ Newest first. One line per meaningful change; see the pull requests for details.
   Lookout Hill over the bay, a village green with shade trees, a pond, the stone square,
   Gemini's market tables and a bench, a community greenhouse and garden, homes along Mill
   Lane and East Lane, and a harbour with a beach, a wooden dock, the boathouse and Gemini's
-- Boathouse from outside: its side door is one tile further back (by the shelves), the real canoe shows moored in the big doorway when it's home, and the building stands on wooden stilts over the water (src/boathouse_view.lua).
   lighthouse. Hills are data (data/village.lua "hills", the North Woods' smooth mounds);
   buildings stand on levelled ground. "&" buildings are listed in data/village.lua "more".
   Villagers use Gemini's painted townspeople (tools/pack_town.py, base.villagers sheet: a
