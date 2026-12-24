@@ -14,9 +14,16 @@ import pack_painted as pp
 
 SOURCE = os.path.join(pp.ROOT, "art_raw", "farm_finds")
 FRAME = (128, 112)
+# Only the cellar's stones: the grass painted round them covered Thea when she stood
+# beside it, and the mound has grass of its own (Hans, 2026-12-24).
+CELLAR = [(30, 540), (35, 487), (90, 472), (155, 472), (165, 450), (200, 442), (186, 422), (200, 400), (250, 392), (250, 375),
+          (300, 343), (350, 350), (400, 318), (480, 287), (545, 260), (600, 272), (650, 282), (683, 305), (686, 347), (730, 367),
+          (746, 410), (776, 440), (782, 470), (801, 500), (795, 522), (765, 536), (752, 568), (694, 590), (690, 625), (756, 636),
+          (750, 664), (690, 678), (650, 697), (570, 724), (520, 720), (480, 700), (430, 701), (400, 690), (340, 655), (250, 640),
+          (230, 615), (60, 580)]
 # painting: width in the game's sheet (a tile is 64 wide), in the sheet's order.
-# (then, optional, an oval to keep: left, top, right, bottom, for one with too much round it)
-SPRITES = [("bramble_thicket", 104, None, True), ("cellar_doors_v2", 116, (40, 200, 850, 880), True), ("posy_v2", 20),
+# (then, optional, the outline to keep, for one with too much painted round it)
+SPRITES = [("bramble_thicket", 104, None, True), ("cellar_doors_v2", 110, CELLAR, True), ("posy_v2", 20),
            ("headstone_a", 58), ("headstone_b", 58)]
 
 # The headstones were painted nearly face-on, which looks crooked on the game's grid
@@ -95,13 +102,12 @@ def main():
         art.putalpha(art.getchannel("A").point(lambda a: 0 if a <= pp.FAINT else a))
         if name in SQUARE:
             art = square_up(name, art)
-        oval, turned = (more + [None, False])[:2]
+        keep, turned = (more + [None, False])[:2]
+        if keep:
+            mask = polygon(art.size, keep).filter(ImageFilter.GaussianBlur(3))
+            art.putalpha(ImageChops.multiply(art.getchannel("A"), mask))
         if turned:                              # mirrored, so the door faces down-left on screen
             art = ImageOps.mirror(art)
-        if oval:                                # a soft edge, so the grass fades into the lawn
-            mask = Image.new("L", art.size, 0)
-            ImageDraw.Draw(mask).ellipse(oval, fill=255)
-            art.putalpha(ImageChops.multiply(art.getchannel("A"), mask.filter(ImageFilter.GaussianBlur(24))))
         art = art.crop(art.getbbox())
         art = art.resize((wide, round(art.height * wide / art.width)), Image.Resampling.LANCZOS)
         if art.width > FRAME[0] or art.height > FRAME[1] - 2:

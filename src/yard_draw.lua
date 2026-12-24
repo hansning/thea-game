@@ -22,7 +22,7 @@ local PAINTED = { pump_broken = true, pump_mended = true, board = true, tin = tr
 -- above the tile's front corner each one stands (screen units).
 -- Bigger ones on "base.farm_finds": how far below the tile's middle they stand
 -- (they cover 2 x 2 tiles, and are put on the front one)
-local FINDS = { brambles = 1, family_cellar = 3, stone_1 = 6, stone_2 = 6, posy = 8 }
+local FINDS = { brambles = 1, family_cellar = -8, stone_1 = 6, stone_2 = 6, posy = 8 }
 local ON_TILE = { leaves = 3, puddle3 = 3, puddle2 = 4, puddle1 = 5, toadHouse = 2, toad = 0,
                   bin_empty = 0, bin_full = 0, bin_ready = 0, cellar = 0,
                   stoneStep = 2, edgeRow = 3, edgeColumn = 3, birdhouse = 5 }
