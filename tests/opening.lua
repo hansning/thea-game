@@ -75,6 +75,13 @@ check(opening.worn("base.hoodie", had) == nil and opening.worn(data.apron.item, 
   and opening.worn(data.apron.item, had) == nil, "the apron brings back how Mum started a day, once")
 
 -- 2. Never trapped
+ctx.hungry = true
+local line, lunch = wait(3)
+check(line == data.lunch.say and lunch == data.lunch, "running low: Marguerite's bread")
+local bread
+for _, m in ipairs(require("data.meals")) do bread = m.id == data.lunch.item and m or bread end
+check(bread and bread.energy * data.lunch.count >= 50, "enough for another small bed or two")
+ctx.hungry = nil
 ctx.seeds = 0
 local _, packet = wait(3)
 check(packet == data.spareSeeds and require("data.items")[packet.item], "out of seeds: a packet turns up")

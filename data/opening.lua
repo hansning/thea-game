@@ -33,6 +33,10 @@ return {
   -- A packet for a player who has used up every seed before the first bed is done
   spareSeeds = { item = "base.carrot_seeds", count = 6,
     say = "One more packet of carrot seeds, at the very bottom of my bag. Mum must have tucked it in there years ago." },
+  -- Lunch, once: when her energy first drops below this, she remembers the bread in
+  -- her bag. It's the ordinary rye loaf (data/meals.lua), so it also shows how to eat.
+  lunch = { item = "base.rye_loaf", count = 2, below = 40, once = "lunch",
+    say = "I'm running on empty. Good thing I tucked some of Marguerite's rye bread in my bag. (X: my bag, then A to eat)" },
   tired = "I'm worn right out. Mum always said the work will still be there in the morning. (my bed is upstairs, A)",
   empty = "The can's empty. The old well is just below the field. (face it, A)",
   -- while a finished step's words are still showing at the gate

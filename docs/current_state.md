@@ -1145,6 +1145,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (game.fade), game.passHours moves the clock to 7 PM and grows the crops, and she gets 40 energy. Words and numbers:
   data/opening.lua "supper". Waking up reports "supper" and "sleep", so going to bed hungry counts too.
 
+- Lunch: the first time energy drops below 40 during the opening, she finds two pieces of rye bread in her bag
+  (data/opening.lua "lunch", given like the spare seeds; remembered as farm.finds.thought.lunch).
+
 ### Farm finds and memories (Hans, 2026-12-24)
 - src/farm_finds.lua, words and places in data/farm_finds.lua. Two fieldstones (A: look, then leave wildflowers once a
   day; they show for 5 days) and brambles over Mum's cellar (need Dad's scythe in hand; 3 energy). Cutting them sets

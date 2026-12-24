@@ -521,6 +521,9 @@ local function openingContext()
   return {
     region = map.regionAt(player.feetTile()), water = state.water, seeds = seeds,
     late = day.hour >= require("data.opening").lateHour,
+    -- worn down, and hasn't had lunch yet
+    hungry = farm.finds and player.energy < require("data.opening").lunch.below
+      and not (farm.finds.thought and farm.finds.thought.lunch),
     -- (seed tins still hidden, and the energy to plant what's in them)
     tins = farm.finds and farm.finds.tins and next(farm.finds.tins) ~= nil and player.energy > 40,
     tired = function(job)
@@ -1126,7 +1129,13 @@ function realUpdate(dt)
   if state.scene == "place" and not (testing.on and testing.skipStory) then
     local thought, found = require("src.opening").update(dt, openingContext,
       state.messageTimer <= 0 and #sayQueue == 0 and not player.isBusy() and not game.travel and not cutscene.active)
-    if found then bag.add(found.item, found.count) end
+    if found then
+      bag.add(found.item, found.count)
+      if found.once then                                -- (lunch comes only once)
+        farm.finds.thought = farm.finds.thought or {}
+        farm.finds.thought[found.once] = true
+      end
+    end
     if thought then think(thought) end
     -- the first time she reaches a part of the farm, something comes back to her
     local col, row = player.feetTile()

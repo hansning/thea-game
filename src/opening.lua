@@ -99,6 +99,10 @@ function opening.update(dt, context, quiet)
   end
   if not quiet then return nil end
   local ctx = context()
+  if opening.on and ctx.hungry then
+    idle = 0
+    return data.lunch.say, data.lunch
+  end
   if opening.on and t.kind == "plant" and ctx.seeds <= 0 then
     idle = 0
     return data.spareSeeds.say, data.spareSeeds
