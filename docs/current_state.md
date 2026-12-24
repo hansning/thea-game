@@ -337,7 +337,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Insects (data/insects.lua) and the raccoon follow real daily and seasonal cycles.
 - Shovel (dig, gives earth) and earth (pile) reshape the ground; ponds fill the can.
 - Axe fells trees (farm.trees: chops, stumps regrow).
-- Thea carries 2 big tools (data/tools.lua size) plus the can; the tool rack (R) swaps them,
+- Thea carries 2 big tools (data/tools.lua size) plus the can; the tool rack (under the shed's roof) swaps them,
   and the right tool is picked automatically.
 
 ### Walking and facing (2026-12-22)
@@ -951,9 +951,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (in_water in the script). soaking.png has a row for each view (Thea front, back, Leo front, back, then
   the same with a towel) and nine columns, from shoulders showing down to the nose; front and back sit
   equally high and the water's surface is always at row 54, so the game sinks a hero by picking a frame.
-- The lean-to shed's four paintings (broken, mended, each in summer and winter) and the paint tins' mask
-  come from the same script. drawStructure in src/world_draw.lua uses a structure's "_winter" picture in
-  winter if data/structure_art.lua has one; the tins colour the door on the winter one too.
+- (The lean-to shed cut by the same script was replaced by the open workshop on 2026-12-24, see
+  "The open workshop".) drawStructure in src/world_draw.lua uses a structure's "_winter" picture in
+  winter if data/structure_art.lua has one.
 
 ### Gemini batches 10 and 12: buildings (2026-12-22)
 - tools/pack_batch10.py cuts both. Batch 10 is Cedar Crossing's six buildings ("c_" names in
@@ -1047,15 +1047,13 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Places that must follow the map: data/repairs.lua, data/farmhouse.lua outside (door, porch,
   chimney), data/terrain.lua start (ponds), data/plants.lua places.farm, data/cutscenes.lua
   intro, data/testing.lua startAt, BEE_YARD in main.lua.
-- Not where it was painted (Hans drew the line, 2026-12-22): the house, lean-to (cols 25-26, rows
-  26-27) and greenhouse (cols 22-26, rows 34-39, door 24,39) have their right-hand walls on one line,
-  the right edge of column 26, six tiles apart. Keep that line and those gaps when anything moves.
+- Not where it was painted (Hans drew the line, 2026-12-22): the house, garden shed (cols 24-26, rows
+  26-29) and greenhouse (cols 22-26, rows 34-39, door 24,39) have their right-hand walls on one line,
+  the right edge of column 26 (six tiles from house to shed, four from shed to greenhouse since the shed grew,
+  2026-12-24). Keep that line and those gaps when anything moves.
   The barn pen is up the lane (cols 28-37, rows 4-13, gate 32-33,13), and the fenced bed is west of
-  the line (beds cols 14-18, rows 27-31, way in at 16,26). Mailbox 26,22; tool rack 23,28.
-- The garden shed is a lean-to: one roof sloping to the back, a door on the left half, the right half
-  open with the tools on show.
-  Hans's Gemini painting since 2026-12-22 (tools/pack_batch8.py), laid exactly over the stand-in from
-  tools/build_leanto.py. Don't run that one again: it writes over the painting.
+  the line (beds cols 14-18, rows 27-31, way in at 16,26). Mailbox 26,22. The tool rack is under the shed's roof.
+- The garden shed is an open workshop since 2026-12-24: see "The open workshop".
 - 120 x 96 tiles since 2026-12-22 (Hans: "much much bigger"), four times the land. The yard kept its
   tile numbers in the top left part; the new land is to the east and south: grassed-over fields, cart
   tracks (columns 27, 62, 98; rows 24-25, 58), groves (add_woods), two thick forests (FORESTS, add_forest: no two trunks touch), cattail beds (data/terrain.lua "cattails"), a second pond and the shore
@@ -1158,7 +1156,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   farm.cellar with family = true (can't be moved) and bag.built["base.cellar"], so the recipe isn't needed. If the
   player already built a cellar, only Mum's shelf is found. Never say how Mum and Dad died.
 - finds.newFarm (called by main.lua resetFarm, never in testing mode) adds the first day's extras: farm.finds.rusty (a
-  rusty tool works but swings 1.5 times as long, finds.rustSlow and player.startAction's "slow"; the shed's A cleans them one at a time, then swaps tools),
+  rusty tool works but swings 1.5 times as long, finds.rustSlow and player.startAction's "slow"; A at the workbench scrubs them one at a time, see "The open workshop"),
   farm.finds.tins (four seed tins, 4 seeds each) and three ripe green onions in the fenced garden (finds.onions keeps
   them out of the "plant 4 seeds" count). A scripted player used all its energy on the first bed and two beds from tins.
 - data/farm_memories.lua: 16 areas, each with one thought, the first time she walks in while nothing else is said.
@@ -1196,3 +1194,24 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   Check scenes with luajit tests/cutscenes.lua.
 - Scenes can have their own animals (steps "animal", "run", "gone": a fox and a raccoon so far); the farm's
   real ones take no part (Hans, 2026-12-24).
+
+## The open workshop (2026-12-24)
+Hans: "an open space with a roof rather than a space like a room", for the tools and a
+crafting and maintenance table. It's the garden shed once its boards are cleared (same ID,
+base.garden_shed, same task), now 3 x 4 tiles.
+- data/workshop.lua says which tiles are the bench and the rack, what's solid (the rest is
+  floor), and how each tool hangs. data/places.lua farmBuildings[3] points at it ("open").
+- The bench scrubs a rusty tool if there is one (one press each); otherwise A opens the
+  backpack on Craft. Crafting from the backpack still works anywhere. The rack swaps big tools,
+  and shows the ones she owns but isn't carrying. The outdoor rack by the lane is gone.
+- src/workshop.lua draws it in layers (floor, back post, bench, rack, posts, roof), all the same
+  size with one anchor. Posts and roof are cut into tile-wide strips so Thea sorts between them.
+  The roof fades while she's under it, through the poly tunnels' roof hook (src/liftoff.lua).
+- The pictures are Hans's own Gemini painting: the open shed in the farmhouse scenes of
+  2026-12-15. tools/build_workshop.py cuts them from art_raw/workshop/, shortens the posts,
+  tilts them to the game's angle and adds snow. The long beam, floor, fallen boards and the hole
+  in the broken roof are drawn by the script. The paint tins colour the posts.
+- Saves: version 31. src/farm_move.lua makeRoomForWorkshop moves crops, covers and things off the
+  new footprint to the nearest open grass.
+- No tool wear: whether tools ever need looking after again is Hans's choice, not decided.
+- Tests: tests/workshop.lua.

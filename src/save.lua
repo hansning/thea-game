@@ -28,7 +28,7 @@ end
 local files = SPOT_FILES.testing      -- the spot in use
 local END_MARK = "-- end of save"
 local OPTIONS_FILE = "thea-options.txt"
-save.VERSION = 30   -- bump this if the save layout ever changes
+save.VERSION = 31   -- bump this if the save layout ever changes
 -- Version history (older saves still load; see farm.loadData):
 --   1: plots saved in list order
 --   2: plots saved with their column and row (so new trees or map changes
@@ -70,6 +70,7 @@ save.VERSION = 30   -- bump this if the save layout ever changes
 --  28: Slugs after rain and a movable stone shelter for a garden toad
 --  29: last morning find per companion (absent on older farms)
 --  30: picking dates on the farm stand (absent on older farms)
+--  31: the garden shed is an open workshop, 3 x 4 tiles; what stood there moves (src/farm_move.lua)
 local OLDEST = 1
 
 -- Turn a Lua value (numbers, strings, true/false, tables) into text

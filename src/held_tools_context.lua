@@ -188,4 +188,5 @@ game.switchTool = switchTool
 game.swing = swing
 game.toolById = toolById
 game.toolOwned = toolOwned
+require("src.workshop").owned = toolOwned      -- (which tools hang on its rack)
 end

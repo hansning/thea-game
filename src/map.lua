@@ -5,7 +5,7 @@
 --   h = an old field of packed soil
 --   X = the house seen from outside (solid; the house picture covers it)
 --   D = the front door: step on it to go inside
---   R = the tool rack: Thea swaps her big tools here
+--   R = a tool rack standing outdoors: Thea swaps her big tools here (the farm's is in the shed now)
 --   Q = the mailbox (seed orders)   S = the farm stand (selling)
 --   M = a sugar maple   P = an eastern white pine   Y = a paper birch
 --   O = a bur oak (data/trees.lua). The trunk is solid; the leaves are drawn
@@ -955,6 +955,10 @@ function map.shapeOf(col, row)
       if row == b.row1 then walls[#walls + 1] = { 0, 0, 24, 5 } end
       if row == b.row2 then walls[#walls + 1] = { 0, 19, 24, 24 } end
       return walls
+    end
+    -- the open workshop: posts, the bench and the rack (data/workshop.lua), and floor to walk on
+    if b and b.def and b.def.open and not map.isRuined(b.def) then
+      return b.def.open.solid[(col - b.col1) .. "," .. (row - b.row1)] or {}
     end
     return FULL
   end

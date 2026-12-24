@@ -167,14 +167,13 @@ def layout():
     put("D", 24, 19)
     # (house, lean-to and greenhouse have their right-hand walls on one line, the
     # right edge of column 26, six tiles apart: Hans drew it, 2026-12-22)
-    rect("3", 25, 26, 26, 27)
+    rect("3", 24, 26, 26, 29)            # (the open workshop, 2026-12-24: the tool rack is under its roof)
     rect("2", 22, 34, 26, 39)
     put("D", 24, 39)
     rect("d", 24, 40, 26, 40)
     # well, mailbox, tool rack, farm stand
     put("w", 30, 34)
     put("Q", 26, 22)
-    put("R", 23, 28)
     put("S", 38, 23)
     # the trees that stand in the painting...
     for ch, x, y in [

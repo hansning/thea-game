@@ -93,7 +93,7 @@ return {
   -- Short looks around in the first tasks (data/quests.lua "scene"): the
   -- camera shows Thea where to go next, instead of a page to read.
   shed = {
-    { "pan", 25.5, 27.5, 1.4 },
+    { "pan", 25.5, 28, 1.4 },
     { "say", "Dad's garden shed. All I've got is a shovel and Mum's old can, but his good tools might still be in there." },
     { "say", "The roof's caved in a little. I could shift those boards. (walk up to the shed, A)" },
     { "follow" },

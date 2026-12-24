@@ -702,8 +702,8 @@ function farm.paintProblem(id, tin)
   local target = paints.targets[id]
   local p = farm.plots[id]
   if p and p.decor=="base.birdhouse" then target={} end
-  if not target then return "I could paint the mailbox, stand, pump, birdhouse or shed door." end
-  if target.clear and not farm.rebuilt[id] then return "I'd better clear the door first." end
+  if not target then return "I could paint the mailbox, stand, pump, birdhouse or the shed's posts." end
+  if target.clear and not farm.rebuilt[id] then return "I'd better clear the fallen boards first." end
   if target.repair and not map.isMended(id) then return "I'd better mend the pump first." end
   if not paints.tins[tin] or require("src.bag").count(tin)<1 then return "That tin's empty." end
   if farm.paintOf(id)==tin then return "It's already that colour. I'll save the paint." end

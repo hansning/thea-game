@@ -75,8 +75,8 @@ local list = {
     after = { "base.q_home" }, scene = "shed",
     from = "found", sender = "{name}'s own note",
     intro = "All I've got is a shovel and Mum's old watering can.\n\n"
-      .. "Dad kept his tools in the garden shed, the lean-to by the yard. The roof has a hole "
-      .. "and boards have fallen across the front, but they might still be in there.",
+      .. "Dad kept his tools in the garden shed by the yard. The roof has a hole "
+      .. "and boards have fallen across the way in, but they might still be in there.",
     steps = {
       { kind = "shed", text = "Clear the boards from the garden shed" },
     },

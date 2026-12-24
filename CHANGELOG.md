@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
+- The garden shed is an open workshop (Hans): a roof on posts that Thea walks under, with Dad's workbench along the back and the tool rack down the side. Scrub rusty tools and craft at the bench, swap tools at the rack. The painting is Hans's own, from the Gemini farmhouse scenes. The rack by the lane moved inside, the paint tins colour the posts, and on older farms anything growing where it stands moves to the nearest grass. Saves are at version 31.
 - The bramble thicket and Mum's cellar have their paintings (ComfyUI on Hans's Mac).
 - Fish shadows drift under the lake by the farm's dock and along the shore, and dart away when Thea comes close. A memory at the dock hints at fishing with Dad (no rod or catching yet).
 - Lunch on the first day: when Thea's energy first runs low, she remembers Marguerite's rye bread in her bag, enough to eat twice (30 energy each).

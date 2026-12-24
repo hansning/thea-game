@@ -37,7 +37,7 @@ return {
 
   -- More to do on the first day (Hans, 2026-12-24), all of it optional.
   -- Dad's tools come out of the shed rusty. A rusty one works from
-  -- the start, only with a slower swing (Hans); one press each at the shed cleans
+  -- the start, only with a slower swing (Hans); one press each at the workbench cleans
   -- it for good.
   rust = {
     slow = 1.5,          -- times as long per swing

@@ -696,7 +696,10 @@ end
 local paints = require("data.paints")
 local outdoor = require("data.furniture_art").outdoor
 local ids, cache = {}, {}
-for id, target in pairs(paints.targets) do ids[target.pose] = id end
+for id, target in pairs(paints.targets) do
+  ids[target.pose] = id
+  if target.also then ids[target.also] = id end      -- a second picture that takes the same colour
+end
 
 -- paintingName = the painting to colour, when it isn't the one called name (the
 -- snowy shed: its door is in the same place, so it shares the mask)

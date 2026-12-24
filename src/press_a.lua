@@ -321,7 +321,7 @@ local function pressA()
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     quests.event("shed")
     game.say("I heave the fallen boards aside (+2 wood). And there, on their hooks: Dad's scythe, rake and axe, "
-      .. "all gone to rust. I'll take the scythe along. (face the shed again, A: scrub the rust off, then swap tools)")
+      .. "all gone to rust. I'll take the scythe along. (under the roof: scrub them at the workbench, swap them at the rack)")
     return
   elseif target.kind == "ruin" then
     if testing.on then
@@ -499,11 +499,13 @@ local function pressA()
     else
       state.menu, state.menuIndex = "bench", 1
     end
-  elseif target.kind == "rust" then          -- the shed, while Dad's tools are still rusty
+  elseif target.kind == "rust" then          -- the workbench, while Dad's tools are still rusty
     farm.apply({ type = "cleanTool", id = target.rusty.tool })
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     game.say(target.rusty.said)
+  elseif target.kind == "workbench" then     -- the backpack, open at its Craft pocket
+    state.menu, state.menuIndex, state.tab = "backpack", 1, 3
   elseif target.kind == "rack" then
     state.menu, state.menuIndex = "rack", 1
   elseif target.kind == "mailbox" then
