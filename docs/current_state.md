@@ -1166,7 +1166,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   the memories, because its player may have built on those tiles.
 - opening.explore: new ground (8x8 tiles) holds back the tutorial's reminders, but not the first thought of a new step.
 - Mum's apron: require("src.mirror").onWorn (set in main.lua) leads to opening.worn, words in data/opening.lua.
-- The stones and brambles are simple boxes in src/yard_draw.lua until their paintings come. Tests: tests/farm_finds.lua.
+- Paintings: the brambles, Mum's cellar and the posy are in farm_finds.png (tools/pack_farm_finds.py, from
+  art_raw/farm_finds/). The stones are still simple boxes in src/yard_draw.lua until theirs come. Tests: tests/farm_finds.lua.
 
 ### Start screen, save spots and testing mode (2026-12-24)
 - src/title.lua lists rows for each page (rowsFor) and says what A does (choose) and where B goes (BACK).

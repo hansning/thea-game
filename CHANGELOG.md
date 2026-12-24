@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
+- The bramble thicket and Mum's cellar have their paintings (ComfyUI on Hans's Mac).
 - Fish shadows drift under the lake by the farm's dock and along the shore, and dart away when Thea comes close. A memory at the dock hints at fishing with Dad (no rod or catching yet).
 - Lunch on the first day: when Thea's energy first runs low, she remembers Marguerite's rye bread in her bag, enough to eat twice (30 energy each).
 - More to do on the first day, all optional: Dad's tools come out of the shed rusty (one press each to scrub clean; a rusty one works, with a slower swing), four of Mum's seed tins are hidden round the farm with a small bed's worth of seeds in each, and her green onions have come up again in the fenced garden, ready to pick and have with supper.
