@@ -84,6 +84,23 @@ local painted = {
     [33] = { file = "tall_grass", tiles = 2 }, [34] = { file = "tall_grass", tiles = 2 },
     [38] = { file = "tall_grass", tiles = 2 }, [39] = { file = "tall_grass", tiles = 2 },
   },
+  -- The same cells in winter, under snow (tools/make_snow_ground.py). Outdoors
+  -- only; a cell not listed looks the same all year.
+  groundWinter = {
+    [22] = { file = "snow", tiles = 8 }, [23] = { file = "snow", tiles = 8 }, [24] = { file = "snow", tiles = 8 },
+    [27] = { file = "snow", tiles = 8 },
+    [30] = { file = "meadow_snow", tiles = 4 }, [31] = { file = "meadow_snow", tiles = 4 },
+    [35] = { file = "forest_floor_snow", tiles = 4 }, [29] = { file = "forest_floor_snow", tiles = 4 },
+    [0] = { file = "dirt_path_snow", tiles = 8 },
+    [18] = { file = "dry_field_snow", tiles = 4 },
+    [11] = { file = "packed_soil_snow", tiles = 8 },
+    [17] = { file = "loose_soil_snow", tiles = 2 },
+    [25] = { file = "raked_bed_snow", tiles = 2 },
+    [61] = { file = "cobbles_snow", tiles = 8 }, [63] = { file = "slabs_snow", tiles = 8 },
+    [100] = { file = "rock_snow", tiles = 4 }, [104] = { file = "limestone_snow", tiles = 4 }, [105] = { file = "sand_snow", tiles = 4 },
+    [33] = { file = "tall_grass_snow", tiles = 2 }, [34] = { file = "tall_grass_snow", tiles = 2 },
+    [38] = { file = "tall_grass_snow", tiles = 2 }, [39] = { file = "tall_grass_snow", tiles = 2 },
+  },
   -- A soft watercolour wash over the whole ground (ochre and sage glaze
   -- pools, multiplied over it), so neighbouring tiles of the same ground still differ.
   -- washTiles = how many tiles across one repeat of it covers.

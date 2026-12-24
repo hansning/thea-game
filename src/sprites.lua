@@ -156,7 +156,7 @@ function sprites.load()
   sprites.groundWorld = {}
   if sprites.groundSoftImage then
     local defs, byFile = require("data.painted"), {}
-    for n, def in pairs(defs.groundWorld or {}) do
+    local function load(n, def, into)
       local path = "assets/sprites/painted/ground_world/" .. def.file .. ".png"
       if not byFile[def.file] and love.filesystem.getInfo(path) then
         local img = love.graphics.newImage(path)
@@ -164,8 +164,12 @@ function sprites.load()
         img:setWrap("repeat", "repeat")
         byFile[def.file] = img
       end
-      if byFile[def.file] then sprites.groundWorld[n] = { image = byFile[def.file], tiles = def.tiles } end
+      if byFile[def.file] then into[n] = { image = byFile[def.file], tiles = def.tiles } end
     end
+    for n, def in pairs(defs.groundWorld or {}) do load(n, def, sprites.groundWorld) end
+    -- and the same cells under snow, for winter
+    sprites.groundWinter = {}
+    for n, def in pairs(defs.groundWinter or {}) do load(n, def, sprites.groundWinter) end
     -- the same pictures by name ("short_grass"), for the area map
     sprites.groundWorldByFile = {}
     for n, def in pairs(defs.groundWorld or {}) do
