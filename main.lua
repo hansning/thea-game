@@ -279,8 +279,7 @@ end
 -- (action can also be a key of its own, like "digOver" for the shovel on farmland)
 local function energyCost(action)
   if testing.on and testing.freeEnergy then return 0 end   -- testing mode (data/testing.lua)
-  -- (less with Strength; a rusty tool takes a little more: src/farm_finds.lua)
-  return stats.energyCost(farming.energyCost[action] or 0) + require("src.farm_finds").rustCost(farm, action)
+  return stats.energyCost(farming.energyCost[action] or 0)   -- (less with Strength)
 end
 
 -- How fast crops grow right now: the season (0 in frozen winter) and the weather

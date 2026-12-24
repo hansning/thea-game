@@ -1151,7 +1151,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   farm.cellar with family = true (can't be moved) and bag.built["base.cellar"], so the recipe isn't needed. If the
   player already built a cellar, only Mum's shelf is found. Never say how Mum and Dad died.
 - finds.newFarm (called by main.lua resetFarm, never in testing mode) adds the first day's extras: farm.finds.rusty (a
-  rusty tool costs 1 more energy through finds.rustCost; the shed's A cleans them one at a time, then swaps tools),
+  rusty tool works but swings 1.5 times as long, finds.rustSlow and player.startAction's "slow"; the shed's A cleans them one at a time, then swaps tools),
   farm.finds.tins (four seed tins, 4 seeds each) and three ripe green onions in the fenced garden (finds.onions keeps
   them out of the "plant 4 seeds" count). A scripted player used all its energy on the first bed and two beds from tins.
 - data/farm_memories.lua: 15 areas, each with one thought, the first time she walks in while nothing else is said.

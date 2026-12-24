@@ -97,9 +97,9 @@ for _, t in ipairs(data.tins) do
     and crops[t.seeds].frost == "hardy" and crops[t.seeds].likes == "cool", t.id .. ": a tin on open ground, seeds for early spring")
   check(target(c, r).tin == t and farm.apply({ type = "openTin", id = t.id }) and not target(c, r), "opened once")
 end
-check(finds.rustCost(farm, "mow") == 1 and finds.rustCost(farm, "water") == 0, "a rusty scythe is harder work")
+check(finds.rustSlow(farm, "mow") == data.rust.slow and finds.rustSlow(farm, "water") == 1, "a rusty scythe is slower")
 for _ = 1, 3 do farm.apply({ type = "cleanTool", id = finds.rusty(farm).tool }) end
-check(not finds.rusty(farm) and finds.rustCost(farm, "mow") == 0, "three scrubs and they're good")
+check(not finds.rusty(farm) and finds.rustSlow(farm, "mow") == 1, "three scrubs and they're good")
 saved = farm.saveData(); farm.setup(); farm.loadData(saved, false, 30)
 check(not finds.rusty(farm) and not next(farm.finds.tins) and finds.onions(farm) == 3, "and it's all remembered")
 print("farm finds: all good")

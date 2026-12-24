@@ -54,12 +54,12 @@ function finds.rusty(farm)
   for _, r in ipairs(data.rust) do if left and left[r.tool] then return r end end
 end
 
--- What rust adds to a job's energy
-function finds.rustCost(farm, action)
+-- How much longer a swing takes with a rusty tool (1 = as usual)
+function finds.rustSlow(farm, action)
   local left = farm.finds and farm.finds.rusty
-  if not left then return 0 end
-  for _, r in ipairs(data.rust) do if r.action == action and left[r.tool] then return data.rust.extra end end
-  return 0
+  if not left then return 1 end
+  for _, r in ipairs(data.rust) do if r.action == action and left[r.tool] then return data.rust.slow end end
+  return 1
 end
 
 function finds.tinAt(farm, col, row)

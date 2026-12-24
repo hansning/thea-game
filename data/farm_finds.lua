@@ -36,16 +36,17 @@ return {
   },
 
   -- More to do on the first day (Hans, 2026-12-24), all of it optional.
-  -- Dad's tools come out of the shed rusty. A rusty one works, but takes 1 more
-  -- energy; one press each at the shed cleans it for good.
+  -- Dad's tools come out of the shed rusty. A rusty one works from
+  -- the start, only with a slower swing (Hans); one press each at the shed cleans
+  -- it for good.
   rust = {
-    extra = 1,
+    slow = 1.5,          -- times as long per swing
     { tool = "base.scythe", action = "mow", label = "Scrub the scythe",
-      said = "The blade comes up bright. Dad's thumb wore a dent in the handle, and mine fits it. (mowing's easier now)" },
+      said = "The blade comes up bright. Dad's thumb wore a dent in the handle, and mine fits it. (it swings faster now)" },
     { tool = "base.rake", action = "rake", label = "Scrub the rake",
-      said = "One tooth is newer than the rest. Dad's mending: left-handed, a little crooked. (raking's easier now)" },
+      said = "One tooth is newer than the rest. Dad's mending: left-handed, a little crooked. (it pulls faster now)" },
     { tool = "base.axe", action = "chop", label = "Scrub the axe",
-      said = "Still a good edge under all that rust. Mum split the kindling, Dad stacked it. (chopping's easier now)" },
+      said = "Still a good edge under all that rust. Mum split the kindling, Dad stacked it. (it bites faster now)" },
   },
   -- Mum's seed tins: a small bed's worth in each, and all of them can go in
   -- the ground in early spring
