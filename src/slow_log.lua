@@ -1,5 +1,6 @@
 -- src/slow_log.lua: notes slow moments in the game's log (Hans, 2026-12-24).
--- Only in testing mode. On the handheld everything the game prints goes to
+-- On for every game while Hans tries the game on the R36, real saves too
+-- (ALWAYS below; false = only in testing mode). On the handheld everything the game prints goes to
 -- ports/thea/log.txt on the SD card, so after a play the log says where the
 -- game slowed down and what it was busy with. main.lua calls slowLog.frame()
 -- at the end of each frame.
@@ -12,6 +13,7 @@ local slowLog = {}
 local SLOW = 0.066            -- seconds: a frame longer than this (15 fps) is slow
 local LINE_EVERY = 1          -- at most one SLOW line a second (they're added up)
 local SUMMARY_EVERY = 30
+local ALWAYS = true
 local testing = require("data.testing")
 
 local last                                        -- when the last frame ended
@@ -27,7 +29,7 @@ end
 -- place = the name of where Thea is; col, row = her tile; update and draw =
 -- the game's own work this frame, in seconds; busy = what it was doing, or nil
 function slowLog.frame(place, col, row, update, draw, busy)
-  if not testing.on then return end
+  if not (ALWAYS or testing.on) then return end
   local now = love.timer.getTime()
   local took = last and now - last or 0
   last = now
