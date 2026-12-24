@@ -37,6 +37,8 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - The farmhouse's outside picture is built by tools/build_farmhouse.py from flat panels (one tile
   wide, one storey tall) tilted to the game's angle. For a bigger house, change its numbers, run it
   again and update outside.painted in data/farmhouse.lua.
+  After it, tools/open_farmhouse_door.py paints the front door red and widens the steps and the gap between
+  the posts to two tiles (cols 24-25, porch.steps to stepsTo; its originals are in art_raw/farmhouse_door/).
   The rooms use the same panels: tools/build_farmhouse_rooms.py makes parts one tile wide and
   src/house_rooms.lua places them from the plan, so moved or added rooms need no new painting. A
   wall panel with a doorway (back_door) is ready for inner rooms but not used yet.

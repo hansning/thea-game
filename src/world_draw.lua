@@ -2727,7 +2727,7 @@ local function drawFarmhouseParts(h, alpha, railOnly)
     for _, w in ipairs(wear.rail or {}) do brokenRail[w.col] = true end
     for col = p.from, p.to do
       local cx0, cx1 = (col - 1) * T, col * T
-      if col ~= p.steps then
+      if col < p.steps or col > p.stepsTo then
         if brokenRail[col] then
           -- a broken section: one rail hanging down at an angle
           line("fence_dark", 1, cx0 + 2, py1 - 2, p.height + 12, cx1 - 6, py1 - 2, p.height + 3)
@@ -2811,7 +2811,7 @@ local function drawFarmhouseParts(h, alpha, railOnly)
   -- the porch: its floor, the steps by the door, posts, railings and its roof
   local px0 = (p.from - 1) * T
   box(px0, y1, px1, py1, p.height, lift, "fence_light", "fence", "fence_dark")
-  local sx0, sx1 = (p.steps - 1) * T + 4, p.steps * T - 4
+  local sx0, sx1 = (p.steps - 1) * T + 4, p.stepsTo * T - 4
   box(sx0, py1, sx1, py1 + 4, p.height - 2, lift, "fence_light", "fence", "fence_dark")
   box(sx0, py1 + 4, sx1, py1 + 8, p.height - 4, lift, "fence_light", "fence", "fence_dark")
   railing()
@@ -2904,7 +2904,7 @@ iso.liftAt = function(x, y)
   local p = FARMHOUSE.outside and FARMHOUSE.outside.porch
   if map.onPorch(x, y) then
     lift = lift + p.height
-  elseif p and x >= (p.steps - 1) * T and x < p.steps * T then
+  elseif p and x >= (p.steps - 1) * T and x < p.stepsTo * T then
     -- on the steps in front of the door: part way up
     local below = y - (map.house.y + map.house.h + p.depth)   -- how far in front of the porch
     if below >= 0 and below < 8 then lift = lift + p.height * (1 - below / 8) end

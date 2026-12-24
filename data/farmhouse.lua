@@ -103,8 +103,8 @@ return {
     windows = { south = { 2, 6 }, east = { 2, 5 } },
     door = { col = 24 },           -- the front door: the farm's D
     -- the porch along the front: how deep (pixels), its railing posts, and
-    -- the steps (a gap in the railing) in front of the door
-    porch = { depth = 16, from = 21, to = 26, steps = 24, height = 5, roofAt = 30 },
+    -- the steps (a gap in the railing, two tiles wide so the door shows) in front of the door
+    porch = { depth = 16, from = 21, to = 26, steps = 24, stepsTo = 25, height = 5, roofAt = 30 },
   },
 
   -- What's broken when Thea arrives. kind says how it shows:
