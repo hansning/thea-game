@@ -133,4 +133,22 @@ return {
   m_grey_stone_winter = { base = { 10, 427, 202, 521, 362, 438 } },
   m_porch = { base = { 27, 320, 220, 411, 379, 330 } },
   m_porch_winter = { base = { 27, 320, 220, 411, 379, 330 } },
+  -- Gemini's repainted town (2026-12-24, tools/pack_town_repaint.py): painted over our own shape
+  -- guides, so at the game's angle; winter shares the summer base. After each: the plot it fits best
+  r_inn             = { base = { 45, 335, 241, 428, 437, 332 } },   -- 5 x 5
+  r_store           = { base = { 18, 306, 206, 400, 392, 307 } },   -- 5 x 5
+  r_hall            = { base = { 17, 457, 226, 554, 435, 450 } },   -- 3 x 3
+  r_church          = { base = { 15, 314, 250, 433, 433, 343 } },   -- 5 x 4
+  r_barn            = { base = { 15, 287, 243, 396, 438, 300 } },   -- 7 x 6
+  r_red_cottage     = { base = { 18, 312, 172, 387, 437, 259 } },   -- 3 x 5
+  r_stone_pair      = { base = { 16, 340, 203, 430, 433, 317 } },   -- 4 x 5
+  r_bait_shop       = { base = { 66, 202, 312, 323, 437, 263 } },   -- 6 x 3
+  r_green_inn       = { base = { 55, 367, 225, 449, 435, 345 } },   -- 4 x 5
+  r_winery          = { base = { 58, 378, 187, 441, 437, 315 } },   -- 3 x 6
+  r_cider_house     = { base = { 58, 258, 292, 375, 433, 305 } },   -- 5 x 3
+  r_boathouse       = { base = { 15, 351, 197, 442, 437, 322 } },   -- 3 x 4
+  r_blue_house      = { base = { 12, 319, 241, 432, 433, 338 } },   -- 6 x 5
+  r_limestone_house = { base = { 15, 320, 227, 425, 437, 320 } },   -- 5 x 5
+  r_brick_house     = { base = { 41, 383, 208, 465, 435, 353 } },   -- 3 x 4
+  r_cream_cottage   = { base = { 27, 310, 182, 386, 433, 262 } },   -- 3 x 5
 }

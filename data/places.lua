@@ -181,12 +181,12 @@ local data = {
       ground = {
         "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
         "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-        "bbbbbbbbbb~~~~~~~~bbbbbbbbbbbb",
-        "bbbbbbbbbbbbLbbbbbbbbbbbLbbbbb",
-        "llll333333llllllllllllllllllll",
-        "llll333333lll111111ll2222222ll",
-        "GlllllllllllL111111ll2222222ll",
-        "Zcccccccccccc111111ll2222222ll",
+        "bbbb333bbb~~~~~~~~bbbbbbbbbbbb",
+        "bbbb333bbbbbLbbbbbbbbbbbLbbbbb",
+        "llll333lllllllllllllll22222lll",
+        "llll333llllll111111lll22222lll",
+        "GlllllllllllL111111lll22222lll",
+        "Zcccccccccccc111111lll22222lll",
         "Zccccccccccccccccccccccccccccl",
         "Glllllllllllllccccclllllllllll",
         "llllllllllllllssssslllllllllll",
@@ -201,11 +201,11 @@ local data = {
         "tttttttttttttttttttttttttttttt",
       },
       buildings = {
-        [1] = { id = "base.harbour_store", art = "g_fish_shed", name = "Bait and tackle", wall = "lake_light", roof = "lake_dark", trim = "cream",
+        [1] = { id = "base.harbour_store", art = "r_bait_shop", name = "Bait and tackle", wall = "lake_light", roof = "lake_dark", trim = "cream",
                 closed = "Bait and tackle. A hand-written sign: \"Gone fishing.\"" },
-        [2] = { id = "base.harbour_chapel", art = "t_chapel", name = "Harbour chapel", wall = "cream", roof = "fur_dark", trim = "fence_dark",
+        [2] = { id = "base.harbour_chapel", art = "r_church", name = "Harbour chapel", wall = "cream", roof = "fur_dark", trim = "fence_dark",
                 closed = "A white chapel by the water. The door is locked, but the bell rope sways." },
-        [3] = { id = "base.boathouse", art = "boathouse", name = "Boathouse", wall = "fence", roof = "barn_dark", trim = "cream",
+        [3] = { id = "base.boathouse", art = "r_boathouse", name = "Boathouse", wall = "fence", roof = "barn_dark", trim = "cream",
                 closed = "An old boathouse. Through the gap in the doors: a canoe, upside down." },
       },
     },
@@ -332,9 +332,9 @@ local data = {
       buildings = {
         [1] = { id = "base.saltwind_house", art = "w_swedish", name = "Saltwind house", wall = "barn_red", roof = "fur_dark", trim = "cream",
                 closed = "A red board house with white corners, bright against the grey lake. A shepherd's crook leans by the door. Nobody's in: Kesta must be up with the flock." },
-        [2] = { id = "base.saltwind_barn", art = "barn", name = "Wool barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
+        [2] = { id = "base.saltwind_barn", art = "r_barn", name = "Wool barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
                 closed = "The wool barn. Fleeces hang drying from the rafters, soft and smelling of lanolin." },
-        [3] = { id = "base.saltwind_shed", art = "boathouse", name = "Lambing shed", wall = "fence", roof = "barn_dark", trim = "cream",
+        [3] = { id = "base.saltwind_shed", art = "r_boathouse", name = "Lambing shed", wall = "fence", roof = "barn_dark", trim = "cream",
                 closed = "A snug lambing shed, deep in clean straw. Empty for now." },
       },
     },
@@ -363,7 +363,7 @@ local data = {
       buildings = {
         [1] = { id = "base.applewood_house", art = "w_lebanese", name = "Orchard house", wall = "sand_light", roof = "barn_red", trim = "limestone",
                 closed = "The orchard house, pale stone with three tall pointed windows. Bunches of mint and thyme hang drying by the door." },
-        [2] = { id = "base.applewood_press", art = "bakery_cottage", art_flip = true, name = "Cider house", wall = "limestone", roof = "fence_dark", trim = "cream",
+        [2] = { id = "base.applewood_press", art = "r_cider_house", art_flip = true, name = "Cider house", wall = "limestone", roof = "fence_dark", trim = "cream",
                 closed = "The cider house. A big wooden press stands inside, its screw turned by hand. It smells sweet and sharp." },
         [3] = { id = "base.applewood_cellar", art = "t_cellar", name = "Apple cellar", wall = "fur_grey", roof = "grass_dark", trim = "limestone",
                 closed = "A root cellar dug into the bank, its roof grown over with grass. Cold air breathes out of the door." },
@@ -385,7 +385,7 @@ local data = {
       buildings = {
         [1] = { id = "base.frostgate_house", art = "g_stone_houses", name = "Vineyard house", wall = "limestone", roof = "fur_dark", trim = "cream",
                 closed = "The vineyard house. Pruning shears hang by the door, sharp and well oiled." },
-        [2] = { id = "base.frostgate_winery", art = "general_store", name = "Winery", wall = "limestone", roof = "barn_dark", trim = "fence_dark",
+        [2] = { id = "base.frostgate_winery", art = "r_limestone_house", name = "Winery", wall = "limestone", roof = "barn_dark", trim = "fence_dark",
                 closed = "The winery. Oak barrels sleep in the dark, and it smells of grapes and wet stone." },
         [3] = { id = "base.frostgate_cellar", art = "t_cellar", name = "Wine cellar", wall = "fur_grey", roof = "grass_dark", trim = "limestone",
                 closed = "A cellar dug into the slope. Whoever works here worries about frost: there are straw mats stacked by the door." },
@@ -425,7 +425,7 @@ local data = {
       buildings = {
         [1] = { id = "base.clover_house", art = "w_basque", name = "Clover Hill house", wall = "cream", roof = "barn_red", trim = "barn_dark",
                 closed = "The dairy farmhouse, whitewashed, with red shutters and a stone arch round the door. Rubber boots in every size are lined up inside it." },
-        [2] = { id = "base.clover_barn", art = "barn", name = "Milking barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
+        [2] = { id = "base.clover_barn", art = "r_barn", name = "Milking barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
                 closed = "The milking barn. Everything is done by hand now, morning and evening." },
         [3] = { id = "base.clover_cheese", art = "bakery_cottage", art_flip = true, name = "Cheese house", wall = "cream", roof = "fur_dark", trim = "fence_dark",
                 closed = "The cheese house. Round wheels of cheese sit on the shelves, getting older and better." },
@@ -487,7 +487,7 @@ local data = {
       buildings = {
         [1] = { id = "base.bramble_house", art = "farmhouse", art_flip = true, name = "Bramble house", wall = "cream", roof = "leaf_dark", trim = "fence_dark",
                 closed = "The farmhouse. A sign on the door says \"Pick your own. Eat a few.\"" },
-        [2] = { id = "base.bramble_barn", art = "barn", art_flip = true, name = "Pumpkin barn", wall = "barn_red", roof = "barn_dark", trim = "cream",
+        [2] = { id = "base.bramble_barn", art = "r_barn", art_flip = true, name = "Pumpkin barn", wall = "barn_red", roof = "barn_dark", trim = "cream",
                 closed = "The pumpkin barn. Last year's biggest pumpkin has its own painted portrait on the wall." },
       },
       hills = { { 100, 70, 30, 3 } },
@@ -941,7 +941,7 @@ local data = {
       buildings = {
         [1] = { id = "base.feed_store", art = "c_feed_store", name = "Feed store", wall = "barn_red", roof = "fence_dark", trim = "fence_dark",
                 closed = "The feed store. Sacks of grain are stacked by the door, but it's shut." },
-        [2] = { id = "base.crossing_inn", art = "general_store", name = "The old inn", wall = "limestone", roof = "barn_dark", trim = "fence_dark",
+        [2] = { id = "base.crossing_inn", art = "r_green_inn", art_flip = true, name = "The old inn", wall = "limestone", roof = "barn_dark", trim = "fence_dark",
                 closed = "A stone inn, older than anything else here. Its sign creaks: rooms by the night." },
         [3] = { id = "base.crossing_hall", art = "c_township_hall", name = "Township hall", wall = "barn_red", roof = "fur_dark", trim = "fence_dark",
                 closed = "The township hall. A faded poster in the window still asks for a new bridge." },
@@ -996,7 +996,7 @@ local data = {
   -- buildings on Thea's own farm (digits in src/map.lua FARM)
   farmBuildings = {
     -- inside = the room its door ("D" on the farm map) leads into (src/map.lua BARN, GREENHOUSE)
-    [1] = { id = "base.farm_barn", name = "The old barn", art = "barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
+    [1] = { id = "base.farm_barn", name = "The old barn", art = "r_barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
             inside = "barn",
             -- it starts as a ruin (Hans, 2026-12-08, from the lore): the barn burned
             -- down, but its stone foundation stands strong. Rebuilding it comes later
@@ -1020,9 +1020,9 @@ local data = {
   buildings = {
     [4] = { id = "base.willowbend_house", art = "w_alpine", name = "Willowbend farmhouse", wall = "cream", roof = "fence_dark", trim = "fence",
             closed = "Ida's farmhouse. The flower boxes on the balcony are full. Nobody answers: she must be out in the rows." },
-    [5] = { id = "base.willowbend_barn", art = "barn", name = "Sheep barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
+    [5] = { id = "base.willowbend_barn", art = "r_barn", name = "Sheep barn", wall = "barn_red", roof = "fence_dark", trim = "cream",
             closed = "A small red barn. Sheep shuffle and mutter inside." },
-    [6] = { id = "base.greystone_house", art = "general_store", name = "Greystone farmhouse", wall = "limestone", roof = "fur_dark", trim = "ink",
+    [6] = { id = "base.greystone_house", art = "r_blue_house", name = "Greystone farmhouse", wall = "limestone", roof = "fur_dark", trim = "ink",
             closed = "Gord's farmhouse. The blinds are down. A radio plays somewhere inside." },
     [7] = { id = "base.greystone_shed", art = "t_machine_shed", art_flip = true, name = "Machine shed", wall = "fur_grey", roof = "fur_dark", trim = "ink",
             closed = "A huge steel shed. Combines and sprayers sit inside in the dark, silent." },
