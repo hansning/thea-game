@@ -117,12 +117,15 @@ function marks.load(sprites)
   end
   poses.aphids = {row=2, frames={3}}
   -- Ribbons only go on mature crops. Share one overlay with the ladybug.
+  -- (the ribbon and the trellis are Gemini paintings too, when they're there)
+  local file = "assets/sprites/painted/garden_things.png"
+  local things = love.filesystem.getInfo(file) and love.image.newImageData(file)
   quads[4] = {}
   for col=1,3 do
     local x = (col-1)*48
     quads[4][col] = love.graphics.newQuad(x,144,48,48,144,192)
     if col <= 2 then
-      stamp(data,ribbon,x+8,144+12)
+      if things then data:paste(things, x, 144, 48, 0, 48, 48) else stamp(data,ribbon,x+8,144+12) end
       if col == 2 then
         if small then lay(data, 4, x+8, 144-10, x, 144, x+48, 192) else stamp(data,bug,x+28,144+10) end
       end
@@ -149,6 +152,8 @@ function marks.load(sprites)
     end
   end
   poses.trellis = {row=4,frames={3}}
+  -- Gemini's painted trellis (tools/pack_farm_spring.py) goes over the drawn one
+  if things then data:paste(things, 96, 144, 0, 0, 48, 48) end
   local image = love.graphics.newImage(data)
   image:setFilter("linear", "linear")
   sprites.painted["garden.marks"] = { image = image, quads = quads, data = data,

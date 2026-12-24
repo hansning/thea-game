@@ -151,6 +151,7 @@ function farm.setTiles()
     end
   end
   require("src.farm_finds").setTiles(farm)
+  require("src.keepsakes").setTiles(farm)
 end
 
 -- Cold frames and tunnels Thea has set down (data/covers.lua). Which one is
@@ -270,6 +271,7 @@ function farm.standingOn(plot)
   if farm.clutterAt(plot.col, plot.row) then return "clutter" end
   local find = require("src.farm_finds").at(farm, plot.col, plot.row)
   if find then return find end
+  if require("src.keepsakes").at(farm, plot.col, plot.row) then return "keepsake" end
   local rep = map.repairAt(plot.col, plot.row)
   if rep and rep.kind == "pump" then return "pump" end
   if rep and rep.kind == "cold_frame" and not farm.rebuilt[rep.id] then return "cold_frame" end

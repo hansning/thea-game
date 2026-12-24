@@ -116,6 +116,8 @@ local function lookingGlass(wx, wy)
   love.graphics.push()
   love.graphics.translate(sx, sy - 28)
   love.graphics.shear(0, 0.5)
+  love.graphics.setColor(1, 1, 1)
+  if sprites.drawPainted("base.farm_more", "mirror", 0, 0, 9) then love.graphics.pop() return end
   love.graphics.setColor(palette.get("bark"))
   love.graphics.ellipse("fill", 0, 0, 6, 8.5)
   love.graphics.setColor(palette.get("lake_light"))

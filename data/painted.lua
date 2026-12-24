@@ -153,6 +153,18 @@ local painted = {
     },
     spare = { 1168, 640, 768, 192 },      -- (16 fence pictures of 96 x 96)
   },
+  -- Pictures for part of the year, by day.look(): each is laid out exactly like the
+  -- sheet it's copied over (src/sprites.lua seasonLook; tools/pack_farm_spring.py).
+  -- "early" is the first month of spring: the early trees lie where the autumn ones
+  -- do, and the early meadow where the winter one does, since neither is needed then.
+  looks = {
+    ["base.trees_autumn"]  = { early = "trees_early.png" },
+    ["base.winter_meadow"] = { early = "meadow_early.png" },
+    ["base.shrubs"]        = { early = "shrubs_early.png", autumn = "shrubs_autumn.png", winter = "shrubs_winter.png" },
+    ["base.willow"]        = { early = "willow_early.png", autumn = "willow_autumn.png", winter = "willow_winter.png" },
+    ["base.nut_trees"]     = { early = "nut_trees_early.png" },
+    ["base.pawpaw"]        = { early = "pawpaw_early.png" },
+  },
   fenceSpan = { file = "fence_span.png", base = { 35.6, 38.4 } },
 
   -- How far down the ladybug and the seed ribbon move on the low crops (world units), so
@@ -198,8 +210,8 @@ local painted = {
         serviceberry = { row = 1, frames = { 2 } }, serviceberry_fruit = { row = 1, frames = { 1 } },
         hazelnut = { row = 2, frames = { 1 } },     hazelnut_fruit = { row = 2, frames = { 2 } },
         prickly_ash = { row = 3, frames = { 2 } },  prickly_ash_fruit = { row = 3, frames = { 1 } },
-        sumac = { row = 4, frames = { 1 } },        sumac_fruit = { row = 4, frames = { 1 } },
-        dogwood = { row = 5, frames = { 1 } },      dogwood_fruit = { row = 5, frames = { 1 } },
+        sumac = { row = 4, frames = { 1 } },        sumac_fruit = { row = 4, frames = { 2 } },
+        dogwood = { row = 5, frames = { 1 } },      dogwood_fruit = { row = 5, frames = { 2 } },
         lilac = { row = 6, frames = { 1 } },        lilac_fruit = { row = 6, frames = { 2 } },
       },
     },
@@ -283,7 +295,13 @@ local painted = {
       poses = { plant1 = { row = 1, frames = { 1 } }, plant2 = { row = 1, frames = { 2 } },
                 plant3 = { row = 1, frames = { 3 } }, plant4 = { row = 1, frames = { 4 } },
                 plant5 = { row = 1, frames = { 5 } }, plant6 = { row = 1, frames = { 6 } },
-                tuft = { row = 1, frames = { 7 } }, tuft_wind = { row = 1, frames = { 7, 8 }, fps = 1 } },
+                tuft = { row = 1, frames = { 7 } }, tuft_wind = { row = 1, frames = { 7, 8 }, fps = 1 },
+                -- in early spring ("looks" above): last year's grass, new grass, then the first
+                -- flowers: dandelion, violet, marsh marigold, trillium, trout lily, old seed heads
+                early_old = { row = 1, frames = { 1 } }, early_new = { row = 1, frames = { 2 } },
+                early1 = { row = 1, frames = { 3 } }, early2 = { row = 1, frames = { 4 } },
+                early3 = { row = 1, frames = { 5 } }, early4 = { row = 1, frames = { 6 } },
+                early5 = { row = 1, frames = { 7 } }, early6 = { row = 1, frames = { 8 } } },
     },
     -- lying about (src/pickups.lua), and marks on a bed (src/garden_marks.lua)
     ["base.small_things"] = {
@@ -488,7 +506,32 @@ local painted = {
                 farida_walk = { row = 1, frames = { 3, 1 }, fps = 4 }, farida_back = { row = 1, frames = { 4 } },
                 farida_walk_back = { row = 1, frames = { 5, 4 }, fps = 4 } },
     },
-    -- the bakery's food (tools/make_bakery_standins.py)
+    -- the farm's old things, its looking glass and Mum's seed tins (tools/pack_farm_spring.py)
+    ["base.farm_more"] = {
+      file = "farm_more.png", frame = { 128, 112 }, anchor = { 64, 110 },
+      poses = {
+        mirror = { row = 1, frames = { 1 } }, seed_tin = { row = 1, frames = { 2 } },
+        clothesline = { row = 1, frames = { 3 } }, trough = { row = 1, frames = { 4 } },
+        hay_rake = { row = 2, frames = { 1 } }, bench = { row = 2, frames = { 2 } },
+        kite = { row = 2, frames = { 3 } }, chopping_stump = { row = 2, frames = { 4 } },
+      },
+    },
+    -- the greenhouse's glass walls, one piece for each tile (src/world_draw.lua glassWall).
+    -- The anchor is the tile's back corner, like the farmhouse's rooms.
+    ["base.glass_walls"] = {
+      file = "glass_walls.png", frame = { 64, 128 }, anchor = { 32, 92 },
+      poses = {
+        back1 = { row = 1, frames = { 1 } }, back2 = { row = 1, frames = { 2 } }, back3 = { row = 1, frames = { 3 } },
+        back4 = { row = 1, frames = { 4 } }, back5 = { row = 1, frames = { 5 } }, post = { row = 1, frames = { 6 } },
+        left1 = { row = 2, frames = { 1 } }, left2 = { row = 2, frames = { 2 } }, left3 = { row = 2, frames = { 3 } },
+        left4 = { row = 2, frames = { 4 } }, left5 = { row = 2, frames = { 5 } }, left6 = { row = 2, frames = { 6 } },
+        front1 = { row = 3, frames = { 1 } }, front2 = { row = 3, frames = { 2 } }, front3 = { row = 3, frames = { 3 } },
+        front4 = { row = 3, frames = { 4 } }, ["end"] = { row = 3, frames = { 5 } },     -- (end = the post on the right)
+        side1 = { row = 4, frames = { 1 } }, side2 = { row = 4, frames = { 2 } }, side3 = { row = 4, frames = { 3 } },
+        side4 = { row = 4, frames = { 4 } }, side5 = { row = 4, frames = { 5 } }, side6 = { row = 4, frames = { 6 } },
+      },
+    },
+    -- the bakery's food (tools/pack_farm_spring.py)
     ["base.bakery_icons"] = {
       file = "bakery_icons.png", frame = { 64, 64 }, anchor = { 32, 32 },
       poses = { butter_tart = { row = 1, frames = { 1 } }, rye_loaf = { row = 1, frames = { 2 } } },
@@ -815,6 +858,15 @@ do
       size = { 864, 200 }, lazy = true, poses = poses, hands = hands,
     }
   end
+end
+
+-- The farm dog, grown and a puppy, for whoever picks a dog (tools/pack_farm_spring.py). Same poses
+-- as the cat; loaded only when first drawn.
+for _, look in ipairs({ "young", "grown" }) do
+  painted.sheets["base.farm_dog_" .. look] = {
+    file = "farm_dog_" .. look .. ".png", frame = { 48, 48 }, anchor = { 24, 46 }, size = { 144, 96 }, lazy = true,
+    poses = painted.sheets["base.cottontail_painted"].poses,
+  }
 end
 
 -- Optional companion sheets share the cottontail's two rows of three poses.

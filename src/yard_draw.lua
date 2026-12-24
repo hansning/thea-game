@@ -22,6 +22,9 @@ local PAINTED = { pump_broken = true, pump_mended = true, board = true, tin = tr
 -- above the tile's front corner each one stands (screen units).
 -- Bigger ones on "base.farm_finds": how far below the tile's middle they stand
 local FINDS = { brambles = 7, family_cellar = 9 }
+-- The farm's old things (data/keepsakes.lua) and Mum's seed tins, on "base.farm_more"
+local KEPT = { seed_tin = 4 }
+for _, k in ipairs(require("data.keepsakes")) do KEPT[k.pose] = k.down end
 local ON_TILE = { leaves = 3, puddle3 = 3, puddle2 = 4, puddle1 = 5, toadHouse = 2, toad = 0,
                   bin_empty = 0, bin_full = 0, bin_ready = 0, cellar = 0,
                   stoneStep = 2, edgeRow = 3, edgeColumn = 3, birdhouse = 5 }
@@ -275,6 +278,10 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
         local snow = require("src.day").season().key == "winter" and "_winter" or ""
         if sprites.drawPainted("base.covers", COVERS[name] .. snow, 0, 0, T / 3, flip) then love.graphics.pop() return end
       end
+      if KEPT[name] then
+        love.graphics.setColor(1, 1, 1)
+        if sprites.drawPainted("base.farm_more", name, 0, 0, T / 3 + KEPT[name]) then love.graphics.pop() return end
+      end
       if FINDS[name] then
         love.graphics.setColor(1, 1, 1)
         if sprites.drawPainted("base.farm_finds", name, 0, 0, T / 3 + FINDS[name]) then love.graphics.pop() return end
@@ -366,13 +373,14 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
     put("toadHouse",target.col,target.row)
   end
   if still and farm.finds then                -- the stones and the brambles (data/farm_finds.lua)
+    require("src.keepsakes").draw(farm, put)
     local finds, words = require("src.farm_finds"), require("data.farm_finds")
     local top = map.regions.farm.first - 1
     for i, s in ipairs(words.stones.spots) do
       put(finds.flowers(farm) and "stone_flowers" or "stone_" .. i, s[1], top + s[2])
     end
     for _, t in ipairs(words.tins) do
-      if finds.tinAt(farm, t.spot[1], top + t.spot[2]) then put("tin", t.spot[1], top + t.spot[2]) end
+      if finds.tinAt(farm, t.spot[1], top + t.spot[2]) then put("seed_tin", t.spot[1], top + t.spot[2]) end
     end
     if not farm.finds.open then put("brambles", words.cellar.spot[1], top + words.cellar.spot[2]) end
   end

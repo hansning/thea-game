@@ -1133,8 +1133,8 @@ local function drawGroundCached(ctx)
   -- (the text is only put together again when one of its parts changed)
   local off = perf.off
   local key = squareKey
-  if squareFor.here ~= here or squareFor.res ~= res or squareFor.off ~= off or squareFor.season ~= day.season().key then
-    squareFor.here, squareFor.res, squareFor.off, squareFor.season = here, res, off, day.season().key
+  if squareFor.here ~= here or squareFor.res ~= res or squareFor.off ~= off or squareFor.season ~= day.look() then
+    squareFor.here, squareFor.res, squareFor.off, squareFor.season = here, res, off, day.look()
     key = tostring(here) .. "|" .. res .. "|" .. tostring(off.softGround) .. tostring(off.forest)
     .. tostring(off.shadows) .. tostring(off.plants) .. tostring(off.shrubs)
     .. squareFor.season
@@ -1456,8 +1456,8 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still,
   end
   if stills.listening and weather.today and weather.today.wind and not still then stills.refuse(); return true end   -- it sways
   if kind == "willow" then
-    -- one stand-in picture for every season until ComfyUI paints the others
-    -- (on windy days it flips between its still and windy rows about once a second)
+    -- (its picture for the time of year is copied over this one: data/painted.lua "looks";
+    -- on windy days it flips between its still and windy rows about once a second)
     local windy = weather.today and weather.today.wind and not still
     local swing = windy and math.floor(love.timer.getTime() + (n or 0) * 0.37) % 2 == 1
     return sprites.drawPainted("base.willow", swing and "willow_wind" or "willow", 0, sx, sy, false, (scale or 1) * 1.2)
@@ -1469,7 +1469,8 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still,
     return sprites.drawPainted("base.white_pine", swing and "pine_wind" or "pine", 0, sx, sy, false, (scale or 1) * 1.2)
   end
   local sheet, pose = "base.trees_summer", kind
-  if key == "autumn" and not treeArt.evergreen[kind] then sheet = "base.trees_autumn"
+  -- (in early spring the just-opening trees lie where the autumn ones do: data/painted.lua "looks")
+  if (key == "autumn" or day.look() == "early") and not treeArt.evergreen[kind] then sheet = "base.trees_autumn"
   elseif key == "winter" then sheet, pose = "base.trees_winter", treeArt.evergreen[kind] and "snowy" or "bare" end
   local windy = weather.today and weather.today.wind
   -- time 0 = the still picture; on windy days a clock that steps the pose
@@ -2152,6 +2153,7 @@ local function addClumps(add, ctx, plot, n)
   local count = 1 + n % 2
   local windy = weather.today.wind and "_wind" or ""
   local winter = day.season().key == "winter" and sprites.hasPainted("base.winter_meadow")
+  local early = day.look() == "early" and sprites.hasPainted("base.winter_meadow")
   for i = 1, count do
     local h = (n * 7 + i * 131) % 997
     -- up to 10 world pixels off the middle (a tile is 24), so they spill over
@@ -2162,7 +2164,9 @@ local function addClumps(add, ctx, plot, n)
     if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW)
         and not waterside.wet(map.tileOf(wx, wy)) then
       local sheet, pose = "base.tufts", "tuft" .. (h % 3 + 1) .. windy
-      if winter then sheet, pose = "base.winter_meadow", "tuft" .. windy end
+      if winter then sheet, pose = "base.winter_meadow", "tuft" .. windy
+      -- early spring: mostly last year's straw, with new green coming up between
+      elseif early and h % 5 < 3 then sheet, pose = "base.winter_meadow", h % 5 < 2 and "early_old" or "early_new" end
       local flip = h % 2 == 0
       add(wx, wy, function()
         love.graphics.setColor(1, 1, 1)
@@ -2212,6 +2216,8 @@ function addWildPlants(add, ctx)
         if sprites.hasPainted("base.winter_meadow") then
           painted = { "base.winter_meadow", plant and "plant" .. plant or weather.today.wind and "tuft_wind" or "tuft" }
         end
+      elseif plot.soil == "meadow" and day.look() == "early" and sprites.hasPainted("base.winter_meadow") then
+        painted = { "base.winter_meadow", "early" .. n % 6 + 1 }      -- the first flowers of the year
       elseif sprites.hasPainted("base.tufts") then
         if plant then
           painted = { "base.wildflowers", PAINTED_FLOWERS[n % #PAINTED_FLOWERS + 1] }
@@ -3249,6 +3255,23 @@ local function drawBrokenShedBoxes(x1, y1, x2, y2)
   box(x1 + 10, y2 + 1, x1 + 13, y2 + 4, 16, 0, "fence_light", "fence", "fence_dark")
 end
 
+-- One tile of the greenhouse's painted glass walls (Gemini, 2026-12-24). b = its strip
+-- (map.wallStrips). false for any other glass room, or if the pictures aren't there.
+function world.glassWall(region, col, row, b)
+  if region ~= "greenhouse" then return false end
+  local r = map.rooms[region]
+  local across, down = col - r.x / T - 1, row - r.y / T - 1      -- 1 = the first tile of floor
+  local pose
+  if b.notch then pose = b[1] == 0 and "end" or "post"
+  elseif b.top then pose = "back" .. across
+  elseif b.left then pose = "left" .. down
+  elseif b[2] == 18 then pose = "front" .. (across > 3 and across - 1 or across)     -- (the door is the third tile)
+  else pose = "side" .. down end
+  local sx, sy = iso.point((col - 1) * T, (row - 1) * T)
+  love.graphics.setColor(1, 1, 1)
+  return sprites.drawPainted("base.glass_walls", pose, 0, sx, sy)
+end
+
 -- Paints the woods above and left of the place, and the farm's top and left
 -- fences, into one ground square (x, y = its top-left corner on screen),
 -- back to front. They are behind everything Thea can walk among.
@@ -3334,12 +3357,9 @@ end
 -- outdoors ("out") and one for each room on show (the farmhouse has two floors).
 -- Each: list (being drawn), coming (being made), made (what list was made for)
 local statics = { out = {} }
--- Shrub tints for the seasons without their own pictures yet
 -- Shrubs and things lying on the ground, kept in one table (this file is near
 -- Lua's limit of 200 names at its top level)
 local shrubs = {}
-shrubs.TINT = { nil, nil, { 1, 0.8, 0.6 }, { 0.8, 0.76, 0.74 } }
-shrubs.REDDENS = { sumac = true, dogwood = true }       -- these go scarlet in autumn
 -- Whether a shrub shows its fruit, worked out once a day (not every frame)
 shrubs.fruitCache = { day = nil, of = {} }
 function shrubs.fruit(p)
@@ -3355,7 +3375,7 @@ function shrubs.fruit(p)
   return f
 end
 
-function shrubs.add(add, season)
+function shrubs.add(add)
   if perf.off.shrubs then return end
   for _, p in ipairs(map.plants) do
     if p.def.form == "shrub" and p.row >= vis.r1 - 2 and p.row <= vis.r2 + 2
@@ -3363,10 +3383,8 @@ function shrubs.add(add, season)
       local wx, wy = (p.col - 0.5) * T, (p.row - 0.5) * T
       add(wx, wy, function()
         local sx, sy = iso.point(wx, wy)
-        local tint = shrubs.TINT[season]
-        if season == 3 and shrubs.REDDENS[p.def.art] then tint = { 1, 0.62, 0.52 } end
         local a = seeThrough(sx, sy + 4, wx + wy, 40, 50)
-        if tint then love.graphics.setColor(tint[1], tint[2], tint[3], a) else love.graphics.setColor(1, 1, 1, a) end
+        love.graphics.setColor(1, 1, 1, a)
         local fruit = shrubs.fruit(p)
         sprites.drawPainted("base.shrubs", p.def.art .. (fruit and "_fruit" or ""), 0, sx, sy + 3)
       end)
@@ -3472,9 +3490,9 @@ function stills.addThings(add, ctx, watch)
   end
 
   -- shrubs (data/plants.lua): the painted shrub sheet, showing its berries,
-  -- nuts or flowers while they're in season; tinted for autumn and winter
-  -- until they have seasonal pictures. A tapped tree shows its pail.
-  shrubs.add(add, season)
+  -- nuts or flowers while they're in season. The sheet itself changes with the
+  -- time of year (data/painted.lua "looks"). A tapped tree shows its pail.
+  shrubs.add(add)
 end
 
 local function standingThings(ctx)
@@ -4066,6 +4084,7 @@ local function standingThings(ctx)
             local behind = b[1] == 0 and b[3] == 6 and row > rowFrom and world.houseRooms.has(indoorName) and 13 or 0
             sadd(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2 - behind, function()
               if world.houseRooms.wall(indoorName, col, row, b, roomWindows(), day.darkness()) then return end   -- the painted farmhouse
+              if look.glass and world.glassWall(indoorName, col, row, b) then return end                        -- the painted greenhouse
               -- (the greenhouse's glass: see-through, with a thin frame on top)
               if look.glass then boxAlpha = 0.45 end
               box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, look.walls[1], look.walls[2], look.walls[3])
@@ -4170,6 +4189,7 @@ end
 function world.draw(ctx)
   drawRes = ctx.res or 1
   if not isoSheet then loadTiles() end
+  sprites.seasonLook(day.look())
   -- greenhouses: a fresh picture of the room behind the glass, if one is due
   if not ctx.inside then require("src.glass_rooms").update(ctx, world.draw) end
   -- the outdoor place Thea is in (the farm when she's in the house)

@@ -1401,6 +1401,7 @@ function overworld.draw(camX, camY, view, world, viewW)
   worldRef = world
   -- (as soon as she's on the map, while the screen is still fading in, not
   -- when the town first comes near: loading its paintings takes a moment)
+  sprites.seasonLook(day.look())
   if townSeason ~= day.season().key or townRes ~= iso.res then paintTown(world) end
   if stones.res ~= iso.res or stones.season ~= day.season().key then
     paintStones()

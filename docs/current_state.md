@@ -320,6 +320,17 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Villagers' ways through town are worked out a slice per frame (villagers.lua workOnField), so
   setting off somewhere new doesn't make the handheld stutter.
 
+### Early spring and the farm's old things (2026-12-24)
+Gemini's farm sheets (jobs A30 to A37, A01, A15, A17) are cut by `tools/pack_farm_spring.py`.
+- **Looks:** `day.look()` is the season, but "early" in Mudpril. data/painted.lua `looks` lists the sheets
+  with another picture for a look. `sprites.seasonLook` copies it over the sheet it replaces (same layout), so it
+  takes no extra video memory and costs nothing until the look changes. The early trees borrow the autumn
+  trees' place and the early meadow the winter one's. White pine, spruce and cedar stay the same.
+- **Old things:** data/keepsakes.lua says what stands where; src/keepsakes.lua blocks walking and digging.
+  They're scenery for the farm memories. One isn't there if its tiles are already worked, so old saves keep their beds.
+- **Greenhouse walls:** `world.glassWall` draws one painted piece a tile; without the sheet it's the old boxes.
+- **Ready, not used yet:** `base.farm_dog_grown` and `base.farm_dog_young` (the cat's poses), for the pet choice.
+
 ### Seasons, weather and trees
 - Art: small upgrades along the way (lighting, shadows, frames).
 - Seasons and a calendar (Start; data/calendar.lua): weather, daylight and growth follow the
