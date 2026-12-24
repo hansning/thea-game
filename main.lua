@@ -524,6 +524,10 @@ local function openingContext()
     -- worn down, and hasn't had lunch yet
     hungry = farm.finds and player.energy < require("data.opening").lunch.below
       and not (farm.finds.thought and farm.finds.thought.lunch),
+    -- still farming in the jeans from the city, with boxes left that may hold something better
+    jeans = farm.finds and not (farm.finds.thought and farm.finds.thought.clothes)
+      and wardrobe.worn.bottom == "base.jeans" and not wardrobe.worn.full
+      and not wardrobe.owned[require("data.opening").clothes.item] and require("src.house").boxesLeft() > 0,
     -- (seed tins still hidden, and the energy to plant what's in them)
     tins = farm.finds and farm.finds.tins and next(farm.finds.tins) ~= nil and player.energy > 40,
     tired = function(job)
@@ -1131,8 +1135,8 @@ function realUpdate(dt)
     local thought, found = require("src.opening").update(dt, openingContext,
       state.messageTimer <= 0 and #sayQueue == 0 and not player.isBusy() and not game.travel and not cutscene.active)
     if found then
-      bag.add(found.item, found.count)
-      if found.once then                                -- (lunch comes only once)
+      if found.item then bag.add(found.item, found.count) end
+      if found.once then                                -- (lunch and the wish for work clothes come only once)
         farm.finds.thought = farm.finds.thought or {}
         farm.finds.thought[found.once] = true
       end

@@ -66,13 +66,34 @@ check(wait(3):find("scythe") ~= nil, "without the scythe she thinks of fetching 
 ctx.carries = function() return true end
 for _, kind in ipairs({ "mow", "loosen", "rake" }) do
   check(saying(kind, wait(3) or wait(60)), "thinks about: " .. kind)
-  quests.event(kind, nil, 4)
+  if kind == "loosen" then
+    -- proper work clothes: a wish, once she has got her city jeans muddy
+    quests.event(kind, nil, 1)
+    ctx.jeans = true
+    check(wait(3) == nil, "one tile dug: no wish for work clothes yet")
+    quests.event(kind, nil, 1)
+    local wish, gives = wait(3)
+    check(wish == data.clothes.wish and gives.once == "clothes" and not gives.item, "two tiles dug: she wishes for work clothes")
+    ctx.jeans = false                                  -- (main.lua remembers she has wished)
+    quests.event(kind, nil, 2)
+  else
+    quests.event(kind, nil, 4)
+  end
 end
+
+-- Dad's overalls: in the first box after the three of the first task
+local owned = {}
+check(opening.clothesIn(3, owned) == nil and next(owned) == nil, "not in the first three boxes")
+check(opening.clothesIn(4, owned) == data.clothes.found and owned["base.plaid_overalls"], "the next box has Dad's overalls")
+check(opening.clothesIn(5, owned) == nil, "and only that one")
+check(require("src.wardrobe").byId[data.clothes.item], "they're clothes the game knows")
 
 -- Mum's apron: one memory, the first time it goes on
 local had = {}
 check(opening.worn("base.hoodie", had) == nil and opening.worn(data.apron.item, had) == data.apron.say
   and opening.worn(data.apron.item, had) == nil, "the apron brings back how Mum started a day, once")
+check(opening.worn(data.clothes.item, had) == data.clothes.worn and opening.worn(data.clothes.item, had) == nil,
+  "so do Dad's overalls, once")
 
 -- 2. Never trapped
 ctx.hungry = true

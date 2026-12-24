@@ -1166,6 +1166,10 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   the memories, because its player may have built on those tiles.
 - opening.explore: new ground (8x8 tiles) holds back the tutorial's reminders, but not the first thought of a new step.
 - Mum's apron: require("src.mirror").onWorn (set in main.lua) leads to opening.worn, words in data/opening.lua.
+- Dad's old overalls (Hans, 2026-12-24; data/opening.lua `clothes`): two tiles into digging the first bed, still in her
+  city jeans, she wishes for work clothes, once. Any box sorted after the first three has base.plaid_overalls under its
+  usual contents (opening.clothesIn; found early, she never wishes). The shop still sells them to farms without the
+  opening. Looks only. Don't give them a `found` line in data/outfits.lua: that would put them in the dresser.
 - Mum's cellar covers 2 x 2 tiles (data/farm_finds.lua cellar.spot and also) on the south side of the mound "cellar mound"
   in data/maps/farm.tmx (Hans, 2026-12-24). finds.dugIn tells it from a one-tile cellar in a farm opened before that.
 - Something she hasn't the skill for shows only "Look"; the skill's name and numbers are on Dad's list and the skills

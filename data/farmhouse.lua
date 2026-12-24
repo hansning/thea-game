@@ -74,7 +74,8 @@ return {
         -- the bathroom: sink under the window, toilet and shower along the
         -- back wall (the shower slides into the corner: map.cornerSlide), the tub along the low right wall
         ["|"] = { { 3, 1 } }, ["}"] = { { 4, 1 } }, ['"'] = { { 5, 1 } }, ["{"] = { { 5, 3 }, { 5, 4 } },
-        z = { { 1, 5 } }, C = { { 2, 5 } }, A = { { 4, 5 } },     -- a reading corner, and one more box
+        z = { { 1, 5 } }, C = { { 2, 5 } }, A = { { 4, 5 }, { 5, 5 } },   -- a reading corner, one more box,
+        -- and another behind it in the corner: usually the last (Dad's old overalls, data/opening.lua)
       },
     },
   },

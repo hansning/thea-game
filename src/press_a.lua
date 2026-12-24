@@ -398,10 +398,12 @@ local function pressA()
     for _, g in ipairs(found.gives or {}) do bag.add(g[1], g[2]) end
     if found.money then market.money = market.money + found.money end
     local left = house.boxesLeft()
-    game.say(found.text .. (left > 0 and ("  (" .. left .. " boxes to go)") or "  That was the last box!"))
+    game.say(found.text .. (left > 0 and ("  (" .. left .. (left == 1 and " box" or " boxes") .. " to go)") or "  That was the last box!"))
     if house.sortedCount() == 1 then
       game.sayNext("There's a list tucked in the lid, in Dad's left-handed scrawl: all the jobs they couldn't get to. (Start, Fix-it list)")
     end
+    local clothes = farm.finds and require("src.opening").clothesIn(house.sortedCount(), require("src.wardrobe").owned)
+    if clothes then game.sayNext(clothes) end          -- (farms from before the opening don't have them)
     quests.event("sort")
     return
   end

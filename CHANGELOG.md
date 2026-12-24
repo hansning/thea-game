@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
+- After a bit of digging in her city jeans, Thea wishes for proper work clothes; Dad's old overalls turn up in one of the boxes in the house, to wear or not (Hans).
 - The opening has five new paintings in the manner of Kawase Hasui, from the dark city to the lane at first light (Hans).
 - The two gravestones and the flowers she leaves there have their paintings.
 - Mum's cellar is dug into a grassy mound behind the house, its door facing down-left on screen; the pen's fence and the lane moved to make room (Hans).
