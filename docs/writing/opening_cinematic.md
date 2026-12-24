@@ -1,7 +1,7 @@
 # Opening cinematic: Going home
 
 > **Built 2026-12-24 (Claude).** ChatGPT's script, kept word for word below. What the game does differently:
-> three years without power, not six (docs/lore.md and the Spring Supper already say three); nobody's face
+> three years without power, not six (the settled lore and the Spring Supper task already say three); nobody's face
 > or figure in the paintings, because the hero can be Thea, Leo or the player's own; it leads into the
 > walk up the lane with the fox and the raccoon; no sound yet, because the game has none.
 
