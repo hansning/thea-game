@@ -1213,7 +1213,7 @@ base.garden_shed, same task), now 3 x 4 tiles.
   2026-12-15. tools/build_workshop.py cuts them from art_raw/workshop/ and pulls each piece by its
   corners until its edges run along the tile lines (Hans; the painting's own angles are off the grid).
   The long beams, floor, fallen boards, part of the far slope and the hole in the broken roof are drawn
-  by the script; the back beams are copies of the front ones. The paint tins colour all the timber.
+  by the script; the two back beams are drawn as one piece, flush with the posts, so their corner is clean. The paint tins colour all the timber.
 - Saves: version 31. src/farm_move.lua makeRoomForWorkshop moves crops, covers and things off the
   new footprint to the nearest open grass.
 - Winter sharpening (Hans picked it, 2026-12-24): optional, no wear. In winter the bench offers

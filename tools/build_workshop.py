@@ -142,13 +142,42 @@ def along(layer, x):
     return pull(layer, [(x1, y1), (559, y3), (x1, y1 - 10)], [(x, D - IN, BEAM), (x, IN, BEAM), (x, D - IN, BEAM + 10 * TALL)])
 
 
+def back_beams(painting):
+    """The two beams that meet on the back post, in one piece so the corner is clean (Hans):
+    flush with the posts' faces, with their tops showing. Each face takes the painting's own wood."""
+    k = FINAL * 4
+    big = Image.new("RGBA", (BOX[2] * k, BOX[3] * k))
+    d = ImageDraw.Draw(big)
+    at = lambda x, y, up: tuple(v * k for v in world(x, y, up))
+    light, dark = painting.getpixel((466, 217)), painting.getpixel((200, 238))
+    pale = tuple(min(255, int(c * 1.14) + 8) for c in light)
+    back, low, high = IN - 5, BEAM, BEAM + 7                     # (a beam is as thick as a post)
+    left, right = D - IN, W - IN
+    rnd = random.Random(5)
+
+    def face(shape, colour, grain=None):
+        d.polygon([at(*p) for p in shape], fill=colour + (255,))
+        for _ in range(9 if grain else 0):                       # a little grain, along the beam
+            t, long, up = rnd.uniform(0.04, 0.75), rnd.uniform(0.06, 0.2), rnd.uniform(low + 1.5, high - 1.5)
+            d.line([at(*grain(t), up), at(*grain(t + long), up)], fill=tuple(int(c * 0.8) for c in colour) + (255,), width=4)
+        ring = [at(*p) for p in shape + shape[:2]]
+        d.line(ring, fill=INK, width=6, joint="curve")
+
+    face([(IN, IN, low), (IN, left, low), (IN, left, high), (IN, IN, high)], light, lambda t: (IN, IN + (left - IN) * t))
+    face([(IN, IN, low), (right, IN, low), (right, IN, high), (IN, IN, high)], dark, lambda t: (IN + (right - IN) * t, IN))
+    face([(back, left, low), (IN, left, low), (IN, left, high), (back, left, high)], dark)          # their sawn ends
+    face([(right, back, low), (right, IN, low), (right, IN, high), (right, back, high)], light)
+    face([(back, back, high), (right, back, high), (right, IN, high), (IN, IN, high), (IN, left, high), (back, left, high)], pale)
+    return big
+
+
 def back_frame(painting):
-    """The back corner's post and the two beams that meet on it."""
-    return [post(painting, RIGHT_POST, IN, IN), along(long_beam(painting), IN), across(cut(painting, [END_BEAM]), IN)]
+    """The back corner's post, and the two beams resting on it."""
+    return [post(painting, RIGHT_POST, IN, IN, 0, BEAM + 1), back_beams(painting)]
 
 
 def side_posts(painting):
-    return [post(painting, LEFT_POST, IN, D - IN), post(painting, RIGHT_POST, W - IN, IN)]
+    return [post(painting, LEFT_POST, IN, D - IN, 0, BEAM + 1), post(painting, RIGHT_POST, W - IN, IN, 0, BEAM + 1)]
 
 
 def front_frame(painting):
