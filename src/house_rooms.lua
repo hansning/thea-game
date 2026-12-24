@@ -49,6 +49,24 @@ function rooms.part(pose, x, y, tint)
   return sprites.drawPainted("base.house_rooms", pose, 0, sx, sy)
 end
 
+-- Only sheet columns u1..u2 of a part (to fill a small gap)
+local slice
+function rooms.slice(pose, x, y, u1, u2, tint)
+  local sheet = sprites.painted["base.house_rooms"]
+  local p = sheet and sheet.def.poses[pose]
+  if not p then return false end
+  local qx, qy, _, qh = sheet.quads[p.row][p.frames[1]]:getViewport()
+  local W, H = sheet.image:getDimensions()
+  slice = slice or love.graphics.newQuad(0, 0, 1, 1, W, H)
+  slice:setViewport(qx + u1, qy, u2 - u1, qh, W, H)
+  local sx, sy = iso.point(x, y)
+  local s = require("data.painted").scale
+  love.graphics.setColor(tint and tint[1] or 1, tint and tint[2] or 1, tint and tint[3] or 1)
+  love.graphics.draw(sheet.image, slice, sx, sy, 0, s, s, sheet.def.anchor[1] - u1, sheet.def.anchor[2])
+  love.graphics.setColor(1, 1, 1)
+  return true
+end
+
 -- One tile of wall. b = its strip (map.wallStrips), windows = the room's
 -- windows (world_draw roomWindows), dark = how dark it is outside (0 to 1).
 function rooms.wall(region, col, row, b, windows, dark)
@@ -91,7 +109,6 @@ function rooms.townWall(region, col, row, b, windows, look)
   -- every town room and the barn get the painted plaster (Hans 2026-12-23:
   -- "let's paint all the walls inside"); the greenhouse keeps its glass
   if b.inner or (look and look.glass) then return false end
-  if b.notch then return true end                     -- (the parts meet without a post)
   local x, y = (col - 1) * T, (row - 1) * T
   -- homes keep the plaster's own cream; other buildings wash it halfway
   -- toward their own wall colour, so the store, the bar and the barn differ
@@ -99,6 +116,16 @@ function rooms.townWall(region, col, row, b, windows, look)
   if look and region:sub(1, 5) ~= "home_" then
     local r, g, bl = palette.get(look.walls[2])
     tint = { 0.5 + r * 0.5, 0.5 + g * 0.5, 0.5 + bl * 0.5 }
+  end
+  if b.notch then
+    -- the back corner post: both walls' plaster is carried the last few
+    -- pixels into the corner, so the two tops join without a dip
+    -- (Hans 2026-12-23: "corner painting all look a bit funny")
+    if b[1] == 18 and b[2] == 18 then
+      rooms.slice("back_plain", x, y + 18, 72, 84, tint)
+      rooms.slice("left_plain", x + 18, y, 12, 24, tint)
+    end
+    return true
   end
   if b.top then
     local pose = "back_plain"
@@ -123,13 +150,31 @@ end
 -- the back wall, not the left one (the same painting, turned round)
 -- The painted chimney stops short of the wall top, with a flat top (Hans
 -- 2026-12-23: "this chimney needs addressing"). So the stack is carried on
--- up to the top of the wall by repeating a band of its own stones, and gets
--- the same dark cut top as the walls. In the sheet's own pixels: the stack's
--- columns in each picture, the band repeated, its top face, and the wall top.
+-- up to the top of the wall by repeating a band of its own stones. In the
+-- sheet's own pixels: the stack's columns in each picture, the band repeated,
+-- and the wall top (the middle of the cut).
 local STACK = { fireplace = { 14, 44 }, fireplace_back = { 52, 82 } }
-local BAND, TOPFACE, WALLTOP = { 52, 60 }, { 46, 52 }, 35
-local band, cap                      -- two quads, made once
-local function chimney(pose, sx, sy)
+local BAND, WALLTOP = { 52, 60 }, 35
+-- Its top is cut along the slope of the wall it stands against, like the
+-- walls' own cut tops (Hans 2026-12-23: "terminated at a wrong angle"): a
+-- left wall's top rises to the right on screen, a back wall's falls.
+local mesh                           -- one small mesh, reused (up to 5 corners)
+local function clipBelow(pts, top)
+  -- keep the part of a polygon below the line top(u) (Sutherland-Hodgman)
+  local out = {}
+  for i = 1, #pts do
+    local p, q = pts[i], pts[i % #pts + 1]
+    local pin, qin = p[2] >= top(p[1]), q[2] >= top(q[1])
+    if pin then out[#out + 1] = p end
+    if pin ~= qin then
+      local dp, dq = p[2] - top(p[1]), q[2] - top(q[1])
+      local t = dp / (dp - dq)
+      out[#out + 1] = { p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t }
+    end
+  end
+  return out
+end
+local function chimney(pose, sx, sy, back)
   local sheet = sprites.painted["base.house_rooms"]
   local p = sheet and sheet.def.poses[pose]
   if not p then return end
@@ -138,19 +183,42 @@ local function chimney(pose, sx, sy)
   local c = STACK[pose]
   local s = require("data.painted").scale
   local ax, ay = sheet.def.anchor[1], sheet.def.anchor[2]
-  band = band or love.graphics.newQuad(0, 0, 1, 1, W, H)
-  cap = cap or love.graphics.newQuad(0, 0, 1, 1, W, H)
-  band:setViewport(qx + c[1], qy + BAND[1], c[2] - c[1], BAND[2] - BAND[1], W, H)
-  cap:setViewport(qx + c[1], qy + TOPFACE[1], c[2] - c[1], TOPFACE[2] - TOPFACE[1], W, H)
+  local w, h = c[2] - c[1], BAND[2] - BAND[1]
+  -- the cut line, in the sheet's pixels: half a pixel up or down per pixel across
+  local drop = w / 2
+  local lTop = back and WALLTOP - drop / 2 or WALLTOP + drop / 2
+  local function top(u) return lTop + (back and 1 or -1) * (u - c[1]) / 2 end
+  local lowest = math.max(top(c[1]), top(c[2]))
+  local highest = math.min(top(c[1]), top(c[2]))
+  local function X(u) return sx + (u - ax) * s end
+  local function Y(v) return sy + (v - ay) * s end
+  mesh = mesh or love.graphics.newMesh(5, "fan", "stream")
+  mesh:setTexture(sheet.image)
   love.graphics.setColor(1, 1, 1)
-  -- (a band's top row at sheet row "at" lands where that row would be)
-  local function put(quad, at) love.graphics.draw(sheet.image, quad, sx, sy, 0, s, s, ax - c[1], ay - at) end
-  local h = BAND[2] - BAND[1]
+  -- bands of its own stones, from the painted top upward, each cut by the line
   local at = BAND[1] - h
-  while at > WALLTOP do put(band, at); at = at - h end
-  put(band, WALLTOP)
-  love.graphics.setColor(palette.get("fence"))         -- the top, in the wall trim's wood colour
-  put(cap, WALLTOP - (TOPFACE[2] - TOPFACE[1]) + 2)
+  while at + h > highest do
+    local pts = { { c[1], at }, { c[2], at }, { c[2], at + h }, { c[1], at + h } }
+    if at < lowest then pts = clipBelow(pts, top) end
+    if #pts >= 3 then
+      local verts = {}
+      for i, q in ipairs(pts) do
+        verts[i] = { X(q[1]), Y(q[2]), (qx + q[1]) / W, (qy + BAND[1] + q[2] - at) / H, 1, 1, 1, 1 }
+      end
+      for i = #verts + 1, 5 do verts[i] = verts[#verts] end
+      mesh:setVertices(verts)
+      mesh:setDrawRange(1, #pts)
+      love.graphics.draw(mesh)
+    end
+    at = at - h
+  end
+  -- the cut top: a thin strip of the wall trim's wood, along the line
+  local t = 3
+  love.graphics.setColor(palette.get("fence"))
+  love.graphics.polygon("fill", X(c[1]), Y(top(c[1])), X(c[2]), Y(top(c[2])),
+    X(c[2]), Y(top(c[2]) + t), X(c[1]), Y(top(c[1]) + t))
+  love.graphics.setColor(palette.get("ink"))
+  love.graphics.line(X(c[1]), Y(top(c[1])), X(c[2]), Y(top(c[2])))
   love.graphics.setColor(1, 1, 1)
 end
 
@@ -158,7 +226,7 @@ function rooms.fireplace(x, y, back)
   local pose = back and "fireplace_back" or "fireplace"
   if not rooms.part(pose, x, y) then return false end
   local sx, sy = iso.point(x, y)
-  chimney(pose, sx, sy)
+  chimney(pose, sx, sy, back)
   fires.hearth(sx + (back and 6 or -6), sy + 4, back)     -- (the middle of the painted opening)
   return true
 end

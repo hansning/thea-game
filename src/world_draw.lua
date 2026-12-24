@@ -169,7 +169,13 @@ local function groundName(col, row)
     if ch == "t" and map.letter(col, row + 1) ~= "a" and map.letter(col - 1, row) ~= "a" then return "sand" end
   end
   if ch == "d" then return "path" end
-  if ch == "E" then return "path" end            -- the way out: a dirt doorstep
+  if ch == "E" then
+    -- (a town room's doorway is its own floor: a dirt doorstep there spilled
+    -- out past the walls, at the boathouse onto the water: Hans 2026-12-23)
+    local r = map.regions[map.regionOfRow(row)]
+    if r and r.look then return "floor" end
+    return "path"                                 -- the way out: a dirt doorstep
+  end
   -- the town's rooms: the room's own floor runs under all its furniture
   local under = world.furniture.floorUnder(ch, map.regionOfRow(row))
   if under then ch = under end
@@ -217,10 +223,12 @@ local function groundName(col, row)
   if ch == "x" or ch == "J" or ch == "U" then return "field_bare" end
   if ch == "b" or ch == "L" or ch == "^" or ch == "/" or ch == "[" or ch == "]" then return "sand" end   -- (the playground's sand too)
   if ch == "~" then
-    -- (the boathouse slip's last row, the gap in its front wall, is left
-    -- clear so the lake outside shows through: Hans 2026-12-23 "the water is weird")
+    -- (the boathouse slip: its own water is drawn tile by tile over the
+    -- room's floor (drawRoomFloor), since the painted water square spills
+    -- onto the walkway beside it; its last row, the gap in the front wall, is
+    -- left clear so the lake outside shows through: Hans 2026-12-23)
     local r = map.regions[map.regionOfRow(row)]
-    if r and r.look and row == r.last then return nil end
+    if r and r.look then return nil end
   end
   if ch == "~" or ch == "F" then return "water" end     -- (F: the beaver lodge stands in the pond)
   -- the North Woods: shady forest floor (also under boulders, logs, the snag
@@ -1015,7 +1023,7 @@ local function drawGroundCached(ctx)
     -- (tile by tile it cost as much as half the town)
     local h = map.regions[indoorName]
     forgetOldRooms(indoorName)
-    bakeArea("room:" .. indoorName .. ":floor", farm.version, 0, (h.first - 1) * T, h.cols * T, h.last * T, 48, 1, function()
+    bakeArea("room:" .. indoorName .. ":floor", farm.version, 0, (h.first - 1) * T, h.cols * T, h.last * T + 12, 48, 1, function()
       if h.look and h.look.round then drawRoundRoom(h, h.look); return end
       local r1, r2, c1, c2 = vis.r1, vis.r2, vis.c1, vis.c2
       vis.r1, vis.r2, vis.c1, vis.c2 = h.first, h.last, 1, h.cols
@@ -1039,6 +1047,38 @@ local function drawGroundCached(ctx)
             love.graphics.setColor(palette.get("cream", 0.6 * fade))
             local mx, my = iso.point(x + 12, y + 12)
             love.graphics.line(mx - 5, my, mx - 1, my - 1, mx + 4, my)     -- a ripple
+            -- depth (Hans 2026-12-23: "show some depth between the indoor dock
+            -- and water"): the water sits below the boards, so the walkway's
+            -- edge shows its plank side (a shadow band on the water looked wrong, Hans)
+            if map.letter(col + 1, row) ~= "~" then
+              local function at(wx, wy, down) local px, py = iso.point(wx, wy); return px, py + (down or 0) end
+              local e1x, e1y = at(x + T, y); local e2x, e2y = at(x + T, y + T + 1)
+              love.graphics.setColor(palette.get("fence_dark"))           -- the boards' side, dipping to the water
+              love.graphics.polygon("fill", e1x, e1y, e2x, e2y, e2x - 2, e2y + 3, e1x - 2, e1y + 3)
+              love.graphics.setColor(palette.get("ink", 0.6))
+              love.graphics.line(e1x - 2, e1y + 3, e2x - 2, e2y + 3)
+            end
+          end
+        end
+      end
+      -- the boathouse stands out over the bay on stilts (Hans 2026-12-23:
+      -- "maybe we need stilts"): posts under its front edge, into the water
+      if h.look and h.look.slip then
+        local function post(wx, wy)
+          local px, py = iso.point(wx, wy)
+          love.graphics.setColor(palette.get("fence_dark"))
+          love.graphics.rectangle("fill", px - 1.5, py, 3, 9)
+          love.graphics.setColor(palette.get("ink", 0.7))
+          love.graphics.line(px - 1.5, py, px - 1.5, py + 9)
+          love.graphics.setColor(palette.get("cream", 0.55))
+          love.graphics.line(px - 4, py + 9.5, px + 4, py + 9.5)       -- where it meets the water
+        end
+        local fy, row = (h.last - 1) * T + 6, h.last
+        post(21, fy - 6)                                  -- (the left wall's front end)
+        for col = 2, h.cols do
+          if map.letter(col, row) == "W" then
+            post((col - 1) * T, fy)
+            if map.letter(col + 1, row) ~= "W" then post(col * T, fy) end
           end
         end
       end

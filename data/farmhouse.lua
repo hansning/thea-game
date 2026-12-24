@@ -57,9 +57,10 @@ return {
         -- the window, then the two warm things side by side
         i = { { 2, 1 } }, u = { { 3, 1 } }, K = { { 4, 1 } }, ["@"] = { { 5, 1 } },
         -- (Hans 2026-12-23: the armchair alone in the middle of the room was
-        -- "nonsensical"; now it stands by the hearth, the table by the window)
+        -- "nonsensical"; now it stands by the hearth, and the table is by the
+        -- kitchen: "it should be close to the kitchen")
         o = { { 5, 3 } },                                         -- Dad's armchair, at the fireside
-        C = { { 3, 4 } }, T = { { 3, 5 } },                       -- the table, a chair drawn up
+        T = { { 3, 3 } }, C = { { 3, 4 } },                       -- the table by the kitchen, a chair drawn up
         A = { { 2, 3 }, { 2, 4 } },                               -- waiting at the side of the stairs
       },
     },
