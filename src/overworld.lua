@@ -516,7 +516,7 @@ end
 local MIST_STEP = 3          -- squares between puffs
 local MIST_TIME = 14         -- seconds for one puff to drift across its patch
 local mistBatch, mistAt = nil, -1
-local MIST_RATE = 1 / 15     -- the puffs are moved 15 times a second (they drift slowly)
+local MIST_RATE = 1 / 8      -- the puffs are moved 8 times a second (they drift slowly)
 local function drawMist(qc, qr, reach, camX, camY, view, now, viewW, force)
   if not sprites.mistImage then return end
   mistBatch = mistBatch or love.graphics.newSpriteBatch(sprites.mistImage, 800, "stream")
@@ -557,7 +557,7 @@ local function drawMist(qc, qr, reach, camX, camY, view, now, viewW, force)
           local size = 1.8 + (h % 7) / 8
           -- two bright puffs for each soft blue one, which gives the cloud its hollows
           local tint = h % 3 == 0 and hollow or bright
-          sy = sy - liftAt((c - 1) * T, (r - 1) * T)
+          sy = sy - cornerLift(fc, fr)
           mistBatch:setColor(tint[1], tint[2], tint[3], a * tint[4])
           mistBatch:add(sx, sy, 0, size, size, mw / 2, mh / 2)
         end
@@ -647,18 +647,17 @@ local function addTile(n, sx, sy, a, b, c, d, shade)
 end
 -- one square of water. Each corner has its own shade of blue, rippling
 -- slowly with time (rippleWater), so the lake shimmers instead of looking tiled.
--- (fa..fd: how clear of fog each corner is, 0 to 1, so the water fades into the fog)
 -- Returns { verts = its six triangle corners, at = which map corner each one is }
 local LAKE, LAKE_LIGHT = { palette.get("lake") }, { palette.get("lake_light") }
-local function waterSquare(col, row, sx, sy, a, b, c, d, fa, fb, fc, fd)
+local function waterSquare(col, row, sx, sy, a, b, c, d)
   emitted = {}
   local r, g, bl = LAKE[1], LAKE[2], LAKE[3]
   local k = row * 4096 + col
   local top, right, bottom, left = k, k + 1, k + 4097, k + 4096
-  emit(sx, sy - a, 0, 0, r, g, bl, fa); emit(sx + 16, sy + 8 - b, 0, 0, r, g, bl, fb)
-  emit(sx, sy + 16 - d, 0, 0, r, g, bl, fd)
-  emit(sx, sy - a, 0, 0, r, g, bl, fa); emit(sx, sy + 16 - d, 0, 0, r, g, bl, fd)
-  emit(sx - 16, sy + 8 - c, 0, 0, r, g, bl, fc)
+  emit(sx, sy - a, 0, 0, r, g, bl, 1); emit(sx + 16, sy + 8 - b, 0, 0, r, g, bl, 1)
+  emit(sx, sy + 16 - d, 0, 0, r, g, bl, 1)
+  emit(sx, sy - a, 0, 0, r, g, bl, 1); emit(sx, sy + 16 - d, 0, 0, r, g, bl, 1)
+  emit(sx - 16, sy + 8 - c, 0, 0, r, g, bl, 1)
   return { verts = emitted, at = { top, right, bottom, top, bottom, left } }
 end
 -- Work out the water's colours for this moment. Four squares share each map
@@ -711,16 +710,14 @@ local function setupPainted()
     end
   end
 end
-local UP, LIGHTS, ALPHAS = { 0, 0, 0, 0 }, { 1, 1, 1, 1 }, { 1, 1, 1, 1 }
+local UP, LIGHTS = { 0, 0, 0, 0 }, { 1, 1, 1, 1 }
 -- one square of painted land: a, b, c, d = the lift of its top, right, left
 -- and bottom corners; la..ld = the light at those corners; fringe = fade out
 -- past the edges (only where a neighbour is a different ground)
--- fa..fd = how clear of fog each corner is (0 = the land fades away into the fog)
-local function addPainted(list, sx, sy, a, b, c, d, la, lb, lc, ld, fringe, fa, fb, fc, fd)
+local function addPainted(list, sx, sy, a, b, c, d, la, lb, lc, ld, fringe)
   UP[1], UP[2], UP[3], UP[4] = a, b, d, c
   LIGHTS[1], LIGHTS[2], LIGHTS[3], LIGHTS[4] = la, lb, ld, lc
-  ALPHAS[1], ALPHAS[2], ALPHAS[3], ALPHAS[4] = fa, fb, fd, fc
-  softGround.tile(emit, sx, sy, UP, LIGHTS, list.tr, list.tg, list.tb, list.pw, list.ph, fringe, nil, ALPHAS, list.wide)
+  softGround.tile(emit, sx, sy, UP, LIGHTS, list.tr, list.tg, list.tb, list.pw, list.ph, fringe, nil, nil, list.wide)
 end
 
 -- What shows under a road square: the land beside it (the first neighbour
@@ -746,17 +743,22 @@ local inField = { f = coast.mask(function(col, row) return overworld.letter(col,
 -- bare sand just before the water
 local function awayFromShore(v) return math.max(0, math.min(1, (v - 0.58) / 0.2)) end
 -- Emit one point of the ground, given in squares (src/coast.lua), at its own
--- height and with the light blended between its square's corners (cornerLight)
+-- height and light, both blended between its square's corners (cornerLight)
 local LIT = {}
 local function cornerLight(col, row)
   LIT[1], LIT[2], LIT[3], LIT[4] = light(col, row), light(col + 1, row), light(col, row + 1), light(col + 1, row + 1)
+  LIT[5], LIT[6], LIT[7], LIT[8] = cornerLift(col, row), cornerLift(col + 1, row), cornerLift(col, row + 1), cornerLift(col + 1, row + 1)
   LIT.x, LIT.y = col - 1, row - 1
+end
+-- blend the four corners' values, from place "i" on in LIT
+local function blend(i, x, y)
+  local fx, fy = x - LIT.x, y - LIT.y
+  return (LIT[i] + (LIT[i + 1] - LIT[i]) * fx) * (1 - fy) + (LIT[i + 2] + (LIT[i + 3] - LIT[i + 2]) * fx) * fy
 end
 local function groundPoint(list, x, y, tint, a)
   local px, py = iso.point(x * T, y * T)
-  local fx, fy = x - LIT.x, y - LIT.y
-  local s = ((LIT[1] + (LIT[2] - LIT[1]) * fx) * (1 - fy) + (LIT[3] + (LIT[4] - LIT[3]) * fx) * fy) * tint
-  emit(px, py - liftAt(x * T, y * T), px / list.pw, py / list.ph, list.tr * s, list.tg * s, list.tb * s, a)
+  local s = blend(1, x, y) * tint
+  emit(px, py - blend(5, x, y), px / list.pw, py / list.ph, list.tr * s, list.tg * s, list.tb * s, a)
 end
 -- a letter that's the same kind as this one, here or right beside: which square has it
 local BESIDE = { { 0, 0 }, { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 } }
@@ -771,14 +773,14 @@ addShore = function(parts, col, row)
   local list = nearest("k", col, row) and paintedOf.k or paintedOf.b
   cornerLight(col, row)
   emitted = {}
-  coast.fill(onLand, col, row, 0.5, nil, function(x, y, v)
+  coast.fill(onLand, col, row, 0.5, nil, 0.64, function(x, y, v)
     groundPoint(list, x, y, 0.74 + 0.26 * math.min(1, (v - 0.5) / 0.14), 1)
   end)
   if #emitted > 0 then parts[#parts + 1] = { list = list, verts = emitted } end
   emitted = {}
-  coast.fill(onLand, col, row, 0.36, 0.52, function(x, y, v)
+  coast.fill(onLand, col, row, 0.36, 0.52, nil, function(x, y, v)
     local px, py = iso.point(x * T, y * T)
-    emit(px, py - liftAt(x * T, y * T), 0, 0, FOAM[1], FOAM[2], FOAM[3], math.max(0, math.min(1, (v - 0.36) / 0.13)) * 0.75)
+    emit(px, py - blend(5, x, y), 0, 0, FOAM[1], FOAM[2], FOAM[3], math.max(0, math.min(1, (v - 0.36) / 0.13)) * 0.75)
   end)
   if #emitted > 0 then parts[#parts + 1] = { list = foam, verts = emitted } end
 end
@@ -795,9 +797,11 @@ addFields = function(parts, col, row)
         -- (some ploughed lots are up already: young green rows)
         local look = ch == "f" and dice < 0.4 and list.young or list
         cornerLight(col, row)
+        -- (by the shore the field thins out too, so it needs its little pieces)
+        local fieldPlain = coast.range(onLand, col, row) > 0.8 and 0.5 or nil
         emitted = {}
-        coast.fill(mask, col, row, 0.42, nil, function(x, y, v)
-          groundPoint(look, x, y, tint, math.min(1, (v - 0.42) / 0.08) * awayFromShore(coast.at(onLand, x, y)))
+        coast.fill(mask, col, row, 0.42, nil, fieldPlain, function(x, y, v)
+          groundPoint(look, x, y, tint, math.min(1, (v - 0.42) / 0.08) * (fieldPlain and 1 or awayFromShore(coast.at(onLand, x, y))))
         end)
         if #emitted > 0 then parts[#parts + 1] = { list = list, verts = emitted } end
       end
@@ -982,17 +986,6 @@ local function put(list, depth, lift, fn, still)
   end })
 end
 
--- How clear of fog a corner is: the share of the four squares meeting
--- there that Thea has seen. The land fades smoothly into the fog (the
--- dark background) by it, instead of stopping at a row of diamond edges.
-local function clear(col, row)
-  local n = 0
-  if seenAt(col - 1, row - 1) then n = n + 1 end
-  if seenAt(col, row - 1) then n = n + 1 end
-  if seenAt(col - 1, row) then n = n + 1 end
-  if seenAt(col, row) then n = n + 1 end
-  return n / 4
-end
 -- the light at a corner, from the slope around it: land facing the light
 -- (top left) a touch brighter, facing away a touch darker, high land a
 -- little brighter. Worked out per corner, so the shading flows smoothly
@@ -1084,8 +1077,9 @@ end
 local function makeSquare(col, row, season, world)
   local seen = seenAt(col, row)
   local edge = not seen and (seenAt(col - 1, row) or seenAt(col + 1, row) or seenAt(col, row - 1) or seenAt(col, row + 1))
+  -- (the cloud drawn over it all hides the edge: src/fog.lua)
   -- deep fog (a square she hasn't seen and isn't next to) is simply not
-  -- drawn: the dark background shows through, which costs nothing
+  -- drawn: the fog colour shows through, which costs nothing
   if not seen and not edge then return false end
   local sq = {}
   local function add(depth, lift, fn, still)
@@ -1107,13 +1101,12 @@ local function makeSquare(col, row, season, world)
   local lift = (a + b + c + d) / 4           -- things standing here sit at the middle
   -- water shimmers gently; land facing the light (top left) is a touch
   -- brighter, land facing away a touch darker, and high land a little brighter
-  local driest, _ = coast.range(onLand, col, row)
-  local shore = driest < 0.99
+  local wettest, driest = coast.range(onLand, col, row)
+  local shore = wettest < 0.8                   -- (near enough to water to have an edge, or thin out to sand)
   if shore then
-    sq.water = waterSquare(col, row, sx, sy, a, b, c, d,
-      clear(col, row), clear(col + 1, row), clear(col, row + 1), clear(col + 1, row + 1))
+    sq.water = waterSquare(col, row, sx, sy, a, b, c, d)
     sq.parts = {}
-    addShore(sq.parts, col, row)
+    if driest > 0.3 then addShore(sq.parts, col, row) end
   end
   -- a road square: the land beside it shows through (the road itself
   -- is drawn as a smooth ribbon along its line, see addRoads), or
@@ -1136,8 +1129,7 @@ local function makeSquare(col, row, season, world)
     sq.list, emitted = list, {}
     sq.verts = emitted
     addPainted(list, sx, sy, a, b, c, d, light(col, row), light(col + 1, row), light(col, row + 1),
-      light(col + 1, row + 1), fringe or edge or shore,
-      clear(col, row), clear(col + 1, row), clear(col, row + 1), clear(col + 1, row + 1))
+      light(col + 1, row + 1), fringe or shore)
     if shore then
       -- it thins out to sand before the water (each point's place on the flat
       -- map is worked back from its place in the painting)
@@ -1245,6 +1237,11 @@ local function show(k, sq)
   for _, p in ipairs(sq.parts or NONE) do p.first = place(p.list, p.verts) end
   shown[k], shownCount = sq, shownCount + 1
 end
+-- Show this square at place k, instead of the one there now if that looks different
+local function swapIn(k, sq)
+  if shown[k] and shown[k] ~= sq then hide(k) end
+  if sq and not shown[k] then show(k, sq) end
+end
 -- Drop the squares that look different now: all of them in a new season or
 -- after loading a save, else those beside land that came out of the fog
 local function freshenSquares(season)
@@ -1257,7 +1254,11 @@ local function freshenSquares(season)
     for i = 1, #lifted, 2 do
       fog.lift(lifted[i], lifted[i + 1], chunks.seenVersion)      -- (its cloud starts to clear)
       for row = lifted[i + 1] - 1, lifted[i + 1] + 1 do
-        for col = lifted[i] - 1, lifted[i] + 1 do squares[row * 4096 + col] = nil end
+        for col = lifted[i] - 1, lifted[i] + 1 do
+          -- (the land beside it stays as it is: only deep fog next to it gets drawn now)
+          local k = row * 4096 + col
+          if squares[k] == false or row == lifted[i + 1] and col == lifted[i] then squares[k] = nil end
+        end
       end
     end
   end
@@ -1280,10 +1281,10 @@ end
 -- few of its squares get new colours each frame (WATER_STEP), going round and
 -- round, which is plenty for a slow ripple.
 local built = { key = nil, camX = 0, camY = 0, statics = {}, waters = {}, waterNext = 1, batches = {} }
-local MARGIN = 48          -- screen pixels of ground gathered beyond each edge of the view
+local MARGIN = 64          -- screen pixels of ground gathered beyond each edge of the view
 local WATER_STEP = 60      -- water squares given new colours each frame
 
-local MAKE_TIME = 0.004    -- seconds a frame for making new squares
+local MAKE_TIME = 0.004    -- seconds a frame for working out the next picture
 -- Call fn(col, row) for each square in the view grown by MARGIN on every side
 local function eachInView(camX, camY, view, viewW, qc, qr, reach, fn)
   local vx, vy, vw, vh = camX - MARGIN, camY - MARGIN, viewW + 2 * MARGIN, view + 2 * MARGIN
@@ -1303,13 +1304,92 @@ end
 -- The cloud over what she hasn't seen (src/fog.lua), and the puffs drifting
 -- along its edge. fresh = the view was put together again this frame.
 local function drawCloud(reach, camX, camY, view, now, viewW, fresh)
-  if fresh then fog.build(built.qc, built.qr, reach, cornerLift, chunks.isSeen) end
   local qc, qr = squareOf(overworld.x, overworld.y)
   fog.follow(qc, qr, reach + 6, chunks.isSeen)
   fog.update(math.min(0.1, now - (built.drawnAt or now)), built.seen or 0)
   built.drawnAt = now
   fog.draw(now)
   drawMist(built.qc, built.qr, reach, camX, camY, view, now, viewW, fresh)
+end
+
+-- Work out everything that stands or lies in the view: the job's new squares
+-- first, then the roads, then the lists of what to draw. It runs as a
+-- coroutine (a function that can stop half-way and carry on next frame):
+-- rest() stops it once this frame's time is used up.
+local function assemble(job)
+  local season, world, qc, qr, REACH = job.season, job.world, job.qc, job.qr, job.reach
+  local statics, waters = job.statics, job.waters
+  local function add(depth, lift, fn) put(statics, depth, lift, fn) end
+  local function rest()
+    if love.timer.getTime() > job.stopAt then coroutine.yield() end
+  end
+  seenMemo = {}
+  land.texture = sheet
+  freshenSquares(season)
+  if squareCount > KEEP then forgetFar(qc, qr, REACH - 6) end
+  -- 1. squares that are new, or look different now
+  local new = {}
+  eachInView(job.camX, job.camY, job.view, job.viewW, qc, qr, REACH, function(col, row)
+    local k = row * 4096 + col
+    local sq = squares[k]
+    if sq == nil or shown[k] ~= (sq or nil) then new[#new + 1] = k end
+  end)
+  rest()
+  for _, k in ipairs(new) do
+    swapIn(k, squareOnMap(k % 4096, math.floor(k / 4096), season, world))
+    rest()
+  end
+  -- 2. the roads
+  addRoads(qc, qr, REACH)
+  rest()
+  -- 3. the water, and what stands on the land
+  built.turn = (built.turn or 0) + 1       -- (marks the squares in view this time)
+  local n = 0
+  eachInView(job.camX, job.camY, job.view, job.viewW, qc, qr, REACH, function(col, row)
+    local sq = shown[row * 4096 + col]
+    if sq then
+      sq.turn = built.turn
+      if sq.water then waters[#waters + 1] = sq.water end
+      if sq.things then
+        for i = 1, #sq.things do statics[#statics + 1] = sq.things[i] end
+      end
+    end
+    n = n + 1
+    if n % 32 == 0 then rest() end
+  end)
+  -- the broken bridge: splintered planks at its end, and posts left in the water
+  local bb = data.brokenBridge
+  if math.abs(bb.at[1] - qc) < REACH and math.abs(bb.at[2] - qr) < REACH and chunks.isSeen(bb.at[1], bb.at[2]) then
+    local bx, by = (bb.at[1] - 0.5) * T, (bb.at[2] - 0.5) * T
+    add(bx + by, liftAt(bx, by), function()
+      for i, long in ipairs({ 9, 3, 12, 6 }) do                -- planks of uneven length
+        world.box(bx - 9 + i * 4, by + 8, bx - 6 + i * 4, by + 10 + long, 1.5, 0, "fence", "fence_dark", "bark")
+      end
+    end)
+    for i, p in ipairs(bb.posts) do
+      local px, py = (p[1] - 0.5) * T, (p[2] - 0.5) * T
+      add(px + py, 0, function()
+        world.box(px - 9, py - 1, px - 6, py + 2, 10 - i * 2, 0, "fence", "fence_dark", "bark")
+        world.box(px + 6, py - 1, px + 9, py + 2, 5 + i, 0, "fence", "fence_dark", "bark")
+        if i == 1 then world.box(px - 10, py - 1, px + 3, py + 2, 2, 7, "fence", "fence_dark", "bark") end   -- a beam still hanging on
+      end)
+    end
+  end
+  if shownCount > MOST_SHOWN then
+    for k, sq in pairs(shown) do if sq.turn ~= built.turn then hide(k) end end
+  end
+  wipeGround()
+  rest()
+  fog.build(qc, qr, REACH, cornerLift, chunks.isSeen, job.camX - MARGIN, job.camY - MARGIN, job.viewW + 2 * MARGIN, job.view + 2 * MARGIN)       -- the cloud's cloth
+  rest()
+  job.farmTrees = farmTrees
+  if math.abs(farmBlock.col - qc) < REACH and math.abs(farmBlock.row - qr) < REACH then
+    for _, tree in ipairs(miniFarmTrees(season, world, chunks.height(farmBlock.col, farmBlock.row) * LEVEL)) do
+      statics[#statics + 1] = tree
+    end
+  end
+  table.sort(statics, byDepth)
+  rest()
 end
 
 -- camX, camY = the top-left of the view (in screen pixels before zooming);
@@ -1343,91 +1423,34 @@ function overworld.draw(camX, camY, view, world, viewW)
   -- (Rebuilt too when the view grows or shrinks a lot: zooming in or out.)
   local fogChanged = built.seen ~= chunks.seenVersion and now - (built.at or 0) > 0.3
   local slid = math.max(math.abs(camX - built.camX), math.abs(camY - built.camY))
-  -- New squares are made first, a few milliseconds a frame, while the old
-  -- picture is still shown (coming = the ones still to make). Only then is
-  -- everything put together again. If the view gets to the edge first, or
-  -- something else changed, it's all done at once.
-  local coming = built.coming
-  if not coming and squaresSeason == season and not chunks.lifted.all and (fogChanged or slid > MARGIN / 2) then
-    coming = { next = 1, seen = chunks.seenVersion }
-    built.coming = coming
-    seenMemo = {}
-    freshenSquares(season)
-    eachInView(camX, camY, view, viewW, qc, qr, REACH, function(col, row)
-      if squares[row * 4096 + col] == nil then coming[#coming + 1] = row * 4096 + col end
-    end)
-  end
-  if coming then
-    local stop = love.timer.getTime() + MAKE_TIME
-    while coming[coming.next] and love.timer.getTime() < stop do
-      local k = coming[coming.next]
-      squareOnMap(k % 4096, math.floor(k / 4096), season, world)
-      coming.next = coming.next + 1
-    end
-  end
-  local rebuild = squaresSeason ~= season or built.season ~= season or slid > MARGIN - 8
-    or coming and not coming[coming.next]
+  -- The new picture is worked out a few milliseconds a frame (assemble, above)
+  -- while the old one is still shown (built.coming = the work under way). If the
+  -- view gets to the old one's edge first, the season changed or a save
+  -- was loaded, it's all finished at once.
+  local must = built.season ~= season or squaresSeason ~= season or chunks.lifted.all or slid > MARGIN - 8
     or math.abs(view - (built.view or view)) > MARGIN - 8 or viewW ~= (built.viewW or viewW)
-    or built.farmTrees ~= farmTrees
+  if built.coming and (squaresSeason ~= season or chunks.lifted.all) then built.coming = nil end
+  if not built.coming and (must or fogChanged or slid > 24 or built.farmTrees ~= farmTrees) then
+    built.coming = { season = season, seen = chunks.seenVersion, at = now, camX = camX, camY = camY, view = view, viewW = viewW,
+                     qc = qc, qr = qr, reach = REACH, world = world, statics = {}, waters = {}, run = coroutine.create(assemble) }
+  end
+  local coming = built.coming
+  local rebuild = false
+  if coming then
+    coming.stopAt = must and math.huge
+      or love.timer.getTime() + MAKE_TIME * (0.7 + 2 * math.max(0, slid - 32) / 24)    -- (hurrying when the edge comes near, as when she runs)
+    repeat
+      local ok, err = coroutine.resume(coming.run, coming)
+      if not ok then error(err, 0) end
+      rebuild = coroutine.status(coming.run) == "dead"
+    until rebuild or not must
+  end
   overworld.busy = rebuild and "putting the map together" or coming and "making new map squares" or nil
   if rebuild then
-    built.season, built.seen, built.at = season, coming and coming.seen or chunks.seenVersion, now
     built.coming = nil
-    built.camX, built.camY, built.view, built.viewW = camX, camY, view, viewW
-    built.qc, built.qr = qc, qr
-    built.statics, built.waters = {}, {}
-    if not coming then
-      seenMemo = {}
-      freshenSquares(season)
+    for _, k in ipairs({ "season", "seen", "at", "camX", "camY", "view", "viewW", "qc", "qr", "statics", "waters", "farmTrees" }) do
+      built[k] = coming[k]
     end
-    if squareCount > KEEP then forgetFar(qc, qr, REACH - 6) end
-    local statics, waters = built.statics, built.waters
-    local function add(depth, lift, fn) put(statics, depth, lift, fn) end
-    land.texture = sheet
-    built.turn = (built.turn or 0) + 1       -- (marks the squares in view this time)
-    eachInView(camX, camY, view, viewW, qc, qr, REACH, function(col, row)
-      local k = row * 4096 + col
-      local sq = squareOnMap(col, row, season, world)
-      if shown[k] and shown[k] ~= sq then hide(k) end      -- (it looks different now)
-      if sq then
-        if not shown[k] then show(k, sq) end
-        sq.turn = built.turn
-        if sq.water then waters[#waters + 1] = sq.water end
-        if sq.things then
-          for i = 1, #sq.things do statics[#statics + 1] = sq.things[i] end
-        end
-      end
-    end)
-    -- the broken bridge: splintered planks at its end, and posts left in the water
-    local bb = data.brokenBridge
-    if math.abs(bb.at[1] - qc) < REACH and math.abs(bb.at[2] - qr) < REACH and chunks.isSeen(bb.at[1], bb.at[2]) then
-      local bx, by = (bb.at[1] - 0.5) * T, (bb.at[2] - 0.5) * T
-      add(bx + by, liftAt(bx, by), function()
-        for i, long in ipairs({ 9, 3, 12, 6 }) do                -- planks of uneven length
-          world.box(bx - 9 + i * 4, by + 8, bx - 6 + i * 4, by + 10 + long, 1.5, 0, "fence", "fence_dark", "bark")
-        end
-      end)
-      for i, p in ipairs(bb.posts) do
-        local px, py = (p[1] - 0.5) * T, (p[2] - 0.5) * T
-        add(px + py, 0, function()
-          world.box(px - 9, py - 1, px - 6, py + 2, 10 - i * 2, 0, "fence", "fence_dark", "bark")
-          world.box(px + 6, py - 1, px + 9, py + 2, 5 + i, 0, "fence", "fence_dark", "bark")
-          if i == 1 then world.box(px - 10, py - 1, px + 3, py + 2, 2, 7, "fence", "fence_dark", "bark") end   -- a beam still hanging on
-        end)
-      end
-    end
-    if shownCount > MOST_SHOWN then
-      for k, sq in pairs(shown) do if sq.turn ~= built.turn then hide(k) end end
-    end
-    wipeGround()
-    addRoads(qc, qr, REACH)
-    built.farmTrees = farmTrees
-    if math.abs(farmBlock.col - qc) < REACH and math.abs(farmBlock.row - qr) < REACH then
-      for _, tree in ipairs(miniFarmTrees(season, world, chunks.height(farmBlock.col, farmBlock.row) * LEVEL)) do
-        statics[#statics + 1] = tree
-      end
-    end
-    table.sort(built.statics, byDepth)
     stills.group(built.statics, built.batches)
   end   -- (rebuild)
   -- the water's shimmer: the next few squares of it

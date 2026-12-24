@@ -84,29 +84,52 @@ end
 
 -- The parts of square (col, row) where the mask lies between lo and hi, as
 -- triangles: calls corner(x, y, value) three times for each. hi may be nil.
-function coast.fill(mask, col, row, lo, hi, corner)
-  local pts = {}
-  for j = 0, PARTS do
-    for i = 0, PARTS do
-      local x, y = col - 1 + i / PARTS, row - 1 + j / PARTS
-      pts[j * (PARTS + 1) + i] = { x, y, coast.at(mask, x, y) }
+-- plain = from this value on, the inside looks the same all over, so a square
+-- wholly past it is just two big triangles
+local xs, ys, vs = {}, {}, {}                -- the little pieces' corners, reused
+local at = { false, -1, -1 }                 -- whose they are
+local function triangle(a, b, c, lo, hi, corner)
+  local va, vb, vc = vs[a], vs[b], vs[c]
+  if va < lo and vb < lo and vc < lo or hi and va > hi and vb > hi and vc > hi then return end
+  if va >= lo and vb >= lo and vc >= lo and not (hi and (va > hi or vb > hi or vc > hi)) then
+    corner(xs[a], ys[a], va); corner(xs[b], ys[b], vb); corner(xs[c], ys[c], vc)
+    return
+  end
+  local shape = cut({ { xs[a], ys[a], va }, { xs[b], ys[b], vb }, { xs[c], ys[c], vc } }, lo, true)
+  if hi and #shape > 2 then shape = cut(shape, hi, false) end
+  for i = 2, #shape - 1 do
+    local p, q, s = shape[1], shape[i], shape[i + 1]
+    corner(p[1], p[2], p[3]); corner(q[1], q[2], q[3]); corner(s[1], s[2], s[3])
+  end
+end
+function coast.fill(mask, col, row, lo, hi, plain, corner)
+  local n = PARTS + 1
+  if at[1] ~= mask or at[2] ~= col or at[3] ~= row then      -- (the shore asks twice: sand, then foam)
+    at[1], at[2], at[3] = mask, col, row
+    at.least, at.most = 9, -9
+    for j = 0, PARTS do
+      for i = 0, PARTS do
+        local k = j * n + i
+        xs[k], ys[k] = col - 1 + i / PARTS, row - 1 + j / PARTS
+        local v = coast.at(mask, xs[k], ys[k])
+        vs[k] = v
+        if v < at.least then at.least = v end
+        if v > at.most then at.most = v end
+      end
     end
   end
-  local function triangle(a, b, c)
-    local shape = { a, b, c }
-    if a[3] < lo or b[3] < lo or c[3] < lo then shape = cut(shape, lo, true) end
-    if hi and #shape > 2 then shape = cut(shape, hi, false) end
-    for i = 2, #shape - 1 do
-      local p, q, s = shape[1], shape[i], shape[i + 1]
-      corner(p[1], p[2], p[3]); corner(q[1], q[2], q[3]); corner(s[1], s[2], s[3])
-    end
+  if at.most < lo or hi and at.least > hi then return end
+  if plain and at.least >= plain then
+    local a, b, c, d = 0, PARTS, PARTS * n, PARTS * n + PARTS
+    triangle(a, b, d, lo, hi, corner)
+    triangle(a, d, c, lo, hi, corner)
+    return
   end
   for j = 0, PARTS - 1 do
     for i = 0, PARTS - 1 do
-      local k = j * (PARTS + 1) + i
-      local a, b, c, d = pts[k], pts[k + 1], pts[k + PARTS + 1], pts[k + PARTS + 2]
-      triangle(a, b, d)
-      triangle(a, d, c)
+      local k = j * n + i
+      triangle(k, k + 1, k + n + 1, lo, hi, corner)
+      triangle(k, k + n + 1, k + n, lo, hi, corner)
     end
   end
 end

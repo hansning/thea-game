@@ -1181,6 +1181,62 @@ do
   check(math.floor(ow.y / 24) + 1 <= bb.at[2], "and nobody can cross it")
   local far = false
   for row = 335, W.rows do for c = 1, W.cols do if chunks.letter(c, row) ~= "~" then far = true end end end
+-- roads keep to dry land: water right beside one only at a bridge
+do
+  local wet = 0
+  for _, road in ipairs(owData.roads) do
+    for k = 1, #road - 1 do
+      local a, b = road[k], road[k + 1]
+      local n = math.max(math.abs(b[1] - a[1]), math.abs(b[2] - a[2]), 1)
+      for i = 0, n do
+        local c, r = math.floor(a[1] + (b[1] - a[1]) * i / n + 0.5), math.floor(a[2] + (b[2] - a[2]) * i / n + 0.5)
+        local bridge = false          -- (a river under it, or within three squares)
+        for dr = -3, 3 do for dc = -3, 3 do bridge = bridge or chunks.overWater(c + dc, r + dr) end end
+        local bb = owData.brokenBridge.at
+        if not bridge and math.max(math.abs(c - bb[1]), math.abs(r - bb[2])) > 3 then
+          for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+            if chunks.letter(c + d[1], r + d[2]) == "~" then wet = wet + 1 end
+          end
+        end
+      end
+    end
+  end
+  check(wet == 0, "no road runs through the water (" .. wet .. " wet squares)")
+end
+-- running on the map: the same controls and speed-up as on the farm
+do
+  local p = require("src.player")
+  local function go(run)
+    ow.enter("base.farm")
+    local x, y = ow.x, ow.y
+    for _ = 1, 15 do ow.update(1 / 30, 0.7, 0.7, run) end
+    return math.sqrt((ow.x - x) ^ 2 + (ow.y - y) ^ 2)
+  end
+  local energy = p.energy
+  p.energy = 80
+  local walked, ran = go(0), go(1)
+  check(walked > 0 and ran > walked * 1.3, "she can run on the map (" .. math.floor(walked) .. " then " .. math.floor(ran) .. ")")
+  check(p.energy < 80, "and it costs a little energy, as on the farm")
+  p.energy = energy
+end
+-- the cloud clears bit by bit, once the land under it is drawn
+do
+  local fog = require("src.fog")
+  love.image = love.image or { newImageData = function() return { setPixel = function() end } end }   -- (nothing is drawn here)
+  local seen = false
+  fog.reset()
+  fog.follow(100, 100, 10, function() return seen end)
+  seen = true
+  fog.lift(100, 100, 5)
+  fog.update(0.5, 4)
+  check(fog.thickness(100, 100, function() return seen end) == 1, "the cloud waits for the land under it")
+  fog.update(0.5, 5)
+  local half = fog.thickness(100, 100, function() return seen end)
+  check(half > 0.2 and half < 0.9, "then thins out")
+  fog.update(2, 5)
+  check(fog.thickness(100, 100, function() return seen end) == 0, "until it's gone")
+  fog.reset()
+end
   check(not far, "there is only lake where the mainland was")
   chunks.loaded, chunks.count = {}, 0
   ow.update(0, 0, 0)

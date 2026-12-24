@@ -164,6 +164,11 @@ do
     end
     for n in pairs(out) do dry[n] = true end
   end
+  -- (not past the broken bridge: nobody can cross there)
+  local bb = data.brokenBridge
+  for row = bb.at[2] + 1, bb.at[2] + 6 do
+    for col = bb.at[1] - 6, bb.at[1] + 6 do besideRoad[id(col, row)] = nil end
+  end
 end
 -- Bays and rivers drawn on top of the sketch (data/overworld.lua waters):
 -- each is a line of points { col, row, width }, and every square within that

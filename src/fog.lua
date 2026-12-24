@@ -113,9 +113,10 @@ function fog.fadingCount() return #fading end
 
 -- Lay the cloth out: pieces CELL squares wide, only where there is cloud,
 -- lifted with the hills so it lies on the land. liftAtCorner(col, row) = how
--- high a square's top corner is, in screen pixels. Done when the view is put together.
+-- high a square's top corner is, in screen pixels; vx, vy, vw, vh = the part of
+-- the screen to cover. Done when the view is put together.
 local verts = {}
-function fog.build(qc, qr, reach, liftAtCorner, isSeen)
+function fog.build(qc, qr, reach, liftAtCorner, isSeen, vx, vy, vw, vh)
   local n = 0
   local function corner(col, row)
     n = n + 1
@@ -131,7 +132,9 @@ function fog.build(qc, qr, reach, liftAtCorner, isSeen)
     for col = c0, qc + reach, CELL do
       -- any cloud on this piece, or right beside it?
       local some = false
-      for r = row - 1, row + CELL, 2 do
+      local x, y = (col - row) * 16, (col + row - 2) * 8 - liftAtCorner(col, row)
+      local shows = x > vx - 16 * CELL and x < vx + vw + 16 * CELL and y > vy - 16 * CELL - 40 and y < vy + vh + 40
+      for r = row - 1, shows and row + CELL or row - 2, 2 do
         for c = col - 1, col + CELL, 2 do
           if not some and (fadingAt[r * 4096 + c] or not isSeen(c, r)) then some = true end
         end

@@ -4,6 +4,7 @@
 -- drawn. The game's clock runs 15.7 times slower within a frame, as on the
 -- handheld (calibration.txt), so work with a time limit behaves as it does there.
 do
+  require("data.testing").quickStart = true     -- (straight onto the planted testing farm: the start screen, PR 271)
   local jitOff = os.getenv("NOJIT"); if jitOff then jit.off(); jit.flush() end
   local where = os.getenv("WHERE") or "farm"
   local skip = os.getenv("SKIP") ~= "0"
@@ -24,10 +25,11 @@ do
   local frame, um, ups = 0, 0
   local origUpdate, origDraw = love.update, love.draw
   local out = io.open(os.getenv("OUT") or "/tmp/walk.csv", "w")
-  out:write("frame,x,y,up,draw,calls,dc,cs,kb,traces,aborts,flushes,texmb\n")
+  out:write("frame,x,y,up,draw,calls,dc,cs,kb,traces,aborts,flushes,texmb,lap,busy\n")
   local player, map = require("src.player"), require("src.map")
   local ow = require("src.overworld")
   local t0 = realTime()
+  local lap, laps, y0 = 1, tonumber(os.getenv('LAPS') or '1')
   local px, py, dir, x0, x1, y1
   love.window.setVSync(0)
   tot = {}
@@ -49,19 +51,21 @@ do
       if where == "map" then
         state.scene = "overworld"; ow.enter("base.farm")
         local real = ow.update; ow.update = function(dt) local x, y = ow.x, ow.y; real(dt, 0, 0); ow.arrived = nil end
+        local W, H = tonumber(os.getenv('WIDE') or 22), tonumber(os.getenv('TALL') or 18)
         local ox, oy = unpack((function() local t = {} for w in (os.getenv("AT") or "0,0"):gmatch("[-%d]+") do t[#t+1] = tonumber(w) end return t end)())
-        x0, x1, y1 = ow.x + (ox-22)*24, ow.x + (ox+22)*24, ow.y + (oy+18)*24
-        px, py = x0, ow.y + (oy-18)*24
+        x0, x1, y1 = ow.x + (ox-W)*24, ow.x + (ox+W)*24, ow.y + (oy+H)*24
+        px, py = x0, ow.y + (oy-H)*24
       else
         local r = map.regions[where == "farm" and "farm" or where]
         x0, x1 = 3*24, ((r.cols or map.farmCols) - 3)*24
         px, py, y1 = x0, (r.first + 3)*24, (r.last - 3)*24
       end
-      dir = 1
+      dir, y0 = 1, py
     end
     if frame > 60 then
       if os.getenv('STAND') then px, py = os.getenv('STAND'):match('(%d+),(%d+)'); px, py = px*24, py*24; if frame > 3000 then out:close(); love.event.quit(); return end else px = px + dir*step end
       if px > x1 or px < x0 then dir = -dir; py = py + rowGap*24; px = math.max(x0, math.min(x1, px)) end
+      if py > y1 and lap < laps then lap, px, py, dir = lap + 1, x0, y0, 1 end
       if py > y1 or realTime() - t0 > 75 then out:close(); love.event.quit(); return end
     end
     if px then
@@ -75,9 +79,9 @@ do
     calls = 0
     prof = {}; local s = realTime(); origDraw(); local d = (realTime()-s)*1000
     if os.getenv('PROF') and frame > 60 and d > tonumber(os.getenv('PROF')) then slowN = (slowN or 0) + 1; for _, st in ipairs(prof) do local seen = {}; for f in st:gmatch('[^;]+') do if not seen[f] then seen[f] = true; tot[f] = (tot[f] or 0) + 1 end end; nS = (nS or 0) + 1 end end
-    if frame > 60 and io.type(out) == 'file' then
+    if frame > tonumber(os.getenv("FROM") or 60) and io.type(out) == 'file' then
       local st = g.getStats()
-      out:write(string.format("%d,%d,%d,%.2f,%.2f,%d,%d,%d,%d,%d,%d,%d,%.1f\n", frame, px, py, um, d, calls, st.drawcalls, st.canvasswitches, collectgarbage("count"), traces, aborts, flushes, st.texturememory/1048576))
+      out:write(string.format("%d,%d,%d,%.2f,%.2f,%d,%d,%d,%d,%d,%d,%d,%.1f,%d,%s\n", frame, px, py, um, d, calls, st.drawcalls, st.canvasswitches, collectgarbage("count"), traces, aborts, flushes, st.texturememory/1048576, lap, tostring(ow.busy)))
     end
   end
 end
