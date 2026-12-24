@@ -30,6 +30,17 @@ local COVERS = { cold_frame_mended = "cold_frame", tunnel_alone = "alone", tunne
 
 local polyQuad      -- one strip of the poly tunnel's picture, reused
 local shapes        -- made once, the first time the farm is drawn
+local function stone(box, high)
+  box(5,8,19,16,high-6,0,"cream","limestone","driftwood")
+  box(7,9,17,15,3,high-6,"cream","limestone","driftwood")
+  box(9,10,15,14,2,high-3,"cream","limestone","driftwood")
+end
+local function posy(box)
+  box(8,18,15,20,1,0,"leaf","leaf_dark","leaf_dark")
+  box(8,18,10,20,2,1,"lavender_light","lavender","lavender")
+  box(11,17,13,19,3,1,"wheat_light","wheat","wheat_dark")
+  box(14,18,16,20,2,1,"cream","sand_light","limestone")
+end
 local function makeShapes(box)
   local function bin(fill)
     return function()
@@ -104,6 +115,18 @@ local function makeShapes(box)
     toad = function()
       box(12,18,21,23,4,0,"leaf","leaf_dark","bark")
       for _,x in ipairs({13,18}) do box(x,21,x+2,23,2,4,"wheat","ink","ink") end
+    end,
+    -- simple stand-ins until the paintings come (review/farm-finds)
+    stone_1 = function() stone(box, 17) end,
+    stone_2 = function() stone(box, 14) end,
+    stone_flowers = function() stone(box, 15) posy(box) end,
+    brambles = function()
+      box(2,3,22,22,8,0,"leaf_dark","grass_dark","soil_dark")
+      box(5,5,18,20,6,8,"leaf","leaf_dark","grass_dark")
+      box(9,8,19,17,5,14,"leaf_dark","grass_dark","soil_dark")
+      box(4,21,20,23,5,0,"driftwood","fence_dark","bark")
+      box(6,16,8,18,2,14,"grape","grape_dark","grape_dark")
+      box(14,18,16,20,2,8,"grape","grape_dark","grape_dark")
     end,
     cellar = function()
       box(1,1,23,23,6,0,"limestone","driftwood","bark")
@@ -335,6 +358,14 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
     put("toad",h.col,h.row,false,true)
   elseif not still and target.setToadHouse and target.label then
     put("toadHouse",target.col,target.row)
+  end
+  if still and farm.finds then                -- the stones and the brambles (data/farm_finds.lua)
+    local finds, words = require("src.farm_finds"), require("data.farm_finds")
+    local top = map.regions.farm.first - 1
+    for i, s in ipairs(words.stones.spots) do
+      put(finds.flowers(farm) and "stone_flowers" or "stone_" .. i, s[1], top + s[2])
+    end
+    if not farm.finds.open then put("brambles", words.cellar.spot[1], top + words.cellar.spot[2]) end
   end
   if still and farm.cellar then
     put("cellar", farm.cellar.col, farm.cellar.row)

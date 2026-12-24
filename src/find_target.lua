@@ -226,6 +226,11 @@ local function findTarget()
   -- or junk lying in the grass (data/clutter.lua)
   local job = repairs.target(fc, fr, player.energy, game.energyCost)
   if job then return job end
+  -- the townsfolk's stones and Mum's hidden cellar (data/farm_finds.lua)
+  local find = not state.placing and require("src.farm_finds").target(farm, fc, fr, function(id)
+    for _, c in ipairs(state.carried) do if c == id then return true end end
+  end, player.energy, game.energyCost)
+  if find then return find end
   -- the market tables on the green: Thea's stall on Fivesdays (src/farmers_market.lua)
   if letter == "!" then return stallTarget(fc, fr) end
   -- a locked town door (src/town_doors.lua: opening hours, friends' homes)
@@ -309,8 +314,8 @@ local function findTarget()
   end
   if farm.cellar and not state.placing and farm.cellar.col==fc and farm.cellar.row==fr then
     local n = require("src.cellar").size(farm.cellar)
-    return {kind="cellar", label="Open cellar", col=fc, row=fr, bHint=n==0 and "Move" or nil,
-      note=n==0 and "I can move it while it's empty." or "I'll empty the cellar before moving it."}
+    return {kind="cellar", label="Open cellar", col=fc, row=fr, bHint=n==0 and not farm.cellar.family and "Move" or nil,
+      note=farm.cellar.family and require("data.farm_finds").cellar.stays or n==0 and "I can move it while it's empty." or "I'll empty the cellar before moving it."}
   end
   if farm.bin and not state.placing and farm.bin.col==fc and farm.bin.row==fr then
     return require("src.compost").target(farm.bin,farm.plotAt(fc,fr))

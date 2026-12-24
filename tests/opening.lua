@@ -51,6 +51,11 @@ check(opening.holding(1) and opening.clock(1) == data.clock, "a new game: she st
 check(saying("sort", wait(3)), "she thinks of the first step within 3 seconds")
 check(wait(20) == nil, "and doesn't go on about it")
 check(saying("sort", wait(30)), "but thinks of it again when nothing gets done")
+local nagged = false
+for i = 1, 12 do opening.explore(i * 8, 40) nagged = nagged or wait(8) ~= nil end
+check(not nagged, "looking around new ground holds the reminders back")
+for _ = 1, 9 do opening.explore(96, 40) nagged = nagged or wait(8) ~= nil end
+check(nagged, "but not going round the same spot")
 check(opening.bump():find("unpack") ~= nil, "at the gate she remembers Mum")
 check(opening.bump() == nil, "without saying it twice in a row")
 for _ = 1, 3 do quests.event("sort") end
@@ -63,6 +68,11 @@ for _, kind in ipairs({ "mow", "loosen", "rake" }) do
   check(saying(kind, wait(3) or wait(60)), "thinks about: " .. kind)
   quests.event(kind, nil, 4)
 end
+
+-- Mum's apron: one memory, the first time it goes on
+local had = {}
+check(opening.worn("base.hoodie", had) == nil and opening.worn(data.apron.item, had) == data.apron.say
+  and opening.worn(data.apron.item, had) == nil, "the apron brings back how Mum started a day, once")
 
 -- 2. Never trapped
 ctx.seeds = 0

@@ -1132,6 +1132,18 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   loading part way shows the task's page again (quests.remind).
 - After 4 PM the "wick_late" scene plays instead: she'll go in the morning.
 
+### Farm finds and memories (Hans, 2026-12-24)
+- src/farm_finds.lua, words and places in data/farm_finds.lua. Two fieldstones (A: look, then leave wildflowers once a
+  day; they show for 5 days) and brambles over Mum's cellar (need Dad's scythe in hand; 3 energy). Cutting them sets
+  farm.cellar with family = true (can't be moved) and bag.built["base.cellar"], so the recipe isn't needed. If the
+  player already built a cellar, only Mum's shelf is found. Never say how Mum and Dad died.
+- data/farm_memories.lua: 15 areas, each with one thought, the first time she walks in while nothing else is said.
+- Saved as farm.finds (optional, no new save version). A farm saved before this has none, and gets neither the finds nor
+  the memories, because its player may have built on those tiles.
+- opening.explore: new ground (8x8 tiles) holds back the tutorial's reminders, but not the first thought of a new step.
+- Mum's apron: require("src.mirror").onWorn (set in main.lua) leads to opening.worn, words in data/opening.lua.
+- The stones and brambles are simple boxes in src/yard_draw.lua until their paintings come. Tests: tests/farm_finds.lua.
+
 ### Start screen, save spots and testing mode (2026-12-24)
 - src/title.lua lists rows for each page (rowsFor) and says what A does (choose) and where B goes (BACK).
   Play -> three spots -> an empty one goes to the hero and job pages, a used one offers Continue or Start over (asks first).

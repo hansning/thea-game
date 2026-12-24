@@ -24,7 +24,8 @@ local wallTimer = 0           -- a short pause before she says it again at the g
 
 local sinceLook = 0           -- seconds since update last looked
 
-local function forget() lastStep, lastDone, idle, turn, wallTimer = nil, nil, 0, 1, 0 end
+local seen = {}               -- the parts of the farm she has been to (8 x 8 tiles each)
+local function forget() lastStep, lastDone, idle, turn, wallTimer, seen = nil, nil, 0, 1, 0, {} end
 
 function opening.start() opening.on = true; forget() end
 function opening.stop() opening.on = false; forget() end
@@ -106,6 +107,25 @@ function opening.update(dt, context, quiet)
   local text = opening.thought(ctx, turn)
   idle, turn = 0, turn + 1
   return text
+end
+
+-- She's walking about the farm. New ground holds back the reminders: someone
+-- looking around happily shouldn't be nagged about the next job. (The first
+-- thought about a new step still comes.)
+function opening.explore(col, row)
+  local key = math.floor(row / 8) * 4096 + math.floor(col / 8)
+  if seen[key] then return end
+  seen[key] = true
+  if turn > 1 then idle = 0 end
+end
+
+-- She has put something on at the mirror. Returns what Mum's apron brings back,
+-- the first time only. had = the memories she's had (farm.finds.thought).
+function opening.worn(id, had)
+  if id ~= data.apron.item or had.apron then return nil end
+  had.apron = true
+  local st = quests.status[data.apron.before]
+  return st and st.state == "done" and data.apron.after or data.apron.say
 end
 
 -- A scene is about to play (data/cutscenes.lua). The one that sends her to
