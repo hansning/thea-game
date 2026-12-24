@@ -42,21 +42,18 @@ quests.hooks = {
 local function state(id) return quests.status[id] and quests.status[id].state end
 local function pages() local n = #quests.inbox; quests.inbox = {}; return n end
 
--- 1. A new farm: the note on the table and the first bed start at once
+-- 1. A new farm: the first tasks come one after another (data/opening.lua)
 quests.reset()
-check(state("base.q_home") == "active" and state("base.q_shed") == "active", "the first two tasks start on a new farm")
-check(state("base.q_bed") == nil, "the first bed waits for the shed's tools")
-check(pages() == 2, "two pages to read at the start")
-check(state("base.q_wick") == nil, "later tasks haven't come along yet")
+check(state("base.q_home") == "active" and state("base.q_shed") == nil, "a new farm starts with one task, the boxes")
+check(quests.nextPage(false, function(p) return not p.indoors end) == nil, "the note waits until she's indoors")
+check(quests.nextPage().title == "Home again", "and then she reads it")
 
 quests.event("sort"); quests.event("sort")
 check(state("base.q_home") == "active", "two boxes isn't enough")
 quests.event("sort")
 check(state("base.q_home") == "done", "three boxes finish Home again")
-check(state("base.q_cat") == "active", "the barn cat comes next")
-check(pages() == 2, "a page of Mum's diary, then the cat's note")
-for _ = 1, 3 do quests.event("pet", "base.barn_cat") end
-check(state("base.q_cat") == "done", "the barn cat, petted on 3 days")
+check(state("base.q_shed") == "active" and state("base.q_bed") == nil, "the shed comes next, and the bed waits for its tools")
+check(quests.nextPage().title == "From Mum's diary" and quests.nextPage().scene == "shed", "a page of Mum's diary, then a look at the shed")
 
 -- clearing the shed brings the first bed along
 quests.event("shed")
@@ -66,11 +63,15 @@ pages()
 for _ = 1, 4 do quests.event("plant", "base.carrot") end
 for _, k in ipairs({ "mow", "loosen", "rake" }) do for _ = 1, 4 do quests.event(k) end end
 check(state("base.q_bed") == "active", "watering still to do")
+check(state("base.q_wick") == nil, "Meet the Wick waits for the bed")
 for _ = 1, 6 do quests.event("water") end
 check(state("base.q_bed") == "done", "a first bed is done")
-check(state("base.q_wick") == "waiting", "Meet the Wick waits for a letter in the morning")
+check(state("base.q_wick") == "active" and quests.nextPage().scene == "wick", "Meet the Wick begins at once")
+check(state("base.q_cat") == nil, "the barn cat waits for the second day")
 quests.morning(2)
-check(state("base.q_wick") == "active" and pages() == 1, "the letter comes under the door")
+check(state("base.q_cat") == "active" and pages() == 1, "the cat's note comes on day 2")
+for _ = 1, 3 do quests.event("pet", "base.barn_cat") end
+check(state("base.q_cat") == "done", "the barn cat, petted on 3 days")
 
 -- 2. The Wick: visiting, then three different people
 quests.event("visit", "base.village")
@@ -183,9 +184,13 @@ check(state("base.q_home") == "active", "an older save without tasks starts them
 
 -- 6. Testing mode without the barn cat: her task is quietly done, no note to read
 quests.hooks.skip = function(step) return step.needs ~= nil end
-quests.reset(); pages()
+quests.reset()
 for _ = 1, 3 do quests.event("sort") end
-check(state("base.q_cat") == "done" and pages() == 1, "a task testing mode can't run is skipped without a note")
+quests.event("shed")
+for _, kind in ipairs({ "mow", "loosen", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
+pages()
+quests.morning(2)
+check(state("base.q_cat") == "done" and pages() == 0, "a task testing mode can't run is skipped without a note")
 
 
 local bugs = quests.byId["base.q_bugs"]

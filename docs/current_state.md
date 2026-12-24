@@ -1117,6 +1117,21 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   saved "guide") show "? ? ?" until found. Testing mode: allSeasons. Test: luajit
   tests/plants.lua.
 
+### The guided opening (Hans, 2026-12-24)
+- Words and numbers: data/opening.lua. Rules: src/opening.lua. Test: luajit tests/opening.lua.
+- Order: q_home (boxes) -> q_shed -> q_bed -> q_wick. The barn cat (q_cat) waits for day 2.
+- Thoughts: one entry per task step. She thinks it 2 seconds after the step begins, then after 35, 60 and
+  90 seconds with nothing done (gaps). Too tired, tool in the shed, empty can and no seeds have their own words.
+  They use think() in main.lua, so they don't fill the journal's Notes.
+- The gate: updatePlace in main.lua asks opening.holding(day) at the gap in the top fence and puts her back a
+  step. It opens when the "wick" scene plays (opening.scene), or on day openDay whatever is left.
+- opening.on is set only by newFarm in a real game and saved as "opening" (nil in older saves: never held).
+  The clock runs at opening.clock while it holds.
+- A task can have scene = "name" (data/cutscenes.lua): it plays instead of its page, out on the farm, once
+  nothing else is being said. indoors = true keeps a page until she's inside. Pages waiting aren't saved, so
+  loading part way shows the task's page again (quests.remind).
+- After 4 PM the "wick_late" scene plays instead: she'll go in the morning.
+
 ### Start screen, save spots and testing mode (2026-12-24)
 - src/title.lua lists rows for each page (rowsFor) and says what A does (choose) and where B goes (BACK).
   Play -> three spots -> an empty one goes to the hero and job pages, a used one offers Continue or Start over (asks first).
@@ -1134,4 +1149,12 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Intro cutscene (Hans, 2026-12-14): a new farm plays data/cutscenes.lua "intro" through
   src/cutscene.lua (steps: card, look, pan, follow, place, walk, face, say, wait, fades; go
   = true runs the next step alongside), in the real game with black bars; B skips, pause
-  menu "Watch the intro" replays it. Stand-in words until ChatGPT's script.
+  menu "Watch the intro" replays it. Words by ChatGPT.
+- It now opens with "Going home" (ChatGPT's script, docs/writing/opening_cinematic.md, 2026-12-24): five
+  paintings in assets/scenes/going_home/ (768x768 JPEG, under 400 KB) with Thea's words over them. Steps
+  "picture", "tell", "pictureOff"; one painting in memory at a time, loaded while the screen is dark,
+  and the farm isn't drawn behind it (cutscene.coversWorld). "chapter" is where B skips to: the first B
+  goes to the farm, the second starts the game. The hero is never in a painting (the player may be Leo).
+  Check scenes with luajit tests/cutscenes.lua.
+- Scenes can have their own animals (steps "animal", "run", "gone": a fox and a raccoon so far); the farm's
+  real ones take no part (Hans, 2026-12-24).

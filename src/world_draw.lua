@@ -3520,6 +3520,7 @@ local function standingThings(ctx)
   require("src.wildlife_draw")(add, player)
   require("src.shy_animals").draw(add)
   require("src.livestock").draw(add)
+  require("src.cutscene").addAnimals(add, iso.standAt)
   add(raccoon.x, raccoon.y, function() iso.standAt(raccoon.x, raccoon.y, raccoon.draw) end)
   for _, a in ipairs(critters.list) do
     if a.state ~= "away" then

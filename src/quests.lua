@@ -82,7 +82,15 @@ end
 
 -- q = the task it belongs to (story = one testing mode keeps from popping up)
 local function show(q, title, sender, text)
-  table.insert(quests.inbox, { title = title, sender = sender, text = text, story = not q.season and not q.at })
+  local page = { title = title, sender = sender, text = text, story = not q.season and not q.at }
+  table.insert(quests.inbox, page)
+  return page
+end
+
+-- The page a task begins with (or the scene that plays instead: data/cutscenes.lua)
+local function showIntro(q)
+  local page = show(q, q.title, q.sender, q.intro)
+  page.task, page.scene, page.indoors = q.id, q.scene, q.indoors
 end
 
 -- A task's steps that are already done before it starts (the fox is already
@@ -131,7 +139,8 @@ local function activate(q)
     unlock(quests.today)
     return
   end
-  show(q, q.title, q.sender, q.intro)
+  -- (a scene that shows her where to go is no use once she's been: no page then)
+  if not (q.scene and isDone(q, st)) then showIntro(q) end
   if isDone(q, st) then finish(q) end
 end
 
@@ -255,7 +264,8 @@ function quests.morning(today)
   unlock(today)
   for _, q in ipairs(list) do
     local st = quests.status[q.id]
-    if st and st.state == "waiting" and q.from == "door" then activate(q) end
+    -- ("found" too: a task that used to come by letter, in an older save)
+    if st and st.state == "waiting" and (q.from == "door" or q.from == "found") then activate(q) end
   end
 end
 
@@ -269,10 +279,37 @@ end
 
 -- The next page to show, or nil (main.lua shows it, then calls this again).
 -- skipStory = testing mode: pages of the first spring's story wait in the inbox
-function quests.nextPage(skipStory)
+-- ready(page) = optional: false while a page has to wait (for Thea to come indoors...)
+function quests.nextPage(skipStory, ready)
   for i, page in ipairs(quests.inbox) do
-    if not (skipStory and page.story) then return table.remove(quests.inbox, i) end
+    if not (skipStory and page.story) and (not ready or ready(page)) then return table.remove(quests.inbox, i) end
   end
+end
+
+-- How far along a task's step of this kind is: how many are done, and out of
+-- how many. nil if the task isn't going on.
+function quests.progress(id, kind)
+  local q, st = quests.byId[id], quests.status[id]
+  if not (q and st and st.state == "active") then return nil end
+  for i, step in ipairs(q.steps) do
+    if step.kind == kind then return st.counts[i], stepCount(step) end
+  end
+end
+
+-- Has this one been counted already, for a step where each counts once?
+function quests.counted(id, kind, what)
+  local q, st = quests.byId[id], quests.status[id]
+  for i, step in ipairs(q and st and q.steps or {}) do
+    if step.kind == kind then return st.seen[i .. ":" .. what] == true end
+  end
+  return false
+end
+
+-- Show a going task's first page again (the game was closed before it was
+-- read). As a page, not a scene: Thea wakes up in bed.
+function quests.remind(id)
+  local q, st = quests.byId[id], quests.status[id]
+  if q and st and st.state == "active" then show(q, q.title, q.sender, q.intro) end
 end
 
 -- ------------------------------------------------------------ for the journal

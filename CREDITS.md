@@ -30,3 +30,8 @@ licence travels with them and we don't sell the fonts on their own.
   `assets/fonts/CherrySwash-Bold.ttf`, licence `assets/fonts/OFL-CherrySwash.txt`.
 - **Itim** (Regular) by Cadson Demak: all other text.
   `assets/fonts/Itim-Regular.ttf`, licence `assets/fonts/OFL-Itim.txt`.
+
+## Opening paintings ("Going home")
+`assets/scenes/going_home/`: painted 2026-12-24 with ComfyUI on Hans's Mac, using Stable Diffusion XL
+base 1.0 (CreativeML Open RAIL++-M licence) and the project's own LoRA, trained on Thea's art. Cropped,
+softened in colour and shrunk to 768x768. Full-size pictures: `review/opening-stills/` on the art-review branch.

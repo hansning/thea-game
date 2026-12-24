@@ -100,6 +100,7 @@ local function gatherSave()
     explored = chunks.saveData(),          -- where the area map's fog has lifted
     request = require("src.requests").current or false,
     quests = quests.saveData(),            -- tasks: by task ID (data/quests.lua)
+    opening = require("src.opening").saveData(),   -- true while the first tasks keep her on the farm
     hero = state.hero or "thea",
     heroName = state.heroName,             -- the name they typed; nil = the hero's own
     wardrobe = wardrobe.saveData(),        -- clothes owned and worn, by outfit ID
@@ -166,6 +167,7 @@ local function applySave(data)
   require("src.bakery").loadData(data.bakery)      -- older saves: nothing sold there yet
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
   quests.loadData(data.quests, data.day)   -- older saves: the first tasks start now
+  require("src.opening").loadData(data.opening)   -- older saves: she can leave whenever she likes
   critters.newDay(data.day)                -- after quests load, so the cat starts by the porch if needed
   freshness.loadData(data.freshness)       -- older saves: everything picked counts as picked today
   farmersMarket.loadData(data.farmersMarket)   -- older saves: a new market-goer

@@ -36,6 +36,7 @@ quests.hooks = {
   already = function(step)
     local what = step.what
     if step.kind == "sort" then return house.sortedCount() end
+    if step.kind == "plant" then return #farm.cropPlots() end   -- (planted before the task came along)
     if step.kind == "shed" then return farm.rebuilt[game.SHED] and 1 or 0 end
     if step.kind == "tame" then
       local a = critters.get(what)
