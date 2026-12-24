@@ -38,6 +38,17 @@ return {
   -- while a finished step's words are still showing at the gate
   wait = "Not just yet. One thing at a time.",
 
+  -- Mum's apron (found in the dresser upstairs): the first time it goes on, it
+  -- brings back how she used to start a day. A hint only: nothing needs the apron,
+  -- and the thoughts below say the same for anyone who never finds it.
+  apron = {
+    item = "base.apron",
+    before = "base.q_bed",               -- the full hint, until this task is done
+    say = "Mum used to tie this on me, twice around. \"Tools from the shed first,\" she'd say. "
+      .. "\"Then one small bed: cut the grass, turn the soil, rake, seed, water. The rest can wait.\"",
+    after = "Mum used to tie this on me, twice around. \"One small bed at a time,\" she'd say. I think she'd like mine.",
+  },
+
   thoughts = {
     { task = "base.q_home", kind = "sort", from = 2, cost = "sort",
       wall = "I remember Mum saying: unpack before you wander. There's still one box to sort.",

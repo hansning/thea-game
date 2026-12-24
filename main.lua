@@ -183,6 +183,14 @@ end
 local sayQueue = {}
 local function sayNext(text) table.insert(sayQueue, text) end
 game.sayNext = sayNext
+-- Mum's apron brings back a memory of how she started a day (data/opening.lua).
+-- (farm.finds is only on farms from this version on: older heroes always had the apron)
+require("src.mirror").onWorn = function(id)
+  if not farm.finds then return end
+  farm.finds.thought = farm.finds.thought or {}
+  local memory = require("src.opening").worn(id, farm.finds.thought)
+  if memory then sayNext(memory) end
+end
 require("src.growth").onCareLevel = sayNext
 stats.say = sayNext
 
@@ -1103,6 +1111,14 @@ function realUpdate(dt)
       state.messageTimer <= 0 and #sayQueue == 0 and not player.isBusy() and not game.travel and not cutscene.active)
     if found then bag.add(found.item, found.count) end
     if thought then think(thought) end
+    -- the first time she reaches a part of the farm, something comes back to her
+    local col, row = player.feetTile()
+    if map.regionAt(col, row) == "farm" then
+      require("src.opening").explore(col, row)
+      local memory = require("src.farm_finds").memory(farm, col, row, dt,
+        not thought and state.messageTimer <= 0 and #sayQueue == 0 and not cutscene.active and not game.travel)
+      if memory then think(memory) end
+    end
   end
   if raccoon.justAte then
     raccoon.justAte = false
