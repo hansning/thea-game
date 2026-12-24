@@ -19,6 +19,20 @@ FRAME = (128, 112)
 SPRITES = [("bramble_thicket", 104, None, True), ("cellar_doors_v2", 116, (40, 200, 850, 880), True), ("posy_v2", 20),
            ("headstone_a", 58), ("headstone_b", 58)]
 
+# The headstones were painted nearly face-on, which looks crooked on the game's grid
+# (Hans, 2026-12-24). Each face is slid up away from the stone's front edge until its
+# foot runs along the tiles: left end, front edge, right end, slide left, slide right.
+SQUARE = {"headstone_a": (285, 605, 770, 0.32, 0.25), "headstone_b": (270, 705, 805, 0.24, 0.27)}
+
+
+def square_up(art, left, edge, right, slide_left, slide_right):
+    out = Image.new("RGBA", art.size, (0, 0, 0, 0))
+    for x in range(art.width):
+        at = min(max(x, left), right)
+        up = (edge - at) * slide_left if at < edge else (at - edge) * slide_right
+        out.paste(art.crop((x, 0, x + 1, art.height)), (x, 100 - round(up)))   # (100: room to slide)
+    return out
+
 
 def main():
     out = Image.new("RGBA", (FRAME[0] * len(SPRITES), FRAME[1]), (0, 0, 0, 0))
@@ -28,6 +42,10 @@ def main():
         grey = name.startswith("headstone")     # as pale as its background: leave its middle alone
         pp.remove_background(art, art.getpixel((3, 3))[:3], True, pockets=None if grey else (3, 9, 5))
         art.putalpha(art.getchannel("A").point(lambda a: 0 if a <= pp.FAINT else a))
+        if name in SQUARE:
+            tall = Image.new("RGBA", (art.width, art.height + 100), (0, 0, 0, 0))
+            tall.paste(art, (0, 0))
+            art = square_up(tall, *SQUARE[name])
         oval, turned = (more + [None, False])[:2]
         if turned:                              # mirrored, so the door faces down-left on screen
             art = ImageOps.mirror(art)
