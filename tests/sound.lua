@@ -7,7 +7,7 @@ local data = require("data.sounds")
 local function there(f) assert(io.open("assets/sounds/" .. f .. ".ogg", "rb"), "missing sound: " .. f):close() end
 for _, a in pairs(data.actions) do there(a.file) end
 for _, b in ipairs(data.birds) do there(b.file) end
-there(data.wind.file); there(data.menu.file)
+there(data.music.farm.file); there(data.wind.file); there(data.menu.file)
 for _, g in ipairs({ "grass", "dirt", "wood" }) do for i = 1, data.steps.kinds do there("step_" .. g .. "_" .. i) end end
 
 -- pretend parts of the game
@@ -50,5 +50,9 @@ inside = false; run(120); assert(plays.bird_chickadee >= 2 and plays.bird_dove >
 scene.active, scene.music = true, "going_home"; run(1); assert(playing.going_home, "the opening has its tune")
 scene.active = false; run(5); assert(not playing.going_home, "it fades when the scene ends")
 sound.update(1 / 60, state, true); assert(paused == 1); sound.update(1 / 60, state, false); assert(paused == 0, "pauses and comes back")
+local n = plays.first_light or 0
+run(130); assert(plays.first_light == n + 1, "the farm's piece comes after a minute or two of quiet")
+playing.first_light = false; run(200); assert(plays.first_light == n + 1, "then a long silence")
+run(300); assert(plays.first_light == n + 2, "and again")
 state.options.sound = 0; local before = count("step"); run(1, walk); assert(count("step") == before, "Sound 0 is silent")
 print("sound: all good")

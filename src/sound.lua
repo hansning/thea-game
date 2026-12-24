@@ -104,23 +104,37 @@ local function air(state, dt, outdoors)
   end
 end
 
+-- Music comes from a scene (its "music" step), or now and then on the farm with
+-- long silences between. A scene's piece fades when the scene ends.
+local fromScene, quiet = false, nil      -- quiet = seconds of silence left before the farm's next piece
+local function between(range) return range[1] + dice:random() * (range[2] - range[1]) end
+
+local function start(state, file, scene)
+  local old = music and get(music, "stream")
+  if old then old:stop() end
+  music, musicNow, fromScene = file, 1, scene
+  local s = get(file, "stream")
+  if s then s:setVolume(data.music.loud * level(state, "music")); s:play() end
+end
+
+local sceneMusic                         -- the scene music already started, so it plays only once
 local function tune(state, dt)
+  local farmMusic = data.music.farm
   local want = cutscene.active and cutscene.music or nil
-  if want and want ~= music then
-    local old = music and get(music, "stream")
-    if old then old:stop() end
-    music, musicNow = want, 1
-    local s = get(want, "stream")
-    if s then s:setVolume(data.music.loud * level(state, "music")); s:play() end
+  if want and want ~= sceneMusic then start(state, want, true) end
+  sceneMusic = want
+  if music then
+    local s = get(music, "stream")
+    if (fromScene and not want) or state.scene == "title" then musicNow = musicNow - dt / 4 end
+    if s then s:setVolume(math.max(0, musicNow) * data.music.loud * level(state, "music")) end
+    if musicNow <= 0 or not s or not s:isPlaying() then
+      if s then s:stop() end
+      music, quiet = nil, between(fromScene and farmMusic.first or farmMusic.gap)
+    end
+  elseif state.scene == "place" and not cutscene.active and map.regionAt(player.feetTile()) == "farm" then
+    quiet = (quiet or between(farmMusic.first)) - dt
+    if quiet <= 0 then start(state, farmMusic.file, false) end
   end
-  if not music then return end
-  -- the scene is over (or was skipped): fade the piece out over 4 seconds
-  if not want then musicNow = musicNow - dt / 4 end
-  local s = get(music, "stream")
-  if musicNow <= 0 then
-    if s then s:stop() end
-    music = nil
-  elseif s then s:setVolume(musicNow * data.music.loud * level(state, "music")) end
 end
 
 -- away = the game is in the background: everything holds its breath

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/make_sounds.py: makes Thea's first sounds and her opening tune from scratch.
+"""tools/make_sounds.py: makes Thea's first sounds from scratch (music: tools/make_music.py).
 
     python3 tools/make_sounds.py [output folder]     (default: assets/sounds)
 
@@ -151,62 +151,10 @@ def tick():
     return np.sin(2 * np.pi * 880 * t) * np.exp(-t / 0.014) * np.minimum(1, t / 0.002) + 0.4 * np.sin(2 * np.pi * 1320 * t) * np.exp(-t / 0.01)
 
 
-# --- The opening tune, "Going home" ------------------------------------------
-def string(midi, length, soft=0.5):
-    """One plucked string (Karplus-Strong): a burst of noise going round and round, losing its edge."""
-    hz = 440 * 2 ** ((midi - 69) / 12)
-    n = int(length * RATE)
-    f = np.fft.rfftfreq(n, 1 / RATE)
-    period = RATE / hz
-    burst = np.zeros(n)
-    k = int(period)
-    b = rng.uniform(-1, 1, k)
-    burst[:k] = b - b.mean()
-    # The loop worked out all at once, by pitch, which numpy does far faster than sample by sample.
-    w = 2 * np.pi * f / RATE
-    keep = 10 ** (-3 * period / RATE / (3.4 * (220 / hz) ** 0.35))
-    loop = keep * np.cos(w / 2) * np.exp(-1j * w * period)
-    out = np.fft.irfft(np.fft.rfft(burst) * (1 / (1 + (f / (900 + 2600 * soft)) ** 2)) / (1 - loop), n)
-    t = np.arange(n) / RATE
-    out *= np.minimum(1, (length - t) / 0.25)
-    return out / np.abs(out).max()
-
-
-def tune():
-    """D major, slow three-time, 24 bars, about a minute. Low notes roll under a simple melody that
-    leaves room for the words on screen. It ends on the home chord."""
-    beat = 60 / 76
-    # each bar: bass note, then the two chord notes that answer it
-    bar = {"D": (38, 57, 62, 66), "G": (43, 59, 62, 67), "A": (45, 57, 61, 64),
-           "Bm": (47, 59, 62, 66), "Em": (40, 59, 64, 67), "F#m": (42, 57, 61, 66)}
-    chords = "D D G D Bm G A A D F#m G D Em G A D Bm F#m G D Em A D D".split()
-    # melody: (bar, beat, note, loudness)
-    tune_ = [(2, 0, 74, .8), (2, 2, 76, .6), (3, 0, 78, .9), (4, 0, 78, .8), (4, 1, 76, .6), (4, 2, 74, .7),
-             (5, 0, 71, .8), (5, 2, 74, .6), (6, 0, 76, .85), (7, 1, 73, .5), (7, 2, 69, .5),
-             (8, 0, 74, .85), (8, 2, 78, .6), (9, 0, 81, .95), (9, 2, 78, .6), (10, 0, 79, .8), (10, 1, 78, .6), (10, 2, 76, .6),
-             (11, 0, 78, .85), (12, 0, 76, .75), (12, 2, 79, .6), (13, 0, 78, .8), (13, 1, 76, .6), (13, 2, 74, .6), (14, 0, 76, .8), (15, 0, 74, .85),
-             (16, 0, 78, .8), (16, 2, 81, .6), (17, 0, 81, .8), (17, 1, 78, .55), (18, 0, 79, .8), (18, 2, 76, .55), (19, 0, 78, .75),
-             (20, 0, 76, .7), (20, 1, 74, .55), (20, 2, 71, .55), (21, 0, 73, .65), (21, 2, 76, .5), (22, 0, 74, .75), (23, 0, 86, .3)]
-    slow = lambda b: b * beat + max(0, b - 63) ** 2 * 0.02      # eases off at the end
-    parts = []
-    for i, name in enumerate(chords):
-        bass, a, b, c = bar[name]
-        for at, note, loud in ((0, bass, .62), (1, a, .3), (1.5, b, .3), (2, c, .32), (2.5, b, .24)):
-            if i == 23 and at > 0:
-                continue
-            parts.append((slow(i * 3 + at) + 0.3 + rng.uniform(0, .012), loud * rng.uniform(.9, 1.05), string(note, 3.6, .35)))
-    for b, at, note, loud in tune_:
-        parts.append((slow(b * 3 + at) + 0.3 + rng.uniform(0, .015), loud * .72, string(note, 4.0, .8)))
-    length = slow(71) + 5
-    s = room(mix(length, *parts), 0.22, 2.2, 3200)
-    t = np.arange(len(s)) / RATE
-    return s * np.minimum(1, (t[-1] - t) / 3)
-
-
 # name: (how it's made, how loud its loudest moment is, ogg quality)
 SOUNDS = {"wind": (wind, .5, 1), "bird_chickadee": (chickadee, .5, 2), "bird_dove": (dove, .5, 1),
           "dig": (dig, .8, 2), "water": (water, .6, 2), "scythe": (scythe, .6, 2), "chop": (chop, .8, 2),
-          "pick": (pick, .6, 2), "plant": (plant, .7, 2), "tick": (tick, .4, 2), "going_home": (tune, .8, 3)}
+          "pick": (pick, .6, 2), "plant": (plant, .7, 2), "tick": (tick, .4, 2)}
 for ground in ("grass", "dirt", "wood"):
     for i in (1, 2, 3):
         SOUNDS["step_%s_%d" % (ground, i)] = ((lambda g=ground: step(g)), .55, 2)

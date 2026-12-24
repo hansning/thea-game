@@ -42,7 +42,7 @@ return {
   -- paintings, so they suit whoever is playing.
   intro = {
     { "black" },
-    { "music", "going_home" },   -- assets/sounds/going_home.ogg, about a minute
+    { "music", "going_home" },   -- assets/sounds/going_home.ogg, 98 seconds
     { "place", 39.5, -4, "down" },
     { "picture", "going_home/1_city", 22, from = { 1 }, to = { 1.05 } },
     { "fadeIn", 1.5 },

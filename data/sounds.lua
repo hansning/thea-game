@@ -37,5 +37,8 @@ return {
 
   menu = { file = "tick", loud = 0.35 },
 
-  music = { loud = 0.6 },     -- pieces are named by a scene's "music" step (data/cutscenes.lua)
+  -- Music: slow, soft piano with long silences (Hans, 2026-12-24). A scene names its own piece (the
+  -- "music" step in data/cutscenes.lua). On the farm, one plays now and then: first = seconds of quiet
+  -- before the first one, gap = between plays (shortest, longest).
+  music = { loud = 0.6, farm = { file = "first_light", first = { 60, 120 }, gap = { 240, 480 } } },
 }

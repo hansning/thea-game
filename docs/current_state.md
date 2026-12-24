@@ -1201,8 +1201,10 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   and when: data/sounds.lua. No sound code belongs anywhere else.
 - Files: assets/sounds/, mono .ogg, made by tools/make_sounds.py (needs numpy and ffmpeg). To use a real recording, save
   it under the same name and list it in CREDITS.md. Running the script again would overwrite it.
-- Music: a scene's { "music", "name" } step. It's streamed from the file and fades 4 seconds after the scene ends. There's no music
-  in play yet. Volumes come from Options (music and sound, 0 to 10). In the background everything pauses.
+- Music (Hans: soft, sparse piano, like Minecraft's mood but never its melodies): notes are written out in tools/make_music.py, which
+  plays them on a sampled piano (CC BY 3.0, credit in CREDITS.md). Streamed from the file. A scene's { "music", "name" } step
+  plays one and fades it 4 seconds after the scene ends; on the farm data/sounds.lua music.farm plays one, then 4 to 8
+  minutes of quiet. Volumes come from Options (music and sound, 0 to 10). In the background everything pauses.
 - Test: luajit tests/sound.lua.
 
 ## The open workshop (2026-12-24)
