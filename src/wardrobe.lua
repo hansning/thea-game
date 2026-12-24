@@ -18,12 +18,14 @@ local wardrobe = {
   outfits = outfits, slots = outfits.slots,
 }
 
-local byId, start = {}, {}
+local byId, start, arrive = {}, {}, {}
 for _, o in ipairs(outfits) do
   byId[o.id] = o
   if o.start then start[o.slot] = o.id end
+  if o.arrive then arrive[o.slot] = o.id end
 end
-wardrobe.byId, wardrobe.start = byId, start
+arrive.top = outfits.cityTops[1]
+wardrobe.byId, wardrobe.start, wardrobe.arriveIn = byId, start, arrive
 
 local function copy(t) local c = {}; for k, v in pairs(t) do c[k] = v end; return c end
 
@@ -46,10 +48,10 @@ function wardrobe.clothesFor(heroId, slot)
   return list
 end
 
--- The shirts a new game can start in (the same shirt, in every colour)
-function wardrobe.shirts()
+-- The city tops a new game can arrive in
+function wardrobe.cityTops()
   local list = {}
-  for _, o in ipairs(outfits) do if o.swatch then list[#list + 1] = o end end
+  for i, id in ipairs(outfits.cityTops) do list[i] = byId[id] end
   return list
 end
 
@@ -72,14 +74,30 @@ function wardrobe.styleOf(look, heroId)
   return s[heroId] and s or looks.style[1]
 end
 
--- shirt = the outfit ID they arrive in (nil = the first one)
-function wardrobe.reset(shirt)
+-- The farm clothes (what a save from before clothes were saved had on)
+function wardrobe.reset()
   wardrobe.worn, wardrobe.owned = copy(start), {}
   for _, o in ipairs(outfits) do if o.start or o.free then wardrobe.owned[o.id] = true end end
-  if byId[shirt or ""] then wardrobe.worn.top, wardrobe.owned[shirt] = shirt, true end
   wardrobe.setLook(nil)
 end
 wardrobe.reset()
+
+-- A new game: home from the city in city clothes. The farm clothes wait in the dresser,
+-- and so does Mum's apron, to be found there (wardrobe.search).
+function wardrobe.newGame(top)
+  wardrobe.reset()
+  wardrobe.worn = copy(arrive)
+  if byId[top or ""] then wardrobe.worn.top = top end
+  for _, id in pairs(wardrobe.worn) do wardrobe.owned[id] = true end
+  for _, o in ipairs(outfits) do if o.found then wardrobe.owned[o.id] = nil end end
+end
+
+-- Looking in the dresser: what was waiting there is found, and returned (nil = nothing new)
+function wardrobe.search()
+  for _, o in ipairs(outfits) do
+    if o.found and not wardrobe.owned[o.id] then wardrobe.owned[o.id] = true; return o end
+  end
+end
 
 -- Hats and accessories can come off, and leave nothing in their place
 function wardrobe.comesOff(o) return o.slot == "extra" or o.slot == "hat" end
@@ -241,7 +259,9 @@ function wardrobe.saveData()
   local owned = {}
   for id in pairs(wardrobe.owned) do table.insert(owned, id) end
   table.sort(owned)
-  return { worn = copy(wardrobe.worn), owned = owned, look = wardrobe.look }
+  local toFind = {}                                     -- (saves from before this have none: found already)
+  for _, o in ipairs(outfits) do if o.found and not wardrobe.owned[o.id] then toFind[#toFind + 1] = o.id end end
+  return { worn = copy(wardrobe.worn), owned = owned, look = wardrobe.look, toFind = toFind }
 end
 
 -- What an ID in a save means now: outfits sold before version 23 came as a whole
@@ -256,6 +276,7 @@ function wardrobe.loadData(data)
   for _, saved in ipairs(data.owned or {}) do
     for _, id in ipairs(meaning(saved)) do wardrobe.owned[id] = true end
   end
+  for _, id in ipairs(data.toFind or {}) do wardrobe.owned[id] = nil end
   wardrobe.setLook(data.look)                           -- saves from before looks: as painted
   if type(data.worn) == "string" then                   -- up to version 22: one whole outfit
     for _, id in ipairs(meaning(data.worn)) do

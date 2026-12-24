@@ -389,8 +389,14 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   Farm raids, farm tools and the older pause-menu trial remain separate.
 
 ### The hero: look and name
-- New Game opens one page (src/hero_page.lua): Thea or Leo, skin, hair, starting shirt and
-  name. The cursor starts on the last row, so one A keeps the painted hero.
+- New Game opens one page (src/hero_page.lua): Thea or Leo, skin, hair, cut, top and
+  name. The cursor starts on the last row, so one A keeps the usual hero.
+- They come home in city clothes (Hans, 2026-12-24): fall jacket, jeans and boots, no apron (wardrobe.newGame; `arrive`
+  and outfits.cityTops in data/outfits.lua; the top can be a T-shirt or wool coat). The farm shirt and trousers
+  wait in the dresser. Mum's apron (`found`) isn't sold: the first look in the dresser upstairs finds it
+  (wardrobe.search), and wearing it is optional. Until then a save lists it in wardrobe.toFind; saves without that
+  list own it already, so older saves keep what they wear. mirror.onWorn(id) is called, once the mirror has
+  closed, for each thing newly put on (for a memory to play).
 - Testing mode skips New Game, so the pause menu has "Change hero" (same farm, new look).
 - Colours are in data/looks.lua. src/wardrobe.lua (dress) recolours the sheet being
   worn once, when something is picked. Hair and skin come from small masks in
