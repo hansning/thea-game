@@ -48,7 +48,7 @@ return {
     { "tell", "It's been three years since the Silence. Three years without electricity." },
     { "tell", "We learned to get by in the city. But it never got much easier." },
     { "fadeOut", 0.7 },
-    { "picture", "going_home/2_letters", 14, from = { 1.02 }, to = { 1.1, 0, -0.5 } },
+    { "picture", "going_home/2_letters", 14, from = { 1.02 }, to = { 1.08, 0, 1 } },
     { "fadeIn", 0.8 },
     { "tell", "Dad wrote that the farm was getting harder to manage without power." },
     { "tell", "They grew a little less each year. Mum always told me not to worry." },
