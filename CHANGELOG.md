@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- 2026-12-24: Boathouse painting tidied (Hans's pins; tools/fix_boathouse.py): its side door is painted where Thea really goes in, the ragged painted water, the stone footing and the stray bit of dock are gone, a straight sill runs along the bottom on round stilts, the doorway holds dark water instead of a painted boat, and the real canoe is no longer cut off.
 - 2026-12-24: Boathouse from outside: its side door is one tile further back (by the shelves), the real canoe shows moored in the big doorway when it's home, and the building stands on wooden stilts over the water (src/boathouse_view.lua).
 - 2026-12-23: Boathouse stands on stilts over the bay (posts under its front edge), no shadow band on the slip, and town rooms' doorways use the room's own floor (no dirt doorstep spilling out past the walls).
 - 2026-12-23: Boathouse: the canoe is drawn at three-quarter size so it fits its one-tile slip, the walkway's edge shows its plank side and a shadow on the water, and the slip's water no longer spills onto the walkway.

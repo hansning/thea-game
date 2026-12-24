@@ -15,7 +15,7 @@ local T = map.TILE
 -- before it's mirrored): the doorway's inside
 local DOORWAY = { 300, 205, 376, 325 }
 -- where the canoe floats in it: the middle of the doorway, on the water
-local MOORING = { 340, 306 }
+local MOORING = { 342, 300 }
 
 local function isBoathouse(name) return name and name:find("^g_boathouse") ~= nil end
 
@@ -28,22 +28,31 @@ local function canoeAtHome()
   return boat, region
 end
 
--- Stilts under the painting, in its own pixels (where each post meets the
--- bottom of the wall): two under the long side over the water, one under the
+-- Stilts under the painting, in its own pixels: where each post meets the
+-- wooden sill along the bottom of the walls (tools/fix_boathouse.py draws the
+-- sill): two under the long side, one under the front corner, one under the
 -- doorway's far post
-local STILTS = { { 200, 330 }, { 150, 313 }, { 388, 292 } }
+local STILTS = { { 150, 292 }, { 205, 317 }, { 270, 347 }, { 386, 298 } }
+local LEG = 24                  -- from the sill down to the water
 local function stilts(transform)
   love.graphics.push()
   love.graphics.applyTransform(transform)
   for _, p in ipairs(STILTS) do
     local x, y = p[1], p[2]
+    -- its reflection, then the round post: dark on its shaded side, a pale
+    -- stripe where the light catches it, an ink outline
+    love.graphics.setColor(palette.get("ink", 0.25))
+    love.graphics.rectangle("fill", x - 5, y + LEG, 10, 10)
     love.graphics.setColor(palette.get("fence_dark"))
-    love.graphics.rectangle("fill", x - 4, y - 14, 8, 36)      -- (its top tucked under the wall)
-    love.graphics.setColor(palette.get("ink", 0.7))
-    love.graphics.setLineWidth(2)
-    love.graphics.line(x - 4, y - 14, x - 4, y + 22)
-    love.graphics.setColor(palette.get("cream", 0.55))
-    love.graphics.line(x - 10, y + 23, x + 10, y + 23)     -- where it meets the water
+    love.graphics.rectangle("fill", x - 5, y - 10, 10, LEG + 10)   -- (its top tucked under the sill)
+    love.graphics.setColor(palette.get("driftwood"))
+    love.graphics.rectangle("fill", x - 2, y - 10, 3, LEG + 10)
+    love.graphics.setColor(palette.get("ink", 0.8))
+    love.graphics.setLineWidth(1.5)
+    love.graphics.line(x - 5, y - 10, x - 5, y + LEG)
+    love.graphics.line(x + 5, y - 10, x + 5, y + LEG)
+    love.graphics.setColor(palette.get("cream", 0.6))   -- a ring where it meets the water
+    love.graphics.ellipse("line", x, y + LEG, 9, 3)
     love.graphics.setLineWidth(1)
   end
   love.graphics.pop()
