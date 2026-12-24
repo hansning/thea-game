@@ -227,7 +227,7 @@ def people(folder):
 
 if __name__ == "__main__":
     farm_rows(sys.argv[1])
-    shed(sys.argv[1])
+    # (shed(): the closed lean-to, replaced by tools/build_workshop.py on 2026-12-24)
     hot_spring(sys.argv[1])
     soaking(sys.argv[1])
     people(sys.argv[1])

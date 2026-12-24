@@ -254,10 +254,16 @@ local function findTarget()
     -- a burnt-out farm building: only its foundation is left (data/places.lua "ruin")
     return { kind = "ruin", building = building.def, col = fc, row = fr, label = "Look", note = building.def.name }
   end
-  if building and building.def and building.def.toolShed then
-    local rusty = require("src.farm_finds").rusty(farm)
-    if rusty then return { kind = "rust", rusty = rusty, col = fc, row = fr, label = rusty.label, note = building.def.name } end
-    return { kind = "rack", col = fc, row = fr, label = "Swap tools", note = building.def.name }
+  if building and building.def and building.def.open then
+    -- the open workshop: its rack, its bench, or just floor to walk on
+    local spot = require("src.workshop").spotAt(fc, fr)
+    if spot == "rack" then return { kind = "rack", col = fc, row = fr, label = "Swap tools", note = "The tool rack" } end
+    if spot == "bench" then
+      local rusty = require("src.farm_finds").rusty(farm)
+      if rusty then return { kind = "rust", rusty = rusty, col = fc, row = fr, label = rusty.label, note = "Dad's workbench" } end
+      return { kind = "workbench", col = fc, row = fr, label = building.def.open.craftLabel, note = "Dad's workbench" }
+    end
+    building = nil
   end
   if building then
     local def = building.def
@@ -359,7 +365,7 @@ local function findTarget()
   if letter == "S" then
     return { kind = "stand", col = fc, row = fr, label = "Farm stand" }
   end
-  -- the tool rack by the house: swap big tools
+  -- a tool rack standing outdoors: swap big tools
   if letter == "R" then
     return { kind = "rack", col = fc, row = fr, label = "Swap tools" }
   end

@@ -77,7 +77,7 @@ local recipes = {
   { id = "base.wheelbarrow", name = "Wheelbarrow", icon = 123, once = true,
     needs = { { "base.wood", 6 }, { "base.stone", 2 } },
     about = "Load produce at the farm stand and bring 24 bunches to Fivesday market." },
-  -- push tools (data/tools.lua, same IDs); a big tool, so it waits on the tool rack
+  -- push tools (data/tools.lua, same IDs); a big tool, so it waits on the shed's tool rack
   { id = "base.push_mower", name = "Push mower", icon = 20, once = true,
     needs = { { "base.wood", 3 }, { "base.stone", 6 } },
     about = "Cuts a row of three patches at a push. No engine, no fuel." },

@@ -359,7 +359,7 @@ local function onCraft(recipe)
       or recipe.id == "base.poly_tunnel" and "A whole poly tunnel! It needs a big, flat, open spot. The grass east of the lane, maybe? (face the spot, A)"
       or "A cold frame! Any open spot will do. (face an empty spot, A)")
   elseif game.toolById(recipe.id) then
-    say("A " .. recipe.name:lower() .. "! It's waiting on the tool rack.")
+    say("A " .. recipe.name:lower() .. "! It's waiting on the rack in the shed.")
   elseif deterrentDefs[recipe.id] then
     state.placing = recipe.id
     say("A " .. game.placingName(recipe.id) .. "! It should go near the crops. (face an empty spot, A)")
@@ -776,7 +776,7 @@ local function updatePlace(dt, dx, dy)
   end
   if state.missingTool and not state.target.action and not state.target.label then
     local m = state.missingTool
-    if game.toolOwned(m) then state.target.note = "This needs the " .. m.name:lower() .. ". It's in the tool shed"
+    if game.toolOwned(m) then state.target.note = "This needs the " .. m.name:lower() .. ". It's on the rack in the shed"
     elseif m.from == "shed" then state.target.note = "This needs the " .. m.name:lower() .. ". Maybe Dad left it in the garden shed?"
     else state.target.note = m.missing or ("This needs the " .. m.name:lower() .. ". I'll have to learn how first") end
   end
@@ -1376,7 +1376,7 @@ function realDraw()
     -- under a roof that lifts off where it stands (a greenhouse Thea built):
     -- the paper haze rings it (src/liftoff.lua roofs)
     local roof = liftoff.roof
-    if roof then
+    if roof and not roof.open then       -- (not the workshop's: it's open to the yard)
       liftoff.drawHaze({ x = (roof.col - 1) * map.TILE, y = (roof.row - 1) * map.TILE,
                          w = roof.w * map.TILE, h = roof.h * map.TILE },
                        worldDraw.liftAt(roof.col, roof.row), liftoff.eased(), camera.x, camera.y, viewW, view)

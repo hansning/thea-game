@@ -18,7 +18,7 @@ for _, line in ipairs(farm.rows) do
   for ch in line:gmatch(".") do count[ch] = (count[ch] or 0) + 1 end
 end
 -- things the game looks for by letter: exactly one of each
-for letter, what in pairs({ w = "well", Q = "mailbox", S = "farm stand", R = "tool rack" }) do
+for letter, what in pairs({ w = "well", Q = "mailbox", S = "farm stand" }) do
   check(count[letter] == 1, "the farm has one " .. what .. " (" .. letter .. "), found " .. (count[letter] or 0))
 end
 check((count.X or 0) > 0, "the farmhouse (X) is on the map")

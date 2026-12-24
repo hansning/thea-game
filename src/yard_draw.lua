@@ -435,7 +435,7 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
     for i = 1, t.h do strip(i, t.h, false, x1 - 1, y1 - (i - 0.5) * T) end
   end
   local liftoff = require("src.liftoff")
-  liftoff.roofs = farm.polyTunnels
+  liftoff.roofs = require("src.workshop").roofs()
   for _, t in ipairs(farm.polyTunnels) do
     putPoly(t, liftoff.roofAlpha(t))
   end

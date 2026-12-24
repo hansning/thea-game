@@ -11,7 +11,7 @@ regions = {
                         (56,125),(56,101)]),
     "mailbox": (2, [(49,96),(49,84),(53,80),(74,73),(79,77),(78,90),(59,100)]),
     "farm_stand": (5, [(38,108),(54,114),(88,100),(88,114),(55,125),(38,119)]),
-    # (the garden lean-to's mask is made by tools/build_leanto.py)
+    # (the shed's mask is made by tools/build_workshop.py)
 }
 for name, (frame, points) in regions.items():
     picture = atlas.crop((128*frame, 0, 128*(frame+1), 128))

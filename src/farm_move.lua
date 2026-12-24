@@ -146,9 +146,81 @@ local function moveFencedBed(data, BED)
   data.pickups = {}                        -- (fallen branches: new ones tomorrow)
 end
 
+-- Since version 31 the garden shed is an open workshop, 3 x 4 tiles (Hans,
+-- 2026-12-24; it was 2 x 2). Whatever stood on the ground it now covers moves
+-- to the nearest open grass, and a poly tunnel reaching onto it comes down.
+local WORKSHOP = { c1 = 24, c2 = 26, r1 = 26, r2 = 29 }
+local function makeRoomForWorkshop(data)
+  farm.setup()                             -- the new layout, untouched
+  local plots, byTile = data.farm.plots or {}, {}
+  for _, p in pairs(plots) do if p.col then byTile[p.col .. "," .. p.row] = p end end
+  local function mustGo(col, row) return inside(WORKSHOP, col, row) end
+  takeDownCovers(data, byTile, mustGo)
+
+  -- what can stand on a tile and isn't part of it
+  local things = { data.beeHotel or nil }
+  for _, d in ipairs(data.deterrents or {}) do things[#things + 1] = d end
+  for _, t in pairs({ data.bees and data.bees.hive or false, data.farm.bin or false, data.farm.cellar or false,
+                      data.farm.toadHouse or false, data.hens and data.hens.coop or false }) do
+    if t then things[#things + 1] = t end
+  end
+  local standing = {}
+  for _, t in ipairs(things) do if t.col then standing[t.col .. "," .. t.row] = t end end
+
+  local function busy(p)
+    return worth(p) or p.vineOf or p.cover or p.trellis or p.decor or p.blocked or (p.height or 0) ~= 0
+  end
+  local finds = require("src.farm_finds")
+  local function openGrass(col, row)
+    local new, old, key = farm.plotAt(col, row), byTile[col .. "," .. row], col .. "," .. row
+    return new and not new.field and new.height >= 0 and not standing[key] and not (old and busy(old))
+      and not map.repairAt(col, row) and not clutter.startedAt(col, row) and not finds.at(data.farm, col, row)
+  end
+  local movedTo, gone = {}, {}
+  for row = WORKSHOP.r1, WORKSHOP.r2 do
+    for col = WORKSHOP.c1, WORKSHOP.c2 do
+      local key = col .. "," .. row
+      local p, thing = byTile[key], standing[key]
+      if thing or (p and busy(p) and not p.vineOf and (worth(p) or p.cover or p.trellis or p.decor)) then
+        local spot
+        for _, q in ipairs(farm.plots) do
+          if openGrass(q.col, q.row) and (not spot or far(q, { col = col, row = row }) < far(spot, { col = col, row = row })) then
+            spot = q
+          end
+        end
+        local to = spot.col .. "," .. spot.row
+        p = p or { soil = "grass", wet = 0, height = 0 }
+        if byTile[to] then gone[byTile[to]] = true end     -- (only wild grass)
+        p.col, p.row = spot.col, spot.row
+        if thing then thing.col, thing.row = spot.col, spot.row; standing[to] = thing; p.blocked = true end
+        byTile[to], movedTo[key] = p, to
+        plots[#plots + 1] = p
+      elseif p then
+        gone[p] = true                     -- wild ground, a hole, or a vine's end
+      end
+    end
+  end
+  local kept, seen = {}, {}
+  for _, p in pairs(plots) do
+    if not gone[p] and not seen[p] then
+      seen[p] = true
+      if p.vineOf and movedTo[p.vineOf] then p.vineOf = movedTo[p.vineOf] end
+      kept[#kept + 1] = p
+    end
+  end
+  data.farm.plots = kept
+  local function clearOf(list)
+    for k = #(list or {}), 1, -1 do
+      if list[k].col and mustGo(list[k].col, list[k].row) then table.remove(list, k) end
+    end
+  end
+  clearOf(data.pickups); clearOf(data.farm.leaves); clearOf(data.farm.puddles); clearOf(data.farm.chores)
+end
+
 -- Changes data to suit the new layout. Returns true if it did anything.
 function farmMove.update(data)
-  if data.version >= 21 then return false end
+  if data.version >= 31 then return false end
+  if data.version >= 21 then makeRoomForWorkshop(data); return true end
   if data.version >= 7 then moveFencedBed(data, data.version == 7 and BED_7 or BED_20); return true end
   farm.setup()                               -- the new layout, untouched
 

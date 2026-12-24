@@ -3234,8 +3234,8 @@ local function drawRuinBoxes(b, x1, y1, x2, y2)
   box(x2 - 5, y1 + 1, x2 - 1, y1 + 5, 22, H, "bark", "ink", "ink")
 end
 
--- The garden shed as Thea finds it (Hans, 2026-12-09): weathered plank walls
--- with a gap, a roof sagging at one end, and fallen boards across the door.
+-- The garden shed as Thea finds it (Hans, 2026-12-09): weathered plank walls,
+-- a sagging roof, and fallen boards across the front.
 -- Boxes until there's a painting. x1..x2, y1..y2 = its footprint in world pixels.
 local function drawBrokenShedBoxes(x1, y1, x2, y2)
   box(x1, y1, x2, y1 + 4, 22, 0, "fence_light", "fence", "fence_dark")          -- the low back wall
@@ -3294,15 +3294,14 @@ drawRuin = function(b, x1, y1, x2, y2)
   bakeArea("ruin:" .. b.col1 .. "," .. b.row1, farm.version, x1, y1, x2, y2, 54, 1,
     function() drawRuinBoxes(b, x1, y1, x2, y2) end)
 end
--- mended = the cleared shed: only its painting (returns false without one)
-drawBrokenShed = function(b, x1, y1, x2, y2, mended)
+-- (once it's cleared it's the open workshop, src/workshop.lua)
+drawBrokenShed = function(b, x1, y1, x2, y2)
   local alpha = boxAlpha      -- see-through while Thea is behind it
-  if b.def.structure and drawStructure(b.def.structure .. (mended and "_mended" or "_broken"),
+  if b.def.structure and drawStructure(b.def.structure .. "_broken",
       (b.col1 - 1) * T, (b.row1 - 1) * T, 0, false, alpha) then
     boxAlpha = 1
     return true
   end
-  if mended then return false end
   boxAlpha = 1
   bakeArea("shed:" .. b.col1 .. "," .. b.row1, farm.version, x1 - 4, y1 - 4, x2 + 4, y2 + 10, 34, alpha,
     function() drawBrokenShedBoxes(x1, y1, x2, y2) end)
@@ -3314,7 +3313,11 @@ end
 -- hold any more names.)
 local function addYardThings(add, ctx, still)
   if here == map.regions.farm then require("src.yard_draw").draw(add, box, bakeArea, vis, liftOf, ctx.state.placing, ctx.state.target, still, drawRes) end   -- junk, pump, cold frames
-  if not still then return end
+  if not still then
+    local shed = here == map.regions.farm and require("src.workshop")
+    if shed and shed.building() then shed.draw(add, ctx, vis, liftOf(shed.building().col1, shed.building().row1), seeThrough) end
+    return
+  end
   add((wellTile.col - 0.5) * T, (wellTile.row - 0.5) * T, function() drawWellBox(wellTile.col, wellTile.row) end)
   if here ~= map.regions.farm or not (sprites.structures and sprites.structures.dock_mended) then return end
   for _, rep in ipairs(map.repairs) do
@@ -3861,7 +3864,7 @@ local function standingThings(ctx)
         local _, bottomY = iso.point(x2, y2)
         local seen = rightX + 40 >= sctx.camX and leftX - 40 <= sctx.camX + (sctx.viewW or sctx.view)
           and bottomY - lift + 30 >= sctx.camY and topY - lift - (rightX - leftX) - 100 <= sctx.camY + sctx.view
-        if seen and b ~= sctx.hideBuilding then sadd((x1 + x2) / 2, (y1 + y2) / 2, function()
+        if seen and b ~= sctx.hideBuilding and not (def.open and not map.isRuined(def)) then sadd((x1 + x2) / 2, (y1 + y2) / 2, function()
           love.graphics.push()
           love.graphics.translate(0, -math.floor(lift + 0.5))
           local fx, fy = iso.point((x1 + x2) / 2, y2)
@@ -3879,12 +3882,6 @@ local function standingThings(ctx)
           if map.isRuined(def) then
             boxAlpha = 1
             drawRuin(b, x1 - 2, y1 - 2, x2 + 2, y2 + 2)
-            love.graphics.pop()
-            return
-          end
-          -- a painted farm structure (the garden shed, once it's cleared)
-          if def.structure and drawBrokenShed(b, x1, y1, x2, y2, true) then
-            boxAlpha = 1
             love.graphics.pop()
             return
           end

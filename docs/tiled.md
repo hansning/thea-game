@@ -67,8 +67,8 @@ browser version and sends you a link.
 ## Safe to change, and what to ask Claude about
 
 **Change freely:** ground (grass, tall grass, fields, paths, sand, water and
-the shore line), trees, fences, reeds, driftwood, hills. The well, mailbox,
-farm stand and tool rack can move too (keep exactly one of each).
+the shore line), trees, fences, reeds, driftwood, hills. The well, mailbox and
+farm stand can move too (keep exactly one of each; the tool rack is part of the garden shed).
 
 **Ask Claude first** (other parts of the game count on where they are):
 - the house, barn, greenhouse and shed, and their doors
