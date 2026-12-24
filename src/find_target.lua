@@ -320,10 +320,11 @@ local function findTarget()
     return {kind="toadHouse",col=fc,row=fr,bHint="Move",
       note=h.occupied and "A toad lives here. I'll leave it in peace." or "I wonder if a toad will find this spot."}
   end
-  if farm.cellar and not state.placing and farm.cellar.col==fc and farm.cellar.row==fr then
+  local finds = require("src.farm_finds")
+  if farm.cellar and not state.placing and (farm.cellar.col==fc and farm.cellar.row==fr or finds.dugIn(farm) and finds.onCellar(fc, fr)) then
     local n = require("src.cellar").size(farm.cellar)
-    return {kind="cellar", label="Open cellar", col=fc, row=fr, bHint=n==0 and not farm.cellar.family and "Move" or nil,
-      note=farm.cellar.family and require("data.farm_finds").cellar.stays or n==0 and "I can move it while it's empty." or "I'll empty the cellar before moving it."}
+    return {kind="cellar", label="Open cellar", col=farm.cellar.col, row=farm.cellar.row, bHint=n==0 and not farm.cellar.family and "Move" or nil,
+      note=not farm.cellar.family and (n==0 and "I can move it while it's empty." or "I'll empty the cellar before moving it.") or nil}
   end
   if farm.bin and not state.placing and farm.bin.col==fc and farm.bin.row==fr then
     return require("src.compost").target(farm.bin,farm.plotAt(fc,fr))

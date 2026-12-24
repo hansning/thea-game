@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
+- Mum's cellar is dug into a grassy mound behind the house, its door facing down-left on screen; the pen's fence and the lane moved to make room (Hans).
+- Thea remembers why the front door is red. Which skill a mending or clearing job needs is only in the journal now, not on the farm's screen (Hans).
 - The farmhouse has a red front door you can see: wider porch steps, and the posts moved out to match (Hans).
 - The garden shed is an open workshop (Hans): a roof on posts that Thea walks under, with Dad's workbench along the back and the tool rack down the side. Scrub rusty tools and craft at the bench, swap tools at the rack. The painting is Hans's own, from the Gemini farmhouse scenes. The rack by the lane moved inside, the paint tins colour the posts, and on older farms anything growing where it stands moves to the nearest grass. Saves are at version 31.
 - The bramble thicket and Mum's cellar have their paintings (ComfyUI on Hans's Mac).

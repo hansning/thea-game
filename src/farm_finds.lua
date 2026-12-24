@@ -68,11 +68,24 @@ function finds.tinAt(farm, col, row)
   for _, t in ipairs(data.tins) do if left[t.id] and onTile(t.spot, col, row) then return t end end
 end
 
+-- Is this one of the four tiles of Mum's cellar (or the brambles over it)?
+function finds.onCellar(col, row)
+  if onTile(data.cellar.spot, col, row) then return true end
+  for _, s in ipairs(data.cellar.also) do if onTile(s, col, row) then return true end end
+  return false
+end
+
+-- Does Mum's cellar stand there now? (Farms from before 2026-12-24 have it on one tile, by the house.)
+function finds.dugIn(farm)
+  local c = farm.cellar
+  return c ~= nil and c.family == true and onTile(data.cellar.spot, c.col, c.row)
+end
+
 -- What stands on this tile: "stones", "brambles", "tin" or nil
 function finds.at(farm, col, row)
   if not farm.finds then return nil end
   for _, s in ipairs(data.stones.spots) do if onTile(s, col, row) then return "stones" end end
-  if not farm.finds.open and onTile(data.cellar.spot, col, row) then return "brambles" end
+  if not farm.finds.open and finds.onCellar(col, row) then return "brambles" end
   if finds.tinAt(farm, col, row) then return "tin" end
 end
 
@@ -82,14 +95,16 @@ function finds.flowers(farm)
   return d ~= nil and day.number - d < data.stones.lastDays
 end
 
--- Nobody walks through the stones or the brambles (called by farm.setTiles)
+-- Nobody walks through the stones, the brambles or the cellar (called by farm.setTiles)
 function finds.setTiles(farm)
   local first = map.regions.farm.first - 1
-  local c = data.cellar.spot
   for _, s in ipairs(data.stones.spots) do
     map.setPart(s[1], first + s[2], farm.finds and { { 5, 7, 19, 17 } } or nil)
   end
-  map.setPart(c[1], first + c[2], farm.finds and not farm.finds.open and { { 2, 2, 22, 22 } } or nil)
+  local solid = farm.finds and (not farm.finds.open or finds.dugIn(farm))
+  local function part(s) map.setPart(s[1], first + s[2], solid and { { 0, 0, 24, 22 } } or nil) end
+  part(data.cellar.spot)
+  for _, s in ipairs(data.cellar.also) do part(s) end
 end
 
 -- What A does when the hero faces one. carries(tool ID), energy, cost(name)
@@ -135,6 +150,7 @@ function finds.apply(farm, action)
       local col, row = s[1], map.regions.farm.first + s[2] - 1
       farm.cellar = { col = col, row = row, stock = {}, family = true }
       farm.plotAt(col, row).blocked = true
+      for _, a in ipairs(data.cellar.also) do farm.plotAt(a[1], map.regions.farm.first + a[2] - 1).blocked = true end
       require("src.bag").built["base.cellar"] = true      -- so it isn't built a second time
     end
     finds.setTiles(farm)

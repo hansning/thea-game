@@ -8,7 +8,7 @@ Everything comes out at 2x the size it's drawn. Needs Python 3 and Pillow.
 import os
 import sys
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 import pack_painted as pp
 
@@ -16,19 +16,22 @@ SOURCE = os.path.join(pp.ROOT, "art_raw", "farm_finds")
 FRAME = (128, 112)
 # painting: width in the game's sheet (a tile is 64 wide), in the sheet's order.
 # (then, optional, an oval to keep: left, top, right, bottom, for one with too much round it)
-SPRITES = [("bramble_thicket", 104), ("cellar_doors_v2", 116, (40, 200, 850, 880)), ("posy_v2", 20)]
+SPRITES = [("bramble_thicket", 104, None, True), ("cellar_doors_v2", 116, (40, 200, 850, 880), True), ("posy_v2", 20)]
 
 
 def main():
     out = Image.new("RGBA", (FRAME[0] * len(SPRITES), FRAME[1]), (0, 0, 0, 0))
-    for i, (name, wide, *oval) in enumerate(SPRITES):
+    for i, (name, wide, *more) in enumerate(SPRITES):
         with Image.open(os.path.join(SOURCE, name + ".png")) as opened:
             art = opened.convert("RGBA")
         pp.remove_background(art, art.getpixel((3, 3))[:3], True, pockets=(3, 9, 5))
         art.putalpha(art.getchannel("A").point(lambda a: 0 if a <= pp.FAINT else a))
+        oval, turned = (more + [None, False])[:2]
+        if turned:                              # mirrored, so the door faces down-left on screen
+            art = ImageOps.mirror(art)
         if oval:                                # a soft edge, so the grass fades into the lawn
             mask = Image.new("L", art.size, 0)
-            ImageDraw.Draw(mask).ellipse(oval[0], fill=255)
+            ImageDraw.Draw(mask).ellipse(oval, fill=255)
             art.putalpha(ImageChops.multiply(art.getchannel("A"), mask.filter(ImageFilter.GaussianBlur(24))))
         art = art.crop(art.getbbox())
         art = art.resize((wide, round(art.height * wide / art.width)), Image.Resampling.LANCZOS)

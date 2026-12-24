@@ -1053,7 +1053,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   26-29) and greenhouse (cols 22-26, rows 34-39, door 24,39) have their right-hand walls on one line,
   the right edge of column 26 (six tiles from house to shed, four from shed to greenhouse since the shed grew,
   2026-12-24). Keep that line and those gaps when anything moves.
-  The barn pen is up the lane (cols 28-37, rows 4-13, gate 32-33,13), and the fenced bed is west of
+  The barn pen is up the lane (cols 28-37, rows 4-12, gate 32-33,12), and the fenced bed is west of
   the line (beds cols 14-18, rows 27-31, way in at 16,26). Mailbox 26,22. The tool rack is under the shed's roof.
 - The garden shed is an open workshop since 2026-12-24: see "The open workshop".
 - 120 x 96 tiles since 2026-12-22 (Hans: "much much bigger"), four times the land. The yard kept its
@@ -1166,6 +1166,10 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   the memories, because its player may have built on those tiles.
 - opening.explore: new ground (8x8 tiles) holds back the tutorial's reminders, but not the first thought of a new step.
 - Mum's apron: require("src.mirror").onWorn (set in main.lua) leads to opening.worn, words in data/opening.lua.
+- Mum's cellar covers 2 x 2 tiles (data/farm_finds.lua cellar.spot and also) on the south side of the mound "cellar mound"
+  in data/maps/farm.tmx (Hans, 2026-12-24). finds.dugIn tells it from a one-tile cellar in a farm opened before that.
+- Something she hasn't the skill for shows only "Look"; the skill's name and numbers are on Dad's list and the skills
+  page in the journal (src/repairs.lua, Hans 2026-12-24).
 - Paintings: the brambles, Mum's cellar and the posy are in farm_finds.png (tools/pack_farm_finds.py, from
   art_raw/farm_finds/). The stones are still simple boxes in src/yard_draw.lua until theirs come. Tests: tests/farm_finds.lua.
 

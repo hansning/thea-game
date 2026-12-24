@@ -45,7 +45,11 @@ check(not farm.apply({ type = "moveCellar", plot = plot.id }), "it can't be move
 farm.carrots = 1
 check(farm.apply({ type = "store", plot = plot.id, crop = "base.carrot" }), "it keeps vegetables")
 check(not target(cc, cr) and not farm.apply({ type = "cutBrambles" }), "the brambles are gone for good")
-check(not map.isSolid(centre(cc, cr)), "and out of the way")
+check(map.isSolid(centre(cc, cr)) and not map.isSolid(centre(cc, cr + 1)), "the cellar is solid, and there's room at its door")
+for _, a in ipairs(data.cellar.also) do
+  local p = farm.plotAt(a[1], top + a[2])
+  check(p.blocked and finds.onCellar(p.col, p.row) and map.isSolid(centre(p.col, p.row)), "nothing grows on the rest of it")
+end
 
 -- saved and loaded
 local saved = farm.saveData()

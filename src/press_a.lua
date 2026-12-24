@@ -262,6 +262,7 @@ local function pressA()
     stats.event("repair")
     return
   elseif target.kind == "clutter" then
+    if target.look then game.say(target.look) return end
     if not target.label then return end
     local def = target.clutter.def
     farm.apply({ type = "clear", id = target.clutter.id })

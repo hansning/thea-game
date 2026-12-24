@@ -31,7 +31,8 @@ TX, TY, K = 628, 595, 0.4
 HILLS = [(7, 8, 6, 2.5), (5, 29, 7, 3), (15, 40, 5, 1.5), (55, 26, 5, 2), (50, 35, 6, 2.5),
          # the new land to the east and south
          (76, 12, 8, 3), (104, 14, 11, 5), (90, 34, 7, 2.5), (110, 42, 8, 3.5), (14, 66, 11, 4.5),
-         (50, 74, 9, 3), (104, 68, 10, 4), (78, 78, 8, 2.5), (34, 58, 5, 1.5)]
+         (50, 74, 9, 3), (104, 68, 10, 4), (78, 78, 8, 2.5), (34, 58, 5, 1.5),
+         (30, 14.5, 3, 2.1)]   # the mound over Mum's cellar, behind the house (Hans, 2026-12-24)
 
 
 def at(x, y):
@@ -157,9 +158,11 @@ def layout():
     rect("f", 35, 27, 35, 29)
     rect("h", 33, 22, 36, 23)             # the cut-flower bed, by the farm stand (2026-12-22)
     # the barn in its fenced pen, well up the lane from the house
-    rect("d", 29, 11, 36, 12)
-    ring(28, 4, 37, 13, gaps={(32, 13), (33, 13)})
-    rect("d", 32, 13, 33, 20)
+    rect("d", 29, 11, 36, 11)
+    ring(28, 4, 37, 12, gaps={(32, 12), (33, 12)})
+    # (the lane bends round the mound over Mum's cellar: Hans, 2026-12-24)
+    rect("d", 32, 19, 33, 20)
+    rect("d", 33, 13, 34, 18)
     rect("1", 29, 5, 35, 10)
     put("D", 32, 10)
     # farmhouse, greenhouse, garden shed

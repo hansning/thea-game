@@ -81,15 +81,15 @@ assert(repairs.target(board.col, board.row, 100, free).label)
 assert(not farm.apply({ type = "mow", plot = farm.plotAt(board.col, board.row).id }), "not under a board")
 assert(farm.apply({ type = "clear", id = board.id }) and not farm.clutterAt(board.col, board.row))
 assert(not farm.apply({ type = "clear", id = board.id }), "only once")
-assert(map.isSolid(middle(rubble)) and not repairs.target(rubble.col, rubble.row, 100, free).label)
+assert(map.isSolid(middle(rubble)) and repairs.target(rubble.col, rubble.row, 100, free).look, "too heavy: she only looks")
 stats.values.strength = 3
-assert(repairs.target(rubble.col, rubble.row, 100, free).label)
+assert(repairs.target(rubble.col, rubble.row, 100, free).label and not repairs.target(rubble.col, rubble.row, 100, free).look)
 farm.apply({ type = "clear", id = rubble.id }); assert(not map.isSolid(middle(rubble)))
 
 -- ------------------------------------------------------------ mending
 local top = map.regions.farm.first - 1
 local target = repairs.target(38, top + 19, 100, free)
-assert(target.repair.id == "base.old_pump" and not target.ready and target.note:find("Tinkerer"))
+assert(target.repair.id == "base.old_pump" and not target.ready and not target.note and target.look:find("journal"))
 stats.values.dexterity = 3
 target = repairs.target(38, top + 19, 100, free)
 assert(not target.ready and target.note:find("3 stone"))
