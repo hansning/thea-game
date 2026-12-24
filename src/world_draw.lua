@@ -170,10 +170,11 @@ local function groundName(col, row)
   end
   if ch == "d" then return "path" end
   if ch == "E" then
-    -- (a town room's doorway is its own floor: a dirt doorstep there spilled
-    -- out past the walls, at the boathouse onto the water: Hans 2026-12-23)
+    -- (a town room's doorway shows the street under it: a dirt doorstep or a
+    -- floor tile there jutted out past the walls, at the boathouse onto the
+    -- water: Hans 2026-12-23 and 2026-12-24)
     local r = map.regions[map.regionOfRow(row)]
-    if r and r.look then return "floor" end
+    if r and r.look then return nil end
     return "path"                                 -- the way out: a dirt doorstep
   end
   -- the town's rooms: the room's own floor runs under all its furniture
@@ -4259,6 +4260,32 @@ function world.drawBuildingOver(b, alpha)
   drawBuildingArt(def.art, def.art_flip, x1, y1, x2, y2, alpha)
   love.graphics.pop()
   love.graphics.setColor(1, 1, 1)
+end
+
+-- With a roof lifted off, the rooms are drawn over the town (main.lua
+-- drawLifted), so a neighbour standing in front of the building (further down
+-- the screen) would be covered by them. This draws those neighbours again,
+-- see-through, over the rooms: outside the rooms it lands on the neighbour
+-- itself and changes nothing; over them it's a faint ghost, so the room and
+-- Thea still show (like the see-through roofs when she walks behind one).
+local NEIGHBOUR_GHOST = 0.4
+function world.drawNeighboursOver(b)
+  local x1, y1, x2, y2 = (b.col1 - 1) * T, (b.row1 - 1) * T, b.col2 * T, b.row2 * T
+  local leftX, rightX = iso.point(x1, y2), iso.point(x2, y1)
+  local _, bottomY = iso.point(x2, y2)
+  for _, o in ipairs(map.buildings) do
+    if o ~= b and o.region == b.region and o.def and o.def.art
+      and (o.row1 > b.row2 or o.col1 > b.col2) then       -- in front of it
+      local ox1, oy1, ox2, oy2 = (o.col1 - 1) * T, (o.row1 - 1) * T, o.col2 * T, o.row2 * T
+      local oLeft, oRight = iso.point(ox1, oy2), iso.point(ox2, oy1)
+      local _, oTop = iso.point(ox1, oy1)
+      local tall = oRight - oLeft                         -- (a painting is about as tall as it is wide)
+      -- only one that overlaps the building's patch of screen
+      if oRight > leftX and oLeft < rightX and oTop - tall < bottomY + 12 then
+        world.drawBuildingOver(o, NEIGHBOUR_GHOST)
+      end
+    end
+  end
 end
 
 -- How high the ground is lifted at a tile (screen units), for main.lua to

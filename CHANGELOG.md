@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-23
+- 2026-12-24: Town from Hans's R36 play: a neighbour in front of a building whose roof is lifted now shows see-through over the room instead of being covered by it; a doorway shows the street under it instead of a floor slab jutting out; six buildings got footprints shaped like their paintings, so rooms match outside (church 3x4, so its door is Thea's size; hardware store 5x7, school 4x5, fire hall 5x7, the house on East Lane 4x6; the fisherman's cottage is mirrored).
 - 2026-12-24: Boathouse painting tidied (Hans's pins; tools/fix_boathouse.py): its side door is painted where Thea really goes in, the ragged painted water, the stone footing and the stray bit of dock are gone, a straight sill runs along the bottom on round stilts, the doorway holds dark water instead of a painted boat, and the real canoe is no longer cut off.
 - 2026-12-24: Boathouse from outside: its side door is one tile further back (by the shelves), the real canoe shows moored in the big doorway when it's home, and the building stands on wooden stilts over the water (src/boathouse_view.lua).
 - 2026-12-23: Boathouse stands on stilts over the bay (posts under its front edge), no shadow band on the slip, and town rooms' doorways use the room's own floor (no dirt doorstep spilling out past the walls).
