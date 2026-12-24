@@ -145,6 +145,31 @@ end
 for _, road in ipairs(data.roads) do
   for k = 1, #road - 1 do line(road[k][1], road[k][2], road[k + 1][1], road[k + 1][2]) end
 end
+-- Beside a road the land is kept dry (Hans, 2026-12-24: "some roads are in the
+-- water"): 1 = the squares right beside it are grass, 2 = the next ones out
+-- are at least shore. Where a road crosses a river or gorge it's a bridge.
+local besideRoad = {}
+do
+  local dry = {}
+  for k in pairs(roadAt) do dry[k] = true end
+  for ring = 1, 2 do
+    local out = {}
+    for k in pairs(dry) do
+      for dr = -1, 1 do
+        for dc = -1, 1 do
+          local n = k + dr * 4096 + dc
+          if not dry[n] and not out[n] then out[n] = true; besideRoad[n] = ring end
+        end
+      end
+    end
+    for n in pairs(out) do dry[n] = true end
+  end
+  -- (not past the broken bridge: nobody can cross there)
+  local bb = data.brokenBridge
+  for row = bb.at[2] + 1, bb.at[2] + 6 do
+    for col = bb.at[1] - 6, bb.at[1] + 6 do besideRoad[id(col, row)] = nil end
+  end
+end
 -- Bays and rivers drawn on top of the sketch (data/overworld.lua waters):
 -- each is a line of points { col, row, width }, and every square within that
 -- width of the line is water (2), with a strip of shore around it (1).
@@ -220,10 +245,17 @@ end
 -- lane) between them, so fields read as plots from far above (Hans,
 -- 2026-12-09). Each lot is ploughed ("f"), hay or pasture ("h"), or left as
 -- grass. share = how many lots are farmed (more near towns and farms).
-local LOT_W, LOT_H = 5, 4
+-- The lots lean and bend a little with the land, so they don't line up like
+-- a chessboard (Hans, 2026-12-24: "very very square").
+local LOT_W, LOT_H = 6, 5
+local function lotAt(col, row)           -- which lot, and is this its hedgerow
+  local c = math.floor(col + row * 0.22 + (noise(col, row, 13, 12) - 0.5) * 7)
+  local r = math.floor(row - col * 0.12 + (noise(col, row, 15, 13) - 0.5) * 6)
+  return math.floor(c / LOT_W), math.floor(r / LOT_H), c % LOT_W == 0 or r % LOT_H == 0
+end
 local function fieldLot(col, row, wet, share)
-  local lc, lr = math.floor(col / LOT_W), math.floor(row / LOT_H)
-  if col % LOT_W == 0 or row % LOT_H == 0 then return "g" end     -- the hedgerow between lots
+  local lc, lr, hedge = lotAt(col, row)
+  if hedge then return "g" end                                     -- the hedgerow between lots
   local h = ((lc * 92821 + lr * 68917) % 1000) / 1000              -- one dice roll per lot
   if h > share + (0.45 - wet) then return "g" end
   return (h * 7) % 1 < 0.5 and "f" or "h"
@@ -242,6 +274,7 @@ local function makeLetter(col, row)  -- returns the letter, and the traced heigh
   local k = id(col, row)
   local water = waterAt[k]
   if water == 2 then land = math.min(land, 0.3) elseif water == 1 then land = math.min(land, 0.53) end
+  if besideRoad[k] and not water and not gorgeAt[k] then land = math.max(land, besideRoad[k] == 1 and 0.6 or 0.53) end
   -- places and roads sit on top of whatever the land is there
   local place = placeAt[k]
   if place then return place, high end
@@ -274,6 +307,15 @@ local function makeLetter(col, row)  -- returns the letter, and the traced heigh
   if wet > 0.62 then return "t", high end
   if wet < 0.5 then return fieldLot(col, row, wet, 0.5), high end
   return "g", high
+end
+
+-- For drawing (src/overworld.lua): a dice roll from 0 to 1 for a square, a
+-- smooth one that changes slowly over "size" squares, and one for its field lot
+function chunks.dice(col, row, salt) return hash(col, row, salt) end
+function chunks.drift(col, row, size, salt) return noise(col, row, size, salt) end
+function chunks.lotDice(col, row)
+  local lc, lr = lotAt(col, row)
+  return hash(lc + 512, lr + 512, 14)
 end
 
 -- ------------------------------------------------------------ chunks

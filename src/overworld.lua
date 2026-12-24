@@ -17,6 +17,8 @@ local map = require("src.map")
 local farm = require("src.farm")
 local stills = require("src.stills")           -- draws the trees in groups
 local softGround = require("src.soft_ground")
+local coast = require("src.coast")              -- rounded shores and fields
+local fog = require("src.fog")                 -- the white cloud over land she hasn't seen
 
 local overworld = {
   x = 0, y = 0,        -- where Thea is, in map pixels (at her feet)
@@ -129,26 +131,22 @@ function overworld.enter(placeId)
   local col, row = overworld.doorstep(placeId)
   overworld.x, overworld.y = (col - 0.5) * T, (row - 0.5) * T
   overworld.lift = liftAt(overworld.x, overworld.y)
-  overworld.trail = {}
   overworld.arrived = nil
   overworld.from = placeId
+  fog.reset()
   lastCol = nil
   lookAround()
 end
 
--- dx, dy = the stick or D-pad, like on the farm
-function overworld.update(dt, dx, dy)
-  -- The county uses different coordinates. Keep a short trail on dry land
-  -- so the follower can round bends without cutting across the water.
-  local trail = overworld.trail
-  if trail and (not trail[1] or math.abs(trail[1].x-overworld.x)+math.abs(trail[1].y-overworld.y) >= 4) then
-    table.insert(trail,1,{x=overworld.x,y=overworld.y})
-    trail[6] = nil
-  end
+-- dx, dy = the stick or D-pad, and run = 0 to 1, like on the farm
+function overworld.update(dt, dx, dy, run)
   local speed = data.speed * (letterAt(overworld.x, overworld.y) == "=" and data.roadSpeed or 1)
-  local nx, ny = overworld.x + dx * speed * dt, overworld.y + dy * speed * dt
-  if walkable(nx, overworld.y) then overworld.x = nx end
-  if walkable(overworld.x, ny) then overworld.y = ny end
+  player.runWith(dt, run, dx ~= 0 or dy ~= 0, function(times)
+    local x, y, step = overworld.x, overworld.y, speed * times * dt
+    if walkable(x + dx * step, y) then overworld.x = x + dx * step end
+    if walkable(overworld.x, y + dy * step) then overworld.y = y + dy * step end
+    return overworld.x ~= x or overworld.y ~= y
+  end)
   lookAround()
   -- she rises and dips smoothly with the ground
   overworld.lift = liftAt(overworld.x, overworld.y)
@@ -177,7 +175,12 @@ local GROUND = { g = { 22, 23 }, t = { 33, 34 }, f = { 26, 25 }, h = { 22, 23 },
                  F = { 22 }, V = { 22 }, ["~"] = { 96, 99 },
                  W = { 25, 26 }, G = { 11 }, H = { 33, 34 }, P = { 9 }, m = { 22, 23, 22, 63 },
                  r = { 35, 36 }, O = { 33 }, A = { 61 }, C = { 61 } }
-local function hash(c, r) return (c * 73856093 + r * 19349663) % 1000 end
+-- (two rolls of the map's own dice: the old sum here repeated along slanting
+-- lines, so lone trees stood in rows)
+local function hash(c, r)
+  c, r = math.floor(c), math.floor(r)
+  return (math.floor(chunks.dice(c, r, 21) * 255 + 0.5) * 256 + math.floor(chunks.dice(c, r, 22) * 255 + 0.5)) % 1000
+end
 
 local function loadQuads()
   -- Gemini's painted ground when it's loaded (laid out like scrabling's
@@ -195,17 +198,15 @@ end
 local TREES = { M = true, P = true, Y = true, O = true }
 local function farmColour(col, row)
   local ch = map.letter(col, row)
-  if ch == "f" or ch == "R" or ch == "Q" or ch == "S" then return "grass_dark" end   -- fences: too thin to see
+  if ch == "f" or ch == "R" or ch == "Q" or ch == "S" then return nil end   -- fences: too thin to see
   if ch == "d" then return "soil_light" end
   if ch == "w" then return "limestone" end
   local plot = farm.plotAt(col, row)
-  if not plot then return "grass" end              -- the yard, under the house and trees
+  if not plot then return nil end                  -- the yard, under the house and trees
   if plot.height < 0 then return "lake" end
   if plot.crop then return farm.isReady(plot) and "carrot" or "leaf" end
   if plot.vineOf then return "leaf" end
-  if plot.soil == "fallow" then return "grass_dark" end
-  if plot.soil == "meadow" then return "grass" end   -- (wildflowers are too small to see from up here)
-  if plot.soil == "grass" then return "grass_light" end
+  if plot.soil == "fallow" or plot.soil == "meadow" or plot.soil == "grass" then return nil end
   if plot.soil == "loose" then return "soil" end
   if plot.soil == "bed" then return "soil_dark" end
   return "soil_light"                               -- the old packed field
@@ -216,14 +217,19 @@ end
 -- strokes), drawn with smooth filtering so neighbouring tiles blend softly
 -- into each other instead of showing as blocky squares (Hans, 2026-12-09:
 -- "it's pixelly right now"). One small image, one draw call.
--- colourAt(col, row) gives a palette name for the tile at (col, row).
+-- colourAt(col, row) gives a palette name for the tile at (col, row), or nil
+-- for plain grass: that stays see-through, so the map's own painted grass shows
+-- and the place sits in the land instead of on a green mat (Hans, 2026-12-24).
+local PATCH_SOLID, PATCH_EDGE = 0.8, 5      -- how solid its colours are; tiles over which they fade at the block's edge
 local function patchImage(cols, rows, colourAt)
   local data = love.image.newImageData(cols, rows)
   for row = 1, rows do
     for col = 1, cols do
-      local r, g, b = palette.get(colourAt(col, row))
+      local name = colourAt(col, row)
+      local r, g, b = palette.get(name or "grass_dark")
       local v = 0.94 + (hash(col, row) % 13) / 100          -- 0.94 to 1.06
-      data:setPixel(col - 1, row - 1, math.min(1, r * v), math.min(1, g * v), math.min(1, b * v), 1)
+      local rim = math.min(1, math.min(col, row, cols + 1 - col, rows + 1 - row) / PATCH_EDGE)
+      data:setPixel(col - 1, row - 1, math.min(1, r * v), math.min(1, g * v), math.min(1, b * v), name and PATCH_SOLID * rim or 0)
     end
   end
   local img = love.graphics.newImage(data)
@@ -319,7 +325,7 @@ end
 -- The main town on the map: a tiny copy of Bramblewick, with its streets,
 -- square, lawns and every building in its own colours (src/map.lua, data/village.lua)
 local TOWN_GROUND = { c = "sand_light", Z = "sand_light", s = "limestone", N = "limestone", ["!"] = "limestone",
-                      ["~"] = "lake", ["="] = "fence", b = "sand_light", L = "sand_light", ["*"] = "grass_dark", v = "leaf" }
+                      ["~"] = "lake", ["="] = "fence", b = "sand_light", L = "sand_light" }
 -- The town's buildings, small, painted side by side into one picture
 -- (Hans, 2026-12-22). Drawn straight from their big paintings they were some
 -- fifty separate pictures a frame, which was half the map's drawing work.
@@ -414,7 +420,7 @@ local function drawMiniTown(standing, world, lift)
   -- one little square for every 2 x 2 tiles, worked out once (the town's
   -- streets never change)
   townPatch = townPatch or patchImage(b.w, b.h, function(col, row)
-    return TOWN_GROUND[map.letter(col, b.first + row - 1)] or "grass"
+    return TOWN_GROUND[map.letter(col, b.first + row - 1)]
   end)
   drawPatch(townPatch, b.x, b.y, b.s)
   drawSmall(standing, world, townSmall, lift)
@@ -510,7 +516,7 @@ end
 local MIST_STEP = 3          -- squares between puffs
 local MIST_TIME = 14         -- seconds for one puff to drift across its patch
 local mistBatch, mistAt = nil, -1
-local MIST_RATE = 1 / 15     -- the puffs are moved 15 times a second (they drift slowly)
+local MIST_RATE = 1 / 8      -- the puffs are moved 8 times a second (they drift slowly)
 local function drawMist(qc, qr, reach, camX, camY, view, now, viewW, force)
   if not sprites.mistImage then return end
   mistBatch = mistBatch or love.graphics.newSpriteBatch(sprites.mistImage, 800, "stream")
@@ -525,7 +531,7 @@ local function drawMist(qc, qr, reach, camX, camY, view, now, viewW, force)
   -- (puffs a little outside the view too, since the batch is kept a few frames)
   camX, camY, view, viewW = camX - 16, camY - 16, view + 32, (viewW or view) + 32
   mistBatch:clear()
-  local tint = { palette.get("fur_grey") }
+  local bright, hollow = { palette.get("cream", 0.8) }, { palette.get("lake_light", 0.55) }
   local mw, mh = sprites.MIST_W, sprites.MIST_H
   local c0 = math.floor((qc - reach) / MIST_STEP) * MIST_STEP
   local r0 = math.floor((qr - reach) / MIST_STEP) * MIST_STEP
@@ -540,14 +546,19 @@ local function drawMist(qc, qr, reach, camX, camY, view, now, viewW, force)
       local sx, sy = iso.point((c - 1) * T, (r - 1) * T)
       -- (on screen is checked first: it's quicker than asking about the fog)
       if sx + mw * 2 >= camX and sx - mw * 2 <= camX + (viewW or view) and sy + mh * 2 >= camY and sy - mh * 2 <= camY + view then
-        local strength = 0                                  -- 1 over the fog, 0.5 just inside its edge
-        if not seenAt(fc, fr) then strength = 1
-        elseif not (seenAt(fc + 2, fr) and seenAt(fc - 2, fr) and seenAt(fc, fr + 2)
-                    and seenAt(fc, fr - 2)) then strength = 0.5 end
-        if strength > 0 then
-          local a = math.sin(phase * math.pi) * 0.38 * strength   -- fades in and out
+        -- 1 over the cloud, 0.6 just inside its edge, and in between while it clears
+        local strength = fog.thickness(fc, fr, seenAt)
+        if strength < 0.6 then
+          strength = math.max(strength, 0.6 * math.max(fog.thickness(fc + 2, fr, seenAt), fog.thickness(fc - 2, fr, seenAt),
+            fog.thickness(fc, fr + 2, seenAt), fog.thickness(fc, fr - 2, seenAt)))
+        end
+        if strength > 0.02 then
+          local a = math.sin(phase * math.pi) * strength          -- fades in and out
           local size = 1.8 + (h % 7) / 8
-          mistBatch:setColor(tint[1], tint[2], tint[3], a)
+          -- two bright puffs for each soft blue one, which gives the cloud its hollows
+          local tint = h % 3 == 0 and hollow or bright
+          sy = sy - cornerLift(fc, fr)
+          mistBatch:setColor(tint[1], tint[2], tint[3], a * tint[4])
           mistBatch:add(sx, sy, 0, size, size, mw / 2, mh / 2)
         end
       end
@@ -565,6 +576,7 @@ end
 -- (plain colour, so it can be any shade of the palette's lake blues)
 local land = {}
 local water = {}
+local foam = {}            -- the white line where the water meets the land (plain colour too)
 -- Every triangle corner goes into the list "emitted" points at
 local emitted
 local function emit(x, y, u, v, r, g, b, a)
@@ -635,23 +647,24 @@ local function addTile(n, sx, sy, a, b, c, d, shade)
 end
 -- one square of water. Each corner has its own shade of blue, rippling
 -- slowly with time (rippleWater), so the lake shimmers instead of looking tiled.
--- (fa..fd: how clear of fog each corner is, 0 to 1, so the water fades into the fog)
 -- Returns { verts = its six triangle corners, at = which map corner each one is }
 local LAKE, LAKE_LIGHT = { palette.get("lake") }, { palette.get("lake_light") }
-local function waterSquare(col, row, sx, sy, a, b, c, d, fa, fb, fc, fd)
+local function waterSquare(col, row, sx, sy, a, b, c, d)
   emitted = {}
   local r, g, bl = LAKE[1], LAKE[2], LAKE[3]
   local k = row * 4096 + col
   local top, right, bottom, left = k, k + 1, k + 4097, k + 4096
-  emit(sx, sy - a, 0, 0, r, g, bl, fa); emit(sx + 16, sy + 8 - b, 0, 0, r, g, bl, fb)
-  emit(sx, sy + 16 - d, 0, 0, r, g, bl, fd)
-  emit(sx, sy - a, 0, 0, r, g, bl, fa); emit(sx, sy + 16 - d, 0, 0, r, g, bl, fd)
-  emit(sx - 16, sy + 8 - c, 0, 0, r, g, bl, fc)
+  emit(sx, sy - a, 0, 0, r, g, bl, 1); emit(sx + 16, sy + 8 - b, 0, 0, r, g, bl, 1)
+  emit(sx, sy + 16 - d, 0, 0, r, g, bl, 1)
+  emit(sx, sy - a, 0, 0, r, g, bl, 1); emit(sx, sy + 16 - d, 0, 0, r, g, bl, 1)
+  emit(sx - 16, sy + 8 - c, 0, 0, r, g, bl, 1)
   return { verts = emitted, at = { top, right, bottom, top, bottom, left } }
 end
 -- Work out the water's colours for this moment. Four squares share each map
 -- corner, so each corner's shade is worked out once and used by all of them.
 local shades = {}
+local onLand                    -- the mask of the land (src/coast.lua), made below
+local function shallows(col, row) return math.min(0.55, coast.at(onLand, col - 1, row - 1) * 1.1) end
 local function rippleWater(waters, now, from, to)
   for k in pairs(shades) do shades[k] = nil end
   local dr, dg, db = LAKE_LIGHT[1] - LAKE[1], LAKE_LIGHT[2] - LAKE[2], LAKE_LIGHT[3] - LAKE[3]
@@ -663,7 +676,8 @@ local function rippleWater(waters, now, from, to)
       if not k then
         local cc, rr = at % 4096, math.floor(at / 4096)
         k = 0.35 + 0.25 * math.sin(now * 0.9 + cc * 0.8 + rr * 0.55) + 0.15 * math.sin(now * 1.7 - cc * 0.3 + rr)
-        k = math.max(0, math.min(1, k * 0.6))
+        -- (and paler in the shallows)
+        k = math.max(0, math.min(1, k * 0.6 + shallows(cc, rr)))
         shades[at] = k
       end
       local v = w.verts[j]
@@ -677,7 +691,8 @@ end
 -- of the painting with a soft ragged edge where the ground changes
 -- (src/soft_ground.lua). paintedOf[letter] = its list.
 local painted, paintedOf = {}, {}
-local shoreCut, addHalf, roadUnder, roadList, addRoads       -- (below)
+local addShore, addFields, roadUnder, roadList, addRoads, light       -- (below)
+local FOAM = { palette.get("cream") }
 local WIDE = 2.2      -- the map's edges fade out further: its squares stand for far more land
 local function setupPainted()
   for _, def in ipairs(data.paintedGround or {}) do
@@ -687,62 +702,109 @@ local function setupPainted()
       local k = def.scale or 1
       local list = { texture = pic.image, pw = 32 * pic.tiles * k, ph = 16 * pic.tiles * k,
                      wide = def.wide or WIDE, tr = tint[1], tg = tint[2], tb = tint[3] }
+      if def.young then
+        list.young = { pw = list.pw, ph = list.ph, tr = def.young[1], tg = def.young[2], tb = def.young[3] }
+      end
       table.insert(painted, list)
       for ch in def.letters:gmatch(".") do paintedOf[ch] = list end
     end
   end
 end
-local UP, LIGHTS, ALPHAS = { 0, 0, 0, 0 }, { 1, 1, 1, 1 }, { 1, 1, 1, 1 }
+local UP, LIGHTS = { 0, 0, 0, 0 }, { 1, 1, 1, 1 }
 -- one square of painted land: a, b, c, d = the lift of its top, right, left
 -- and bottom corners; la..ld = the light at those corners; fringe = fade out
 -- past the edges (only where a neighbour is a different ground)
--- fa..fd = how clear of fog each corner is (0 = the land fades away into the fog)
-local function addPainted(list, sx, sy, a, b, c, d, la, lb, lc, ld, fringe, fa, fb, fc, fd)
+local function addPainted(list, sx, sy, a, b, c, d, la, lb, lc, ld, fringe)
   UP[1], UP[2], UP[3], UP[4] = a, b, d, c
   LIGHTS[1], LIGHTS[2], LIGHTS[3], LIGHTS[4] = la, lb, ld, lc
-  ALPHAS[1], ALPHAS[2], ALPHAS[3], ALPHAS[4] = fa, fb, fd, fc
-  softGround.tile(emit, sx, sy, UP, LIGHTS, list.tr, list.tg, list.tb, list.pw, list.ph, fringe, nil, ALPHAS, list.wide)
+  softGround.tile(emit, sx, sy, UP, LIGHTS, list.tr, list.tg, list.tb, list.pw, list.ph, fringe, nil, nil, list.wide)
 end
 
--- Shore corners. A square's diamond has four points: 1 top, 2 right,
--- 3 bottom, 4 left. Its sides face: top-right = north (the row above),
--- right-bottom = east, bottom-left = south, left-top = west.
--- For a land square with water on exactly two sides that meet at one point,
--- returns that point (it's cut off, so the shore runs straight past it).
-local function isWater(col, row) return overworld.letter(col, row) == "~" end
-shoreCut = function(col, row, ch)
-  if ch == "~" or ch == "=" then return nil end      -- (bridges and roads keep their shape)
-  local n, e, sth, w = isWater(col, row - 1), isWater(col + 1, row), isWater(col, row + 1), isWater(col - 1, row)
-  if n and w and not sth and not e then return 1 end
-  if n and e and not sth and not w then return 2 end
-  if e and sth and not n and not w then return 3 end
-  if sth and w and not n and not e then return 4 end
-  return nil
-end
 -- What shows under a road square: the land beside it (the first neighbour
--- that isn't road), or "~" under a bridge (water on two sides or more)
+-- that isn't road), or "~" under a bridge
 roadUnder = function(col, row)
   if chunks.overWater(col, row) then return "~" end
-  local wet, land = 0, nil
   for _, d in ipairs({ { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }) do
     local ch = overworld.letter(col + d[1], row + d[2])
-    if ch == "~" then wet = wet + 1
-    elseif ch ~= "=" and not land and paintedOf[ch] then land = ch end
+    if ch ~= "=" and ch ~= "~" and paintedOf[ch] then return ch end
   end
-  if wet >= 2 then return "~" end
-  return land or "g"
+  return "g"
 end
--- Half a square of painted land: the triangle of the three points other than
--- "drop" (1 top, 2 right, 3 bottom, 4 left). a, b, c, d = the lifts of the
--- top, right, left and bottom points; la..ld their light, the same way.
-local HX, HY = { 0, 16, 0, -16 }, { 0, 8, 16, 8 }
-addHalf = function(list, drop, sx, sy, a, b, c, d, la, lb, lc, ld)
-  local lifts, lights = { a, b, d, c }, { la, lb, ld, lc }
-  for i = 1, 4 do
-    if i ~= drop then
-      local px, py = sx + HX[i], sy + HY[i]
-      local l = lights[i]
-      emit(px, py - lifts[i], px / list.pw, py / list.ph, list.tr * l, list.tg * l, list.tb * l, 1)
+
+-- Rounded outlines (src/coast.lua): the land against the water, and the
+-- fields against the grass
+onLand = coast.mask(function(col, row)
+  local ch = overworld.letter(col, row)
+  return not (ch == "~" or ch == "=" and chunks.overWater(col, row))
+end, 0.05)
+local inField = { f = coast.mask(function(col, row) return overworld.letter(col, row) == "f" end, 0.03),
+                  h = coast.mask(function(col, row) return overworld.letter(col, row) == "h" end, 0.03) }
+-- how solid the grass (or woods, or fields) is at a point: it thins out to
+-- bare sand just before the water
+local function awayFromShore(v) return math.max(0, math.min(1, (v - 0.58) / 0.2)) end
+-- Emit one point of the ground, given in squares (src/coast.lua), at its own
+-- height and light, both blended between its square's corners (cornerLight)
+local LIT = {}
+local function cornerLight(col, row)
+  LIT[1], LIT[2], LIT[3], LIT[4] = light(col, row), light(col + 1, row), light(col, row + 1), light(col + 1, row + 1)
+  LIT[5], LIT[6], LIT[7], LIT[8] = cornerLift(col, row), cornerLift(col + 1, row), cornerLift(col, row + 1), cornerLift(col + 1, row + 1)
+  LIT.x, LIT.y = col - 1, row - 1
+end
+-- blend the four corners' values, from place "i" on in LIT
+local function blend(i, x, y)
+  local fx, fy = x - LIT.x, y - LIT.y
+  return (LIT[i] + (LIT[i + 1] - LIT[i]) * fx) * (1 - fy) + (LIT[i + 2] + (LIT[i + 3] - LIT[i + 2]) * fx) * fy
+end
+local function groundPoint(list, x, y, tint, a)
+  local px, py = iso.point(x * T, y * T)
+  local s = blend(1, x, y) * tint
+  emit(px, py - blend(5, x, y), px / list.pw, py / list.ph, list.tr * s, list.tg * s, list.tb * s, a)
+end
+-- a letter that's the same kind as this one, here or right beside: which square has it
+local BESIDE = { { 0, 0 }, { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 } }
+local function nearest(ch, col, row)
+  for _, d in ipairs(BESIDE) do
+    if overworld.letter(col + d[1], row + d[2]) == ch then return col + d[1], row + d[2] end
+  end
+end
+-- The shore's part of a square: sand (or bare rock) up to a rounded, wet
+-- edge, and a line of foam past it. parts = where its triangles go
+addShore = function(parts, col, row)
+  local list = nearest("k", col, row) and paintedOf.k or paintedOf.b
+  cornerLight(col, row)
+  emitted = {}
+  coast.fill(onLand, col, row, 0.5, nil, 0.64, function(x, y, v)
+    groundPoint(list, x, y, 0.74 + 0.26 * math.min(1, (v - 0.5) / 0.14), 1)
+  end)
+  if #emitted > 0 then parts[#parts + 1] = { list = list, verts = emitted } end
+  emitted = {}
+  coast.fill(onLand, col, row, 0.36, 0.52, nil, function(x, y, v)
+    local px, py = iso.point(x * T, y * T)
+    emit(px, py - blend(5, x, y), 0, 0, FOAM[1], FOAM[2], FOAM[3], math.max(0, math.min(1, (v - 0.36) / 0.13)) * 0.75)
+  end)
+  if #emitted > 0 then parts[#parts + 1] = { list = foam, verts = emitted } end
+end
+-- The fields' part of a square, each lot in its own shade
+addFields = function(parts, col, row)
+  for ch, mask in pairs(inField) do
+    local _, most = coast.range(mask, col, row)
+    if most > 0.4 then
+      local fc, fr = nearest(ch, col, row)
+      local list = paintedOf[ch]
+      if fc and list then
+        local dice = chunks.lotDice(fc, fr)
+        local tint = 0.9 + (dice * 7 % 1) * 0.2
+        -- (some ploughed lots are up already: young green rows)
+        local look = ch == "f" and dice < 0.4 and list.young or list
+        cornerLight(col, row)
+        -- (by the shore the field thins out too, so it needs its little pieces)
+        local fieldPlain = coast.range(onLand, col, row) > 0.8 and 0.5 or nil
+        emitted = {}
+        coast.fill(mask, col, row, 0.42, nil, fieldPlain, function(x, y, v)
+          groundPoint(look, x, y, tint, math.min(1, (v - 0.42) / 0.08) * (fieldPlain and 1 or awayFromShore(coast.at(onLand, x, y))))
+        end)
+        if #emitted > 0 then parts[#parts + 1] = { list = list, verts = emitted } end
+      end
     end
   end
 end
@@ -787,10 +849,47 @@ local function roadStep(list, nx, ny, p, q, sp, sq)
   return emitted
 end
 local stretches            -- every straight stretch of road, with the points and steps worked out so far
+-- A road's points with each bend turned into a curve: it leaves the straight
+-- BEND squares before the corner and joins the next one as far after it.
+-- (Corners where another road starts or ends stay put, so the roads still meet.)
+local BEND, PIECES = 2.5, 6
+local function isJunction(road, p)
+  for _, other in ipairs(data.roads) do
+    if other ~= road then
+      for _, q in ipairs(other) do
+        if math.abs(q[1] - p[1]) <= BEND and math.abs(q[2] - p[2]) <= BEND then return true end
+      end
+    end
+  end
+end
+local function roundCorners(road)
+  local out = { road[1] }
+  for i = 2, #road - 1 do
+    local a, b, c = road[i - 1], road[i], road[i + 1]
+    local function toward(p)
+      local dx, dy = p[1] - b[1], p[2] - b[2]
+      local far = math.sqrt(dx * dx + dy * dy)
+      local t = far > 0 and math.min(0.5, BEND / far) or 0
+      return b[1] + dx * t, b[2] + dy * t
+    end
+    local px, py = toward(a)
+    local qx, qy = toward(c)
+    local pieces = PIECES
+    if isJunction(road, b) then px, py, qx, qy, pieces = b[1], b[2], b[1], b[2], 0 end
+    for k = 0, pieces do
+      local t = pieces > 0 and k / pieces or 0
+      local u = 1 - t
+      out[#out + 1] = { u * u * px + 2 * u * t * b[1] + t * t * qx, u * u * py + 2 * u * t * b[2] + t * t * qy }
+    end
+  end
+  out[#out + 1] = road[#road]
+  return out
+end
 local function setupStretches()
   stretches = {}
   local STEP = T / 3                                  -- map pixels between points along the road
-  for _, road in ipairs(data.roads) do
+  for _, line in ipairs(data.roads) do
+    local road = roundCorners(line)
     for k = 1, #road - 1 do
       local ax, ay = (road[k][1] - 0.5) * T, (road[k][2] - 0.5) * T
       local bx, by = (road[k + 1][1] - 0.5) * T, (road[k + 1][2] - 0.5) * T
@@ -862,8 +961,13 @@ local function drawBlocks(list)
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(list.mesh)
 end
+local function wipeGround()
+  wipe(water); wipe(foam); wipe(land)
+  for _, list in ipairs(painted) do wipe(list) end
+end
 local function drawGround()
   drawBlocks(water)
+  drawBlocks(foam)
   drawBlocks(land)
   for _, list in ipairs(painted) do drawBlocks(list) end
   if roadList then drawBlocks(roadList) end
@@ -882,22 +986,11 @@ local function put(list, depth, lift, fn, still)
   end })
 end
 
--- How clear of fog a corner is: the share of the four squares meeting
--- there that Thea has seen. The land fades smoothly into the fog (the
--- dark background) by it, instead of stopping at a row of diamond edges.
-local function clear(col, row)
-  local n = 0
-  if seenAt(col - 1, row - 1) then n = n + 1 end
-  if seenAt(col, row - 1) then n = n + 1 end
-  if seenAt(col - 1, row) then n = n + 1 end
-  if seenAt(col, row) then n = n + 1 end
-  return n / 4
-end
 -- the light at a corner, from the slope around it: land facing the light
 -- (top left) a touch brighter, facing away a touch darker, high land a
 -- little brighter. Worked out per corner, so the shading flows smoothly
 -- over the hills instead of in one flat facet per square.
-local function light(col, row)
+light = function(col, row)
   local h = cornerLift(col, row)
   local gx = cornerLift(col + 1, row) - cornerLift(col - 1, row)
   local gy = cornerLift(col, row + 1) - cornerLift(col, row - 1)
@@ -910,40 +1003,36 @@ end
 -- the land's triangle corners, water = its water (or nil), things = what
 -- stands there (or nil) }, or false when it's deep in the fog.
 -- The squares near a farm with a crop to show (data/overworld.lua "crop")
--- (the picture of the hills' stones: paintStones, below)
+-- (the picture of the hills' stones and crags: paintStones, below)
 local stones = {}
-local STONE_W, STONE_H, STONE_X, STONE_Y = 24, 18, 9, 11      -- each one's box, and where its spot is in it
--- One or two round grey boulders, six different ones, painted once side by side
--- in a small picture (they were five shapes each, every frame, on every hill)
+local STONE_W, STONE_H, STONE_X, STONE_Y = 56, 48, 28, 42      -- each one's box, and where its foot is in it
+-- { painting, pose, size } (data/painted.lua): 1 to 6 are the rocky hills'
+-- stones, 7 to 9 the mountains' crags
+local ROCKS = { { "base.rocks", "pale", 0.3 }, { "base.rocks", "loose", 0.34 }, { "base.rocks", "boulder", 0.28 },
+                { "base.rocks", "mossy", 0.3 }, { "base.rocks", "ferny", 0.3 }, { "base.rocks", "stone", 0.34 },
+                { "base.cave", "crag1", 0.3 }, { "base.cave", "crag2", 0.24 }, { "base.cave", "crag3", 0.19 } }
+-- Painted once, small and side by side in one picture, so all of them on
+-- screen go to the graphics chip together
 local function paintStones()
   local k = math.max(1, iso.res) * overworld.ZOOM
   local w, h = math.ceil(STONE_W * k), math.ceil(STONE_H * k)
-  local canvas = love.graphics.newCanvas(w * 6, h)
+  local winter = day.season().key == "winter"
+  local canvas = love.graphics.newCanvas(w * #ROCKS, h)
   love.graphics.push("all")
   love.graphics.setCanvas(canvas)
   love.graphics.setShader()
   love.graphics.setBlendMode("alpha")
   love.graphics.clear(0, 0, 0, 0)
-  stones.quads, stones.scale, stones.res = {}, k, iso.res
-  for v = 0, 5 do
-    stones.quads[v] = love.graphics.newQuad(v * w, 0, w, h, w * 6, h)
+  stones.quads, stones.scale, stones.res, stones.season = {}, k, iso.res, day.season().key
+  for v, rock in ipairs(ROCKS) do
+    stones.quads[v] = love.graphics.newQuad((v - 1) * w, 0, w, h, w * #ROCKS, h)
     love.graphics.origin()
-    love.graphics.translate(v * w, 0)
+    love.graphics.translate((v - 1) * w, 0)
     love.graphics.scale(k)
-    local px, py, r = STONE_X, STONE_Y, 3 + v % 3
-    love.graphics.setColor(palette.get("fur_dark", 0.5))
-    love.graphics.ellipse("fill", px, py + 1, r + 1, (r + 1) * 0.5)          -- shadow
-    love.graphics.setColor(palette.get("fur_grey"))
-    love.graphics.ellipse("fill", px, py - r * 0.6, r, r * 0.75)               -- the stone
-    love.graphics.setColor(palette.get("limestone"))
-    love.graphics.ellipse("fill", px - r * 0.3, py - r * 0.9, r * 0.5, r * 0.35) -- its sunny top
-    if v % 2 == 0 then
-      local qx, qy = px + 6, py + 3
-      love.graphics.setColor(palette.get("fur_grey"))
-      love.graphics.ellipse("fill", qx, qy - 1.5, 2.5, 2)
-      love.graphics.setColor(palette.get("limestone"))
-      love.graphics.ellipse("fill", qx - 0.8, qy - 2.4, 1.2, 0.8)
-    end
+    if v > 6 then love.graphics.setColor(0.86, 0.84, 0.84) else love.graphics.setColor(1, 1, 1) end   -- (the crags are paler than the map's rock)
+    local pose = rock[2]
+    if winter and v > 6 then pose = pose .. "_winter" end
+    sprites.drawPainted(rock[1], pose, 0, STONE_X, STONE_Y, false, rock[3])
   end
   love.graphics.pop()
   -- (a canvas's colours already have their see-through part multiplied in:
@@ -956,6 +1045,16 @@ local function paintStones()
   canvas:release()
   stones.image = love.graphics.newImage(pixels)
 end
+-- Which stone or crag stands on a square, or nil. They come in clusters, with
+-- bare ground between, rather than one on every square.
+local function rockOn(ch, col, row)
+  local h = hash(col, row)
+  if ch == "m" then
+    if h < (chunks.drift(col, row, 5, 24) > 0.55 and 480 or 70) then return h % 6 + 1 end
+  elseif ch == "k" or ch == "w" then
+    if coast.range(onLand, col, row) > 0.7 and h < (chunks.drift(col, row, 6, 25) > 0.5 and 420 or 60) then return h % 3 + 7 end
+  end
+end
 local cropOf = {}
 for _, p in pairs(data.places) do
   if p.crop then
@@ -964,11 +1063,23 @@ for _, p in pairs(data.places) do
     end
   end
 end
+-- The chance (in 1000) of a tree on a square of grass: they line the hedgerows
+-- between fields, gather in little groves, and are rare in the open
+local function loneTrees(col, row)
+  if coast.range(onLand, col, row) < 0.7 then return 0 end         -- (not on the beach)
+  for i = 2, 5 do
+    local n = overworld.letter(col + BESIDE[i][1], row + BESIDE[i][2])
+    if n == "f" or n == "h" then return 230 end
+    if n == "=" then return 30 end
+  end
+  return chunks.drift(col, row, 6, 23) > 0.66 and 420 or 25
+end
 local function makeSquare(col, row, season, world)
   local seen = seenAt(col, row)
   local edge = not seen and (seenAt(col - 1, row) or seenAt(col + 1, row) or seenAt(col, row - 1) or seenAt(col, row + 1))
+  -- (the cloud drawn over it all hides the edge: src/fog.lua)
   -- deep fog (a square she hasn't seen and isn't next to) is simply not
-  -- drawn: the dark background shows through, which costs nothing
+  -- drawn: the fog colour shows through, which costs nothing
   if not seen and not edge then return false end
   local sq = {}
   local function add(depth, lift, fn, still)
@@ -990,62 +1101,60 @@ local function makeSquare(col, row, season, world)
   local lift = (a + b + c + d) / 4           -- things standing here sit at the middle
   -- water shimmers gently; land facing the light (top left) is a touch
   -- brighter, land facing away a touch darker, and high land a little brighter
-  if ch == "~" then
-    sq.water = waterSquare(col, row, sx, sy, a, b, c, d,
-      clear(col, row), clear(col + 1, row), clear(col, row + 1), clear(col + 1, row + 1))
+  local wettest, driest = coast.range(onLand, col, row)
+  local shore = wettest < 0.8                   -- (near enough to water to have an edge, or thin out to sand)
+  if shore then
+    sq.water = waterSquare(col, row, sx, sy, a, b, c, d)
+    sq.parts = {}
+    if driest > 0.3 then addShore(sq.parts, col, row) end
   end
-  -- Smooth shores (Hans, 2026-12-09: "shorelines are jagged"): where
-  -- the shore turns a corner, the square is cut in half along its
-  -- diagonal, so the coast runs in a straight slant instead of a
-  -- staircase of diamond points (see shoreCut)
-  local cut = nil
-  if not edge then cut = shoreCut(col, row, ch) end
   -- a road square: the land beside it shows through (the road itself
   -- is drawn as a smooth ribbon along its line, see addRoads), or
   -- the water under a bridge
   local under = ch
   if ch == "=" then under = roadUnder(col, row) end
-  if cut then
-    -- a land square with water on two sides: water underneath, and
-    -- only the land half away from the water
-    sq.water = waterSquare(col, row, sx, sy, a, b, c, d,
-      clear(col, row), clear(col + 1, row), clear(col, row + 1), clear(col + 1, row + 1))
-    if paintedOf[ch] then
-      sq.list, emitted = paintedOf[ch], {}
-      sq.verts = emitted
-      addHalf(paintedOf[ch], cut, sx, sy, a, b, c, d,
-        light(col, row), light(col + 1, row), light(col, row + 1), light(col + 1, row + 1))
-    end
-  elseif under == "~" and ch == "=" then
-    sq.water = waterSquare(col, row, sx, sy, a, b, c, d,
-      clear(col, row), clear(col + 1, row), clear(col, row + 1), clear(col + 1, row + 1))
-  end
-  if ch == "~" or cut or under == "~" then
-    -- (done above)
+  -- (fields lie on grass, with a rounded outline of their own: addFields)
+  if inField[under] then under = "g" end
+  if under == "~" or shore and (under == "b" or under == "k") then
+    -- (all done above)
   elseif paintedOf[under] then
     -- painted ground; it fades out past its edges only where the
     -- ground beside it is different (cheaper inside a big field)
     local list = paintedOf[under]
-    local fringe = paintedOf[overworld.letter(col - 1, row)] ~= list or paintedOf[overworld.letter(col + 1, row)] ~= list
-      or paintedOf[overworld.letter(col, row - 1)] ~= list or paintedOf[overworld.letter(col, row + 1)] ~= list
+    local function other(dc, dr)
+      local n = overworld.letter(col + dc, row + dr)
+      return paintedOf[inField[n] and "g" or n] ~= list
+    end
+    local fringe = other(-1, 0) or other(1, 0) or other(0, -1) or other(0, 1)
     sq.list, emitted = list, {}
     sq.verts = emitted
     addPainted(list, sx, sy, a, b, c, d, light(col, row), light(col + 1, row), light(col, row + 1),
-      light(col + 1, row + 1), fringe or edge,
-      clear(col, row), clear(col + 1, row), clear(col, row + 1), clear(col + 1, row + 1))
+      light(col + 1, row + 1), fringe or shore)
+    if shore then
+      -- it thins out to sand before the water (each point's place on the flat
+      -- map is worked back from its place in the painting)
+      for _, v in ipairs(sq.verts) do
+        local px, py = v[3] * list.pw / 16, v[4] * list.ph / 8
+        v[8] = v[8] * awayFromShore(coast.at(onLand, (px + py) / 2, (py - px) / 2))
+      end
+    end
   else
     local shade = 0.86 + lift / LEVEL * 0.03 + (((b + d) - (a + c)) * 0.16 + ((c + d) - (a + b)) * 0.10) / LEVEL
     sq.list, emitted = land, {}
     sq.verts = emitted
     addTile(n, sx, sy, a, b, c, d, shade)
   end
+  if not edge and under ~= "~" then
+    sq.parts = sq.parts or {}
+    addFields(sq.parts, col, row)
+  end
   local cx, cy = x + T / 2, y + T / 2
   if edge then
     -- (nothing stands in the fog)
-  elseif ch == "t" or (ch == "g" and hash(col, row) % 10 == 0) then
+  elseif ch == "t" or (ch == "g" and hash(col, row) < loneTrees(col, row)) then
     -- trees, small because they're far away: two to a woods square, but
     -- only one (or none) at the woods' edge, so the edge looks ragged
-    -- rather than square, and here and there a lone tree in the grass (1 in 10)
+    -- rather than square, and here and there one in the grass (loneTrees)
     local count = 2
     if ch == "g" then count = 1
     elseif woodsEdge then
@@ -1076,12 +1185,12 @@ local function makeSquare(col, row, season, world)
       local gx, gy, draw = woodsGate(x, y)
       add(gx + gy, lift, draw)
     end
-  elseif ch == "m" and hash(col, row) % 5 < 3 then
-    -- a rocky hill: one or two round grey boulders, scattered
-    local h = hash(col, row)
+  elseif rockOn(ch, col, row) then
+    -- a boulder on a rocky hill, or a crag up on the mountains
+    local rock, h = rockOn(ch, col, row), hash(col, row)
     add(cx + cy, lift, function()
-      local px, py = iso.point(x + 6 + h % 10, y + 6 + (h / 10) % 10)
-      stills.sprite(stones.image, stones.quads[h % 6], px, py, 0, 1 / stones.scale, 1 / stones.scale, STONE_X * stones.scale, STONE_Y * stones.scale)
+      local px, py = iso.point(x + 6 + h % 13, y + 6 + math.floor(h / 13) % 13)
+      stills.sprite(stones.image, stones.quads[rock], px, py, 0, 1 / stones.scale, 1 / stones.scale, STONE_X * stones.scale, STONE_Y * stones.scale)
     end, true)
   elseif ch == "f" and cropOf[row * 4096 + col] then
     -- fields round a farm with a crop of its own: a few of its plants
@@ -1103,7 +1212,7 @@ end
 local squares, squareCount, squaresSeason = {}, 0, nil
 local KEEP = 4000                         -- when more than this many are kept, the far ones are let go
 local function forgetFar(qc, qr, reach)
-  for _, kept in ipairs({ squares, lifts }) do
+  for _, kept in ipairs({ squares, lifts, onLand.kept, inField.f.kept, inField.h.kept }) do
     for k in pairs(kept) do
       if math.abs(k % 4096 - qc) > reach or math.abs(math.floor(k / 4096) - qr) > reach then kept[k] = nil end
     end
@@ -1113,16 +1222,19 @@ local function forgetFar(qc, qr, reach)
 end
 -- The squares whose triangles are in the meshes now (k -> square), and how many
 local shown, shownCount = {}, 0
+local NONE = {}
 local MOST_SHOWN = 2600                   -- more than this and the ones out of view are let go
 local function hide(k)
   local sq = shown[k]
   if sq.first then unplace(sq.list, sq.first); sq.first = nil end
   if sq.water and sq.water.first then unplace(water, sq.water.first); sq.water.first = nil end
+  for _, p in ipairs(sq.parts or NONE) do unplace(p.list, p.first) end
   shown[k], shownCount = nil, shownCount - 1
 end
 local function show(k, sq)
   if sq.list and #sq.verts > 0 then sq.first = place(sq.list, sq.verts) end
   if sq.water then sq.water.first = place(water, sq.water.verts) end
+  for _, p in ipairs(sq.parts or NONE) do p.first = place(p.list, p.verts) end
   shown[k], shownCount = sq, shownCount + 1
 end
 -- Show this square at place k, instead of the one there now if that looks different
@@ -1137,10 +1249,16 @@ local function freshenSquares(season)
   if lifted.all or season ~= squaresSeason then
     squares, squareCount, squaresSeason = {}, 0, season
     for k in pairs(shown) do hide(k) end
+    if lifted.all then fog.reset() end
   else
     for i = 1, #lifted, 2 do
+      fog.lift(lifted[i], lifted[i + 1], chunks.seenVersion)      -- (its cloud starts to clear)
       for row = lifted[i + 1] - 1, lifted[i + 1] + 1 do
-        for col = lifted[i] - 1, lifted[i] + 1 do squares[row * 4096 + col] = nil end
+        for col = lifted[i] - 1, lifted[i] + 1 do
+          -- (the land beside it stays as it is: only deep fog next to it gets drawn now)
+          local k = row * 4096 + col
+          if squares[k] == false or row == lifted[i + 1] and col == lifted[i] then squares[k] = nil end
+        end
       end
     end
   end
@@ -1181,6 +1299,17 @@ local function eachInView(camX, camY, view, viewW, qc, qr, reach, fn)
       if sy + 80 >= vy and sy - 60 <= vy + vh then fn(col, row) end
     end
   end
+end
+
+-- The cloud over what she hasn't seen (src/fog.lua), and the puffs drifting
+-- along its edge. fresh = the view was put together again this frame.
+local function drawCloud(reach, camX, camY, view, now, viewW, fresh)
+  local qc, qr = squareOf(overworld.x, overworld.y)
+  fog.follow(qc, qr, reach + 6, chunks.isSeen)
+  fog.update(math.min(0.1, now - (built.drawnAt or now)), built.seen or 0)
+  built.drawnAt = now
+  fog.draw(now)
+  drawMist(built.qc, built.qr, reach, camX, camY, view, now, viewW, fresh)
 end
 
 -- Work out everything that stands or lies in the view: the job's new squares
@@ -1249,9 +1378,9 @@ local function assemble(job)
   if shownCount > MOST_SHOWN then
     for k, sq in pairs(shown) do if sq.turn ~= built.turn then hide(k) end end
   end
-  wipe(water)
-  wipe(land)
-  for _, list in ipairs(painted) do wipe(list) end
+  wipeGround()
+  rest()
+  fog.build(qc, qr, REACH, cornerLift, chunks.isSeen, job.camX - MARGIN, job.camY - MARGIN, job.viewW + 2 * MARGIN, job.view + 2 * MARGIN)       -- the cloud's cloth
   rest()
   job.farmTrees = farmTrees
   if math.abs(farmBlock.col - qc) < REACH and math.abs(farmBlock.row - qr) < REACH then
@@ -1273,11 +1402,11 @@ function overworld.draw(camX, camY, view, world, viewW)
   -- (as soon as she's on the map, while the screen is still fading in, not
   -- when the town first comes near: loading its paintings takes a moment)
   if townSeason ~= day.season().key or townRes ~= iso.res then paintTown(world) end
-  if stones.res ~= iso.res then
+  if stones.res ~= iso.res or stones.season ~= day.season().key then
     paintStones()
     squaresSeason = nil                    -- (squares made with the old picture are made again)
   end
-  love.graphics.clear(palette.get("ink"))           -- the fog over unexplored land
+  love.graphics.clear(fog.colour())                 -- deep cloud over unexplored land
   local season = ({ spring = 1, summer = 2, autumn = 3, winter = 4 })[day.season().key]
   local standing = {}
   -- Only the squares near Thea can be on screen (about 27 each way at this
@@ -1308,7 +1437,8 @@ function overworld.draw(camX, camY, view, world, viewW)
   local coming = built.coming
   local rebuild = false
   if coming then
-    coming.stopAt = must and math.huge or love.timer.getTime() + MAKE_TIME
+    coming.stopAt = must and math.huge
+      or love.timer.getTime() + MAKE_TIME * (0.7 + 2 * math.max(0, slid - 32) / 24)    -- (hurrying when the edge comes near, as when she runs)
     repeat
       local ok, err = coroutine.resume(coming.run, coming)
       if not ok then error(err, 0) end
@@ -1331,11 +1461,7 @@ function overworld.draw(camX, camY, view, world, viewW)
     built.waterNext = to + 1
   end
   drawGround()
-  -- (The fog's edge used to be see-through diamonds over the edge squares;
-  -- now the land itself fades into the fog corner by corner (clear()
-  -- above) and the mist puffs drift over it.)
   qc, qr = built.qc, built.qr      -- (the area worked out is centred where Thea was then)
-  drawMist(qc, qr, REACH, camX, camY, view, now, viewW, rebuild)
   -- the little farm, when it's near enough to be seen
   if math.abs(farmBlock.col - qc) < REACH and math.abs(farmBlock.row - qr) < REACH then
     love.graphics.push()
@@ -1361,24 +1487,7 @@ function overworld.draw(camX, camY, view, world, viewW)
     end
   end
 
-  local pets = require("src.critters")
-  local companion = pets.follower()
-  local trail = overworld.trail
-  if companion and trail and trail[1] then
-    local p = trail[#trail]
-    local pose = { x=0, y=0, id=companion.id, def=companion.def, tame=true,
-      look=companion.look, shiny=companion.shiny, bond=companion.bond, state="follow", moving=player.animTime > 0,
-      dirX=overworld.x-p.x, dirY=overworld.y-p.y }
-    table.insert(standing, {depth=p.x+p.y, draw=function()
-      local sx,sy = iso.point(p.x,p.y)
-      love.graphics.push()
-      love.graphics.translate(sx,sy-liftAt(p.x,p.y))
-      love.graphics.scale(0.6)
-      pets.drawOne(pose)
-      love.graphics.pop()
-    end})
-  end
-
+  -- (her pets stay behind on the map: Hans, 2026-12-24)
   -- Thea, small, walking across the county
   table.insert(standing, { depth = overworld.x + overworld.y, draw = function()
     local sx, sy = iso.point(overworld.x, overworld.y)
@@ -1410,6 +1519,7 @@ function overworld.draw(camX, camY, view, world, viewW)
   end
   blendFor(false)
   if statics[i] then stills.draw(statics, i, #statics) end
+  drawCloud(REACH, camX, camY, view, now, viewW, rebuild)
   -- evening and night: the same blue wash as on the farm
   local dark = day.darkness()
   if dark > 0 then

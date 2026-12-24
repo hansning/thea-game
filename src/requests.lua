@@ -69,6 +69,11 @@ function R.morning()
   if not R.current and day.weekday()==1 then
     local w = math.floor((day.dayOfSeason()-1)/week)+1
     local preferred = order[day.season().key][w]
+    -- after the first spring the notes take turns all the way down the list
+    -- (7 at a time, so the same neighbour doesn't ask twice running)
+    if not day.season().frozen and day.farmDay() > calendar.daysPerSeason then
+      preferred = list[(math.floor(day.farmDay() / week) * 7) % #list + 1].key
+    end
     if day.season().frozen and (not preferred or not R.eligible(byKey[preferred])) then
       preferred = winterMaterials[(w-1)%#winterMaterials+1]
     end

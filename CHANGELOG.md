@@ -3,9 +3,17 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
+- 39 more tasks, written by Gemini and checked by Claude: 8 each for summer (Midsummer on the green), autumn and the second spring, 7 for winter, and 8 that begin when Thea first walks into a wild place or farm. Season tasks come at least 3 days apart, and missed ones wait for next year.
+- Marguerite, Owen, Paloma, Ambrose and Farida each have 24 more everyday lines, the notice board has 30 more notes, and Thea has her own thoughts about 34 things to look at in 17 places (they change in winter and with the time of day).
+- An errand for someone is no longer held up by another unfinished errand for the same person, and "tell Paloma" steps count only once there's something to tell.
+- The game opens on a start screen (Hans): Play has three save spots, each starting from the beginning with the intro, and Testing mode has a farm of its own. Real games no longer get the testing extras, and testing can't touch them. The farm saved before this is the testing farm.
 - Testing: "Change season" in the pause menu jumps to the next season on the same farm.
 
 ## 2026-12-24
+- The area map looks like land, not tiles: rounded shores with sand, foam and paler shallows, fields with soft bent edges and hedgerow trees, groves instead of rows of lone trees, painted boulders and crags, curving roads, and home and the towns sitting in the grass.
+- The fog of war is white cloud that thins out and fades as Thea explores. Pets stay behind on the map.
+- On the area map Thea (or Leo) can run, the clock goes twice as fast, and no road runs through the water.
+- The hero's colours are 5% richer everywhere; the world's stay muted.
 - Fewer slow spots on the handheld: the farm's ground is painted a little each frame instead of a whole square at once, and the area map only works out what's new (trees, stones and crops there are drawn in groups), a little each frame, so walking into new land is as smooth as going back.
 - Testing: the game notes slow moments, where and why, in its log (ports/thea/log.txt on the SD card).
 

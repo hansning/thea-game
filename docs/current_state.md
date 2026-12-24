@@ -545,7 +545,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   Thea's recent steps. Indoors it waits off screen. Bond never decays.
 - Twenty points per heart. Existing tame animals start at 40. A daily pet, lesson
   and 20 tiles walked together each add five (six for playful companions), up to 100. Farm skills stay separate.
-  Animal saves store daily credit, bond and bell choice. Testing still uses freshStart.
+  Animal saves store daily credit, bond and bell choice. 
 - Run tests/companions.lua. Future moves are proposed in docs/companion_skills.md.
 
 ### Animals: pets, taming, jobs and catching
@@ -848,10 +848,19 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   woods, bare rock (k), white tops (w); their ground pictures come from tools/make_mountain_ground.py.
 - Gorges (data/overworld.lua gorges): river at the bottom, rock rim beside it. Roads cross on
   bridges at the rim's height (chunks.deck). She can climb every mountain; only water stops her.
-- Fog of war (new games know only home and the town, data/overworld.lua known; land fades
-  into it per corner): chunks.seen, saved as "explored" (hex per chunk); deep fog is the ink
-  background, so it costs nothing to draw. Drifting mist puffs (sprites.makeMist, overworld
-  drawMist: one sprite batch) over the fog.
+- Fog of war (new games know only home and the town, data/overworld.lua known):
+  chunks.seen, saved as "explored" (hex per chunk). It's white cloud (Hans, 2026-12-24), src/fog.lua: a
+  128x128 picture, one pixel a square, stretched over the land; a square's pixel fades out over 1.4 s
+  once the land under it is drawn. Never remake squares for the fade. Drifting puffs (sprites.makeMist,
+  overworld drawMist: one sprite batch) on top.
+- Rounded outlines (Hans, 2026-12-24: "very square"), src/coast.lua: a mask per kind of thing (land,
+  ploughed, hay) is blurred over the squares and drawn where it passes a half. addShore = sand (rock
+  beside k squares) with a wet edge, and foam; grass, woods and fields thin out before the water
+  (awayFromShore). addFields = the lots, which bend with the land (chunks lotAt). Lone trees: loneTrees;
+  boulders and crags: rockOn, painted into one small picture (paintStones). Road bends are curved when
+  drawn (roundCorners); the rules still use the straight squares.
+- Roads: the squares beside one are always land (chunks besideRoad), so only rivers and gorges get bridges.
+- The clock runs data/overworld.lua "clock" (2) times faster there. Running is player.runWith, shared with the farm.
 - The peninsula only (Hans, 2026-12-21): the mainland is traced as lake (make_area_map.py
   peninsula_only). The highway ends at a broken bridge nobody can cross (data/overworld.lua
   brokenBridge), just south of Cedar Crossing.
@@ -863,8 +872,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 
 - Speed (Hans, 2026-12-22): each square's triangles, water and trees are made once (overworld
   makeSquare) and kept in "squares"; moving the view only gathers them into the meshes again.
-  chunks.lifted lists the squares that came out of the fog, so only those and their neighbours are
-  made again. Road ribbons are kept per step the same way. If something new changes how a square
+  chunks.lifted lists the squares that came out of the fog, so only those, and deep fog
+  beside them, are made again. Road ribbons are kept per step the same way. If something new changes how a square
   looks (not season or fog), drop it from "squares". The little town's buildings are painted into
   one 1024x1024 picture (paintTown), again each season.
 - The farm's ground (src/world_draw.lua "pile"): tiles are piled up and drawn many at a time. Call
@@ -876,6 +885,19 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   main.lua reports what Thea does with quests.event(kind, what, n, where); letters and asks
   show as a page (src/letter.lua, state.menu "letter"); the journal's first page is "To do".
   Saved by task ID ("quests"). Test: luajit tests/quests.lua.
+- The rest of the year (Hans, 2026-12-23; written by Gemini): 39 tasks in data/quests_year.lua, which
+  data/quests.lua adds to its list. season + seasonDay (and year = 2 for the second spring) say when one
+  may come along; the date comes from quests.hooks.date. They come at least 3 days apart (SEASON_GAP in
+  src/quests.lua, saved as each task's "day"), and a missed one waits for next year.
+- A step with last = true ("tell Paloma") only counts when the others are done. At most one "give" step
+  in a task. quests.talk hands over whatever is ready first, then new asks, then reminders.
+- Testing mode skips the story, so season tasks don't wait for the Spring Supper there, and their pages
+  do pop up: Change season in the pause menu, then sleep.
+- Thoughts about things in one place: data/place_looks.lua, added to each place's "looks" by data/places.lua.
+- Notice board (data/requests.lua, src/requests.lua): the first spring's notes are picked by hand; after
+  that they take turns down the list, except in winter.
+- Written but not in the game: season, weather and market-day lines, friendship tasks, Thea's own
+  thoughts, and lines for five new neighbours. They need code first.
 
 ### Cold frames and tunnels to build (2026-12-22)
 - data/covers.lua lists them; recipes and the hardware store use the same IDs (base.cold_frame,
@@ -1089,6 +1111,19 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - The journal's field guide pages (Garden, Trees and shrubs, Tools; src/field_guide.lua,
   saved "guide") show "? ? ?" until found. Testing mode: allSeasons. Test: luajit
   tests/plants.lua.
+
+### Start screen, save spots and testing mode (2026-12-24)
+- src/title.lua lists rows for each page (rowsFor) and says what A does (choose) and where B goes (BACK).
+  Play -> three spots -> an empty one goes to the hero and job pages, a used one offers Continue or Start over (asks first).
+  Testing mode -> a fresh testing farm, or carry on the saved one.
+- save.use(spot) picks the files (src/save.lua SPOT_FILES): 1 to 3 = thea-game1-a.sav and -b; "testing" = the
+  old thea-slot1.sav and thea-slot2.sav. save.peek(spot) reads one for the list. Each save carries a small
+  "summary" (name, date, year, money) for it.
+- useSpot in main.lua is the only place that turns testing.on on or off, so ask testing.on when it's
+  needed, never once while a file loads.
+- continueGame puts everything back to day 1 (resetFarm) before loading, so nothing leaks from one spot
+  to the next. New farm state needs a line in resetFarm as well as in game_save.lua.
+- data/testing.lua quickStart = true skips the start screen (tools/r36/estimate.lua sets it).
 
 ### Intro cutscene (2026-12-14)
 - Intro cutscene (Hans, 2026-12-14): a new farm plays data/cutscenes.lua "intro" through
