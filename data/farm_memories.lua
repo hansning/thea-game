@@ -27,6 +27,7 @@ return {
     { id = "woodlot", area = { 2, 61, 18, 84 }, say = "Dad's woodlot. He never cut a tree without telling it sorry first." },
     { id = "river", area = { 104, 3, 119, 60 }, say = "The river's just past that fence. Mum taught me to sit so still here that the animals forgot about me." },
     { id = "west_grass", area = { 2, 3, 12, 40 }, say = "Out here you can't see the house at all. I used to run away to this spot. Mum always knew. She'd bring a sandwich." },
+    { id = "dock", area = { 24, 85, 31, 88 }, say = "Dad and I used to fish off this dock before breakfast. They're still down there. I wonder where his rod got to." },
     { id = "lake", area = { 2, 85, 119, 92 }, say = "There's the lake. The city had a shore too, but it never smelled like this." },
   },
 }
