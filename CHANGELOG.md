@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
+- The game opens on a start screen (Hans): Play has three save spots, each starting from the beginning with the intro, and Testing mode has a farm of its own. Real games no longer get the testing extras, and testing can't touch them. The farm saved before this is the testing farm.
 - Testing: "Change season" in the pause menu jumps to the next season on the same farm.
 
 ## 2026-12-23

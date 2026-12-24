@@ -471,47 +471,61 @@ local title = require("src.title")
 local function pressed(action)
   return { wasPressed = function(name) return name == action end }
 end
--- with no save, New Game skips the "replace your farm?" question and goes
--- straight to choosing who comes home (Thea is first), then starts
+-- The start screen: Play leads to three save spots; an empty one goes straight to
+-- choosing who comes home (Thea is first) and her old job, then starts there
 do
-local startedFresh, freshMenu = false, {}
-local freshContext = {
-  hasSave = false, options = defaultOptions,
-  onNewGame = function(choices) startedFresh = choices.hero == "thea" end,
-}
-title.update(freshMenu, pressed("confirm"), freshContext)
-title.update(freshMenu, pressed("confirm"), freshContext)
-title.update(freshMenu, pressed("confirm"), freshContext)       -- (her old job: the first one)
-check(startedFresh, "New Game starts directly when no save exists")
+  local did
+  local function context(first, showQuit)
+    local spots = { first or { status = "empty" }, { status = "empty" }, { status = "empty" }, testing = { status = "empty" } }
+    return { spots = spots, readSpots = function() end, options = defaultOptions, showQuit = showQuit,
+      onQuit = function() did = "quit" end, onContinue = function(spot) did = "continue " .. spot end,
+      onNewGame = function(spot, choices) did = "new " .. spot .. " " .. (choices and choices.hero or "") end }
+  end
+  local function play(ctx, ...)
+    local menu = {}
+    did = nil
+    for _, job in ipairs({ ... }) do title.update(menu, pressed(job), ctx) end
+    return menu
+  end
+  play(context(), "confirm", "confirm", "confirm", "confirm")
+  check(did == "new 1 thea", "an empty spot starts a new game there")
+  play(context(), "confirm", "down", "down", "confirm", "confirm", "confirm")
+  check(did == "new 3 thea", "the third spot starts in the third spot")
+  local farmThere = { status = "saved", summary = {} }
+  play(context(farmThere), "confirm", "confirm", "confirm")
+  check(did == "continue 1", "a spot with a farm carries on")
+  local menu = play(context(farmThere), "confirm", "confirm", "down", "confirm")
+  check(menu.titlePage == "confirm" and not did, "starting over asks first")
+  play(context(farmThere), "confirm", "confirm", "down", "confirm", "confirm")
+  check(not did, "and No is the answer it offers")
+  play(context(farmThere), "confirm", "confirm", "down", "confirm", "up", "confirm", "confirm", "confirm")
+  check(did == "new 1 thea", "Yes starts over, after the hero and the job")
+  menu = play(context({ status = "newer" }), "confirm", "confirm")
+  check(menu.titlePage == "spots" and not did, "a farm from a newer game is left alone")
+  play(context(), "down", "confirm")
+  check(did == "new testing ", "testing mode starts a testing farm")
+  play(context(nil, true), "up", "confirm")
+  check(did == "quit", "the desktop title menu can quit")
+  menu = play(context(), "up", "confirm")
+  check(menu.titlePage == "options", "the web title menu hides Quit")
 end
-local quitCalled = false
-title.update({ titleIndex = 3 }, pressed("confirm"), {
-  hasSave = false, showQuit = true, options = defaultOptions,
-  onQuit = function() quitCalled = true end,
-})
-check(quitCalled, "the desktop title menu can quit")
-quitCalled = false
-local webMenu = { titleIndex = 3 }
-title.update(webMenu, pressed("confirm"), {
-  hasSave = false, showQuit = false, options = defaultOptions,
-  onOptionsChanged = function() end,
-})
-check(not quitCalled and webMenu.titlePage == "options", "the web title menu hides Quit")
-local savedMenu, startedAfterConfirm = {}, false
-local savedContext = {
-  hasSave = true, options = defaultOptions,
-  onContinue = function() end,
-  onNewGame = function(choices) startedAfterConfirm = choices.hero == "thea" end,
-}
-title.update(savedMenu, pressed("down"), savedContext)
-title.update(savedMenu, pressed("confirm"), savedContext)
-check(savedMenu.titlePage == "confirm" and not startedAfterConfirm,
-  "New Game asks before replacing a saved farm")
-title.update(savedMenu, pressed("up"), savedContext)
-title.update(savedMenu, pressed("confirm"), savedContext)
-title.update(savedMenu, pressed("confirm"), savedContext) -- then pick the hero (Thea)
-title.update(savedMenu, pressed("confirm"), savedContext) -- and the old job (the first one)
-check(startedAfterConfirm, "confirming Yes starts the selected new-game hook")
+-- Each spot has its own files
+do
+  for i = 1, save.SPOTS do
+    save.use(i)
+    check(save.peek(i).status == "empty", "spot " .. i .. " starts empty")
+    save.write({ day = i, summary = { name = "N" .. i } })
+  end
+  save.use(2)
+  save.clear()
+  check(save.peek(2).status == "empty" and save.peek("testing").status == "empty", "starting over clears its own spot")
+  save.use(3)
+  check(save.load().day == 3 and save.peek(1).summary.name == "N1", "and leaves the other farms alone")
+  files["thea-game1-a.sav"], files["thea-game1-b.sav"] = "return {", nil
+  check(save.peek(1).status == "broken", "a farm that can't be read says so")
+  for i = 1, save.SPOTS do save.use(i); save.clear() end
+  save.use("testing")
+end
 local optionState = { optionsIndex = 1 }
 local adjustable = { music = 10, sound = 0, showHints = true }
 title.updateOptions(optionState, pressed("right"), { options = adjustable })

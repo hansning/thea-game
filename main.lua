@@ -111,7 +111,7 @@ local state = {
   titlePage = "menu",
   titleIndex = 1,
   options = { music = 7, sound = 7, showHints = true },
-  hasSave = false,
+  spots = {},                       -- the save spots, as the start screen shows them (save.peek)
   beeHotel = nil,                   -- where the bee hotel stands: { col, row }, once placed
   placing = false,                  -- what Thea is carrying to a spot: "base.bee_hotel", "base.scarecrow",
                                     -- "base.field_stakes" (marking a new field) or false
@@ -139,7 +139,7 @@ local paused = false      -- true while the game is in the background (love.focu
 local hasFocus, isVisible = true, true
 local later = {}          -- little effects waiting to happen (see wait below)
 local touchUpdate, touchDraw
-local quickStart          -- testing mode: straight into the game (written further down)
+local quickStart          -- for the speed tools: straight into the game (written further down)
 local worldToLogical, touchHold   -- touch helpers, written further down
 local lastZoom = 1        -- the zoom of the last drawn frame (touch taps use it to find the spot)
 
@@ -253,12 +253,11 @@ function love.load()
   makeCanvases()
   player.energy = stats.energyMax()
   farm.setup()
-  state.hasSave = save.load() ~= nil
   local options, optionsErr = save.loadOptions()
   state.options = options
   state.optionsNote = optionsErr and ("Options could not be loaded: " .. tostring(optionsErr)) or nil
   if optionsErr then print(state.optionsNote) end
-  if testing.on and testing.quickStart then quickStart() end
+  if testing.quickStart then quickStart() end
 end
 
 -- How much energy an action takes (0 if it's free)
@@ -340,9 +339,6 @@ local function onCraft(recipe)
   end
 end
 
--- Start a brand-new farm: wipe the save and put everything back to day 1.
--- (Done in place rather than restarting the program, which the browser
--- version can't do.)
 -- Testing mode's head start for a new game (data/testing.lua): every crop's
 -- seeds, materials, and a big garden of raked beds. The beds are made with the
 -- same farm actions the game uses (loosen, then rake), so they're ordinary beds.
@@ -401,8 +397,13 @@ local function testingKit()
   end
 end
 
-local function newFarm()
-  save.clear()
+-- Put everything back to day 1. (Done in place rather than restarting the
+-- program, which the browser version can't do.)
+local function resetFarm()
+  -- (out of the armchair, the water or off the rocks, if she quit from there)
+  require("src.hot_spring").leave()
+  require("src.climb").leave()
+  require("src.rest").stop()
   day.number, day.shift, day.hour = 1, 0, farming.dayStartHour
   weather.setDay(1)
   farm.setup()
@@ -423,7 +424,6 @@ local function newFarm()
   state.canCapacity = farming.canCapacity
   state.water = state.canCapacity
   state.toolIndex, state.speedIndex, state.menu = 1, farming.startSpeed, nil
-  state.hasSave = false
   state.seed, state.tab = "base.carrot", 1
   player.x, player.y, player.facing = map.startX, map.startY, "down"
   player.energy, player.action = stats.energyMax(), nil
@@ -444,6 +444,12 @@ local function newFarm()
   seedlings.reset()
   guide.loadData(nil)
   villagers.marketDay = farmersMarket.isMarketDay(day.number)
+end
+
+-- Start a brand-new farm: wipe the save in this spot too
+local function newFarm()
+  save.clear()
+  resetFarm()
   testingKit()
   if not (testing.on and testing.skipStory) then say("Home again. All I have is a shovel and a watering can... Dad's other tools must still be in the garden shed.") end
 end
@@ -468,7 +474,15 @@ local function playIntro(replay)
   })
 end
 
-local function startNewGame(choices)
+-- Every game lives in a spot: 1 to 3 for real games, or "testing", which also
+-- turns on the extras in data/testing.lua (and only there).
+local function useSpot(spot)
+  save.use(spot)
+  testing.on = spot == "testing"
+end
+
+local function startNewGame(spot, choices)
+  useSpot(spot)
   choices = choices or {}                 -- from src/hero_page.lua
   state.hero = heroes[choices.hero or ""] and choices.hero or "thea"
   state.heroName = choices.name
@@ -483,14 +497,14 @@ local function startNewGame(choices)
   if not (testing.on and testing.skipStory) then playIntro() end
 end
 
-local function continueGame()
+local function continueGame(spot)
+  useSpot(spot)
   local data = save.load()
   if not data then
-    state.hasSave = false
     state.titleNote = "No saved farm was found."
     return
   end
-  farm.setup()
+  resetFarm()          -- (nothing left over from another spot played before this one)
   game.applySave(data)
   day.hour = stats.wakeHour()
   player.energy = stats.energyMax()
@@ -502,15 +516,10 @@ local function continueGame()
   state.titleNote = nil
   say("Back on the farm. " .. day.dateText(true) .. ". " .. (weather.today.tip or "A mild day. Good for farming."))
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
-  state.hasSave = true
 end
 
--- Testing mode (data/testing.lua quickStart): skip the title and carry on
--- with the saved farm, or start a new one with the testing kit
-quickStart = function()
-  if state.hasSave and not testing.freshStart then continueGame() end
-  if state.scene == "title" then startNewGame() end
-end
+-- data/testing.lua quickStart: skip the title, straight into a fresh testing farm
+quickStart = function() startNewGame("testing") end
 
 local function saveOptions(options)
   local ok, err = save.writeOptions(options)
@@ -529,7 +538,6 @@ local function saveAndQuitToTitle()
     print("Save failed: " .. tostring(err))
     return
   end
-  state.hasSave = true
   state.pauseNote = nil
   state.scene, state.menu, state.titlePage = "title", nil, "menu"
   state.titleIndex = 1
@@ -537,7 +545,12 @@ end
 
 local function titleContext()
   return {
-    hasSave = state.hasSave,
+    spots = state.spots,
+    -- look at the save files again (reading them is slow, so only when a page opens)
+    readSpots = function()
+      for i = 1, save.SPOTS do state.spots[i] = save.peek(i) end
+      state.spots.testing = save.peek("testing")
+    end,
     options = state.options,
     optionsNote = state.optionsNote,
     titleNote = state.titleNote,
@@ -1520,7 +1533,7 @@ local function backgroundChanged()
   if paused and not wasPaused and state.scene ~= "title"
       and not sleepTimer and not game.travel and not doorway then
     local ok, err = save.write(game.gatherSave())
-    if ok then state.hasSave = true else print("Save failed: " .. tostring(err)) end
+    if not ok then print("Save failed: " .. tostring(err)) end
   end
 end
 function love.focus(f)
