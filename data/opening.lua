@@ -1,0 +1,90 @@
+-- data/opening.lua: the first half hour of a new game (Hans, 2026-12-24).
+-- Thea's own thoughts lead the player through the first tasks, and until those
+-- are done she won't leave the farm. The rules are in src/opening.lua; the
+-- tasks themselves are in data/quests.lua.
+--
+-- Each thought belongs to one step of a task. The first one in the list whose
+-- step isn't finished is the one on her mind:
+--   task  = the task's ID        kind = which of its steps (data/quests.lua "kind")
+--   from  = optional: only once this many of the step are done
+--   needs = optional: a big tool she has to be carrying; fetch = what she thinks if she isn't
+--   cost  = optional: the job's energy (data/farming.lua energyCost), so she
+--           thinks of bed instead when she's too tired for it
+--   at    = optional: only thinks it in this place (a region of the map)
+--   wall  = what she remembers when she tries to leave the farm too soon
+--   say   = what she thinks when the step begins, then now and then if nothing
+--           happens (the lines take turns)
+-- {name} is the hero's name. Controls go in brackets at the end.
+
+return {
+  -- She can leave once this task has come along (it follows the last tutorial task)
+  gate = "base.q_wick",
+  -- Never trapped: from this day on she can leave, whatever is left undone
+  openDay = 4,
+  -- The clock runs at this speed until then, so the first tasks fit in one morning
+  clock = 0.5,
+  -- Seconds of nothing getting done before she thinks of the step again: the
+  -- first time (a new step), the second, and so on. The last one repeats.
+  gaps = { 2, 35, 60, 90 },
+  -- From this hour on it's too late to set out for town
+  lateHour = 16,
+  late = { wick = "wick_late" },       -- scene -> the one to play instead
+
+  -- A packet for a player who has used up every seed before the first bed is done
+  spareSeeds = { item = "base.carrot_seeds", count = 6,
+    say = "One more packet of carrot seeds, at the very bottom of my bag. Mum must have tucked it in there years ago." },
+  tired = "I'm worn right out. Mum always said the work will still be there in the morning. (my bed is upstairs, A)",
+  empty = "The can's empty. The old well is just below the field. (face it, A)",
+  -- while a finished step's words are still showing at the gate
+  wait = "Not just yet. One thing at a time.",
+
+  thoughts = {
+    { task = "base.q_home", kind = "sort", from = 2, cost = "sort",
+      wall = "I remember Mum saying: unpack before you wander. There's still one box to sort.",
+      say = { "One more box. Maybe upstairs? (walk up the stairs)",
+              "One box left. By the stairs, or up in the reading corner. (face it, A)" } },
+    { task = "base.q_home", kind = "sort", cost = "sort",
+      wall = "I remember Mum saying: unpack before you wander. I haven't even been inside yet.",
+      wallAfter = "I remember Mum saying: unpack before you wander. The boxes are still waiting.",
+      say = { "I should go in and put my bag down. (walk up to the front door)",
+              "The boxes are inside, by the stairs. (face one, A)" } },
+
+    { task = "base.q_shed", kind = "shed", cost = "clearShed",
+      wall = "I remember Dad saying a farmer without tools is only a visitor. The shed first.",
+      say = { "The garden shed is just below the porch. I could shift those boards. (face it, A)",
+              "Dad's good tools must still be in that shed. (the red roof below the house: face it, A)" } },
+
+    { task = "base.q_bed", kind = "mow", needs = "base.scythe", cost = "mow",
+      fetch = "I'll want Dad's scythe for the tall grass. It's on its hook in the shed. (face the shed, A)",
+      wall = "I remember Dad saying: never walk away from a job half started. The tall grass first.",
+      say = { "The tall grass first. There's lots of it past the field. (face it, A)",
+              "Dad made mowing look like dancing. (scythe in hand, face tall grass, A)" } },
+    { task = "base.q_bed", kind = "loosen", needs = "base.shovel", cost = "digOver",
+      fetch = "I'll need the shovel to dig. I left it in the shed. (face the shed, A)",
+      wall = "I remember Dad saying the soil has to breathe before it can feed you. I should dig that bed.",
+      say = { "Now the old field, just below the shed. Four tiles is plenty. (face the bare soil, A)",
+              "Dad always turned the soil before anything else. (face the bare field below the shed, A)" } },
+    { task = "base.q_bed", kind = "rake", needs = "base.rake", cost = "rake",
+      fetch = "Time to rake it smooth. The rake's still in the shed. (face the shed, A)",
+      wall = "I remember Mum raking every bed until it looked like a made-up blanket. Mine's still all lumps.",
+      say = { "Now rake those clods smooth. (face the soil I dug, A)",
+              "Mum could rake a bed flat as a tabletop. (face the soil I dug, A)" } },
+    { task = "base.q_bed", kind = "plant", cost = "plant",
+      wall = "I remember Mum saying an empty bed is a promise nobody kept. Seeds first, then visiting.",
+      say = { "Seeds! Mum let me push them in with my thumb. (face a raked bed, A)",
+              "Four carrot seeds, one to a bed. (face a raked bed, A)" } },
+    { task = "base.q_bed", kind = "water", cost = "water",
+      wall = "I remember Mum saying you never leave a seed thirsty. A drink of water, then I can go.",
+      say = { "And a good drink of water, or they won't grow. (face a planted bed, A)",
+              "The seeds are still thirsty. (face a planted bed, A)" } },
+
+    -- After the gate opens: finding Bramblewick, and who to say hello to
+    { task = "base.q_wick", kind = "visit", at = "farm", quiet = true, day = true,
+      say = { "I should really check out the Wick. (out the gap in the top fence, then follow the road east)" } },
+    { task = "base.q_wick", kind = "talk", at = "village", quiet = true, people = {
+      { "base.marguerite", "I haven't said hello to Marguerite yet. She'll be at the general store, or on the green." },
+      { "base.owen", "Owen looks after the community hall. He's on the green before noon." },
+      { "base.paloma", "Paloma must be at the library, or having a sit on the green." },
+    } },
+  },
+}

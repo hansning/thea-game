@@ -74,6 +74,7 @@ local MESSAGES = {
   mow = "Swish! +1 fibre. Mowed grass grows better than tall grass.",
   mulch = "Straw mulch keeps the soil moist and cool.",
   loosen = "The broadfork opens the soil without turning it over.",
+  digOver = "The soil's dark and crumbly underneath. Dad was right about this spot.",   -- (with the shovel)
   rake = "Smooth and level: the best bed for seeds.",
   water = "Ahh. Crops grow while the soil is wet.",
   dig = "Dug a level down. +1 earth.",
@@ -275,11 +276,12 @@ local function pressA()
     farm.apply({ type = "rebuild", id = target.building.id })
     player.energy = player.energy - game.energyCost("clearShed")
     bag.add("base.wood", 2)
+    if #state.carried < 2 then table.insert(state.carried, "base.scythe") end   -- the next job needs it
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     quests.event("shed")
     game.say("I heave the fallen boards aside (+2 wood). And there, on their hooks: Dad's scythe, rake and axe. "
-      .. "Just where he left them. It's my tool shed now (face it, A to swap tools).")
+      .. "I'll take the scythe along. (I can carry two big tools: face the shed, A to swap.)")
     return
   elseif target.kind == "ruin" then
     if testing.on then
@@ -677,7 +679,7 @@ local function pressA()
         local more = (farm.picksLeft or 0) > 0
           and (" It will give " .. farm.picksLeft .. " more picking" .. (farm.picksLeft > 1 and "s" or "") .. ".") or ""
         game.say("I picked " .. n .. " " .. crops[picked].name:lower() .. "!" .. more .. " (X: my bag)")
-      else game.say(MESSAGES[action.type]) end
+      else game.say(MESSAGES[target.energyKey] or MESSAGES[action.type]) end
       -- materials: mowing gives fibre, and the broadfork turns up a stone now and then
       if action.type == "mow" then
         if farm.lastMowedMeadow then
@@ -710,7 +712,7 @@ local function pressA()
       if action.type == "loosen" and plot.id % 3 == 0 and not plot.gaveStone then
         plot.gaveStone = true
         bag.add("base.stone")
-        game.say("The broadfork turned up a stone! That'll come in handy. +1 stone")
+        game.say("The " .. tool.name:lower() .. " turned up a stone! That'll come in handy. +1 stone")
       end
     end
   end

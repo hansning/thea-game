@@ -80,6 +80,9 @@ checkSafeSpot(cat, "new farm start")
 
 -- Activate base.q_cat and run 5 whole days with it unfinished.
 for _ = 1, 3 do quests.event("sort") end
+quests.event("shed")
+for _, kind in ipairs({ "mow", "loosen", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
+quests.morning(2)            -- (her task waits for the second day)
 check(quests.status["base.q_cat"] and quests.status["base.q_cat"].state == "active",
   "base.q_cat is active")
 local unfinishedMax = runFiveDays(1, "unfinished")
@@ -160,6 +163,9 @@ critters.reset(2)
 quests.reset()
 critters.newDay(1)
 for _ = 1, 3 do quests.event("sort") end
+quests.event("shed")
+for _, kind in ipairs({ "mow", "loosen", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
+quests.morning(2)
 check(critters.get("base.barn_cat") == nil, "testing mode without the cat has no cat")
 check(quests.status["base.q_cat"].state == "done", "without the cat, her task is skipped")
 testing.on = false

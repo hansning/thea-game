@@ -171,6 +171,13 @@ local function say(text)
   journal.note(text, day.monthName() .. " " .. day.dayOfMonth() .. ", " .. day.clockText())   -- the journal's Notes page
 end
 
+-- A passing thought: shown like any other line, but not kept in the journal's
+-- Notes, because it can come back (src/opening.lua)
+local function think(text)
+  state.message = heroText(text)
+  state.messageTimer = hud.messageSeconds(state.message)
+end
+
 -- Lines waiting their turn: said one after another, once the last has shown
 -- for a while (a finished task's line waits behind what a villager says)
 local sayQueue = {}
@@ -436,6 +443,7 @@ local function resetFarm()
   chunks.loadData(nil)          -- the fog comes back over the area map
   later, sayQueue = {}, {}
   require("src.requests").load(nil)
+  require("src.opening").stop()
   quests.reset()                -- the tasks start again from the note on the table
   critters.newDay(day.number)   -- after quests.reset, so the cat starts by the porch
   freshness.loadData(nil)
@@ -451,7 +459,8 @@ local function newFarm()
   save.clear()
   resetFarm()
   testingKit()
-  if not (testing.on and testing.skipStory) then say("Home again. All I have is a shovel and a watering can... Dad's other tools must still be in the garden shed.") end
+  -- a real game opens with the guided first tasks (data/opening.lua)
+  if not (testing.on and testing.skipStory) then require("src.opening").start() end
 end
 
 -- The intro (src/cutscene.lua, data/cutscenes.lua): Thea comes home. It plays
@@ -472,6 +481,28 @@ local function playIntro(replay)
       player.animTime = 0
     end,
   })
+end
+
+-- A short scene in the middle of play (data/cutscenes.lua): it starts and ends where Thea is
+local function playScene(name)
+  cutscene.start(name, { player = player, map = map, name = heroName(), words = heroText })
+end
+
+-- What Thea's thoughts in the opening depend on (src/opening.lua)
+local function openingContext()
+  local seeds = 0
+  for id in pairs(require("data.crops")) do seeds = seeds + market.seeds(id) end
+  return {
+    region = map.regionAt(player.feetTile()), water = state.water, seeds = seeds,
+    late = day.hour >= require("data.opening").lateHour,
+    tired = function(job)
+      return player.energy < (job == "sort" and require("data.house").energy or game.energyCost(job))
+    end,
+    carries = function(id)
+      for _, c in ipairs(state.carried) do if c == id then return true end end
+      return false
+    end,
+  }
 end
 
 -- Every game lives in a spot: 1 to 3 for real games, or "testing", which also
@@ -514,6 +545,10 @@ local function continueGame(spot)
   player.x, player.y = map.bedsideX, map.bedsideY
   state.scene, state.menu = "place", nil
   state.titleNote = nil
+  -- closed the game before reading the first page of the task she's on? Here it is again
+  local opening = require("src.opening")
+  local step, done = opening.current()
+  if opening.on and step and done == 0 then quests.remind(step.task) end
   say("Back on the farm. " .. day.dateText(true) .. ". " .. (weather.today.tip or "A mild day. Good for farming."))
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
 end
@@ -735,7 +770,13 @@ local function updatePlace(dt, dx, dy)
   if not game.travel and not doorway then
     local col, row = player.feetTile()
     local region = map.regionAt(col, row)
-    if region == "farm" and row <= 1 and map.letter(col, row) == "d" then   -- the gap in the top fence
+    local opening = require("src.opening")
+    if region == "farm" and row <= 1 and map.letter(col, row) == "d" and opening.holding(day.number) then
+      -- the first tasks aren't done: she stops at the gap, and remembers why
+      player.y = map.regions.farm.first * map.TILE + 1
+      local memory = opening.bump()
+      if memory then think(memory) end
+    elseif region == "farm" and row <= 1 and map.letter(col, row) == "d" then   -- the gap in the top fence
       game.travel = { t = 0, mode = "out", from = "base.farm" }
     elseif map.letter(col, row) == "Z" and map.regions[region].place then
       -- the road out of the village, a neighbour's farm or a wild area
@@ -861,8 +902,20 @@ function realUpdate(dt)
   if not state.menu and not game.travel and not doorway then
     -- Letters picked up by hand also open when automatic story pages are off.
     local page = seedlings.letters[1] and table.remove(seedlings.letters, 1)
-    if not page then page = quests.nextPage(testing.on and testing.skipStory) end
-    if page then
+    if not page then
+      page = quests.nextPage(testing.on and testing.skipStory, function(p)
+        -- scenes play out on the farm; a page may wait till she's indoors; and in the
+        -- opening, both wait until she has finished what she's doing and saying
+        local col, row = player.feetTile()
+        if p.scene and not (state.scene == "place" and map.regionAt(col, row) == "farm") then return false end
+        if p.indoors and not map.isInside(col, row) then return false end
+        return not (p.scene or require("src.opening").on)
+          or not player.isBusy() and state.messageTimer <= 0 and #sayQueue == 0
+      end)
+    end
+    if page and page.scene then
+      playScene(require("src.opening").scene(page.task, page.scene, day.hour))
+    elseif page then
       page.title, page.text = heroText(page.title or ""), heroText(page.text or "")
       page.sender = page.sender and heroText(page.sender)
       state.letter, state.menu = page, "letter"
@@ -910,7 +963,7 @@ function realUpdate(dt)
   -- Game time runs faster or slower than real time (R2 or V)
   -- (faster still while she rests in the armchair)
   local speed = require("src.rest").speed(farming.speeds[state.speedIndex])
-  local gameDt = dt * speed
+  local gameDt = dt * speed * require("src.opening").clock(day.number)   -- (slower during the first tasks)
   -- a long way is being covered on the area map: its clock runs quicker (data/overworld.lua)
   if state.scene == "overworld" then gameDt = gameDt * overworldData.clock end
 
@@ -1040,6 +1093,13 @@ function realUpdate(dt)
     state.morningTip = nil
   elseif #sayQueue > 0 and state.messageTimer <= 0.5 then
     say(table.remove(sayQueue, 1))
+  end
+  -- Thea's thoughts about the next thing to do
+  if state.scene == "place" and not (testing.on and testing.skipStory) then
+    local thought, found = require("src.opening").update(dt, openingContext,
+      state.messageTimer <= 0 and #sayQueue == 0 and not player.isBusy() and not game.travel and not cutscene.active)
+    if found then bag.add(found.item, found.count) end
+    if thought then think(thought) end
   end
   if raccoon.justAte then
     raccoon.justAte = false

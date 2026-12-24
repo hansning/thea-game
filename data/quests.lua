@@ -22,6 +22,9 @@
 --              "arrive" - the first time she walks into the place in "at" (a place ID)
 --              a villager ID - next time Thea talks to them
 --   sender = who the letter or chat is from (shown at the top of it)
+--   scene  = optional: a little scene that plays instead of the page, once she's
+--            out on the farm (data/cutscenes.lua)
+--   indoors = optional: true if the page waits until she's inside
 --   intro  = the letter, or what they say when they ask
 --   greet  = optional: the villager's line as they start to ask (a default otherwise)
 --   steps  = what to do, in order. Each step:
@@ -49,8 +52,9 @@ local list = {
   -- ------------------------------------------------ part 1: coming home
   {
     id = "base.q_home", title = "Home again",
-    from = "found", sender = "A note on the kitchen table",
+    from = "found", sender = "A note on the kitchen table", indoors = true,
     intro = "Dear {name},\n\nI've aired the house out and left bread in the box. "
+      .. "(Mind the raccoon. He's worked out the latch.)\n\n"
       .. "Your folks' things are still packed up inside. Take your time with them.\n\n"
       .. "When you're settled, come and see us in town. We're all so glad you're home.\n\n"
       .. "Love, Marguerite (at the general store)",
@@ -66,6 +70,7 @@ local list = {
   -- Dad's other tools are in the broken garden shed)
   {
     id = "base.q_shed", title = "The garden shed",
+    after = { "base.q_home" }, scene = "shed",
     from = "found", sender = "{name}'s own note",
     intro = "All I've got is a shovel and Mum's old watering can.\n\n"
       .. "Dad kept his tools in the garden shed, the lean-to by the yard. The roof has a hole "
@@ -73,11 +78,11 @@ local list = {
     steps = {
       { kind = "shed", text = "Clear the boards from the garden shed" },
     },
-    done = "Dad's scythe, rake and axe, still on their hooks. The shed is your tool shed now.",
+    done = "He even left them sharp. Thanks, Dad.",
   },
   {
     id = "base.q_bed", title = "A first bed",
-    after = { "base.q_shed" },
+    after = { "base.q_shed" }, scene = "bed",
     from = "found", sender = "{name}'s own note",
     intro = "Dad's old map has \"good soil\" circled in pencil by the old field.\n\n"
       .. "A first bed, then. Mow the tall grass, dig the old field over with the shovel, "
@@ -94,7 +99,8 @@ local list = {
   },
   {
     id = "base.q_cat", title = "The barn cat",
-    after = { "base.q_home" },
+    after = { "base.q_bed" },
+    fromDay = 2,                 -- (the first day is full enough)
     from = "found", sender = "{name}'s own note",
     intro = "A grey cat has been watching me from the porch. Mum always fed a barn cat. "
       .. "Maybe this one was hers.\n\nShe might let me pet her, a little each day.",
@@ -108,13 +114,13 @@ local list = {
   -- ------------------------------------------------ part 2: meet the Wick
   {
     id = "base.q_wick", title = "Meet the Wick",
-    after = { "base.q_bed" },
-    from = "door", sender = "A letter under the door",
-    intro = "Dear {name},\n\nThe kettle's on! Come into Bramblewick and say hello. "
-      .. "Owen at the hall and Paloma at the library are longing to meet you properly.\n\n"
-      .. "Go out through the gap in the fence beside the house. On the map, "
-      .. "the Wick is just down the road, at the head of the bay.\n\n"
-      .. "Love, Marguerite",
+    -- (it opens the farm's gate: data/opening.lua. "home" and "bed" both have to be done)
+    after = { "base.q_home", "base.q_bed" }, scene = "wick",
+    from = "found", sender = "{name}'s own note",
+    intro = "Marguerite's note said to come and see them once I'm settled. "
+      .. "Well, I've got a bed planted. That's settled enough.\n\n"
+      .. "I should say hello to her at the general store, Owen at the hall and Paloma at the library.\n\n"
+      .. "(Out through the gap in the top fence. On the map, follow the road east along the bay.)",
     steps = {
       { kind = "visit", what = "base.village", text = "Walk into Bramblewick" },
       { kind = "talk", what = { "base.marguerite", "base.owen", "base.paloma" }, count = 3, distinct = true,

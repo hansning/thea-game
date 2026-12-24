@@ -13,6 +13,7 @@ local screen = require("src.screen")
 local palette = require("data.palette")
 local hud = require("src.hud")
 local frame = require("src.frame")
+local sprites = require("src.sprites")
 local scenes = require("data.cutscenes")
 
 local cutscene = { active = false }
@@ -26,6 +27,7 @@ local follow              -- the camera is drifting after Thea
 local fade = 0            -- 0 = clear, 1 = all dark
 local bars = 0            -- 0 = no bars, 1 = bars all the way in
 local barsOut = 0         -- after the scene: the bars slide away
+local animals = {}        -- the scene's own animals, by name (the farm's real ones take no part)
 local card, line          -- what's on screen: the title card, the speech box
 
 local function tileToWorld(col, row)
@@ -36,7 +38,7 @@ end
 local function ease(x) return x * x * (3 - 2 * x) end
 
 local function finish()
-  cutscene.active = false
+  cutscene.active, animals = false, {}
   card, line, fade = nil, nil, 0
   barsOut = bars
   if ctx.onDone then ctx.onDone() end
@@ -100,6 +102,30 @@ local function begin(step)
       p.animate(dt, dx / d, dy / d)
       return false
     end }
+  elseif kind == "animal" then
+    local x, y = tileToWorld(step[3], step[4])
+    animals[step[2]] = { kind = step[2], x = x, y = y, pose = step[5] or "stand", side = p.x < x and -1 or 1 }
+    return nil
+  elseif kind == "gone" then
+    animals[step[2]] = nil
+    return nil
+  elseif kind == "run" then
+    local a = animals[step[2]]
+    local toX, toY = tileToWorld(step[3], step[4])
+    return { update = function(dt)
+      if animals[a.kind] ~= a then return true end      -- (off the stage already)
+      local dx, dy = toX - a.x, toY - a.y
+      local d = math.sqrt(dx * dx + dy * dy)
+      local stride = (step[5] or 90) * dt
+      if d <= stride then
+        a.x, a.y, a.pose = toX, toY, "stand"
+        return true
+      end
+      a.x, a.y = a.x + dx / d * stride, a.y + dy / d * stride
+      -- (on screen, right is +x and -y, and toward the viewer is +x and +y)
+      a.pose, a.side, a.away = "run", dx - dy >= 0 and 1 or -1, dx + dy < 0
+      return false
+    end }
   elseif kind == "wait" then
     local t = 0
     return { update = function(dt) t = t + dt; return t >= step[2] end }
@@ -113,8 +139,10 @@ local function begin(step)
   elseif kind == "say" then
     local text = ctx.words(step[2])
     -- it stays up long enough to read, then moves on by itself
-    line = { text = text, shown = 0, hold = 1 + #text / 20 }
+    local mine = { text = text, shown = 0, hold = 1 + #text / 20 }
+    line = mine
     return { update = function(dt)
+      if line ~= mine then return true end      -- (another line has taken its place)
       if line.shown < #text then
         line.shown = math.min(#text, line.shown + LETTERS * dt)
         return false
@@ -136,7 +164,7 @@ function cutscene.start(name, c)
   steps, index, running = scenes[name], 0, {}
   cam = { x = c.player.x, y = c.player.y }
   follow, fade, bars, barsOut, card, line = true, 0, 0, 0, nil, nil
-  cutscene.active = steps ~= nil
+  cutscene.active, animals = steps ~= nil, {}
 end
 
 function cutscene.update(dt, input)
@@ -179,6 +207,24 @@ end
 -- Where the camera looks while a scene plays (world pixels), or nil
 function cutscene.view()
   if cutscene.active then return cam.x, cam.y end
+end
+
+-- The scene's animals, for world_draw's list of things to draw back to front
+local FOX = { stand = "stand", sit = "sit" }
+local RACCOON = { stand = "sit", eat = "eat", run = "prowl" }
+function cutscene.addAnimals(add, standAt)
+  for _, a in pairs(animals) do
+    add(a.x, a.y, function() standAt(a.x, a.y, function()
+      love.graphics.setColor(1, 1, 1)
+      local now = love.timer.getTime()
+      if a.kind == "fox" then       -- (its pictures face right, the raccoon's face left)
+        local pose = FOX[a.pose] or (a.away and "walk_back" or "walk_front")
+        sprites.drawPainted("base.red_fox_painted", pose, now, a.x, a.y + 2, a.side < 0)
+      else
+        sprites.drawPainted("base.raccoon_painted", RACCOON[a.pose], now, a.x, a.y + 4, a.side > 0)
+      end
+    end) end)
+  end
 end
 
 -- The bars, the fade, the title card and the speech box, over the whole
@@ -239,7 +285,8 @@ function cutscene.draw()
     love.graphics.setFont(f)
     love.graphics.setColor(palette.get("ink"))
     local lines = hud.wrap(f, line.text, w - pad * 2)
-    local left = math.floor(line.shown)
+    -- (all of it once it's typed: counting the wraps can come out a letter short)
+    local left = line.shown >= #line.text and 1e6 or math.floor(line.shown)
     for i, l in ipairs(lines) do
       if left <= 0 then break end
       love.graphics.print(l:sub(1, left), x + pad, y + pad + (i - 1) * f:getHeight())

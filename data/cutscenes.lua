@@ -17,6 +17,10 @@
 --   { "face", "up" / "down" / "left" / "right" }
 --   { "say", "words" }               a speech box (A hurries it on)
 --   { "wait", seconds }
+--   { "animal", "fox" or "raccoon", col, row, pose }   an animal comes on (or changes pose:
+--                                    "stand", "eat" for the raccoon, "sit" for the fox)
+--   { "run", "fox", col, row, speed }   it goes there (speed in pixels a second; Thea walks at 90)
+--   { "gone", "fox" }                it's off the stage
 --
 -- Add  go = true  to a step to start the next one at the same time (the
 -- camera can pan while a line of words is showing).
@@ -24,11 +28,12 @@
 
 return {
   -- The intro (Hans, 2026-12-14): a new game opens with Thea coming home.
-  -- Words by ChatGPT (docs/writing/intro.md, 2026-12-13). About 45 seconds;
+  -- Words by ChatGPT (docs/writing/intro.md, 2026-12-13); the fox and the
+  -- raccoon were added 2026-12-24. About 50 seconds;
   -- B skips it. The pause menu can play it again.
   intro = {
     { "black" },
-    { "card", "Bramblewick", "Three years after the lights went quiet", 5 },
+    { "card", "Bramblewick", "Three years after the lights went quiet", 4 },
     -- the old fields, gone back to meadow
     { "look", 45, 28 },
     { "place", 39.5, -4, "down" },
@@ -39,22 +44,72 @@ return {
     { "wait", 1 },
     -- in through the gap in the top fence, down the lane
     { "follow" },
-    { "walk", 39.5, 0.5 },
+    { "walk", 39.5, 2 },
+    { "walk", 39.5, 7, go = true },
     { "say", "I used to race Dad down this lane. I thought it went on forever." },
-    { "walk", 39.5, 6 },
-    { "say", "Home. I can say the word, at least." },
-    { "walk", 39, 9.5 },
+    -- a fox comes out of the grass, stops to look at her, and trots on
+    -- (Hans, 2026-12-24: draw players in. The wildlife is the heart of the game)
+    { "animal", "fox", 45, 11 },
+    { "run", "fox", 40, 11, 80 },
+    { "animal", "fox", 40, 11, "sit" },
+    { "wait", 0.8 },
+    { "say", "Oh! ...Hello, you." },
+    { "say", "You're not even scared. I suppose this has been your farm for a while." },
+    { "run", "fox", 32, 16, 110, go = true },
+    { "wait", 1.4 },
+    { "walk", 39, 10 },
     -- a quiet look toward the burnt barn
     { "face", "left" },
-    { "wait", 1.2 },
+    { "wait", 0.8 },
     { "say", "The barn can wait. I'm not ready to look at it." },
-    -- round to the farmhouse's front door
+    { "gone", "fox" },
+    -- somebody else is already at the farmhouse's front door
+    { "animal", "raccoon", 24, 21.6, "eat" },
     { "walk", 39, 21 },
+    { "walk", 29.5, 21 },
+    { "say", "Hey! Is that a loaf of bread?" },
+    { "animal", "raccoon", 24, 21.6, "stand" },
+    { "wait", 0.7 },
+    { "run", "raccoon", 15, 25, 150, go = true },
     { "walk", 24, 21 },
+    { "gone", "raccoon" },
     { "walk", 24, 20.4 },
     { "face", "up" },
-    { "wait", 0.6 },
+    { "wait", 0.4 },
     { "say", "The house is still here. So am I. I can start with that." },
-    { "wait", 0.5 },
+    { "wait", 0.4 },
+  },
+
+  -- Short looks around in the first tasks (data/quests.lua "scene"): the
+  -- camera shows Thea where to go next, instead of a page to read.
+  shed = {
+    { "pan", 25.5, 27.5, 1.4 },
+    { "say", "Dad's garden shed. All I've got is a shovel and Mum's old can, but his good tools might still be in there." },
+    { "say", "The roof's caved in a little. I could shift those boards. (walk up to the shed, A)" },
+    { "follow" },
+    { "wait", 0.7 },
+  },
+  bed = {
+    { "pan", 30, 29, 1.4 },
+    { "say", "The old field. Dad had it circled on his map: \"good soil\"." },
+    { "say", "One little bed to begin with. Mow some tall grass, dig, rake, plant, then water." },
+    { "say", "(The right tool comes to hand by itself. L and R switch. The list is in my journal: Start.)" },
+    { "follow" },
+    { "wait", 0.7 },
+  },
+  wick = {
+    { "pan", 39.5, 3, 2.4 },
+    { "say", "I should really check out the Wick. Marguerite's note said to come once I'm settled." },
+    { "say", "It's east, I think, just along the bay. (out the gap in the top fence, then follow the road)" },
+    { "follow" },
+    { "wait", 0.9 },
+  },
+  -- the same, too late in the day to find anyone in town
+  wick_late = {
+    { "pan", 39.5, 3, 2.4 },
+    { "say", "I should really check out the Wick. It's east, I think, just along the bay." },
+    { "say", "They'll be closing up by now, though. I'll go in the morning. (my bed is upstairs, A)" },
+    { "follow" },
+    { "wait", 0.9 },
   },
 }
