@@ -159,7 +159,10 @@ function title.update(state, input, ctx)
   if state.titlePage == "hero" then
     local filledIn = state.heroPage       -- (kept, in case they come back from the job page)
     heroPage.update(state, input,
-      function(choices) state.titlePage, state.newHero, state.newHeroPage = "job", choices, filledIn end,
+      function(choices)
+        state.titlePage, state.newHero, state.newHeroPage = "job", choices, filledIn
+        jobPage.open(state)
+      end,
       function() goTo(state, "spots", state.spot) end)
     return
   end

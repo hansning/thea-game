@@ -489,6 +489,8 @@ do
   end
   play(context(), "confirm", "confirm", "confirm", "confirm")
   check(did == "new 1 thea", "an empty spot starts a new game there")
+  check(play(context(), "confirm", "confirm", "confirm").jobIndex == 1,
+    "a job is chosen as soon as the job page shows (it's drawn before its first update)")
   play(context(), "confirm", "down", "down", "confirm", "confirm", "confirm")
   check(did == "new 3 thea", "the third spot starts in the third spot")
   local farmThere = { status = "saved", summary = {} }
