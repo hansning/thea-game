@@ -71,6 +71,9 @@ local function begin(step)
     local x, y = tileToWorld(step[2], step[3])
     cam, follow = { x = x, y = y }, false
     return nil
+  elseif kind == "music" then
+    cutscene.music = step[2]      -- (src/sound.lua plays it)
+    return nil
   elseif kind == "follow" then
     follow = true
     return nil
@@ -201,6 +204,7 @@ function cutscene.start(name, c)
   cam = { x = c.player.x, y = c.player.y }
   follow, fade, bars, barsOut, card, line = true, 0, 0, 0, nil, nil
   cutscene.active, animals = steps ~= nil, {}
+  cutscene.music = nil
 end
 
 -- B: on to the scene's next chapter if there is one, or out of the scene
