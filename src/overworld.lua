@@ -1296,9 +1296,9 @@ function overworld.draw(camX, camY, view, world, viewW)
   local slid = math.max(math.abs(camX - built.camX), math.abs(camY - built.camY))
   -- The new picture is worked out a few milliseconds a frame (assemble, above)
   -- while the old one is still shown (built.coming = the work under way). If the
-  -- view gets to the old one's edge first, or the season changed, it's all
-  -- finished at once.
-  local must = built.season ~= season or squaresSeason ~= season or slid > MARGIN - 8
+  -- view gets to the old one's edge first, the season changed or a save
+  -- was loaded, it's all finished at once.
+  local must = built.season ~= season or squaresSeason ~= season or chunks.lifted.all or slid > MARGIN - 8
     or math.abs(view - (built.view or view)) > MARGIN - 8 or viewW ~= (built.viewW or viewW)
   if built.coming and (squaresSeason ~= season or chunks.lifted.all) then built.coming = nil end
   if not built.coming and (must or fogChanged or slid > 24 or built.farmTrees ~= farmTrees) then
