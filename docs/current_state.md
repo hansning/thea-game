@@ -231,7 +231,7 @@ The notes below keep their original wording. Checked against the code on 2026-12
   worked out a few milliseconds a frame (assemble, a coroutine; built.coming) while the old one shows.
   New ground was slowest the first time through (Hans), because lifting fog remakes squares.
 - LuaJIT's store for machine code was too small and kept being thrown away: conf.lua makes it bigger.
-- Testing mode writes SLOW and SPEED lines (src/slow_log.lua) to ports/thea/log.txt on the SD card.
+- The game writes SLOW and SPEED lines (src/slow_log.lua; ALWAYS = false there: only in testing mode) to ports/thea/log.txt on the SD card.
 - Bench: bash tools/r36/walk.sh farm (or map) walks everywhere and lists the worst stretches
   (LAPS=2 walks the same ground twice: new land, then known land).
 
