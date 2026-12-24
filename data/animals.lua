@@ -18,6 +18,7 @@ return {
     -- one crop overnight.
     visitAfterSunset = { 0.5, 1.5 },
     latestVisit = 21.5,
+    firstNight = 2,        -- never on a new farm's first night (Hans and ChatGPT, 2026-12-24)
     comesEvery = 3,        -- it only turns up one night in this many (Hans, 2026-12-22: crops take longer now)
     -- Raccoons don't truly hibernate, but they stay in their dens through
     -- cold snaps and snowy nights.

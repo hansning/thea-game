@@ -587,6 +587,9 @@ end
 -- (A first guess here; the real spot is worked out from the farmhouse plan
 -- further down, by the porch.)
 map.startX, map.startY = 5.5 * map.TILE, 6.6 * map.TILE
+-- just inside the farm's way in, where a new game begins after the intro
+-- (the same spot as "place" in data/cutscenes.lua's intro)
+map.gateX, map.gateY = 39 * map.TILE, 3.5 * map.TILE + (map.regions.farm.first - 1) * map.TILE
 -- (Where she wakes up and where she comes in are worked out further down,
 -- from where the bed and the way out are in the layout.)
 -- Where the raccoon comes in: just outside the gap in the top fence

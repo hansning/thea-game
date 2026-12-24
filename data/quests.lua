@@ -53,8 +53,7 @@ local list = {
   {
     id = "base.q_home", title = "Home again",
     from = "found", sender = "A note on the kitchen table", indoors = true,
-    intro = "Dear {name},\n\nI've aired the house out and left bread in the box. "
-      .. "(Mind the raccoon. He's worked out the latch.)\n\n"
+    intro = "Dear {name},\n\nI've aired the house out and left bread in the box.\n\n"
       .. "Your folks' things are still packed up inside. Take your time with them.\n\n"
       .. "When you're settled, come and see us in town. We're all so glad you're home.\n\n"
       .. "Love, Marguerite (at the general store)",
@@ -63,7 +62,7 @@ local list = {
     },
     done = "Three boxes done. A loose page from Mum's diary was tucked in the last one.",
     page = "\"First day of spring. Frost gone from the low field by noon. "
-      .. "{name} asked why we leave the dandelions. Told her: the bees wake up hungry, "
+      .. "{name} asked why we leave the dandelions. Told {them}: the bees wake up hungry, "
       .. "and dandelions are breakfast.\"",
   },
   -- (Hans, 2026-12-09: a new game starts with only the shovel and the can;
@@ -230,7 +229,7 @@ local list = {
         remind = "Achoo! Don't mind me, love. Just a spring cold." },
     },
     done = "Marguerite: \"Just like your mum's. Now listen: Owen's planning a supper on the green. "
-      .. "The first in three years. You're coming.\"",
+      .. "The first since the lights went out. You're coming.\"",
     reward = { friends = { ["base.marguerite"] = 2 } },
   },
   {

@@ -1002,7 +1002,7 @@ local data = {
             -- down, but its stone foundation stands strong. Rebuilding it comes later
             -- (a skill: farm.apply "rebuild"); only the rebuilt barn can be walked into.
             ruin = "burnt",
-            ruinText = "The barn burned down years ago. Only the stone foundation still stands, strong as ever. Dad always talked about rebuilding it... maybe one day I will.",
+            ruinText = "The barn can wait. I'm not ready to look at it. The stones are still standing, though, strong as ever.",
             closed = "Mum and Dad's old barn. Swallows nest in the rafters; it's empty, waiting for animals." },
     -- the garden shed by the yard (Hans, 2026-12-09): it starts broken, its
     -- door blocked by fallen boards; clearing them finds Dad's scythe, rake and
@@ -1029,7 +1029,7 @@ local data = {
 
   looks = {
     k = "A row of beehives. The bees are busy and don't mind you.",
-    J = "A giant tractor, stopped dead since EDEN came. Swallows nest in the cab.",
+    J = "A giant tractor, stopped dead since the Rewind. Swallows nest in the cab.",
     U = "A grain bin, tall and silent. The dryer beside it hasn't run in years.",
     L = "A bleached driftwood log, smooth as bone. Good for sitting.",
     r = "Cattails and reeds. Red-winged blackbirds call from the tops.",
