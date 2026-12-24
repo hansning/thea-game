@@ -1091,7 +1091,7 @@ function love.draw()
   realDraw()
   drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
   state.perfDraw = drawMs
-  -- testing mode notes slow moments in the log
+  -- slow moments are noted in the log
   local onMap = state.scene == "overworld"
   local col, row = map.tileOf(onMap and overworld.x or player.x, onMap and overworld.y or player.y)
   require("src.slow_log").frame(onMap and "map" or state.scene == "place" and map.regionAt(col, row) or state.scene, col, row,
