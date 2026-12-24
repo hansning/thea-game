@@ -1,0 +1,28 @@
+{
+  "name": "headstone_b",
+  "batch": "graves",
+  "kind": "prop",
+  "variant": 1,
+  "check": "ok",
+  "prompt": "thea_wc, one small upright headstone made from a rough natural fieldstone, slightly lower and wider, rounded top, standing in short grass, simple, blank face, no writing, no cross, isometric three-quarter view from above, isolated on a flat light grey background",
+  "negative_prompt": "photo, 3d render, sticker, clip art, vector, glossy, blurry, text, watermark, UI, hearts, frame, scenery, landscape, ground, grass, path, flat front view",
+  "init": null,
+  "crop": null,
+  "strength": null,
+  "seed": 6302,
+  "steps": 30,
+  "width": 1024,
+  "height": 1024,
+  "model": "sd_xl_base_1.0.safetensors",
+  "loras": [
+    {
+      "file": "thea_wc/thea_wc2.safetensors",
+      "weight": 0.8
+    }
+  ],
+  "guidance_scale": 6.0,
+  "clip_skip": null,
+  "sampler": "euler_ancestral normal",
+  "backend": "comfy",
+  "date": "2026-12-24T19:43:46.873489+00:00"
+}
