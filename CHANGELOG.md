@@ -6,7 +6,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Testing: "Change season" in the pause menu jumps to the next season on the same farm.
 
 ## 2026-12-24
-- Fewer slow spots on the handheld: the farm's ground is painted a little each frame instead of a whole square at once, and the area map only works out what's new (trees, stones and crops there are drawn in groups).
+- Fewer slow spots on the handheld: the farm's ground is painted a little each frame instead of a whole square at once, and the area map only works out what's new (trees, stones and crops there are drawn in groups), a little each frame, so walking into new land is as smooth as going back.
 - Testing: the game notes slow moments, where and why, in its log (ports/thea/log.txt on the SD card).
 
 ## 2026-12-23

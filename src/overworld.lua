@@ -1125,6 +1125,11 @@ local function show(k, sq)
   if sq.water then sq.water.first = place(water, sq.water.verts) end
   shown[k], shownCount = sq, shownCount + 1
 end
+-- Show this square at place k, instead of the one there now if that looks different
+local function swapIn(k, sq)
+  if shown[k] and shown[k] ~= sq then hide(k) end
+  if sq and not shown[k] then show(k, sq) end
+end
 -- Drop the squares that look different now: all of them in a new season or
 -- after loading a save, else those beside land that came out of the fog
 local function freshenSquares(season)
@@ -1158,10 +1163,10 @@ end
 -- few of its squares get new colours each frame (WATER_STEP), going round and
 -- round, which is plenty for a slow ripple.
 local built = { key = nil, camX = 0, camY = 0, statics = {}, waters = {}, waterNext = 1, batches = {} }
-local MARGIN = 48          -- screen pixels of ground gathered beyond each edge of the view
+local MARGIN = 64          -- screen pixels of ground gathered beyond each edge of the view
 local WATER_STEP = 60      -- water squares given new colours each frame
 
-local MAKE_TIME = 0.004    -- seconds a frame for making new squares
+local MAKE_TIME = 0.004    -- seconds a frame for working out the next picture
 -- Call fn(col, row) for each square in the view grown by MARGIN on every side
 local function eachInView(camX, camY, view, viewW, qc, qr, reach, fn)
   local vx, vy, vw, vh = camX - MARGIN, camY - MARGIN, viewW + 2 * MARGIN, view + 2 * MARGIN
@@ -1176,6 +1181,86 @@ local function eachInView(camX, camY, view, viewW, qc, qr, reach, fn)
       if sy + 80 >= vy and sy - 60 <= vy + vh then fn(col, row) end
     end
   end
+end
+
+-- Work out everything that stands or lies in the view: the job's new squares
+-- first, then the roads, then the lists of what to draw. It runs as a
+-- coroutine (a function that can stop half-way and carry on next frame):
+-- rest() stops it once this frame's time is used up.
+local function assemble(job)
+  local season, world, qc, qr, REACH = job.season, job.world, job.qc, job.qr, job.reach
+  local statics, waters = job.statics, job.waters
+  local function add(depth, lift, fn) put(statics, depth, lift, fn) end
+  local function rest()
+    if love.timer.getTime() > job.stopAt then coroutine.yield() end
+  end
+  seenMemo = {}
+  land.texture = sheet
+  freshenSquares(season)
+  if squareCount > KEEP then forgetFar(qc, qr, REACH - 6) end
+  -- 1. squares that are new, or look different now
+  local new = {}
+  eachInView(job.camX, job.camY, job.view, job.viewW, qc, qr, REACH, function(col, row)
+    local k = row * 4096 + col
+    local sq = squares[k]
+    if sq == nil or shown[k] ~= (sq or nil) then new[#new + 1] = k end
+  end)
+  rest()
+  for _, k in ipairs(new) do
+    swapIn(k, squareOnMap(k % 4096, math.floor(k / 4096), season, world))
+    rest()
+  end
+  -- 2. the roads
+  addRoads(qc, qr, REACH)
+  rest()
+  -- 3. the water, and what stands on the land
+  built.turn = (built.turn or 0) + 1       -- (marks the squares in view this time)
+  local n = 0
+  eachInView(job.camX, job.camY, job.view, job.viewW, qc, qr, REACH, function(col, row)
+    local sq = shown[row * 4096 + col]
+    if sq then
+      sq.turn = built.turn
+      if sq.water then waters[#waters + 1] = sq.water end
+      if sq.things then
+        for i = 1, #sq.things do statics[#statics + 1] = sq.things[i] end
+      end
+    end
+    n = n + 1
+    if n % 32 == 0 then rest() end
+  end)
+  -- the broken bridge: splintered planks at its end, and posts left in the water
+  local bb = data.brokenBridge
+  if math.abs(bb.at[1] - qc) < REACH and math.abs(bb.at[2] - qr) < REACH and chunks.isSeen(bb.at[1], bb.at[2]) then
+    local bx, by = (bb.at[1] - 0.5) * T, (bb.at[2] - 0.5) * T
+    add(bx + by, liftAt(bx, by), function()
+      for i, long in ipairs({ 9, 3, 12, 6 }) do                -- planks of uneven length
+        world.box(bx - 9 + i * 4, by + 8, bx - 6 + i * 4, by + 10 + long, 1.5, 0, "fence", "fence_dark", "bark")
+      end
+    end)
+    for i, p in ipairs(bb.posts) do
+      local px, py = (p[1] - 0.5) * T, (p[2] - 0.5) * T
+      add(px + py, 0, function()
+        world.box(px - 9, py - 1, px - 6, py + 2, 10 - i * 2, 0, "fence", "fence_dark", "bark")
+        world.box(px + 6, py - 1, px + 9, py + 2, 5 + i, 0, "fence", "fence_dark", "bark")
+        if i == 1 then world.box(px - 10, py - 1, px + 3, py + 2, 2, 7, "fence", "fence_dark", "bark") end   -- a beam still hanging on
+      end)
+    end
+  end
+  if shownCount > MOST_SHOWN then
+    for k, sq in pairs(shown) do if sq.turn ~= built.turn then hide(k) end end
+  end
+  wipe(water)
+  wipe(land)
+  for _, list in ipairs(painted) do wipe(list) end
+  rest()
+  job.farmTrees = farmTrees
+  if math.abs(farmBlock.col - qc) < REACH and math.abs(farmBlock.row - qr) < REACH then
+    for _, tree in ipairs(miniFarmTrees(season, world, chunks.height(farmBlock.col, farmBlock.row) * LEVEL)) do
+      statics[#statics + 1] = tree
+    end
+  end
+  table.sort(statics, byDepth)
+  rest()
 end
 
 -- camX, camY = the top-left of the view (in screen pixels before zooming);
@@ -1209,93 +1294,33 @@ function overworld.draw(camX, camY, view, world, viewW)
   -- (Rebuilt too when the view grows or shrinks a lot: zooming in or out.)
   local fogChanged = built.seen ~= chunks.seenVersion and now - (built.at or 0) > 0.3
   local slid = math.max(math.abs(camX - built.camX), math.abs(camY - built.camY))
-  -- New squares are made first, a few milliseconds a frame, while the old
-  -- picture is still shown (coming = the ones still to make). Only then is
-  -- everything put together again. If the view gets to the edge first, or
-  -- something else changed, it's all done at once.
-  local coming = built.coming
-  if not coming and squaresSeason == season and not chunks.lifted.all and (fogChanged or slid > MARGIN / 2) then
-    coming = { next = 1, seen = chunks.seenVersion }
-    built.coming = coming
-    seenMemo = {}
-    freshenSquares(season)
-    eachInView(camX, camY, view, viewW, qc, qr, REACH, function(col, row)
-      if squares[row * 4096 + col] == nil then coming[#coming + 1] = row * 4096 + col end
-    end)
-  end
-  if coming then
-    local stop = love.timer.getTime() + MAKE_TIME
-    while coming[coming.next] and love.timer.getTime() < stop do
-      local k = coming[coming.next]
-      squareOnMap(k % 4096, math.floor(k / 4096), season, world)
-      coming.next = coming.next + 1
-    end
-  end
-  local rebuild = squaresSeason ~= season or built.season ~= season or slid > MARGIN - 8
-    or coming and not coming[coming.next]
+  -- The new picture is worked out a few milliseconds a frame (assemble, above)
+  -- while the old one is still shown (built.coming = the work under way). If the
+  -- view gets to the old one's edge first, or the season changed, it's all
+  -- finished at once.
+  local must = built.season ~= season or squaresSeason ~= season or slid > MARGIN - 8
     or math.abs(view - (built.view or view)) > MARGIN - 8 or viewW ~= (built.viewW or viewW)
-    or built.farmTrees ~= farmTrees
+  if built.coming and (squaresSeason ~= season or chunks.lifted.all) then built.coming = nil end
+  if not built.coming and (must or fogChanged or slid > 24 or built.farmTrees ~= farmTrees) then
+    built.coming = { season = season, seen = chunks.seenVersion, at = now, camX = camX, camY = camY, view = view, viewW = viewW,
+                     qc = qc, qr = qr, reach = REACH, world = world, statics = {}, waters = {}, run = coroutine.create(assemble) }
+  end
+  local coming = built.coming
+  local rebuild = false
+  if coming then
+    coming.stopAt = must and math.huge or love.timer.getTime() + MAKE_TIME
+    repeat
+      local ok, err = coroutine.resume(coming.run, coming)
+      if not ok then error(err, 0) end
+      rebuild = coroutine.status(coming.run) == "dead"
+    until rebuild or not must
+  end
   overworld.busy = rebuild and "putting the map together" or coming and "making new map squares" or nil
   if rebuild then
-    built.season, built.seen, built.at = season, coming and coming.seen or chunks.seenVersion, now
     built.coming = nil
-    built.camX, built.camY, built.view, built.viewW = camX, camY, view, viewW
-    built.qc, built.qr = qc, qr
-    built.statics, built.waters = {}, {}
-    if not coming then
-      seenMemo = {}
-      freshenSquares(season)
+    for _, k in ipairs({ "season", "seen", "at", "camX", "camY", "view", "viewW", "qc", "qr", "statics", "waters", "farmTrees" }) do
+      built[k] = coming[k]
     end
-    if squareCount > KEEP then forgetFar(qc, qr, REACH - 6) end
-    local statics, waters = built.statics, built.waters
-    local function add(depth, lift, fn) put(statics, depth, lift, fn) end
-    land.texture = sheet
-    built.turn = (built.turn or 0) + 1       -- (marks the squares in view this time)
-    eachInView(camX, camY, view, viewW, qc, qr, REACH, function(col, row)
-      local k = row * 4096 + col
-      local sq = squareOnMap(col, row, season, world)
-      if shown[k] and shown[k] ~= sq then hide(k) end      -- (it looks different now)
-      if sq then
-        if not shown[k] then show(k, sq) end
-        sq.turn = built.turn
-        if sq.water then waters[#waters + 1] = sq.water end
-        if sq.things then
-          for i = 1, #sq.things do statics[#statics + 1] = sq.things[i] end
-        end
-      end
-    end)
-    -- the broken bridge: splintered planks at its end, and posts left in the water
-    local bb = data.brokenBridge
-    if math.abs(bb.at[1] - qc) < REACH and math.abs(bb.at[2] - qr) < REACH and chunks.isSeen(bb.at[1], bb.at[2]) then
-      local bx, by = (bb.at[1] - 0.5) * T, (bb.at[2] - 0.5) * T
-      add(bx + by, liftAt(bx, by), function()
-        for i, long in ipairs({ 9, 3, 12, 6 }) do                -- planks of uneven length
-          world.box(bx - 9 + i * 4, by + 8, bx - 6 + i * 4, by + 10 + long, 1.5, 0, "fence", "fence_dark", "bark")
-        end
-      end)
-      for i, p in ipairs(bb.posts) do
-        local px, py = (p[1] - 0.5) * T, (p[2] - 0.5) * T
-        add(px + py, 0, function()
-          world.box(px - 9, py - 1, px - 6, py + 2, 10 - i * 2, 0, "fence", "fence_dark", "bark")
-          world.box(px + 6, py - 1, px + 9, py + 2, 5 + i, 0, "fence", "fence_dark", "bark")
-          if i == 1 then world.box(px - 10, py - 1, px + 3, py + 2, 2, 7, "fence", "fence_dark", "bark") end   -- a beam still hanging on
-        end)
-      end
-    end
-    if shownCount > MOST_SHOWN then
-      for k, sq in pairs(shown) do if sq.turn ~= built.turn then hide(k) end end
-    end
-    wipe(water)
-    wipe(land)
-    for _, list in ipairs(painted) do wipe(list) end
-    addRoads(qc, qr, REACH)
-    built.farmTrees = farmTrees
-    if math.abs(farmBlock.col - qc) < REACH and math.abs(farmBlock.row - qr) < REACH then
-      for _, tree in ipairs(miniFarmTrees(season, world, chunks.height(farmBlock.col, farmBlock.row) * LEVEL)) do
-        statics[#statics + 1] = tree
-      end
-    end
-    table.sort(built.statics, byDepth)
     stills.group(built.statics, built.batches)
   end   -- (rebuild)
   -- the water's shimmer: the next few squares of it
