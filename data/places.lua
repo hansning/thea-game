@@ -1029,7 +1029,7 @@ local data = {
 
   looks = {
     k = "A row of beehives. The bees are busy and don't mind you.",
-    J = "A giant tractor, stopped dead since EDEN came. Swallows nest in the cab.",
+    J = "A giant tractor, stopped dead since the Rewind. Swallows nest in the cab.",
     U = "A grain bin, tall and silent. The dryer beside it hasn't run in years.",
     L = "A bleached driftwood log, smooth as bone. Good for sitting.",
     r = "Cattails and reeds. Red-winged blackbirds call from the tops.",

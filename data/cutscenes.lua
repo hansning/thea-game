@@ -42,15 +42,17 @@ return {
   intro = {
     { "black" },
     { "place", 39.5, -4, "down" },
-    { "picture", "going_home/1_city", 15, from = { 1 }, to = { 1.05 } },
+    { "picture", "going_home/1_city", 22, from = { 1 }, to = { 1.05 } },
     { "fadeIn", 1.5 },
-    { "tell", "Six years ago, every light in Port Aldery went out. They never came back on." },
-    { "tell", "People called it the Silence. We learned to live in it. I never learned to like it." },
+    -- (E.D.E.N. is an AI, shown by what it did and never explained: Hans, 2026-12-24)
+    { "tell", "E.D.E.N. ran the trams, the lights, the heat. You'd say good morning, and it answered." },
+    { "tell", "Then one evening, six years ago, it said goodbye. Every light in Port Aldery went out." },
+    { "tell", "People call it the Rewind. A hundred years, gone in a night." },
     { "fadeOut", 0.7 },
     { "picture", "going_home/2_letters", 21, from = { 1.02 }, to = { 1.08, 0, 1 } },
     { "fadeIn", 0.8 },
     -- (their powered arm and brace stopped with everything else: Hans, 2026-12-24)
-    { "tell", "Dad's right arm was a powered one. After the Silence, he wrote to me left-handed." },
+    { "tell", "Dad's right arm was a powered one. After the Rewind, he wrote to me left-handed." },
     { "tell", "Mum's knee brace quit the same day. Every spring they planted a few beds fewer." },
     { "tell", "She always squeezed one line in at the bottom. \"Don't you worry about us.\"" },
     { "fadeOut", 0.7 },

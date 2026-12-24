@@ -30,10 +30,11 @@ Most of this is far off. The near-term goal is a small, finished game that's fun
   protect the planet. Its motives are preservation, not hate, but it took choices away
   from people. Keep it nuanced: not simply evil, not simply right.
 - **[Confirmed 2026-12-24]** (Hans with ChatGPT) The power went out six years before the game starts; people
-  call it the Silence. EDEN did it to save people from another AI that wanted them gone. This replaces the
+  call it the Rewind. E.D.E.N. (always written with the dots) did it to save people from another AI that wanted them gone. This replaces the
   "Mother Earth" motive above.
-- **[Chosen by Claude 2026-12-24, Hans left it open; easy to change]** Nobody in town knows EDEN's reason
-  at the start. The hero's parents died last autumn; Marguerite's letter came in winter; the hero comes home
+- **[Chosen by Claude 2026-12-24, Hans left it open; easy to change]** Nobody in town knows E.D.E.N.'s reason
+  at the start. Before that it ran the city (trams, lights, heat) and talked with people, and it said goodbye the
+  evening the power went: players gather it's an AI, nobody says so. The hero's parents died last autumn; Marguerite's letter came in winter; the hero comes home
   on the first day of spring.
 - **[Confirmed 2026-12-24]** The hero came most of the way by horse and buggy (not shown yet). The bridge is
   down, so a boat brought them over the water first (Claude's addition).
