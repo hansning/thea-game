@@ -40,11 +40,12 @@ local function inside(p, shape)                -- is point p inside the shape's 
   end
   return hit
 end
-local function mapped(name, m, cover)
+local function mapped(name, m, behind)
   if m.high then return end
   check(m.surface and m.hips and inside(m.hips, m.surface), name .. ": the hips rest on the seat")
-  check(m.knees or m.cover or cover, name .. ": knees in front, or a back that covers")
-  check(not m.knees or m.knees[2] > m.hips[2], name .. ": the knees are nearer to us than the hips")
+  check(m.knees and m.floor and m.floor > m.knees[2], name .. ": the legs have somewhere to go")
+  -- facing us the knees are nearer (lower on screen); facing away, further (higher)
+  if m.knees then check((m.knees[2] < m.hips[2]) == behind, name .. ": the knees are in front of the hips") end
 end
 for row = 1, map.rows do
   for col = 1, map.cols do
@@ -54,9 +55,9 @@ for row = 1, map.rows do
     end
   end
 end
-for _, name in ipairs({ "chair", "chair_back", "pew_back" }) do mapped(name, marks[name]) end
-mapped("canoe bow", marks.canoe.bow, marks.canoe.cover)
-mapped("canoe stern", marks.canoe.stern, marks.canoe.cover)
+for _, name in ipairs({ "chair", "chair_back", "pew_back" }) do mapped(name, marks[name], name:find("_back$") ~= nil) end
+mapped("canoe bow", marks.canoe.bow, false)
+mapped("canoe stern", marks.canoe.stern, true)
 
 -- the café's street chairs
 local chair
@@ -81,7 +82,10 @@ check(not player.sitting, "a step gets her up")
 down(); pressed = "use"; sit.update(0.4); sit.update(0.1)
 check(not player.sitting, "a button gets her up")
 
--- the bend: from behind the legs are left out
-check(#sit.rows({ 12, 9 }) == 4 and #sit.rows() == 2, "legs only from the front")
+-- the bend: no gap at the joints
+local parts = sit.parts(false, { 12, 9 }, 18)
+check(parts.body[2][1] == parts.thighs[1][1] and parts.thighs[2][2][1] == parts.shins[1][2][1], "the parts meet at the hips and knees")
+check(parts.shins[2][2][2] == 9 + 18, "the feet stand on the floor")
+check(sit.parts(false, { 12, 9 }, 90).shins[2][2][2] < 40, "legs never stretch down to a far floor")
 if bad > 0 then os.exit(1) end
 print("sit: all good")

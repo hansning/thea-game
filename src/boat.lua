@@ -131,7 +131,7 @@ local function paintedHull(x, y, facing, near)
   local px, py, flip, scale = spot(x, y, facing)
   if near then
     if not require("src.sprites").painted["base.farm_things"] then return false end
-    require("src.sit").cover(require("data.seats").canoe, "base.farm_things", "canoe", px, py, flip, scale)
+    require("src.sit").cover(require("data.seats").canoe.cover, "base.farm_things", "canoe", px, py, flip, scale)
     return true
   end
   return require("src.sprites").drawPainted("base.farm_things", "canoe", 0, px, py, flip, SIZE)
@@ -144,10 +144,9 @@ function boat.drawRower(x, y, facing, mirrored)
   if not require("src.sprites").painted["base.farm_things"] then return false end
   local px, py, flip, scale = spot(x, y, facing)
   local place = (facing == "down" or facing == "right") and marks.bow or marks.stern
-  local hx, hy = sit.point(place.hips, "base.farm_things", px, py, flip, scale)
-  local kx, ky
-  if place.knees then kx, ky = sit.point(place.knees, "base.farm_things", px, py, flip, scale) end
-  return sit.figure(hx, hy, kx, ky, mirrored)
+  return sit.onMarks(place, "base.farm_things", px, py, flip, scale, place == marks.stern, mirrored, function()
+    sit.cover(place.bench, "base.farm_things", "canoe", px, py, flip, scale, "bench")
+  end)
 end
 
 function boat.draw(x, y, facing, part, stroke)

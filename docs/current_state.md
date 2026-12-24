@@ -279,8 +279,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - **Sitting (src/sit.lua, 2026-12-24):** A on a chair or pew sits Thea or Leo down; a step or a button
   gets them up. No sitting paintings: a small mesh bends the standing picture at the hips and knees, so every
   outfit, hair and hat works. data/seats.lua is a map of each seat's painting, like the shape a 3D game would
-  have: where the hips rest, where the knees go over the front edge, and which part (backrest, canoe's near side)
+  have: where the hips rest, where the knees go over the front edge, where the floor is, and which part (backrest, canoe's near side)
   is drawn again in front of the sitter. A new seat needs only its lines there; tests/sit.lua fails without them.
+  The hero is drawn in parts (body, thighs, shins, hands), so from behind the shins go behind the seat.
   furniture.chairAt says which tiles are seats (not school desks); street chairs come from
   data/town_things.lua, the canoe from boat.drawRower. Time runs as usual.
 - Test: luajit tests/rest.lua.

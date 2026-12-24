@@ -23,9 +23,11 @@ local player = require("src.player")
 local sit = {}
 local T = map.TILE
 
--- Heights in the standing picture, in its own pixels (its feet are at 98). The
--- hips are a little low, so the hands hang whole beside them.
-local HIP, KNEE, FEET, MIDDLE = 65, 78, 98, 49
+-- Measured on the standing picture, in its own pixels (the heroes stand alike in
+-- every outfit): its soles, the bend at the hips, the knees (just under the apron's
+-- hem), where the body meets a seat behind, and how low the hands hang. LEFT, RIGHT = the body between the arms.
+local FEET, HIP, KNEE, SEAT, HANDS = 98, 62, 73, 66, 68
+local LEFT, MIDDLE, RIGHT = 38, 49, 62
 
 -- ------------------------------------------------------------ finding a seat
 -- A chair or pew on this tile indoors, or nil
@@ -97,61 +99,90 @@ function sit.point(mark, sheet, x, y, flip, scale)
   return x + (flip and -dx or dx), y + (mark[2] - anchor[2]) * scale
 end
 
--- The bent picture as rows of corners: how far along the painting (y), and where
--- that row goes, from the hips. thigh = how far forward and down the knees are
--- (nil: seen from behind, so it stops at the hips).
-function sit.rows(thigh)
-  local rows = { { y = "top", dx = 0, dy = 0 }, { y = HIP, dx = 0, dy = 0 } }
-  if thigh then
-    rows[3] = { y = KNEE, dx = thigh[1], dy = thigh[2] }
-    rows[4] = { y = FEET + 2, dx = thigh[1], dy = thigh[2] + FEET + 2 - KNEE }
+-- The bent picture, in parts. Each has two rows of corners: { how far down the
+-- painting, where that goes from the hips }, and from which x to which x it reaches.
+-- knee = where the knees are from the hips, floor = how far below them the soles are.
+-- Several parts, because from behind they're drawn in another order (sit.figure).
+function sit.parts(back, knee, floor)
+  local kx, ky = knee and knee[1] or 0, knee and knee[2] or 0
+  local down = math.min(FEET - KNEE, floor or FEET)       -- (legs never stretch)
+  local still = { 0, 0 }
+  local parts = {
+    thighs = { { HIP, still }, { KNEE, { kx, ky } } },
+    shins = { { KNEE, { kx, ky } }, { FEET, { kx, ky + down } } },
+  }
+  if back then
+    parts.body = { { "top", still }, { SEAT, { 0, SEAT - HIP } } }
+  else
+    -- (the hands hang beside the lap, so they aren't bent with it)
+    parts.body = { { "top", still }, { HIP, still } }
+    parts.left = { { HIP, still }, { HANDS, { 0, HANDS - HIP } }, to = LEFT }
+    parts.right = { { HIP, still }, { HANDS, { 0, HANDS - HIP } }, from = RIGHT }
+    parts.thighs.from, parts.thighs.to = LEFT, RIGHT
   end
-  return rows
+  return parts
 end
 
-local meshes = {}            -- one for each number of corners, reused
-local function meshOf(corners)
-  if not meshes[corners] then meshes[corners] = love.graphics.newMesh(corners, "strip", "dynamic") end
-  return meshes[corners]
+local meshes = {}            -- one for each part, reused
+local function meshOf(name, corners)
+  if not meshes[name] then meshes[name] = love.graphics.newMesh(corners, "strip", "dynamic") end
+  return meshes[name]
 end
 
--- The hero, sitting, with their hips at (hx, hy) and their knees at (kx, ky), on
--- screen (no knees = seen from behind). flip = mirrored (as painted they face the
--- right). Returns false if a picture is missing.
-function sit.figure(hx, hy, kx, ky, flip)
+-- The hero, sitting. hips, knees = { x, y } on screen, floor = the y of the ground
+-- under the knees (no knees = the legs can't be seen). back = seen from behind; flip =
+-- mirrored (as painted they face the right). between = draws the seat between the shins
+-- and the rest, when they hang down behind it. Returns false if a picture is missing.
+function sit.figure(hips, knees, floor, back, flip, between)
   local sprites = require("src.sprites")
   local hero = heroes[player.hero] or heroes.thea
   local sheet = sprites.painted[require("src.wardrobe").sheet() or hero.walk]
-  local pose = sheet and sheet.def.poses[kx and "stand_front" or "stand_back"]
+  local pose = sheet and sheet.def.poses[back and "stand_back" or "stand_front"]
   if not pose then return false end
   local k = painted.scale * (hero.size or 1)
-  local rows = sit.rows(kx and { math.abs(kx - hx) / k, (ky - hy) / k })
-  local mesh = meshOf(#rows * 2)
+  local parts = sit.parts(back, knees and { math.abs(knees[1] - hips[1]) / k, (knees[2] - hips[2]) / k },
+    knees and (floor - knees[2]) / k)
   local qx, qy, qw = sheet.quads[pose.row][pose.frames[1]]:getViewport()
   local iw, ih = sheet.image:getDimensions()
   local room = sheet.def.anchor[2] - FEET               -- (a hat makes the picture taller)
-  for i, r in ipairs(rows) do
-    local y = r.y == "top" and -room or r.y
-    local py = r.y == "top" and y - HIP or r.dy
-    local v = (qy + room + y) / ih
-    mesh:setVertex(i * 2 - 1, r.dx - MIDDLE, py, qx / iw, v)
-    mesh:setVertex(i * 2, r.dx - MIDDLE + qw, py, (qx + qw) / iw, v)
+  local function draw(name)
+    local mesh, part = meshOf(name, 4), parts[name]
+    local x1, x2 = part.from or 0, part.to or qw
+    for i, row in ipairs(part) do
+      local y, dx, dy = row[1], row[2][1], row[2][2]
+      if y == "top" then y = -room; dy = y - HIP end
+      local v = (qy + room + y) / ih
+      mesh:setVertex(i * 2 - 1, x1 + dx - MIDDLE, dy, (qx + x1) / iw, v)
+      mesh:setVertex(i * 2, x2 + dx - MIDDLE, dy, (qx + x2) / iw, v)
+    end
+    mesh:setTexture(sheet.image)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(mesh, hips[1], hips[2], 0, flip and -k or k, k)
   end
-  mesh:setTexture(sheet.image)
-  love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(mesh, hx, hy, 0, flip and -k or k, k)
+  -- the farthest part first: from behind that's the shins, from the front the body
+  if back then
+    if knees then
+      draw("shins")
+      if between then between() end
+      draw("thighs")
+    end
+    draw("body")
+  else
+    draw("body"); draw("shins"); draw("thighs"); draw("left"); draw("right")
+  end
   return true
 end
 
--- The part of a seat's painting that stands in front of whoever sits in it
-function sit.cover(marks, sheetId, poseName, x, y, flip, scale)
+-- Part of a seat's painting drawn again (shape = cover or bench in data/seats.lua).
+-- name = its mesh's, if its picture has another shape too
+function sit.cover(shape, sheetId, poseName, x, y, flip, scale, name)
   local sheet = require("src.sprites").painted[sheetId]
-  if not (sheet and marks.cover) then return end
+  if not (sheet and shape) then return end
   local pose = sheet.def.poses[poseName]
   local qx, qy = sheet.quads[pose.row][pose.frames[1]]:getViewport()
   local iw, ih = sheet.image:getDimensions()
-  local mesh = meshOf(#marks.cover * 2)
-  for i, c in ipairs(marks.cover) do
+  local mesh = meshOf(name or poseName, #shape * 2)
+  for i, c in ipairs(shape) do
     mesh:setVertex(i * 2 - 1, c[1], c[2], (qx + c[1]) / iw, (qy + c[2]) / ih)
     mesh:setVertex(i * 2, c[3], c[4], (qx + c[3]) / iw, (qy + c[4]) / ih)
   end
@@ -159,6 +190,14 @@ function sit.cover(marks, sheetId, poseName, x, y, flip, scale)
   love.graphics.setColor(1, 1, 1)
   local anchor = sheet.def.anchor
   love.graphics.draw(mesh, x, y, 0, flip and -scale or scale, scale, anchor[1], anchor[2])
+end
+
+-- The hero where a seat's marks say (data/seats.lua). seatFlip = the seat's painting
+-- is mirrored, flip = the hero's is
+function sit.onMarks(marks, sheet, x, y, seatFlip, scale, back, flip, between)
+  local function at(mark) return { sit.point(mark, sheet, x, y, seatFlip, scale) } end
+  local floor = at({ 0, marks.floor })[2]
+  return sit.figure(at(marks.hips), at(marks.knees), floor, back, flip, between)
 end
 
 -- On a chair or a pew. Returns false if a picture is missing (then she stands beside it)
@@ -170,15 +209,13 @@ function sit.draw()
   local flip = s.flip or false
   if not s.back then flip = not flip end
   if marks.high then
-    if not sit.figure(x, y - marks.high, nil, nil, flip) then return false end
+    if not sit.figure({ x, y - marks.high }, nil, nil, true, flip) then return false end
     s.over()
     return true
   end
-  local hx, hy = sit.point(marks.hips, sheet, x, y, s.flip, scale)
-  local kx, ky
-  if marks.knees then kx, ky = sit.point(marks.knees, sheet, x, y, s.flip, scale) end
-  if not sit.figure(hx, hy, kx, ky, flip) then return false end
-  sit.cover(marks, sheet, s.pose, x, y, s.flip, scale)
+  local function chair() require("src.sprites").drawPainted(sheet, s.pose, 0, x, y, s.flip) end
+  if not sit.onMarks(marks, sheet, x, y, s.flip, scale, s.back, flip, chair) then return false end
+  sit.cover(marks.cover, sheet, s.pose, x, y, s.flip, scale)
   return true
 end
 
