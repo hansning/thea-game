@@ -37,6 +37,11 @@ Most of this is far off. The near-term goal is a small, finished game that's fun
   on the first day of spring.
 - **[Confirmed 2026-12-24]** The hero came most of the way by horse and buggy (not shown yet). The bridge is
   down, so a boat brought them over the water first (Claude's addition).
+- **[Hans's idea 2026-12-24; the details are Claude's]** The hero's parents ran the farm with powered aids:
+  Dad had a powered right arm after an old farm accident, Mum a powered knee brace. Both stopped with the
+  power. They stayed skilled farmers and carried on with fewer beds each year; what failed was the machinery the
+  farm was built around, not them. The hero isn't a better farmer: they have two good arms, six years of
+  practice at living without power, and Mum and Dad's notes to learn from.
 - **[Confirmed]** Life relies on local resources, hand tools, animals, wind and water.
 - **[Confirmed]** The early game is about Thea, the farm, her parents, the village and
   wildlife. The AI mystery unfolds slowly in the background.

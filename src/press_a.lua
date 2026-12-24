@@ -359,7 +359,7 @@ local function pressA()
     local left = house.boxesLeft()
     game.say(found.text .. (left > 0 and ("  (" .. left .. " boxes to go)") or "  That was the last box!"))
     if house.sortedCount() == 1 then
-      game.sayNext("There's a list tucked in the lid, in Dad's handwriting: everything on the farm that needs fixing. (Start, Fix-it list)")
+      game.sayNext("There's a list tucked in the lid, in Dad's left-handed scrawl: all the jobs they couldn't get to. (Start, Fix-it list)")
     end
     quests.event("sort")
     return

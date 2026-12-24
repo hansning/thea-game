@@ -47,10 +47,12 @@ return {
     { "tell", "Six years ago, every light in Port Aldery went out. They never came back on." },
     { "tell", "People called it the Silence. We learned to live in it. I never learned to like it." },
     { "fadeOut", 0.7 },
-    { "picture", "going_home/2_letters", 14, from = { 1.02 }, to = { 1.08, 0, 1 } },
+    { "picture", "going_home/2_letters", 21, from = { 1.02 }, to = { 1.08, 0, 1 } },
     { "fadeIn", 0.8 },
-    { "tell", "Dad wrote every month. No pump, so they hauled water. No cooler, so they grew less." },
-    { "tell", "Mum always squeezed one line in at the bottom. \"Don't you worry about us.\"" },
+    -- (their powered arm and brace stopped with everything else: Hans, 2026-12-24)
+    { "tell", "Dad's right arm was a powered one. After the Silence, he wrote to me left-handed." },
+    { "tell", "Mum's knee brace quit the same day. Every spring they planted a few beds fewer." },
+    { "tell", "She always squeezed one line in at the bottom. \"Don't you worry about us.\"" },
     { "fadeOut", 0.7 },
     -- (this one keeps still)
     { "picture", "going_home/3_last_letter", 1, from = { 1.02 }, to = { 1.02 } },
