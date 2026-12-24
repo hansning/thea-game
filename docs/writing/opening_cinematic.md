@@ -1,5 +1,8 @@
 # Opening cinematic — Going home (revision, 2026-12-24)
 
+> **Built 2026-12-24 (Claude):** six years, the five paintings and the short arrival inside the gate. Not built yet:
+> the dog or cat, and the six stats (their own briefs).
+
 Read alongside [first_day_tutorial.md](first_day_tutorial.md) and [character_progression.md](character_progression.md). This is a production brief, not a code change.
 
 ## Current build and decision

@@ -108,3 +108,17 @@ for _ = 1, 3 do quests.event("sort") end
 local stale = false
 for _, p in ipairs(quests.inbox) do stale = stale or p.scene == "shed" end
 check(not stale and quests.status["base.q_bed"].state == "active", "no scene about a shed she's already cleared")
+
+-- a new farm's first night has no raccoon, and the intro lets go just inside the gap
+do
+  local raccoon, map = require("src.raccoon"), require("src.map")
+  raccoon.newDay(1, 20, "base.clear")
+  assert(raccoon.visitedTonight, "no raccoon on the first night")
+  raccoon.newDay(4, 20, "base.clear")
+  assert(not raccoon.visitedTonight, "the raccoon comes later on")
+  local place
+  for _, step in ipairs(require("data.cutscenes").intro) do if step[1] == "place" then place = step end end
+  assert(map.gateX == (place[2] - 0.5) * map.TILE
+    and map.gateY == (place[3] - 0.5 + map.regions.farm.first - 1) * map.TILE, "the hero doesn't jump when the intro ends")
+  print("PASS a quiet first night, and the intro ends where the player starts")
+end

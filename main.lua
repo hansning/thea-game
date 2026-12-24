@@ -476,7 +476,10 @@ local function playIntro(replay)
       if replay then
         player.x, player.y, player.facing, state.scene = back.x, back.y, back.facing, back.scene
       else
-        player.x, player.y, player.facing = map.startX, map.startY, "down"
+        -- just inside the gap in the top fence, where the scene leaves the hero
+        -- (skipped or not): the walk to the house is the player's own
+        player.x, player.y = map.gateX, map.gateY
+        player.facing = "down"
       end
       player.animTime = 0
     end,

@@ -200,10 +200,10 @@ local coon = require("data.animals")["base.raccoon"]
 coon.comesEvery = 3
 local nights = {}
 for n = 1, 7 do raccoon.newDay(n); nights[n] = raccoon.visitedTonight and "-" or "x" end
-check(table.concat(nights) == "x--x--x", "it can be set to come one night in three, from the first")
+check(table.concat(nights) == "---x--x", "it can be set to come one night in three, but never on the first")
 coon.comesEvery = 1       -- every night, for the checks below
 act("plant", plot, "base.carrot")
-raccoon.newDay(1)
+raccoon.newDay(4)      -- (the first night is always quiet)
 hour = 14
 run(30, true)
 check(raccoon.state == "away", "no raccoon in the daytime")
@@ -913,7 +913,7 @@ raccoon.newDay(night, 20, "base.clear")
 check(raccoon.raidWhileAsleep() == false and raccoon.lastNight == "scared" and raccoon.scaredBy.animal,
   "on a fox night, the raccoon turns back")
 local off
-for n = 1, nights do if not critters.nightGuard(n) then off = n; break end end
+for n = 2, nights do if not critters.nightGuard(n) then off = n; break end end
 raccoon.newDay(off, 20, "base.clear")
 check(raccoon.raidWhileAsleep() == true, "on other nights the raccoon still comes")
 critters.reset()

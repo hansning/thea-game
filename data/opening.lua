@@ -46,7 +46,7 @@ return {
     { task = "base.q_home", kind = "sort", cost = "sort",
       wall = "I remember Mum saying: unpack before you wander. I haven't even been inside yet.",
       wallAfter = "I remember Mum saying: unpack before you wander. The boxes are still waiting.",
-      say = { "I should go in and put my bag down. (walk up to the front door)",
+      say = { "I should see if the house is still all right. (down the lane, then up to the front door)",
               "The boxes are inside, by the stairs. (face one, A)" } },
 
     { task = "base.q_shed", kind = "shed", cost = "clearShed",
