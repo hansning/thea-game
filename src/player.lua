@@ -640,8 +640,8 @@ function player.draw()
   love.graphics.setColor(1, 1, 1)
   sprites.exact = true
   local side, flip = sideOf()
-  -- in the canoe she sits on the seat, legs bent (src/sit.lua)
-  local painted = rowing and require("src.sit").figure(x, feetY - 5, side == "back", flip) or drawPaintedThea(x, feetY)
+  -- in the canoe she sits on the seat, legs bent (data/seats.lua)
+  local painted = rowing and boat.drawRower(player.x, player.y, boat.facing, flip) or drawPaintedThea(x, feetY)
   sprites.exact = false
   if not painted then
     -- the old sprite is 24x48; its feet are at the bottom, 2 pixels up from the edge

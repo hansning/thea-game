@@ -116,14 +116,38 @@ local function hull(x, y, facing, scale)
   return pts
 end
 
--- Hans's painted canoe: it lies along a column, or mirrored, along a row
+-- Hans's painted canoe: it lies along a column, or mirrored, along a row.
+-- (+2, +20: the painting's middle on the boat's own point, measured
+-- 2026-12-23. Drawn at 0.75 so it fits the one-tile slip: Hans, "did the
+-- canoe get fatter? It doesn't even fit inside now")
+local SIZE = 0.75
+local function spot(x, y, facing)
+  local iso = require("src.iso")
+  return iso.snap(x + 2), iso.snap(y + 20), facing == "left" or facing == "right", require("data.painted").scale * SIZE
+end
+-- near = only its near side, over whoever sits in it (data/seats.lua)
 local function paintedHull(x, y, facing, near)
   love.graphics.setColor(1, 1, 1)
-  -- (+2, +20: the painting's middle on the boat's own point, measured
-  -- 2026-12-23. Drawn at 0.75 so it fits the one-tile slip: Hans, "did the
-  -- canoe get fatter? It doesn't even fit inside now")
-  return require("src.sprites").drawPainted("base.farm_things", near and "canoe_near" or "canoe", 0, x + 2, y + 20,
-    facing == "left" or facing == "right", 0.75)
+  local px, py, flip, scale = spot(x, y, facing)
+  if near then
+    if not require("src.sprites").painted["base.farm_things"] then return false end
+    require("src.sit").cover(require("data.seats").canoe, "base.farm_things", "canoe", px, py, flip, scale)
+    return true
+  end
+  return require("src.sprites").drawPainted("base.farm_things", "canoe", 0, px, py, flip, SIZE)
+end
+
+-- The hero on the canoe's seat, legs bent. mirrored = the hero's picture is.
+-- Returns false if there's no picture.
+function boat.drawRower(x, y, facing, mirrored)
+  local sit, marks = require("src.sit"), require("data.seats").canoe
+  if not require("src.sprites").painted["base.farm_things"] then return false end
+  local px, py, flip, scale = spot(x, y, facing)
+  local place = (facing == "down" or facing == "right") and marks.bow or marks.stern
+  local hx, hy = sit.point(place.hips, "base.farm_things", px, py, flip, scale)
+  local kx, ky
+  if place.knees then kx, ky = sit.point(place.knees, "base.farm_things", px, py, flip, scale) end
+  return sit.figure(hx, hy, kx, ky, mirrored)
 end
 
 function boat.draw(x, y, facing, part, stroke)

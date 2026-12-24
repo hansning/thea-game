@@ -25,6 +25,9 @@ local furniture = {}
 local rooms = {}
 for _, room in ipairs(interiors.rooms) do rooms[room.region] = room end
 
+-- How far below the middle of its footprint a piece's front corner is on screen
+function furniture.drop(pose) return art.furniture[pose].sides / 6 end
+
 -- One picture with the middle of its footprint at screen point (sx, sy).
 function furniture.at(sheet, pose, sx, sy, flip)
   return sprites.drawPainted("base." .. sheet, pose, 0, sx, sy + art[sheet][pose].sides / 6, flip)
