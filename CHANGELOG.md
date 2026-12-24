@@ -320,6 +320,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
   Lookout Hill over the bay, a village green with shade trees, a pond, the stone square,
   Gemini's market tables and a bench, a community greenhouse and garden, homes along Mill
   Lane and East Lane, and a harbour with a beach, a wooden dock, the boathouse and Gemini's
+- Boathouse from outside: its side door is one tile further back (by the shelves), the real canoe shows moored in the big doorway when it's home, and the building stands on wooden stilts over the water (src/boathouse_view.lua).
   lighthouse. Hills are data (data/village.lua "hills", the North Woods' smooth mounds);
   buildings stand on levelled ground. "&" buildings are listed in data/village.lua "more".
   Villagers use Gemini's painted townspeople (tools/pack_town.py, base.villagers sheet: a

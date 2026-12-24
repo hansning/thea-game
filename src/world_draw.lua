@@ -1073,14 +1073,7 @@ local function drawGroundCached(ctx)
           love.graphics.setColor(palette.get("cream", 0.55))
           love.graphics.line(px - 4, py + 9.5, px + 4, py + 9.5)       -- where it meets the water
         end
-        local fy, row = (h.last - 1) * T + 6, h.last
-        post(21, fy - 6)                                  -- (the left wall's front end)
-        for col = 2, h.cols do
-          if map.letter(col, row) == "W" then
-            post((col - 1) * T, fy)
-            if map.letter(col + 1, row) ~= "W" then post(col * T, fy) end
-          end
-        end
+        for _, p in ipairs(require("src.boathouse_view").posts(h)) do post(p[1], p[2]) end
       end
       love.graphics.setColor(1, 1, 1)
     end)
@@ -1802,8 +1795,11 @@ end
 local function drawBuildingArt(name, flip, x1, y1, x2, y2, alpha)
   local image = world.placeBuildingArt(name, flip, x1, y1, x2, y2)
   if not image then return false end
+  local bview = require("src.boathouse_view")      -- (the boathouse's stilts and canoe)
+  bview.before(name, artTransform)
   love.graphics.setColor(1, 1, 1, alpha or 1)
   love.graphics.draw(image, artTransform)
+  bview.after(name, image, artTransform)
   return true
 end
 -- The screen box that picture covers: left, top, right, bottom (nil if there's no picture)

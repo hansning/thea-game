@@ -118,7 +118,7 @@ local interiors = {
     -- a walkway (H) beside the slip of water (~) where the rowboat is kept;
     -- slip = which floor column is water, opening through the front wall
     -- onto the bay (Hans 2026-12-22: "a boathouse where a boat can be stored")
-    { at = { 83, 78 }, region = "in_boathouse", side = "right", door = 3, slip = 1,
+    { at = { 83, 78 }, region = "in_boathouse", side = "right", door = 2, slip = 1,
       shelves = { "tools" },
       walls = { "fence_light", "fence", "fence_dark" },
       rows = { "))", "~H", "~H", "~H", "~H" } },   -- (the slip under the painting's big doors: Hans 2026-12-22)
