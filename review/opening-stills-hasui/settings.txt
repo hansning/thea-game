@@ -1,0 +1,42 @@
+sd_xl_base_1.0, 1024x1024, 30 steps, guidance 7, euler_ancestral / normal, no clip skip
+H = no LoRA
+U = Ukiyo-e Art at 0.5
+
+Negative: photo, 3d render, anime, text, letters, calligraphy, signature, red seal, stamp, watermark, border, margin, frame, paper edge, japanese temple, pagoda, shrine, torii, kimono, tiled japanese roof, mount fuji, cars, trucks, neon, ruins, close-up face, oversaturated, blurry
+
+1_city
+  H1: seed 3311
+  H2: seed 4412 (not painted)
+  U1: seed 3311 (not painted)
+  U2: seed 4412 (not painted)
+  H1b: seed 3311, the modern city text
+  Prompt for H1 only: shin-hanga woodblock print by Kawase Hasui, an old lakeside Canadian city at blue dusk after rain, seen from an upper floor, red brick and limestone buildings with flat roofs and dark unlit windows, tram tracks shining on a wet empty street, one tiny figure with an umbrella far away, wide grey lake beyond, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
+  Prompt: shin-hanga woodblock print by Kawase Hasui, a modern lakeside Canadian city at blue dusk after rain, seen from an upper floor apartment, mid-rise concrete and brick apartment buildings and a few office towers with every window dark, idle tram tracks and unlit street lamps on a wet street, a tiny figure with a bicycle far away, rooftop garden beds, wide grey lake beyond, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
+
+2_letters
+  H1: seed 3321
+  H2: seed 4422 (not painted)
+  U1: seed 3321 (not painted)
+  U2: seed 4422 (not painted)
+  Prompt: shin-hanga woodblock print by Kawase Hasui, interior, a wooden table beside a tall window at twilight, a small bundle of folded letters and an empty tea cup on the table, rain falling over dark city rooftops outside the window, nobody there, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
+
+3_last_letter
+  H1: seed 3331
+  H2: seed 4432 (not painted)
+  U1: seed 3331 (not painted)
+  U2: seed 4432 (not painted)
+  Prompt: shin-hanga woodblock print by Kawase Hasui, interior of a dim room at night, moonlight through a window falling on an empty wooden chair, one opened white letter lying on the chair, a canvas travel pack leaning beside it, deep blue shadows, nobody there, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
+
+4_road
+  H1: seed 3341
+  H2: seed 4442 (not painted)
+  U1: seed 3341 (not painted)
+  U2: seed 4442 (not painted)
+  Prompt: shin-hanga woodblock print by Kawase Hasui, a long country dirt road through open farm fields at dawn, leaning wooden utility poles with sagging wires, bare maple trees, last patches of snow in the furrows, a pale pink and blue sky with low clouds, southern Ontario farmland, nobody there, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
+
+5_lane
+  H1: seed 3351
+  H2: seed 4452 (not painted)
+  U1: seed 3351 (not painted)
+  U2: seed 4452 (not painted)
+  Prompt: shin-hanga woodblock print by Kawase Hasui, a bend in a country lane in early morning light, old dry stone fence, bare maple trees with first buds, new spring grass, a calm blue lake bay and low far shore beyond, a warm golden glow on the horizon, nobody there, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
