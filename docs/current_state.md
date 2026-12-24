@@ -1138,6 +1138,13 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   loading part way shows the task's page again (quests.remind).
 - After 4 PM the "wick_late" scene plays instead: she'll go in the morning.
 
+### Supper and the first night (Hans, 2026-12-24)
+- Task base.q_first_night (data/quests.lua) sits between the first bed and "Meet the Wick". quiet = no page; unless =
+  "base.q_wick", so older games already past it never get it.
+- While its supper step is open, the farmhouse stove offers "Have supper" (find_target kind "supper"). The screen fades
+  (game.fade), game.passHours moves the clock to 7 PM and grows the crops, and she gets 40 energy. Words and numbers:
+  data/opening.lua "supper". Waking up reports "supper" and "sleep", so going to bed hungry counts too.
+
 ### Farm finds and memories (Hans, 2026-12-24)
 - src/farm_finds.lua, words and places in data/farm_finds.lua. Two fieldstones (A: look, then leave wildflowers once a
   day; they show for 5 days) and brambles over Mum's cellar (need Dad's scythe in hand; 3 energy). Cutting them sets

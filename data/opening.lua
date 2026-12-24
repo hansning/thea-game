@@ -41,10 +41,10 @@ return {
   -- The first supper (src/press_a.lua): it's this hour when she looks up again
   supper = {
     label = "Have supper", hour = 19, energy = 40,
-    bread = "Marguerite's bread, toasted on the wood stove, with the last of the butter. By the time I look up, it's dark out.",
+    bread = "Marguerite's bread, toasted on the wood stove, with the last of the butter. By the time I look up, the sun's going down.",
     -- when she has found Mum's honey
     honey = "Marguerite's bread, toasted on the wood stove, with Mum's honey on top. It tastes like being seven. "
-      .. "By the time I look up, it's dark out.",
+      .. "By the time I look up, the sun's going down.",
   },
 
   -- Mum's apron (found in the dresser upstairs): the first time it goes on, it
