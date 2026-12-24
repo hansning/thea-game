@@ -2,6 +2,9 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-24
+- Testing: "Change season" in the pause menu jumps to the next season on the same farm.
+
 ## 2026-12-23
 - Winter has snow on the ground everywhere outdoors, from Hans's Gemini painting. Long grass turns to straw poking through it; paths, beds and streets only get drifts, so they stay easy to read. Cattails dry to straw too.
 - New haircuts, free in the mirror (Hair) and when starting a game (Cut): low ponytail, braid, bob and pixie for Thea; side part and curls for Leo. The low ponytail and braid stream out when Thea runs, and every cut fits under every hat. Hats also sit right in every outfit when the arms go up.

@@ -476,6 +476,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   and a raccoon. Cedar Hollow has a cottontail and sometimes a raccoon (75%).
   Sandbar Point has a goose and sometimes a cottontail (60%). These are trial rates.
   Enter by road or use Pause > Test scenes (stops three through six, in that order).
+  Pause > Change season (testing) moves the date on a season (day.skipSeason; the day number stays).
   Daily placement uses local terrain and shoreline rules. Re-entry restores the same
   home tiles with fresh behaviour. No extra save data or global random rolls.
 - data/wildlife.lua sets habitat patches, warning times and ranges. src/wildlife.lua builds

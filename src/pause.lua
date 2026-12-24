@@ -20,6 +20,8 @@ local ITEMS = { "Resume", "Options", "Watch the intro", "Save and quit to title"
 if testing.on then ITEMS[#ITEMS + 1] = "Sprites (testing)" end
 -- and one more hops between the test scenes (data/places.lua test = true)
 if testing.on then ITEMS[#ITEMS + 1] = "Test scenes" end
+-- and one jumps to the next season (day.skipSeason)
+if testing.on then ITEMS[#ITEMS + 1] = "Change season" end
 
 -- the fox and raccoon fight to try out (src/companion_trial.lua)
 if testing.on then ITEMS[#ITEMS + 1] = "Companion trial" end
@@ -104,6 +106,8 @@ function pause.update(state, input, ctx, dt)
     heroPage.open(state, ctx.hero)
   elseif item == "Test scenes" then
     if ctx.onScene then ctx.onScene() end
+  elseif item == "Change season" then
+    if ctx.onSeason then ctx.onSeason() end
   else
     ctx.onSaveQuit()
   end
