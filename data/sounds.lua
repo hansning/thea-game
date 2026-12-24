@@ -25,8 +25,20 @@ return {
   -- between steps (two frames of the walk in src/player.lua).
   steps = { every = 0.28, loud = 0.3, kinds = 3 },
 
-  -- The air outdoors
-  wind = { file = "wind", loud = 0.45 },
+  -- The air outdoors: a breath of wind on most days, gusts on windy ones (Hans, 2026-12-24; "wind" in
+  -- data/weather.lua)
+  wind = { calm = { file = "wind", loud = 0.22 }, windy = { file = "gusts", loud = 0.55 } },
+
+  -- Birdsong in the early morning and crickets in the evening (Hans, 2026-12-24). from = the hour it's
+  -- measured from (each season has its own sunrise and sunset, data/calendar.lua); when = hours from it:
+  -- starts, full, begins to fade, gone. seasons = how full, 0 to 1. wet = how much is left in rain.
+  -- lastPart = the last tenth of a season it's heard in (crickets stop with the cold). The day ends at 10 PM, so crickets start well before the summer sunset.
+  choruses = {
+    { file = "dawn", loud = 0.4, from = "sunrise", when = { -1.25, -0.5, 1.5, 3 }, wet = 0.35,
+      seasons = { spring = 1, summer = 0.7, autumn = 0.15 } },
+    { file = "crickets", loud = 0.28, from = "sunset", when = { -2, -0.5, 7, 9 }, wet = 0.2,
+      seasons = { summer = 1, autumn = 0.6 }, lastPart = { autumn = 5 } },
+  },
 
   -- Birds heard now and then outdoors. seasons and hours say when; gap = seconds between
   -- calls (shortest, longest). Both sing in Prince Edward County in early spring.

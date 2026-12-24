@@ -11,12 +11,13 @@ local map = require("src.map")
 local farm = require("src.farm")
 local day = require("src.day")
 local cutscene = require("src.cutscene")
+local weather = require("src.weather")
+local calendar = require("data.calendar")
 
 local sound = {}
 
 local sources = {}          -- the loaded sounds, by file name (false = couldn't be loaded)
 local held = nil            -- what was playing when the game went to the background
-local windNow = 0           -- how loud the wind is now, 0 to 1 (it drifts, never jumps)
 local music, musicNow       -- the piece playing, and its fade, 0 to 1
 local lastAction, lastTime, due = nil, 0, nil
 local stepCount, lastStep = 0, 0
@@ -81,16 +82,42 @@ local function work(state, dt)
   end
 end
 
+-- How full a chorus is right now, 0 to 1: when = { starts, full, fading, gone }, in hours
+-- from sunrise or sunset. Hours after midnight count on from the evening before.
+local function fullness(c)
+  local season = day.season()
+  local much = c.seasons[season.key] or 0
+  if c.lastPart and c.lastPart[season.key] and day.dayOfSeason(day.number) > calendar.partEnd(c.lastPart[season.key]) then much = 0 end
+  local w, h = c.when, day.hour - season[c.from]
+  if h < -12 then h = h + 24 end
+  if much == 0 or h <= w[1] or h >= w[4] then return 0 end
+  if h < w[2] then much = much * (h - w[1]) / (w[2] - w[1])
+  elseif h > w[3] then much = much * (w[4] - h) / (w[4] - w[3]) end
+  local today = weather.today
+  if today.rain or today.snow then much = much * c.wet end
+  return much
+end
+
+-- A long loop that drifts towards how full it should be (want, 0 to 1), never jumping
+local fullNow = {}
+local function loop(state, dt, bed, want)
+  local now = fullNow[bed.file] or 0
+  now = now + math.max(-dt / 2, math.min(dt / 2, want - now))
+  fullNow[bed.file] = now
+  local volume = now * bed.loud * level(state, "sound")
+  -- (looked up only when needed, so a file isn't loaded before its season)
+  local s = (volume > 0 or sources[bed.file]) and get(bed.file)
+  if not s then return end
+  s:setVolume(volume)
+  if volume > 0 and not s:isPlaying() then s:setLooping(true); s:play()
+  elseif volume <= 0 and s:isPlaying() then s:stop() end
+end
+
 local function air(state, dt, outdoors)
-  local want = outdoors and 1 or 0
-  windNow = windNow + math.max(-dt / 1.5, math.min(dt / 1.5, want - windNow))
-  local s = get(data.wind.file)
-  if s then
-    local volume = windNow * data.wind.loud * level(state, "sound")
-    s:setVolume(volume)
-    if volume > 0 and not s:isPlaying() then s:setLooping(true); s:play()
-    elseif volume <= 0 and s:isPlaying() then s:stop() end
-  end
+  local windy = weather.today.wind
+  loop(state, dt, data.wind.calm, outdoors and not windy and 1 or 0)
+  loop(state, dt, data.wind.windy, outdoors and windy and 1 or 0)
+  for _, c in ipairs(data.choruses) do loop(state, dt, c, outdoors and fullness(c) or 0) end
   if not outdoors then return end
   local season = day.season().key
   for i, b in ipairs(data.birds) do

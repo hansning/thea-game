@@ -77,6 +77,21 @@ def wind():
     return gust * noise(length, 90, 480, -0.7) + 0.16 * grass * noise(length, 1800, 5200, -0.3)
 
 
+def gusts():
+    # A windy day: big slow gusts, bare branches rushing, and a low moan round the buildings as each one peaks.
+    length = 32.0
+    t = seconds(length)
+    turn = 2 * np.pi * t / length
+    blow = np.clip(.42 + .3 * np.sin(3 * turn) + .22 * np.sin(5 * turn + 1.3) + .16 * np.sin(8 * turn + 4), .08, 1)
+    trees = np.roll(blow, int(.7 * RATE)) ** 2            # the trees answer a moment later
+    # the moan slides up with the gust; its pitch path is trimmed to whole turns so the loop closes
+    hz = 210 + 130 * blow
+    cycles = np.cumsum(hz) / RATE
+    cycles *= round(cycles[-1]) / cycles[-1]
+    moan = np.sin(2 * np.pi * cycles) * (.5 + .5 * noise(length, .5, 6)) * blow ** 4
+    return blow ** 1.5 * noise(length, 80, 420, -.6) + .5 * trees * noise(length, 500, 2600, -.4) + .16 * trees * noise(length, 2500, 6000) + .1 * moan
+
+
 def chickadee():
     # Black-capped chickadee's spring song, "fee-bee": two clear whistles, the second lower and dipped.
     s = mix(1.3, (0.05, 1, whistle([(0, 4050), (0.38, 3900)], 0.38)),
@@ -91,6 +106,80 @@ def dove():
             (1.25, 0.8, whistle([(0, 460), (0.5, 445)], 0.5)), (2.0, 0.75, whistle([(0, 455), (0.5, 440)], 0.5)),
             (2.75, 0.65, whistle([(0, 450), (0.5, 435)], 0.5)))
     return room(s, 0.35, 1.2, 1500)
+
+
+# --- Whole mornings and evenings (they loop, so what runs past the end comes back at the start) ---
+def around(length, parts):
+    """Like mix, but on a circle, and each part has a distance: 0 = close by, 1 = across the field."""
+    out = np.zeros(int(length * RATE))
+    for at, loud, far, s in parts:
+        f = np.fft.rfftfreq(len(s), 1 / RATE)
+        s = np.fft.irfft(np.fft.rfft(s) / (1 + (f / (9000 - 5500 * far)) ** 2), len(s))
+        np.add.at(out, (int(at * RATE) + np.arange(len(s))) % len(out), loud * (1 - 0.75 * far) * s)
+    tail = noise(1.8, 400, 5000) * np.exp(-seconds(1.8) * 2.6)      # the echo goes round the circle too
+    echo = np.fft.irfft(np.fft.rfft(out) * np.fft.rfft(tail, len(out)), len(out))
+    return out + 0.5 * echo * np.sqrt((out ** 2).mean() / (echo ** 2).mean())
+
+
+def robin():
+    # American robin: short, liquid phrases that rise and fall, "cheerily, cheer up".
+    notes, at = [], 0.0
+    for _ in range(rng.integers(3, 6)):
+        for _ in range(rng.integers(2, 4)):
+            hz, long = rng.uniform(2000, 2900), rng.uniform(.11, .19)
+            notes.append((at, rng.uniform(.6, 1), whistle([(0, hz), (long / 2, hz * rng.uniform(1.08, 1.3)), (long, hz * rng.uniform(.85, 1.1))], long, .012)))
+            at += long + .035
+        at += rng.uniform(.28, .5)
+    return mix(at + .3, *notes)
+
+
+def song_sparrow():
+    # Song sparrow: three clear notes, a buzz, then a loose trill.
+    hz = rng.uniform(3300, 3800)
+    notes = [(i * .24, .8, whistle([(0, hz), (.1, hz * .97)], .11)) for i in range(3)]
+    notes.append((.74, .5, whistle([(0, hz * 1.35), (.3, hz * 1.3)], .3, .09)))
+    notes += [(1.1 + i * .075, .55, whistle([(0, hz * 1.2), (.05, hz * .85)], .055)) for i in range(9)]
+    return mix(2.1, *notes)
+
+
+def blackbird():
+    # Red-winged blackbird, "conk-la-REEE": two gurgled notes and a long buzzing trill.
+    return mix(1.6, (0, .6, whistle([(0, 1500), (.09, 1900)], .1, .05)), (.13, .6, whistle([(0, 2300), (.1, 1900)], .11, .05)),
+               (.27, .9, whistle([(0, 2900), (.2, 3300), (.85, 3050)], .9, .13) * (.6 + .4 * np.sin(2 * np.pi * 52 * seconds(.9)))))
+
+
+def cardinal():
+    # Northern cardinal: a row of long whistles sliding down, "cheer, cheer, cheer".
+    return mix(3, *[(i * .48, .8, whistle([(0, 3900), (.12, 2900), (.36, 1900)], .37)) for i in range(5)])
+
+
+def dawn():
+    length, parts = 40.0, []
+    for who, times, loud, far in ((robin, (0, 7.5, 15, 23, 31.5), .8, .15), (robin, (4, 12, 20.5, 28, 36), .8, .75),
+                                  (song_sparrow, (3.2, 17.5, 33.5), .55, .4), (blackbird, (10, 21.5, 30), .6, .55),
+                                  (cardinal, (13.5, 37), .6, .7), (dove, (6, 25.5), .45, .8), (chickadee, (18.8, 27.4), .5, .5)):
+        for at in times:
+            parts.append((at + rng.uniform(0, 1.2), loud, far, who()))
+    return around(length, parts)
+
+
+def crickets():
+    """Field crickets chirping three pulses at a time, slower tree crickets behind, and a faint high trill."""
+    length, parts = 24.0, []
+
+    def chirp(hz, pulses, each):
+        return mix(pulses * each * 1.5 + .02, *[(i * each * 1.5, .7 + .3 * i / pulses, whistle([(0, hz), (each, hz * .985)], each + .02)
+                                                 * swell(each + .02, .7)) for i in range(pulses)])
+    for hz, count, pulses, each, loud, far in ((4650, 46, 3, .022, .7, .2), (4900, 39, 3, .024, .6, .6), (4450, 52, 3, .02, .6, .85),
+                                               (2950, 40, 5, .02, .32, .5), (3080, 37, 5, .021, .32, .9)):
+        rest = rng.uniform(0, length)                      # each one goes quiet for a while
+        for i in range(count):
+            at = (i + rng.uniform(-.04, .04)) * length / count
+            if (at - rest) % length > 3.5:
+                parts.append((at % length, loud * rng.uniform(.8, 1), far, chirp(hz * rng.uniform(.997, 1.003), pulses, each)))
+    t = seconds(length)
+    trill = np.sin(2 * np.pi * 6200 * t) * (.5 + .5 * np.sin(2 * np.pi * 40 * t)) ** 2 * (.6 + .4 * np.sin(2 * np.pi * 3 * t / length))
+    return around(length, parts) + .025 * trill
 
 
 # --- Thea's feet -------------------------------------------------------------
@@ -154,7 +243,8 @@ def tick():
 # name: (how it's made, how loud its loudest moment is, ogg quality)
 SOUNDS = {"wind": (wind, .5, 1), "bird_chickadee": (chickadee, .5, 2), "bird_dove": (dove, .5, 1),
           "dig": (dig, .8, 2), "water": (water, .6, 2), "scythe": (scythe, .6, 2), "chop": (chop, .8, 2),
-          "pick": (pick, .6, 2), "plant": (plant, .7, 2), "tick": (tick, .4, 2)}
+          "pick": (pick, .6, 2), "plant": (plant, .7, 2), "tick": (tick, .4, 2),
+          "gusts": (gusts, .6, 1), "dawn": (dawn, .6, 2), "crickets": (crickets, .5, 2)}
 for ground in ("grass", "dirt", "wood"):
     for i in (1, 2, 3):
         SOUNDS["step_%s_%d" % (ground, i)] = ((lambda g=ground: step(g)), .55, 2)

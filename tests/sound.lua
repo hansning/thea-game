@@ -6,8 +6,9 @@ local data = require("data.sounds")
 -- every file the data names is there
 local function there(f) assert(io.open("assets/sounds/" .. f .. ".ogg", "rb"), "missing sound: " .. f):close() end
 for _, a in pairs(data.actions) do there(a.file) end
+for _, c in ipairs(data.choruses) do there(c.file) end
 for _, b in ipairs(data.birds) do there(b.file) end
-there(data.music.farm.file); there(data.wind.file); there(data.menu.file)
+there(data.music.farm.file); there(data.wind.calm.file); there(data.wind.windy.file); there(data.menu.file)
 for _, g in ipairs({ "grass", "dirt", "wood" }) do for i = 1, data.steps.kinds do there("step_" .. g .. "_" .. i) end end
 
 -- pretend parts of the game
@@ -28,7 +29,14 @@ local scene = { active = false, coversWorld = function() return false end }
 package.loaded["src.player"] = player
 package.loaded["src.map"] = { isInside = function() return inside end, letter = function() return letter end, regionAt = function() return "farm" end }
 package.loaded["src.farm"] = { plotAt = function() end }
-package.loaded["src.day"] = { hour = 10, season = function() return { key = "spring" } end }
+local today = { hour = 10, number = 1, key = "spring", ofSeason = 1 }
+local seasons = {}
+for _, x in ipairs(require("data.calendar").seasons) do seasons[x.key] = x end
+function today.season() return seasons[today.key] end
+function today.dayOfSeason() return today.ofSeason end
+package.loaded["src.day"] = today
+local sky = { today = {} }
+package.loaded["src.weather"] = sky
 package.loaded["src.cutscene"] = scene
 local sound = require("src.sound")
 local state = { scene = "place", options = { music = 10, sound = 10 } }
@@ -36,7 +44,7 @@ local function run(seconds, each) for _ = 1, seconds * 60 do if each then each()
 local function count(prefix) local n = 0 for k, v in pairs(plays) do if k:find(prefix, 1, true) == 1 then n = n + v end end return n end
 local function walk() player.animTime = player.animTime + 1 / 60 end
 
-run(3); assert(playing.wind and volume.wind > 0.4, "wind blows outdoors")
+run(3); assert(playing.wind and volume.wind > 0.2, "wind blows outdoors")
 run(2.9, walk); assert(count("step_grass") == 10, "ten steps in 2.9 seconds of walking, got " .. count("step_grass"))
 letter = "d"; run(0.6, walk); assert(count("step_dirt") == 2, "a path sounds like dirt")
 player.animTime = 0; inside = true; run(3); assert(not playing.wind, "no wind indoors")
@@ -54,5 +62,24 @@ local n = plays.first_light or 0
 run(130); assert(plays.first_light == n + 1, "the farm's piece comes after a minute or two of quiet")
 playing.first_light = false; run(200); assert(plays.first_light == n + 1, "then a long silence")
 run(300); assert(plays.first_light == n + 2, "and again")
+local function heard(file, season, hour, ofSeason)
+  today.key, today.hour, today.ofSeason = season, hour, ofSeason or 1
+  run(4)
+  return playing[file] and volume[file] or 0
+end
+local dawn = heard("dawn", "spring", 6)
+assert(dawn > 0.35, "birdsong early on a spring morning")
+assert(heard("dawn", "spring", 8.8) < dawn / 2 and heard("dawn", "spring", 11) == 0, "it thins out, and it's over by late morning")
+assert(heard("dawn", "winter", 7.5) == 0, "no dawn chorus in winter")
+assert(heard("crickets", "summer", 14) == 0 and heard("crickets", "summer", 20.6) > 0.2, "crickets on a summer evening, not in the afternoon")
+assert(heard("crickets", "summer", 1) > 0.2 or heard("crickets", "summer", 25) > 0.2, "still going after midnight")
+assert(heard("crickets", "autumn", 20, 5) > 0 and heard("crickets", "autumn", 20, 28) == 0, "the cold ends them")
+assert(heard("crickets", "spring", 21) == 0, "none in spring")
+local dry = heard("crickets", "summer", 22)
+sky.today = { rain = true }; assert(heard("crickets", "summer", 22) < dry / 2, "rain quiets them"); sky.today = {}
+sky.today = { wind = true }; run(4)
+assert(playing.gusts and volume.gusts > 0.5 and not playing.wind, "gusts on a windy day")
+sky.today = {}; run(4); assert(playing.wind and not playing.gusts, "and calm again after")
+inside = true; assert(heard("crickets", "summer", 22) == 0, "not indoors"); inside = false
 state.options.sound = 0; local before = count("step"); run(1, walk); assert(count("step") == before, "Sound 0 is silent")
 print("sound: all good")
