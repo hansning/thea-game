@@ -67,7 +67,7 @@ function sprites.makeGrassTufts()
 end
 
 -- A soft puff of mist for the fog of war on the area map (src/overworld.lua):
--- white, see-through at its edges, tinted with a palette colour when drawn.
+-- white, a small billow, see-through at its edges, tinted with a palette colour when drawn.
 -- Made once here, so it costs nothing to load.
 sprites.MIST_W, sprites.MIST_H = 64, 32
 function sprites.makeMist()
@@ -75,10 +75,14 @@ function sprites.makeMist()
   local data = love.image.newImageData(W, H)
   for y = 0, H - 1 do
     for x = 0, W - 1 do
-      local dx, dy = (x + 0.5) / W * 2 - 1, (y + 0.5) / H * 2 - 1
-      local d = math.sqrt(dx * dx + dy * dy)            -- 0 in the middle, 1 at the rim
-      local a = math.max(0, 1 - d)
-      data:setPixel(x, y, 1, 1, 1, a * a)               -- fades out softly
+      -- a few soft round lobes side by side, so it's a billow and not an oval
+      local clear = 1
+      for _, l in ipairs({ { 20, 19, 17, 11 }, { 33, 14, 18, 13 }, { 46, 19, 16, 10 }, { 33, 21, 28, 9 } }) do
+        local dx, dy = (x + 0.5 - l[1]) / l[3], (y + 0.5 - l[2]) / l[4]
+        local a = math.max(0, 1 - dx * dx - dy * dy)
+        clear = clear * (1 - a * a * 0.8)
+      end
+      data:setPixel(x, y, 1, 1, 1, 1 - clear)
     end
   end
   sprites.mistImage = love.graphics.newImage(data)
@@ -487,10 +491,14 @@ function sprites.wear(lookId, layers)
   -- how see-through they are: undo that, or the soft edges would come out dark.)
   local data = canvas:newImageData()
   canvas:release()
+  local rich = require("data.look").heroRichness or 1
   data:mapPixel(function(_, _, r, g, b, a)
     if a < 0.06 then return 0, 0, 0, 0 end       -- (too faint to know its colour: it would smooth to white)
-    if a < 1 then return r / a, g / a, b / a, a end
-    return r, g, b, a
+    if a < 1 then r, g, b = r / a, g / a, b / a end
+    -- a little richer than the muted world: each colour a bit further from its own grey
+    local grey = r * 0.3 + g * 0.59 + b * 0.11
+    r, g, b = grey + (r - grey) * rich, grey + (g - grey) * rich, grey + (b - grey) * rich
+    return math.max(0, math.min(1, r)), math.max(0, math.min(1, g)), math.max(0, math.min(1, b)), a
   end)
   local image = love.graphics.newImage(data)
   image:setFilter("linear", "linear")

@@ -21,4 +21,8 @@ return {
   -- 4. the view's edges fade into misty paper (assets/sprites/paper_edge.png)
   edge = 0.42,   -- (Hans 2026-12-14: half as strong as the first try)
   edgeColour = "cream",
+  -- 5. the hero stands out a little from the muted world: 1 = as painted,
+  --    1.05 = colours 5% richer (Hans, 2026-12-24). Worked into the picture
+  --    when they dress (sprites.wear), so it costs nothing to draw.
+  heroRichness = 1.05,
 }
