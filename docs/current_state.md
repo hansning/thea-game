@@ -1138,17 +1138,36 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   loading part way shows the task's page again (quests.remind).
 - After 4 PM the "wick_late" scene plays instead: she'll go in the morning.
 
+### Supper and the first night (Hans, 2026-12-24)
+- Task base.q_first_night (data/quests.lua) sits between the first bed and "Meet the Wick". quiet = no page; unless =
+  "base.q_wick", so older games already past it never get it.
+- While its supper step is open, the farmhouse stove offers "Have supper" (find_target kind "supper"). The screen fades
+  (game.fade), game.passHours moves the clock to 7 PM and grows the crops, and she gets 40 energy. Words and numbers:
+  data/opening.lua "supper". Waking up reports "supper" and "sleep", so going to bed hungry counts too.
+
+- Lunch: the first time energy drops below 40 during the opening, she finds two pieces of rye bread in her bag
+  (data/opening.lua "lunch", given like the spare seeds; remembered as farm.finds.thought.lunch).
+
+### Fish shadows (Hans, 2026-12-24)
+- src/fish_shadows.lua, places and numbers in data/fish.lua: eight simple shapes in the farm's lake, five of them seen from the
+  dock's one good plank. For looks only; hidden in winter. A hint at fishing, which isn't built.
+
 ### Farm finds and memories (Hans, 2026-12-24)
 - src/farm_finds.lua, words and places in data/farm_finds.lua. Two fieldstones (A: look, then leave wildflowers once a
   day; they show for 5 days) and brambles over Mum's cellar (need Dad's scythe in hand; 3 energy). Cutting them sets
   farm.cellar with family = true (can't be moved) and bag.built["base.cellar"], so the recipe isn't needed. If the
   player already built a cellar, only Mum's shelf is found. Never say how Mum and Dad died.
-- data/farm_memories.lua: 15 areas, each with one thought, the first time she walks in while nothing else is said.
+- finds.newFarm (called by main.lua resetFarm, never in testing mode) adds the first day's extras: farm.finds.rusty (a
+  rusty tool works but swings 1.5 times as long, finds.rustSlow and player.startAction's "slow"; the shed's A cleans them one at a time, then swaps tools),
+  farm.finds.tins (four seed tins, 4 seeds each) and three ripe green onions in the fenced garden (finds.onions keeps
+  them out of the "plant 4 seeds" count). A scripted player used all its energy on the first bed and two beds from tins.
+- data/farm_memories.lua: 16 areas, each with one thought, the first time she walks in while nothing else is said.
 - Saved as farm.finds (optional, no new save version). A farm saved before this has none, and gets neither the finds nor
   the memories, because its player may have built on those tiles.
 - opening.explore: new ground (8x8 tiles) holds back the tutorial's reminders, but not the first thought of a new step.
 - Mum's apron: require("src.mirror").onWorn (set in main.lua) leads to opening.worn, words in data/opening.lua.
-- The stones and brambles are simple boxes in src/yard_draw.lua until their paintings come. Tests: tests/farm_finds.lua.
+- Paintings: the brambles, Mum's cellar and the posy are in farm_finds.png (tools/pack_farm_finds.py, from
+  art_raw/farm_finds/). The stones are still simple boxes in src/yard_draw.lua until theirs come. Tests: tests/farm_finds.lua.
 
 ### Start screen, save spots and testing mode (2026-12-24)
 - src/title.lua lists rows for each page (rowsFor) and says what A does (choose) and where B goes (BACK).

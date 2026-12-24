@@ -280,7 +280,9 @@ local ACTION_TIME = {
 
 -- icon (optional) = the tool picture from tools.png she uses
 -- held (optional) = how she holds it (data/held_tools.lua), if not as the job usually does
-function player.startAction(kind, icon, held)
+-- slow = optional: how many times as long it takes (a rusty tool)
+function player.startAction(kind, icon, held, slow)
+  player.actionSlow = slow or 1
   player.action = kind
   player.held = held or kind
   player.actionTime = 0
@@ -379,7 +381,7 @@ end
 
 function player.animate(dt, dx, dy)
   if player.action then
-    player.actionTime = player.actionTime + dt
+    player.actionTime = player.actionTime + dt / (player.actionSlow or 1)
     if player.actionTime >= ACTION_TIME[player.action] then player.action = nil end
     return
   end

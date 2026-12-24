@@ -120,6 +120,8 @@ local function wakeUp()
   if scaredBy then quests.event("turned") end   -- the raccoon turned back in the night
   local lapse = require("src.requests").morning()
   if lapse then game.sayNext(lapse) end
+  quests.event("supper")                 -- (to bed without any: a crust in the dark counts)
+  quests.event("sleep")
   quests.morning(day.number)             -- letters under the door
   guide.scan(game.guideContext())
   player.energy = stats.energyMax()

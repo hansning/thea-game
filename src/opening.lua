@@ -61,6 +61,7 @@ function opening.thought(ctx, which)
   if t.cost and ctx.tired(t.cost) then return data.tired end
   if t.needs and not ctx.carries(t.needs) then return t.fetch end
   if t.kind == "water" and ctx.water <= 0 then return data.empty end
+  if t.explore and which == 1 and ctx.tins then return t.explore end
   return t.say[(which - 1) % #t.say + 1]
 end
 
@@ -98,6 +99,10 @@ function opening.update(dt, context, quiet)
   end
   if not quiet then return nil end
   local ctx = context()
+  if opening.on and ctx.hungry then
+    idle = 0
+    return data.lunch.say, data.lunch
+  end
   if opening.on and t.kind == "plant" and ctx.seeds <= 0 then
     idle = 0
     return data.spareSeeds.say, data.spareSeeds

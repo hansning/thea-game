@@ -715,7 +715,7 @@ function farm.canApply(action)
   if action.type == "rain" or action.type == "frost" then return true end   -- the whole farm
   if action.type == "rebuild" then return not farm.rebuilt[action.id] end
   if action.type == "clear" then return clutter.byId[action.id] ~= nil and not farm.cleared[action.id] end
-  if action.type == "readStones" or action.type == "leaveFlowers" or action.type == "cutBrambles" then
+  if require("src.farm_finds").isAction(action.type) then
     return require("src.farm_finds").can(farm, action)
   end
   if action.type == "chop" then                   -- a tree, not a plot
@@ -922,7 +922,7 @@ function farm.apply(action)
     farm.setTiles()
     return true
   end
-  if action.type == "readStones" or action.type == "leaveFlowers" or action.type == "cutBrambles" then
+  if require("src.farm_finds").isAction(action.type) then
     require("src.farm_finds").apply(farm, action)
     return true
   end

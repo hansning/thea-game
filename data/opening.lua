@@ -33,10 +33,24 @@ return {
   -- A packet for a player who has used up every seed before the first bed is done
   spareSeeds = { item = "base.carrot_seeds", count = 6,
     say = "One more packet of carrot seeds, at the very bottom of my bag. Mum must have tucked it in there years ago." },
+  -- Lunch, once: when her energy first drops below this, she remembers the bread in
+  -- her bag. It's the ordinary rye loaf (data/meals.lua), so it also shows how to eat.
+  lunch = { item = "base.rye_loaf", count = 2, below = 40, once = "lunch",
+    say = "I'm running on empty. Good thing I tucked some of Marguerite's rye bread in my bag. (X: my bag, then A to eat)" },
   tired = "I'm worn right out. Mum always said the work will still be there in the morning. (my bed is upstairs, A)",
   empty = "The can's empty. The old well is just below the field. (face it, A)",
   -- while a finished step's words are still showing at the gate
   wait = "Not just yet. One thing at a time.",
+
+  -- The first supper (src/press_a.lua): it's this hour when she looks up again
+  supper = {
+    label = "Have supper", hour = 19, energy = 40,
+    bread = "Marguerite's bread, toasted on the wood stove, ",
+    butter = "with the last of the butter.",
+    honey = "with Mum's honey on top. It tastes like being seven.",      -- if she has found some
+    onions = " Mum's green onions on the side, sharp as ever.",         -- if she has picked some (it takes one)
+    evening = " By the time I look up, the sun's going down.",
+  },
 
   -- Mum's apron (found in the dresser upstairs): the first time it goes on, it
   -- brings back how she used to start a day. A hint only: nothing needs the apron,
@@ -88,6 +102,18 @@ return {
       wall = "I remember Mum saying you never leave a seed thirsty. A drink of water, then I can go.",
       say = { "And a good drink of water, or they won't grow. (face a planted bed, A)",
               "The seeds are still thirsty. (face a planted bed, A)" } },
+
+    -- The first evening: supper, then her old bed
+    { task = "base.q_first_night", kind = "supper",
+      wall = "I remember Mum saying nobody goes visiting on an empty stomach. Supper first.",
+      -- first, while some are still hidden and she isn't worn out
+      explore = "There's lots of day left. Mum used to tuck seed tins all over this farm. I wonder if any are still out there.",
+      say = { "I'm starving. Marguerite left bread in the kitchen. (face the wood stove, A: it'll be evening after)",
+              "Anything else I want to do today, and then supper. (face the wood stove, A: it'll be evening after)" } },
+    { task = "base.q_first_night", kind = "sleep",
+      wall = "I remember Mum saying the road is shorter in the morning. Bed first.",
+      say = { "What a day. My old bed's upstairs. (face it, A)",
+              "Everything hurts, in a good way. Bed. (upstairs, A)" } },
 
     -- After the gate opens: finding Bramblewick, and who to say hello to
     { task = "base.q_wick", kind = "visit", at = "farm", quiet = true, day = true,

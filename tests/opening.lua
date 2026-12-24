@@ -20,7 +20,7 @@ for _, t in ipairs(data.thoughts) do
   check(found and (t.say or t.people), t.task .. " " .. t.kind .. " is a real step with something to think")
   check(not t.needs or t.fetch, t.kind .. ": a thought for when the tool is in the shed")
 end
-for _, id in ipairs({ "base.q_home", "base.q_shed", "base.q_bed" }) do      -- everything before the gate
+for _, id in ipairs({ "base.q_home", "base.q_shed", "base.q_bed", "base.q_first_night" }) do      -- everything before the gate
   for _, s in ipairs(quests.byId[id].steps) do
     local found = false
     for _, t in ipairs(data.thoughts) do found = found or t.task == id and t.kind == s.kind and t.wall ~= nil end
@@ -75,6 +75,13 @@ check(opening.worn("base.hoodie", had) == nil and opening.worn(data.apron.item, 
   and opening.worn(data.apron.item, had) == nil, "the apron brings back how Mum started a day, once")
 
 -- 2. Never trapped
+ctx.hungry = true
+local line, lunch = wait(3)
+check(line == data.lunch.say and lunch == data.lunch, "running low: Marguerite's bread")
+local bread
+for _, m in ipairs(require("data.meals")) do bread = m.id == data.lunch.item and m or bread end
+check(bread and bread.energy * data.lunch.count >= 50, "enough for another small bed or two")
+ctx.hungry = nil
 ctx.seeds = 0
 local _, packet = wait(3)
 check(packet == data.spareSeeds and require("data.items")[packet.item], "out of seeds: a packet turns up")
@@ -98,6 +105,12 @@ opening.loadData(true)
 
 -- 4. The last step opens it
 quests.event("water", nil, 4)
+ctx.water, ctx.tins = 5, true
+check(wait(5):find("seed tins"), "a bed planted: there's still day left to look around")
+check(saying("supper", wait(60)) and opening.wall():find("Supper"), "and then supper")
+quests.event("supper")
+check(saying("sleep", wait(5)) and quests.status["base.q_wick"] == nil, "then bed")
+quests.event("sleep")
 check(opening.holding(1), "held until the scene that sends her to the Wick")
 check(opening.scene("base.q_wick", "wick", 10) == "wick" and not opening.holding(1), "which opens the gate")
 check(opening.scene("base.q_wick", "wick", 18) == "wick_late", "in the evening she'll wait for morning")
@@ -118,6 +131,14 @@ for _ = 1, 3 do quests.event("sort") end
 local stale = false
 for _, p in ipairs(quests.inbox) do stale = stale or p.scene == "shed" end
 check(not stale and quests.status["base.q_bed"].state == "active", "no scene about a shed she's already cleared")
+
+-- a game that had already met the Wick doesn't get a first night
+quests.reset()
+quests.status["base.q_bed"] = { state = "done", counts = {}, seen = {} }
+quests.status["base.q_home"] = { state = "done", counts = {}, seen = {} }
+quests.status["base.q_wick"] = { state = "active", counts = { 0, 0 }, seen = {} }
+quests.morning(9)
+check(quests.status["base.q_first_night"] == nil, "older games are past the first night")
 
 -- a new farm's first night has no raccoon, and the intro lets go just inside the gap
 do

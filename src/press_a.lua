@@ -40,31 +40,33 @@ local state = game.state
 local function playActionEffect(action, plot, tool)
   local x, y = plot.x, plot.y
   local fx = player.facingVector()
-  player.startAction(action == "harvest" and (tool and "fork" or "pick") or action, tool and tool.icon, tool and tool.held)
+  local slow = require("src.farm_finds").rustSlow(farm, action)      -- (a rusty tool)
+  local function wait(seconds, fn) game.wait(seconds * slow, fn) end
+  player.startAction(action == "harvest" and (tool and "fork" or "pick") or action, tool and tool.icon, tool and tool.held, slow)
   if plot.lively and (action == "loosen" or action == "rake") and (plot.id + day.number) % 3 == 0 then
-    game.wait(0.45, function() effects.worm(x, y) end)
+    wait(0.45, function() effects.worm(x, y) end)
   end
   if action == "mow" then
-    game.wait(0.15, function() effects.clippings(x, y + 2, fx) end)
+    wait(0.15, function() effects.clippings(x, y + 2, fx) end)
   elseif action == "loosen" then
-    game.wait(0.4, function() effects.clods(x, y + 4) end)
-    game.wait(0.6, function() effects.dust(x, y + 6) end)
+    wait(0.4, function() effects.clods(x, y + 4) end)
+    wait(0.6, function() effects.dust(x, y + 6) end)
   elseif action == "rake" then
-    game.wait(0.1, function() effects.dust(x - 4, y + 6) end)
-    game.wait(0.4, function() effects.dust(x + 4, y + 6) end)
+    wait(0.1, function() effects.dust(x - 4, y + 6) end)
+    wait(0.4, function() effects.dust(x + 4, y + 6) end)
   elseif action == "mulch" then
-    game.wait(0.2, function() effects.clippings(x, y, 0) end)
+    wait(0.2, function() effects.clippings(x, y, 0) end)
   elseif action == "plant" then
-    game.wait(0.2, function() effects.dust(x, y + 4); effects.sparkle(x, y - 4) end)
+    wait(0.2, function() effects.dust(x, y + 4); effects.sparkle(x, y - 4) end)
   elseif action == "water" then
-    for i = 0, 5 do game.wait(0.15 + i * 0.08, function() effects.drip(x, y - 10) end) end
+    for i = 0, 5 do wait(0.15 + i * 0.08, function() effects.drip(x, y - 10) end) end
   elseif action == "dig" or action == "pile" then
-    game.wait(0.35, function() effects.clods(x, y + 4) end)
-    game.wait(0.5, function() effects.dust(x, y + 6) end)
+    wait(0.35, function() effects.clods(x, y + 4) end)
+    wait(0.5, function() effects.dust(x, y + 6) end)
   elseif action == "harvest" then
     for i = 1, farm.lastPicked or 1 do
       local crop = farm.lastPickedCrop
-      game.wait((i - 1) * 0.12, function() effects.pickUp(x + (i - 2) * 6, y, crop) end)
+      wait((i - 1) * 0.12, function() effects.pickUp(x + (i - 2) * 6, y, crop) end)
     end
     effects.sparkle(x, y - 10)
   end
@@ -280,6 +282,14 @@ local function pressA()
       game.say(words.cellar.look)
       return
     end
+    if target.tin then
+      farm.apply({ type = "openTin", id = target.tin.id })
+      bag.add(target.tin.seeds .. "_seeds", target.tin.count)
+      player.startAction("pick")
+      effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+      game.say(target.tin.said)
+      return
+    end
     if target.find == "stones" then
       if not farm.finds.read then
         farm.apply({ type = "readStones" })
@@ -295,7 +305,7 @@ local function pressA()
     farm.apply({ type = "cutBrambles" })
     player.energy = player.energy - game.energyCost(words.cellar.cost)
     for _, g in ipairs(words.cellar.gives) do bag.add(g[1], g[2]) end
-    player.startAction("mow")
+    player.startAction("mow", nil, nil, require("src.farm_finds").rustSlow(farm, "mow"))
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     game.say(second and words.cellar.foundSecond or words.cellar.found)
     if not second then quests.event("craft", "base.cellar") end      -- autumn's "have a cellar ready"
@@ -310,8 +320,8 @@ local function pressA()
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     quests.event("shed")
-    game.say("I heave the fallen boards aside (+2 wood). And there, on their hooks: Dad's scythe, rake and axe. "
-      .. "I'll take the scythe along. (I can carry two big tools: face the shed, A to swap.)")
+    game.say("I heave the fallen boards aside (+2 wood). And there, on their hooks: Dad's scythe, rake and axe, "
+      .. "all gone to rust. I'll take the scythe along. (face the shed again, A: scrub the rust off, then swap tools)")
     return
   elseif target.kind == "ruin" then
     if testing.on then
@@ -466,6 +476,18 @@ local function pressA()
   elseif target.kind == "rest" then
     require("src.rest").start()
     game.say("Dad's spot. I'll close my eyes for a bit... (A or a step to get up)")
+  elseif target.kind == "supper" then
+    -- the screen fades, the rest of the day goes by, and it's evening
+    local supper = require("data.opening").supper
+    game.fade(function()
+      if day.hour < supper.hour then game.passHours(supper.hour - day.hour) end
+      player.energy = math.min(stats.energyMax(), player.energy + supper.energy)
+      local onions = bag.count("base.green_onion") > 0
+      if onions then bag.take("base.green_onion", 1) end
+      game.say(supper.bread .. (bag.count("base.honey") > 0 and supper.honey or supper.butter)
+        .. (onions and supper.onions or "") .. supper.evening)
+      quests.event("supper")
+    end)
   elseif target.kind == "stove" then
     state.menu, state.menuIndex = "cook", 1
   elseif target.kind == "bench" then
@@ -477,6 +499,11 @@ local function pressA()
     else
       state.menu, state.menuIndex = "bench", 1
     end
+  elseif target.kind == "rust" then          -- the shed, while Dad's tools are still rusty
+    farm.apply({ type = "cleanTool", id = target.rusty.tool })
+    player.startAction("pick")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    game.say(target.rusty.said)
   elseif target.kind == "rack" then
     state.menu, state.menuIndex = "rack", 1
   elseif target.kind == "mailbox" then
@@ -534,10 +561,11 @@ local function pressA()
     if farm.apply({ type = "chop", col = col, row = row, day = day.number, by = "p1" }) then
       player.energy = player.energy - game.energyCost("chop")
       stats.event("chop")
-      player.startAction("chop", game.currentTool().icon)
+      local slow = require("src.farm_finds").rustSlow(farm, "chop")
+      player.startAction("chop", game.currentTool().icon, nil, slow)
       local felled = farm.lastFelled
       -- the hit lands partway through the swing (see chop in src/player.lua)
-      game.wait(0.33, function()
+      game.wait(0.33 * slow, function()
         local x, y = (col - 0.5) * map.TILE, (row - 0.5) * map.TILE
         effects.clods(x, y - 6)
         worldDraw.shakeTree(col, row, felled)

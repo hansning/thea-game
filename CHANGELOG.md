@@ -3,6 +3,11 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
+- The bramble thicket and Mum's cellar have their paintings (ComfyUI on Hans's Mac).
+- Fish shadows drift under the lake by the farm's dock and along the shore, and dart away when Thea comes close. A memory at the dock hints at fishing with Dad (no rod or catching yet).
+- Lunch on the first day: when Thea's energy first runs low, she remembers Marguerite's rye bread in her bag, enough to eat twice (30 energy each).
+- More to do on the first day, all optional: Dad's tools come out of the shed rusty (one press each to scrub clean; a rusty one works, with a slower swing), four of Mum's seed tins are hidden round the farm with a small bed's worth of seeds in each, and her green onions have come up again in the fenced garden, ready to pick and have with supper.
+- The first day now ends at home: once the first bed is planted, supper is Marguerite's bread at the wood stove (with Mum's honey, if the cellar's been found), which lets the day go by to evening, and then bed. The way to the Wick opens the next morning.
 - Thea and Leo come home in city clothes: a fall jacket, jeans and boots (or a T-shirt or wool coat, picked at New Game). Mum's apron waits in the dresser upstairs, to wear or not. Saved games keep their clothes. The jacket and jeans fit together better too.
 - New farms have two things to come across (Hans): the fieldstones the townsfolk put up for Mum and Dad, where the player can leave wildflowers, and Mum's old cellar under a bramble thicket, which Dad's scythe clears. The cellar holds honey and a packet of seeds she saved, and works like the one you build. No tasks, no markers. Farms already started stay as they were. The autumn task now asks for a cellar ready, built or found.
 - Running around the farm brings back 15 short memories, one the first time you reach each part. The tutorial's reminders hold off while you're on new ground.

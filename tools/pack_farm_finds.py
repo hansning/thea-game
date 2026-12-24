@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Pack the paintings for the first day's finds (data/farm_finds.lua) into farm_finds.png.
+
+Use: python3 tools/pack_farm_finds.py
+Reads art_raw/farm_finds/ (painted by ComfyUI with the Thea LoRA, 2026-12-24).
+Everything comes out at 2x the size it's drawn. Needs Python 3 and Pillow.
+"""
+import os
+import sys
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+import pack_painted as pp
+
+SOURCE = os.path.join(pp.ROOT, "art_raw", "farm_finds")
+FRAME = (128, 112)
+# painting: width in the game's sheet (a tile is 64 wide), in the sheet's order.
+# (then, optional, an oval to keep: left, top, right, bottom, for one with too much round it)
+SPRITES = [("bramble_thicket", 104), ("cellar_doors_v2", 116, (40, 200, 850, 880)), ("posy_v2", 20)]
+
+
+def main():
+    out = Image.new("RGBA", (FRAME[0] * len(SPRITES), FRAME[1]), (0, 0, 0, 0))
+    for i, (name, wide, *oval) in enumerate(SPRITES):
+        with Image.open(os.path.join(SOURCE, name + ".png")) as opened:
+            art = opened.convert("RGBA")
+        pp.remove_background(art, art.getpixel((3, 3))[:3], True, pockets=(3, 9, 5))
+        art.putalpha(art.getchannel("A").point(lambda a: 0 if a <= pp.FAINT else a))
+        if oval:                                # a soft edge, so the grass fades into the lawn
+            mask = Image.new("L", art.size, 0)
+            ImageDraw.Draw(mask).ellipse(oval[0], fill=255)
+            art.putalpha(ImageChops.multiply(art.getchannel("A"), mask.filter(ImageFilter.GaussianBlur(24))))
+        art = art.crop(art.getbbox())
+        art = art.resize((wide, round(art.height * wide / art.width)), Image.Resampling.LANCZOS)
+        if art.width > FRAME[0] or art.height > FRAME[1] - 2:
+            sys.exit(f"{name}: {art.size} is too big for its frame")
+        cell = Image.new("RGBA", FRAME, (0, 0, 0, 0))
+        cell.paste(art, ((FRAME[0] - art.width) // 2, FRAME[1] - 2 - art.height))
+        out.paste(pp.bleed_edges(cell), (i * FRAME[0], 0))
+    out.save(os.path.join(pp.ROOT, "assets", "sprites", "painted", "farm_finds.png"), optimize=True)
+    print("farm_finds", out.size)
+
+
+if __name__ == "__main__":
+    main()

@@ -83,4 +83,23 @@ check(finds.memory(farm, sc, sr, 0, true) == list[1].say, "a memory by the stone
 check(not finds.memory(farm, sc, sr, 99, true), "once")
 check(finds.memory(farm, cc, cr, 0, true) == list[2].say, "one by the brambles")
 check(not finds.memory(farm, 50, top + 10, 1, true), "not straight after another")
+-- the first day's extras: rusty tools, seed tins, Mum's onions
+farm.setup(); finds.newFarm(farm)
+check(finds.onions(farm) == 3 and #farm.cropPlots() == 3, "three green onions came back")
+for _, s in ipairs(data.onions.spots) do
+  local p = farm.plotAt(s[1], top + s[2])
+  check(p.field and farm.isReady(p), "ready to pick")
+end
+for _, t in ipairs(data.tins) do
+  local c, r = t.spot[1], top + t.spot[2]
+  local p = farm.plotAt(c, r)
+  check(p and not farm.clutterAt(c, r) and p.height >= 0 and not map.isSolid(centre(c, r)) and items[t.seeds .. "_seeds"]
+    and crops[t.seeds].frost == "hardy" and crops[t.seeds].likes == "cool", t.id .. ": a tin on open ground, seeds for early spring")
+  check(target(c, r).tin == t and farm.apply({ type = "openTin", id = t.id }) and not target(c, r), "opened once")
+end
+check(finds.rustSlow(farm, "mow") == data.rust.slow and finds.rustSlow(farm, "water") == 1, "a rusty scythe is slower")
+for _ = 1, 3 do farm.apply({ type = "cleanTool", id = finds.rusty(farm).tool }) end
+check(not finds.rusty(farm) and finds.rustSlow(farm, "mow") == 1, "three scrubs and they're good")
+saved = farm.saveData(); farm.setup(); farm.loadData(saved, false, 30)
+check(not finds.rusty(farm) and not next(farm.finds.tins) and finds.onions(farm) == 3, "and it's all remembered")
 print("farm finds: all good")

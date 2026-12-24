@@ -255,6 +255,8 @@ local function findTarget()
     return { kind = "ruin", building = building.def, col = fc, row = fr, label = "Look", note = building.def.name }
   end
   if building and building.def and building.def.toolShed then
+    local rusty = require("src.farm_finds").rusty(farm)
+    if rusty then return { kind = "rust", rusty = rusty, col = fc, row = fr, label = rusty.label, note = building.def.name } end
     return { kind = "rack", col = fc, row = fr, label = "Swap tools", note = building.def.name }
   end
   if building then
@@ -426,6 +428,11 @@ local function findTarget()
     return { kind = "mirror", col = fc, row = fr, label = "Change clothes" }
   end
   if letter == "K" then
+    -- (the first evening: Marguerite's bread, data/opening.lua. Only at home)
+    local eaten = map.regionOfRow(fr) == "house" and require("src.quests").progress("base.q_first_night", "supper")
+    if eaten == 0 then
+      return { kind = "supper", col = fc, row = fr, label = require("data.opening").supper.label }
+    end
     return { kind = "stove", col = fc, row = fr, label = "Cook" }
   end
   -- a box of junk in the house: sort through it

@@ -20,6 +20,8 @@ local stills = require("src.stills")
 local PAINTED = { pump_broken = true, pump_mended = true, board = true, tin = true, rubble = true, cold_frame_broken = true, cold_frame_mended = true }
 -- One-tile things on their own sheet (data/painted.lua "base.yard_things"), and how far
 -- above the tile's front corner each one stands (screen units).
+-- Bigger ones on "base.farm_finds": how far below the tile's middle they stand
+local FINDS = { brambles = 7, family_cellar = 9 }
 local ON_TILE = { leaves = 3, puddle3 = 3, puddle2 = 4, puddle1 = 5, toadHouse = 2, toad = 0,
                   bin_empty = 0, bin_full = 0, bin_ready = 0, cellar = 0,
                   stoneStep = 2, edgeRow = 3, edgeColumn = 3, birdhouse = 5 }
@@ -273,12 +275,16 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
         local snow = require("src.day").season().key == "winter" and "_winter" or ""
         if sprites.drawPainted("base.covers", COVERS[name] .. snow, 0, 0, T / 3, flip) then love.graphics.pop() return end
       end
+      if FINDS[name] then
+        love.graphics.setColor(1, 1, 1)
+        if sprites.drawPainted("base.farm_finds", name, 0, 0, T / 3 + FINDS[name]) then love.graphics.pop() return end
+      end
       if ON_TILE[name] then
         love.graphics.setColor(1, 1, 1)
         if sprites.drawPainted("base.yard_things", name, 0, 0, T * 2 / 3 - ON_TILE[name]) then love.graphics.pop() return end
       end
       if not (PAINTED[name] and furniture.outdoor(name, 0, T / 3)) then
-        local key, draw = "yard:"..name, shapes[name]
+        local key, draw = "yard:"..name, shapes[name] or name == "family_cellar" and shapes.cellar
         if colour then
           key = key..":"..colour
           draw = function() shapes[name](require("data.paints").tins[colour].shades) end
@@ -365,10 +371,14 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
     for i, s in ipairs(words.stones.spots) do
       put(finds.flowers(farm) and "stone_flowers" or "stone_" .. i, s[1], top + s[2])
     end
+    for _, t in ipairs(words.tins) do
+      if finds.tinAt(farm, t.spot[1], top + t.spot[2]) then put("tin", t.spot[1], top + t.spot[2]) end
+    end
     if not farm.finds.open then put("brambles", words.cellar.spot[1], top + words.cellar.spot[2]) end
   end
   if still and farm.cellar then
-    put("cellar", farm.cellar.col, farm.cellar.row)
+    -- (Mum's is the old stone one, dug into its mound)
+    put(farm.cellar.family and "family_cellar" or "cellar", farm.cellar.col, farm.cellar.row)
   elseif not still and placing=="base.cellar" and target.setCellar and target.label then
     put("cellar", target.col, target.row)
   end

@@ -16,7 +16,7 @@ return {
     { id = "brambles", area = { 28, 16, 31, 20 }, say = "That bramble patch by the house... wasn't there a door, once?" },
     { id = "barn", area = { 28, 10, 38, 13 }, say = "I learned to whistle in that barn. The swallows never forgave me." },
     { id = "clothesline", area = { 19, 3, 27, 12 }, say = "Mum's clothesline ran across here. Sheets snapping like sails, and me in the middle, sailing." },
-    { id = "garden", area = { 13, 26, 21, 33 }, say = "The fenced garden. My first radish came out of there. It was mostly leaf. Dad ate it anyway." },
+    { id = "garden", area = { 13, 26, 21, 33 }, say = "The fenced garden, and Mum's green onions, up again all by themselves. She said you couldn't kill them if you tried." },
     { id = "greenhouse", area = { 22, 33, 31, 41 }, say = "Mum's greenhouse. Every winter she'd sit in there in her coat, just to be near something green." },
     -- farther out
     { id = "pasture", area = { 44, 7, 56, 19 }, say = "The old pasture. We had a horse who only liked Dad. He never let me forget it." },
@@ -27,6 +27,7 @@ return {
     { id = "woodlot", area = { 2, 61, 18, 84 }, say = "Dad's woodlot. He never cut a tree without telling it sorry first." },
     { id = "river", area = { 104, 3, 119, 60 }, say = "The river's just past that fence. Mum taught me to sit so still here that the animals forgot about me." },
     { id = "west_grass", area = { 2, 3, 12, 40 }, say = "Out here you can't see the house at all. I used to run away to this spot. Mum always knew. She'd bring a sandwich." },
+    { id = "dock", area = { 24, 85, 31, 88 }, say = "Dad and I used to fish off this dock before breakfast. They're still down there. I wonder where his rod got to." },
     { id = "lake", area = { 2, 85, 119, 92 }, say = "There's the lake. The city had a shore too, but it never smelled like this." },
   },
 }

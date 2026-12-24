@@ -292,6 +292,13 @@ end
 require("src.find_target")(game)
 
 -- Sleep: fade out, start a new morning, fade back in
+-- Fade the screen out, do fn in the dark, and fade back in
+local fadeDo
+function game.fade(fn)
+  if sleepTimer then return end
+  sleepTimer, fadeDo = 0, fn
+end
+
 local function goToSleep(why)
   if sleepTimer then return end
   require("src.hot_spring").leave()        -- (out of the water first)
@@ -304,6 +311,13 @@ end
 -- How fast wet ground dries right now: the weather, and slower at night
 local function dryRate()
   return weather.today.dry * (day.isNight() and farming.nightDrying or 1)
+end
+
+-- Hours that go by at once while she's busy indoors: the crops carry on growing
+function game.passHours(hours)
+  farm.passTime(hours * farming.secondsPerHour, dryRate(), game.growRate())
+  day.hour = day.hour + hours
+  villagers.settle(day.hour)
 end
 
 require("src.wake_up")(game)
@@ -422,6 +436,7 @@ local function resetFarm()
   day.number, day.shift, day.hour = 1, 0, farming.dayStartHour
   weather.setDay(1)
   farm.setup()
+  if not testing.on then require("src.farm_finds").newFarm(farm) end
   stats.newGame(stats.job)               -- (the job picked at New Game, or the same one again)
   bag.items, bag.built = {}, {}
   market.reset()
@@ -506,6 +521,11 @@ local function openingContext()
   return {
     region = map.regionAt(player.feetTile()), water = state.water, seeds = seeds,
     late = day.hour >= require("data.opening").lateHour,
+    -- worn down, and hasn't had lunch yet
+    hungry = farm.finds and player.energy < require("data.opening").lunch.below
+      and not (farm.finds.thought and farm.finds.thought.lunch),
+    -- (seed tins still hidden, and the energy to plant what's in them)
+    tins = farm.finds and farm.finds.tins and next(farm.finds.tins) ~= nil and player.energy > 40,
     tired = function(job)
       return player.energy < (job == "sort" and require("data.house").energy or game.energyCost(job))
     end,
@@ -551,7 +571,7 @@ local function continueGame(spot)
   day.hour = stats.wakeHour()
   player.energy = stats.energyMax()
   player.action = nil
-  sleepTimer = nil
+  sleepTimer, fadeDo = nil, nil
   game.travel = nil
   player.x, player.y = map.bedsideX, map.bedsideY
   state.scene, state.menu = "place", nil
@@ -889,8 +909,8 @@ function realUpdate(dt)
   if sleepTimer then
     local before = sleepTimer
     sleepTimer = sleepTimer + dt
-    if before < SLEEP_FADE / 2 and sleepTimer >= SLEEP_FADE / 2 then game.wakeUp() end
-    if sleepTimer >= SLEEP_FADE then sleepTimer = nil end
+    if before < SLEEP_FADE / 2 and sleepTimer >= SLEEP_FADE / 2 then (fadeDo or game.wakeUp)() end
+    if sleepTimer >= SLEEP_FADE then sleepTimer, fadeDo = nil, nil end
     state.messageTimer = state.messageTimer - dt
     state.saveNoteTimer = (state.saveNoteTimer or 0) - dt
     input.endFrame()
@@ -1047,6 +1067,7 @@ function realUpdate(dt)
   local visitors = require("src.wildlife")
   visitors.update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player, day.number, critters.follower())
   require("src.livestock").update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player)
+  require("src.fish_shadows").update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player)
   require("src.shy_animals").update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player, day.hour)
   if visitors.discovery then
     sayNext(visitors.discovery.." added to your journal!")
@@ -1109,7 +1130,13 @@ function realUpdate(dt)
   if state.scene == "place" and not (testing.on and testing.skipStory) then
     local thought, found = require("src.opening").update(dt, openingContext,
       state.messageTimer <= 0 and #sayQueue == 0 and not player.isBusy() and not game.travel and not cutscene.active)
-    if found then bag.add(found.item, found.count) end
+    if found then
+      bag.add(found.item, found.count)
+      if found.once then                                -- (lunch comes only once)
+        farm.finds.thought = farm.finds.thought or {}
+        farm.finds.thought[found.once] = true
+      end
+    end
     if thought then think(thought) end
     -- the first time she reaches a part of the farm, something comes back to her
     local col, row = player.feetTile()

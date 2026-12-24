@@ -545,6 +545,13 @@ local painted = {
     -- Hans's Gemini batch 16 (tools/pack_batch16.py). Things that sit on one
     -- farm tile; the anchor is the tile's front corner. birdhouse_walls is laid over the
     -- birdhouse in a paint colour (src/yard_draw.lua).
+    -- the first day's finds (tools/pack_farm_finds.py)
+    ["base.farm_finds"] = {
+      file = "farm_finds.png", frame = { 128, 112 }, anchor = { 64, 110 },
+      poses = {
+        brambles = { row = 1, frames = { 1 } }, family_cellar = { row = 1, frames = { 2 } }, posy = { row = 1, frames = { 3 } },
+      },
+    },
     ["base.yard_things"] = {
       file = "yard_things.png", frame = { 72, 80 }, anchor = { 36, 78 },
       poses = {
