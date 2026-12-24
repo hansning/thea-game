@@ -1,7 +1,10 @@
 # Opening cinematic — Going home (revision, 2026-12-24)
 
-> **Built 2026-12-24 (Claude):** six years, the five paintings and the short arrival inside the gate. Not built yet:
-> the dog or cat, and the six stats (their own briefs).
+> **Built 2026-12-24 (Claude):** six years, the five paintings and the short arrival inside the gate. Hans found the
+> opening not convincing enough and left the judgement to Claude, so the words in the game are new and more
+> particular than the cards below: the words in data/cutscenes.lua are the ones that count. He also asked that the
+> hero doesn't walk the whole way: a boat (the bridge is down), then two days in a horse and buggy, and the driver
+> lets them down at the lane. Not built yet: the dog or cat, and the six stats (their own briefs).
 
 Read alongside [first_day_tutorial.md](first_day_tutorial.md) and [character_progression.md](character_progression.md). This is a production brief, not a code change.
 

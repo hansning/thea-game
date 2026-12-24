@@ -29,6 +29,14 @@ Most of this is far off. The near-term goal is a small, finished game that's fun
   itself "Mother Earth" (it isn't) has limited people's access to modern technology to
   protect the planet. Its motives are preservation, not hate, but it took choices away
   from people. Keep it nuanced: not simply evil, not simply right.
+- **[Confirmed 2026-12-24]** (Hans with ChatGPT) The power went out six years before the game starts; people
+  call it the Silence. EDEN did it to save people from another AI that wanted them gone. This replaces the
+  "Mother Earth" motive above.
+- **[Chosen by Claude 2026-12-24, Hans left it open; easy to change]** Nobody in town knows EDEN's reason
+  at the start. The hero's parents died last autumn; Marguerite's letter came in winter; the hero comes home
+  on the first day of spring.
+- **[Confirmed 2026-12-24]** The hero came most of the way by horse and buggy (not shown yet). The bridge is
+  down, so a boat brought them over the water first (Claude's addition).
 - **[Confirmed]** Life relies on local resources, hand tools, animals, wind and water.
 - **[Confirmed]** The early game is about Thea, the farm, her parents, the village and
   wildlife. The AI mystery unfolds slowly in the background.

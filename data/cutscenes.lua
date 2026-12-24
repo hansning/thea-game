@@ -33,8 +33,8 @@
 -- {name} in the words becomes the hero's name (Thea or Leo).
 
 return {
-  -- The opening, "Going home" (written with ChatGPT; docs/writing/opening_cinematic.md,
-  -- Hans, 2026-12-24): five paintings, from the city to the lane, in the
+  -- The opening, "Going home" (shape by ChatGPT, words by Claude;
+  -- docs/writing/opening_cinematic.md, Hans, 2026-12-24): five paintings, from the city to the lane, in the
   -- hero's own words. Then a short look at the farm, and the player walks in
   -- by themselves. About 75 seconds; B skips to the farm, and B again starts
   -- the game. The pause menu can play it again. The hero is never in the
@@ -44,32 +44,32 @@ return {
     { "place", 39.5, -4, "down" },
     { "picture", "going_home/1_city", 15, from = { 1 }, to = { 1.05 } },
     { "fadeIn", 1.5 },
-    { "tell", "It's been six years since the Silence. Six years without electricity." },
-    { "tell", "We learned to get by in the city. But it never got much easier." },
+    { "tell", "Six years ago, every light in Port Aldery went out. They never came back on." },
+    { "tell", "People called it the Silence. We learned to live in it. I never learned to like it." },
     { "fadeOut", 0.7 },
     { "picture", "going_home/2_letters", 14, from = { 1.02 }, to = { 1.08, 0, 1 } },
     { "fadeIn", 0.8 },
-    { "tell", "Dad wrote that the farm was getting harder to manage without power." },
-    { "tell", "They grew a little less each year. Mum always told me not to worry." },
+    { "tell", "Dad wrote every month. No pump, so they hauled water. No cooler, so they grew less." },
+    { "tell", "Mum always squeezed one line in at the bottom. \"Don't you worry about us.\"" },
     { "fadeOut", 0.7 },
     -- (this one keeps still)
     { "picture", "going_home/3_last_letter", 1, from = { 1.02 }, to = { 1.02 } },
     { "fadeIn", 1 },
-    { "tell", "Then another letter came from Bramblewick." },
+    { "tell", "This winter, a letter came in somebody else's handwriting." },
     { "wait", 0.6 },
     { "tell", "Mum and Dad were gone.", 1.5 },
     { "wait", 1.2 },
-    { "tell", "I'd been thinking of leaving the city. Now I knew where to go." },
+    { "tell", "Marguerite, from the general store. \"The house is yours, if you want it,\" she wrote." },
     { "fadeOut", 0.9 },
     { "picture", "going_home/4_road", 14, from = { 1.08, -0.8 }, to = { 1.08, 0.8 } },
     { "fadeIn", 1 },
-    { "tell", "I packed what little I had and started walking home." },
-    { "tell", "Out in the Harrows, life had always moved a little slower." },
+    { "tell", "When the ice went out, I took the boat across and found a driver with a buggy." },
+    { "tell", "Two days of mud and maple trees. She never once asked why I was going." },
     { "fadeOut", 0.7 },
     { "picture", "going_home/5_lane", 15, from = { 1 }, to = { 1.08 } },
     { "fadeIn", 0.8 },
-    { "tell", "I wasn't sure what I'd find there. Or what I'd do when I arrived." },
-    { "tell", "But for the first time in a long while, I felt like I was going somewhere." },
+    { "tell", "She let me down where our lane begins. \"You'll want to walk the last bit,\" she said." },
+    { "tell", "She was right. I could smell the lake before I could see it." },
     { "fadeOut", 1 },
     { "pictureOff" },
 
@@ -82,7 +82,8 @@ return {
     { "fadeIn", 1.5, go = true },
     { "wait", 0.8 },
     { "pan", 39.5, 4, 3 },
-    { "say", "Well... here I am. It's a little more overgrown than I remember." },
+    { "say", "Hi, Mum. Hi, Dad. I'm home." },
+    { "say", "It's a little more overgrown than I remember." },
   },
 
   -- Short looks around in the first tasks (data/quests.lua "scene"): the
