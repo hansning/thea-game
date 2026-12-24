@@ -66,4 +66,14 @@ list = {}
 for i = 1, 5 do list[i] = thing("a", i) end
 check(not stills.build(list, 2) and not stills.build(list, 2) and stills.build(list, 2), "made in three goes")
 check(show(list) == "1,2,3,4,5", "nothing lost between the goes")
+
+-- the area map's way: each thing's drawing function runs once, however often
+-- the list is put together again
+local runs, batches = 0, {}
+list = { thing("a", 1, function() runs = runs + 1 end), thing("a", 2) }
+stills.group(list, batches)
+stills.group({ list[2] }, batches)
+stills.group(list, batches)
+order, calls = show(list)
+check(order == "1,2" and calls == 1 and runs == 1, "kept things are only worked out once: " .. order .. ", " .. runs)
 print("All still-things checks passed.")

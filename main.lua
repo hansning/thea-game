@@ -781,6 +781,7 @@ function love.update(dt)
   day.forceSeason = p and p.season or nil
   noteFrame(started)
   realUpdate(dt)
+  state.lastUpdate = love.timer.getTime() - started                    -- (this frame's, for src/slow_log.lua)
   updateMs = updateMs * 0.9 + (love.timer.getTime() - started) * 100   -- smoothed, in ms
   state.perfUpdate = updateMs
 end
@@ -1075,6 +1076,11 @@ function love.draw()
   realDraw()
   drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
   state.perfDraw = drawMs
+  -- testing mode notes slow moments in the log
+  local onMap = state.scene == "overworld"
+  local col, row = map.tileOf(onMap and overworld.x or player.x, onMap and overworld.y or player.y)
+  require("src.slow_log").frame(onMap and "map" or state.scene == "place" and map.regionAt(col, row) or state.scene, col, row,
+    state.lastUpdate or 0, love.timer.getTime() - started, onMap and overworld.busy or not onMap and worldDraw.busy or nil)
 end
 
 touchDraw = function()

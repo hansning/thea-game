@@ -219,6 +219,20 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Tests: luajit tests/stills.lua. Guesses before and after (tools/r36/estimate.sh): farm 31 to
   51 fps, farmhouse 26 to 51, store 40 to 58, town 50 to 58, area map unchanged at 52.
 
+### Slow spots (Hans, 2026-12-24: "random spots that drop to 10 fps" on the R36)
+- Cause on the farm: painting one 128-unit ground square takes the handheld about a tenth of a
+  second (a guess from the cloud), and one was painted per frame whenever some were due (walking, every 20 s).
+  Now world_draw pile.job paints one a bit at a time (pile.TIME seconds a frame) on a spare
+  picture, as a coroutine, and copies it over when done. pile.pause puts vis and pile's things aside:
+  if the painting starts using another shared value, save it there too. Only rest where no push is open.
+- Cause on the map: every slide or lifted bit of fog handed all triangles over again, and each
+  tree, stone and crop was its own drawing call. Now every square has its own place in the meshes
+  (overworld place / unplace), new squares are made a few milliseconds a frame before the view is put
+  together again (built.coming), and what stands still is grouped (stills.group).
+- LuaJIT's store for machine code was too small and kept being thrown away: conf.lua makes it bigger.
+- Testing mode writes SLOW and SPEED lines (src/slow_log.lua) to ports/thea/log.txt on the SD card.
+- Bench: bash tools/r36/walk.sh farm (or map) walks everywhere and lists the worst stretches.
+
 ### Painted furniture and outdoor things (2026-12-22)
 Hans's Gemini sheets (originals in /mnt/project-files/thea/gemini-art/, game-art-2026-12-22/,
 batch2-2026-12-22/ and batch3-2026-12-22/).
