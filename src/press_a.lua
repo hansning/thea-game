@@ -271,6 +271,36 @@ local function pressA()
     game.say(def.said)
     stats.event("clear")
     return
+  elseif target.kind == "find" then           -- the stones, or the brambles over Mum's cellar
+    local words = require("data.farm_finds")
+    if not target.label then return end
+    if target.look then
+      farm.finds.thought = farm.finds.thought or {}
+      farm.finds.thought.brambles = true        -- (no need to wonder about it after this)
+      game.say(words.cellar.look)
+      return
+    end
+    if target.find == "stones" then
+      if not farm.finds.read then
+        farm.apply({ type = "readStones" })
+        game.say(words.stones.read)
+        return
+      end
+      farm.apply({ type = "leaveFlowers" })
+      player.startAction("pick")
+      game.say(day.season().frozen and words.stones.leftWinter or words.stones.left)
+      return
+    end
+    local second = farm.cellar ~= nil
+    farm.apply({ type = "cutBrambles" })
+    player.energy = player.energy - game.energyCost(words.cellar.cost)
+    for _, g in ipairs(words.cellar.gives) do bag.add(g[1], g[2]) end
+    player.startAction("mow")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    game.say(second and words.cellar.foundSecond or words.cellar.found)
+    if not second then quests.event("craft", "base.cellar") end      -- autumn's "have a cellar ready"
+    stats.event("clear")
+    return
   elseif target.kind == "ruin" and target.building.ruin == "broken" then
     if not target.label then return end
     farm.apply({ type = "rebuild", id = target.building.id })

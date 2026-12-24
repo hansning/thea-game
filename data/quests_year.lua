@@ -180,11 +180,11 @@ return {
     after = { "base.q_supper" }, season = "autumn", seasonDay = 11,
     from = "found", sender = "{name}'s own note",
     intro = "The nights are dropping near zero now. Mum always said you don't really appreciate a cellar until the first hard frost.\n\n"
-      .. "I found her list tucked inside the pantry door. I should harvest a few carrots and build a proper cellar space before Snowuary arrives.",
+      .. "I found her list tucked inside the pantry door. I should harvest a few carrots and have a cellar ready before Snowuary arrives.",
     page = "Put the last crate of carrots on the low shelf where the damp stays away. Your dad spent twenty minutes lining them up by size like little orange soldiers. We ate half of them before the snow even stuck.",
     steps = {
       { kind = "harvest", what = "base.carrot", count = 5, text = "Harvest 5 carrots (autumn)" },
-      { kind = "craft", what = "base.cellar", count = 1, text = "Build a cellar" },
+      { kind = "craft", what = "base.cellar", count = 1, text = "Have a cellar ready" },
     },
     done = "The cellar smelled of cool earth and cedar, ready for winter.",
     reward = { items = { { "base.wood", 6 } } },

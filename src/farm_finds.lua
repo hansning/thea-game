@@ -1,0 +1,109 @@
+-- src/farm_finds.lua: the two fieldstones, Mum's hidden cellar (words, places
+-- and numbers in data/farm_finds.lua) and the memories round the farm.
+--
+-- farm.finds is what has happened to them, saved with the farm:
+--   { read = true, flowers = day they were last left, open = true once the
+--     brambles are cut, thought = { barn = true, ... } the memories that
+--     have come back to her (data/farm_memories.lua) }
+-- A farm saved before they existed has no farm.finds, and gets neither: its
+-- player may have beds growing on those tiles.
+
+local data = require("data.farm_finds")
+local memories = require("data.farm_memories")
+local map = require("src.map")
+local day = require("src.day")
+
+local finds = {}
+
+local function onTile(spot, col, row)
+  return col == spot[1] and row == map.regions.farm.first + spot[2] - 1
+end
+
+-- What stands on this tile: "stones", "brambles" or nil
+function finds.at(farm, col, row)
+  if not farm.finds then return nil end
+  for _, s in ipairs(data.stones.spots) do if onTile(s, col, row) then return "stones" end end
+  if not farm.finds.open and onTile(data.cellar.spot, col, row) then return "brambles" end
+end
+
+-- Are there fresh flowers by the stones?
+function finds.flowers(farm)
+  local d = farm.finds and farm.finds.flowers
+  return d ~= nil and day.number - d < data.stones.lastDays
+end
+
+-- Nobody walks through the stones or the brambles (called by farm.setTiles)
+function finds.setTiles(farm)
+  local first = map.regions.farm.first - 1
+  local c = data.cellar.spot
+  for _, s in ipairs(data.stones.spots) do
+    map.setPart(s[1], first + s[2], farm.finds and { { 5, 7, 19, 17 } } or nil)
+  end
+  map.setPart(c[1], first + c[2], farm.finds and not farm.finds.open and { { 2, 2, 22, 22 } } or nil)
+end
+
+-- What A does when the hero faces one. carries(tool ID), energy, cost(name)
+function finds.target(farm, col, row, carries, energy, cost)
+  local what = finds.at(farm, col, row)
+  if not what then return nil end
+  local t = { kind = "find", find = what, col = col, row = row }
+  if what == "stones" then
+    if not farm.finds.read then t.label = data.stones.look
+    elseif farm.finds.flowers == day.number then t.note = data.stones.already
+    else t.label = day.season().frozen and data.stones.leaveWinter or data.stones.leave end
+  elseif not carries(data.cellar.tool) then t.label, t.look = "Look", true
+  elseif energy < cost(data.cellar.cost) then t.note = "I'm too tired. I need a rest in bed"
+  else t.label = data.cellar.label end
+  return t
+end
+
+-- The farm changes (farm.apply): "readStones", "leaveFlowers", "cutBrambles"
+function finds.can(farm, action)
+  local f = farm.finds
+  if not f then return false end
+  if action.type == "leaveFlowers" then return f.flowers ~= day.number end
+  if action.type == "cutBrambles" then return not f.open end
+  return action.type == "readStones"
+end
+
+function finds.apply(farm, action)
+  local f = farm.finds
+  if action.type == "readStones" then f.read = true
+  elseif action.type == "leaveFlowers" then f.flowers = day.number
+  else
+    f.open = true
+    if not farm.cellar then
+      local s = data.cellar.spot
+      local col, row = s[1], map.regions.farm.first + s[2] - 1
+      farm.cellar = { col = col, row = row, stock = {}, family = true }
+      farm.plotAt(col, row).blocked = true
+      require("src.bag").built["base.cellar"] = true      -- so it isn't built a second time
+    end
+    finds.setTiles(farm)
+  end
+end
+
+-- The hero walks about the farm: the first time she comes to a part of it,
+-- something comes back to her (data/farm_memories.lua). Returns the words, or
+-- nil. quiet = nothing else is being said.
+local sinceMemory = 0
+function finds.memory(farm, col, row, dt, quiet)
+  sinceMemory = sinceMemory + dt
+  if not farm.finds or not quiet or sinceMemory < memories.gap then return nil end
+  row = row - map.regions.farm.first + 1
+  farm.finds.thought = farm.finds.thought or {}
+  local had = farm.finds.thought
+  for _, m in ipairs(memories.list) do
+    local a = m.area
+    if not had[m.id] and col >= a[1] and row >= a[2] and col <= a[3] and row <= a[4] then
+      had[m.id] = true
+      -- (nothing to wonder about once she's read the stones or found the cellar)
+      if not (m.id == "stones" and farm.finds.read) and not (m.id == "brambles" and farm.finds.open) then
+        sinceMemory = 0
+        return m.say
+      end
+    end
+  end
+end
+
+return finds
