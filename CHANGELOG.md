@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
+- Thea and Leo come home in city clothes: a fall jacket, jeans and boots (or a T-shirt or wool coat, picked at New Game). Mum's apron waits in the dresser upstairs, to wear or not. Saved games keep their clothes. The jacket and jeans fit together better too.
 - The opening follows ChatGPT and Hans's new timeline: six years without power, a letter over the winter, a boat and a horse and buggy home, and the player walks to the house from the gate by themselves (the long walk with the fox and raccoon is gone; the first animal will be a chosen dog or cat). No raccoon on a new farm's first night. Mum's diary page says "him" for Leo.
 - The first half hour is guided (Hans): Thea's own thoughts lead from the boxes to the shed, a first bed and then Bramblewick. Until that's done she stops at the gap in the top fence and remembers something Mum or Dad used to say. Then the camera shows the way out: "I should really check out the Wick."
 - A new opening, "Going home" (script by ChatGPT): five paintings follow Thea from the city to the lane, in her own words, then she walks onto the farm. A hurries the words on; B skips to the farm, and B again starts the game.

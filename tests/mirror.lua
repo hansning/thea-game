@@ -89,6 +89,29 @@ assert(wardrobe.worn.top == "base.shirt_plum" and wardrobe.worn.extra == "base.a
 wardrobe.worn = { top = "base.shirt_plum", bottom = "base.trousers", shoes = "base.bare_feet" }
 wardrobe.loadData(wardrobe.saveData())
 assert(wardrobe.worn.shoes == "base.bare_feet" and not wardrobe.worn.extra and wardrobe.worn.top == "base.shirt_plum")
+-- a new game: home in city clothes, for both, and Mum's apron waits in the dresser
+for _, hero in ipairs({ "thea", "theo" }) do
+  wardrobe.newGame()
+  local list = wardrobe.dressedIn(wardrobe.worn, hero)
+  assert(#list == 3 and list[1].id == "base.boots" and list[2].id == "base.jeans" and list[3].id == "base.jacket", hero)
+end
+wardrobe.newGame("base.wool_coat")
+assert(wardrobe.worn.top == "base.wool_coat" and wardrobe.owned["base.wool_coat"] and wardrobe.owned["base.shirt_sky"])
+assert(not wardrobe.owned["base.jacket"] and not wardrobe.owned["base.apron"])
+wardrobe.loadData(wardrobe.saveData())
+assert(not wardrobe.owned["base.apron"] and wardrobe.worn.top == "base.wool_coat" and wardrobe.worn.bottom == "base.jeans", "saved before it's found")
+local put = {}
+mirror.onWorn = function(id) put[#put + 1] = id end
+mirror.open(state); press("back")
+assert(wardrobe.owned["base.apron"] and not wardrobe.worn.extra and #put == 0, "found, but only worn if they like")
+mirror.open(state); assert(mirror.tabs[state.mirror.tab].id == "top"); press("prevPage", "prevPage", "confirm")
+assert(wardrobe.worn.extra == "base.apron" and #put == 0); press("back")
+assert(#put == 1 and put[1] == "base.apron", "told once the mirror has closed")
+mirror.open(state); press("prevPage", "prevPage", "confirm", "back")
+assert(not wardrobe.worn.extra and #put == 1, "and it comes off again")
+mirror.onWorn = nil
+wardrobe.loadData(wardrobe.saveData()); assert(wardrobe.owned["base.apron"] and not wardrobe.worn.extra)
+
 -- the store: L / R jump from heading to heading
 local menus = require("src.menus")
 local shop, ctx = { menu = "shop", menuIndex = 3 }, { hero = "thea" }
@@ -99,6 +122,6 @@ end
 assert(shopPress("nextPage").outfit.slot == "top"); assert(shopPress("nextPage").outfit.slot == "bottom")
 shopPress("down"); assert(shopPress("prevPage").outfit.slot == "top")
 shopPress("prevPage"); assert(shop.menuIndex == 1)
-assert(shopPress("prevPage").outfit.slot == "extra", "and round to the end")
+assert(shopPress("prevPage").outfit.slot == "hat", "and round to the end (Mum's apron isn't sold)")
 
 print("PASS clothes in pieces and the mirror at home")

@@ -19,7 +19,7 @@ local HERO_ORDER = { "thea", "theo" }       -- IDs in data/heroes.lua
 local NAME_LONGEST = 10                     -- letters; fits every place a name shows
 local KEYS = { "ABCDEFG", "HIJKLMN", "OPQRSTU", "VWXYZ'-", { "Space", "Erase", "Done" } }
 local ROWS = { "hero", "skin", "hair", "style", "shirt", "name", "done" }
-local LABELS = { hero = "Hero", skin = "Skin", hair = "Hair", style = "Cut", shirt = "Shirt", name = "Name" }
+local LABELS = { hero = "Hero", skin = "Skin", hair = "Hair", style = "Cut", shirt = "Top", name = "Name" }
 
 -- A name safe to show: letters, spaces, ' and - only, not too long.
 -- nil if nothing is left (then the hero's own name is used).
@@ -37,9 +37,9 @@ end
 local LISTS = { hero = HERO_ORDER, skin = looks.skin, hair = looks.hair }
 
 -- The choices on a row. Clothes depend on the hero, and on whether this is a new
--- game (just shirts) or "Change hero" (every top that fits them).
+-- game (just the city tops) or "Change hero" (every top that fits them).
 local function listOf(d, row)
-  if row == "shirt" then return d.changing and wardrobe.clothesFor(HERO_ORDER[d.hero], "top") or wardrobe.shirts() end
+  if row == "shirt" then return d.changing and wardrobe.clothesFor(HERO_ORDER[d.hero], "top") or wardrobe.cityTops() end
   if row == "style" then return wardrobe.stylesFor(HERO_ORDER[d.hero]) end
   return LISTS[row]
 end
@@ -60,7 +60,7 @@ end
 -- Dress the hero in what's picked so far
 local function preview(d)
   local c = page.choices(d)
-  wardrobe.dress(c.hero, wardrobe.with(d.changing and wardrobe.worn or wardrobe.start, c.shirt), c.look)
+  wardrobe.dress(c.hero, wardrobe.with(d.changing and wardrobe.worn or wardrobe.arriveIn, c.shirt), c.look)
 end
 
 -- now (optional) = the hero being changed: { hero, name, shirt, look }
@@ -222,7 +222,7 @@ function page.draw(state)
           local c = item.colour or item.swatch
           love.graphics.setColor(c[1], c[2], c[3])
         elseif row == "shirt" then
-          love.graphics.setColor(palette.get(item.swatch or "cream"))
+          love.graphics.setColor(palette.get(item.swatch or "cream", item.swatch and 1 or 0))   -- (only the farm shirts have a colour to show)
         end
         if row == "skin" or row == "hair" or row == "shirt" then
           love.graphics.circle("fill", right - 36, ry + 28, 17)

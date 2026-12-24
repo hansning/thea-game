@@ -63,15 +63,26 @@ local function openTab(state, tab)
 end
 
 function mirror.open(state)
-  state.menu, state.mirror = "mirror", { back = false }
-  openTab(state, 1)
+  local found = wardrobe.search()          -- the first look in the dresser finds Mum's apron
+  state.menu, state.mirror = "mirror", { back = false, before = {}, found = found }
+  for _, id in pairs(wardrobe.worn) do state.mirror.before[id] = true end
+  local tab = 1
+  if found then for i, t in ipairs(tabs) do if t.id == found.slot then tab = i end end end
+  openTab(state, tab)
 end
+
+-- Other code can set this: called with each outfit ID that was put on, once the mirror has
+-- closed (so a memory can play). Nothing the hero wears is ever needed for farm work.
+mirror.onWorn = nil
 
 function mirror.update(state, input)
   local m, list = state.mirror, listOf(state)
   if input.wasPressed("back") or input.wasPressed("pause") then
     wardrobe.apply(heroOf(state))
     state.menu, state.mirror = nil, nil
+    if mirror.onWorn then
+      for _, id in pairs(wardrobe.worn) do if not m.before[id] then mirror.onWorn(id) end end
+    end
     return
   end
   if input.wasPressed("left") or input.wasPressed("right") then m.back = not m.back end
@@ -161,7 +172,10 @@ function mirror.draw(state)
     love.graphics.setColor(palette.get("driftwood"))
     love.graphics.printf("My headband keeps my hair up in these.", left + 14, listTop + #list * rowH + 10, right - left - 28)
   end
-  if #list < 2 then
+  if m.found and list[m.row] == m.found then
+    love.graphics.setColor(palette.get("driftwood"))
+    love.graphics.printf(m.found.found, left + 14, listTop + #list * rowH + 16, right - left - 28)
+  elseif #list < 2 then
     love.graphics.setColor(palette.get("driftwood"))
     love.graphics.printf((#list == 0 and "I don't have any yet." or "Not much to choose from.")
       .. (#wardrobe.clothesFor(id, tabs[m.tab].id) > #list and " The general store in the Wick sells more." or ""), left + 14, listTop + #list * rowH + 16, right - left - 28)
