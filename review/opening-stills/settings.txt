@@ -1,0 +1,45 @@
+sd_xl_base_1.0, 1024x1024, 30 steps, guidance 6, euler_ancestral / normal
+A = thea_wc2 at 0.7 (model only, no clip skip)
+B = Ghibli_MK2_style_illustV1 at 0.5 + Ukiyo-e Art at 0.4 (clip skip 2)
+
+Negative: photo, 3d render, anime character, person in foreground, close-up face, text, letters, writing, signature, watermark, logo, frame, border, cars, trucks, glowing lights, neon, ruins, war, destruction, blurry, oversaturated
+
+1_city
+  A1: seed 1211
+  A2: seed 2212 (not painted yet)
+  B1: seed 1211 (not painted yet)
+  B2: seed 2212 (not painted yet)
+  A prompt: thea_wc, view over the rooftops of a small old lakeside Canadian city from an upper floor window, brick and stone buildings with dark unlit windows, idle tram tracks in the street, a few tiny people walking and riding bicycles, laundry lines and rooftop vegetable gardens, cool overcast morning, full scene storybook watercolour painting, delicate fine ink outlines, muted natural colours, soft paper texture, gentle early spring light, quiet and wistful, simple uncluttered lower quarter
+  B prompt: view over the rooftops of a small old lakeside Canadian city from an upper floor window, brick and stone buildings with dark unlit windows, idle tram tracks in the street, a few tiny people walking and riding bicycles, laundry lines and rooftop vegetable gardens, cool overcast morning, full scene storybook watercolour painting, delicate fine ink outlines, muted natural colours, soft paper texture, gentle early spring light, quiet and wistful, simple uncluttered lower quarter
+
+2_letters
+  A1: seed 1221
+  A2: seed 2222 (not painted yet)
+  B1: seed 1221 (not painted yet)
+  B2: seed 2222 (not painted yet)
+  A prompt: thea_wc, worn wooden table beside an apartment window, several folded old letters and envelopes tied with string, a small framed picture of a farmhouse and green fields, an empty tea cup, soft grey daylight, still life, full scene storybook watercolour painting, delicate fine ink outlines, muted natural colours, soft paper texture, gentle early spring light, quiet and wistful, simple uncluttered lower quarter
+  B prompt: worn wooden table beside an apartment window, several folded old letters and envelopes tied with string, a small framed picture of a farmhouse and green fields, an empty tea cup, soft grey daylight, still life, full scene storybook watercolour painting, delicate fine ink outlines, muted natural colours, soft paper texture, gentle early spring light, quiet and wistful, simple uncluttered lower quarter
+
+3_last_letter
+  A1: seed 1231
+  A2: seed 2232 (not painted yet)
+  B1: seed 1231 (not painted yet)
+  B2: seed 2232 (not painted yet)
+  A prompt: thea_wc, quiet dim room, an empty wooden chair beside a rainy window, one opened letter lying on the seat of the chair, a half packed canvas travel backpack on the floor beside it, soft grey light, nobody there, full scene storybook watercolour painting, delicate fine ink outlines, muted natural colours, soft paper texture, gentle early spring light, quiet and wistful, simple uncluttered lower quarter
+  B prompt: quiet dim room, an empty wooden chair beside a rainy window, one opened letter lying on the seat of the chair, a half packed canvas travel backpack on the floor beside it, soft grey light, nobody there, full scene storybook watercolour painting, delicate fine ink outlines, muted natural colours, soft paper texture, gentle early spring light, quiet and wistful, simple uncluttered lower quarter
+
+4_road
+  A1: seed 1241
+  A2: seed 2242 (not painted yet)
+  B1: seed 1241 (not painted yet)
+  B2: seed 2242 (not painted yet)
+  A prompt: thea_wc, empty country dirt road running away into the distance through rolling farm fields, old leaning wooden utility poles with sagging wires, hedgerows, bare trees just starting to bud, light breaking through clouds, southern Ontario countryside, nobody there, full scene storybook watercolour painting, delicate fine ink outlines, muted natural colours, soft paper texture, gentle early spring light, quiet and wistful, simple uncluttered lower quarter
+  B prompt: empty country dirt road running away into the distance through rolling farm fields, old leaning wooden utility poles with sagging wires, hedgerows, bare trees just starting to bud, light breaking through clouds, southern Ontario countryside, nobody there, full scene storybook watercolour painting, delicate fine ink outlines, muted natural colours, soft paper texture, gentle early spring light, quiet and wistful, simple uncluttered lower quarter
+
+5_lane
+  A1: seed 1251
+  A2: seed 2252 (not painted yet)
+  B1: seed 1251 (not painted yet)
+  B2: seed 2252 (not painted yet)
+  A prompt: thea_wc, a bend in a narrow country lane, old mossy dry stone fence, first spring grass and small wildflowers, big bare maple trees, a glimpse of blue lake water far away between the trees, warm golden morning light, nobody there, full scene storybook watercolour painting, delicate fine ink outlines, muted natural colours, soft paper texture, gentle early spring light, quiet and wistful, simple uncluttered lower quarter
+  B prompt: a bend in a narrow country lane, old mossy dry stone fence, first spring grass and small wildflowers, big bare maple trees, a glimpse of blue lake water far away between the trees, warm golden morning light, nobody there, full scene storybook watercolour painting, delicate fine ink outlines, muted natural colours, soft paper texture, gentle early spring light, quiet and wistful, simple uncluttered lower quarter
