@@ -834,6 +834,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   The mountain trail and its hot spring are at square 193, 138 (Lookout Ridge, below).
   Picture: project files, thea/overworld-plan/.
 
+### Farm animals on the neighbours' farms (2026-12-24)
+- data/livestock.lua: kinds (picture, speed, what Thea says) and herds (place, count, the field they keep to);
+  src/livestock.lua: put out afresh on arrival, amble and stand, only move or draw near Thea; A = say hello.
+  They aren't solid and nothing is saved. One painting each (tools/pack_livestock.py), so walking is a small bob.
+
 ### Big area map (2026-12-06)
 - Shape (Hans, 2026-12-21): 512x384 squares traced from his topographical picture (Prince
   Edward County turned 180 degrees, with made-up mountains). tools/make_area_map.py reads the

@@ -331,6 +331,10 @@ local function pressA()
     game.say(require("src.shy_animals").watch(a))
     quests.event("watch", a.key, 1, a.place)
     return
+  elseif target.kind == "hello" then
+    -- a neighbour's cow, sheep and so on (src/livestock.lua)
+    game.say(require("src.livestock").hello(target.animal))
+    return
   elseif target.kind == "notice" then
     require("src.requests").board(game,state)
     return

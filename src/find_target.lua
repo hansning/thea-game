@@ -131,6 +131,12 @@ local function findTarget()
     local c, r = map.tileOf(shy.x, shy.y)
     return { kind = "watch", shy = shy, col = c, row = r, label = "Watch", note = shy.def.name }
   end
+  -- a neighbour's cow, sheep and so on (src/livestock.lua)
+  local animal = not state.placing and require("src.livestock").inReach(player)
+  if animal then
+    local c, r = map.tileOf(animal.x, animal.y)
+    return { kind = "hello", animal = animal, col = c, row = r, label = "Say hello", note = animal.kind.name }
+  end
   if tins[state.placing] then
     local col,row = player.facingTile()
     local id = farm.paintTarget(col,row)

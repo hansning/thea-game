@@ -982,6 +982,7 @@ function realUpdate(dt)
   end
   local visitors = require("src.wildlife")
   visitors.update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player, day.number, critters.follower())
+  require("src.livestock").update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player)
   require("src.shy_animals").update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player, day.hour)
   if visitors.discovery then
     sayNext(visitors.discovery.." added to your journal!")
