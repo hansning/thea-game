@@ -4,6 +4,7 @@
 -- drawn. The game's clock runs 15.7 times slower within a frame, as on the
 -- handheld (calibration.txt), so work with a time limit behaves as it does there.
 do
+  require("data.testing").quickStart = true     -- (straight onto the planted testing farm: the start screen, PR 271)
   local jitOff = os.getenv("NOJIT"); if jitOff then jit.off(); jit.flush() end
   local where = os.getenv("WHERE") or "farm"
   local skip = os.getenv("SKIP") ~= "0"
