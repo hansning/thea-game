@@ -21,7 +21,11 @@
 --   sat    how much stronger the colour is than the painted pale blue (1 = same)
 --   swatch palette colour for the little square of a recoloured shirt
 --   price  dollars (prices aren't balanced yet; change freely)
---   start  the hero arrives in it, and always owns it
+--   start  the farm clothes at home: always owned (Mum's apron once it's found), and worn in
+--          saves from before clothes were saved
+--   arrive the city clothes a new game starts in. The top is picked on the New Game page
+--          (outfits.cityTops, below)
+--   found  a line for the mirror: not sold, and only owned once it's found in the dresser at home
 --   free   always owned, but not worn at first
 local function both(piece) return { thea = piece, theo = piece } end
 
@@ -43,7 +47,7 @@ local outfits = {
   { id = "base.raincoat_yellow", slot = "top", name = "Yellow raincoat", piece = both("top_raincoat"), hands = "raincoat", price = 75 },
   -- bottoms
   { id = "base.trousers", slot = "bottom", name = "Work trousers", piece = both("bottom_trousers"), price = 0, start = true },
-  { id = "base.jeans", slot = "bottom", name = "Jeans", piece = both("bottom_jeans"), price = 35 },
+  { id = "base.jeans", slot = "bottom", name = "Jeans", piece = both("bottom_jeans"), price = 35, arrive = true },
   { id = "base.skirt", slot = "bottom", name = "Green skirt", piece = { thea = "bottom_skirt" }, price = 35 },
   { id = "base.slacks", slot = "bottom", name = "Green slacks", piece = { theo = "bottom_slacks" }, price = 35 },
   { id = "base.pyjama_bottoms", slot = "bottom", name = "Pyjama bottoms", piece = both("bottom_pyjamas"), price = 20 },
@@ -63,7 +67,7 @@ local outfits = {
   { id = "base.towel", slot = "full", name = "Bath towel", sheet = both("towel"), price = 10 },
   { id = "base.underthings", slot = "full", name = "Underthings", sheet = both("underthings"), price = 15 },
   -- shoes
-  { id = "base.boots", slot = "shoes", name = "Work boots", piece = both("shoes_boots"), price = 0, start = true },
+  { id = "base.boots", slot = "shoes", name = "Work boots", piece = both("shoes_boots"), price = 0, start = true, arrive = true },
   { id = "base.bare_feet", slot = "shoes", name = "Bare feet", piece = both("shoes_bare"), price = 0, free = true },
   { id = "base.slippers", slot = "shoes", name = "Slippers", piece = both("shoes_slippers"), price = 15 },
   { id = "base.sandals", slot = "shoes", name = "Sandals", piece = { thea = "shoes_sandals" }, price = 25 },
@@ -76,7 +80,8 @@ local outfits = {
   { id = "base.toque", slot = "hat", name = "Striped toque", hat = "toque", price = 20 },
   { id = "base.trapper_hat", slot = "hat", name = "Trapper hat", hat = "trapper", price = 55 },
   -- accessories (jewellery comes later)
-  { id = "base.apron", slot = "extra", name = "Canvas apron", piece = both("extra_apron"), price = 0, start = true },
+  { id = "base.apron", slot = "extra", name = "Mum's apron", say = "canvas apron", piece = both("extra_apron"), price = 0, start = true,
+    found = "Mum's apron, folded in the top drawer. I don't remember her ever gardening without it." },
 }
 
 -- the kinds, in the order the store and the mirror show them
@@ -84,6 +89,9 @@ outfits.slots = {
   { id = "top", name = "Tops" }, { id = "bottom", name = "Bottoms" }, { id = "full", name = "One-piece" },
   { id = "shoes", name = "Shoes" }, { id = "hat", name = "Hats" }, { id = "extra", name = "Accessories" },
 }
+
+-- the tops a new game can arrive in, the usual one first
+outfits.cityTops = { "base.jacket", "base.tee", "base.wool_coat" }
 
 -- Outfits sold before clothes came in pieces (saves up to version 25): what an owner gets instead
 outfits.retired = {

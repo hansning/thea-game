@@ -543,7 +543,7 @@ local function startNewGame(spot, choices)
   state.hero = heroes[choices.hero or ""] and choices.hero or "thea"
   state.heroName = choices.name
   player.hero = state.hero
-  wardrobe.reset(choices.shirt)
+  wardrobe.newGame(choices.shirt)
   wardrobe.setLook(choices.look)
   wardrobe.apply(state.hero)
   stats.job = choices.job                -- their old job in the city (src/job_page.lua)
