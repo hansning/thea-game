@@ -400,6 +400,12 @@ local painted = {
                 fern = { row = 3, frames = { 3 } }, foam = { row = 3, frames = { 4 } } },
     },
     -- shy little animals to watch in the wild places (tools/pack_shy_animals.py)
+    ["base.livestock"] = {       -- the neighbours' farm animals (data/livestock.lua, tools/pack_livestock.py)
+      file = "livestock.png", frame = { 128, 112 }, anchor = { 64, 106 },
+      poses = { cow = { row = 1, frames = { 1 } }, sheep = { row = 1, frames = { 2 } }, goat = { row = 1, frames = { 3 } },
+                pig = { row = 1, frames = { 4 } }, horse = { row = 2, frames = { 1 } }, donkey = { row = 2, frames = { 2 } },
+                duck = { row = 2, frames = { 3 } }, turkey = { row = 2, frames = { 4 } } },
+    },
     ["base.shy_animals"] = {
       file = "shy_animals.png", frame = { 80, 64 }, anchor = { 40, 60 },
       poses = { bat = { row = 1, frames = { 1 } }, bat_go = { row = 1, frames = { 2 } },

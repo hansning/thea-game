@@ -1144,7 +1144,7 @@ local function makeSquare(col, row, season, world)
     sq.verts = emitted
     addTile(n, sx, sy, a, b, c, d, shade)
   end
-  if not edge and under ~= "~" then
+  if under ~= "~" then            -- (in the fog's edge too, or a field would end in steps there)
     sq.parts = sq.parts or {}
     addFields(sq.parts, col, row)
   end
