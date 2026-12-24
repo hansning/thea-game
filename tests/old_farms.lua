@@ -3,7 +3,7 @@
 love={graphics={},math={random=math.random},keyboard={isDown=function() return false end}}
 require("data.testing").on=false
 local farm,save=require("src.farm"),require("src.save")
-local game={state={canCapacity=14},SHED="base.garden_shed",applyUpgrades=function() end}
+local game={state={canCapacity=14},SHED="base.garden_shed",applyUpgrades=function() end,heroName=function() return "Thea" end}
 require("src.game_save")(game)
 require("src.sprites").wear=function() end   -- no pictures here
 local files={}
