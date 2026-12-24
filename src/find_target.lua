@@ -431,6 +431,9 @@ local function findTarget()
   -- Dad's armchair: let the time go by (src/rest.lua)
   local chair = require("src.rest").target(fc, fr)
   if chair then return chair end
+  -- any other chair or pew: sit down (src/sit.lua)
+  local seat = require("src.sit").target(fc, fr)
+  if seat then return seat end
   -- the rest of the furniture: have a look
   local houseLook = houseData.looks[letter] or require("data.farmhouse").looks[letter]   -- (the bathroom, stairs, rotten boards)
   if map.isInside(fc, fr) and houseLook then

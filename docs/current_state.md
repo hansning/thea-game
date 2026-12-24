@@ -276,6 +276,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   stacks the chair, the usual standing picture from the chest up (set lower), and lap_quilt.png: the
   bed's quilt bent over a lap by tools/make_lap_quilt.py. Any outfit, hair, hat or skin works. A quilt
   picture fits one chair's shape and mirror image; for another chair, change LAP in that tool and SIT here.
+- **Sitting (src/sit.lua, 2026-12-24):** A on a chair or pew sits Thea or Leo down; a step or a button
+  gets them up. No sitting paintings: a small mesh bends the standing picture at the hips and knees
+  (HIP, KNEE, THIGH), so every outfit, hair and hat works. From behind, the legs are left out and the chair is
+  drawn again over them. furniture.chairAt says which tiles are seats (not school desks); street chairs
+  come from data/town_things.lua. The canoe uses the same picture (sit.figure). Time runs as usual.
 - Test: luajit tests/rest.lua.
 
 ### Calendar (2026-12-22)

@@ -3432,6 +3432,7 @@ local function standingThings(ctx)
   local perch = player.perch       -- up on a crag (src/climb.lua): in front of its rock, and lifted onto it
   local standX, standY = player.x, player.y
   if player.resting then standX, standY = require("src.rest").seat() end   -- just in front of the armchair
+  if player.sitting then standX, standY = player.sitting.wx, player.sitting.wy + 0.5 end
   add(standX, standY + (perch and 1 or 0), function()
     if perch then
       love.graphics.push()
@@ -3441,6 +3442,7 @@ local function standingThings(ctx)
       return
     end
     if player.resting and require("src.rest").draw() then return end
+    if player.sitting and require("src.sit").draw() then return end
     if player.soaking then
       local sx, sy = iso.point(player.x, player.y)
       require("src.hot_spring").drawSoaker(sx, sy - iso.liftAt(player.x, player.y))
@@ -4184,7 +4186,7 @@ function world.draw(ctx)
   player.covered = false     -- (set by seeThrough: a tree or roof in front hides her)
   stills.drawStanding(ctx)
   -- hidden under leaves or behind a roof: a faint Thea on top, so she's never lost
-  if (player.covered or not ctx.inside and world.caves.hidesPlayer(here)) and not player.soaking and not player.perch and not ctx.inside then
+  if (player.covered or not ctx.inside and world.caves.hidesPlayer(here)) and not player.soaking and not player.perch and not player.sitting and not ctx.inside then
     iso.standSmooth(player.x, player.y, function() player.drawGhost(0.6) end)
   end
   effects.draw()

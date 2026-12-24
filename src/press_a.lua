@@ -427,6 +427,9 @@ local function pressA()
     end
   elseif target.kind == "bed" then
     game.goToSleep("Time for a rest. Zzz...")
+  elseif target.kind == "sit" and target.seat then
+    require("src.sit").start(target.seat)
+    if map.regionOfRow(target.row) == "house" then game.say(require("data.house").looks.C) end
   elseif target.kind == "rest" then
     require("src.rest").start(target.col, target.row)
     game.say("Dad's spot, and Mum's old quilt. I'll sit for a bit... (A or a step to get up)")

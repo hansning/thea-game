@@ -276,8 +276,9 @@ function player.startAction(kind, icon, held)
 end
 
 function player.isBusy()
-  -- (soaking: src/hot_spring.lua; up on a crag: src/climb.lua; in the armchair: src/rest.lua)
+  -- (soaking: src/hot_spring.lua; up on a crag: src/climb.lua; in the armchair: src/rest.lua; on a chair: src/sit.lua)
   return player.action ~= nil or player.soaking ~= nil or player.perch ~= nil or player.resting ~= nil
+    or player.sitting ~= nil
 end
 
 -- How far through the current action she is, from 0 to 1
@@ -638,7 +639,9 @@ function player.draw()
   if toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   love.graphics.setColor(1, 1, 1)
   sprites.exact = true
-  local painted = drawPaintedThea(x, feetY)
+  local side, flip = sideOf()
+  -- in the canoe she sits on the seat, legs bent (src/sit.lua)
+  local painted = rowing and require("src.sit").figure(x, feetY - 5, side == "back", flip) or drawPaintedThea(x, feetY)
   sprites.exact = false
   if not painted then
     -- the old sprite is 24x48; its feet are at the bottom, 2 pixels up from the edge

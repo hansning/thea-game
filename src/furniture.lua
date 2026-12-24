@@ -146,6 +146,19 @@ end
 -- Beside the hearth an armchair is turned toward the fire's side of the room
 furniture.armchairFlip = nearHearth
 
+-- Which picture the chair ("C") on this tile is, whether it's mirrored, and how
+-- deep in its tile it stands. region = the room (nil = an ordinary one).
+-- nil for a school desk, which has its seat painted on. (src/sit.lua asks too.)
+function furniture.chairAt(col, row, region)
+  if region == "in_school" then return nil end
+  if region == "in_church" then return "pew_back", false, 11 end        -- facing the altar
+  -- a chair turns to face the table beside it
+  if map.letter(col, row - 1) == "T" then return "chair_back", false, 12 end
+  if map.letter(col - 1, row) == "T" then return "chair_back", true, 12 end
+  if map.letter(col - 1, row) == "z" then return "chair", true, 12 end   -- its back to the bookshelf
+  return "chair", map.letter(col + 1, row) == "T", 12
+end
+
 -- An oval looking glass hung on the back wall, its foot over world point
 -- (wx, wy). The wall runs down to the right on screen, so the oval leans with it.
 local function lookingGlass(wx, wy)
@@ -203,11 +216,8 @@ local pieces = {
     elseif room and room.region == "in_school" then
       return put("school_desk", x + 12, y + 12)
     end
-    -- a chair turns to face the table beside it
-    if map.letter(col, row - 1) == "T" then return put("chair_back", x + 12, y + 12) end
-    if map.letter(col - 1, row) == "T" then return put("chair_back", x + 12, y + 12, true) end
-    if map.letter(col - 1, row) == "z" then return put("chair", x + 12, y + 12, true) end   -- its back to the bookshelf
-    return put("chair", x + 12, y + 12, map.letter(col + 1, row) == "T")
+    local pose, flip = furniture.chairAt(col, row)
+    return put(pose, x + 12, y + 12, flip)
   end,
   z = function(col, row, x, y)
     if onLeftWall(col, row) then return put("bookshelf", x + 8, y + 12, true) end

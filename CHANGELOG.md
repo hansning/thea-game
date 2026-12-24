@@ -2,6 +2,9 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-24
+- Thea and Leo can sit down (A) on the café, inn and hall chairs, the church pews, the farmhouse table and the café chairs on the street, and they sit in the canoe instead of standing in it. Any clothes, hair or hat: their usual picture is bent at the hips and knees.
+
 ## 2026-12-23
 - Thea and Leo really sit in Dad's armchair, under the quilt from the bed, in whatever clothes, hair and hat they have on.
 - 2026-12-23: Boathouse stands on stilts over the bay (posts under its front edge), no shadow band on the slip, and town rooms' doorways use the room's own floor (no dirt doorstep spilling out past the walls).

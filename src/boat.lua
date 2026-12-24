@@ -163,7 +163,7 @@ function boat.draw(x, y, facing, part, stroke)
       local tx, ty = x + sx + side[1] * s * 16 + along[1] * pull, y + sy + (side[2] * s * 16 + along[2] * pull) * 0.8
       love.graphics.setColor(palette.get("bark"))
       love.graphics.setLineWidth(2)
-      love.graphics.line(x + sx - side[1] * s * 4, y + sy - 14, tx, ty)
+      love.graphics.line(x + sx - side[1] * s * 4, y + sy - 8, tx, ty)      -- (-8: in her lap, she sits)
       love.graphics.setColor(palette.get("fence_light"))
       love.graphics.ellipse("fill", tx, ty, 3, 2)               -- its blade in the water
       love.graphics.setLineWidth(1)
