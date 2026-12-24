@@ -529,7 +529,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   Thea's recent steps. Indoors it waits off screen. Bond never decays.
 - Twenty points per heart. Existing tame animals start at 40. A daily pet, lesson
   and 20 tiles walked together each add five (six for playful companions), up to 100. Farm skills stay separate.
-  Animal saves store daily credit, bond and bell choice. Testing still uses freshStart.
+  Animal saves store daily credit, bond and bell choice. 
 - Run tests/companions.lua. Future moves are proposed in docs/companion_skills.md.
 
 ### Animals: pets, taming, jobs and catching
@@ -1086,6 +1086,19 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - The journal's field guide pages (Garden, Trees and shrubs, Tools; src/field_guide.lua,
   saved "guide") show "? ? ?" until found. Testing mode: allSeasons. Test: luajit
   tests/plants.lua.
+
+### Start screen, save spots and testing mode (2026-12-24)
+- src/title.lua lists rows for each page (rowsFor) and says what A does (choose) and where B goes (BACK).
+  Play -> three spots -> an empty one goes to the hero and job pages, a used one offers Continue or Start over (asks first).
+  Testing mode -> a fresh testing farm, or carry on the saved one.
+- save.use(spot) picks the files (src/save.lua SPOT_FILES): 1 to 3 = thea-game1-a.sav and -b; "testing" = the
+  old thea-slot1.sav and thea-slot2.sav. save.peek(spot) reads one for the list. Each save carries a small
+  "summary" (name, date, year, money) for it.
+- useSpot in main.lua is the only place that turns testing.on on or off, so ask testing.on when it's
+  needed, never once while a file loads.
+- continueGame puts everything back to day 1 (resetFarm) before loading, so nothing leaks from one spot
+  to the next. New farm state needs a line in resetFarm as well as in game_save.lua.
+- data/testing.lua quickStart = true skips the start screen (tools/r36/estimate.lua sets it).
 
 ### Intro cutscene (2026-12-14)
 - Intro cutscene (Hans, 2026-12-14): a new farm plays data/cutscenes.lua "intro" through

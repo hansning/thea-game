@@ -168,11 +168,11 @@ https://claude.ai/artifact/WA7KxuofSqGJVAHnCTmThG
   ("(face an empty spot, A)"). Button labels stay short actions ("Pick", "Chop (3)").
 
 ## Testing mode
-data/testing.lua has on = true while Hans tests (fast growth, free energy, lots of money;
-a new game also gets every tool, every seed and a big garden of raked beds). Since 2026-12-16 (Hans) it also
-starts a fresh farm every launch (freshStart), skips the intro and letters (skipStory), plants every bed on the farm,
-starts Thea in it (startAt) and fills the farm stand.
-The real values stay in data/; turn testing off before real play. tests/sim.lua switches it off.
+Picked on the start screen (Hans, 2026-12-24); it has its own save, and the three save spots play the real
+game. main.lua useSpot turns testing.on on or off: leave it false in data/testing.lua. It gives fast growth, free
+energy, lots of money, every tool and seed, planted beds, a full farm stand, and more rows in the
+pause menu; a fresh one skips the intro and letters. The real values stay in data/. Check changes in a real
+game too, not only in testing mode.
 
 ## Current step
 Step 2, farm basics (in progress). Built so far, each with a section in docs/current_state.md:

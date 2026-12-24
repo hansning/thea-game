@@ -6,6 +6,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - 39 more tasks, written by Gemini and checked by Claude: 8 each for summer (Midsummer on the green), autumn and the second spring, 7 for winter, and 8 that begin when Thea first walks into a wild place or farm. Season tasks come at least 3 days apart, and missed ones wait for next year.
 - Marguerite, Owen, Paloma, Ambrose and Farida each have 24 more everyday lines, the notice board has 30 more notes, and Thea has her own thoughts about 34 things to look at in 17 places (they change in winter and with the time of day).
 - An errand for someone is no longer held up by another unfinished errand for the same person, and "tell Paloma" steps count only once there's something to tell.
+- The game opens on a start screen (Hans): Play has three save spots, each starting from the beginning with the intro, and Testing mode has a farm of its own. Real games no longer get the testing extras, and testing can't touch them. The farm saved before this is the testing farm.
 - Testing: "Change season" in the pause menu jumps to the next season on the same farm.
 
 ## 2026-12-23
