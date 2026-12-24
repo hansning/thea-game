@@ -69,12 +69,12 @@ for _, kind in ipairs({ "mow", "loosen", "rake" }) do
   if kind == "loosen" then
     -- proper work clothes: a wish, once she has got her city jeans muddy
     quests.event(kind, nil, 1)
-    ctx.jeans = true
+    ctx.cityClothes = true
     check(wait(3) == nil, "one tile dug: no wish for work clothes yet")
     quests.event(kind, nil, 1)
     local wish, gives = wait(3)
     check(wish == data.clothes.wish and gives.once == "clothes" and not gives.item, "two tiles dug: she wishes for work clothes")
-    ctx.jeans = false                                  -- (main.lua remembers she has wished)
+    ctx.cityClothes = false                                  -- (main.lua remembers she has wished)
     quests.event(kind, nil, 2)
   else
     quests.event(kind, nil, 4)

@@ -103,7 +103,7 @@ function opening.update(dt, context, quiet)
     idle = 0
     return data.lunch.say, data.lunch
   end
-  if opening.on and ctx.jeans and (quests.progress(data.clothes.task, data.clothes.kind) or 0) >= data.clothes.from then
+  if opening.on and ctx.cityClothes and (quests.progress(data.clothes.task, data.clothes.kind) or 0) >= data.clothes.from then
     idle = 0
     return data.clothes.wish, { once = "clothes" }
   end

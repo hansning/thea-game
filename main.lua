@@ -524,9 +524,9 @@ local function openingContext()
     -- worn down, and hasn't had lunch yet
     hungry = farm.finds and player.energy < require("data.opening").lunch.below
       and not (farm.finds.thought and farm.finds.thought.lunch),
-    -- still farming in the jeans from the city, with boxes left that may hold something better
-    jeans = farm.finds and not (farm.finds.thought and farm.finds.thought.clothes)
-      and wardrobe.worn.bottom == "base.jeans" and not wardrobe.worn.full
+    -- still farming in clothes from the city, with boxes left that may hold something better
+    cityClothes = farm.finds and not (farm.finds.thought and farm.finds.thought.clothes)
+      and wardrobe.worn.bottom ~= "base.trousers" and not wardrobe.worn.full
       and not wardrobe.owned[require("data.opening").clothes.item] and require("src.house").boxesLeft() > 0,
     -- (seed tins still hidden, and the energy to plant what's in them)
     tins = farm.finds and farm.finds.tins and next(farm.finds.tins) ~= nil and player.energy > 40,
