@@ -72,6 +72,9 @@ farmersMarket.hooks = {
 local function gatherSave()
   syncFreshness()
   return {
+    -- what the start screen shows for this save spot
+    summary = { name = game.heroName(), date = day.monthName() .. " " .. day.dayOfMonth(),
+                year = day.year(), money = market.money },
     day = day.number,
     calendar = day.saveData(),             -- how long seasons are, so a date survives a change
     farm = farm.saveData(),
@@ -181,7 +184,6 @@ local function saveGame()
     print("Save failed: " .. tostring(err))   -- shows in ports/thea/log.txt on the handheld
     return "(The game couldn't be saved this time.)"
   end
-  state.hasSave = true
   return "Game saved."
 end
 
