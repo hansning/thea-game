@@ -19,6 +19,8 @@ Negative, reworded letters and last letter: photo, 3d render, anime, calligraphy
     shin-hanga woodblock print by Kawase Hasui, a silent modern lakeside city at grey blue dawn, seen from a high window, mid-rise brick and concrete apartment buildings with rows of plain dark blue windows, all lights out, an empty street with tram tracks and a stopped tram, laundry lines on the balconies, wide pale lake and pink sky beyond, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
   Hw60, Hw72: repainted from the watercolour 1_city_A1 (6% cropped off each side), denoise 0.60 and 0.72, seed 5511
     shin-hanga woodblock print by Kawase Hasui, brick houses on both sides of an empty street with bare trees, seen from above, all windows plain dark blue, quiet blue dawn, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
+  Hd62: watercolour 1_city_A1 tinted to blue dusk (cropped 6%), then repainted, denoise 0.62, seed 5511
+    shin-hanga woodblock print by Kawase Hasui, brick houses and bare trees along an empty street seen from above, all windows plain dark, deep blue dusk, pale glow on the horizon, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
   H1b_dark: H1b with the lit windows darkened by hand-written code, not repainted
 
 2_letters
@@ -28,6 +30,11 @@ Negative, reworded letters and last letter: photo, 3d render, anime, calligraphy
     shin-hanga woodblock print by Kawase Hasui, close view of a bundle of handwritten letters in open envelopes tied with string, lying on a dark wooden table beside one tea cup, a tall window behind with soft rain and grey blue rooftops, plain and quiet, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
   Hw60, Hw72: repainted from the watercolour 2_letters_A1 (6% cropped off each side), denoise 0.60 and 0.72, seed 5521
     shin-hanga woodblock print by Kawase Hasui, a cup, a teapot and several folded white letters on a wooden table before a tall window with grey rain, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
+  Hd62: watercolour 2_letters_A1 tinted to blue dusk (cropped 6%), then repainted, denoise 0.62, seed 5521
+    shin-hanga woodblock print by Kawase Hasui, a cup, a teapot and several folded white letters on a dark wooden table before a tall window at blue dusk, rain outside, deep indigo shadows, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
+  Hd48, Hd55: same, denoise 0.48 and 0.55
+    shin-hanga woodblock print by Kawase Hasui, a pile of folded white paper letters and opened envelopes in the middle of a dark wooden table, one teapot and one cup, tall window at blue dusk, rain outside, deep indigo shadows, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
+  Hd55_paper: Hd55 with the blue paper stack recoloured to cream and a string drawn on, by code
 
 3_last_letter
   H1: seed 3331
@@ -36,6 +43,8 @@ Negative, reworded letters and last letter: photo, 3d render, anime, calligraphy
     shin-hanga woodblock print by Kawase Hasui, close view of a single opened white letter lying on the seat of a wooden chair, a canvas rucksack leaning against the chair, pale window light falling across a dark blue room, long shadow on the floor, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
   Hw60, Hw72: repainted from the watercolour 3_last_letter_A1 (6% cropped off each side), denoise 0.60 and 0.72, seed 5531
     shin-hanga woodblock print by Kawase Hasui, a wooden chair with one big white opened letter on its seat, a leather travel bag on the floor, window light on a dark blue wall, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
+  Hd62: watercolour 3_last_letter_A1 tinted to blue dusk (cropped 6%), then repainted, denoise 0.62, seed 5531
+    shin-hanga woodblock print by Kawase Hasui, a wooden chair with one big white opened letter on its seat, a leather travel bag on the floor, moonlight through the window of a dark indigo blue room, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
 
 4_road
   H1: seed 3341
@@ -44,6 +53,8 @@ Negative, reworded letters and last letter: photo, 3d render, anime, calligraphy
     shin-hanga woodblock print by Kawase Hasui, a muddy country road at sunset in early spring, brown fields with a few last strips of snow, leaning wooden utility poles with sagging wires, bare maple trees, a tiny horse and buggy seen from behind far down the road, blue sky fading to orange, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
   Hw60, Hw72: repainted from the watercolour 4_road_A1 (6% cropped off each side), denoise 0.60 and 0.72, seed 5541
     shin-hanga woodblock print by Kawase Hasui, a muddy two-track country road between fence posts, brown early spring fields, leaning utility poles, a tiny horse and buggy far away, orange sunset, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
+  Hd62: watercolour 4_road_A1 tinted to blue dusk (cropped 6%), then repainted, denoise 0.62, seed 5541
+    shin-hanga woodblock print by Kawase Hasui, a two-track country road between fence posts, dark early spring fields, tall utility poles, bare trees, deep blue sky fading to orange at the horizon after sunset, fine dark key lines, flat areas of graded colour, bokashi gradation, washi paper grain, deep indigo and muted earth tones, serene, melancholy atmosphere, full bleed composition, calm dark lower quarter
 
 5_lane
   H1: seed 3351
