@@ -131,7 +131,7 @@ function menus.rows(state, ctx)
     for _, id in ipairs(cropIds) do table.insert(rows, { kind = kind, crop = id }) end
     -- the general store also sells clothes (data/outfits.lua, src/wardrobe.lua)
     if state.menu == "shop" then
-      for _, o in ipairs(wardrobe.clothesFor(ctx.hero)) do table.insert(rows, { kind = "outfit", outfit = o, hero = ctx.hero, heading = CLOTHES[wardrobe.tabOf(o)] }) end
+      for _, o in ipairs(wardrobe.clothesFor(ctx.hero)) do table.insert(rows, { kind = "outfit", outfit = o, hero = ctx.hero, heading = CLOTHES[o.slot] }) end
     end
     return rows
   end
@@ -280,9 +280,6 @@ local function rowIcon(row, x, y)
   if o and o.hat and sprites.hasPainted("base.hats_shop") then
     love.graphics.setColor(1, 1, 1)
     sprites.drawPainted("base.hats_shop", o.hat, 0, x + 19, y + 34, false, 2)
-  elseif o and o.pin and sprites.hasPainted("base.extras_shop") then
-    love.graphics.setColor(1, 1, 1)
-    sprites.drawPainted("base.extras_shop", o.pin, 0, x + 19, y + 34, false, 2)
   elseif o and not o.hue and sprites.hasPainted("base.clothes_shop") then
     love.graphics.setColor(1, 1, 1)
     sprites.drawPainted("base.clothes_shop", row.hero .. "_" .. (o.piece or o.sheet)[row.hero], 0, x + 19, y + 42, false, 2)

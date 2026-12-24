@@ -43,7 +43,6 @@ HATS = {
     "bucket":  (True,  24, -12, 0.46, 0.63),
     "toque":   (True,  19, -14, 0.50, 0.70),
     "trapper": (True,  19,   0, 0.50, 0.34),
-    "headscarf": (True, 22, -6, 0.52, 0.52),
 }
 # the same for the pictures from behind, which are painted level (so no tilt)
 BACKS = {
@@ -53,7 +52,6 @@ BACKS = {
     "bucket":  (False, 23, 0.50, 0.66),
     "toque":   (True,  19, 0.50, 0.80),
     "trapper": (False, 19, 0.47, 0.40),
-    "headscarf": (False, 21, 0.52, 0.45),
 }
 # the brow on the standing picture: front, back. And the box round the skull, without the ponytail
 BROW = {"thea": ((50, 17), (50, 17)), "theo": ((49, 16), (49, 16))}
@@ -65,7 +63,6 @@ LOWER = {"thea": 2, "theo": 0}              # how far under the brow line the ha
 # where the inside of the hat starts, left to right (parts of the picture, across and down).
 # The head fills the hat (Hans, 2026-12-23), so the inside only shows beside it.
 INSIDE = {
-    "headscarf": [(0, .32), (.08, .28), (.2, .27), (.33, .31), (.45, .38), (.56, .48), (.65, .62), (.68, .66), (.55, .72)],
     "sun": [(0, .47), (.1, .48), (.2, .50), (.3, .55), (.4, .63), (.5, .70), (.6, .76), (.7, .82), (.8, .86), (1, .86)],
     "bucket": [(0, .64), (.2, .65), (.3, .69), (.4, .75), (.5, .80), (.6, .85), (.7, .87), (.8, .88), (.9, .90), (1, .88)],
     "toque": [(0, .70), (.15, .69), (.25, .70), (.35, .72), (.45, .75), (.55, .78), (.65, .82), (.75, .87), (.83, .93), (.9, 1)],
