@@ -426,6 +426,11 @@ local function findTarget()
     return { kind = "mirror", col = fc, row = fr, label = "Change clothes" }
   end
   if letter == "K" then
+    -- (the first evening: Marguerite's bread, data/opening.lua. Only at home)
+    local eaten = map.regionOfRow(fr) == "house" and require("src.quests").progress("base.q_first_night", "supper")
+    if eaten == 0 then
+      return { kind = "supper", col = fc, row = fr, label = require("data.opening").supper.label }
+    end
     return { kind = "stove", col = fc, row = fr, label = "Cook" }
   end
   -- a box of junk in the house: sort through it

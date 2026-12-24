@@ -466,6 +466,15 @@ local function pressA()
   elseif target.kind == "rest" then
     require("src.rest").start()
     game.say("Dad's spot. I'll close my eyes for a bit... (A or a step to get up)")
+  elseif target.kind == "supper" then
+    -- the screen fades, the rest of the day goes by, and it's evening
+    local supper = require("data.opening").supper
+    game.fade(function()
+      if day.hour < supper.hour then game.passHours(supper.hour - day.hour) end
+      player.energy = math.min(stats.energyMax(), player.energy + supper.energy)
+      game.say(bag.count("base.honey") > 0 and supper.honey or supper.bread)
+      quests.event("supper")
+    end)
   elseif target.kind == "stove" then
     state.menu, state.menuIndex = "cook", 1
   elseif target.kind == "bench" then

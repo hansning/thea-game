@@ -66,8 +66,13 @@ check(state("base.q_bed") == "active", "watering still to do")
 check(state("base.q_wick") == nil, "Meet the Wick waits for the bed")
 for _ = 1, 6 do quests.event("water") end
 check(state("base.q_bed") == "done", "a first bed is done")
-check(state("base.q_wick") == "active" and quests.nextPage().scene == "wick", "Meet the Wick begins at once")
+check(state("base.q_first_night") == "active" and state("base.q_wick") == nil and quests.nextPage() == nil,
+  "the first evening comes next, without a page to read")
 check(state("base.q_cat") == nil, "the barn cat waits for the second day")
+quests.event("supper")
+check(state("base.q_wick") == nil, "supper, and then a night's sleep")
+quests.event("sleep")
+check(state("base.q_wick") == "active" and quests.nextPage().scene == "wick", "Meet the Wick begins in the morning")
 quests.morning(2)
 check(state("base.q_cat") == "active" and pages() == 1, "the cat's note comes on day 2")
 for _ = 1, 3 do quests.event("pet", "base.barn_cat") end

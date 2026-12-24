@@ -38,6 +38,15 @@ return {
   -- while a finished step's words are still showing at the gate
   wait = "Not just yet. One thing at a time.",
 
+  -- The first supper (src/press_a.lua): it's this hour when she looks up again
+  supper = {
+    label = "Have supper", hour = 19, energy = 40,
+    bread = "Marguerite's bread, toasted on the wood stove, with the last of the butter. By the time I look up, it's dark out.",
+    -- when she has found Mum's honey
+    honey = "Marguerite's bread, toasted on the wood stove, with Mum's honey on top. It tastes like being seven. "
+      .. "By the time I look up, it's dark out.",
+  },
+
   -- Mum's apron (found in the dresser upstairs): the first time it goes on, it
   -- brings back how she used to start a day. A hint only: nothing needs the apron,
   -- and the thoughts below say the same for anyone who never finds it.
@@ -88,6 +97,16 @@ return {
       wall = "I remember Mum saying you never leave a seed thirsty. A drink of water, then I can go.",
       say = { "And a good drink of water, or they won't grow. (face a planted bed, A)",
               "The seeds are still thirsty. (face a planted bed, A)" } },
+
+    -- The first evening: supper, then her old bed
+    { task = "base.q_first_night", kind = "supper",
+      wall = "I remember Mum saying nobody goes visiting on an empty stomach. Supper first.",
+      say = { "I'm starving. Marguerite left bread in the kitchen. (face the wood stove, A: it'll be evening after)",
+              "Anything else I want to do today, and then supper. (face the wood stove, A: it'll be evening after)" } },
+    { task = "base.q_first_night", kind = "sleep",
+      wall = "I remember Mum saying the road is shorter in the morning. Bed first.",
+      say = { "What a day. My old bed's upstairs. (face it, A)",
+              "Everything hurts, in a good way. Bed. (upstairs, A)" } },
 
     -- After the gate opens: finding Bramblewick, and who to say hello to
     { task = "base.q_wick", kind = "visit", at = "farm", quiet = true, day = true,

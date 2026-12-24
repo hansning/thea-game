@@ -292,6 +292,13 @@ end
 require("src.find_target")(game)
 
 -- Sleep: fade out, start a new morning, fade back in
+-- Fade the screen out, do fn in the dark, and fade back in
+local fadeDo
+function game.fade(fn)
+  if sleepTimer then return end
+  sleepTimer, fadeDo = 0, fn
+end
+
 local function goToSleep(why)
   if sleepTimer then return end
   require("src.hot_spring").leave()        -- (out of the water first)
@@ -304,6 +311,13 @@ end
 -- How fast wet ground dries right now: the weather, and slower at night
 local function dryRate()
   return weather.today.dry * (day.isNight() and farming.nightDrying or 1)
+end
+
+-- Hours that go by at once while she's busy indoors: the crops carry on growing
+function game.passHours(hours)
+  farm.passTime(hours * farming.secondsPerHour, dryRate(), game.growRate())
+  day.hour = day.hour + hours
+  villagers.settle(day.hour)
 end
 
 require("src.wake_up")(game)
@@ -551,7 +565,7 @@ local function continueGame(spot)
   day.hour = stats.wakeHour()
   player.energy = stats.energyMax()
   player.action = nil
-  sleepTimer = nil
+  sleepTimer, fadeDo = nil, nil
   game.travel = nil
   player.x, player.y = map.bedsideX, map.bedsideY
   state.scene, state.menu = "place", nil
@@ -889,8 +903,8 @@ function realUpdate(dt)
   if sleepTimer then
     local before = sleepTimer
     sleepTimer = sleepTimer + dt
-    if before < SLEEP_FADE / 2 and sleepTimer >= SLEEP_FADE / 2 then game.wakeUp() end
-    if sleepTimer >= SLEEP_FADE then sleepTimer = nil end
+    if before < SLEEP_FADE / 2 and sleepTimer >= SLEEP_FADE / 2 then (fadeDo or game.wakeUp)() end
+    if sleepTimer >= SLEEP_FADE then sleepTimer, fadeDo = nil, nil end
     state.messageTimer = state.messageTimer - dt
     state.saveNoteTimer = (state.saveNoteTimer or 0) - dt
     input.endFrame()

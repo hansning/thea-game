@@ -19,7 +19,7 @@
 --   visit (place ID), talk (villager ID), earn (n = dollars), craft (recipe ID),
 --   place (deterrent ID), net (insect ID), look (map letter; where = place ID),
 --   watch (a shy animal, data/shy_animals.lua; where = place ID), soak (in the hot spring),
---   cook (meal ID), give (handled in quests.talk: bring something to someone),
+--   cook (meal ID), supper (the first evening), sleep, give (handled in quests.talk: bring something to someone),
 --   stall (set up at the Fivesday market), serve (n customers served there).
 --
 -- main.lua fills in quests.hooks, so this file doesn't need the rest of the
@@ -140,7 +140,7 @@ local function activate(q)
     return
   end
   -- (a scene that shows her where to go is no use once she's been: no page then)
-  if not (q.scene and isDone(q, st)) then showIntro(q) end
+  if not q.quiet and not (q.scene and isDone(q, st)) then showIntro(q) end
   if isDone(q, st) then finish(q) end
 end
 
@@ -150,7 +150,7 @@ end
 function unlock(today)
   for _, q in ipairs(list) do
     if not quests.status[q.id] and (today or 1) >= (q.fromDay or 1) and inSeason(q, today or 1) then
-      local ready = true
+      local ready = not (q.unless and quests.status[q.unless])
       for _, before in ipairs(q.after or {}) do
         local b = quests.status[before]
         local skipped = q.season and before == "base.q_supper" and quests.hooks.storySkipped()

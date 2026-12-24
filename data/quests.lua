@@ -24,6 +24,9 @@
 --   sender = who the letter or chat is from (shown at the top of it)
 --   scene  = optional: a little scene that plays instead of the page, once she's
 --            out on the farm (data/cutscenes.lua)
+--   quiet  = optional: true to start without a page (the journal still lists it)
+--   unless = optional: not if this task has already come along (for one that's
+--            added in the middle of the story: older saves are past it)
 --   indoors = optional: true if the page waits until she's inside
 --   intro  = the letter, or what they say when they ask
 --   greet  = optional: the villager's line as they start to ask (a default otherwise)
@@ -96,6 +99,20 @@ local list = {
     },
     done = "Four little rows of seeds. It's a start.",
   },
+  -- The first evening (Hans, 2026-12-24: the first half hour is spent on the farm).
+  -- Eating lets the rest of the day go by (src/press_a.lua); going to bed without
+  -- supper counts as both, so nobody can get stuck on it.
+  {
+    id = "base.q_first_night", title = "The first night home",
+    after = { "base.q_home", "base.q_bed" }, unless = "base.q_wick",
+    from = "found", sender = "{name}'s own note", quiet = true,
+    intro = "Marguerite left bread in the box. Supper, then bed. The Wick can wait for the morning.",
+    steps = {
+      { kind = "supper", text = "Have supper at the wood stove (it lets the day go by)" },
+      { kind = "sleep", text = "Sleep in my old bed upstairs" },
+    },
+    done = "My first night home. I'd forgotten how loud the birds are.",
+  },
   {
     id = "base.q_cat", title = "The barn cat",
     after = { "base.q_bed" },
@@ -113,8 +130,8 @@ local list = {
   -- ------------------------------------------------ part 2: meet the Wick
   {
     id = "base.q_wick", title = "Meet the Wick",
-    -- (it opens the farm's gate: data/opening.lua. "home" and "bed" both have to be done)
-    after = { "base.q_home", "base.q_bed" }, scene = "wick",
+    -- (it opens the farm's gate: data/opening.lua, the morning after the first night)
+    after = { "base.q_home", "base.q_bed", "base.q_first_night" }, scene = "wick",
     from = "found", sender = "{name}'s own note",
     intro = "Marguerite's note said to come and see them once I'm settled. "
       .. "Well, I've got a bed planted. That's settled enough.\n\n"
