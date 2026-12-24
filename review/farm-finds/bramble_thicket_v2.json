@@ -1,0 +1,28 @@
+{
+  "name": "bramble_thicket",
+  "batch": "finds",
+  "kind": "prop",
+  "variant": 2,
+  "check": "background not plain",
+  "prompt": "thea_wc, a tangled thicket of brambles and vines grown over a low mound, bits of old weathered wooden boards showing through, isometric three-quarter view from above, isolated on a flat light grey background",
+  "negative_prompt": "photo, 3d render, sticker, clip art, vector, glossy, blurry, text, watermark, UI, hearts, frame, scenery, landscape, ground, grass, path, flat front view",
+  "init": null,
+  "crop": null,
+  "strength": null,
+  "seed": 223479,
+  "steps": 30,
+  "width": 1024,
+  "height": 1024,
+  "model": "sd_xl_base_1.0.safetensors",
+  "loras": [
+    {
+      "file": "thea_wc/thea_wc2.safetensors",
+      "weight": 0.8
+    }
+  ],
+  "guidance_scale": 6.0,
+  "clip_skip": null,
+  "sampler": "euler_ancestral normal",
+  "backend": "comfy",
+  "date": "2026-12-24T19:21:00.246067+00:00"
+}

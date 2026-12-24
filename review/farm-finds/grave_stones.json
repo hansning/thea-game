@@ -1,0 +1,28 @@
+{
+  "name": "grave_stones",
+  "batch": "finds",
+  "kind": "prop",
+  "variant": 1,
+  "check": "ok",
+  "prompt": "thea_wc, two small rough fieldstone grave markers side by side, simple, mossy, set in short grass, no writing, isometric three-quarter view from above, isolated on a flat light grey background",
+  "negative_prompt": "photo, 3d render, sticker, clip art, vector, glossy, blurry, text, watermark, UI, hearts, frame, scenery, landscape, ground, grass, path, flat front view",
+  "init": null,
+  "crop": null,
+  "strength": null,
+  "seed": 6101,
+  "steps": 30,
+  "width": 1024,
+  "height": 1024,
+  "model": "sd_xl_base_1.0.safetensors",
+  "loras": [
+    {
+      "file": "thea_wc/thea_wc2.safetensors",
+      "weight": 0.8
+    }
+  ],
+  "guidance_scale": 6.0,
+  "clip_skip": null,
+  "sampler": "euler_ancestral normal",
+  "backend": "comfy",
+  "date": "2026-12-24T19:03:32.573998+00:00"
+}
