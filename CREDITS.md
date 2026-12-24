@@ -35,3 +35,11 @@ licence travels with them and we don't sell the fonts on their own.
 `assets/scenes/going_home/`: painted 2026-12-24 with ComfyUI on Hans's Mac, using Stable Diffusion XL
 base 1.0 (CreativeML Open RAIL++-M licence) and the project's own LoRA, trained on Thea's art. Cropped,
 softened in colour and shrunk to 768x768. Full-size pictures: `review/opening-stills/` on the art-review branch.
+
+## Sounds and music
+Everything in `assets/sounds/` was made for this project on 2026-12-24 by `tools/make_sounds.py`, from noise
+and plain tones. Nothing was recorded, sampled or downloaded, so there's no outside licence. That includes the
+two bird calls (imitations of a black-capped chickadee and a mourning dove) and the opening tune, "Going home"
+(written by Claude).
+When a file is replaced by a recording, list it here: file, who made it, the page it came from, its licence and the
+date. Use only CC0, public domain, CC BY (credit needed) or Hans's own recordings. Never "NonCommercial".

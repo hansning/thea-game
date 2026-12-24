@@ -1195,6 +1195,16 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Scenes can have their own animals (steps "animal", "run", "gone": a fox and a raccoon so far); the farm's
   real ones take no part (Hans, 2026-12-24).
 
+## Sound (2026-12-24)
+- src/sound.lua only watches: main.lua calls sound.update once a frame, and it plays what fits what Thea is doing
+  (player.action, player.animTime), where she is (indoors, path, bed, grass) and the hour and season. Which file, how loud
+  and when: data/sounds.lua. No sound code belongs anywhere else.
+- Files: assets/sounds/, mono .ogg, made by tools/make_sounds.py (needs numpy and ffmpeg). To use a real recording, save
+  it under the same name and list it in CREDITS.md. Running the script again would overwrite it.
+- Music: a scene's { "music", "name" } step. It's streamed from the file and fades 4 seconds after the scene ends. There's no music
+  in play yet. Volumes come from Options (music and sound, 0 to 10). In the background everything pauses.
+- Test: luajit tests/sound.lua.
+
 ## The open workshop (2026-12-24)
 Hans: "an open space with a roof rather than a space like a room", for the tools and a
 crafting and maintenance table. It's the garden shed once its boards are cleared (same ID,
