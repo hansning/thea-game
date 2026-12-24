@@ -2,6 +2,9 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-24
+- Testing: "Change season" in the pause menu jumps to the next season on the same farm.
+
 ## 2026-12-23
 - Winter has snow on the ground everywhere outdoors, from Hans's Gemini painting. Long grass turns to straw poking through it; paths, beds and streets only get drifts, so they stay easy to read. Cattails dry to straw too.
 - Five new things to wear from the general store, for Thea and Leo: a headscarf and earmuffs (with the hats), and round glasses, a bead necklace and a green scarf (with the accessories). Glasses and a scarf or necklace go on along with the apron. Prices are placeholders.

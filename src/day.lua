@@ -37,6 +37,11 @@ function day.season()
   return day.seasonOf(day.number)
 end
 
+-- Testing ("Change season" in the pause menu): the same day of the next season.
+-- Only the date moves on. The day number stays, so crops, animals and
+-- friendships don't think months have gone by.
+function day.skipSeason() day.shift = day.shift + calendar.daysPerSeason end
+
 -- Which day of its season day n is (1 to daysPerSeason)
 function day.dayOfSeason(n)
   return (day.calendarDay(n) - 1) % calendar.daysPerSeason + 1

@@ -598,6 +598,12 @@ local function pauseContext()
     onPerf = function() cyclePerf() end,   -- the speed tests, from Options (phones have no F1)
     onIntro = function() playIntro(true) end,
     onScene = function() nextTestScene() end,
+    onSeason = function()      -- testing: jump to the next season and see it straight away
+      state.menu = nil
+      day.skipSeason()
+      weather.setDay(day.number)
+      say(day.season().name .. " already? Where did the time go...")
+    end,
     inGame = true,
   }
 end
