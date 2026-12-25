@@ -33,13 +33,14 @@ licence travels with them and we don't sell the fonts on their own.
 
 ## Opening paintings ("Going home")
 `assets/scenes/going_home/`: painted 2026-12-24 with ComfyUI on Hans's Mac, using Stable Diffusion XL
-base 1.0 (CreativeML Open RAIL++-M licence) and the project's own LoRA, trained on Thea's art. Cropped,
-softened in colour and shrunk to 768x768. Full-size pictures: `review/opening-stills/` on the art-review branch.
+base 1.0 (CreativeML Open RAIL++-M licence) alone, in the manner of the Japanese printmaker Kawase Hasui (Hans's
+choice). No print of his is copied. Trimmed and shrunk to 768x768 by tools/crop_opening.py. Full-size
+pictures: `review/opening-stills-hasui/` on the art-review branch.
 
 ## Sounds
 Everything in `assets/sounds/` except the music was made for this project on 2026-12-24 by `tools/make_sounds.py`,
 from noise and plain tones. Nothing was recorded, sampled or downloaded, so there's no outside licence. That
-includes the bird calls and crickets, which are imitations.
+includes the bird calls, crickets and frogs, which are imitations.
 When a file is replaced by a recording, list it here: file, who made it, the page it came from, its licence and the
 date. Use only CC0, public domain, CC BY (credit needed) or Hans's own recordings. Never "NonCommercial".
 

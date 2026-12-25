@@ -103,7 +103,8 @@ def piece(folders, sheet, row, col, mirror=False, half=True, loose=False):
         top, bottom = (int(part * im.height) for part in ROWS[sheet][row - 1:row + 1])
     im = im.crop((int((col - 1) * w) + 4 + dx, int(top) + 4, int(col * w) - 4, int(bottom) - 4))
     # (leaves have grey showing in hundreds of tiny gaps: there, every grey pixel goes)
-    leafy = sheet == "trees" or sheet == "young" and row * 4 + col > 10
+    # (the same between the slats of the wooden chairs)
+    leafy = (sheet, row, col) in (("house", 2, 1), ("back", 1, 2)) or sheet == "trees" or sheet == "young" and row * 4 + col > 10
     pp.remove_background(im, pp.background_colour(im), not leafy, pockets=True)
     im.putalpha(im.getchannel("A").point(lambda a: 0 if a <= pp.FAINT else a))
     im = im.crop(im.getbbox())

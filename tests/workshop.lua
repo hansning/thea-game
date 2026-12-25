@@ -81,4 +81,24 @@ assert(farm.plotAt(crops["base.garlic"].col, crops["base.garlic"].row).crop == "
 data.version = 31
 assert(not require("src.farm_move").update(data))
 
+-- the winter sharpening: only in winter, once for each tool, good until the next one
+local day, sharpen = require("src.day"), require("data.workshop").sharpen
+farm.setup(); farm.apply({ type = "rebuild", id = b.def.id }); farm.finds = nil
+local axe = { id = "base.axe" }
+local function goTo(season) repeat day.number = day.number + 1 until day.season().key == season end
+day.number = 1
+assert(not workshop.toSharpen() and not farm.apply({ type = "sharpen", id = "base.axe" }), "not in spring")
+goTo("winter")
+for _, s in ipairs(sharpen) do
+  assert(workshop.toSharpen() == s and workshop.swing({ id = s.tool }, "x") == 1)
+  assert(farm.apply({ type = "sharpen", id = s.tool }) and workshop.swing({ id = s.tool }, "x") == sharpen.swing)
+end
+assert(not workshop.toSharpen(), "once a winter")
+local kept = farm.saveData(); farm.setup(); assert(workshop.swing(axe, "chop") == 1, "not on a new farm")
+farm.loadData(kept, false, 31)
+goTo("spring"); assert(workshop.swing(axe, "chop") == sharpen.swing, "still sharp in spring, and after loading")
+goTo("autumn"); assert(workshop.swing(axe, "chop") == sharpen.swing)
+goTo("winter"); assert(workshop.swing(axe, "chop") == 1 and workshop.toSharpen() == sharpen[1], "and again next winter")
+kept.edges = nil; farm.loadData(kept, false, 31); assert(workshop.swing(axe, "chop") == 1, "older saves")
+
 print("All workshop checks passed.")

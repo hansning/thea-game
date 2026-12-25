@@ -323,6 +323,11 @@ function quests.remind(id)
 end
 
 -- ------------------------------------------------------------ for the journal
+-- {name}, {pet} and so on filled in (main.lua heroText), if the game is there to do it
+local function words(text)
+  return quests.hooks.words and quests.hooks.words(text) or text
+end
+
 -- What's on the To do page: a list of { title, lines = { { text, done } } }
 -- for active tasks, then hints for waiting ones, then the titles done.
 function quests.journal()
@@ -333,12 +338,12 @@ function quests.journal()
       local lines = {}
       for i, step in ipairs(q.steps) do
         local n, max = st.counts[i], stepCount(step)
-        local text = step.text
+        local text = words(step.text)
         if st.skipped and st.skipped[i] then text = text .. " (skipped: testing mode)"
         elseif max > 1 and n < max then text = text .. " (" .. n .. "/" .. max .. ")" end
         table.insert(lines, { text = text, done = n >= max })
       end
-      table.insert(active, { title = q.title, lines = lines })
+      table.insert(active, { title = words(q.title), lines = lines })
     elseif st and st.state == "waiting" then
       if q.from == "arrive" then            -- (a surprise: she hasn't been there yet)
       elseif q.from == "door" then table.insert(waiting, "Something may come in the post tomorrow.")
@@ -348,7 +353,7 @@ function quests.journal()
         table.insert(waiting, who .. " wanted a word with you, in the Wick.")
       end
     elseif st and st.state == "done" then
-      table.insert(done, q.title)
+      table.insert(done, words(q.title))
     end
   end
   return active, waiting, done, #list

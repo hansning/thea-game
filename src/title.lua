@@ -5,6 +5,7 @@ local palette = require("data.palette")
 local hud = require("src.hud")
 local heroPage = require("src.hero_page")
 local jobPage = require("src.job_page")
+local petPage = require("src.pet_page")
 local dollars = require("src.market").dollars
 
 local title = {}
@@ -170,11 +171,20 @@ function title.update(state, input, ctx)
   if state.titlePage == "job" then
     jobPage.update(state, input,
       function(job)
-        state.titlePage = "menu"
-        state.newHero.job = job
-        ctx.onNewGame(state.spot, state.newHero)
+        state.titlePage, state.newHero.job = "pet", job
+        petPage.open(state)
       end,
       function() state.titlePage, state.heroPage = "hero", state.newHeroPage end)
+    return
+  end
+  -- and are they a cat person or a dog person? (src/pet_page.lua)
+  if state.titlePage == "pet" then
+    petPage.update(state, input,
+      function(pet)
+        state.titlePage, state.newHero.pet = "menu", pet
+        ctx.onNewGame(state.spot, state.newHero)
+      end,
+      function() state.titlePage = "job" end)
     return
   end
 
@@ -244,6 +254,8 @@ function title.draw(state, ctx)
     heroPage.draw(state)
   elseif state.titlePage == "job" then
     jobPage.draw(state)
+  elseif state.titlePage == "pet" then
+    petPage.draw(state)
   else
     title.drawMenu(state, ctx)
   end

@@ -154,15 +154,18 @@ local function heroName()
   return state.heroName or (heroes[state.hero or "thea"] or heroes.thea).name
 end
 
--- Story lines say {name}, {they}, {them}, {their} for the hero (data/heroes.lua),
+-- Story lines say {name}, {they}, {them}, {their} for the hero (data/heroes.lua) and
+-- {pet} for the animal picked at New Game ("barn cat" or "farm dog"),
 -- so Thea and Leo share one story. Thea is the default.
 local function heroText(text)
   local hero = heroes[state.hero or "thea"] or heroes.thea
   return (text:gsub("{(%a+)}", function(key)
-    local word = key == "name" and heroName() or hero[key]
+    local word = key == "name" and heroName() or key == "pet" and critters.starterName() or hero[key]
     return type(word) == "string" and word or nil
   end))
 end
+
+game.heroText = heroText
 
 local function say(text)
   text = heroText(text)
@@ -304,6 +307,7 @@ local function goToSleep(why)
   require("src.hot_spring").leave()        -- (out of the water first)
   require("src.climb").leave()             -- (and down off the rocks)
   require("src.rest").stop()               -- (and out of the armchair)
+  require("src.sit").stop()
   sleepTimer = 0
   say(why)
 end
@@ -524,6 +528,10 @@ local function openingContext()
     -- worn down, and hasn't had lunch yet
     hungry = farm.finds and player.energy < require("data.opening").lunch.below
       and not (farm.finds.thought and farm.finds.thought.lunch),
+    -- still farming in clothes from the city, with boxes left that may hold something better
+    cityClothes = farm.finds and not (farm.finds.thought and farm.finds.thought.clothes)
+      and wardrobe.worn.bottom ~= "base.trousers" and not wardrobe.worn.full
+      and not wardrobe.owned[require("data.opening").clothes.item] and require("src.house").boxesLeft() > 0,
     -- (seed tins still hidden, and the energy to plant what's in them)
     tins = farm.finds and farm.finds.tins and next(farm.finds.tins) ~= nil and player.energy > 40,
     tired = function(job)
@@ -552,6 +560,7 @@ local function startNewGame(spot, choices)
   wardrobe.newGame(choices.shirt)
   wardrobe.setLook(choices.look)
   wardrobe.apply(state.hero)
+  critters.starter = choices.pet or "base.barn_cat"  -- who's waiting at the porch (src/pet_page.lua)
   stats.job = choices.job                -- their old job in the city (src/job_page.lua)
   newFarm()
   state.scene, state.menu = "place", nil
@@ -966,6 +975,7 @@ function realUpdate(dt)
     return
   end
   -- dozing in the armchair: up again when something needs her, or at a button
+  require("src.sit").update(dt)
   local upAgain = require("src.rest").update(dt)
   if upAgain then say(upAgain) end
   if input.wasPressed("pause") then
@@ -1133,8 +1143,8 @@ function realUpdate(dt)
     local thought, found = require("src.opening").update(dt, openingContext,
       state.messageTimer <= 0 and #sayQueue == 0 and not player.isBusy() and not game.travel and not cutscene.active)
     if found then
-      bag.add(found.item, found.count)
-      if found.once then                                -- (lunch comes only once)
+      if found.item then bag.add(found.item, found.count) end
+      if found.once then                                -- (lunch and the wish for work clothes come only once)
         farm.finds.thought = farm.finds.thought or {}
         farm.finds.thought[found.once] = true
       end
@@ -1146,7 +1156,13 @@ function realUpdate(dt)
       require("src.opening").explore(col, row)
       local memory = require("src.farm_finds").memory(farm, col, row, dt,
         not thought and state.messageTimer <= 0 and #sayQueue == 0 and not cutscene.active and not game.travel)
-      if memory then think(memory) end
+      if memory then think(memory)
+      elseif farm.finds and not thought and state.messageTimer <= 0 and #sayQueue == 0 and not cutscene.active then
+        -- and the first time she comes across the kitten or puppy, she says hello
+        farm.finds.thought = farm.finds.thought or {}
+        local hello = require("src.opening").meet(critters.get(critters.starter), player.x, player.y, farm.finds.thought)
+        if hello then think(hello) end
+      end
     end
   end
   if raccoon.justAte then
@@ -1281,9 +1297,11 @@ local function drawLifted(view, viewW, zoom)
       love.graphics.pop()
     end
   end
-  -- 4. the house picture, fading away as the roof lifts off
+  -- 4. the house picture, fading away as the roof lifts off (after its
+  --    neighbours in front, drawn again over the rooms)
   love.graphics.push()
   love.graphics.translate(-camera.x, -camera.y)
+  if b and fade > 0 then worldDraw.drawNeighboursOver(b) end
   if b then worldDraw.drawBuildingOver(b, 1 - fade) else worldDraw.drawHouseOver(1 - fade) end
   love.graphics.pop()
   if late > 0 then

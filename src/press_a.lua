@@ -40,7 +40,7 @@ local state = game.state
 local function playActionEffect(action, plot, tool)
   local x, y = plot.x, plot.y
   local fx = player.facingVector()
-  local slow = require("src.farm_finds").rustSlow(farm, action)      -- (a rusty tool)
+  local slow = require("src.workshop").swing(tool, action)      -- (a rusty tool, or a sharp one)
   local function wait(seconds, fn) game.wait(seconds * slow, fn) end
   player.startAction(action == "harvest" and (tool and "fork" or "pick") or action, tool and tool.icon, tool and tool.held, slow)
   if plot.lively and (action == "loosen" or action == "rake") and (plot.id + day.number) % 3 == 0 then
@@ -262,6 +262,7 @@ local function pressA()
     stats.event("repair")
     return
   elseif target.kind == "clutter" then
+    if target.look then game.say(target.look) return end
     if not target.label then return end
     local def = target.clutter.def
     farm.apply({ type = "clear", id = target.clutter.id })
@@ -397,10 +398,12 @@ local function pressA()
     for _, g in ipairs(found.gives or {}) do bag.add(g[1], g[2]) end
     if found.money then market.money = market.money + found.money end
     local left = house.boxesLeft()
-    game.say(found.text .. (left > 0 and ("  (" .. left .. " boxes to go)") or "  That was the last box!"))
+    game.say(found.text .. (left > 0 and ("  (" .. left .. (left == 1 and " box" or " boxes") .. " to go)") or "  That was the last box!"))
     if house.sortedCount() == 1 then
       game.sayNext("There's a list tucked in the lid, in Dad's left-handed scrawl: all the jobs they couldn't get to. (Start, Fix-it list)")
     end
+    local clothes = farm.finds and require("src.opening").clothesIn(house.sortedCount(), require("src.wardrobe").owned)
+    if clothes then game.sayNext(clothes) end          -- (farms from before the opening don't have them)
     quests.event("sort")
     return
   end
@@ -473,9 +476,12 @@ local function pressA()
     end
   elseif target.kind == "bed" then
     game.goToSleep("Time for a rest. Zzz...")
+  elseif target.kind == "sit" and target.seat then
+    require("src.sit").start(target.seat)
+    if map.regionOfRow(target.row) == "house" then game.say(require("data.house").looks.C) end
   elseif target.kind == "rest" then
-    require("src.rest").start()
-    game.say("Dad's spot. I'll close my eyes for a bit... (A or a step to get up)")
+    require("src.rest").start(target.col, target.row)
+    game.say("Dad's spot, and Mum's old quilt. I'll sit for a bit... (A or a step to get up)")
   elseif target.kind == "supper" then
     -- the screen fades, the rest of the day goes by, and it's evening
     local supper = require("data.opening").supper
@@ -504,6 +510,11 @@ local function pressA()
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     game.say(target.rusty.said)
+  elseif target.kind == "sharpen" then       -- the workbench in winter: one tool a press
+    farm.apply({ type = "sharpen", id = target.dull.tool })
+    player.startAction("pick")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    game.say(target.dull.said)
   elseif target.kind == "workbench" then     -- the backpack, open at its Craft pocket
     state.menu, state.menuIndex, state.tab = "backpack", 1, 3
   elseif target.kind == "rack" then
@@ -563,7 +574,7 @@ local function pressA()
     if farm.apply({ type = "chop", col = col, row = row, day = day.number, by = "p1" }) then
       player.energy = player.energy - game.energyCost("chop")
       stats.event("chop")
-      local slow = require("src.farm_finds").rustSlow(farm, "chop")
+      local slow = require("src.workshop").swing(game.currentTool(), "chop")
       player.startAction("chop", game.currentTool().icon, nil, slow)
       local felled = farm.lastFelled
       -- the hit lands partway through the swing (see chop in src/player.lua)

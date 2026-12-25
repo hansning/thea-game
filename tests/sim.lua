@@ -479,7 +479,7 @@ do
     local spots = { first or { status = "empty" }, { status = "empty" }, { status = "empty" }, testing = { status = "empty" } }
     return { spots = spots, readSpots = function() end, options = defaultOptions, showQuit = showQuit,
       onQuit = function() did = "quit" end, onContinue = function(spot) did = "continue " .. spot end,
-      onNewGame = function(spot, choices) did = "new " .. spot .. " " .. (choices and choices.hero or "") end }
+      onNewGame = function(spot, choices) did = "new " .. spot .. " " .. (choices and choices.hero .. " " .. choices.pet or "") end }
   end
   local function play(ctx, ...)
     local menu = {}
@@ -487,21 +487,23 @@ do
     for _, job in ipairs({ ... }) do title.update(menu, pressed(job), ctx) end
     return menu
   end
-  play(context(), "confirm", "confirm", "confirm", "confirm")
-  check(did == "new 1 thea", "an empty spot starts a new game there")
+  local menu = play(context(), "confirm", "confirm", "confirm", "confirm")
+  check(menu.titlePage == "pet" and menu.petIndex == 1 and not did, "cat person or dog person comes last")
+  play(context(), "confirm", "confirm", "confirm", "confirm", "confirm")
+  check(did == "new 1 thea base.barn_cat", "an empty spot starts a new game there")
   check(play(context(), "confirm", "confirm", "confirm").jobIndex == 1,
     "a job is chosen as soon as the job page shows (it's drawn before its first update)")
-  play(context(), "confirm", "down", "down", "confirm", "confirm", "confirm")
-  check(did == "new 3 thea", "the third spot starts in the third spot")
+  play(context(), "confirm", "down", "down", "confirm", "confirm", "confirm", "down", "confirm")
+  check(did == "new 3 thea base.farm_dog", "the third spot starts in the third spot")
   local farmThere = { status = "saved", summary = {} }
   play(context(farmThere), "confirm", "confirm", "confirm")
   check(did == "continue 1", "a spot with a farm carries on")
-  local menu = play(context(farmThere), "confirm", "confirm", "down", "confirm")
+  menu = play(context(farmThere), "confirm", "confirm", "down", "confirm")
   check(menu.titlePage == "confirm" and not did, "starting over asks first")
   play(context(farmThere), "confirm", "confirm", "down", "confirm", "confirm")
   check(not did, "and No is the answer it offers")
-  play(context(farmThere), "confirm", "confirm", "down", "confirm", "up", "confirm", "confirm", "confirm")
-  check(did == "new 1 thea", "Yes starts over, after the hero and the job")
+  play(context(farmThere), "confirm", "confirm", "down", "confirm", "up", "confirm", "confirm", "confirm", "confirm")
+  check(did == "new 1 thea base.barn_cat", "Yes starts over, after the hero, the job and the pet")
   menu = play(context({ status = "newer" }), "confirm", "confirm")
   check(menu.titlePage == "spots" and not did, "a farm from a newer game is left alone")
   play(context(), "down", "confirm")

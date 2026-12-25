@@ -25,16 +25,41 @@ local furniture = {}
 local rooms = {}
 for _, room in ipairs(interiors.rooms) do rooms[room.region] = room end
 
+-- How far below the middle of its footprint a piece's front corner is on screen
+function furniture.drop(pose) return art.furniture[pose].sides / 6 end
+
 -- One picture with the middle of its footprint at screen point (sx, sy).
 function furniture.at(sheet, pose, sx, sy, flip)
   return sprites.drawPainted("base." .. sheet, pose, 0, sx, sy + art[sheet][pose].sides / 6, flip)
+end
+
+-- Shelves were painted at a flatter angle than the game's walls (their front
+-- edge drops about 1 in 2.7 instead of 1 in 2), so they're tilted to match
+-- the wall behind them (Hans 2026-12-23: "a bit of skew"). Measured on the
+-- sheet: how much steeper their front edge has to get.
+-- Shop counters too ("this is askew", Hans 2026-12-23).
+local SKEW = { bookshelf = 0.08 }
+local CORNER = 8                 -- (how far the corner shelf moves along)
+local function skewOf(pose)
+  return SKEW[pose] or (pose:find("^shelf_") and 0.13) or (pose:find("^counter") and 0.13)
 end
 
 -- A piece of furniture with the middle of its footprint at world point (wx, wy).
 local function put(pose, wx, wy, flip)
   local sx, sy = iso.point(wx, wy)
   love.graphics.setColor(1, 1, 1)
-  return furniture.at("furniture", pose, sx, sy, flip)
+  local k = skewOf(pose)
+  if not k then return furniture.at("furniture", pose, sx, sy, flip) end
+  -- tilt round the middle of its footprint (mirrored on a left wall);
+  -- (a tilted picture can't join a batch of still things: src/stills.lua)
+  local stills = require("src.stills")
+  if stills.listening then stills.refuse() end
+  love.graphics.push()
+  love.graphics.translate(sx, sy)
+  love.graphics.shear(0, flip and -k or k)
+  local ok = furniture.at("furniture", pose, 0, 0, flip)
+  love.graphics.pop()
+  return ok
 end
 
 -- One tile's share of a piece that is longer than a tile (a bed, a counter).
@@ -58,6 +83,18 @@ local function putStrip(pose, wx, wy, flip, from, to)
   y = y + p.sides / 6
   if not sprites.exact then x, y = iso.snap(x), iso.snap(y) end
   love.graphics.setColor(1, 1, 1)
+  local k = skewOf(pose)
+  if k then
+    -- (tilted like put() does; it can't join a batch of still things)
+    local stills = require("src.stills")
+    if stills.listening then stills.refuse() end
+    love.graphics.push()
+    love.graphics.translate(x, y)
+    love.graphics.shear(0, flip and -k or k)
+    love.graphics.draw(sheet.image, strip, 0, 0, 0, flip and -s or s, s, half - a, def.anchor[2])
+    love.graphics.pop()
+    return true
+  end
   love.graphics.draw(sheet.image, strip, x, y, 0, flip and -s or s, s, half - a, def.anchor[2])
   return true
 end
@@ -109,6 +146,22 @@ local function nearHearth(col, row)
   return false
 end
 
+-- Beside the hearth an armchair is turned toward the fire's side of the room
+furniture.armchairFlip = nearHearth
+
+-- Which picture the chair ("C") on this tile is, whether it's mirrored, and how
+-- deep in its tile it stands. region = the room (nil = an ordinary one).
+-- nil for a school desk, which has its seat painted on. (src/sit.lua asks too.)
+function furniture.chairAt(col, row, region)
+  if region == "in_school" then return nil end
+  if region == "in_church" then return "pew_back", false, 11 end        -- facing the altar
+  -- a chair turns to face the table beside it
+  if map.letter(col, row - 1) == "T" then return "chair_back", false, 12 end
+  if map.letter(col - 1, row) == "T" then return "chair_back", true, 12 end
+  if map.letter(col - 1, row) == "z" then return "chair", true, 12 end   -- its back to the bookshelf
+  return "chair", map.letter(col + 1, row) == "T", 12
+end
+
 -- An oval looking glass hung on the back wall, its foot over world point
 -- (wx, wy). The wall runs down to the right on screen, so the oval leans with it.
 local function lookingGlass(wx, wy)
@@ -116,6 +169,8 @@ local function lookingGlass(wx, wy)
   love.graphics.push()
   love.graphics.translate(sx, sy - 28)
   love.graphics.shear(0, 0.5)
+  love.graphics.setColor(1, 1, 1)
+  if sprites.drawPainted("base.farm_more", "mirror", 0, 0, 9) then love.graphics.pop() return end
   love.graphics.setColor(palette.get("bark"))
   love.graphics.ellipse("fill", 0, 0, 6, 8.5)
   love.graphics.setColor(palette.get("lake_light"))
@@ -139,8 +194,7 @@ local pieces = {
     return true
   end,
   o = function(col, row, x, y)
-    -- beside the hearth it's turned toward the fire's side of the room
-    return put("armchair", x + 12, y + 12, nearHearth(col, row))
+    return put("armchair", x + 12, y + 12, furniture.armchairFlip(col, row))
   end,
   q = function(col, row, x, y)
     -- the hero's own has a looking glass over it (src/mirror.lua)
@@ -167,11 +221,8 @@ local pieces = {
     elseif room and room.region == "in_school" then
       return put("school_desk", x + 12, y + 12)
     end
-    -- a chair turns to face the table beside it
-    if map.letter(col, row - 1) == "T" then return put("chair_back", x + 12, y + 12) end
-    if map.letter(col - 1, row) == "T" then return put("chair_back", x + 12, y + 12, true) end
-    if map.letter(col - 1, row) == "z" then return put("chair", x + 12, y + 12, true) end   -- its back to the bookshelf
-    return put("chair", x + 12, y + 12, map.letter(col + 1, row) == "T")
+    local pose, flip = furniture.chairAt(col, row)
+    return put(pose, x + 12, y + 12, flip)
   end,
   z = function(col, row, x, y)
     if onLeftWall(col, row) then return put("bookshelf", x + 8, y + 12, true) end
@@ -208,7 +259,12 @@ local pieces = {
   [")"] = function(col, row, x, y, room)
     local kinds = room and room.shelves or { "goods" }
     local pose = "shelf_" .. kinds[(col + row) % #kinds + 1]
-    if onLeftWall(col, row) then return put(pose, x + 7, y + 12, true) end
+    -- (on the left wall they sit a little further back, so the run meets the
+    -- back wall's shelves in the corner: Hans 2026-12-23 "make them meet")
+    if onLeftWall(col, row) then return put(pose, x + 7, y + 6, true) end
+    -- (the corner one moves along a little, so its end lines up with the
+    -- left wall's shelves in front of it: Hans 2026-12-23 "misaligned here")
+    if map.letter(col, row + 1) == ")" and onLeftWall(col, row + 1) then return put(pose, x + 12 + CORNER, y + 8) end
     return put(pose, x + 12, y + 8)
   end,
   ["?"] = function(col, row, x, y) return put("spiral_stairs", x + 12, y + 12) end,
@@ -253,8 +309,11 @@ function furniture.outdoor(pose, sx, sy, flip, alpha)
     return true
   end
   -- in winter, the same thing with snow on it, if that's painted
+  local size = art.outdoor[pose].size or 1
+  local foot = sy + art.outdoor[pose].sides / 6 * size
   if require("src.day").season().key == "winter"
-    and sprites.drawPainted("base.outdoor_winter", pose, 0, sx, sy + art.outdoor[pose].sides / 6, flip) then return true end
+    and sprites.drawPainted("base.outdoor_winter", pose, 0, sx, foot, flip, size) then return true end
+  if size ~= 1 then return sprites.drawPainted("base.outdoor", pose, 0, sx, foot, flip, size) end
   return furniture.at("outdoor", pose, sx, sy, flip)
 end
 

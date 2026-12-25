@@ -63,6 +63,27 @@ return {
     after = "Mum used to tie this on me, twice around. \"One small bed at a time,\" she'd say. I think she'd like mine.",
   },
 
+  -- Proper work clothes (Hans): once the digging has begun in her city jeans, she wishes
+  -- for some. The next box she sorts after the first few has Dad's old overalls at the
+  -- bottom. Only for looks and the memory: nothing needs them.
+  clothes = {
+    item = "base.plaid_overalls",
+    task = "base.q_bed", kind = "loosen", from = 2,      -- the wish comes after this many tiles dug
+    wish = "Mud to the knees already. I should probably get some proper work clothes. "
+      .. "There's still one box in the house I haven't opened.",
+    boxes = 3,                                           -- not in the first ones (the first task's boxes)
+    found = "And underneath: Dad's old overalls and his plaid shirt. The right sleeve is patched, "
+      .. "where his arm kept catching. (the dresser upstairs, to put them on)",
+    worn = "I have to roll the cuffs up twice. They still smell of hay and machine oil. All right, Dad. Let's get to work.",
+  },
+
+  -- The animal picked at New Game (src/pet_page.lua): the first time she's this close (world pixels)
+  meet = {
+    near = 60,
+    ["base.barn_cat"] = "Well, hello. Have you been looking after the place while I was gone? (face the cat, A to pet)",
+    ["base.farm_dog"] = "Oh! Hello there. Where did you come from? You look hungry too. (face the dog, A to pet)",
+  },
+
   thoughts = {
     { task = "base.q_home", kind = "sort", from = 2, cost = "sort",
       wall = "I remember Mum saying: unpack before you wander. There's still one box to sort.",

@@ -128,14 +128,14 @@ local VILLAGE = {
   "llll*lll*ll*ll*llllllllllllll*lllllllllllllllllllllllllllllllllllllllllllllllllllll*llllllllllllllllll*llllllllll*lll*l*lllllll*lll",
   "lllllllllllllllllllllllllllllllllllllllllllllllllll&&&&llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
   "lllllllllllllllllaaaaaaaaaaaaaaaa*aaaaaaallllllllll&&&&lllllllllllllllllll*llll*l*llll*lllllllllllllll*l*llllllllllllllllll*llllll*",
-  "lllll&&&&&&&&llllaaaaaaaaaaaaaaaaaaaaaaaalllllll**l&&&&lllllllllllllllllllllllllllllllllllllllllllllllllllll7777777777lllllllllllll",
-  "lllll&&&&&&&&llllaaaaaaaaa*aaaaaaaaaaaaaallllllllll&&&&llllllllllllllllllllllllllllllll&&&&&lllll*lll*llllll7777777777lllllllll*lll",
-  "lllll&&&&&&&&llllaaaaaaaaaaaaaaaaaaaaaaaallll&&&lll&&&&ll&&&llllll&&&&&lllllllllll&&&&l&&&&&llllllllllllllll7777777777lllllllllllll",
-  "lllll&&&&&&&&llllaaaaaaaaaaaaaaaaaaaaaaa&&&&l&&&lllllllll&&&ll&&&l&&&&&llll&&&&&ll&&&&l&&&&&lllllllllllll*ll7777777777ll*llllllllll",
-  "lllll&&&&&&&&llllllllllll&&&lllll&&&&lll&&&&l&&&ll&&&&ccl&&&ll&&&l&&&&&llll&&&&&ll&&&&l&&&&&*lll*&&&&*llllll7777777777l*ll*llllllll",
-  "lllll&&&&&&&&llllllllllll&&&lllll&&&&lll&&&&l&&&ll&&&&ccl&&&ll&&&l&&&&&llll&&&&&ll&&&&l&&&&&ll*ll&&&&lll*lll7777777777l*lllllllllll",
-  "lllllllllllllllllllllllll&&&lllll&&&&lll&&&&llllll&&&&ccl&&&llllll&&&&&llll&&&&&lllllllllllllllll&&&&lllllll7777777777lllllllllllll",
-  "ll*llllllllllllll*lllcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllllllll7777777777llllllll*l*ll",
+  "lllll&&&&&&&&llllaaaaaaaaaaaaaaaaaaaaaaaalllllll**l&&&&llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+  "lllll&&&&&&&&llllaaaaaaaaa*aaaaaaaaaaaaaallllllllll&&&&llllllllllllllllllllllllllllllll&&&&&lllll*lll*lllllllllllllllllllllllll*lll",
+  "lllll&&&&&&&&llllaaaaaaaaaaaaaaaaaaaaaaaallll&&&lll&&&&ll&&&llllll&&&&&lllllllllll&&&&l&&&&&lllllllllllllllllllllllllllllllllllllll",
+  "lllll&&&&&&&&llllaaaaaaaaaaaaaaaaaaaaaaa&&&&l&&&lllllllll&&&ll&&&l&&&&&llll&&&&&ll&&&&l&&&&&lllllllllllll*llllllllllllll*llllllllll",
+  "lllll&&&&&&&&llllllllllll&&&lllll&&&&lll&&&&l&&&ll&&&&ccl&&&ll&&&l&&&&&llll&&&&&ll&&&&l&&&&&*lll*&&&&*llllllllll777llll*ll*llllllll",
+  "lllll&&&&&&&&llllllllllll&&&lllll&&&&lll&&&&l&&&ll&&&&ccl&&&ll&&&l&&&&&llll&&&&&ll&&&&l&&&&&ll*ll&&&&lll*lllllll777llll*lllllllllll",
+  "lllllllllllllllllllllllll&&&lllll&&&&lll&&&&llllll&&&&ccl&&&llllll&&&&&llll&&&&&lllllllllllllllll&&&&lllllllllll777llllllllllllllll",
+  "ll*llllllllllllll*lllcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllllllllllll777lllllllllll*l*ll",
   "lllllllllllllllllllllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccllllllllllllllllllll*ll*llll",
   "*llllllllllllllllllllcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllllllllll*lllllll*ll",
   "llllllllllllllllllllllllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllcccccccccccllllllllllllllllaaaaaaaaaall",
@@ -144,13 +144,13 @@ local VILLAGE = {
   "llllllllllllllllllllllllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllcccllbbbbbbbbbbblllllllllllaaaaaaaaaaal",
   "llllllllllllllllll*lllllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllcccllb^bbb/bbbbblllllllllllaaaaaaaa**al",
   "llllll&&&&&llll*llllllllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllcccllbbbbbbbbbbblllll*l*lllaaaa*aaaaaal",
-  "llllll&&&&&llllllll*llllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllcccllb]b]bbb[bbblllllllllllaaaaaaaaaaal",
-  "llllll&&&&&llllllll&&&&ll111llllllllllllllllllllllllllccllllllllllllllllllll000000llllllllllcccllbbbbbbbbbbblllllllllllaaaaaaaaaaal",
-  "llllll&&&&&l&&&&lll&&&&ll111llllllllllllll&&&&&&444444cc&&&&&&&&&&&&llllllll000000llllllllllcccllbbbbbbbbbb-lllllll*lllaaaa*aaaaaal",
-  "ll&&&l&&&&&l&&&&lll&&&&ll111llll5555llllll&&&&&&444444cc&&&&&&&&&&&&llllllll000000llllllllllccc&&&&l&&&&l&&&&&l*&&&llllaaaaaaaaa*al",
-  "ll&&&l&&&&&l&&&&ll*&&&&ll111llll5555llllll&&&&&&444444cc&&&&&&&&&&&&l22222ll000000lll&&&llllccc&&&&l&&&&l&&&&&ll&&&lllla*aaaaa**aal",
-  "ll&&&lllllll&&&&lll&&&&ll111llll5555llllll&&&&&&444444cc&&&&&&&&&&&&l22222ll000000lll&&&llllccc&&&&l&&&&l&&&&&ll&&&llllaaaaaaaaaaal",
-  "lllllllllllllllllllllllll111llll5555llllll&&&&&&444444cc&&&&&&&&&&&&l22222ll000000lll&&&llllccc&&&&l&&&&l&&&&&lllllllllaaaaaaaaaaal",
+  "llllll&&&&&llllllll*llllllllllllllllllllllllllllllllllcclllllllllllllllllllll00000llllllllllcccllb]b]bbb[bbblllllllllllaaaaaaaaaaal",
+  "llllll&&&&&llllllll&&&&ll111llllllllllllllllllllllllllcclllllllllllllllllllll00000llllllllllcccllbbbbbbbbbbblllllllllllaaaaaaaaaaal",
+  "llllll&&&&&l&&&&lll&&&&ll111llllllllllllll&&&&&&444444cc&&&&&&&&&&&&lllllllll00000llllllllllcccllbbbbbbbbbb-lllllll*lllaaaa*aaaaaal",
+  "ll&&&l&&&&&l&&&&lll&&&&ll111llll5555llllll&&&&&&444444cc&&&&&&&&&&&&l22222lll00000llllllllllccc&&&&l&&&&l&&&&&l*&&&llllaaaaaaaaa*al",
+  "ll&&&l&&&&&l&&&&ll*&&&&ll111llll5555llllll&&&&&&444444cc&&&&&&&&&&&&l22222lll00000lll&&&llllccc&&&&l&&&&l&&&&&ll&&&lllla*aaaaa**aal",
+  "ll&&&lllllll&&&&lll&&&&ll111llll5555llllll&&&&&&444444cc&&&&&&&&&&&&l22222lll00000lll&&&llllccc&&&&l&&&&l&&&&&ll&&&llllaaaaaaaaaaal",
+  "lllllllllllllllllllllllll111llll5555llllll&&&&&&444444cc&&&&&&&&&&&&l22222lll00000lll&&&llllccc&&&&l&&&&l&&&&&lllllllllaaaaaaaaaaal",
   "Gsssssssssssssssssssssssssssssssssssssssssssssssssssssccsssssssssssssssssssssssssssssssssssscccsssssssssssssssssssssssssssssssll*l*",
   "ssssssssssssssssssssssssssssssssssssssssssssssssssssssccsssssssssssssssssssssssssssssssssssscccssssssssssssssssssssssssssssssslllll",
   "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllll",
@@ -160,16 +160,16 @@ local VILLAGE = {
   "Gssssssssssssssssscccssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssscccssssssssssssssssssssssssssssssslllll",
   "llllllllllllllllllcccllllllllllllllllll&&&&&lsssssssssssssssssssslllllllllllllllllllllllllllcccllllllllllllllllllllllllllllllllllll",
   "llllllllllllllllllcccllllllllllllllllll&&&&&lsssssssssssssssssssslllllllllllllllllllllllllllccclllllllllllllllll*llllllllllllll*lll",
-  "llllllllllllllllllcccllllllllllllllllll&&&&&lsssssssssssssssssssslllllllllllllllllllllllllllcccllllllllllllllllllllllllllllllllllll",
-  "aaaaaaa*llllllllllcccllllllllllllllllll&&&&&lsss!ssss!sssss!sssssllllllllllllllllllll*llllllcccllll88888lllllllllllll*llllllllll*ll",
-  "aaaaaaaaal*lllllllcccllllllllllllllllll&&&&&lsssssssssssssssssssslllllllllllllllllllllllllllcccllll88888lllllllllllllllllll*lllllll",
-  "aaaaaaa*alllllllllcccllllllllllllllllll&&&&&lsssssssssssssssssssslllllllllllllllllllllllllllcccllll88888lllllllllllllllllllllllllll",
-  "aaaaaaaaalllllllllcccllllllllllllllllll&&&&&lsssssssssssssssssssslllllllll999999llllllllllllcccllll88888lllllllllllllllllllllllllll",
-  "aaaaaaaaalllll*lllcccl6666lllllllllllll&&&&&lsss!ssss!sssss!ss-ss&&&&&llll999999ll&&&&&&llllccclllllllllllllllllllll&&&lllllll*llll",
-  "aaaaaaaaalllllllllcccl6666lllllllllllll&&&&&lssssssssssssssssssss&&&&&llll999999ll&&&&&&llllccclllllllllllllllllllll&&&llllllll*lll",
-  "aaaaaaa*el*lllllllcccl6666llllll333llll&&&&&lssssssssssssssssssss&&&&&llll999999ll&&&&&&llllcccllllllllllll**ll*llll&&&llllllllllll",
-  "aaaaaaaaalllllllllcccl6666llllll333llll&&&&&l-llllllllcclllllllll&&&&&llll999999ll&&&&&&llllcccllllllllllllllllllllllllllllllllllll",
-  "aaaaaaaaalll*lllllcccl6666llllll333llll&&&&&llllllllllcclllllllll&&&&&llll999999ll&&&&&&llllcccllllllllll*lllll*l*lllllllllllllllll",
+  "llllllllllllllllllcccllllllllllllllllll&&&&&lsssssssssssssssssssslllllllllllllllllllllllllllcccllll8888llllllllllllllllllllllllllll",
+  "aaaaaaa*llllllllllcccllllllllllllllllll&&&&&lsss!ssss!sssss!sssssllllllllllllllllllll*llllllcccllll8888llllllllllllll*llllllllll*ll",
+  "aaaaaaaaal*lllllllcccllllllllllllllllll&&&&&lsssssssssssssssssssslllllllllllllllllllllllllllcccllll8888llllllllllllllllllll*lllllll",
+  "aaaaaaa*alllllllllcccllllllllllllllllll&&&&&lssssssssssssssssssssllllllllll99999llllllllllllcccllll8888llllllllllllllllllllllllllll",
+  "aaaaaaaaalllllllllcccllllllllllllllllll&&&&&lssssssssssssssssssssllllllllll99999llllllllllllcccllll8888llllllllllllllllllllllllllll",
+  "aaaaaaaaalllll*lllccc66666lllllllllllll&&&&&lsss!ssss!sssss!ss-ss&&&&&lllll99999ll&&&&&&llllccclllllllllllllllllllll&&&lllllll*llll",
+  "aaaaaaaaalllllllllccc66666lllllllllllll&&&&&lssssssssssssssssssss&&&&&lllll99999ll&&&&&&llllccclllllllllllllllllllll&&&llllllll*lll",
+  "aaaaaaa*el*lllllllccc66666llllll333llll&&&&&lssssssssssssssssssss&&&&&lllll99999ll&&&&&&llllcccllllllllllll**ll*llll&&&llllllllllll",
+  "aaaaaaaaalllllllllccc66666llllll333llll&&&&&l-llllllllcclllllllll&&&&&lllll99999ll&&&&&&llllcccllllllllllllllllllllllllllllllllllll",
+  "aaaaaaaaalll*lllllccc66666llllll333llll&&&&&llllllllllcclllllllll&&&&&lllll99999ll&&&&&&llllcccllllllllll*lllll*l*lllllllllllllllll",
   "aaaaaaa*llll*lllllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllll*l&&&&&llllllllllllllllllll",
   "aaaaaaalllllllllllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllll&&&&&llllllllllllllllllll",
   "lll*llllllllllllllccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccclllllllllll&&&&&llllllllllllllllllll",
@@ -185,12 +185,12 @@ local VILLAGE = {
   "lllll~~~~~~~~~l*llcccllllllllllllllllllllllll*llllllllccllllllllllllllllllllllllllllllllllllcccllllllllllvvvvvvvvvlllllllllllllllll",
   "lllll~~~~~~~~~llllccclllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllcccllllllllllvvvvvvvvvlllllllllllllllll",
   "lllll~~~~~~~~~rlllccclllllllllllllllllllllllllllllllllcclllllllllll&&&&&llllllllllllll*lllllcccllllllllllvvvvvvvvvlkllll*lll*llllll",
-  "llllll*~~~~lllllllccclllllllllllllllllllllllllllllllllcclllllllllll&&&&&llllllllllllllllllllcccllllllllllvvvvvvvvvllllllll*llll*ll*",
-  "llllll~~~~~lllllllccclllllllllllllllllllllllllllllllllccll&&&&&llll&&&&&llllllllllllllllllllcccll&&&&&&llvvvvvvvvvlllllllllllllllll",
-  "lllllllrrlllllllllccclllllllllllllllllllllllllllllllllccll&&&&&llll&&&&&llllllllllllllllllllcccll&&&&&&llllllll*l*l*llllll*llllllll",
-  "*lllll**llllllllllcccllllllll*&&&&&&&&&&&&&&&&&&&&&&&&ccll&&&&&lllllllllllllllll&&&&llllllllcccll&&&&&&ll*l*lll*llaaaaa*aaaaaaaaaal",
-  "lllllllllll*llllllcccl&&&lllll&&&&&&&&&&&&&&&&&&&&&&&&ccll&&&&&lllllllllllllllll&&&&ll*lllllcccll&&&&&&llllllllll*aaaaaaaaaaaaaaaal",
-  "llllllllllllllllllcccl&&&lllll&&&&&&&&&&&&&&&&&&&&&&&&ccll&&&&&lllllllllllllllll&&&&llllllllcccll&&&&&&lllllllllllaaaaaaaaaaaaaaaal",
+  "llllll*~~~~lllllllccclllllllllllllllllllllllllllllllllcclllllllllll&&&&&llllllllllllllllllllccclll&&&&lllvvvvvvvvvllllllll*llll*ll*",
+  "llllll~~~~~lllllllccclllllllllllllllllllllllllllllllllccll&&&&&llll&&&&&llllllllllllllllllllccclll&&&&lllvvvvvvvvvlllllllllllllllll",
+  "lllllllrrlllllllllccclllllllllllllllllllllllllllllllllccll&&&&&llll&&&&&llllllllllllllllllllccclll&&&&lllllllll*l*l*llllll*llllllll",
+  "*lllll**llllllllllcccllllllll*&&&&&&&&&&&&&&&&&&&&&&&&ccll&&&&&lllllllllllllllll&&&&llllllllccclll&&&&lll*l*lll*llaaaaa*aaaaaaaaaal",
+  "lllllllllll*llllllcccl&&&lllll&&&&&&&&&&&&&&&&&&&&&&&&ccll&&&&&lllllllllllllllll&&&&ll*lllllccclll&&&&lllllllllll*aaaaaaaaaaaaaaaal",
+  "llllllllllllllllllcccl&&&lllll&&&&&&&&&&&&&&&&&&&&&&&&ccll&&&&&lllllllllllllllll&&&&llllllllccclll&&&&llllllllllllaaaaaaaaaaaaaaaal",
   "lll**lllllll*lllllcccl&&&lllll&&&&&&&&&&&&&&&&&&&&&&&&ccllllllllllllll**llllllllllllllllllllccclllllllllllll*lll**aaaaaaaa*aaa*aaal",
   "llllllllllllllllllccclllllllll&&&&&&&&&&&&&&&&&&&&&&&&ccllllllllllllllllllllllllllllllllllllccclllllllllllllllllllaaaaaaaa*aaaaaaa*",
   "llllllllllllllllllccclllllllllllllllllllllllllllllllllccllllllllllllllllllllllllllllllllllllcccllllllllllllllllllla*aaaaaaaaaa*aaal",
@@ -201,7 +201,7 @@ local VILLAGE = {
   "lllllllllllllllllllllllllllllllllllllllllllllllllllllllllll&&&lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
   "llll*lllllllll*llll*lll*lllll*lllllllbbbblll*llllllllllllll&&&lllllllllllllllllllllllllllllllllll*lllllllllll*lll*lllllbbbblllllll*",
   "lllllllllllllllllllllllllllllllllllbbbbbbbbbbbbllllllllllll&&&llllllllllllllllllllbbbbbbbblll*lllllllbbbbbbllllll*llllbbbbbb*lllll*",
-  "lllllllllllllllllllllllllllllllllllbbbbbbbbbbbbllllllllllll&&&llllllllllllllllllllbbbbbbbblllllllllllbbbbbblllllllllllbbbbbbbllllll",
+  "lllllllllllllllllllllllllllllllllllbbbbbbbbbbbbllllllllllll&&&llllllllllllllllllllbbbbbbbblllllllllllbbbbbblllllllllllb&&&bbbllllll",
   "lllllllllllllllllllllllllll*llbbbbbbbbbbbbbbbbbbbbbbbblllllllllllllllllllllllllllb&&&bbbbbbbbbbbbbbbbbbbbbbbbblbllllbbb&&&bbbblllll",
   "bbbbbrbbbbbbbbbbblllllllllllbbbbbbb~~~~~~bbbLbbbbbbbbbbbbbb===bllllllllllllbbbbbbb&&&bbbbbbbbbbbbbbbb~~~~rrbbbbbbbbbbbb&&&bbbbbllbb",
   "bbbbbrbbbbbbbbbLblllllllllllbbbbbbb~~~~~~bbbbbbbbbbbbbbbbbb===bllll**llllllbbbbbbb&&&bbbbbbbbbbbLbbbb~~~~rrbbbbbbbbbbbb&&&bbbbbllbb",
@@ -527,7 +527,7 @@ do
     if layout[1]:sub(col, col) == "d" then c1 = c1 or col; c2 = col end
   end
   map.farmExit = { c1 = c1, c2 = c2 }
-  for row = -9, 0 do                                                                -- north of the farm
+  for row = -17, 0 do                                                               -- north of the farm
     for col = c1, c2 do map.roadsOut[col .. "," .. row] = "path" end
   end
 end
@@ -1058,7 +1058,7 @@ do
   local row = (map.house.y + map.house.h) / map.TILE + 1
   local edge = porch.depth - 3
   for col = porch.from, porch.to do
-    if col ~= porch.steps then
+    if col < porch.steps or col > porch.stepsTo then
       partShapes[row * 4096 + col] = { { 0, edge, 24, edge + 3 } }
     end
   end

@@ -120,7 +120,9 @@ end
 function fires.stove(x, y, flip)
   load()
   local side = flip and -1 or 1
-  local dx, dy = x - 8.1 * side, y - 15.4             -- the foot of the door
+  -- the foot of the door: at the stone-hearth end of the front, away from the
+  -- wooden cabinets beside it (Hans 2026-12-23: "it'd burn down the cabinet")
+  local dx, dy = x - 2.6 * side, y - 12.6
   love.graphics.setColor(palette.get("barn_dark"))
   love.graphics.draw(sheet, plainQuad, dx, dy, 0, 3.4 / 4, 4 / 4, 2, 4, 0, 0.5 * side * 3.4 / 4)
   flame(dx, dy, 4, 4.6, 0.5 * side, x * 0.37)

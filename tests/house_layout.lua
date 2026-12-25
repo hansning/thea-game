@@ -44,18 +44,30 @@ local function explore(x0, y0)
   return faced, stood
 end
 
+local house = require("src.house")
 local starts = { ground = { map.entryX, map.entryY }, upstairs = { map.bedsideX, map.bedsideY } }
 local AGAINST = { i = true, u = true, K = true, ["@"] = true, q = true, z = true, ["}"] = true, ["|"] = true, ['"'] = true }
 for name, floor in pairs(floors) do
   local top = map.regions[floor.region].first - 1
   local faced, stood = explore(unpack(starts[name]))
+  -- (a box may stand behind another: sort the ones in reach, and look again)
+  local inReach = {}
+  for _ = 1, #(floor.things.A or {}) do
+    for _, p in ipairs(floor.things.A) do
+      if faced[p[1] .. "," .. top + p[2]] then
+        inReach[p] = true
+        house.sort(p[1], top + p[2])
+      end
+    end
+    faced = explore(unpack(starts[name]))
+  end
   for ch, places in pairs(floor.things) do
     local reached = false
     for _, p in ipairs(places) do
       local ok = faced[p[1] .. "," .. top + p[2]]
       reached = reached or ok
       -- a box is sorted one by one, so each must be in reach
-      if ch == "A" then assert(ok, name .. ": can't reach the box at " .. p[1] .. "," .. p[2]) end
+      if ch == "A" then ok = inReach[p]; reached = reached or ok; assert(ok, name .. ": can't reach the box at " .. p[1] .. "," .. p[2]) end
       if AGAINST[ch] then
         assert(select(2, map.backTo(p[1], top + p[2])), name .. ": " .. ch .. " should stand against a wall")
       end

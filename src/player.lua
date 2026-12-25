@@ -290,8 +290,9 @@ function player.startAction(kind, icon, held, slow)
 end
 
 function player.isBusy()
-  -- (soaking: src/hot_spring.lua; up on a crag: src/climb.lua; in the armchair: src/rest.lua)
+  -- (soaking: src/hot_spring.lua; up on a crag: src/climb.lua; in the armchair: src/rest.lua; on a chair: src/sit.lua)
   return player.action ~= nil or player.soaking ~= nil or player.perch ~= nil or player.resting ~= nil
+    or player.sitting ~= nil
 end
 
 -- How far through the current action she is, from 0 to 1
@@ -509,6 +510,13 @@ local function drawHeld(x, feetY)
   local tool = held and held.icon and sprites.painted[held.sheet]
   local def = sprites.painted[sheet] and sprites.painted[sheet].def
   if not (tool and def and def.hands) or (player.action and held.bag) then return end
+  -- indoors she's put her tool away, unless she's using it (Hans 2026-12-23:
+  -- "no tools in the house")
+  if not player.action then
+    local name = map.regionAt(map.tileOf(player.x, player.y))
+    local here = map.regions[name]
+    if here and here.indoors and name ~= "barn" and name ~= "greenhouse" then return end   -- (work places keep them)
+  end
   local pose = def.poses[name]
   local hand = def.hands[pose.row][sprites.poseFrame(pose, time)]
   local side, flip = sideOf()
@@ -542,7 +550,7 @@ local function drawHeld(x, feetY)
     - lift * ((heroes[player.hero] or heroes.thea).size or 1)
   local over = held.flip and -1 or 1
   local rot = turn - math.atan2(gy, gx * over)
-  local picture = tool.def.poses[held.sides and stage .. "_" .. side or stage]
+  local picture = tool.def.poses[held.sides and stage .. "_" .. side or require("src.farm_finds").look(stage)]
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(tool.image, tool.quads[picture.row][picture.frames[1]], hx, hy, rot * mirror,
     s * big * mirror * over, s * big, grip[1], grip[2])
@@ -645,7 +653,9 @@ function player.draw()
   if toolBehind and move and player.actionIcon and not inPicture then drawTool(x, feetY, move, t) end
   love.graphics.setColor(1, 1, 1)
   sprites.exact = true
-  local painted = drawPaintedThea(x, feetY)
+  local side, flip = sideOf()
+  -- in the canoe she sits on the seat, legs bent (data/seats.lua)
+  local painted = rowing and boat.drawRower(player.x, player.y, boat.facing, flip) or drawPaintedThea(x, feetY)
   sprites.exact = false
   if not painted then
     -- the old sprite is 24x48; its feet are at the bottom, 2 pixels up from the edge

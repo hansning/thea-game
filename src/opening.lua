@@ -103,6 +103,10 @@ function opening.update(dt, context, quiet)
     idle = 0
     return data.lunch.say, data.lunch
   end
+  if opening.on and ctx.cityClothes and (quests.progress(data.clothes.task, data.clothes.kind) or 0) >= data.clothes.from then
+    idle = 0
+    return data.clothes.wish, { once = "clothes" }
+  end
   if opening.on and t.kind == "plant" and ctx.seeds <= 0 then
     idle = 0
     return data.spareSeeds.say, data.spareSeeds
@@ -124,9 +128,30 @@ function opening.explore(col, row)
   if turn > 1 then idle = 0 end
 end
 
--- She has put something on at the mirror. Returns what Mum's apron brings back,
--- the first time only. had = the memories she's had (farm.finds.thought).
+-- A box in the house has been sorted. Do Dad's old overalls lie at the bottom?
+-- sorted = boxes done so far, owned = the clothes she has. Returns the words, or nil.
+function opening.clothesIn(sorted, owned)
+  local c = data.clothes
+  if sorted <= c.boxes or owned[c.item] then return nil end
+  owned[c.item] = true
+  return c.found
+end
+
+-- Has she just come across the animal waiting at the porch? pet = it (src/critters.lua), or nil.
+-- Returns what she says to it, the first time only.
+function opening.meet(pet, x, y, had)
+  if not pet or had.pet or (pet.x - x) ^ 2 + (pet.y - y) ^ 2 > data.meet.near ^ 2 then return nil end
+  had.pet = true
+  return data.meet[pet.id]
+end
+
+-- She has put something on at the mirror. Returns what Mum's apron or Dad's overalls
+-- bring back, the first time only. had = the memories she's had (farm.finds.thought).
 function opening.worn(id, had)
+  if id == data.clothes.item and not had.overalls then
+    had.overalls = true
+    return data.clothes.worn
+  end
   if id ~= data.apron.item or had.apron then return nil end
   had.apron = true
   local st = quests.status[data.apron.before]

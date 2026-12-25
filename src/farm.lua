@@ -78,6 +78,7 @@ function farm.setup()
   farm.finds = {}                 -- the stones and Mum's hidden cellar (src/farm_finds.lua)
   farm.bin = nil
   farm.colours = {}
+  farm.edges = {}                  -- tool ID -> the year it was last sharpened (src/workshop.lua)
   farm.rebuilt = {}                                     -- the barn starts as a ruin
   for letter, soil in pairs(START_SOIL) do
     for _, t in ipairs(map.find(letter)) do
@@ -151,6 +152,7 @@ function farm.setTiles()
     end
   end
   require("src.farm_finds").setTiles(farm)
+  require("src.keepsakes").setTiles(farm)
 end
 
 -- Cold frames and tunnels Thea has set down (data/covers.lua). Which one is
@@ -270,6 +272,7 @@ function farm.standingOn(plot)
   if farm.clutterAt(plot.col, plot.row) then return "clutter" end
   local find = require("src.farm_finds").at(farm, plot.col, plot.row)
   if find then return find end
+  if require("src.keepsakes").at(farm, plot.col, plot.row) then return "keepsake" end
   local rep = map.repairAt(plot.col, plot.row)
   if rep and rep.kind == "pump" then return "pump" end
   if rep and rep.kind == "cold_frame" and not farm.rebuilt[rep.id] then return "cold_frame" end
@@ -392,7 +395,7 @@ function farm.saveData()
   local cleared = {}
   for id in pairs(farm.cleared) do cleared[#cleared + 1] = id end
   table.sort(cleared)
-  return { toadHouse=farm.toadHouse, chores=farm.chores, savedTints=farm.savedTints, leaves=farm.leaves, puddles=farm.puddles, carrots = farm.carrots, plots = plots, grown = farm.grown, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin, cellar = farm.cellar, finds = farm.finds, sawLadybugs = farm.sawLadybugs }
+  return { toadHouse=farm.toadHouse, chores=farm.chores, savedTints=farm.savedTints, leaves=farm.leaves, puddles=farm.puddles, carrots = farm.carrots, plots = plots, grown = farm.grown, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, edges = farm.edges, bin = farm.bin, cellar = farm.cellar, finds = farm.finds, sawLadybugs = farm.sawLadybugs }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -423,6 +426,7 @@ function farm.loadData(data, treesWerePlots, version)
   farm.finds = data.finds         -- nil on farms from before 2026-12-24: they stay as they were
   farm.bin = data.bin   -- absent through v14, scraps stay in the bag
   farm.colours = data.colours or {}
+  farm.edges = data.edges or {}   -- (absent before the winter sharpening)
   farm.carrots = data.carrots or 0
   farm.chores = data.chores or {}
   farm.leaves, farm.puddles = data.leaves or {}, data.puddles or {}
@@ -713,6 +717,10 @@ function farm.canApply(action)
   if action.type == "gardenMorning" then return type(action.day) == "number" end
   if action.type == "paint" then return not farm.paintProblem(action.id, action.tin) end
   if action.type == "rain" or action.type == "frost" then return true end   -- the whole farm
+  if action.type == "sharpen" then
+    local s = require("src.workshop").toSharpen()
+    return s ~= nil and s.tool == action.id
+  end
   if action.type == "rebuild" then return not farm.rebuilt[action.id] end
   if action.type == "clear" then return clutter.byId[action.id] ~= nil and not farm.cleared[action.id] end
   if require("src.farm_finds").isAction(action.type) then
@@ -882,6 +890,10 @@ function farm.apply(action)
   end
   if action.type=="setBin" or action.type=="moveBin" or action.type=="bin" or action.type=="spread" then
     compost.apply(farm,p,action.type)
+    return true
+  end
+  if action.type == "sharpen" then
+    farm.edges[action.id] = require("src.day").year()
     return true
   end
   if action.type == "paint" then

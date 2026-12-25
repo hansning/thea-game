@@ -23,6 +23,15 @@ return {
       trait="Soft landing", passive="Recover twice as fast after a miss.",
       teamwork="The next pounce saves two stamina.",
     },
+    ["base.farm_dog"] = {
+      habitat="meadow", strength=4, agility=3, resilience=5, awareness=4, cunning=3,
+      role="Helper", basic="Shoulder bump", stamina=cat.stamina, cost=cat.cost,
+      range=cat.range, windup=cat.windup, dash=cat.dash, rest=cat.rest,
+      move="Cheering bark", effect="rally", tip="Refresh your dodge and regain one footing.",
+      upgrade="The bark also restores two stamina.",
+      trait="Steady friend", passive="Dodging a rush ends recovery early.",
+      teamwork="The bark protects you from one rush too.",
+    },
     ["base.cottontail"] = {
       habitat="meadow", strength=3, agility=5, resilience=4, awareness=4, cunning=3,
       role="Support", basic="Hop kick", stamina=8, cost=2,

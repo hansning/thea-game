@@ -243,7 +243,7 @@ return {
     page = "Coldest Fivesday of the year, and nobody wanted to pack up. Your dad traded two bunches of cilantro for a loaf of warm rye and ate half on the walk home. The leaves stuck to our wet boots the whole way.",
     steps = {
       { kind = "serve", count = 3, text = "Serve 3 customers at market" },
-      { kind = "pet", what = "base.barn_cat", count = 1, needs = "base.barn_cat", text = "Pet the barn cat" },
+      { kind = "pet", what = { "base.barn_cat", "base.farm_dog" }, count = 1, needs = "starter", text = "Pet the {pet}" },
     },
     done = "The market blankets folded up neatly, ready for Mudpril.",
     reward = { money = 30, items = { { "base.stepping_stone", 2 } } },
@@ -314,9 +314,9 @@ return {
     from = "base.ambrose", sender = "Ambrose",
     greet = "Come in, the bakery's the warmest room in town.",
     intro = "Brick ovens eat wood twice as fast when the bay wind hits the flue. My shoulders are tired of hauling splits in the dark.\n\n"
-      .. "Bring me five pieces of wood and say hello to the barn cat for me, since she never visits my flour bin.",
+      .. "Bring me five pieces of wood and say hello to your {pet} for me, since it never visits my flour bin.",
     steps = {
-      { kind = "pet", what = "base.barn_cat", count = 1, needs = "base.barn_cat", text = "Pet the barn cat" },
+      { kind = "pet", what = { "base.barn_cat", "base.farm_dog" }, count = 1, needs = "starter", text = "Pet the {pet}" },
       { kind = "give", what = "base.wood", count = 5, to = "base.ambrose", text = "Bring Ambrose 5 pieces of wood",
         remind = "Five pieces of dry wood for the morning bake." },
     },
@@ -466,14 +466,14 @@ return {
     after = { "base.q_supper" }, season = "spring", seasonDay = 25, year = 2,
     from = "found", sender = "{name}'s own note",
     intro = "A full year back on the farm, and the mud on my boots finally feels like mine. Mum always kept a spare packet of carrot seed tucked by the back door for whoever showed up hungry.\n\n"
-      .. "I should plant a fresh row of carrots, water the beds, and check on the barn cat.",
+      .. "I should plant a fresh row of carrots, water the beds, and check on the {pet}.",
     page = "Second spring always goes faster than the first. You stop fighting the mud and just buy taller boots. Your dad said once a farm knows your footsteps, it stops hiding the good earth from you.",
     steps = {
       { kind = "plant", what = "base.carrot", count = 5, text = "Plant 5 carrots (spring)" },
       { kind = "water", count = 4, text = "Water 4 garden beds" },
-      { kind = "pet", what = "base.barn_cat", count = 1, needs = "base.barn_cat", text = "Pet the barn cat" },
+      { kind = "pet", what = { "base.barn_cat", "base.farm_dog" }, count = 1, needs = "starter", text = "Pet the {pet}" },
     },
-    done = "The soil smelled sharp and ready, and the barn cat purred straight through.",
+    done = "The soil smelled sharp and ready, and the {pet} slept in the sun straight through.",
     reward = { money = 30, items = { { "base.wind_chime", 1 } } },
   },
   -- ------------------------------------------------ the third spring

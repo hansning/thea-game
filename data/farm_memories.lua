@@ -13,7 +13,8 @@ return {
   list = {
     -- round the house
     { id = "stones", area = { 33, 14, 38, 18 }, say = "Two stones in the grass there. Those weren't here when I was little." },
-    { id = "brambles", area = { 28, 16, 31, 20 }, say = "That bramble patch by the house... wasn't there a door, once?" },
+    { id = "brambles", area = { 28, 15, 32, 20 }, say = "That bramble patch behind the house... wasn't there a door, once?" },
+    { id = "door", area = { 21, 20, 28, 24 }, say = "Mum painted that door red so I could spot it from the lane. I still look for it first." },
     { id = "barn", area = { 28, 10, 38, 13 }, say = "I learned to whistle in that barn. The swallows never forgave me." },
     { id = "clothesline", area = { 19, 3, 27, 12 }, say = "Mum's clothesline ran across here. Sheets snapping like sails, and me in the middle, sailing." },
     { id = "garden", area = { 13, 26, 21, 33 }, say = "The fenced garden, and Mum's green onions, up again all by themselves. She said you couldn't kill them if you tried." },

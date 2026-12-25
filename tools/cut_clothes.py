@@ -291,6 +291,9 @@ def pieces_of(who):
     keep("shoes_bare", only(bare, feet), "underthings", feet)
     for name, n in (("slippers", "pyjamas"), ("sandals" if thea else "loafers", "summer_date")):
         a = look(n)
+        if name == "loafers":                        # painted winding up the other way, seen from behind: turn his feet round
+            a, at = a.copy(), np.s_[FH:, 3 * FW:4 * FW]
+            a[at] = a[at][:, ::-1]
         near = nd.binary_dilation(boots, iterations=2)
         h1, s1, v1 = hsv(a)
         cloth_there = ((green_plaid if thea else blue_plaid) if n == "pyjamas" else green if thea else slacks)(h1, s1, v1)

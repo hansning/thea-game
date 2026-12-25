@@ -171,4 +171,32 @@ check(quests.status["base.q_cat"].state == "done", "without the cat, her task is
 testing.on = false
 testing.creatures = nil
 
+-- 7. The puppy, if that's who was picked at New Game: in the cat's place, with the same task.
+critters.starter = "base.farm_dog"
+critters.reset(3)
+quests.reset()
+critters.newDay(1)
+local dog = critters.get("base.farm_dog")
+check(dog and dog.tame and not critters.get("base.barn_cat"), "a puppy's farm has a tame dog and no cat")
+check(critters.stayNearPorch(dog) and distFromPorch(dog) <= PORCH_LIMIT, "the dog waits by the porch")
+for _ = 1, 3 do quests.event("sort") end
+quests.event("shed")
+for _, kind in ipairs({ "mow", "loosen", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
+quests.morning(2)
+for _ = 1, 3 do quests.event("pet", "base.farm_dog") end
+check(quests.status["base.q_cat"].state == "done" and not critters.stayNearPorch(dog), "petting the dog finishes the task")
+dog.nickname, dog.bond = "Biscuit", 40
+local kept = critters.saveData()
+critters.loadData(nil, 1)
+check(critters.get("base.barn_cat") and not critters.get("base.farm_dog"), "an older save has the cat")
+critters.loadData(kept, 3)
+check(critters.get("base.farm_dog").nickname == "Biscuit" and not critters.get("base.barn_cat"), "the dog is saved")
+check(critters.starterName() == "farm dog", "and the story calls it a dog")
+critters.starter = "base.barn_cat"
+
+-- 8. Saying hello, once, when she first comes close
+local opening, had = require("src.opening"), {}
+check(opening.meet(dog, dog.x + 200, dog.y, had) == nil and opening.meet(dog, dog.x + 20, dog.y, had):find("dog")
+  and opening.meet(dog, dog.x + 20, dog.y, had) == nil, "she says hello to it once")
+
 print("All barn cat checks passed")

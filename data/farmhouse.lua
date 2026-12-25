@@ -56,8 +56,11 @@ return {
         -- against the back wall: the fridge in the corner, the sink under
         -- the window, then the two warm things side by side
         i = { { 2, 1 } }, u = { { 3, 1 } }, K = { { 4, 1 } }, ["@"] = { { 5, 1 } },
-        o = { { 4, 3 } },                                         -- Dad's armchair, turned to the hearth
-        C = { { 5, 4 } }, T = { { 5, 5 } },                       -- the table in the corner, a chair drawn up
+        -- (Hans 2026-12-23: the armchair alone in the middle of the room was
+        -- "nonsensical"; now it stands by the hearth, and the table is by the
+        -- kitchen: "it should be close to the kitchen")
+        o = { { 5, 3 } },                                         -- Dad's armchair, at the fireside
+        T = { { 3, 3 } }, C = { { 3, 4 } },                       -- the table by the kitchen, a chair drawn up
         A = { { 2, 3 }, { 2, 4 } },                               -- waiting at the side of the stairs
       },
     },
@@ -74,7 +77,8 @@ return {
         -- the bathroom: sink under the window, toilet and shower along the
         -- back wall (the shower slides into the corner: map.cornerSlide), the tub along the low right wall
         ["|"] = { { 3, 1 } }, ["}"] = { { 4, 1 } }, ['"'] = { { 5, 1 } }, ["{"] = { { 5, 3 }, { 5, 4 } },
-        z = { { 1, 5 } }, C = { { 2, 5 } }, A = { { 4, 5 } },     -- a reading corner, and one more box
+        z = { { 1, 5 } }, C = { { 2, 5 } }, A = { { 4, 5 }, { 5, 5 } },   -- a reading corner, one more box,
+        -- and another behind it in the corner: usually the last (Dad's old overalls, data/opening.lua)
       },
     },
   },
@@ -103,8 +107,8 @@ return {
     windows = { south = { 2, 6 }, east = { 2, 5 } },
     door = { col = 24 },           -- the front door: the farm's D
     -- the porch along the front: how deep (pixels), its railing posts, and
-    -- the steps (a gap in the railing) in front of the door
-    porch = { depth = 16, from = 21, to = 26, steps = 24, height = 5, roofAt = 30 },
+    -- the steps (a gap in the railing, two tiles wide so the door shows) in front of the door
+    porch = { depth = 16, from = 21, to = 26, steps = 24, stepsTo = 25, height = 5, roofAt = 30 },
   },
 
   -- What's broken when Thea arrives. kind says how it shows:

@@ -46,7 +46,7 @@ end
 -- One rest, frame by frame as main.lua does it. Returns what she said, and the real seconds
 local function doze(hour, limit)
   day.hour, pressed, moving = hour, nil, 0
-  rest.start()
+  rest.start(1, 1)
   local t, dt = 0, 1 / 30
   while player.resting and t < (limit or 60) do
     local said = rest.update(dt)
@@ -86,7 +86,7 @@ check(raccoon.isActive() and #farm.cropPlots() == 8, "before it has eaten anythi
 -- a button gets her up, a frame later
 plant(false)
 day.hour = 9
-rest.start()
+rest.start(1, 1)
 check(player.isBusy() and rest.target(1, 1) == nil, "she's busy while she sits")
 for _ = 1, 20 do rest.update(1 / 30) end
 pressed = "use"
