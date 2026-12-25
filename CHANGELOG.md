@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
+- Thea and Leo run left, right too, in every outfit, and Leo's loafers look whole from behind.
 - Thea and Leo walk left, right, left, right in every outfit now; they used to step with the same foot each time. No more gap between boots and overalls.
 - The grass beyond the fences is one soft painting, like the ground inside, instead of a checkerboard, and there's no dark corner behind the woods. Every place with woods round it gets this.
 - A cat person or a dog person? (Hans) New Game's last question is about who you are, not a choice of pet. The answer decides whether a kitten or a puppy is waiting at the farm, and it can be petted, named, trained and taken along. Older saves keep the cat.
