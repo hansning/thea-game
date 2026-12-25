@@ -172,8 +172,9 @@ local function findTarget()
     return { kind = "raccoon", label = "Shoo" }
   end
   -- an animal close by: pet a friend, or offer a carrot to a wild one
+  -- (but someone to talk to comes before a pet at her heels: it can be petted any time)
   local animal = critters.inReach(player)
-  if animal then
+  if animal and not (animal.tame and villagers.inReach(player)) then
     local t = { kind = "critter", animal = animal }
     if animal.tame then
       if critters.canOfferLesson(animal, day.number) then
@@ -275,7 +276,7 @@ local function findTarget()
     if def.shop == "hardware" then open = day.hour >= hardware.open and day.hour < hardware.close end
     return { kind = "building", building = def, number = building.number, keeper = keeper, open = open,
              label = counter and (open and def.shop and "Shop" or "Ring the bell")
-                     or ((open and def.shop) and "Go in" or "Knock"), note = def.name }
+                     or ((open and def.shop) and "Go in" or building.region == "farm" and "Look" or "Knock"), note = def.name }
   end
   if letter == "N" then return { kind = "notice", col = fc, row = fr, label = "Read the notice board" } end
   -- something to look at in the neighbouring farms and wild areas
@@ -642,6 +643,9 @@ local function findTarget()
   elseif tool.action == "dig" then
     if plot.crop then t.note = "Something is growing here"
     elseif plot.height <= -1 then t.note = "This pond can't get any deeper"
+    elseif require("src.opening").holding(day.number) then
+      -- the first tasks: a second press on the first bed mustn't turn it into a pond
+      t.note = require("data.opening").dig[plot.field and "bed" or "wild"]
     else
       t.action = "dig"
       t.label = plot.height == 0 and "Dig a pond" or "Dig down"

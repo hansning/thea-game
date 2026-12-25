@@ -39,6 +39,9 @@ return {
     say = "I'm running on empty. Good thing I tucked some of Marguerite's rye bread in my bag. (X: my bag, then A to eat)" },
   tired = "I'm worn right out. Mum always said the work will still be there in the morning. (my bed is upstairs, A)",
   empty = "The can's empty. The old well is just below the field. (face it, A)",
+  -- The shovel only turns soil over until the first tasks are done, so nobody digs a
+  -- pond in the first bed by pressing A twice (src/find_target.lua). Notes by the button.
+  dig = { bed = "Nicely dug over. Now the rake", wild = "I'll save the big digging for later" },
   -- while a finished step's words are still showing at the gate
   wait = "Not just yet. One thing at a time.",
 

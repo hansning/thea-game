@@ -1471,12 +1471,12 @@ end
 
 -- Where the forest trees on screen stand (for their shadows)
 local function forestSpots(ctx)
-  local spots = {}
+  local spots = {}         -- (soft = fainter: many of them overlap in the woods)
   for _, t in ipairs(forestTrees()) do
     if t.row >= vis.r1 and t.row <= vis.r2 and t.col >= vis.c1 and t.col <= vis.c2 then
       local sx, sy = iso.point(t.wx, t.wy)
       if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 60, ctx.viewW) then
-        spots[#spots + 1] = { x = t.wx, y = t.wy, height = 100 * t.scale, r = 18 * t.scale }
+        spots[#spots + 1] = { x = t.wx, y = t.wy, height = 100 * t.scale, r = 18 * t.scale, soft = 0.4 }
       end
     end
   end
@@ -1989,7 +1989,9 @@ local function sunlight()
   local t = (h - season.sunrise) / (season.sunset - season.sunrise)   -- 0 to 1 across the day
   local side = 2 * t - 1                -- -1: sun on the left, +1: on the right
   local length = 0.3 + 1.2 * side * side
-  local strength = 0.3 * math.min(1, (h - season.sunrise) / 1.5, (season.sunset - h) / 1.5)
+  -- (fading over 2.5 hours, and fainter the longer they are: the ground's squares are painted
+  -- up to 40 seconds apart, and a quick change showed as dark squares before sunset)
+  local strength = 0.3 * math.min(1, (h - season.sunrise) / 2.5, (season.sunset - h) / 2.5) * math.min(1, 0.8 / length)
   local icon = weather.today.icon
   if icon == "cloud" or icon == "rain" or icon == "snow" then strength = strength * 0.35 end
   return -side * length, 0.25 * length, strength
@@ -2022,11 +2024,13 @@ local function drawShadows(ctx, objects, noHouse)
     -- o = { x, y (world), height (screen pixels), r (how wide) }
     local fx, fy = iso.point(o.x, o.y)
     fy = fy - iso.liftAt(o.x, o.y)
-    local dx, dy = sx * o.height, sy * o.height
+    -- (never longer than a ground square looks for: SHADOW_REACH)
+    local dx, dy = math.max(-130, math.min(130, sx * o.height)), sy * o.height
+    local dark = strength * (o.soft or 1)
     local cx, cy = fx + dx / 2, fy + dy / 2
     local rx, ry = o.r + math.abs(dx) / 2, o.r * 0.45 + dy / 4
     -- soft edges: a wide faint shadow, then a smaller one inside it
-    love.graphics.setColor(palette.get("ink", strength * 0.5))
+    love.graphics.setColor(palette.get("ink", dark * 0.5))
     love.graphics.ellipse("fill", cx, cy, rx * 1.2 + 1, ry * 1.3 + 1)
     love.graphics.ellipse("fill", cx, cy, rx * 0.85, ry * 0.8)
   end
@@ -3974,6 +3978,8 @@ local function standingThings(ctx)
         local seen = rightX + 40 >= sctx.camX and leftX - 40 <= sctx.camX + (sctx.viewW or sctx.view)
           and bottomY - lift + 30 >= sctx.camY and topY - lift - (rightX - leftX) - 100 <= sctx.camY + sctx.view
         if seen and b ~= sctx.hideBuilding and not (def.open and not map.isRuined(def)) then sadd((x1 + x2) / 2, (y1 + y2) / 2, function()
+          -- (just cleared, while this list is still the old one: src/workshop.lua draws it now)
+          if def.open and not map.isRuined(def) then return end
           love.graphics.push()
           love.graphics.translate(0, -math.floor(lift + 0.5))
           local fx, fy = iso.point((x1 + x2) / 2, y2)

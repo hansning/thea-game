@@ -1192,6 +1192,8 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   (game.fade), game.passHours moves the clock to 7 PM and grows the crops, and she gets 40 energy. Words and numbers:
   data/opening.lua "supper". Waking up reports "supper" and "sleep", so going to bed hungry counts too.
 
+- While the opening holds, the shovel only digs soil over (src/find_target.lua, words in data/opening.lua `dig`): a second
+  press on the first bed used to dig a pond in it.
 - Lunch: the first time energy drops below 40 during the opening, she finds two pieces of rye bread in her bag
   (data/opening.lua "lunch", given like the spare seeds; remembered as farm.finds.thought.lunch).
 
@@ -1218,6 +1220,8 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   was saved (neither = the cat). Story text says {pet}; steps that need petting name both animals and need "starter".
   opening.meet says hello the first time she's close. The dog does the cat's things, except its job is the fox's (keeping the
   raccoon away) at the cat's odds. No "grand" painting of the dog yet: the grown one is drawn bigger. Testing mode has the cat.
+- Tree shadows are painted into the ground squares, each up to 40 seconds apart, so anything that changes fast shows as
+  squares: sunlight() in src/world_draw.lua fades over 2.5 hours, long shadows are fainter, and the woods' are at 0.4.
 - The ground in the woods round every outdoor place (src/world_draw.lua pile.woods, 2026-12-24) is the forest floor painting,
   shared across tiles like the ground inside. It runs 8 tiles further north and east than the trees, so no dark corner shows.
 - Mum's apron: require("src.mirror").onWorn (set in main.lua) leads to opening.worn, words in data/opening.lua.
