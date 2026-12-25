@@ -785,7 +785,8 @@ local function updatePlace(dt, dx, dy)
   end
   if state.missingTool and not state.target.action and not state.target.label and not state.target.tired then
     local m = state.missingTool
-    state.target.note = "This needs the " .. m.name:lower() .. (game.inHand(m.id) and " (L / R)"
+    state.target.note = m.from == "quest" and not game.toolOwned(m) and "Packed hard. This wants Dad's broadfork, and it's not on the rack"
+      or "This needs the " .. m.name:lower() .. (game.inHand(m.id) and " (L / R)"
       or game.toolOwned(m) and ". It's on the rack in the shed" or ". Maybe Dad left one in the shed?")
   end
   -- the tool in her hand while she walks (how she holds it: data/held_tools.lua)

@@ -66,5 +66,7 @@ return {
   -- Mum's green onions, up again on their own. True to life: bunching onions
   -- (Allium fistulosum) are perennial, live through an Ontario winter in the
   -- ground and are among the first things up in spring.
+  -- Mum's garden, overgrown in a new game: first column and row, last column and row
+  garden = { 14, 27, 18, 31 },
   onions = { crop = "base.green_onion", spots = { { 16, 28 }, { 16, 29 }, { 16, 30 } } },
 }

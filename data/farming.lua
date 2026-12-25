@@ -49,6 +49,7 @@ local farming = {
     mow = 1, loosen = 1.5, rake = 1, plant = 0, water = 0.5, sweep = 0.5,
     dig = 2, pile = 1, chop = 2,
     fillIn = 0,     -- putting the earth back in a hole
+    pull = 0,       -- weeds out by hand
     clear = 1,      -- picking up a piece of clutter (data/clutter.lua)
     repair = 2,     -- mending something (data/repairs.lua)
   },

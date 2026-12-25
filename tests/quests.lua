@@ -53,18 +53,18 @@ check(state("base.q_home") == "active", "two boxes isn't enough")
 quests.event("sort")
 check(state("base.q_home") == "done", "three boxes finish Home again")
 check(state("base.q_tidy") == "active" and state("base.q_shed") == nil, "the yard to tidy comes next")
-check(quests.nextPage().title == "From Mum's diary", "a page of Mum's diary")
 for _ = 1, 5 do quests.event("clear") end
 check(state("base.q_shed") == "active" and state("base.q_bed") == nil, "then the shed, and the bed waits for its tools")
+check(quests.nextPage().title == "From Mum's diary", "the last piece hides a page of Mum's diary")
 check(quests.nextPage().scene == "shed", "a look at the shed")
 
 -- clearing the shed brings the first bed along
-quests.event("shed")
+quests.event("shed") quests.event("scrub", nil, 3)
 check(state("base.q_shed") == "done" and state("base.q_bed") == "active", "the shed cleared: a first bed starts")
 pages()
 -- steps count in any order
 for _ = 1, 4 do quests.event("plant", "base.carrot") end
-for _, k in ipairs({ "mow", "loosen", "rake" }) do for _ = 1, 4 do quests.event(k) end end
+for _, k in ipairs({ "pull", "rake" }) do for _ = 1, 4 do quests.event(k) end end
 check(state("base.q_bed") == "active", "watering still to do")
 check(state("base.q_wick") == nil, "Meet the Wick waits for the bed")
 for _ = 1, 6 do quests.event("water") end
@@ -195,8 +195,8 @@ quests.hooks.skip = function(step) return step.needs ~= nil end
 quests.reset()
 for _ = 1, 3 do quests.event("sort") end
 for _ = 1, 5 do quests.event("clear") end
-quests.event("shed")
-for _, kind in ipairs({ "mow", "loosen", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
+quests.event("shed") quests.event("scrub", nil, 3)
+for _, kind in ipairs({ "pull", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
 pages()
 quests.morning(2)
 check(state("base.q_cat") == "done" and pages() == 0, "a task testing mode can't run is skipped without a note")

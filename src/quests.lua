@@ -14,7 +14,8 @@
 --     quests.inbox; main.lua shows them one at a time (src/letter.lua).
 --
 -- Kinds of step (what main.lua reports, and the "what" that goes with it):
---   sort (a box), clear (a piece of clutter), shed (took the tools down from the shed's rack), mow, loosen, rake, plant, water, harvest (crop ID, n picked),
+--   sort (a box), clear (a piece of clutter), shed (took the tools down from the shed's rack),
+--   scrub (the rust off a tool), fetch (a tool off the rack; tool ID), pull (weeds in Mum's garden), mow, loosen, rake, plant, water, harvest (crop ID, n picked),
 --   pet (animal ID), tame (animal ID), turned (the raccoon turned back),
 --   visit (place ID), talk (villager ID), earn (n = dollars), craft (recipe ID),
 --   place (deterrent ID), net (insect ID), look (map letter; where = place ID),

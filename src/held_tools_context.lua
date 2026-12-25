@@ -24,6 +24,9 @@ local function hasShedTools() return state.learned[SHED_TOOLS] == true end
 local function toolOwned(t)
   if testing.on and testing.allTools then return true end   -- data/testing.lua
   if t.from == "shed" then return hasShedTools() end
+  if t.from == "quest" then
+    return state.learned[t.id] == true or (hasShedTools() and require("src.quests").status[t.quest] ~= nil)
+  end
   if t.from == "made" then return bag.built[t.id] == true end
   return true
 end
@@ -144,6 +147,7 @@ local function bestToolFor(col, row)
     return crops[plot.crop].root and "base.garden_fork" or nil   -- (the fork lifts roots best)
   end
   if plot.crop then return plot.wet <= 0 and "base.watering_can" or nil end
+  if plot.overgrown then return nil end                         -- (weeds come out by hand)
   if farm.isTall(plot) then return "base.scythe" end
   if plot.soil == "grass" or plot.soil == "hard" then
     return plot.field and "base.broadfork" or nil
@@ -152,12 +156,55 @@ local function bestToolFor(col, row)
   if plot.soil == "bed" then return "base.carrot_seeds" end
 end
 
+-- Aiming (Hans, 2026-12-25: "aiming the tools is also annoying"). The D-pad turns her in
+-- eight directions and she has to step to turn, so the tile she means is often just beside
+-- the one she faces. When what she holds can't do anything on the tile in front, the A
+-- button goes to the closest tile around her where it can: standing in the middle of a bed,
+-- pressing A again and again does the whole bed. Never the shovel, the axe or earth: those
+-- change the ground for good, so they only work where she points.
+local function ripeFor(plot, tool)
+  if not plot or plot.blocked or plot.height < 0 then return false end
+  if plot.overgrown or farm.isReady(plot) or plot.pest == "caterpillar" or plot.pest == "slug" then return true end
+  if plot.vineOf then return false end
+  local act = tool.action
+  if act == "water" then return state.water > 0 and plot.wet <= 0 and (plot.crop ~= nil or plot.soil == "bed") end
+  if plot.crop then return false end
+  if act == "rake" or act == "loosen" then return farm.canApply({ type = act, plot = plot.id }) end
+  if act == "mow" then return farm.isTall(plot) and not (tool.row and plot.soil == "meadow") end
+  if act == "plant" then
+    return plot.soil == "bed" and (bag.count(state.seed .. "_seedling") > 0 or bag.count(state.seed .. "_seeds") > 0)
+  end
+  return false
+end
+local AIMED = { dig = true, pile = true, chop = true }
+-- plot = the one she faces (or nil). Returns it, or a better one close by.
+local function aim(plot)
+  local tool = currentTool()
+  if AIMED[tool.action or ""] or ripeFor(plot, tool) then return plot end
+  local c, r = player.feetTile()
+  local fx, fy = player.facingVector()
+  local best, bestScore
+  for dr = -1, 1 do for dc = -1, 1 do
+    local p = farm.plotAt(c + dc, r + dr)
+    if p ~= plot and ripeFor(p, tool) then
+      -- the closest to where she looks: a little ahead of her feet
+      local x, y = (c + dc - 0.5) * map.TILE - (player.x + fx * 14), (r + dr - 0.5) * map.TILE - (player.y + fy * 14)
+      local score = x * x + y * y
+      if not best or score < bestScore then best, bestScore = p, score end
+    end
+  end end
+  return best or plot
+end
+
 -- Every frame: the tool this ground needs, if it isn't the one in her hand
 -- (main.lua says so by the A button). nil when what she holds will do.
 local function noteTool()
   state.missingTool = nil
   if not toolsHere() then return end
-  local id = bestToolFor(player.facingTile())
+  local fc, fr = player.facingTile()
+  local near = farm.plotAt(fc, fr) and aim(farm.plotAt(fc, fr))
+  if near then fc, fr = near.col, near.row end      -- (the tile A would work on)
+  local id = bestToolFor(fc, fr)
   local best = id and toolById(id)
   local held = currentTool()
   -- (a push tool does the same job as its hand tool)
@@ -169,16 +216,15 @@ local function inHand(id)
   return false
 end
 
--- The first time at the rack: the tools for a first bed come along, and the can
--- and the seed pouch. The rest hang there until she wants them.
+-- The first time at the rack: what a first bed needs comes along (the rake, the can
+-- and the seed pouch). The rest hang there until she wants them.
 local function takeShedTools()
   state.learned[SHED_TOOLS] = true
-  state.carried = { "base.scythe", "base.broadfork", "base.rake" }
-  selectTool("base.scythe")
+  state.carried = { "base.rake" }
+  selectTool("base.rake")
 end
 
--- At the tool rack: take a big tool, or put one back. Three at most (a first bed
--- takes three): taking a fourth puts back the one she's had longest.
+-- At the tool rack: take a big tool, or put one back. Three at most : taking a fourth puts back the one she's had longest.
 local CARRY = 3
 local function onRack(tool)
   for i, id in ipairs(state.carried) do
@@ -195,10 +241,12 @@ local function onRack(tool)
   end
   table.insert(state.carried, tool.id)
   selectTool(tool.id)
+  require("src.quests").event("fetch", tool.id)
   game.say("I take the " .. tool.name:lower() .. note .. ".")
 end
 
 game.SHED = SHED
+game.aim = aim
 game.noteTool = noteTool
 game.inHand = inHand
 game.takeShedTools = takeShedTools

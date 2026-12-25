@@ -156,12 +156,15 @@ local function applySave(data)
   end
   -- the shed stands open from the start now, and its tools are hers once she has taken
   -- them down (2026-12-25). Farms where she had cleared the boards have them already.
-  if state.learned["base.shed_tools"] == nil then
+  local olderTools = state.learned["base.shed_tools"] == nil
+  if olderTools then
     state.learned["base.shed_tools"] = learnedOld or false
     for _, id in ipairs(data.farm and data.farm.rebuilt or {}) do       -- (from the save itself: the shed is always open now)
       if id == game.SHED then state.learned["base.shed_tools"] = true end
     end
   end
+  -- (her shovel used to do the broadfork's job: those farms get the broadfork at once)
+  if olderTools and state.learned["base.shed_tools"] then state.learned["base.broadfork"] = true end
   farm.rebuilt[game.SHED] = true
   state.toolIndex, state.heldId = data.toolIndex or 1, nil
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
@@ -176,7 +179,12 @@ local function applySave(data)
   require("src.apothecary").loadData(data.apothecary)
   require("src.bakery").loadData(data.bakery)      -- older saves: nothing sold there yet
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
+  -- (the first bed used to start with mowing and digging; its steps are weeds, rake, seeds, water now)
+  local oldBed = olderTools and data.quests and data.quests["base.q_bed"]
+  if oldBed and oldBed.c and #oldBed.c == 5 then table.remove(oldBed.c, 1) end
   quests.loadData(data.quests, data.day)   -- older saves: the first tasks start now
+  local firstBed = quests.status["base.q_bed"]          -- (not planted yet: Mum's garden still needs weeding)
+  if farm.finds and not (firstBed and firstBed.state == "done") then require("src.farm_finds").overgrow(farm) end
   require("src.opening").loadData(data.opening)   -- older saves: she can leave whenever she likes
   critters.newDay(data.day)                -- after quests load, so the cat starts by the porch if needed
   freshness.loadData(data.freshness)       -- older saves: everything picked counts as picked today

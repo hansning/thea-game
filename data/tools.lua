@@ -11,6 +11,7 @@
 -- from = where Thea gets it (Hans, 2026-12-25: she starts with empty hands, and
 --   finds every tool at the shed):
 --   "shed" = hers once she takes the tools down from the rack in the garden shed;
+--   "quest" = it turns up on the rack when that task comes along (data/quests_year.lua);
 --   "made" = made or bought (data/recipes.lua).
 --   No "from" = there whenever its item is in her bag.
 -- defence = it can come along to the wild places and be used in a fight (Hans, 2026-12-23), with
@@ -22,7 +23,7 @@
 return {
   { id = "base.scythe", size = "big", from = "shed", name = "Scythe", icon = 6, verb = "Mow", action = "mow",
     about = "Cuts tall fallow grass so you can work the ground." },
-  { id = "base.broadfork", size = "big", from = "shed", name = "Broadfork", icon = 1, verb = "Loosen", action = "loosen", defence = { reach = 84, tire = 2, wait = 9, rest = 0.5 },
+  { id = "base.broadfork", size = "big", from = "quest", quest = "base.q_broadfork", name = "Broadfork", icon = 1, verb = "Loosen", action = "loosen", defence = { reach = 84, tire = 2, wait = 9, rest = 0.5 },
     about = "Opens the ground without turning it over, so the soil life stays put." },
   { id = "base.rake", size = "big", from = "shed", name = "Rake", icon = 2, verb = "Rake", action = "rake",
     about = "Levels loosened soil into a smooth bed for seeds." },

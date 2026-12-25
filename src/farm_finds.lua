@@ -34,6 +34,23 @@ function finds.newFarm(farm)
     p.soil, p.mowed, p.wild = "bed", true, 0
     p.crop, p.growth = data.onions.crop, crops[data.onions.crop].growTime
   end
+  finds.overgrow(farm)
+  farm.version = farm.version + 1
+end
+
+-- Mum's garden has gone to weeds: she pulls them by hand (farm.apply "pull"), and the soil
+-- under them is ready to rake (Hans, 2026-12-25). Once for each farm; only ground nobody
+-- has worked. Called for a new farm, and for one saved before its first bed was planted.
+function finds.overgrow(farm)
+  if not farm.finds or farm.finds.garden then return end
+  farm.finds.garden = true
+  local g = data.garden
+  for row = g[2], g[4] do for col = g[1], g[3] do
+    local p = farm.plotAt(col, map.regions.farm.first + row - 1)
+    if p and p.field and not p.crop and p.soil == "hard" and not p.blocked and not p.cover then
+      p.soil, p.wild, p.overgrown = "fallow", 0, true
+    end
+  end end
   farm.version = farm.version + 1
 end
 

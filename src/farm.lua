@@ -331,7 +331,7 @@ end
 -- (Its place on the map never changes, so that isn't saved.)
 local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
                        "height", "wild", "lastFamily", "tired", "lively", "pest", "trellis", "composted", "helped", "weeds", "ribbon", "picks", "vineOf", "vines", "field",
-                       "cover", "frameBed", "coverCorner", "decor", "tint", "dry", "under" }
+                       "cover", "frameBed", "coverCorner", "decor", "tint", "dry", "under", "overgrown" }
 
 -- Turned earth out on the grass, not in the garden: a hole, or one filled in
 function farm.isBare(plot)
@@ -816,6 +816,7 @@ function farm.canApply(action)
   if t=="liftTrellis" then return plot.trellis and not plot.crop end
   if t == "pickPest" then return plot.pest == "caterpillar" or plot.pest == "slug" end
   if t == "weed" then return plot.crop ~= nil and plot.weeds == true end
+  if t == "pull" then return plot.overgrown == true and not plot.crop end
   if t == "mow" then return farm.isTall(plot) and not plot.crop end
   if t == "mulch" then return not farm.isTall(plot) and not plot.mulched end
   if t == "loosen" then return plot.field and (plot.soil == "hard" or plot.soil == "grass") and not plot.crop end
@@ -1022,6 +1023,8 @@ function farm.apply(action)
       end
       if not plot.dry then flood(plot) end
     end
+  elseif t == "pull" then            -- years of weeds out of Mum's garden, by hand: loose soil under them
+    plot.overgrown, plot.soil, plot.wild, plot.mowed = nil, "loose", 0, true
   elseif t == "pour" then            -- a can of water into a hole: it's a pond now
     flood(plot)
   elseif t == "pile" then            -- earth: one level up (or fill a pond)

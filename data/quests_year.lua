@@ -8,6 +8,22 @@
 
 return {
   -- ------------------------------------------------ summer
+  -- (Hans, 2026-12-25: the broadfork comes "mid year one", not in the first half hour.
+  -- It hangs on the rack once this has come along: data/tools.lua)
+  {
+    id = "base.q_broadfork", title = "Dad's broadfork",
+    after = { "base.q_bed" }, season = "summer", seasonDay = 1,
+    from = "door", sender = "Owen",
+    intro = "{name},\n\nYour dad lent me his broadfork the fall before last, and I never got it back to him. "
+      .. "I'm sorry for that.\n\nI've oiled the handles and hung it on the rack in your shed. "
+      .. "He used it to open that old field below the shed. It loosens the ground without turning it over, "
+      .. "so the worms hardly notice.\n\nOwen",
+    steps = {
+      { kind = "fetch", what = "base.broadfork", text = "Take the broadfork from the rack in the shed" },
+      { kind = "loosen", count = 6, text = "Open 6 spots in the old field with it" },
+    },
+    done = "The old field is breathing again. Room for a real crop, at last.",
+  },
   {
     id = "base.q_summer_daisies", title = "Daisies for the green",
     after = { "base.q_supper" }, season = "summer", seasonDay = 1,

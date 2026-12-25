@@ -63,19 +63,23 @@ check(saying("clear", wait(3)), "then the yard to tidy")
 for _ = 1, 5 do quests.event("clear") end
 check(saying("shed", wait(3)), "then the shed")
 quests.event("shed")
-ctx.carries = function(id) return id ~= "base.scythe" end
-check(wait(3):find("scythe") ~= nil, "without the scythe she thinks of fetching it")
-ctx.carries = function() return true end
-for _, kind in ipairs({ "mow", "loosen", "rake" }) do
+check(saying("scrub", wait(3)), "then the rust to scrub off")
+quests.event("scrub", nil, 3)
+ctx.carries = function(id) return id ~= "base.rake" end
+for _, kind in ipairs({ "pull", "rake" }) do
+  if kind == "rake" then
+    check(wait(3):find("rake") ~= nil, "without the rake she thinks of fetching it")
+    ctx.carries = function() return true end
+  end
   check(saying(kind, wait(3) or wait(60)), "thinks about: " .. kind)
-  if kind == "loosen" then
+  if kind == "pull" then
     -- proper work clothes: a wish, once she has got her city jeans muddy
     quests.event(kind, nil, 1)
     ctx.cityClothes = true
-    check(wait(3) == nil, "one tile dug: no wish for work clothes yet")
+    check(wait(3) == nil, "one spot weeded: no wish for work clothes yet")
     quests.event(kind, nil, 1)
     local wish, gives = wait(3)
-    check(wish == data.clothes.wish and gives.once == "clothes" and not gives.item, "two tiles dug: she wishes for work clothes")
+    check(wish == data.clothes.wish and gives.once == "clothes" and not gives.item, "two spots weeded: she wishes for work clothes")
     ctx.cityClothes = false                                  -- (main.lua remembers she has wished)
     quests.event(kind, nil, 2)
   else
@@ -145,7 +149,7 @@ check(wait(200) == nil, "and once everyone's met she has nothing more to say")
 
 -- 6. The shed cleared before the boxes: no scene pointing at it
 quests.reset()
-quests.hooks.already = function(step) return step.kind == "shed" and 1 or 0 end
+quests.hooks.already = function(step) return step.kind == "shed" and 1 or step.kind == "scrub" and 3 or 0 end
 for _ = 1, 3 do quests.event("sort") end
 for _ = 1, 5 do quests.event("clear") end
 local stale = false

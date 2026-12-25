@@ -38,8 +38,8 @@ return {
   bread = { item = "base.rye_loaf", count = 2,
     say = "Marguerite's rye bread, still soft. I'll save it for when I'm tired. (X opens my backpack: choose the bread, then A to eat)" },
   -- The first time at the shed's rack (src/held_tools_context.lua takeShedTools)
-  rack = "Dad's tools, all of them, gone to rust. I'll take the scythe, broadfork and rake, the can and the seed pouch. "
-    .. "(L and R: change tools. The shovel and axe wait here)",
+  rack = "Dad's tools, gone to rust. The rake, the can and the seed pouch can come with me. The rest can wait here. "
+    .. "(L and R: change tools. The workbench is right beside, to scrub them)",
   -- Short lessons about the menus, each once. They come up while this task is going on and
   -- at least "from" of it is done (or once it's all done), in this part of the map.
   lessons = {
@@ -78,16 +78,16 @@ return {
     item = "base.apron",
     before = "base.q_bed",               -- the full hint, until this task is done
     say = "Mum used to tie this on me, twice around. \"Tools from the shed first,\" she'd say. "
-      .. "\"Then one small bed: cut the grass, turn the soil, rake, seed, water. The rest can wait.\"",
+      .. "\"Then one small bed: weed, rake, seed, water. The rest can wait.\"",
     after = "Mum used to tie this on me, twice around. \"One small bed at a time,\" she'd say. I think she'd like mine.",
   },
 
-  -- Proper work clothes (Hans): once the digging has begun in her city jeans, she wishes
+  -- Proper work clothes (Hans): once the weeding has begun in her city jeans, she wishes
   -- for some. The next box she sorts after the first few has Dad's old overalls at the
   -- bottom. Only for looks and the memory: nothing needs them.
   clothes = {
     item = "base.plaid_overalls",
-    task = "base.q_bed", kind = "loosen", from = 2,      -- the wish comes after this many tiles dug
+    task = "base.q_bed", kind = "pull", from = 2,      -- the wish comes after this many spots weeded
     wish = "Mud to the knees already. I should probably get some proper work clothes. "
       .. "There's still one box in the house I haven't opened.",
     boxes = 3,                                           -- not in the first ones (the first task's boxes)
@@ -121,24 +121,22 @@ return {
               "There's more junk near the house and along the lane. (face a board or a tin, A)" } },
     { task = "base.q_shed", kind = "shed",
       wall = "I remember Dad saying a farmer without tools is only a visitor. The shed first.",
-      say = { "The garden shed is just below the porch. (walk in under the roof, face the rack, A)",
-              "Dad's tools must still be on the rack. (the shed below the house: face the rack, A)" } },
+      say = { "That tool shed needs a good clean. I'll see what Dad left on the rack. (below the porch: walk in, face the rack, A)",
+              "Dad's tools must still be hanging in the shed. (under the roof, face the rack, A)" } },
+    { task = "base.q_shed", kind = "scrub",
+      wall = "I remember Dad saying you put a tool away clean or you don't put it away. Back to the shed.",
+      say = { "All that rust. Dad would have something to say. (the workbench in the shed, A)",
+              "A few more to scrub. (the workbench in the shed, A)" } },
 
-    { task = "base.q_bed", kind = "mow", needs = "base.scythe", cost = "mow",
-      fetch = "I'll want Dad's scythe for the tall grass. It's on the rack in the shed. (under the shed roof, face the rack, A)",
-      wall = "I remember Dad saying: never walk away from a job half started. The tall grass first.",
-      say = { "The tall grass first. There's lots of it past the field. (L / R: the scythe, then A)",
-              "Dad made mowing look like dancing. (scythe in hand, face tall grass, A)" } },
-    { task = "base.q_bed", kind = "loosen", needs = "base.broadfork", cost = "loosen",
-      fetch = "I'll need the broadfork to open the soil. I left it in the shed. (under the shed roof, face the rack, A)",
-      wall = "I remember Dad saying the soil has to breathe before it can feed you. I should open that bed.",
-      say = { "Now the old field, just below the shed. Four tiles is plenty. (L / R: the broadfork, then A)",
-              "Dad always opened the soil before anything else. (the bare field below the shed, broadfork in hand, A)" } },
+    { task = "base.q_bed", kind = "pull",
+      wall = "I remember Mum saying: weeds don't take a day off, so we do them first. Her garden's waiting.",
+      say = { "Mum's little garden, under all those weeds. I'll pull some. (face the weeds, A. No tool needed)",
+              "Mum's garden first. They come out easily by hand. (face the weeds, A)" } },
     { task = "base.q_bed", kind = "rake", needs = "base.rake", cost = "rake",
       fetch = "Time to rake it smooth. The rake's still in the shed. (under the shed roof, face the rack, A)",
       wall = "I remember Mum raking every bed until it looked like a made-up blanket. Mine's still all lumps.",
-      say = { "Now rake those clods smooth. (L / R: the rake, then A)",
-              "Mum could rake a bed flat as a tabletop. (face the loose soil, A)" } },
+      say = { "Now rake it smooth. (L / R: the rake, then A)",
+              "Mum could rake a bed flat as a tabletop. (rake in hand, face the bare soil, A)" } },
     { task = "base.q_bed", kind = "plant", cost = "plant",
       wall = "I remember Mum saying an empty bed is a promise nobody kept. Seeds first, then visiting.",
       say = { "Seeds! Mum let me push them in with my thumb. (L / R: the seed pouch, then A)",

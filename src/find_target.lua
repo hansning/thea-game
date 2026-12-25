@@ -588,11 +588,15 @@ local function findTarget()
     return t
   end
 
-  -- Generous: the plot she faces, or else the one she's standing on
+  -- Generous: the plot she faces, or else the one she's standing on; or the closest one
+  -- her tool can work, if it can't do anything there (src/held_tools_context.lua aim)
   local plot = facingPlot or farm.plotAt(player.feetTile())
+  local aimed = game.aim(facingPlot)
+  if aimed and aimed ~= facingPlot then plot, facingPlot = aimed, aimed end
+  local turned = aimed ~= nil and aimed == plot and aimed ~= farm.plotAt(fc, fr)
   if not plot then return { kind = "none", col = fc, row = fr } end
 
-  local t = { kind = "plot", plot = plot, col = plot.col, row = plot.row }
+  local t = { kind = "plot", plot = plot, col = plot.col, row = plot.row, aimed = turned or nil }
   if plot==facingPlot and plot.trellis and not plot.crop then
     t.bHint, t.liftTrellis = "Lift trellis", true
   end
@@ -619,6 +623,10 @@ local function findTarget()
       t.bHint, t.saveSeed = "Save seed", true
       t.note = "I remember Mum's little seed envelopes."
     end
+    return t
+  end
+  if plot.overgrown and not plot.crop and tool.action ~= "dig" and tool.action ~= "pile" then
+    t.action, t.label, t.note = "pull", "Pull the weeds", "Mum's garden, gone to weeds"
     return t
   end
   local underFoot = plot ~= facingPlot

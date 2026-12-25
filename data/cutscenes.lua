@@ -99,15 +99,15 @@ return {
   -- camera shows Thea where to go next, instead of a page to read.
   shed = {
     { "pan", 25.5, 28, 1.4 },
-    { "say", "Dad's garden shed. I came home with empty hands, but he kept every tool he owned under that roof." },
-    { "say", "They should still be hanging on the rack. (walk in under the roof, face the rack, A)" },
+    { "say", "\"Tools first.\" Dad's shed. Nobody's touched it since, by the look of it." },
+    { "say", "I should clean it up and see what still works. (walk in under the roof, face the rack, A)" },
     { "follow" },
     { "wait", 0.7 },
   },
   bed = {
-    { "pan", 30, 29, 1.4 },
-    { "say", "The old field. Dad had it circled on his map: \"good soil\"." },
-    { "say", "One little bed to begin with. Mow some tall grass, broadfork the soil, rake, plant, then water." },
+    { "pan", 16, 29, 1.4 },
+    { "say", "Mum's garden. There's good soil under all that, if I can find it." },
+    { "say", "Pull the weeds, rake, plant, water. Just a little bed to begin with." },
     { "say", "(L and R change the tool in my hand. The list is in my notebook: Start.)" },
     { "follow" },
     { "wait", 0.7 },

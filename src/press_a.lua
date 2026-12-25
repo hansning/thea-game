@@ -42,12 +42,14 @@ local function playActionEffect(action, plot, tool)
   local fx = player.facingVector()
   local slow = require("src.workshop").swing(tool, action)      -- (a rusty tool, or a sharp one)
   local function wait(seconds, fn) game.wait(seconds * slow, fn) end
-  player.startAction(action == "harvest" and (tool and "fork" or "pick") or action, tool and tool.icon, tool and tool.held, slow)
+  player.startAction(action == "harvest" and (tool and "fork" or "pick") or action == "weed" and "pick" or action, tool and tool.icon, tool and tool.held, slow)
   if plot.lively and (action == "loosen" or action == "rake") and (plot.id + day.number) % 3 == 0 then
     wait(0.45, function() effects.worm(x, y) end)
   end
   if action == "mow" then
     wait(0.15, function() effects.clippings(x, y + 2, fx) end)
+  elseif action == "weed" then
+    wait(0.2, function() effects.clippings(x, y + 2, 0) end)
   elseif action == "loosen" then
     wait(0.4, function() effects.clods(x, y + 4) end)
     wait(0.6, function() effects.dust(x, y + 6) end)
@@ -78,6 +80,7 @@ local MESSAGES = {
   loosen = "Dad's broadfork opens the soil without turning it over. Dark and crumbly underneath.",
   fillIn = "The earth goes back in, and I stamp it flat.",
   pour = "The water settles. A little pond, all my own.",
+  pull = "Out they come, roots and all. Good dark soil underneath.",
   rake = "Smooth and level: the best bed for seeds.",
   water = "Ahh. Crops grow while the soil is wet.",
   dig = "That's a hole. The earth's in my bag, so I can put it back. (A again: fill it in)",
@@ -520,6 +523,7 @@ local function pressA()
     end
   elseif target.kind == "rust" then          -- the workbench, while Dad's tools are still rusty
     farm.apply({ type = "cleanTool", id = target.rusty.tool })
+    quests.event("scrub")
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     game.say(target.rusty.said)
@@ -760,7 +764,8 @@ local function pressA()
       if action.type == "pile" then bag.take("base.earth") end      -- (with the shovel, or from the bag)
       if action.type == "plant" then bag.take(action.seedling and state.seed .. "_seedling" or market.seedItem(state.seed)) end
       if action.type == "dig" then bag.add("base.earth") end
-      playActionEffect(action.type == "pour" and "water" or action.type, plot, (action.type ~= "harvest" or action.fork) and tool or nil)
+      if target.aimed then player.faceToward(plot.x, plot.y) end
+      playActionEffect(action.type == "pour" and "water" or action.type == "pull" and "weed" or action.type, plot, (action.type ~= "harvest" and action.type ~= "pull" or action.fork) and tool or nil)
       if action.type == "harvest" then quests.event("harvest", farm.lastPickedCrop, farm.lastPicked or 1)
       else quests.event(action.type, action.crop) end
       if action.seedling then game.say("In you go. A nice head start on the season, little " .. crops[action.crop].name:lower() .. ".")

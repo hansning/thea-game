@@ -80,8 +80,8 @@ checkSafeSpot(cat, "new farm start")
 
 -- Activate base.q_cat and run 5 whole days with it unfinished.
 for _ = 1, 3 do quests.event("sort") end
-for _ = 1, 5 do quests.event("clear") end quests.event("shed")
-for _, kind in ipairs({ "mow", "loosen", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
+for _ = 1, 5 do quests.event("clear") end quests.event("shed") quests.event("scrub", nil, 3)
+for _, kind in ipairs({ "pull", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
 quests.morning(2)            -- (her task waits for the second day)
 check(quests.status["base.q_cat"] and quests.status["base.q_cat"].state == "active",
   "base.q_cat is active")
@@ -163,8 +163,8 @@ critters.reset(2)
 quests.reset()
 critters.newDay(1)
 for _ = 1, 3 do quests.event("sort") end
-for _ = 1, 5 do quests.event("clear") end quests.event("shed")
-for _, kind in ipairs({ "mow", "loosen", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
+for _ = 1, 5 do quests.event("clear") end quests.event("shed") quests.event("scrub", nil, 3)
+for _, kind in ipairs({ "pull", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
 quests.morning(2)
 check(critters.get("base.barn_cat") == nil, "testing mode without the cat has no cat")
 check(quests.status["base.q_cat"].state == "done", "without the cat, her task is skipped")
@@ -180,8 +180,8 @@ local dog = critters.get("base.farm_dog")
 check(dog and dog.tame and not critters.get("base.barn_cat"), "a puppy's farm has a tame dog and no cat")
 check(critters.stayNearPorch(dog) and distFromPorch(dog) <= PORCH_LIMIT, "the dog waits by the porch")
 for _ = 1, 3 do quests.event("sort") end
-for _ = 1, 5 do quests.event("clear") end quests.event("shed")
-for _, kind in ipairs({ "mow", "loosen", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
+for _ = 1, 5 do quests.event("clear") end quests.event("shed") quests.event("scrub", nil, 3)
+for _, kind in ipairs({ "pull", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
 quests.morning(2)
 for _ = 1, 3 do quests.event("pet", "base.farm_dog") end
 check(quests.status["base.q_cat"].state == "done" and not critters.stayNearPorch(dog), "petting the dog finishes the task")
