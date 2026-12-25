@@ -475,7 +475,7 @@ end
 
 function sprites.wear(lookId, layers)
   local second = require("src.second_step")
-  local plain = second.describe(painted.sheets[lookId])      -- (with a column for the other step)
+  local plain = second.describe(painted.sheets[lookId])      -- (with a row for the other steps)
   local def, tall = plain, layers[#layers].tall         -- (the hat is always on top)
   if tall then def = withHatRoom(plain) end
   local w, h = def.size[1], def.size[2]
@@ -535,7 +535,7 @@ function sprites.wear(lookId, layers)
   local old = sprites.painted["base.worn"]
   if old then old.image:release() end
   sprites.painted["base.worn"] = { image = image, def = def,
-    quads = old and old.def.frame[2] == def.frame[2] and old.quads or cut(image, def.frame[1], def.frame[2]) }
+    quads = old and old.def.frame[2] == def.frame[2] and old.quads or second.quads(cut(image, def.frame[1], def.frame[2])) }
 end
 
 -- The hair (red) and skin (green) mask of a hero picture, and the picture, or nil
