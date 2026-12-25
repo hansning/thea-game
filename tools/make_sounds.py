@@ -199,13 +199,14 @@ def peepers():
 # --- Thea's feet -------------------------------------------------------------
 def step(kind):
     tune = rng.uniform(0.9, 1.1)          # no two steps are quite alike
+    # (Hans, 2026-12-25: the first grass and dirt were all hiss, like shuffling and static. So these are
+    # a soft, dull pat, with only a breath of grass over it.)
     if kind == "grass":
-        return mix(0.3, (0, 0.7, noise(0.26, 1400 * tune, 5200) * swell(0.26, 1.5)),
-                   (0.03, 0.5, noise(0.2, 90, 260 * tune) * hit(0.2, 0.01, 0.04)))
+        return mix(0.3, (0, 1, noise(0.24, 70, 240 * tune, -.5) * hit(0.24, 0.022, 0.05)),
+                   (0.01, 0.1, noise(0.18, 500, 1300 * tune, -.6) * swell(0.18, 2)))
     if kind == "dirt":
-        grit = noise(0.2, 2200, 6500) * (rng.random(int(0.2 * RATE)) > 0.985) * hit(0.2, 0.01, 0.07)
-        return mix(0.3, (0, 1.0, noise(0.22, 80, 330 * tune) * hit(0.22, 0.006, 0.045)),
-                   (0.015, 0.25, noise(0.2, 700, 2600) * hit(0.2, 0.01, 0.04)), (0.02, 0.8, grit))
+        return mix(0.3, (0, 1, noise(0.22, 80, 300 * tune, -.4) * hit(0.22, 0.01, 0.045)),
+                   (0.01, 0.16, noise(0.12, 500, 1500, -.5) * hit(0.12, 0.012, 0.03)))
     t = seconds(0.25)                     # wood: a hollow knock
     knock = sum(a * np.sin(2 * np.pi * f * tune * t) * np.exp(-t / d) for f, a, d in
                 ((118, 1, 0.05), (236, 0.55, 0.035), (410, 0.25, 0.02)))
@@ -220,11 +221,13 @@ def dig():
 
 
 def water():
-    length = 1.1
-    s = 0.35 * noise(length, 1500, 7000) * swell(length, 0.6)
-    for _ in range(46):                   # drops landing on soil
-        hz = rng.uniform(700, 2100)
-        s = s + mix(length, (rng.uniform(0.08, 0.95), rng.uniform(0.08, 0.3), whistle([(0, hz), (0.05, hz * 1.5)], 0.05)))
+    # A gentle pour: a low, soft burble and a few round drops (Hans, 2026-12-25: the first one was very annoying,
+    # all hiss and chirps, and it's heard dozens of times a day).
+    length = 0.9
+    s = .5 * noise(length, 220, 900, -.6) * (.7 + .3 * noise(length, 2, 14)) * swell(length, 1.3)
+    for at in np.linspace(.12, .66, 6):
+        hz = rng.uniform(330, 620)
+        s = s + mix(length, (at + rng.uniform(-.03, .03), rng.uniform(.12, .22), whistle([(0, hz), (.07, hz * 1.18)], .08) * swell(.08)))
     return s
 
 
@@ -255,7 +258,7 @@ def tick():
 
 
 # name: (how it's made, how loud its loudest moment is, ogg quality)
-SOUNDS = {"wind": (wind, .5, 1), "bird_chickadee": (chickadee, .5, 2), "bird_dove": (dove, .5, 1),
+SOUNDS = {"wind": (wind, .5, 1), "bird_chickadee": (chickadee, .5, 2),
           "dig": (dig, .8, 2), "water": (water, .6, 2), "scythe": (scythe, .6, 2), "chop": (chop, .8, 2),
           "pick": (pick, .6, 2), "plant": (plant, .7, 2), "tick": (tick, .4, 2),
           "gusts": (gusts, .6, 1), "dawn": (dawn, .6, 2), "crickets": (crickets, .5, 2),
