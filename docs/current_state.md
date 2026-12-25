@@ -417,10 +417,11 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
 ### The hero: look and name
 - New Game opens one page (src/hero_page.lua): Thea or Leo, skin, hair, cut, top and
   name. The cursor starts on the last row, so one A keeps the usual hero.
-- They come home in city clothes (Hans, 2026-12-24): fall jacket, jeans and boots, no apron (wardrobe.newGame; `arrive`
-  and outfits.cityTops in data/outfits.lua; the top can be a T-shirt or wool coat). The farm shirt and trousers
-  wait in the dresser. Mum's apron (`found`) isn't sold: the first look in the dresser upstairs finds it
-  (wardrobe.search), and wearing it is optional. Until then a save lists it in wardrobe.toFind; saves without that
+- They come home in city clothes (Hans, 2026-12-24): hoodie, jeans and boots, no apron (wardrobe.newGame; `arrive`
+  and outfits.cityTops in data/outfits.lua; the top can be the jacket, T-shirt or wool coat). A new game owns only
+  those marked `city`: hoodie, jacket, T-shirt, jeans, sweatpants, boots. No farm clothes, so finding or buying work
+  clothes means something; the store sells the farm shirt and trousers. Mum's apron (`found`) isn't sold: the first look in the dresser upstairs finds it
+  (wardrobe.search), and wearing it is optional. Until then a save lists it in wardrobe.toFind (with any farm clothes not owned); saves without that
   list own it already, so older saves keep what they wear. mirror.onWorn(id) is called, once the mirror has
   closed, for each thing newly put on (for a memory to play).
 - Testing mode skips New Game, so the pause menu has "Change hero" (same farm, new look).
@@ -457,6 +458,9 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   was painted) and finds the tool hand in each outfit by matching it to the everyday one.
 - To add an outfit: its two paintings in the same poses, a line in LOOKS, then pack_hero_looks.py,
   make_hero_masks.py (hair and skin), a line in cut_clothes.py, that tool, and lines in data/outfits.lua.
+- Hoodie and sweatpants (Hans, 2026-12-24): painted by Gemini. Thea's walking pictures had a low ponytail and her
+  working ones the usual high one, so tools/same_hair.py puts the usual hair on them (run it after packing that sheet
+  again). The sage and rust hoodies are the same painting, recoloured: `dye` in data/outfits.lua.
 - Known gaps: both painted steps came out the same, so the walk is step, together, step, together,
   and the run is run, step. Zoomed far in, some edges between pieces are a little dotted.
 - Hats (Hans, 2026-12-23): six of Hans's Gemini hats (art_raw/hats/), fitted by tools/fit_hats.py. Each was placed by

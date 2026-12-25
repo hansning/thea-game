@@ -21,15 +21,15 @@ local function open(now) state, picked, left = {}, nil, nil; page.open(state, no
 
 -- one press of A: Thea exactly as painted
 open(); press("z")
-assert(picked.hero == "thea" and picked.name == nil and picked.shirt == "base.jacket")
+assert(picked.hero == "thea" and picked.name == nil and picked.shirt == "base.hoodie")
 assert(picked.look.skin == looks.skin[1].id and picked.look.hair == looks.hair[1].id)
-assert(#worn == 3 and worn[2].file == "clothes/thea_bottom_jeans.png" and worn[3].file == "clothes/thea_top_jacket.png")
+assert(#worn == 3 and worn[2].file == "clothes/thea_bottom_jeans.png" and worn[3].file == "clothes/thea_top_hoodie.png")
 
 -- Leo, second skin, last hair, second top
 open(); press("down", "right", "down", "right", "down", "left", "down", "left", "down", "right", "down", "down", "z")
 assert(picked.hero == "theo" and picked.name == nil)
 assert(picked.look.skin == looks.skin[2].id and picked.look.hair == looks.hair[#looks.hair].id)
-assert(picked.shirt == "base.tee" and picked.look.style == "base.style_curls")
+assert(picked.shirt == "base.jacket" and picked.look.style == "base.style_curls")
 -- the haircut lies over the clothes, after the old hair is taken away; a hat fits it
 assert(#worn == 5 and worn[4].cut and worn[5].file == "hair/theo_curls.png")
 wardrobe.dress("theo", wardrobe.with(wardrobe.start, "base.toque"), picked.look)
