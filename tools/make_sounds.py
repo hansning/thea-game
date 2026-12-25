@@ -182,6 +182,20 @@ def crickets():
     return around(length, parts) + .025 * trill
 
 
+def peepers():
+    """Spring peepers, the tiny frogs of early spring: each one gives a clear, rising peep about once a second."""
+    length, parts = 24.0, []
+    for i in range(14):
+        hz, count = rng.uniform(2750, 3150), int(rng.integers(19, 29))
+        far = .25 + .7 * i / 13
+        shift, rest = rng.uniform(0, 1), rng.uniform(0, length)       # each one stops for a breather
+        for k in range(count):
+            at = (k + shift + rng.uniform(-.05, .05)) * length / count % length
+            if (at - rest) % length > 5:
+                parts.append((at, rng.uniform(.6, .9), far, whistle([(0, hz * .93), (.12, hz * 1.04)], .13) * swell(.13, .6)))
+    return around(length, parts)
+
+
 # --- Thea's feet -------------------------------------------------------------
 def step(kind):
     tune = rng.uniform(0.9, 1.1)          # no two steps are quite alike
@@ -244,7 +258,8 @@ def tick():
 SOUNDS = {"wind": (wind, .5, 1), "bird_chickadee": (chickadee, .5, 2), "bird_dove": (dove, .5, 1),
           "dig": (dig, .8, 2), "water": (water, .6, 2), "scythe": (scythe, .6, 2), "chop": (chop, .8, 2),
           "pick": (pick, .6, 2), "plant": (plant, .7, 2), "tick": (tick, .4, 2),
-          "gusts": (gusts, .6, 1), "dawn": (dawn, .6, 2), "crickets": (crickets, .5, 2)}
+          "gusts": (gusts, .6, 1), "dawn": (dawn, .6, 2), "crickets": (crickets, .5, 2),
+          "peepers": (peepers, .5, 1)}
 for ground in ("grass", "dirt", "wood"):
     for i in (1, 2, 3):
         SOUNDS["step_%s_%d" % (ground, i)] = ((lambda g=ground: step(g)), .55, 2)

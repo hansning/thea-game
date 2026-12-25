@@ -10,6 +10,7 @@ return {
   workshop_broken_winter = { file = "structures/workshop_broken_winter.png", anchor = { 164, 136 } },
   workshop_floor = { file = "structures/workshop_floor.png", anchor = { 164, 136 } },
   workshop_back = { file = "structures/workshop_back.png", anchor = { 164, 136 } },
+  workshop_sides = { file = "structures/workshop_sides.png", anchor = { 164, 136 } },
   workshop_bench = { file = "structures/workshop_bench.png", anchor = { 164, 136 } },
   workshop_rack = { file = "structures/workshop_rack.png", anchor = { 164, 136 } },
   workshop_posts = { file = "structures/workshop_posts.png", anchor = { 164, 136 } },

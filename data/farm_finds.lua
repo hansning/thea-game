@@ -19,7 +19,10 @@ return {
     lastDays = 5,                            -- how long the flowers stay
   },
   cellar = {
-    spot = { 29, 18 },                       -- on the grass east of the house
+    -- dug into the south side of the mound behind the house (the hill at 30, 14.5 in
+    -- data/maps/farm.tmx), its door facing down-left on screen (Hans, 2026-12-24)
+    spot = { 31, 17 },
+    also = { { 30, 17 }, { 30, 16 }, { 31, 16 } },   -- the rest of its 2 x 2 tiles
     tool = "base.scythe",
     cost = "repair",                         -- energy (data/farming.lua)
     label = "Cut back the brambles",
@@ -32,7 +35,6 @@ return {
     -- if there's already a cellar on the farm, the old one is past using
     foundSecond = "Two old doors, and steps that have fallen in. Mum's first cellar. "
       .. "I can still reach the shelf: two jars of honey, and a packet of snow peas in her writing. \"Save for {name}.\"",
-    stays = "Mum's cellar was dug into the ground here. It isn't going anywhere.",
   },
 
   -- More to do on the first day (Hans, 2026-12-24), all of it optional.

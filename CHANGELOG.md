@@ -3,9 +3,24 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
+- After a bit of digging in city clothes, Thea wishes for proper work clothes; Dad's old overalls turn up in one of the boxes in the house, to wear or not (Hans).
+- The opening has five new paintings in the manner of Kawase Hasui, from the dark city to the lane at first light (Hans).
+- The two gravestones and the flowers she leaves there have their paintings.
+- Mum's cellar is dug into a grassy mound behind the house, its door facing down-left on screen; the pen's fence and the lane moved to make room (Hans).
+- Thea remembers why the front door is red. Which skill a mending or clearing job needs is only in the journal now, not on the farm's screen (Hans).
+- The farmhouse has a red front door you can see: wider porch steps, and the posts moved out to match (Hans).
+- Spring peepers, the little frogs, call on spring evenings, so a new farm's first nights aren't silent.
+- The ground looks lived in (Gemini's paintings, Hans): ragged grass where lawn, meadow, lane and beach meet, pebbles and washed-up reeds along the shore, clover and daisies on the lawn, ruts and hoof prints on the lane, and weeds at the foot of the house, greenhouse and barn. The smooth brown rim round lakes and ponds is now a soft damp edge. Each season has its own; winter has none. All but the weeds are painted into the kept ground pictures, so they cost nothing per frame.
+- The loose planks and rusty tins on the farm are smaller, to suit Thea (Hans).
+- Dad's scythe, rake and axe have new paintings, rusty until they're scrubbed, on the tool bar and in Thea's hands. The weather beside the clock and in the calendar is painted too.
+- Fifteen repainted buildings, summer and winter, painted on the real plots so they no longer look skewed: the inn, the community hall, the library, barns, a boathouse, bait shop, cider house, an old crossroads inn and new village homes. Gull Harbour's chapel and boathouse have smaller plots to match.
+- Bare maples, oaks, birches, hickories, walnuts and pawpaws each keep their own shape in winter. The gateway into the North Woods and the driftwood are painted.
+- The first month of spring looks like early spring (Gemini's paintings, Hans): just-opening leaves, last year's straw with new grass, and the first violets, dandelions, trilliums and trout lilies. Sumac, dogwood and the willow have a picture for each season. The greenhouse has painted glass walls inside, the mirror, trellis, ribbon, seed tins, loaf and tart are painted, and six old things stand around the farm (clothesline, trough, hay rake, bench, kite, chopping stump).
 - Hoodies and sweatpants for Thea and Leo (Hans, painted by Gemini). A new game starts in a hoodie, jeans and boots, and owns a small city wardrobe: hoodie, fall jacket, T-shirt, jeans, sweatpants and boots. The farm shirt and work trousers are now sold at the general store, beside sage and rust hoodies. Saved games keep their clothes.
 - The day has its own sounds (Hans): birdsong in the early morning (spring and summer, a little in autumn), crickets on summer and early autumn evenings, and gusts on windy days. They follow each season's sunrise and sunset; rain quiets the birds and crickets.
 - The game has its first sounds (Hans): wind and two early-spring birds outdoors, footsteps on grass, dirt and wood, tools, and a menu tick. Soft, slow piano plays over the opening, and now and then on the farm with long silences between. The Music and Sound settings in Options now work. The sounds are made from scratch (tools/make_sounds.py), ready to be swapped for real recordings.
+- The open workshop sits square on the grid (Hans's notes): the painting's corners are pulled onto the tile lines, two missing beams join the back posts, and the near post and front beams lift away with the roof when Thea is under it.
+- An optional winter job (Hans): sharpen the scythe, axe and shovel at the workbench, one press each. A sharp tool swings a little faster until the next winter; skipping it costs nothing.
 - The garden shed is an open workshop (Hans): a roof on posts that Thea walks under, with Dad's workbench along the back and the tool rack down the side. Scrub rusty tools and craft at the bench, swap tools at the rack. The painting is Hans's own, from the Gemini farmhouse scenes. The rack by the lane moved inside, the paint tins colour the posts, and on older farms anything growing where it stands moves to the nearest grass. Saves are at version 31.
 - The bramble thicket and Mum's cellar have their paintings (ComfyUI on Hans's Mac).
 - Fish shadows drift under the lake by the farm's dock and along the shore, and dart away when Thea comes close. A memory at the dock hints at fishing with Dad (no rod or catching yet).
@@ -31,6 +46,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Testing: "Change season" in the pause menu jumps to the next season on the same farm.
 
 ## 2026-12-24
+- An optional winter job (Hans): sharpen the scythe, axe and shovel at the workbench, one press each. A sharp tool swings a little faster until the next winter; skipping it costs nothing.
 - The area map looks like land, not tiles: rounded shores with sand, foam and paler shallows, fields with soft bent edges and hedgerow trees, groves instead of rows of lone trees, painted boulders and crags, curving roads, and home and the towns sitting in the grass.
 - The fog of war is white cloud that thins out and fades as Thea explores. Pets stay behind on the map.
 - On the area map Thea (or Leo) can run, the clock goes twice as fast, and no road runs through the water.

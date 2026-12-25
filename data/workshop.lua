@@ -24,4 +24,19 @@ return {
   hang = { ["base.scythe"] = -0.5, ["base.broadfork"] = -0.3, ["base.rake"] = 0.6, ["base.shovel"] = -0.6,
            ["base.axe"] = 0.1, ["base.garden_fork"] = 0.8 },
   craftLabel = "Craft",
+
+  -- Sharpening (Hans, 2026-12-24): an optional winter job at the bench, one press for
+  -- each tool with an edge. It's quicker until the next winter. Skipping it costs nothing:
+  -- a tool never gets worse than it is now.
+  sharpen = {
+    season = "winter",
+    swing = 0.8,         -- times as long per swing (1 = as usual)
+    news = "Dad kept winters for sharpening. The stone's still on his workbench. (at the bench under the shed roof, A)",
+    { tool = "base.scythe", label = "Sharpen the scythe",
+      said = "Long strokes, heel to tip, just the way Dad did it. (quicker mowing until next winter)" },
+    { tool = "base.axe", label = "Sharpen the axe",
+      said = "Little circles with the stone. Mum said a dull axe is only a heavy hammer. (quicker chopping until next winter)" },
+    { tool = "base.shovel", label = "Sharpen the shovel",
+      said = "I never knew a shovel wanted an edge until I watched Dad file his. (quicker digging until next winter)" },
+  },
 }

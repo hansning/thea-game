@@ -381,6 +381,7 @@ function sprites.makeShared()
       if x + w <= allW and y + h <= allH then
         reserve(x, y, w, h)
         sharedData:paste(data, x, y, 0, 0, w, h)
+        sheet.at = { x, y }
         sheet.image:release()
         -- the same frames, cut from where the sheet now sits
         local fw, fh = sheet.def.frame[1], sheet.def.frame[2]
@@ -408,6 +409,30 @@ function sprites.shareDecor(data)
   sharedData:paste(data, 672, 576, 0, 0, w, h)
   sharedImage:replacePixels(data, 1, 1, 672, 576)
   return sharedImage, 672, 576
+end
+
+-- The trees, shrubs and meadow plants for this part of the year (day.look()).
+-- A look's pictures are laid out exactly like the sheet they replace, and are
+-- copied over it, so the year takes no more video memory than one season did.
+-- Costs nothing until the look changes.
+local lookNow
+function sprites.seasonLook(look)
+  if look == lookNow then return end
+  lookNow = look
+  for id, files in pairs(painted.looks or {}) do
+    local sheet = sprites.painted[id]
+    local file = sheet and (files[look] or sheet.def.file)
+    if file and file ~= (sheet.shows or sheet.def.file) and love.filesystem.getInfo(PAINTED_DIR .. file) then
+      local data = love.image.newImageData(PAINTED_DIR .. file)
+      if sheet.at then
+        sharedData:paste(data, sheet.at[1], sheet.at[2], 0, 0, data:getDimensions())
+        sharedImage:replacePixels(data, 1, 1, sheet.at[1], sheet.at[2])
+      else
+        sheet.image:replacePixels(data)
+      end
+      sheet.shows = file
+    end
+  end
 end
 
 -- Put a picture made while playing (world_draw's fence pictures) into the
@@ -560,9 +585,10 @@ end
 -- divide the origin by f, so callers keep sizes as if it were 16x16.
 function sprites.toolIcon(n)
   local pose = painted.toolIcons and painted.toolIcons[n]
+  pose = pose and require("src.farm_finds").look(pose)       -- (rusty until she cleans it)
   -- look in Gemini's tool icons first, then Claude's craft icons and push tools
   local sheet, p
-  for _, id in ipairs({ "base.tool_icons", "base.craft_icons", "base.push_tools", "base.goods_icons", "base.coop", "base.bakery_icons", "base.bag_icons" }) do
+  for _, id in ipairs({ "base.tool_icons", "base.dad_tools", "base.craft_icons", "base.push_tools", "base.goods_icons", "base.coop", "base.bakery_icons", "base.bag_icons" }) do
     local s = pose and sprites.painted[id]
     if s and s.def.poses[pose] then sheet, p = s, s.def.poses[pose]; break end
   end
@@ -698,7 +724,7 @@ local outdoor = require("data.furniture_art").outdoor
 local ids, cache = {}, {}
 for id, target in pairs(paints.targets) do
   ids[target.pose] = id
-  if target.also then ids[target.also] = id end      -- a second picture that takes the same colour
+  for _, pose in ipairs(target.also or {}) do ids[pose] = id end      -- more pictures that take the same colour
 end
 
 -- paintingName = the painting to colour, when it isn't the one called name (the

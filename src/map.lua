@@ -1058,7 +1058,7 @@ do
   local row = (map.house.y + map.house.h) / map.TILE + 1
   local edge = porch.depth - 3
   for col = porch.from, porch.to do
-    if col ~= porch.steps then
+    if col < porch.steps or col > porch.stepsTo then
       partShapes[row * 4096 + col] = { { 0, edge, 24, edge + 3 } }
     end
   end

@@ -116,6 +116,8 @@ local function lookingGlass(wx, wy)
   love.graphics.push()
   love.graphics.translate(sx, sy - 28)
   love.graphics.shear(0, 0.5)
+  love.graphics.setColor(1, 1, 1)
+  if sprites.drawPainted("base.farm_more", "mirror", 0, 0, 9) then love.graphics.pop() return end
   love.graphics.setColor(palette.get("bark"))
   love.graphics.ellipse("fill", 0, 0, 6, 8.5)
   love.graphics.setColor(palette.get("lake_light"))
@@ -253,8 +255,11 @@ function furniture.outdoor(pose, sx, sy, flip, alpha)
     return true
   end
   -- in winter, the same thing with snow on it, if that's painted
+  local size = art.outdoor[pose].size or 1
+  local foot = sy + art.outdoor[pose].sides / 6 * size
   if require("src.day").season().key == "winter"
-    and sprites.drawPainted("base.outdoor_winter", pose, 0, sx, sy + art.outdoor[pose].sides / 6, flip) then return true end
+    and sprites.drawPainted("base.outdoor_winter", pose, 0, sx, foot, flip, size) then return true end
+  if size ~= 1 then return sprites.drawPainted("base.outdoor", pose, 0, sx, foot, flip, size) end
   return furniture.at("outdoor", pose, sx, sy, flip)
 end
 
