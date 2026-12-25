@@ -4,7 +4,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
 - The grass beyond the fences is one soft painting, like the ground inside, instead of a checkerboard, and there's no dark corner behind the woods. Every place with woods round it gets this.
-- A kitten or a puppy (Hans): New Game's last page asks who's waiting on the porch. The one you pick is the first animal you meet, and it can be petted, named, trained and taken along. Older saves keep the cat.
+- A cat person or a dog person? (Hans) New Game's last question is about who you are, not a choice of pet. The answer decides whether a kitten or a puppy is waiting at the farm, and it can be petted, named, trained and taken along. Older saves keep the cat.
 - After a bit of digging in city clothes, Thea wishes for proper work clothes; Dad's old overalls turn up in one of the boxes in the house, to wear or not (Hans).
 - The opening has five new paintings in the manner of Kawase Hasui, from the dark city to the lane at first light (Hans).
 - The two gravestones and the flowers she leaves there have their paintings.

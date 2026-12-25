@@ -1195,7 +1195,8 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
 - Saved as farm.finds (optional, no new save version). A farm saved before this has none, and gets neither the finds nor
   the memories, because its player may have built on those tiles.
 - opening.explore: new ground (8x8 tiles) holds back the tutorial's reminders, but not the first thought of a new step.
-- Kitten or puppy (Hans, 2026-12-24): src/pet_page.lua is New Game's last page (hero, job, pet). It sets critters.starter,
+- Kitten or puppy (Hans, 2026-12-24): src/pet_page.lua is New Game's last page (hero, job, then "I've always been
+  a cat person / dog person": Hans wants it to read as personality, so nothing there gives the animal away). It sets critters.starter,
   "base.barn_cat" or "base.farm_dog"; only that one is on the farm. No save change: critters.loadData sees which of the two
   was saved (neither = the cat). Story text says {pet}; steps that need petting name both animals and need "starter".
   opening.meet says hello the first time she's close. The dog does the cat's things, except its job is the fox's (keeping the

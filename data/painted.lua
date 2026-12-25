@@ -923,12 +923,6 @@ for _, look in ipairs({ "young", "grown" }) do
   }
 end
 
--- The kitten and the puppy on New Game's last page (src/pet_page.lua), which uses the picture as it is
-painted.sheets["base.pet_portraits"] = {
-  file = "pet_portraits.png", frame = { 320, 320 }, anchor = { 160, 320 }, size = { 640, 320 }, lazy = true,
-  poses = { kitten = { row = 1, frames = { 1 } }, puppy = { row = 1, frames = { 2 } } },
-}
-
 -- Optional companion sheets share the cottontail's two rows of three poses.
 for _, species in ipairs({"barn_cat", "cottontail", "red_fox", "rescue_raccoon"}) do
   for _, look in ipairs({"young", "grown", "grand"}) do
