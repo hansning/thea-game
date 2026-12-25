@@ -59,6 +59,15 @@ end
 function day.monthName(n)
   return calendar.months[math.floor((day.dayOfYear(n) - 1) / calendar.daysPerMonth) + 1]
 end
+-- Which set of pictures the trees, shrubs and meadows wear (data/painted.lua
+-- "looks"): the season, but "early" in the first month of spring, when the leaves
+-- have only just begun
+function day.look()
+  local key = day.season().key
+  if key == "spring" and day.dayOfSeason() <= calendar.daysPerMonth then return "early" end
+  return key
+end
+
 -- Which day of its month day n is (1 to daysPerMonth)
 function day.dayOfMonth(n)
   return (day.calendarDay(n) - 1) % calendar.daysPerMonth + 1

@@ -54,6 +54,12 @@ function finds.rusty(farm)
   for _, r in ipairs(data.rust) do if left and left[r.tool] then return r end end
 end
 
+-- The name of a tool's picture: Dad's tools have a rusty one until they're cleaned
+function finds.look(name)
+  local f = require("src.farm").finds
+  return f and f.rusty and f.rusty["base." .. name] and name .. "_rusty" or name
+end
+
 -- How much longer a swing takes with a rusty tool (1 = as usual). tool = its ID
 -- (the push mower mows too, and it isn't rusty)
 function finds.rustSlow(farm, action, tool)
