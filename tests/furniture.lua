@@ -21,7 +21,7 @@ assert(furniture.floorUnder("H", "in_cafe") == nil, "a floor is left as it is")
 -- every picture named by number, ID or row is on its sheet
 local painted = require("data.painted")
 local icons = {}
-for _, id in ipairs({ "tool_icons", "craft_icons", "push_tools", "goods_icons", "coop", "bakery_icons" }) do
+for _, id in ipairs({ "tool_icons", "dad_tools", "craft_icons", "push_tools", "goods_icons", "coop", "bakery_icons", "bag_icons" }) do
   for pose in pairs(painted.sheets["base." .. id].poses) do icons[pose] = true end
 end
 for n, pose in pairs(painted.toolIcons) do assert(icons[pose], "no icon picture for " .. n) end

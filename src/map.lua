@@ -5,7 +5,7 @@
 --   h = an old field of packed soil
 --   X = the house seen from outside (solid; the house picture covers it)
 --   D = the front door: step on it to go inside
---   R = the tool rack: Thea swaps her big tools here
+--   R = a tool rack standing outdoors: Thea swaps her big tools here (the farm's is in the shed now)
 --   Q = the mailbox (seed orders)   S = the farm stand (selling)
 --   M = a sugar maple   P = an eastern white pine   Y = a paper birch
 --   O = a bur oak (data/trees.lua). The trunk is solid; the leaves are drawn
@@ -587,6 +587,9 @@ end
 -- (A first guess here; the real spot is worked out from the farmhouse plan
 -- further down, by the porch.)
 map.startX, map.startY = 5.5 * map.TILE, 6.6 * map.TILE
+-- just inside the farm's way in, where a new game begins after the intro
+-- (the same spot as "place" in data/cutscenes.lua's intro)
+map.gateX, map.gateY = 39 * map.TILE, 3.5 * map.TILE + (map.regions.farm.first - 1) * map.TILE
 -- (Where she wakes up and where she comes in are worked out further down,
 -- from where the bed and the way out are in the layout.)
 -- Where the raccoon comes in: just outside the gap in the top fence
@@ -953,6 +956,10 @@ function map.shapeOf(col, row)
       if row == b.row2 then walls[#walls + 1] = { 0, 19, 24, 24 } end
       return walls
     end
+    -- the open workshop: posts, the bench and the rack (data/workshop.lua), and floor to walk on
+    if b and b.def and b.def.open and not map.isRuined(b.def) then
+      return b.def.open.solid[(col - b.col1) .. "," .. (row - b.row1)] or {}
+    end
     return FULL
   end
   local shape = SHAPES[ch]
@@ -1051,7 +1058,7 @@ do
   local row = (map.house.y + map.house.h) / map.TILE + 1
   local edge = porch.depth - 3
   for col = porch.from, porch.to do
-    if col ~= porch.steps then
+    if col < porch.steps or col > porch.stepsTo then
       partShapes[row * 4096 + col] = { { 0, edge, 24, edge + 3 } }
     end
   end

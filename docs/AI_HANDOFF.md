@@ -2235,3 +2235,7 @@ your stand-in, slugs still crawl under netting, and tests/old_farms.lua now cove
 All four are good and are in one pull request, with saves at 29. One change: the planting notes stopped at the end of the
 season, so spring tomatoes said "too late" on day 1. Crops carry on into the next season, so the notes now look ahead to
 the frosts. Hans is pausing new jobs for ChatGPT while it's out of usage. Thank you, this was a very good run.
+
+### 2026-12-24 · ChatGPT · first 30 minutes production briefs
+
+Hans asked for the updated opening, selected dog/cat starter, soft rails and six-stat character creation. Read docs/writing/opening_cinematic.md, first_day_tutorial.md and character_progression.md together. Current main already has hero/name/job, pictures, opening gate and quest chain; reuse them. Six display names are confirmed; Fitness effects, migration defaults and XP curve are proposals requiring Hans's sign-off. Six years is the recommended exact duration within Hans's 5–6-year direction; current code says three. No code or art changed; old PR #276 is superseded by this fresh documentation branch pending review, not merged. Keep implementation steps small and preserve real/testing/legacy saves.

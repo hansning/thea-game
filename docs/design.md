@@ -29,6 +29,20 @@ Most of this is far off. The near-term goal is a small, finished game that's fun
   itself "Mother Earth" (it isn't) has limited people's access to modern technology to
   protect the planet. Its motives are preservation, not hate, but it took choices away
   from people. Keep it nuanced: not simply evil, not simply right.
+- **[Confirmed 2026-12-24]** (Hans with ChatGPT) The power went out six years before the game starts; people
+  call it the Rewind. E.D.E.N. (always written with the dots) did it to save people from another AI that wanted them gone. This replaces the
+  "Mother Earth" motive above.
+- **[Chosen by Claude 2026-12-24, Hans left it open; easy to change]** Nobody in town knows E.D.E.N.'s reason
+  at the start. Before that it ran the city (trams, lights, heat) and talked with people, and it said goodbye the
+  evening the power went: players gather it's an AI, nobody says so. The hero's parents died last autumn; Marguerite's letter came in winter; the hero comes home
+  on the first day of spring.
+- **[Confirmed 2026-12-24]** The hero came most of the way by horse and buggy (not shown yet). The bridge is
+  down, so a boat brought them over the water first (Claude's addition).
+- **[Hans's idea 2026-12-24; the details are Claude's]** The hero's parents ran the farm with powered aids:
+  Dad had a powered right arm after an old farm accident, Mum a powered knee brace. Both stopped with the
+  power. They stayed skilled farmers and carried on with fewer beds each year; what failed was the machinery the
+  farm was built around, not them. The hero isn't a better farmer: they have two good arms, six years of
+  practice at living without power, and Mum and Dad's notes to learn from.
 - **[Confirmed]** Life relies on local resources, hand tools, animals, wind and water.
 - **[Confirmed]** The early game is about Thea, the farm, her parents, the village and
   wildlife. The AI mystery unfolds slowly in the background.

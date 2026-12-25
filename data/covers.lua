@@ -12,22 +12,22 @@
 
 return {
   ["base.cold_frame"] = {
-    name = "Cold frame", short = "cold frame", icon = 8, bed = true,
+    name = "Cold frame", short = "cold frame", icon = 120, bed = true,
     about = "A bed under a glass lid. Goes on any open ground.",
     placed = "There! A cosy little bed, safe from frost. Mum would have it full of seedlings by now. (shovel moves it)",
   },
   ["base.insect_net"] = {
-    name="Insect netting", short="netting", icon=10, blocksCaterpillars=true, mesh=true,
+    name="Insect netting", short="netting", icon="base.insect_net", blocksCaterpillars=true, mesh=true,
     about="Stops new cabbage caterpillars. Rain, frost, aphids, weeds, rabbits and raccoons still get through.",
     placed="I'll check for caterpillars already inside. The shovel lifts the net.",
   },
   ["base.tunnel"] = {
-    name = "Low tunnel", short = "low tunnel", icon = 10, dry = true,
+    name = "Low tunnel", short = "low tunnel", icon = 121, dry = true,
     about = "One section each. Set them end to end over a bed.",
     placed = "One more section up. No frost in there, but no rain either: I'll have to water it. (shovel moves it)",
   },
   ["base.poly_tunnel"] = {
-    name = "Poly tunnel", short = "poly tunnel", icon = 8, dry = true, w = 7, h = 5, winter = 0.3,
+    name = "Poly tunnel", short = "poly tunnel", icon = 122, dry = true, w = 7, h = 5, winter = 0.3,
     about = "A walk-in tunnel, 7 steps by 5. Needs flat, open ground.",
     placed = "My own poly tunnel! Hardy greens might even make it through winter in here. (shovel, from outside, takes it down)",
   },

@@ -37,6 +37,8 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - The farmhouse's outside picture is built by tools/build_farmhouse.py from flat panels (one tile
   wide, one storey tall) tilted to the game's angle. For a bigger house, change its numbers, run it
   again and update outside.painted in data/farmhouse.lua.
+  After it, tools/open_farmhouse_door.py paints the front door red and widens the steps and the gap between
+  the posts to two tiles (cols 24-25, porch.steps to stepsTo; its originals are in art_raw/farmhouse_door/).
   The rooms use the same panels: tools/build_farmhouse_rooms.py makes parts one tile wide and
   src/house_rooms.lua places them from the plan, so moved or added rooms need no new painting. A
   wall panel with a doorway (back_door) is ready for inner rooms but not used yet.
@@ -181,6 +183,13 @@ The notes below keep their original wording. Checked against the code on 2026-12
   Things (--backend drawthings) is the fall-back. Gemini stays an optional by-hand route;
   tools/clear_checker.py clears its painted-in checkerboards, and its earlier images are in
   /mnt/project-files/thea/gemini-art/ (not the repo).
+- Snow on the ground (2026-12-23): in winter every outdoor place swaps its ground pictures for snowy ones
+  (data/painted.lua groundWinter, the same cell numbers as groundWorld; pile.painting in src/world_draw.lua picks).
+  tools/make_snow_ground.py makes them from art_raw/ground/snow.png (Hans's Gemini square) and the summer pictures: DRIFTS
+  says how much snow covers each. Run it again after changing a summer ground. Paths and paving repeat every 8 tiles so
+  the drifts don't look stamped. On snow the ochre and sage glaze is left out (it turned snow green) and hills are shaded
+  half as strongly. The painted squares are thrown away when the season changes. Baked, so no cost per frame.
+  Shores painted whole (Ironwood Bluffs, Whistling Dunes) keep their own winter pictures. The area map has no snow yet.
 
 ## Step 2, farm basics: what's done
 ### Farm basics
@@ -212,6 +221,22 @@ The notes below keep their original wording. Checked against the code on 2026-12
 - Tests: luajit tests/stills.lua. Guesses before and after (tools/r36/estimate.sh): farm 31 to
   51 fps, farmhouse 26 to 51, store 40 to 58, town 50 to 58, area map unchanged at 52.
 
+### Slow spots (Hans, 2026-12-24: "random spots that drop to 10 fps" on the R36)
+- Cause on the farm: painting one 128-unit ground square takes the handheld about a tenth of a
+  second (a guess from the cloud), and one was painted per frame whenever some were due (walking, every 20 s).
+  Now world_draw pile.job paints one a bit at a time (pile.TIME seconds a frame) on a spare
+  picture, as a coroutine, and copies it over when done. pile.pause puts vis and pile's things aside:
+  if the painting starts using another shared value, save it there too. Only rest where no push is open.
+- Cause on the map: every slide or lifted bit of fog handed all triangles over again, and each
+  tree, stone and crop was its own drawing call. Now every square has its own place in the meshes
+  (overworld place / unplace), and what stands still is grouped (stills.group). The next picture is
+  worked out a few milliseconds a frame (assemble, a coroutine; built.coming) while the old one shows.
+  New ground was slowest the first time through (Hans), because lifting fog remakes squares.
+- LuaJIT's store for machine code was too small and kept being thrown away: conf.lua makes it bigger.
+- The game writes SLOW and SPEED lines (src/slow_log.lua; ALWAYS = false there: only in testing mode) to ports/thea/log.txt on the SD card.
+- Bench: bash tools/r36/walk.sh farm (or map) walks everywhere and lists the worst stretches
+  (LAPS=2 walks the same ground twice: new land, then known land).
+
 ### Painted furniture and outdoor things (2026-12-22)
 Hans's Gemini sheets (originals in /mnt/project-files/thea/gemini-art/, game-art-2026-12-22/,
 batch2-2026-12-22/ and batch3-2026-12-22/).
@@ -231,6 +256,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - A shop's shelves and counter: "shelves" and "counter" in data/interiors.lua.
 - Third batch: hens.png (a row a breed, data/breeds.lua row; src/hen_draw.lua), coop.png (summer, winter),
   insects.png (data/insects.lua row; src/insects.lua), seedling_pots.png and produce.png, the picked vegetables (sprites.drawProduce; tools/pack_produce.py),
+  bag_icons.png and straw.png (icons for things to set down, paint tins and two foods, and the mulch on a bed; tools/pack_bag_icons.py, which also repacks the squash),
   young_flowers.png (data/crops.lua flower), egg baskets in goods_icons.png, the Grand cat and fox, and
   buildings t_chapel, t_cellar and t_ruin (the burnt barn, drawRuin). Goods without an icon number go
   by ID in data/painted.lua toolIcons.
@@ -240,8 +266,13 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (src/pickups.lua, src/garden_marks.lua). Winter pictures for house_deck, house_awning, shop_twostorey,
   cottage_sign, house_red and church: the painter kept our reference picture's layout, so `winter_homes` works
   out their lines for data/building_base.lua. After cutting, run pack_buildings.py and pack_town.py.
-- The pump has paintings too (pump_broken, pump_mended in outdoor.png) but stays boxes, because
-  painting it other colours works on the boxes.
+- Batch 16 (tools/pack_batch16.py): yard_things.png (puddles, leaf heaps, stepping stones, edging, birdhouse, toad
+  and toad house, compost bin, cold cellar; ON_TILE in src/yard_draw.lua). Stepping stones, edging and birdhouses still
+  go through the one baked decoration sheet; paint lays the birdhouse_walls picture over the birdhouse.
+  outdoor_winter.png has eleven of the outdoor things in snow, picked by furniture.outdoor in winter. Things Thea has
+  painted keep their plain picture in winter, because the paint masks only fit that one.
+  shoppers.png (base.shoppers): six people for the market line and the Fivesday crowd (data/farmers_market.lua
+  and data/town_crowd.lua "looks"). Not used: the snowy ruin foundation and the armchair sheets.
 - On the sheets but not used yet: the raccoon kit, the sofa seen from the front and back, the armchair's back, creek and marsh pieces, ground textures, Thea at work, the fox's
   back view, the canoe and the extra general store pieces.
 - Test: tests/furniture.lua.
@@ -303,6 +334,32 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Villagers' ways through town are worked out a slice per frame (villagers.lua workOnField), so
   setting off somewhere new doesn't make the handheld stutter.
 
+### Early spring and the farm's old things (2026-12-24)
+Gemini's farm sheets (jobs A30 to A37, A01, A15, A17) are cut by `tools/pack_farm_spring.py`.
+- **Looks:** `day.look()` is the season, but "early" in Mudpril. data/painted.lua `looks` lists the sheets
+  with another picture for a look. `sprites.seasonLook` copies it over the sheet it replaces (same layout), so it
+  takes no extra video memory and costs nothing until the look changes. The early trees borrow the autumn
+  trees' place and the early meadow the winter one's. White pine, spruce and cedar stay the same.
+- **Old things:** data/keepsakes.lua says what stands where; src/keepsakes.lua blocks walking and digging.
+  They're scenery for the farm memories. One isn't there if its tiles are already worked, so old saves keep their beds.
+- **Greenhouse walls:** `world.glassWall` draws one painted piece a tile; without the sheet it's the old boxes.
+- **Ready, not used yet:** `base.farm_dog_grown` and `base.farm_dog_young` (the cat's poses), for the pet choice.
+
+### Ground details, Dad's tools and the repainted town (2026-12-24)
+Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-art/round-2026-12-24c), not the repo.
+- **Ground:** src/ground_dress.lua, cut by `tools/pack_ground_dress.py`. `dress.add` runs while a ground square is
+  being painted (world_draw `paintSquare`, beside the rock edges) and picks strips and bits by each tile's position.
+  `EDGE` says which strip covers which pair of grounds, per season; `LAWN` how often things lie about. Farm only.
+  `dress.addWeeds` stands weeds against the two walls that face us; they're still things, drawn in groups.
+- **Tools:** "base.dad_tools" has a clean and a rusty picture; `finds.look(name)` picks one. The points where her hand
+  holds them are in data/held_tools.lua.
+- **Weather icons:** `hud.weatherIcon` draws "base.weather_icons", or the old shapes without it.
+- **Buildings:** the `r_` pictures (`tools/pack_town_repaint.py`; don't run pack_buildings.py for them). Their bases in
+  data/building_base.lua note the plot each fits best. A plot of another shape makes the picture stick out past it.
+  `r_winery` (3 x 6) isn't used: no winery plot is that narrow. The general store (3 x 6) keeps its old picture, since
+  the new one is as wide as it's deep; it stands in as the cobbler's.
+- **Winter trees and signs:** `tools/pack_winter_signs.py`. The notice board is painted, but no map has one ("N") now.
+
 ### Seasons, weather and trees
 - Art: small upgrades along the way (lighting, shadows, frames).
 - Seasons and a calendar (Start; data/calendar.lua): weather, daylight and growth follow the
@@ -320,7 +377,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Insects (data/insects.lua) and the raccoon follow real daily and seasonal cycles.
 - Shovel (dig, gives earth) and earth (pile) reshape the ground; ponds fill the can.
 - Axe fells trees (farm.trees: chops, stumps regrow).
-- Thea carries 2 big tools (data/tools.lua size) plus the can; the tool rack (R) swaps them,
+- Thea carries 2 big tools (data/tools.lua size) plus the can; the tool rack (under the shed's roof) swaps them,
   and the right tool is picked automatically.
 
 ### Walking and facing (2026-12-22)
@@ -372,8 +429,15 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   Farm raids, farm tools and the older pause-menu trial remain separate.
 
 ### The hero: look and name
-- New Game opens one page (src/hero_page.lua): Thea or Leo, skin, hair, starting shirt and
-  name. The cursor starts on the last row, so one A keeps the painted hero.
+- New Game opens one page (src/hero_page.lua): Thea or Leo, skin, hair, cut, top and
+  name. The cursor starts on the last row, so one A keeps the usual hero.
+- They come home in city clothes (Hans, 2026-12-24): hoodie, jeans and boots, no apron (wardrobe.newGame; `arrive`
+  and outfits.cityTops in data/outfits.lua; the top can be the jacket, T-shirt or wool coat). A new game owns only
+  those marked `city`: hoodie, jacket, T-shirt, jeans, sweatpants, boots. No farm clothes, so finding or buying work
+  clothes means something; the store sells the farm shirt and trousers. Mum's apron (`found`) isn't sold: the first look in the dresser upstairs finds it
+  (wardrobe.search), and wearing it is optional. Until then a save lists it in wardrobe.toFind (with any farm clothes not owned); saves without that
+  list own it already, so older saves keep what they wear. mirror.onWorn(id) is called, once the mirror has
+  closed, for each thing newly put on (for a memory to play).
 - Testing mode skips New Game, so the pause menu has "Change hero" (same farm, new look).
 - Colours are in data/looks.lua. src/wardrobe.lua (dress) recolours the sheet being
   worn once, when something is picked. Hair and skin come from small masks in
@@ -408,9 +472,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   was painted) and finds the tool hand in each outfit by matching it to the everyday one.
 - To add an outfit: its two paintings in the same poses, a line in LOOKS, then pack_hero_looks.py,
   make_hero_masks.py (hair and skin), a line in cut_clothes.py, that tool, and lines in data/outfits.lua.
+- Hoodie and sweatpants (Hans, 2026-12-24): painted by Gemini. Thea's walking pictures had a low ponytail and her
+  working ones the usual high one, so tools/same_hair.py puts the usual hair on them (run it after packing that sheet
+  again). The sage and rust hoodies are the same painting, recoloured: `dye` in data/outfits.lua.
 - Known gaps: both painted steps came out the same, so the walk is step, together, step, together,
-  and the run is run, step. Thea's raincoat borrows the wool coat, in yellow, for run, wind-up and
-  arms wide. Zoomed far in, some edges between pieces are a little dotted.
+  and the run is run, step. Zoomed far in, some edges between pieces are a little dotted.
 - Hats (Hans, 2026-12-23): six of Hans's Gemini hats (art_raw/hats/), fitted by tools/fit_hats.py. Each was placed by
   hand on the standing picture; the tool finds how the head moved and tilted in every other pose and moves the hat
   with it, so one painting does all 16 pictures per hero. `<hero>_<hat>_cut.png` takes away the hair that is under
@@ -419,7 +485,19 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   Any hat goes with any clothes, also ones worn whole. All six have painted backs too
   (art_raw/hats/<hat>_back.png, facing up-right, level; their size and spot are in BACKS in the tool).
   Hans's rules: hats small, low, eyes clear; Thea's ponytail is tucked up inside every hat;
-  only the fringe and the hair by the neck show.
+  only the fringe and the hair by the neck show. (That's for the high ponytail; see haircuts below.)
+- Haircuts (Hans, 2026-12-23): Thea has high ponytail (as painted), low ponytail, braid, bob and pixie; Leo short,
+  side part and curls. Free in the mirror's Hair tab and on the New Game page ("Cut"). List: data/looks.lua `style`; saved as
+  look.style (optional, so save.VERSION stayed the same).
+  The heroes' heads are one drawing in every outfit, so tools/fit_hair.py cuts the head out of each chest-up painting
+  (art_raw/hair/) and lays it over every pose: assets/sprites/painted/hair/<hero>_<cut>.png, a `_cut.png` that takes the old
+  head away, and a colour mask in assets/sprites/masks/hair/. The low ponytail and braid have `_run` paintings that stream
+  out in the running picture. SIZE and EDGE in the tool say how big and where.
+  Then tools/fit_hats.py makes hats/<hero>_<cut>_<hat>.png for every haircut: low hair hangs out under the hat.
+  data/head_spots.lua (tools/head_spots.py) says how far each outfit's head is from the everyday one's in each pose (up to
+  11 pixels with arms raised, from behind); sprites.wear moves hair and hats by that. Clothes with `ownHair` (Hmong
+  clothes, headband painted on) keep the painted hair.
+  After changing an outfit: head_spots.py, fit_hair.py, fit_hats.py, in that order.
 - Not built: jewellery (Hans: later).
 - Buy at the general store: a heading per kind, L / R jumps between them. Test: luajit tests/hero.lua, tests/mirror.lua.
 
@@ -464,6 +542,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   and a raccoon. Cedar Hollow has a cottontail and sometimes a raccoon (75%).
   Sandbar Point has a goose and sometimes a cottontail (60%). These are trial rates.
   Enter by road or use Pause > Test scenes (stops three through six, in that order).
+  Pause > Change season (testing) moves the date on a season (day.skipSeason; the day number stays).
   Daily placement uses local terrain and shoreline rules. Re-entry restores the same
   home tiles with fresh behaviour. No extra save data or global random rolls.
 - data/wildlife.lua sets habitat patches, warning times and ranges. src/wildlife.lua builds
@@ -516,7 +595,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   Thea's recent steps. Indoors it waits off screen. Bond never decays.
 - Twenty points per heart. Existing tame animals start at 40. A daily pet, lesson
   and 20 tiles walked together each add five (six for playful companions), up to 100. Farm skills stay separate.
-  Animal saves store daily credit, bond and bell choice. Testing still uses freshStart.
+  Animal saves store daily credit, bond and bell choice. 
 - Run tests/companions.lua. Future moves are proposed in docs/companion_skills.md.
 
 ### Animals: pets, taming, jobs and catching
@@ -570,7 +649,7 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Crop habits (src/farm.lua): frost kills tender crops (farm.apply "frost" in wakeUp);
   seasonFit slows warm crops in spring/autumn and cool ones in summer; "repeat" crops regrow
   after picking (plot.picks); squash spreads vines into empty neighbours (plot.vineOf/vines,
-  crops_vine.png). Not built yet: bolting, tall corn or blocks.
+  crops_vine.png; since 2026-12-23 drawn with the painted squash in flower). Not built yet: bolting, tall corn or blocks.
 - Good Neighbours needs Observation 2 and Intelligence 2. Testing mode grants it.
   Each morning after frost, crops check the four shared edges for the helper in
   data/good_neighbours.lua. A ladybug means one extra per pick until the crop
@@ -805,6 +884,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   The mountain trail and its hot spring are at square 193, 138 (Lookout Ridge, below).
   Picture: project files, thea/overworld-plan/.
 
+### Farm animals on the neighbours' farms (2026-12-24)
+- data/livestock.lua: kinds (picture, speed, what Thea says) and herds (place, count, the field they keep to);
+  src/livestock.lua: put out afresh on arrival, amble and stand, only move or draw near Thea; A = say hello.
+  They aren't solid and nothing is saved. One painting each (tools/pack_livestock.py), so walking is a small bob.
+
 ### Big area map (2026-12-06)
 - Shape (Hans, 2026-12-21): 512x384 squares traced from his topographical picture (Prince
   Edward County turned 180 degrees, with made-up mountains). tools/make_area_map.py reads the
@@ -819,10 +903,19 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   woods, bare rock (k), white tops (w); their ground pictures come from tools/make_mountain_ground.py.
 - Gorges (data/overworld.lua gorges): river at the bottom, rock rim beside it. Roads cross on
   bridges at the rim's height (chunks.deck). She can climb every mountain; only water stops her.
-- Fog of war (new games know only home and the town, data/overworld.lua known; land fades
-  into it per corner): chunks.seen, saved as "explored" (hex per chunk); deep fog is the ink
-  background, so it costs nothing to draw. Drifting mist puffs (sprites.makeMist, overworld
-  drawMist: one sprite batch) over the fog.
+- Fog of war (new games know only home and the town, data/overworld.lua known):
+  chunks.seen, saved as "explored" (hex per chunk). It's white cloud (Hans, 2026-12-24), src/fog.lua: a
+  128x128 picture, one pixel a square, stretched over the land; a square's pixel fades out over 1.4 s
+  once the land under it is drawn. Never remake squares for the fade. Drifting puffs (sprites.makeMist,
+  overworld drawMist: one sprite batch) on top.
+- Rounded outlines (Hans, 2026-12-24: "very square"), src/coast.lua: a mask per kind of thing (land,
+  ploughed, hay) is blurred over the squares and drawn where it passes a half. addShore = sand (rock
+  beside k squares) with a wet edge, and foam; grass, woods and fields thin out before the water
+  (awayFromShore). addFields = the lots, which bend with the land (chunks lotAt). Lone trees: loneTrees;
+  boulders and crags: rockOn, painted into one small picture (paintStones). Road bends are curved when
+  drawn (roundCorners); the rules still use the straight squares.
+- Roads: the squares beside one are always land (chunks besideRoad), so only rivers and gorges get bridges.
+- The clock runs data/overworld.lua "clock" (2) times faster there. Running is player.runWith, shared with the farm.
 - The peninsula only (Hans, 2026-12-21): the mainland is traced as lake (make_area_map.py
   peninsula_only). The highway ends at a broken bridge nobody can cross (data/overworld.lua
   brokenBridge), just south of Cedar Crossing.
@@ -834,8 +927,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 
 - Speed (Hans, 2026-12-22): each square's triangles, water and trees are made once (overworld
   makeSquare) and kept in "squares"; moving the view only gathers them into the meshes again.
-  chunks.lifted lists the squares that came out of the fog, so only those and their neighbours are
-  made again. Road ribbons are kept per step the same way. If something new changes how a square
+  chunks.lifted lists the squares that came out of the fog, so only those, and deep fog
+  beside them, are made again. Road ribbons are kept per step the same way. If something new changes how a square
   looks (not season or fog), drop it from "squares". The little town's buildings are painted into
   one 1024x1024 picture (paintTown), again each season.
 - The farm's ground (src/world_draw.lua "pile"): tiles are piled up and drawn many at a time. Call
@@ -847,6 +940,19 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   main.lua reports what Thea does with quests.event(kind, what, n, where); letters and asks
   show as a page (src/letter.lua, state.menu "letter"); the journal's first page is "To do".
   Saved by task ID ("quests"). Test: luajit tests/quests.lua.
+- The rest of the year (Hans, 2026-12-23; written by Gemini): 39 tasks in data/quests_year.lua, which
+  data/quests.lua adds to its list. season + seasonDay (and year = 2 for the second spring) say when one
+  may come along; the date comes from quests.hooks.date. They come at least 3 days apart (SEASON_GAP in
+  src/quests.lua, saved as each task's "day"), and a missed one waits for next year.
+- A step with last = true ("tell Paloma") only counts when the others are done. At most one "give" step
+  in a task. quests.talk hands over whatever is ready first, then new asks, then reminders.
+- Testing mode skips the story, so season tasks don't wait for the Spring Supper there, and their pages
+  do pop up: Change season in the pause menu, then sleep.
+- Thoughts about things in one place: data/place_looks.lua, added to each place's "looks" by data/places.lua.
+- Notice board (data/requests.lua, src/requests.lua): the first spring's notes are picked by hand; after
+  that they take turns down the list, except in winter.
+- Written but not in the game: season, weather and market-day lines, friendship tasks, Thea's own
+  thoughts, and lines for five new neighbours. They need code first.
 
 ### Cold frames and tunnels to build (2026-12-22)
 - data/covers.lua lists them; recipes and the hardware store use the same IDs (base.cold_frame,
@@ -889,9 +995,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   (in_water in the script). soaking.png has a row for each view (Thea front, back, Leo front, back, then
   the same with a towel) and nine columns, from shoulders showing down to the nose; front and back sit
   equally high and the water's surface is always at row 54, so the game sinks a hero by picking a frame.
-- The lean-to shed's four paintings (broken, mended, each in summer and winter) and the paint tins' mask
-  come from the same script. drawStructure in src/world_draw.lua uses a structure's "_winter" picture in
-  winter if data/structure_art.lua has one; the tins colour the door on the winter one too.
+- (The lean-to shed cut by the same script was replaced by the open workshop on 2026-12-24, see
+  "The open workshop".) drawStructure in src/world_draw.lua uses a structure's "_winter" picture in
+  winter if data/structure_art.lua has one.
 
 ### Gemini batches 10 and 12: buildings (2026-12-22)
 - tools/pack_batch10.py cuts both. Batch 10 is Cedar Crossing's six buildings ("c_" names in
@@ -985,15 +1091,13 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - Places that must follow the map: data/repairs.lua, data/farmhouse.lua outside (door, porch,
   chimney), data/terrain.lua start (ponds), data/plants.lua places.farm, data/cutscenes.lua
   intro, data/testing.lua startAt, BEE_YARD in main.lua.
-- Not where it was painted (Hans drew the line, 2026-12-22): the house, lean-to (cols 25-26, rows
-  26-27) and greenhouse (cols 22-26, rows 34-39, door 24,39) have their right-hand walls on one line,
-  the right edge of column 26, six tiles apart. Keep that line and those gaps when anything moves.
-  The barn pen is up the lane (cols 28-37, rows 4-13, gate 32-33,13), and the fenced bed is west of
-  the line (beds cols 14-18, rows 27-31, way in at 16,26). Mailbox 26,22; tool rack 23,28.
-- The garden shed is a lean-to: one roof sloping to the back, a door on the left half, the right half
-  open with the tools on show.
-  Hans's Gemini painting since 2026-12-22 (tools/pack_batch8.py), laid exactly over the stand-in from
-  tools/build_leanto.py. Don't run that one again: it writes over the painting.
+- Not where it was painted (Hans drew the line, 2026-12-22): the house, garden shed (cols 24-26, rows
+  26-29) and greenhouse (cols 22-26, rows 34-39, door 24,39) have their right-hand walls on one line,
+  the right edge of column 26 (six tiles from house to shed, four from shed to greenhouse since the shed grew,
+  2026-12-24). Keep that line and those gaps when anything moves.
+  The barn pen is up the lane (cols 28-37, rows 4-12, gate 32-33,12), and the fenced bed is west of
+  the line (beds cols 14-18, rows 27-31, way in at 16,26). Mailbox 26,22. The tool rack is under the shed's roof.
+- The garden shed is an open workshop since 2026-12-24: see "The open workshop".
 - 120 x 96 tiles since 2026-12-22 (Hans: "much much bigger"), four times the land. The yard kept its
   tile numbers in the top left part; the new land is to the east and south: grassed-over fields, cart
   tracks (columns 27, 62, 98; rows 24-25, 58), groves (add_woods), two thick forests (FORESTS, add_forest: no two trunks touch), cattail beds (data/terrain.lua "cattails"), a second pond and the shore
@@ -1061,8 +1165,133 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   saved "guide") show "? ? ?" until found. Testing mode: allSeasons. Test: luajit
   tests/plants.lua.
 
+### The guided opening (Hans, 2026-12-24)
+- Words and numbers: data/opening.lua. Rules: src/opening.lua. Test: luajit tests/opening.lua.
+- Order: q_home (boxes) -> q_shed -> q_bed -> q_wick. The barn cat (q_cat) waits for day 2.
+- Thoughts: one entry per task step. She thinks it 2 seconds after the step begins, then after 35, 60 and
+  90 seconds with nothing done (gaps). Too tired, tool in the shed, empty can and no seeds have their own words.
+  They use think() in main.lua, so they don't fill the journal's Notes.
+- The gate: updatePlace in main.lua asks opening.holding(day) at the gap in the top fence and puts her back a
+  step. It opens when the "wick" scene plays (opening.scene), or on day openDay whatever is left.
+- opening.on is set only by newFarm in a real game and saved as "opening" (nil in older saves: never held).
+  The clock runs at opening.clock while it holds.
+- A task can have scene = "name" (data/cutscenes.lua): it plays instead of its page, out on the farm, once
+  nothing else is being said. indoors = true keeps a page until she's inside. Pages waiting aren't saved, so
+  loading part way shows the task's page again (quests.remind).
+- After 4 PM the "wick_late" scene plays instead: she'll go in the morning.
+
+### Supper and the first night (Hans, 2026-12-24)
+- Task base.q_first_night (data/quests.lua) sits between the first bed and "Meet the Wick". quiet = no page; unless =
+  "base.q_wick", so older games already past it never get it.
+- While its supper step is open, the farmhouse stove offers "Have supper" (find_target kind "supper"). The screen fades
+  (game.fade), game.passHours moves the clock to 7 PM and grows the crops, and she gets 40 energy. Words and numbers:
+  data/opening.lua "supper". Waking up reports "supper" and "sleep", so going to bed hungry counts too.
+
+- Lunch: the first time energy drops below 40 during the opening, she finds two pieces of rye bread in her bag
+  (data/opening.lua "lunch", given like the spare seeds; remembered as farm.finds.thought.lunch).
+
+### Fish shadows (Hans, 2026-12-24)
+- src/fish_shadows.lua, places and numbers in data/fish.lua: eight simple shapes in the farm's lake, five of them seen from the
+  dock's one good plank. For looks only; hidden in winter. A hint at fishing, which isn't built.
+
+### Farm finds and memories (Hans, 2026-12-24)
+- src/farm_finds.lua, words and places in data/farm_finds.lua. Two fieldstones (A: look, then leave wildflowers once a
+  day; they show for 5 days) and brambles over Mum's cellar (need Dad's scythe in hand; 3 energy). Cutting them sets
+  farm.cellar with family = true (can't be moved) and bag.built["base.cellar"], so the recipe isn't needed. If the
+  player already built a cellar, only Mum's shelf is found. Never say how Mum and Dad died.
+- finds.newFarm (called by main.lua resetFarm, never in testing mode) adds the first day's extras: farm.finds.rusty (a
+  rusty tool works but swings 1.5 times as long, finds.rustSlow and player.startAction's "slow"; A at the workbench scrubs them one at a time, see "The open workshop"),
+  farm.finds.tins (four seed tins, 4 seeds each) and three ripe green onions in the fenced garden (finds.onions keeps
+  them out of the "plant 4 seeds" count). A scripted player used all its energy on the first bed and two beds from tins.
+- data/farm_memories.lua: 16 areas, each with one thought, the first time she walks in while nothing else is said.
+- Saved as farm.finds (optional, no new save version). A farm saved before this has none, and gets neither the finds nor
+  the memories, because its player may have built on those tiles.
+- opening.explore: new ground (8x8 tiles) holds back the tutorial's reminders, but not the first thought of a new step.
+- Kitten or puppy (Hans, 2026-12-24): src/pet_page.lua is New Game's last page (hero, job, pet). It sets critters.starter,
+  "base.barn_cat" or "base.farm_dog"; only that one is on the farm. No save change: critters.loadData sees which of the two
+  was saved (neither = the cat). Story text says {pet}; steps that need petting name both animals and need "starter".
+  opening.meet says hello the first time she's close. The dog does the cat's things, except its job is the fox's (keeping the
+  raccoon away) at the cat's odds. No "grand" painting of the dog yet: the grown one is drawn bigger. Testing mode has the cat.
+- Mum's apron: require("src.mirror").onWorn (set in main.lua) leads to opening.worn, words in data/opening.lua.
+- Dad's old overalls (Hans, 2026-12-24; data/opening.lua `clothes`): two tiles into digging the first bed, still in
+  her city clothes, she wishes for work clothes, once. Any box sorted after the first three has base.plaid_overalls under its
+  usual contents (opening.clothesIn; found early, she never wishes). The shop still sells them to farms without the
+  opening. Looks only. Don't give them a `found` line in data/outfits.lua: that would put them in the dresser.
+- Mum's cellar covers 2 x 2 tiles (data/farm_finds.lua cellar.spot and also) on the south side of the mound "cellar mound"
+  in data/maps/farm.tmx (Hans, 2026-12-24). finds.dugIn tells it from a one-tile cellar in a farm opened before that.
+- Something she hasn't the skill for shows only "Look"; the skill's name and numbers are on Dad's list and the skills
+  page in the journal (src/repairs.lua, Hans 2026-12-24).
+- Paintings: the brambles, Mum's cellar, the posy and the two headstones are in farm_finds.png
+  (tools/pack_farm_finds.py, from art_raw/farm_finds/).
+
+### Start screen, save spots and testing mode (2026-12-24)
+- src/title.lua lists rows for each page (rowsFor) and says what A does (choose) and where B goes (BACK).
+  Play -> three spots -> an empty one goes to the hero and job pages, a used one offers Continue or Start over (asks first).
+  Testing mode -> a fresh testing farm, or carry on the saved one.
+- save.use(spot) picks the files (src/save.lua SPOT_FILES): 1 to 3 = thea-game1-a.sav and -b; "testing" = the
+  old thea-slot1.sav and thea-slot2.sav. save.peek(spot) reads one for the list. Each save carries a small
+  "summary" (name, date, year, money) for it.
+- useSpot in main.lua is the only place that turns testing.on on or off, so ask testing.on when it's
+  needed, never once while a file loads.
+- continueGame puts everything back to day 1 (resetFarm) before loading, so nothing leaks from one spot
+  to the next. New farm state needs a line in resetFarm as well as in game_save.lua.
+- data/testing.lua quickStart = true skips the start screen (tools/r36/estimate.lua sets it).
+
 ### Intro cutscene (2026-12-14)
 - Intro cutscene (Hans, 2026-12-14): a new farm plays data/cutscenes.lua "intro" through
   src/cutscene.lua (steps: card, look, pan, follow, place, walk, face, say, wait, fades; go
   = true runs the next step alongside), in the real game with black bars; B skips, pause
-  menu "Watch the intro" replays it. Stand-in words until ChatGPT's script.
+  menu "Watch the intro" replays it. Words by ChatGPT.
+- It now opens with "Going home" (ChatGPT's script, docs/writing/opening_cinematic.md, 2026-12-24): five
+  paintings in assets/scenes/going_home/ (768x768 JPEG, under 400 KB) with Thea's words over them, then a short look at the
+  farm; the player starts just inside the gap in the top fence (map.gateX, gateY), skipped or not. Steps
+  "picture", "tell", "pictureOff"; one painting in memory at a time, loaded while the screen is dark,
+  and the farm isn't drawn behind it (cutscene.coversWorld). "chapter" is where B skips to: the first B
+  goes to the farm, the second starts the game. The hero is never in a painting (the player may be Leo).
+  Check scenes with luajit tests/cutscenes.lua.
+- Scenes can have their own animals (steps "animal", "run", "gone": a fox and a raccoon so far); the farm's
+  real ones take no part (Hans, 2026-12-24).
+
+## Sound (2026-12-24)
+- src/sound.lua only watches: main.lua calls sound.update once a frame, and it plays what fits what Thea is doing
+  (player.action, player.animTime), where she is (indoors, path, bed, grass) and the hour and season. Which file, how loud
+  and when: data/sounds.lua. No sound code belongs anywhere else.
+- Files: assets/sounds/, mono .ogg, made by tools/make_sounds.py (needs numpy and ffmpeg). To use a real recording, save
+  it under the same name and list it in CREDITS.md. Running the script again would overwrite it.
+- Long loops (src/sound.lua "loop"): a breath of wind, or gusts when data/weather.lua says wind; the dawn chorus and the crickets,
+  timed in hours from the season's own sunrise and sunset (data/sounds.lua "choruses"). The dawn chorus runs from when Thea
+  gets up till about 3 hours after sunrise. Spring peepers (little frogs) take the evenings from the start of spring until
+  near its end, before any crickets.
+- Music (Hans: soft, sparse piano, like Minecraft's mood but never its melodies): notes are written out in tools/make_music.py, which
+  plays them on a sampled piano (CC BY 3.0, credit in CREDITS.md). Streamed from the file. A scene's { "music", "name" } step
+  plays one and fades it 4 seconds after the scene ends; on the farm data/sounds.lua music.farm plays one, then 4 to 8
+  minutes of quiet. Volumes come from Options (music and sound, 0 to 10). In the background everything pauses.
+- Test: luajit tests/sound.lua.
+
+## The open workshop (2026-12-24)
+Hans: "an open space with a roof rather than a space like a room", for the tools and a
+crafting and maintenance table. It's the garden shed once its boards are cleared (same ID,
+base.garden_shed, same task), now 3 x 4 tiles.
+- data/workshop.lua says which tiles are the bench and the rack, what's solid (the rest is
+  floor), and how each tool hangs. data/places.lua farmBuildings[3] points at it ("open").
+- The bench scrubs a rusty tool if there is one (one press each); otherwise A opens the
+  backpack on Craft. Crafting from the backpack still works anywhere. The rack swaps big tools,
+  and shows the ones she owns but isn't carrying. The outdoor rack by the lane is gone.
+- src/workshop.lua draws it in layers, all the same size with one anchor: floor, back (the back post
+  and its two beams), bench, rack, sides (left and right posts), posts (the near post, its two beams and
+  braces) and roof. They're cut into tile-wide strips so Thea sorts between them. While she's under it
+  the roof and the near post's layer both fade away (Hans); the back and the sides stay. It uses the
+  poly tunnels' roof hook (src/liftoff.lua).
+- The pictures are Hans's own Gemini painting: the open shed in the farmhouse scenes of
+  2026-12-15. tools/build_workshop.py cuts them from art_raw/workshop/ and pulls each piece by its
+  corners until its edges run along the tile lines (Hans; the painting's own angles are off the grid).
+  The long beams, floor, fallen boards, part of the far slope and the hole in the broken roof are drawn
+  by the script; the two back beams are drawn as one piece, flush with the posts, so their corner is clean. The paint tins colour all the timber.
+- Saves: version 31. src/farm_move.lua makeRoomForWorkshop moves crops, covers and things off the
+  new footprint to the nearest open grass.
+- Winter sharpening (Hans picked it, 2026-12-24): optional, no wear. In winter the bench offers
+  to sharpen the scythe, axe and shovel, one press each, no energy; each then swings in 0.8 of the
+  time until the next winter (data/workshop.lua "sharpen", workshop.toSharpen and workshop.swing).
+  farm.edges saves the year each was done. Skipping it costs nothing, and X still opens the
+  backpack to craft. She thinks of it on the first morning of winter.
+- Tests: tests/workshop.lua.

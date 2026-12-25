@@ -131,7 +131,11 @@ function menus.rows(state, ctx)
     for _, id in ipairs(cropIds) do table.insert(rows, { kind = kind, crop = id }) end
     -- the general store also sells clothes (data/outfits.lua, src/wardrobe.lua)
     if state.menu == "shop" then
-      for _, o in ipairs(wardrobe.clothesFor(ctx.hero)) do table.insert(rows, { kind = "outfit", outfit = o, hero = ctx.hero, heading = CLOTHES[o.slot] }) end
+      for _, o in ipairs(wardrobe.clothesFor(ctx.hero)) do
+        if not o.found then                       -- (Mum's apron isn't for sale)
+          table.insert(rows, { kind = "outfit", outfit = o, hero = ctx.hero, heading = CLOTHES[o.slot] })
+        end
+      end
     end
     return rows
   end

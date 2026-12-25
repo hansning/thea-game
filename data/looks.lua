@@ -22,6 +22,17 @@ return {
     { id = "base.skin_brown",    name = "Brown",     colour = { 0.59, 0.40, 0.28 } },
     { id = "base.skin_deep",     name = "Deep brown", colour = { 0.42, 0.28, 0.21 } },
   },
+  -- haircuts, by hero: the name each sees (no name = not theirs). file = its pictures
+  -- (tools/fit_hair.py); the first is the hair the outfits were painted with.
+  style = {
+    { id = "base.style_painted",  thea = "High ponytail", theo = "Short and messy" },
+    { id = "base.style_low_ponytail", thea = "Low ponytail", file = "low_ponytail" },
+    { id = "base.style_braid",    thea = "Braid",      file = "braid" },
+    { id = "base.style_bob",      thea = "Bob",        file = "bob" },
+    { id = "base.style_pixie",    thea = "Pixie cut",  file = "pixie" },
+    { id = "base.style_side_part", theo = "Side part", file = "side_part" },
+    { id = "base.style_curls",    theo = "Curls",      file = "curls" },
+  },
   hair = {
     { id = "base.hair_painted",  name = "Chestnut",  swatch = { 0.52, 0.29, 0.19 } },
     { id = "base.hair_black",    name = "Black",     colour = { 0.17, 0.16, 0.19 } },

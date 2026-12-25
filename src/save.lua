@@ -11,13 +11,24 @@
 -- file is broken. So we take turns between two files, slot1 and slot2, and
 -- each save ends with an "end" marker. When loading we pick the newest file
 -- that is complete. A broken write can only ever spoil the older copy.
+--
+-- There are three save spots for real games, plus one for testing mode, each
+-- with its own pair of files. save.use(spot) picks which one everything else
+-- here reads and writes, so testing can never touch a real farm.
 
 local save = {}
 
-local FILES = { "thea-slot1.sav", "thea-slot2.sav" }
+save.SPOTS = 3            -- how many real games can be kept
+-- The testing farm keeps the file names from before there were spots
+local SPOT_FILES = { testing = { "thea-slot1.sav", "thea-slot2.sav", backup = "thea-backup-v" } }
+for i = 1, save.SPOTS do
+  local name = "thea-game" .. i
+  SPOT_FILES[i] = { name .. "-a.sav", name .. "-b.sav", backup = name .. "-backup-v" }
+end
+local files = SPOT_FILES.testing      -- the spot in use
 local END_MARK = "-- end of save"
 local OPTIONS_FILE = "thea-options.txt"
-save.VERSION = 30   -- bump this if the save layout ever changes
+save.VERSION = 31   -- bump this if the save layout ever changes
 -- Version history (older saves still load; see farm.loadData):
 --   1: plots saved in list order
 --   2: plots saved with their column and row (so new trees or map changes
@@ -59,6 +70,7 @@ save.VERSION = 30   -- bump this if the save layout ever changes
 --  28: Slugs after rain and a movable stone shelter for a garden toad
 --  29: last morning find per companion (absent on older farms)
 --  30: picking dates on the farm stand (absent on older farms)
+--  31: the garden shed is an open workshop, 3 x 4 tiles; what stood there moves (src/farm_move.lua)
 local OLDEST = 1
 
 -- Turn a Lua value (numbers, strings, true/false, tables) into text
@@ -165,22 +177,46 @@ local function readFile(name)
   return data
 end
 
--- The newest complete save, or nil if there isn't one
-local function scan()
+-- The newest complete save in a spot, or nil if there isn't one.
+-- The second answer is true if a newer version of the game saved there.
+local function newestIn(spotFiles)
   local best, newer
-  for _, name in ipairs(FILES) do
+  for _, name in ipairs(spotFiles) do
     local data, future = readFile(name)
     newer = newer or future
     if data and (not best or data.count > best.count) then best = data end
   end
+  return best, newer
+end
+
+local function scan()
+  local best, newer = newestIn(files)
   -- An older save gets copied once before the game changes it, just in case
   if best and best.version < save.VERSION then
-    local backup = "thea-backup-v" .. best.version .. ".sav"
+    local backup = files.backup .. best.version .. ".sav"
     if not love.filesystem.getInfo(backup) then
       love.filesystem.write(backup, love.filesystem.read(best.file))
     end
   end
   return best, newer
+end
+
+-- Choose the spot to play in: 1 to save.SPOTS, or "testing"
+function save.use(spot)
+  files = assert(SPOT_FILES[spot], "no such save spot")
+end
+
+-- What the start screen shows for a spot, without choosing it. status is
+-- "empty", "saved", "newer" (a newer game saved it) or "broken" (can't be read);
+-- summary is the hero's name, date and money (src/game_save.lua).
+function save.peek(spot)
+  local best, newer = newestIn(SPOT_FILES[spot])
+  if newer then return { status = "newer" } end
+  if best then return { status = "saved", summary = best.summary or {} } end
+  for _, name in ipairs(SPOT_FILES[spot]) do
+    if love.filesystem.getInfo(name) then return { status = "broken" } end
+  end
+  return { status = "empty" }
 end
 
 function save.load()
@@ -195,7 +231,7 @@ function save.write(data)
   data.version = save.VERSION
   data.file = nil
   data.count = (newest and newest.count or 0) + 1     -- which save is newer
-  local name = FILES[data.count % 2 + 1]              -- take turns: slot1, slot2, slot1...
+  local name = files[data.count % 2 + 1]              -- take turns: slot1, slot2, slot1...
   local out = { "return " }
   serialize(data, out)
   out[#out + 1] = "\n" .. END_MARK .. "\n"
@@ -206,9 +242,9 @@ function save.write(data)
   return true
 end
 
--- Remove both save files (for starting a new farm)
+-- Remove both save files of the spot in use (for starting a new farm)
 function save.clear()
-  for _, name in ipairs(FILES) do love.filesystem.remove(name) end
+  for _, name in ipairs(files) do love.filesystem.remove(name) end
 end
 
 return save

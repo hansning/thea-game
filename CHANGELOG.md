@@ -5,6 +5,57 @@ Newest first. One line per meaningful change; see the pull requests for details.
 ## 2026-12-24
 - Thea and Leo can sit down (A) on the café, inn and hall chairs, the church pews, the farmhouse table and the café chairs on the street, and they sit in the canoe instead of standing in it. Any clothes, hair or hat: their usual picture is bent at the hips and knees.
 - Every seat has a map of its surfaces (data/seats.lua), so the backrest covers whoever sits there and the seat does not. The gaps between the wooden chairs' slats are see-through now, not white.
+- A kitten or a puppy (Hans): New Game's last page asks who's waiting on the porch. The one you pick is the first animal you meet, and it can be petted, named, trained and taken along. Older saves keep the cat.
+- After a bit of digging in city clothes, Thea wishes for proper work clothes; Dad's old overalls turn up in one of the boxes in the house, to wear or not (Hans).
+- The opening has five new paintings in the manner of Kawase Hasui, from the dark city to the lane at first light (Hans).
+- The two gravestones and the flowers she leaves there have their paintings.
+- Mum's cellar is dug into a grassy mound behind the house, its door facing down-left on screen; the pen's fence and the lane moved to make room (Hans).
+- Thea remembers why the front door is red. Which skill a mending or clearing job needs is only in the journal now, not on the farm's screen (Hans).
+- The farmhouse has a red front door you can see: wider porch steps, and the posts moved out to match (Hans).
+- Spring peepers, the little frogs, call on spring evenings, so a new farm's first nights aren't silent.
+- The ground looks lived in (Gemini's paintings, Hans): ragged grass where lawn, meadow, lane and beach meet, pebbles and washed-up reeds along the shore, clover and daisies on the lawn, ruts and hoof prints on the lane, and weeds at the foot of the house, greenhouse and barn. The smooth brown rim round lakes and ponds is now a soft damp edge. Each season has its own; winter has none. All but the weeds are painted into the kept ground pictures, so they cost nothing per frame.
+- The loose planks and rusty tins on the farm are smaller, to suit Thea (Hans).
+- Dad's scythe, rake and axe have new paintings, rusty until they're scrubbed, on the tool bar and in Thea's hands. The weather beside the clock and in the calendar is painted too.
+- Fifteen repainted buildings, summer and winter, painted on the real plots so they no longer look skewed: the inn, the community hall, the library, barns, a boathouse, bait shop, cider house, an old crossroads inn and new village homes. Gull Harbour's chapel and boathouse have smaller plots to match.
+- Bare maples, oaks, birches, hickories, walnuts and pawpaws each keep their own shape in winter. The gateway into the North Woods and the driftwood are painted.
+- The first month of spring looks like early spring (Gemini's paintings, Hans): just-opening leaves, last year's straw with new grass, and the first violets, dandelions, trilliums and trout lilies. Sumac, dogwood and the willow have a picture for each season. The greenhouse has painted glass walls inside, the mirror, trellis, ribbon, seed tins, loaf and tart are painted, and six old things stand around the farm (clothesline, trough, hay rake, bench, kite, chopping stump).
+- Hoodies and sweatpants for Thea and Leo (Hans, painted by Gemini). A new game starts in a hoodie, jeans and boots, and owns a small city wardrobe: hoodie, fall jacket, T-shirt, jeans, sweatpants and boots. The farm shirt and work trousers are now sold at the general store, beside sage and rust hoodies. Saved games keep their clothes.
+- The day has its own sounds (Hans): birdsong in the early morning (spring and summer, a little in autumn), crickets on summer and early autumn evenings, and gusts on windy days. They follow each season's sunrise and sunset; rain quiets the birds and crickets.
+- The game has its first sounds (Hans): wind and two early-spring birds outdoors, footsteps on grass, dirt and wood, tools, and a menu tick. Soft, slow piano plays over the opening, and now and then on the farm with long silences between. The Music and Sound settings in Options now work. The sounds are made from scratch (tools/make_sounds.py), ready to be swapped for real recordings.
+- The open workshop sits square on the grid (Hans's notes): the painting's corners are pulled onto the tile lines, two missing beams join the back posts, and the near post and front beams lift away with the roof when Thea is under it.
+- An optional winter job (Hans): sharpen the scythe, axe and shovel at the workbench, one press each. A sharp tool swings a little faster until the next winter; skipping it costs nothing.
+- The garden shed is an open workshop (Hans): a roof on posts that Thea walks under, with Dad's workbench along the back and the tool rack down the side. Scrub rusty tools and craft at the bench, swap tools at the rack. The painting is Hans's own, from the Gemini farmhouse scenes. The rack by the lane moved inside, the paint tins colour the posts, and on older farms anything growing where it stands moves to the nearest grass. Saves are at version 31.
+- The bramble thicket and Mum's cellar have their paintings (ComfyUI on Hans's Mac).
+- Fish shadows drift under the lake by the farm's dock and along the shore, and dart away when Thea comes close. A memory at the dock hints at fishing with Dad (no rod or catching yet).
+- Lunch on the first day: when Thea's energy first runs low, she remembers Marguerite's rye bread in her bag, enough to eat twice (30 energy each).
+- More to do on the first day, all optional: Dad's tools come out of the shed rusty (one press each to scrub clean; a rusty one works, with a slower swing), four of Mum's seed tins are hidden round the farm with a small bed's worth of seeds in each, and her green onions have come up again in the fenced garden, ready to pick and have with supper.
+- The first day now ends at home: once the first bed is planted, supper is Marguerite's bread at the wood stove (with Mum's honey, if the cellar's been found), which lets the day go by to evening, and then bed. The way to the Wick opens the next morning.
+- Thea and Leo come home in city clothes: a fall jacket, jeans and boots (or a T-shirt or wool coat, picked at New Game). Mum's apron waits in the dresser upstairs, to wear or not. Saved games keep their clothes. The jacket and jeans fit together better too.
+- New farms have two things to come across (Hans): the fieldstones the townsfolk put up for Mum and Dad, where the player can leave wildflowers, and Mum's old cellar under a bramble thicket, which Dad's scythe clears. The cellar holds honey and a packet of seeds she saved, and works like the one you build. No tasks, no markers. Farms already started stay as they were. The autumn task now asks for a cellar ready, built or found.
+- Running around the farm brings back 15 short memories, one the first time you reach each part. The tutorial's reminders hold off while you're on new ground.
+- Putting on Mum's apron for the first time brings back how she started a day.
+- The opening follows ChatGPT and Hans's new timeline: six years without power, a letter over the winter, a boat and a horse and buggy home, and the player walks to the house from the gate by themselves (the long walk with the fox and raccoon is gone; the first animal will be a chosen dog or cat). No raccoon on a new farm's first night. Mum's diary page says "him" for Leo.
+- The first half hour is guided (Hans): Thea's own thoughts lead from the boxes to the shed, a first bed and then Bramblewick. Until that's done she stops at the gap in the top fence and remembers something Mum or Dad used to say. Then the camera shows the way out: "I should really check out the Wick."
+- A new opening, "Going home" (script by ChatGPT): five paintings follow Thea from the city to the lane, in her own words, then she walks onto the farm. A hurries the words on; B skips to the farm, and B again starts the game.
+- The clock runs at half speed during those first tasks, the tasks come one at a time, and short looks around the farm replace two pages of reading. Nobody gets stuck: spare seeds turn up, and the way out opens by itself on day 4. Older saves aren't held back.
+- The intro has a fox on the lane and a raccoon at the door with Marguerite's bread. Speech boxes no longer lose their last full stop.
+- The shovel no longer talks about the broadfork, and clearing the shed puts the scythe in Thea's hands.
+- Farm animals on the neighbours' farms: sheep, cows, goats, pigs, horses, donkeys, ducks and turkeys that amble round their fields, and Thea can say hello.
+- 39 more tasks, written by Gemini and checked by Claude: 8 each for summer (Midsummer on the green), autumn and the second spring, 7 for winter, and 8 that begin when Thea first walks into a wild place or farm. Season tasks come at least 3 days apart, and missed ones wait for next year.
+- Marguerite, Owen, Paloma, Ambrose and Farida each have 24 more everyday lines, the notice board has 30 more notes, and Thea has her own thoughts about 34 things to look at in 17 places (they change in winter and with the time of day).
+- An errand for someone is no longer held up by another unfinished errand for the same person, and "tell Paloma" steps count only once there's something to tell.
+- Fixed: starting a new game in a save spot no longer stops with an error after "Come home".
+- The game opens on a start screen (Hans): Play has three save spots, each starting from the beginning with the intro, and Testing mode has a farm of its own. Real games no longer get the testing extras, and testing can't touch them. The farm saved before this is the testing farm.
+- Testing: "Change season" in the pause menu jumps to the next season on the same farm.
+
+## 2026-12-24
+- An optional winter job (Hans): sharpen the scythe, axe and shovel at the workbench, one press each. A sharp tool swings a little faster until the next winter; skipping it costs nothing.
+- The area map looks like land, not tiles: rounded shores with sand, foam and paler shallows, fields with soft bent edges and hedgerow trees, groves instead of rows of lone trees, painted boulders and crags, curving roads, and home and the towns sitting in the grass.
+- The fog of war is white cloud that thins out and fades as Thea explores. Pets stay behind on the map.
+- On the area map Thea (or Leo) can run, the clock goes twice as fast, and no road runs through the water.
+- The hero's colours are 5% richer everywhere; the world's stay muted.
+- Fewer slow spots on the handheld: the farm's ground is painted a little each frame instead of a whole square at once, and the area map only works out what's new (trees, stones and crops there are drawn in groups), a little each frame, so walking into new land is as smooth as going back.
+- Testing: the game notes slow moments, where and why, in its log (ports/thea/log.txt on the SD card).
 
 ## 2026-12-23
 - Thea and Leo really sit in Dad's armchair, under the quilt from the bed, in whatever clothes, hair and hat they have on.
@@ -14,6 +65,13 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - 2026-12-23: Room fixes, round 3 (Hans's pins): painted plaster walls in every town room and the barn (tinted per building), chimney ends at the wall top with a wooden cap, left-wall shelves meet the back shelves in the corner, shop counters tilted to the walls, the canoe sits in its slip and is no longer hidden by the walls, the slip's gap shows the lake (no pale square), and Dad's armchair moved to the fireside.
 - Room fixes from Hans's notes: town homes have the farmhouse's painted plaster walls; shop shelves are tilted to the wall's angle; the stone chimney runs up to the wall top with a dark cut top (farmhouse too); the boathouse slip is one run of lake water, and no grass shows inside by the doors.
 - Walk-in rooms' cut wall tops are one plain warm near-black for every building (Hans), like a cutaway drawing, instead of each building's light wall colour.
+- Winter has snow on the ground everywhere outdoors, from Hans's Gemini painting. Long grass turns to straw poking through it; paths, beds and streets only get drifts, so they stay easy to read. Cattails dry to straw too.
+- New haircuts, free in the mirror (Hair) and when starting a game (Cut): low ponytail, braid, bob and pixie for Thea; side part and curls for Leo. The low ponytail and braid stream out when Thea runs, and every cut fits under every hat. Hats also sit right in every outfit when the arms go up.
+- Thea's yellow raincoat has its own running, swinging and arms-wide pictures.
+- Bok choy, carrots, gai lan, peppers, onions, green onions and cilantro are smaller, so they look right beside Thea: a ripe bok choy comes to about her knee (Hans).
+- The last old pixel pictures on the garden beds and in the bag are painted: squash vines, straw mulch, whole squash plants (their edges were cut off), paint tins, onion pie, peppery carrots, and an icon of its own for each garden thing (they borrowed firewood, stones and compost scraps). Every room was checked: the furniture is all painted.
+- Six new painted shoppers come to market and into town. Puddles, leaf heaps, stepping stones, edging, birdhouses, the toad and its house, the compost bin and the cold cellar are painted, and the pump, mailbox, farm stand, beehives and yard junk wear snow in winter (Hans's Gemini batch 16).
+- Paloma asks about the rabbit right after "Meet the Wick", without waiting for her field guide. The barn cat stays near the porch, where the note says she is, until her task is done.
 - Winter's "Stack branches" chore is close to home: within about 30 tiles of the farmhouse door. On calm winter days the one fallen branch lands near the house too.
 - Dad's armchair by the fire: press A to rest and the hours fly by (about 2 seconds each) until the beds dry out, the raccoon comes, 8 PM, or you get up.
 - The six hats have their own painted backs (Hans's paintings), so they look right when Thea or Leo walks away. Thea tucks her ponytail up inside the hats, and the eyes show under every hat.

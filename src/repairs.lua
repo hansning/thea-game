@@ -18,12 +18,13 @@ function repairs.costText(rep)
   return table.concat(words, ", ")
 end
 
--- Why Thea can't mend it yet (nil if she can)
+-- Why Thea can't mend it yet (nil if she can), and whether it's a skill she's missing.
+-- Which skill it is stays in the journal, on Dad's list and the skills page, so the
+-- farm isn't covered in numbers (Hans, 2026-12-24).
 function repairs.missing(rep)
   local kind = list.kinds[rep.kind]
-  local skill = stats.skill(kind.skill)
   if not stats.has(kind.skill) then
-    return "I don't know how to mend this yet (" .. skill.name .. ": " .. stats.needsText(skill) .. ")"
+    return "I don't know how to mend this yet. It's one for my journal", true
   end
   for _, c in ipairs(kind.cost) do
     if bag.count(c[1]) < c[2] then return "To mend this I need " .. repairs.costText(rep) end
@@ -42,10 +43,10 @@ function repairs.target(col, row, energy, cost)
   if rep and plot and (plot.crop or plot.blocked) then rep = nil end   -- (older saves: her crop or beehive is there)
   if rep then
     local kind = list.kinds[rep.kind]
-    local why = repairs.missing(rep)
+    local why, unskilled = repairs.missing(rep)
     local t = { kind = "repair", repair = rep, col = col, row = row, done = kind.done }
     if not why and energy < cost("repair") then why = "I'm too tired. I need a rest in bed" end
-    if why then t.label, t.note, t.look = "Look", why, kind.look .. " " .. why .. "."
+    if why then t.label, t.note, t.look = "Look", not unskilled and why or nil, kind.look .. " " .. why .. "."
     else t.label, t.ready = "Mend (" .. repairs.costText(rep) .. ")", true end
     return t
   end
@@ -54,7 +55,7 @@ function repairs.target(col, row, energy, cost)
   local t = { kind = "clutter", clutter = junk, col = col, row = row }
   local skill = junk.def.skill
   if skill and not stats.has(skill) then
-    t.note = "Too heavy for me yet (" .. stats.skill(skill).name .. ": " .. stats.needsText(stats.skill(skill)) .. ")"
+    t.label, t.look = "Look", "Too heavy for me yet. I'll find a way. It's one for my journal."
   elseif energy < cost("clear") then t.note = "I'm too tired. I need a rest in bed"
   else t.label = junk.def.label end
   return t

@@ -1,4 +1,4 @@
--- data/quests.lua: Thea's first spring, as a short list of tasks (about 2 to 3
+-- data/quests.lua: Thea's tasks, starting with her first spring (about 2 to 3
 -- hours of play at normal speed). Hans asked for "a few hours worth of quests"
 -- (2026-12-08). The rules that run them are in src/quests.lua.
 --
@@ -10,6 +10,9 @@
 --   title  = its name in the journal
 --   after  = tasks that must be done before this one can come along
 --   fromDay = optional: not before this day number (day 1 = the first of spring)
+--   season = optional ("summer"...): only comes along in that season, from day
+--            seasonDay of it (1 to 30), and from that year of the farm on
+--            (year = 2: the second spring). They come at least 3 days apart.
 --   needs  = optional: { tally = name, count = n }: not before a running total
 --            reaches n (main.lua quests.hooks.tally; "standSold" = bunches sold
 --            at the farm stand, all time). Checked each morning.
@@ -19,6 +22,12 @@
 --              "arrive" - the first time she walks into the place in "at" (a place ID)
 --              a villager ID - next time Thea talks to them
 --   sender = who the letter or chat is from (shown at the top of it)
+--   scene  = optional: a little scene that plays instead of the page, once she's
+--            out on the farm (data/cutscenes.lua)
+--   quiet  = optional: true to start without a page (the journal still lists it)
+--   unless = optional: not if this task has already come along (for one that's
+--            added in the middle of the story: older saves are past it)
+--   indoors = optional: true if the page waits until she's inside
 --   intro  = the letter, or what they say when they ask
 --   greet  = optional: the villager's line as they start to ask (a default otherwise)
 --   steps  = what to do, in order. Each step:
@@ -29,6 +38,7 @@
 --              where = optional: only in this place (data/overworld.lua place ID)
 --              to    = for kind "give": the villager to bring it to
 --              remind = for kind "give": what they say if Thea comes empty-handed
+--              last  = true: only counts once every other step is done ("tell Paloma")
 --              needs = optional: an animal ID, or "insects". If testing mode
 --                      (data/testing.lua) has switched that off, the step is
 --                      skipped instead of getting stuck.
@@ -41,12 +51,12 @@
 --
 -- Every villager line here is gentle and short: two kids will read them.
 
-return {
+local list = {
   -- ------------------------------------------------ part 1: coming home
   {
     id = "base.q_home", title = "Home again",
-    from = "found", sender = "A note on the kitchen table",
-    intro = "Dear {name},\n\nI've aired the house out and left bread in the box. "
+    from = "found", sender = "A note on the kitchen table", indoors = true,
+    intro = "Dear {name},\n\nI've aired the house out and left bread in the box.\n\n"
       .. "Your folks' things are still packed up inside. Take your time with them.\n\n"
       .. "When you're settled, come and see us in town. We're all so glad you're home.\n\n"
       .. "Love, Marguerite (at the general store)",
@@ -55,25 +65,26 @@ return {
     },
     done = "Three boxes done. A loose page from Mum's diary was tucked in the last one.",
     page = "\"First day of spring. Frost gone from the low field by noon. "
-      .. "{name} asked why we leave the dandelions. Told her: the bees wake up hungry, "
+      .. "{name} asked why we leave the dandelions. Told {them}: the bees wake up hungry, "
       .. "and dandelions are breakfast.\"",
   },
   -- (Hans, 2026-12-09: a new game starts with only the shovel and the can;
   -- Dad's other tools are in the broken garden shed)
   {
     id = "base.q_shed", title = "The garden shed",
+    after = { "base.q_home" }, scene = "shed",
     from = "found", sender = "{name}'s own note",
     intro = "All I've got is a shovel and Mum's old watering can.\n\n"
-      .. "Dad kept his tools in the garden shed, the lean-to by the yard. The roof has a hole "
-      .. "and boards have fallen across the front, but they might still be in there.",
+      .. "Dad kept his tools in the garden shed by the yard. The roof has a hole "
+      .. "and boards have fallen across the way in, but they might still be in there.",
     steps = {
       { kind = "shed", text = "Clear the boards from the garden shed" },
     },
-    done = "Dad's scythe, rake and axe, still on their hooks. The shed is your tool shed now.",
+    done = "Rusty, every one of them, but good underneath. Thanks, Dad.",
   },
   {
     id = "base.q_bed", title = "A first bed",
-    after = { "base.q_shed" },
+    after = { "base.q_shed" }, scene = "bed",
     from = "found", sender = "{name}'s own note",
     intro = "Dad's old map has \"good soil\" circled in pencil by the old field.\n\n"
       .. "A first bed, then. Mow the tall grass, dig the old field over with the shovel, "
@@ -88,29 +99,45 @@ return {
     },
     done = "Four little rows of seeds. It's a start.",
   },
+  -- The first evening (Hans, 2026-12-24: the first half hour is spent on the farm).
+  -- Eating lets the rest of the day go by (src/press_a.lua); going to bed without
+  -- supper counts as both, so nobody can get stuck on it.
   {
-    id = "base.q_cat", title = "The barn cat",
-    after = { "base.q_home" },
-    from = "found", sender = "{name}'s own note",
-    intro = "A grey cat has been watching me from the porch. Mum always fed a barn cat. "
-      .. "Maybe this one was hers.\n\nShe might let me pet her, a little each day.",
+    id = "base.q_first_night", title = "The first night home",
+    after = { "base.q_home", "base.q_bed" }, unless = "base.q_wick",
+    from = "found", sender = "{name}'s own note", quiet = true,
+    intro = "Marguerite left bread in the box. Supper, then bed. The Wick can wait for the morning.",
     steps = {
-      { kind = "pet", what = "base.barn_cat", count = 3, needs = "base.barn_cat",
-        text = "Pet the barn cat on 3 different days" },
+      { kind = "supper", text = "Have supper at the wood stove (it lets the day go by)" },
+      { kind = "sleep", text = "Sleep in my old bed upstairs" },
     },
-    done = "The barn cat has decided you belong to her now.",
+    done = "My first night home. I'd forgotten how loud the birds are.",
+  },
+  {
+    id = "base.q_cat", title = "The {pet}",
+    after = { "base.q_bed" },
+    fromDay = 2,                 -- (the first day is full enough)
+    from = "found", sender = "{name}'s own note",
+    -- {pet} is "barn cat" or "farm dog", whichever was picked at New Game
+    intro = "A {pet} has been watching me from the porch. Mum always put out scraps for one. "
+      .. "Maybe this one remembers her.\n\nIt might let me pet it, a little each day.",
+    steps = {
+      { kind = "pet", what = { "base.barn_cat", "base.farm_dog" }, count = 3, needs = "starter",
+        text = "Pet the {pet} on 3 different days" },
+    },
+    done = "The {pet} has decided I belong here after all.",
   },
 
   -- ------------------------------------------------ part 2: meet the Wick
   {
     id = "base.q_wick", title = "Meet the Wick",
-    after = { "base.q_bed" },
-    from = "door", sender = "A letter under the door",
-    intro = "Dear {name},\n\nThe kettle's on! Come into Bramblewick and say hello. "
-      .. "Owen at the hall and Paloma at the library are longing to meet you properly.\n\n"
-      .. "Go out through the gap in the fence beside the house. On the map, "
-      .. "the Wick is just down the road, at the head of the bay.\n\n"
-      .. "Love, Marguerite",
+    -- (it opens the farm's gate: data/opening.lua, the morning after the first night)
+    after = { "base.q_home", "base.q_bed", "base.q_first_night" }, scene = "wick",
+    from = "found", sender = "{name}'s own note",
+    intro = "Marguerite's note said to come and see them once I'm settled. "
+      .. "Well, I've got a bed planted. That's settled enough.\n\n"
+      .. "I should say hello to her at the general store, Owen at the hall and Paloma at the library.\n\n"
+      .. "(Out through the gap in the top fence. On the map, follow the road east along the bay.)",
     steps = {
       { kind = "visit", what = "base.village", text = "Walk into Bramblewick" },
       { kind = "talk", what = { "base.marguerite", "base.owen", "base.paloma" }, count = 3, distinct = true,
@@ -166,7 +193,7 @@ return {
   },
   {
     id = "base.q_rabbit", title = "Quiet as a rabbit",
-    after = { "base.q_bugs" },
+    after = { "base.q_wick" },
     from = "base.paloma", sender = "Paloma",
     intro = "Have you seen the cottontail in your meadow? They're shy. "
       .. "Walk up and it bolts. Stand still, and it creeps closer.\n\n"
@@ -220,7 +247,7 @@ return {
         remind = "Achoo! Don't mind me, love. Just a spring cold." },
     },
     done = "Marguerite: \"Just like your mum's. Now listen: Owen's planning a supper on the green. "
-      .. "The first in three years. You're coming.\"",
+      .. "The first since the lights went out. You're coming.\"",
     reward = { friends = { ["base.marguerite"] = 2 } },
   },
   {
@@ -328,3 +355,8 @@ return {
     reward = { friends = { ["base.paloma"] = 1 } },
   },
 }
+
+-- the rest of the year (data/quests_year.lua)
+for _, q in ipairs(require("data.quests_year")) do list[#list + 1] = q end
+
+return list

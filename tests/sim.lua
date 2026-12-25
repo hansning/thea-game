@@ -200,10 +200,10 @@ local coon = require("data.animals")["base.raccoon"]
 coon.comesEvery = 3
 local nights = {}
 for n = 1, 7 do raccoon.newDay(n); nights[n] = raccoon.visitedTonight and "-" or "x" end
-check(table.concat(nights) == "x--x--x", "it can be set to come one night in three, from the first")
+check(table.concat(nights) == "---x--x", "it can be set to come one night in three, but never on the first")
 coon.comesEvery = 1       -- every night, for the checks below
 act("plant", plot, "base.carrot")
-raccoon.newDay(1)
+raccoon.newDay(4)      -- (the first night is always quiet)
 hour = 14
 run(30, true)
 check(raccoon.state == "away", "no raccoon in the daytime")
@@ -471,47 +471,65 @@ local title = require("src.title")
 local function pressed(action)
   return { wasPressed = function(name) return name == action end }
 end
--- with no save, New Game skips the "replace your farm?" question and goes
--- straight to choosing who comes home (Thea is first), then starts
+-- The start screen: Play leads to three save spots; an empty one goes straight to
+-- choosing who comes home (Thea is first) and her old job, then starts there
 do
-local startedFresh, freshMenu = false, {}
-local freshContext = {
-  hasSave = false, options = defaultOptions,
-  onNewGame = function(choices) startedFresh = choices.hero == "thea" end,
-}
-title.update(freshMenu, pressed("confirm"), freshContext)
-title.update(freshMenu, pressed("confirm"), freshContext)
-title.update(freshMenu, pressed("confirm"), freshContext)       -- (her old job: the first one)
-check(startedFresh, "New Game starts directly when no save exists")
+  local did
+  local function context(first, showQuit)
+    local spots = { first or { status = "empty" }, { status = "empty" }, { status = "empty" }, testing = { status = "empty" } }
+    return { spots = spots, readSpots = function() end, options = defaultOptions, showQuit = showQuit,
+      onQuit = function() did = "quit" end, onContinue = function(spot) did = "continue " .. spot end,
+      onNewGame = function(spot, choices) did = "new " .. spot .. " " .. (choices and choices.hero .. " " .. choices.pet or "") end }
+  end
+  local function play(ctx, ...)
+    local menu = {}
+    did = nil
+    for _, job in ipairs({ ... }) do title.update(menu, pressed(job), ctx) end
+    return menu
+  end
+  local menu = play(context(), "confirm", "confirm", "confirm", "confirm")
+  check(menu.titlePage == "pet" and menu.petIndex == 1 and not did, "the kitten or the puppy comes last")
+  play(context(), "confirm", "confirm", "confirm", "confirm", "confirm")
+  check(did == "new 1 thea base.barn_cat", "an empty spot starts a new game there")
+  check(play(context(), "confirm", "confirm", "confirm").jobIndex == 1,
+    "a job is chosen as soon as the job page shows (it's drawn before its first update)")
+  play(context(), "confirm", "down", "down", "confirm", "confirm", "confirm", "right", "confirm")
+  check(did == "new 3 thea base.farm_dog", "the third spot starts in the third spot")
+  local farmThere = { status = "saved", summary = {} }
+  play(context(farmThere), "confirm", "confirm", "confirm")
+  check(did == "continue 1", "a spot with a farm carries on")
+  menu = play(context(farmThere), "confirm", "confirm", "down", "confirm")
+  check(menu.titlePage == "confirm" and not did, "starting over asks first")
+  play(context(farmThere), "confirm", "confirm", "down", "confirm", "confirm")
+  check(not did, "and No is the answer it offers")
+  play(context(farmThere), "confirm", "confirm", "down", "confirm", "up", "confirm", "confirm", "confirm", "confirm")
+  check(did == "new 1 thea base.barn_cat", "Yes starts over, after the hero, the job and the pet")
+  menu = play(context({ status = "newer" }), "confirm", "confirm")
+  check(menu.titlePage == "spots" and not did, "a farm from a newer game is left alone")
+  play(context(), "down", "confirm")
+  check(did == "new testing ", "testing mode starts a testing farm")
+  play(context(nil, true), "up", "confirm")
+  check(did == "quit", "the desktop title menu can quit")
+  menu = play(context(), "up", "confirm")
+  check(menu.titlePage == "options", "the web title menu hides Quit")
 end
-local quitCalled = false
-title.update({ titleIndex = 3 }, pressed("confirm"), {
-  hasSave = false, showQuit = true, options = defaultOptions,
-  onQuit = function() quitCalled = true end,
-})
-check(quitCalled, "the desktop title menu can quit")
-quitCalled = false
-local webMenu = { titleIndex = 3 }
-title.update(webMenu, pressed("confirm"), {
-  hasSave = false, showQuit = false, options = defaultOptions,
-  onOptionsChanged = function() end,
-})
-check(not quitCalled and webMenu.titlePage == "options", "the web title menu hides Quit")
-local savedMenu, startedAfterConfirm = {}, false
-local savedContext = {
-  hasSave = true, options = defaultOptions,
-  onContinue = function() end,
-  onNewGame = function(choices) startedAfterConfirm = choices.hero == "thea" end,
-}
-title.update(savedMenu, pressed("down"), savedContext)
-title.update(savedMenu, pressed("confirm"), savedContext)
-check(savedMenu.titlePage == "confirm" and not startedAfterConfirm,
-  "New Game asks before replacing a saved farm")
-title.update(savedMenu, pressed("up"), savedContext)
-title.update(savedMenu, pressed("confirm"), savedContext)
-title.update(savedMenu, pressed("confirm"), savedContext) -- then pick the hero (Thea)
-title.update(savedMenu, pressed("confirm"), savedContext) -- and the old job (the first one)
-check(startedAfterConfirm, "confirming Yes starts the selected new-game hook")
+-- Each spot has its own files
+do
+  for i = 1, save.SPOTS do
+    save.use(i)
+    check(save.peek(i).status == "empty", "spot " .. i .. " starts empty")
+    save.write({ day = i, summary = { name = "N" .. i } })
+  end
+  save.use(2)
+  save.clear()
+  check(save.peek(2).status == "empty" and save.peek("testing").status == "empty", "starting over clears its own spot")
+  save.use(3)
+  check(save.load().day == 3 and save.peek(1).summary.name == "N1", "and leaves the other farms alone")
+  files["thea-game1-a.sav"], files["thea-game1-b.sav"] = "return {", nil
+  check(save.peek(1).status == "broken", "a farm that can't be read says so")
+  for i = 1, save.SPOTS do save.use(i); save.clear() end
+  save.use("testing")
+end
 local optionState = { optionsIndex = 1 }
 local adjustable = { music = 10, sound = 0, showHints = true }
 title.updateOptions(optionState, pressed("right"), { options = adjustable })
@@ -897,7 +915,7 @@ raccoon.newDay(night, 20, "base.clear")
 check(raccoon.raidWhileAsleep() == false and raccoon.lastNight == "scared" and raccoon.scaredBy.animal,
   "on a fox night, the raccoon turns back")
 local off
-for n = 1, nights do if not critters.nightGuard(n) then off = n; break end end
+for n = 2, nights do if not critters.nightGuard(n) then off = n; break end end
 raccoon.newDay(off, 20, "base.clear")
 check(raccoon.raidWhileAsleep() == true, "on other nights the raccoon still comes")
 critters.reset()
@@ -1181,6 +1199,62 @@ do
   check(math.floor(ow.y / 24) + 1 <= bb.at[2], "and nobody can cross it")
   local far = false
   for row = 335, W.rows do for c = 1, W.cols do if chunks.letter(c, row) ~= "~" then far = true end end end
+-- roads keep to dry land: water right beside one only at a bridge
+do
+  local wet = 0
+  for _, road in ipairs(owData.roads) do
+    for k = 1, #road - 1 do
+      local a, b = road[k], road[k + 1]
+      local n = math.max(math.abs(b[1] - a[1]), math.abs(b[2] - a[2]), 1)
+      for i = 0, n do
+        local c, r = math.floor(a[1] + (b[1] - a[1]) * i / n + 0.5), math.floor(a[2] + (b[2] - a[2]) * i / n + 0.5)
+        local bridge = false          -- (a river under it, or within three squares)
+        for dr = -3, 3 do for dc = -3, 3 do bridge = bridge or chunks.overWater(c + dc, r + dr) end end
+        local bb = owData.brokenBridge.at
+        if not bridge and math.max(math.abs(c - bb[1]), math.abs(r - bb[2])) > 3 then
+          for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+            if chunks.letter(c + d[1], r + d[2]) == "~" then wet = wet + 1 end
+          end
+        end
+      end
+    end
+  end
+  check(wet == 0, "no road runs through the water (" .. wet .. " wet squares)")
+end
+-- running on the map: the same controls and speed-up as on the farm
+do
+  local p = require("src.player")
+  local function go(run)
+    ow.enter("base.farm")
+    local x, y = ow.x, ow.y
+    for _ = 1, 15 do ow.update(1 / 30, 0.7, 0.7, run) end
+    return math.sqrt((ow.x - x) ^ 2 + (ow.y - y) ^ 2)
+  end
+  local energy = p.energy
+  p.energy = 80
+  local walked, ran = go(0), go(1)
+  check(walked > 0 and ran > walked * 1.3, "she can run on the map (" .. math.floor(walked) .. " then " .. math.floor(ran) .. ")")
+  check(p.energy < 80, "and it costs a little energy, as on the farm")
+  p.energy = energy
+end
+-- the cloud clears bit by bit, once the land under it is drawn
+do
+  local fog = require("src.fog")
+  love.image = love.image or { newImageData = function() return { setPixel = function() end } end }   -- (nothing is drawn here)
+  local seen = false
+  fog.reset()
+  fog.follow(100, 100, 10, function() return seen end)
+  seen = true
+  fog.lift(100, 100, 5)
+  fog.update(0.5, 4)
+  check(fog.thickness(100, 100, function() return seen end) == 1, "the cloud waits for the land under it")
+  fog.update(0.5, 5)
+  local half = fog.thickness(100, 100, function() return seen end)
+  check(half > 0.2 and half < 0.9, "then thins out")
+  fog.update(2, 5)
+  check(fog.thickness(100, 100, function() return seen end) == 0, "until it's gone")
+  fog.reset()
+end
   check(not far, "there is only lake where the mainland was")
   chunks.loaded, chunks.count = {}, 0
   ow.update(0, 0, 0)

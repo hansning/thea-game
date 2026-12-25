@@ -5,7 +5,7 @@ local paints = {
     ["base.old_pump"] = {pose="pump_mended", repair=true, default="base.paint_green"},
     ["base.mailbox"] = {pose="mailbox", letter="Q"},
     ["base.farm_stand"] = {pose="farm_stand", letter="S"},
-    ["base.garden_shed"] = {pose="garden_shed_mended", clear=true},
+    ["base.garden_shed"] = {pose="workshop_posts", also={"workshop_back", "workshop_sides"}, clear=true},
   },
   order = {"base.paint_red", "base.paint_green", "base.paint_blue", "base.paint_yellow"},
   tins = {

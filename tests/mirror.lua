@@ -4,8 +4,8 @@ package.path = "./?.lua;" .. package.path
 love = { graphics = {}, filesystem = { getInfo = function() end }, math = { random = math.random } }
 local wardrobe = require("src.wardrobe")
 local mirror = require("src.mirror")
-local shown
-wardrobe.dress = function(_, worn) shown = worn end      -- (no pictures here: just note what's in the glass)
+local shown, looked
+wardrobe.dress = function(_, worn, look) shown, looked = worn, look end      -- (no pictures here: just note what's in the glass)
 
 local state = { hero = "thea" }
 local function press(...)
@@ -27,7 +27,12 @@ assert(shown.top == "base.shirt_sky" and not state.menu, "B leaves what was on")
 mirror.open(state); press("down", "confirm", "nextPage", "down", "confirm")
 assert(state.menu, "A keeps the mirror open")
 assert(wardrobe.worn.top == "base.tee" and wardrobe.worn.bottom == "base.jeans" and wardrobe.worn.shoes == "base.boots")
-press("prevPage", "prevPage"); assert(wardrobe.slots[state.mirror.tab].id == "extra")
+press("prevPage", "prevPage"); assert(mirror.tabs[state.mirror.tab].id == "hair")
+-- haircuts: trying one on doesn't keep it, A does, and each hero has their own
+press("down"); assert(looked.style == "base.style_low_ponytail" and wardrobe.look.style == "base.style_painted")
+press("down", "confirm"); assert(wardrobe.look.style == "base.style_braid")
+assert(wardrobe.styleOf(wardrobe.look, "thea").file == "braid" and not wardrobe.styleOf(wardrobe.look, "theo").file)
+press("prevPage"); assert(mirror.tabs[state.mirror.tab].id == "extra")
 press("confirm"); assert(not wardrobe.worn.extra, "the apron comes off")
 press("confirm"); assert(wardrobe.worn.extra == "base.apron", "and goes back on")
 -- one-piece clothes take the place of both; a bottom takes them off again
@@ -50,6 +55,20 @@ for _, hero in ipairs({ "thea", "theo" }) do
     assert(painted.sheets["base.look_" .. hero .. "_" .. hands], o.id)
   end
 end
+-- every haircut has its pictures, its colour mask, and its own way under every hat
+for _, hero in ipairs({ "thea", "theo" }) do
+  for i, s in ipairs(wardrobe.stylesFor(hero)) do
+    assert((i == 1) == not s.file)
+    if s.file then
+      local name = hero .. "_" .. s.file
+      assert(there("assets/sprites/painted/hair/" .. name .. ".png") and there("assets/sprites/painted/hair/" .. name .. "_cut.png"), name)
+      assert(there("assets/sprites/masks/hair/" .. name .. ".png"), name)
+      for _, o in ipairs(wardrobe.clothesFor(hero, "hat")) do
+        for _, e in ipairs({ ".png", "_cut.png" }) do assert(there("assets/sprites/painted/hats/" .. name .. "_" .. o.hat .. e), name .. o.hat) end
+      end
+    end
+  end
+end
 -- clothes that only fit Thea: Leo shows what he arrived in instead
 assert(wardrobe.dressedIn({ top = "base.tee", bottom = "base.skirt", shoes = "base.sandals" }, "theo")[2].id == "base.trousers")
 
@@ -70,6 +89,42 @@ assert(wardrobe.worn.top == "base.shirt_plum" and wardrobe.worn.extra == "base.a
 wardrobe.worn = { top = "base.shirt_plum", bottom = "base.trousers", shoes = "base.bare_feet" }
 wardrobe.loadData(wardrobe.saveData())
 assert(wardrobe.worn.shoes == "base.bare_feet" and not wardrobe.worn.extra and wardrobe.worn.top == "base.shirt_plum")
+-- a new game: home in city clothes, for both, and Mum's apron waits in the dresser
+for _, hero in ipairs({ "thea", "theo" }) do
+  wardrobe.newGame()
+  local list = wardrobe.dressedIn(wardrobe.worn, hero)
+  assert(#list == 3 and list[1].id == "base.boots" and list[2].id == "base.jeans" and list[3].id == "base.hoodie", hero)
+end
+wardrobe.newGame("base.wool_coat")
+assert(wardrobe.worn.top == "base.wool_coat" and wardrobe.owned["base.wool_coat"] and wardrobe.owned["base.hoodie"] and wardrobe.owned["base.sweatpants"])
+assert(not wardrobe.owned["base.shirt_sky"] and not wardrobe.owned["base.trousers"] and not wardrobe.owned["base.apron"])
+-- the farm clothes stay unowned after saving, and can be bought
+do
+  wardrobe.loadData(wardrobe.saveData())
+  assert(not wardrobe.owned["base.trousers"] and not wardrobe.owned["base.apron"] and wardrobe.owned["base.boots"])
+  assert(wardrobe.worn.bottom == "base.jeans" and wardrobe.worn.top == "base.wool_coat")
+  local money = { money = 100 }
+  assert(wardrobe.choose("base.trousers", money, "thea") == "bought" and money.money < 100)
+  wardrobe.loadData(wardrobe.saveData()); assert(wardrobe.isOn("base.trousers"))
+  -- a save from before today, with only the apron still to find, keeps its farm clothes
+  wardrobe.loadData({ worn = { top = "base.jacket" }, owned = { "base.jacket" }, toFind = { "base.apron" } })
+  assert(wardrobe.owned["base.shirt_sky"] and wardrobe.owned["base.trousers"] and not wardrobe.owned["base.apron"])
+  wardrobe.newGame("base.wool_coat")
+end
+wardrobe.loadData(wardrobe.saveData())
+assert(not wardrobe.owned["base.apron"] and wardrobe.worn.top == "base.wool_coat" and wardrobe.worn.bottom == "base.jeans", "saved before it's found")
+local put = {}
+mirror.onWorn = function(id) put[#put + 1] = id end
+mirror.open(state); press("back")
+assert(wardrobe.owned["base.apron"] and not wardrobe.worn.extra and #put == 0, "found, but only worn if they like")
+mirror.open(state); assert(mirror.tabs[state.mirror.tab].id == "top"); press("prevPage", "prevPage", "confirm")
+assert(wardrobe.worn.extra == "base.apron" and #put == 0); press("back")
+assert(#put == 1 and put[1] == "base.apron", "told once the mirror has closed")
+mirror.open(state); press("prevPage", "prevPage", "confirm", "back")
+assert(not wardrobe.worn.extra and #put == 1, "and it comes off again")
+mirror.onWorn = nil
+wardrobe.loadData(wardrobe.saveData()); assert(wardrobe.owned["base.apron"] and not wardrobe.worn.extra)
+
 -- the store: L / R jump from heading to heading
 local menus = require("src.menus")
 local shop, ctx = { menu = "shop", menuIndex = 3 }, { hero = "thea" }
@@ -80,6 +135,6 @@ end
 assert(shopPress("nextPage").outfit.slot == "top"); assert(shopPress("nextPage").outfit.slot == "bottom")
 shopPress("down"); assert(shopPress("prevPage").outfit.slot == "top")
 shopPress("prevPage"); assert(shop.menuIndex == 1)
-assert(shopPress("prevPage").outfit.slot == "extra", "and round to the end")
+assert(shopPress("prevPage").outfit.slot == "hat", "and round to the end (Mum's apron isn't sold)")
 
 print("PASS clothes in pieces and the mirror at home")

@@ -40,6 +40,8 @@ def denim(h, s, v): return (h > 180) & (h < 245) & (s > 0.10)
 def green(h, s, v): return (h > 70) & (h < 175) & (s > 0.08)
 def green_plaid(h, s, v): return green(h, s, v) | ((h > 35) & (h < 80) & (s < 0.28) & (v > 0.45))
 def blue_plaid(h, s, v): return (h > 180) & (h < 260) & (s > 0.08)
+def navy(h, s, v): return (h > 195) & (h < 265) & (s > 0.10) & (v < 0.47)
+def pale_grey(h, s, v): return (s < 0.17) & (v > 0.27)
 def brown(h, s, v): return (h > 3) & (h < 34) & (s > 0.36) & (v < 0.70)
 def tan(h, s, v): return (h > 22) & (h < 44) & (s > 0.28) & (s < 0.66) & (v > 0.42)
 def dark(h, s, v): return v < 0.36
@@ -169,16 +171,23 @@ def pieces_of(who):
     zones = sort_parts(tank, denim, brown)
     # the tank's waist, tucked under every top, so a short one leaves no gap
     waist = (zones == TOP) & (Y > 44) & (masks["tank"][..., 1] < 128) & (COL < 8)
-    waist = only(tank, nd.binary_erosion(waist, np.ones((1, 3))))
+    waist = nd.binary_erosion(waist, np.ones((1, 3)))
+    for r in range(2):                               # (just the waist, not bits of outline round her hands)
+        for c in range(8):
+            at = np.s_[r * FH:(r + 1) * FH, c * FW:(c + 1) * FW]
+            lab, sizes = islands(waist[at])
+            if len(sizes):
+                waist[at] = lab == 1 + int(np.argmax(sizes))
+    waist = only(tank, waist)
 
     # tops
-    def top(name, n, bottom, change=None, legs=False, shoe=brown):
+    def top(name, n, bottom, change=None, legs=False, shoe=brown, under=None):
         a = look(n)
         where = sort_parts(a, bottom, shoe, zones, legs) == TOP
         picture = only(a, where)
         if change:
             picture = change(picture)
-        keep("top_" + name, over(waist, picture), n, where)
+        keep("top_" + name, over(waist if under is None else under, picture), n, where)
 
     def cloth(a, skin_of):                           # a top's cloth: neither skin, hair nor outline
         m = masks[skin_of]
@@ -203,25 +212,47 @@ def pieces_of(who):
         top("tunic", "tunic", grey)
     top("tank", "tank", denim)
     top("tee", "pyjamas", green_plaid if thea else blue_plaid)
+    sweat = navy if thea else pale_grey             # the sweatpants' colour
+    # (behind it, the waist in the hoodie's own blue, or white shows under the hem)
+    top("hoodie", "hoodie", sweat, under=recoloured(waist, waist[..., 3] > 0, 216, *((0.12, 0.66) if thea else (0.36, 0.46))))
     top("winter_coat", "winter", grey)
     top("wool_coat", "winter_date", grey)
-    top("jacket", "spring_date", green if thea else grey, legs=thea)
+    # the jacket hangs open: her shirt comes down over the jeans (it was tucked into the green
+    # skirt, whose waistband and scraps go), and his belt sits on denim. No scraps down the legs
+    def open_jacket(a):
+        hh, ss, vv = hsv(a)
+        skin = masks["spring_date"][..., 1] > 128
+        band = (hh > 60) & (hh < 200) & (ss > 0.12) & (a[..., 3] > 0) & (COL < 8)
+        a = recoloured(a, band & (Y < 64), 40, 0.16, 2.2) if thea else a.copy()
+        a[(COL == 3) & (Y > 63) & ~skin] = 0
+        bent = (COL == 4) & (np.arange(H)[:, None] < FH) & (Y > 56)
+        a[bent & ((Y > 70) | (band & ~nd.binary_dilation(skin)))] = 0
+        for r in range(2):
+            for c in range(8):
+                at = np.s_[r * FH:(r + 1) * FH, c * FW:(c + 1) * FW]
+                lab, sizes = islands(a[at][..., 3] > 0)
+                for i in range(1, len(sizes) + 1):
+                    bit = lab == i
+                    if i != 1 + int(np.argmax(sizes)) and c < 8 and Y[at][bit].min() > 50 and skin[at][bit].mean() < 0.2:
+                        a[at][bit] = 0
+        return a
+    top("jacket", "spring_date", green if thea else grey, open_jacket, legs=thea,
+        under=only(waist, COL != 4) if thea else recoloured(waist, waist[..., 3] > 0, 208, 0.36, 0.62))
     top("raincoat", "raincoat", grey)
-    if thea:                                         # no run, wind-up or arms wide were painted: the wool coat's, in yellow
-        rain, mask = out["top_raincoat"]
-        coat, coat_mask = out["top_wool_coat"]
-        ch, cs, cv = hsv(coat)
-        rh, rs, rv = hsv(rain)
-        yellow = (rh > 30) & (rh < 55) & (rs > 0.4) & (rv > 0.6)
-        red = ((ch > 325) | (ch < 12)) & (cs > 0.45) & (coat_mask.max(-1) < 128)
-        hue, sat, light = np.median(rh[yellow]), np.median(rs[yellow]), np.median(rv[yellow])
-        scarf = ~red & (coat_mask.max(-1) < 128) & (coat[..., 3] > 0) & (cs < 0.3) & (cv > 0.5)
-        coat = recoloured(coat, scarf, hue, sat, light / np.median(cv[scarf]))
-        coat = recoloured(coat, red, hue, sat, light / np.median(cv[red & (cv > 0.3)]))
-        gone = np.isin(COL, (2, 3, 5))
-        rain[gone], mask[gone] = coat[gone], coat_mask[gone]
-    else:
+    if not thea:
         top("summer_shirt", "summer_date", slacks)
+
+    # her cloth goes on a little way behind her hands when she bends, so no gap shows round them
+    def behind_hands(picture):
+        if not thea:
+            return picture
+        o = picture.copy()
+        for r in range(72, 56, -1):                  # (up from the thigh, a row at a time)
+            for x in range(FW * 4 + 45, FW * 4 + 58):
+                below = [y for y in range(r + 1, r + 6) if picture[y, x, 3] > 200]
+                if o[r, x, 3] < 255 and below:
+                    o[r, x] = picture[below[-1], x]
+        return o
 
     # bottoms: each with the jeans' waist behind it in its own colour, for short tops
     jeans = zones == BOTTOM
@@ -233,14 +264,15 @@ def pieces_of(who):
         picture = only(a, own | (parts == LEGS))
         h1, s1, v1 = hsv(a)
         m = own & (v1 > 0.3)
-        band = jeans & ((Y < 64) | (COL == 6) | (name == "trousers"))      # (the trousers were painted short, for tall boots)
+        band = jeans & ((Y < 64) | (COL == 6) | (name in ("trousers", "sweatpants")))      # (painted short, for tall boots)
         light = np.median(v1[m]) / np.median(hsv(tank)[2][jeans & (hsv(tank)[2] > 0.3)])
         behind = recoloured(only(tank, band), band, np.median(h1[m]), np.median(s1[m]), light)
-        keep("bottom_" + name, over(behind, picture), n, parts == LEGS)
+        keep("bottom_" + name, over(behind, picture) if legs else behind_hands(over(behind, picture)), n, parts == LEGS)
 
-    keep("bottom_jeans", only(tank, jeans), "tank", zones < 0)
+    keep("bottom_jeans", behind_hands(only(tank, jeans)), "tank", zones < 0)
     bottom("trousers", "tunic", grey)
     bottom("pyjamas", "pyjamas", green_plaid if thea else blue_plaid)
+    bottom("sweatpants", "hoodie", sweat)
     if thea:
         bottom("skirt", "spring_date", green, True)
     else:

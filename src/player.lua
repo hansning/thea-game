@@ -140,26 +140,42 @@ end
 local RUN_LOOK, WALK_LOOK = 0.5, 0.3   -- she looks like she's running from one, until she slows below the other
 local TIRED_NOTE = 2                   -- seconds "Too tired to run" shows, so it doesn't sit over other hints
 local looksRunning, tiredFor = false, 0
+-- Running, on the farm and on the area map alike. Before the step: how many
+-- times walking speed she goes, and the energy it costs (nil: she isn't running)
+local function tryRun(dt, run, allowed)
+  player.running, player.tooTired = false, false
+  if not (run > 0 and allowed) then tiredFor = 0; return 1 end
+  local rules, testing = require("data.farming"), require("data.testing")
+  local price = (testing.on and testing.freeEnergy) and 0
+    or require("src.stats").energyCost(rules.runEnergyPerSecond) * run * dt
+  if player.energy >= price then
+    tiredFor = 0
+    return 1 + (rules.runSpeed - 1) * run, price
+  end
+  tiredFor = tiredFor + dt
+  player.tooTired = tiredFor < TIRED_NOTE
+  return 1
+end
+-- After the step: she pays for it if she got anywhere, and looks the part
+local function ran(run, cost, moved)
+  if cost and moved then
+    player.running = run >= (looksRunning and WALK_LOOK or RUN_LOOK)
+    player.energy = player.energy - cost
+  end
+  looksRunning = player.running
+end
+-- The area map walks her itself (src/overworld.lua): go(times) takes the step
+-- and says whether she moved
+function player.runWith(dt, run, moving, go)
+  local times, cost = tryRun(dt, run or 0, moving)
+  ran(run or 0, cost, go(times))
+end
+
 function player.update(dt, dx, dy, run)
   run = run or 0
   local x0, y0 = player.x, player.y
-  local step = player.speed * dt
-  local cost
-  player.running, player.tooTired = false, false
-  if run > 0 and (dx ~= 0 or dy ~= 0) and not player.action and not map.isInside(player.feetTile()) then
-    local rules, testing = require("data.farming"), require("data.testing")
-    local price = (testing.on and testing.freeEnergy) and 0
-      or require("src.stats").energyCost(rules.runEnergyPerSecond) * run * dt
-    if player.energy >= price then
-      step, cost = step * (1 + (rules.runSpeed - 1) * run), price
-      tiredFor = 0
-    else
-      tiredFor = tiredFor + dt
-      player.tooTired = tiredFor < TIRED_NOTE
-    end
-  else
-    tiredFor = 0
-  end
+  local times, cost = tryRun(dt, run, (dx ~= 0 or dy ~= 0) and not player.action and not map.isInside(player.feetTile()))
+  local step = player.speed * dt * times
   dx, dy = towardDoor(dx, dy)
   -- Move sideways and up/down separately, so Thea slides along fences
   local nx = player.x + dx * step
@@ -175,11 +191,7 @@ function player.update(dt, dx, dy, run)
     local x = slip(player.x, step, function(o) return fits(player.x + o, ny) end)
     if x ~= player.x and fits(x, player.y) then player.x = x end
   end
-  if cost and (player.x ~= x0 or player.y ~= y0) then
-    player.running = run >= (looksRunning and WALK_LOOK or RUN_LOOK)
-    player.energy = player.energy - cost
-  end
-  looksRunning = player.running
+  ran(run, cost, player.x ~= x0 or player.y ~= y0)
 end
 
 function player.distanceTo(x, y)
@@ -268,7 +280,9 @@ local ACTION_TIME = {
 
 -- icon (optional) = the tool picture from tools.png she uses
 -- held (optional) = how she holds it (data/held_tools.lua), if not as the job usually does
-function player.startAction(kind, icon, held)
+-- slow = optional: how many times as long it takes (a rusty tool)
+function player.startAction(kind, icon, held, slow)
+  player.actionSlow = slow or 1
   player.action = kind
   player.held = held or kind
   player.actionTime = 0
@@ -368,7 +382,7 @@ end
 
 function player.animate(dt, dx, dy)
   if player.action then
-    player.actionTime = player.actionTime + dt
+    player.actionTime = player.actionTime + dt / (player.actionSlow or 1)
     if player.actionTime >= ACTION_TIME[player.action] then player.action = nil end
     return
   end
@@ -536,7 +550,7 @@ local function drawHeld(x, feetY)
     - lift * ((heroes[player.hero] or heroes.thea).size or 1)
   local over = held.flip and -1 or 1
   local rot = turn - math.atan2(gy, gx * over)
-  local picture = tool.def.poses[held.sides and stage .. "_" .. side or stage]
+  local picture = tool.def.poses[held.sides and stage .. "_" .. side or require("src.farm_finds").look(stage)]
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(tool.image, tool.quads[picture.row][picture.frames[1]], hx, hy, rot * mirror,
     s * big * mirror * over, s * big, grip[1], grip[2])
