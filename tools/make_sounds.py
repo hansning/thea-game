@@ -196,6 +196,19 @@ def peepers():
     return around(length, parts)
 
 
+def roof_rain():
+    """Rain pattering on the roof, heard from indoors: separate soft drops, and no hiss behind them (Hans)."""
+    length, parts = 24.0, []
+    for _ in range(300):
+        hz, fade = rng.uniform(420, 1250), rng.uniform(.007, .018)
+        t = seconds(.16)
+        drop = np.sin(2 * np.pi * hz * t * (1 - .5 * t)) * np.exp(-t / fade) * np.minimum(1, t / .003) * np.minimum(1, (.16 - t) / .02)
+        parts.append((rng.uniform(0, length), rng.uniform(.15, .6) ** 1.5, rng.uniform(.3, .9), drop))
+    for _ in range(9):                                     # now and then a fatter drop from the eaves
+        parts.append((rng.uniform(0, length), .3, .3, whistle([(0, 480), (.05, 620)], .07) * swell(.07)))
+    return around(length, parts)
+
+
 # --- Thea's feet -------------------------------------------------------------
 def step(kind):
     tune = rng.uniform(0.9, 1.1)          # no two steps are quite alike
@@ -262,7 +275,7 @@ SOUNDS = {"wind": (wind, .5, 1), "bird_chickadee": (chickadee, .5, 2),
           "dig": (dig, .8, 2), "water": (water, .6, 2), "scythe": (scythe, .6, 2), "chop": (chop, .8, 2),
           "pick": (pick, .6, 2), "plant": (plant, .7, 2), "tick": (tick, .4, 2),
           "gusts": (gusts, .6, 1), "dawn": (dawn, .6, 2), "crickets": (crickets, .5, 2),
-          "peepers": (peepers, .5, 1)}
+          "peepers": (peepers, .5, 1), "roof_rain": (roof_rain, .5, 1)}
 for ground in ("grass", "dirt", "wood"):
     for i in (1, 2, 3):
         SOUNDS["step_%s_%d" % (ground, i)] = ((lambda g=ground: step(g)), .55, 2)
