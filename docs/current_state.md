@@ -790,6 +790,22 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
 - The hardware store (building 0, data/hardware.lua, market.buyStock) sells materials and
   ready-made crafts dearly, set hours, no keeper yet.
 
+### The Wick's hooligans (2026-12-25)
+- Dez and Pim (data/villagers.lua, "townsfolk"): on the green 10 to 1, on the beach by the dock 1 to 8 PM. `later` =
+  the lines a townsperson says once a task is done.
+- Their task is base.q_hooligans, "Stones in the glass" (data/quests_year.lua): a letter in the third spring (Hans: they've
+  grown up, seen the hard work and own up). It works whether or not the frames are mended by then. `reward.mend` mends every
+  broken repair of a kind, through farm.apply; two new frames come with it. Before that, the only hint is what Thea says
+  when she looks at a broken frame.
+- New step fields any task can use: `says` (a person's words on a "talk" step), `early` and `thanks` (for "give").
+- Low tunnels and cold frames start in the second year and the poly tunnel in the third (Hans: more advanced
+  techniques): `year` in data/recipes.lua (crafting and the
+  hardware store) and data/repairs.lua (mending, Dad's list), checked with day.reached. Testing mode doesn't wait.
+- Story rule: they broke the glass over the winter and nothing else. They never aim at animals, and they have nothing to
+  do with the fire or Thea's parents.
+- Pictures: base.hooligans, stand-ins from tools/make_hooligans.sh (Thea and Leo's clothes, other colours).
+- Tests: tests/hooligans.lua.
+
 ### Playtest rework (2026-12-06)
 - Playtest rework (Hans, 2026-12-06): 40 s a game hour at 1x. Shy animals (data/animals.lua
   "shy": the cottontail) bolt when Thea walks close and creep up when she stands still.

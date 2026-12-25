@@ -360,6 +360,9 @@ function villagers.talk(v, today, news)
       and (v.def.townsfolk or v.chats > 0) then
     dialogue = v.def.firstSpring or dialogue
   end
+  local later = v.def.later          -- (someone a task has changed)
+  local task = later and require("src.quests").status[later.task]
+  if task and task.state == "done" then dialogue = later.lines end
   v.talking = 4                      -- seconds they stop and chat (their talking picture)
   if v.def.townsfolk then
     if news then return news, false end
