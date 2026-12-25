@@ -21,10 +21,9 @@ return {
     pick   = { file = "pick", loud = 0.45, at = 0.05 },
   },
 
-  -- Footsteps, kept soft (Hans, 2026-12-25): a few of each, so they don't sound like a machine.
-  -- every = seconds between them, walking and running. That's slower than her feet on
-  -- purpose: one sound for each picture of the walk was a constant shuffle.
-  steps = { every = { walk = 0.4, run = 0.32 }, loud = { grass = 0.12, dirt = 0.16, wood = 0.2 }, kinds = 3 },
+  -- Walking is silent (Hans, 2026-12-25: even soft steps were "very very repetitive"). Coming indoors gives
+  -- a couple of knocks on the floorboards. every = seconds between them.
+  floor = { knocks = 2, every = 0.4, loud = 0.2, kinds = 3 },
 
   -- The air outdoors: a breath of wind on most days, gusts on windy ones (Hans, 2026-12-24; "wind" in
   -- data/weather.lua)
@@ -43,6 +42,10 @@ return {
     { file = "peepers", loud = 0.22, from = "sunset", when = { -2, -0.75, 7, 9 }, wet = 1,
       seasons = { spring = 1 }, lastPart = { spring = 8 } },
   },
+
+  -- Rain on the roof, indoors on a rainy morning, "just for a little bit" (Hans, 2026-12-25). until = the
+  -- hour it stops being morning; lasts = seconds heard each day before it fades (it waits while she's outside).
+  roofRain = { file = "roof_rain", loud = 0.3, ["until"] = 10, lasts = 40 },
 
   -- One bird calling now and then. Birds are for the morning only (Hans, 2026-12-25), so this is just the
   -- chickadee on winter mornings, when there's no dawn chorus. hours = when; gap = seconds between

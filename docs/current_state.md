@@ -1265,7 +1265,7 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
 
 ## Sound (2026-12-24)
 - src/sound.lua only watches: main.lua calls sound.update once a frame, and it plays what fits what Thea is doing
-  (player.action, player.animTime; footsteps keep their own slower beat), where she is (indoors, path, bed, grass) and the hour and season. Which file, how loud
+  (player.action); walking is silent on purpose (Hans, 2026-12-25), except two knocks coming indoors, where she is (indoors, path, bed, grass) and the hour and season. Which file, how loud
   and when: data/sounds.lua. No sound code belongs anywhere else.
 - Files: assets/sounds/, mono .ogg, made by tools/make_sounds.py (needs numpy and ffmpeg). To use a real recording, save
   it under the same name and list it in CREDITS.md. Running the script again would overwrite it.
@@ -1273,6 +1273,7 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   timed in hours from the season's own sunrise and sunset (data/sounds.lua "choruses"). The dawn chorus runs from when Thea
   gets up till 2 hours after sunrise; no other birds call later in the day (Hans, 2026-12-25). Spring peepers (little frogs) take the evenings from the start of spring until
   near its end, before any crickets.
+- Rain on the roof: indoors on the farm on a rainy morning, 40 seconds a day (data/sounds.lua roofRain). Rain makes no sound outdoors.
 - Music (Hans: soft, sparse piano, like Minecraft's mood but never its melodies): notes are written out in tools/make_music.py, which
   plays them on a sampled piano (CC BY 3.0, credit in CREDITS.md). Streamed from the file. A scene's { "music", "name" } step
   plays one and fades it 4 seconds after the scene ends; on the farm data/sounds.lua music.farm plays one, then 4 to 8
