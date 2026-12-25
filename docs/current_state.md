@@ -1175,10 +1175,18 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
 Changed after Hans's play-test (2026-12-25); where the notes below differ, this wins:
 - Empty hands at the start. All hand tools, the can and the seed pouch are `from = "shed"`; the first A at the
   shed's rack (held_tools_context.lua takeShedTools) sets state.learned["base.shed_tools"] and hands over the
-  scythe, broadfork and rake. farm.rebuilt["base.garden_shed"] is always true now (open shed); older saves
+  rake, can and seed pouch; the other tools hang there. farm.rebuilt["base.garden_shed"] is always true now (open shed); older saves
   that had cleared it have the tools. Earth and mulch show in the tool bar only while there's some in the bag.
 - Nothing picks a tool for the player. game.noteTool only works out which tool the ground needs, for the note.
-- Order: q_home (boxes), q_tidy (kind "clear", 5 pieces of clutter), q_shed, q_bed (broadfork, not shovel).
+- Order: q_home (boxes), q_tidy (kind "clear", 5 pieces of clutter; its page leads to spring), q_shed (kinds
+  "shed" and "scrub"), q_bed (kinds "pull", "rake", "plant", "water").
+- Mum's garden: data/farm_finds.lua `garden` is the box of columns and rows that starts as weeds
+  (plot.overgrown, farm_finds.lua overgrow, once per farm: finds.garden). Action "pull" needs no tool and
+  leaves loose soil. Saves from before get it only if the first bed wasn't planted.
+- Broadfork: `from = "quest"` in data/tools.lua: owned once base.q_broadfork (first summer, data/quests_year.lua)
+  has come along, or state.learned["base.broadfork"] (farms that had the shed's tools before this).
+- Aiming: held_tools_context.lua `aim`: if the held tool can't do anything on the faced tile, the closest of the
+  tiles round her where it can. Never for dig, pile or chop.
 - Holes: plot.dry = a hole without water, farm.isSunk = hole or pond, farm.isWater = pond only. plot.under = the
   farmland that comes back when it's filled. "pour" (a full can) or a pond next to it makes it a pond. Bare earth
   off the farmland (farm.isBare) is drawn as a shrinking round patch and is grass after farming.wild.healAfter days.

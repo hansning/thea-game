@@ -106,4 +106,18 @@ for _ = 1, 3 do farm.apply({ type = "cleanTool", id = finds.rusty(farm).tool }) 
 check(not finds.rusty(farm) and finds.rustSlow(farm, "mow") == 1, "three scrubs and they're good")
 saved = farm.saveData(); farm.setup(); farm.loadData(saved, false, 30)
 check(not finds.rusty(farm) and not next(farm.finds.tins) and finds.onions(farm) == 3, "and it's all remembered")
+
+-- Mum's garden: weeds first, then the rake, the seeds and the can. No broadfork.
+farm.setup(); finds.newFarm(farm)
+local weeds = {}
+for _, p in ipairs(farm.plots) do if p.overgrown then weeds[#weeds + 1] = p end end
+check(#weeds >= 12, "at least a dozen weedy spots in Mum's garden (" .. #weeds .. ")")
+local w = weeds[1]
+check(farm.isTall(w) and not farm.canApply({ type = "rake", plot = w.id }) and not farm.canApply({ type = "loosen", plot = w.id }), "too weedy to rake or fork")
+saved = farm.saveData(); farm.setup(); farm.loadData(saved, false, 30)
+w = farm.plots[w.id]
+check(w.overgrown and farm.apply({ type = "pull", plot = w.id }) and w.soil == "loose" and not w.overgrown, "weeds are saved, and pulled they leave loose soil")
+check(not farm.apply({ type = "pull", plot = w.id }) and farm.apply({ type = "rake", plot = w.id }) and w.soil == "bed", "then it rakes into a bed")
+finds.overgrow(farm)
+check(not w.overgrown, "and the garden is only overgrown once")
 print("farm finds: all good")

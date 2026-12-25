@@ -3,6 +3,9 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-25
+- The first jobs in a new order: tidy inside, tidy the yard (the last piece hides a page of Mum's journal, "Spring is when we get started"), clean up the tool shed (take the tools down, scrub the rust off three), then Mum's garden: pull the weeds by hand, rake, plant, water.
+- Dad's broadfork isn't in the shed at first: Owen brings it back in the first summer, with a small job for it. Farms that already had the shed's tools keep it.
+- Easier aiming: when the tool in her hand can't work the spot in front of her, A works the closest one that it can. The shovel and the axe still only work where she points.
 - Opening, from Hans's play-test: Thea starts with empty hands and finds every tool on the shed's rack (the shed stands open from the start). The tool in her hand never changes by itself: L and R pick it, and a note says which one the ground needs. She can carry three big tools instead of two.
 - The shovel and the broadfork are two tools again: the broadfork opens garden soil, the shovel digs a plain hole and fills it back in (A again, free even when tired). A full watering can turns a hole into a pond.
 - Bare earth outside the garden is a rounded patch, not a square, and turns back to grass in three days. Garden beds stay open.
