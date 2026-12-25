@@ -20,7 +20,7 @@ local sources = {}          -- the loaded sounds, by file name (false = couldn't
 local held = nil            -- what was playing when the game went to the background
 local music, musicNow       -- the piece playing, and its fade, 0 to 1
 local lastAction, lastTime, due = nil, 0, nil
-local stepCount, lastStep = 0, 0
+local stepCount, untilStep = 0, 0       -- untilStep = seconds until the next footstep
 local wait = {}             -- seconds until each bird calls again
 local lastMenu, lastRow
 -- (its own dice, so sounds never change what the game's dice roll)
@@ -56,14 +56,14 @@ local function ground(state)
   return (plot or map.letter(col, row) == "d") and "dirt" or "grass"
 end
 
-local function feet(state)
-  local n = math.floor(player.animTime / data.steps.every)
-  if player.action or player.animTime == 0 then lastStep = 0; return end
-  if n > lastStep then
-    stepCount = stepCount % data.steps.kinds + 1
-    play(state, "step_" .. ground(state) .. "_" .. stepCount, data.steps.loud, 0.94 + dice:random() * 0.12)
-  end
-  lastStep = n
+local function feet(state, dt)
+  if player.action or player.animTime == 0 then untilStep = 0.12; return end
+  untilStep = untilStep - dt
+  if untilStep > 0 then return end
+  untilStep = data.steps.every[player.running and "run" or "walk"]
+  stepCount = stepCount % data.steps.kinds + 1
+  local under = ground(state)
+  play(state, "step_" .. under .. "_" .. stepCount, data.steps.loud[under], 0.94 + dice:random() * 0.12)
 end
 
 local function work(state, dt)
@@ -111,6 +111,18 @@ local function loop(state, dt, bed, want)
   s:setVolume(volume)
   if volume > 0 and not s:isPlaying() then s:setLooping(true); s:play()
   elseif volume <= 0 and s:isPlaying() then s:stop() end
+end
+
+-- Rain on the farmhouse roof: a little while each wet morning
+local rainDay, rainHeard = nil, 0
+local function roofRain(state, dt)
+  local r = data.roofRain
+  if rainDay ~= day.number then rainDay, rainHeard = day.number, 0 end
+  local place = map.regionAt(player.feetTile())
+  local home = place == "house" or place == "house_up"
+  local on = home and state.scene == "place" and weather.today.rain and day.hour < r["until"] and rainHeard < r.lasts and not cutscene.active
+  if on then rainHeard = rainHeard + dt end
+  loop(state, dt / 3, r, on and 1 or 0)        -- (a third of the usual speed: it comes and goes over 6 seconds)
 end
 
 local function air(state, dt, outdoors)
@@ -181,9 +193,10 @@ function sound.update(dt, state, away)
     and (state.scene == "overworld" or not map.isInside(col, row))
   tune(state, dt)
   air(state, dt, outdoors)
+  roofRain(state, dt)
   if state.scene == "place" then
     work(state, dt)
-    feet(state)
+    feet(state, dt)
   end
 
   local menu = state.menu or (state.scene == "title" and state.titlePage) or nil
