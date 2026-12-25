@@ -105,7 +105,7 @@ return {
     { "wait", 0.7 },
   },
   bed = {
-    { "pan", 16, 29, 1.4 },
+    { "pan", 32, 28, 1.4 },
     { "say", "Mum's garden. There's good soil under all that, if I can find it." },
     { "say", "Pull the weeds, rake, plant, water. Just a little bed to begin with." },
     { "say", "(L and R change the tool in my hand. The list is in my notebook: Start.)" },

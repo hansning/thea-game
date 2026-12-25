@@ -27,6 +27,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
 - Day one polish, from playing it through as Thea and Leo with the cat and the dog: until the first tasks are done the shovel only turns soil over (a second press on the first bed dug a pond), the shed no longer flashes its old walls when its boards are cleared, Mum's greenhouse says "Look" instead of "Knock", talking to someone comes before petting the animal at your heels, and tree shadows are lighter and fade slowly, so no dark squares show on the ground before sunset.
+- 2026-12-25: A building standing in front of a room Thea is in is now only a faint ghost over it, so the room's tables and shelves are easy to see (the café's stone neighbour hid too much).
 - Thea and Leo run left, right too, in every outfit, and Leo's loafers look whole from behind.
 - Thea and Leo can sit down (A) on the café, inn and hall chairs, the church pews, the farmhouse table and the café chairs on the street, and they sit in the canoe instead of standing in it. Any clothes, hair or hat: their usual picture is bent at the hips and knees.
 - Every seat has a map of its surfaces (data/seats.lua), so the backrest covers whoever sits there and the seat does not. The gaps between the wooden chairs' slats are see-through now, not white.

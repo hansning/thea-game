@@ -79,9 +79,8 @@ function farm.setup()
   farm.bin = nil
   farm.colours = {}
   farm.edges = {}                  -- tool ID -> the year it was last sharpened (src/workshop.lua)
-  -- the barn starts as a ruin. The shed is open from the start (2026-12-25), and
-  -- its flag still stands for "Dad's tools are down off the rack" (data/tools.lua
-  -- from = "shed") until the opening gives that a flag of its own.
+  -- the barn starts as a ruin. The shed is open from the start (2026-12-25); having its
+  -- tools is another flag, state.learned["base.shed_tools"] (src/held_tools_context.lua)
   farm.rebuilt = { ["base.garden_shed"] = true }
   for letter, soil in pairs(START_SOIL) do
     for _, t in ipairs(map.find(letter)) do

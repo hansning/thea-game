@@ -67,7 +67,7 @@ return {
     bread = "Marguerite's bread, toasted on the wood stove, ",
     butter = "with the last of the butter.",
     honey = "with Mum's honey on top. It tastes like being seven.",      -- if she has found some
-    onions = " Mum's green onions on the side, sharp as ever.",         -- if she has picked some (it takes one)
+    onions = " Mum's walking onions on the side, sharp as ever.",         -- if she has picked some (it takes one)
     evening = " By the time I look up, the sun's going down.",
   },
 

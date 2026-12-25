@@ -57,13 +57,15 @@ function finds.overgrow(farm)
   farm.version = farm.version + 1
 end
 
--- How many of those onions still stand (they aren't the player's own planting)
+-- How many of those onions and sunchokes still stand (they aren't the player's own planting)
 function finds.onions(farm)
   local n = 0
   if not (farm.finds and farm.finds.tins) then return n end
-  for _, s in ipairs(data.onions.spots) do
-    local p = farm.plotAt(s[1], map.regions.farm.first + s[2] - 1)
-    if p.crop == data.onions.crop then n = n + 1 end
+  for _, patch in ipairs({ data.onions, data.sunchokes }) do
+    for _, s in ipairs(patch.spots) do
+      local p = farm.plotAt(s[1], map.regions.farm.first + s[2] - 1)
+      if p.crop == patch.crop then n = n + 1 end
+    end
   end
   return n
 end

@@ -486,8 +486,9 @@ local function pressA()
     game.fade(function()
       if day.hour < supper.hour then game.passHours(supper.hour - day.hour) end
       player.energy = math.min(stats.energyMax(), player.energy + supper.energy)
-      local onions = bag.count("base.green_onion") > 0
-      if onions then bag.take("base.green_onion", 1) end
+      local onion = bag.count("base.walking_onion") > 0 and "base.walking_onion" or bag.count("base.green_onion") > 0 and "base.green_onion"
+      local onions = onion ~= false
+      if onions then bag.take(onion, 1) end
       game.say(supper.bread .. (bag.count("base.honey") > 0 and supper.honey or supper.butter)
         .. (onions and supper.onions or "") .. supper.evening)
       quests.event("supper")

@@ -89,7 +89,7 @@ check(finds.memory(farm, cc, cr, 0, true) == list[2].say, "one by the brambles")
 check(not finds.memory(farm, 50, top + 10, 1, true), "not straight after another")
 -- the first day's extras: rusty tools, seed tins, Mum's onions
 farm.setup(); finds.newFarm(farm)
-check(finds.onions(farm) == 3 and #farm.cropPlots() == 7, "three walking onions came back, and four sunchokes")
+check(finds.onions(farm) == 7 and #farm.cropPlots() == 7, "three walking onions came back, and four sunchokes")
 for _, s in ipairs(data.onions.spots) do
   local p = farm.plotAt(s[1], top + s[2])
   check(p.field and farm.isReady(p), "ready to pick")
@@ -105,7 +105,7 @@ check(finds.rustSlow(farm, "mow") == data.rust.slow and finds.rustSlow(farm, "wa
 for _ = 1, 3 do farm.apply({ type = "cleanTool", id = finds.rusty(farm).tool }) end
 check(not finds.rusty(farm) and finds.rustSlow(farm, "mow") == 1, "three scrubs and they're good")
 saved = farm.saveData(); farm.setup(); farm.loadData(saved, false, 30)
-check(not finds.rusty(farm) and not next(farm.finds.tins) and finds.onions(farm) == 3, "and it's all remembered")
+check(not finds.rusty(farm) and not next(farm.finds.tins) and finds.onions(farm) == 7, "and it's all remembered")
 
 -- Mum's garden: weeds first, then the rake, the seeds and the can. No broadfork.
 farm.setup(); finds.newFarm(farm)
