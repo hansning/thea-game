@@ -133,6 +133,10 @@ local function wakeUp()
   if day.season() ~= seasonBefore then
     tip = SEASON_NEWS[day.season().key] .. " " .. (weather.today.tip or "")
   end
+  -- the first morning of winter: there's sharpening to do, if she likes
+  if day.season() ~= seasonBefore and require("src.workshop").toSharpen() then
+    tip = tip .. " " .. require("data.workshop").sharpen.news
+  end
   if earned > 0 then tip = "The honour box at the stand has " .. market.dollars(earned) .. " in it! " .. tip end
   -- a note in the honour box from whoever took a seedling home
   local notes = {}

@@ -1234,14 +1234,21 @@ base.garden_shed, same task), now 3 x 4 tiles.
 - The bench scrubs a rusty tool if there is one (one press each); otherwise A opens the
   backpack on Craft. Crafting from the backpack still works anywhere. The rack swaps big tools,
   and shows the ones she owns but isn't carrying. The outdoor rack by the lane is gone.
-- src/workshop.lua draws it in layers (floor, back post, bench, rack, posts, roof), all the same
-  size with one anchor. Posts and roof are cut into tile-wide strips so Thea sorts between them.
-  The roof fades while she's under it, through the poly tunnels' roof hook (src/liftoff.lua).
+- src/workshop.lua draws it in layers, all the same size with one anchor: floor, back (the back post
+  and its two beams), bench, rack, sides (left and right posts), posts (the near post, its two beams and
+  braces) and roof. They're cut into tile-wide strips so Thea sorts between them. While she's under it
+  the roof and the near post's layer both fade away (Hans); the back and the sides stay. It uses the
+  poly tunnels' roof hook (src/liftoff.lua).
 - The pictures are Hans's own Gemini painting: the open shed in the farmhouse scenes of
-  2026-12-15. tools/build_workshop.py cuts them from art_raw/workshop/, shortens the posts,
-  tilts them to the game's angle and adds snow. The long beam, floor, fallen boards and the hole
-  in the broken roof are drawn by the script. The paint tins colour the posts.
+  2026-12-15. tools/build_workshop.py cuts them from art_raw/workshop/ and pulls each piece by its
+  corners until its edges run along the tile lines (Hans; the painting's own angles are off the grid).
+  The long beams, floor, fallen boards, part of the far slope and the hole in the broken roof are drawn
+  by the script; the two back beams are drawn as one piece, flush with the posts, so their corner is clean. The paint tins colour all the timber.
 - Saves: version 31. src/farm_move.lua makeRoomForWorkshop moves crops, covers and things off the
   new footprint to the nearest open grass.
-- No tool wear: whether tools ever need looking after again is Hans's choice, not decided.
+- Winter sharpening (Hans picked it, 2026-12-24): optional, no wear. In winter the bench offers
+  to sharpen the scythe, axe and shovel, one press each, no energy; each then swings in 0.8 of the
+  time until the next winter (data/workshop.lua "sharpen", workshop.toSharpen and workshop.swing).
+  farm.edges saves the year each was done. Skipping it costs nothing, and X still opens the
+  backpack to craft. She thinks of it on the first morning of winter.
 - Tests: tests/workshop.lua.
