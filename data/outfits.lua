@@ -19,11 +19,14 @@
 --   hue    a new colour for the pale blue shirt, degrees round the colour wheel
 --          (0 red, 30 orange, 60 yellow, 120 green, 210 blue, 280 purple)
 --   sat    how much stronger the colour is than the painted pale blue (1 = same)
+--   dye    true: the whole piece is one plain cloth, so all of it takes the new colour, and
+--          sat is the colour's own strength (0 grey, 1 strongest)
 --   swatch palette colour for the little square of a recoloured shirt
 --   price  dollars (prices aren't balanced yet; change freely)
---   start  the farm clothes at home: always owned (Mum's apron once it's found), and worn in
---          saves from before clothes were saved
---   arrive the city clothes a new game starts in. The top is picked on the New Game page
+--   start  the farm clothes: owned and worn in saves from before clothes were saved. New
+--          games don't have them: the store sells them
+--   city   in a new game's bags: the few city clothes they own on the first day
+--   arrive what a new game starts in. The top is picked on the New Game page
 --          (outfits.cityTops, below)
 --   found  a line for the mirror: not sold, and only owned once it's found in the dresser at home
 --   free   always owned, but not worn at first
@@ -31,23 +34,27 @@ local function both(piece) return { thea = piece, theo = piece } end
 
 local outfits = {
   -- tops
-  { id = "base.shirt_sky",   slot = "top", name = "Sky-blue shirt", piece = both("top_shirt"), hands = "tunic", swatch = "lake_light", price = 0, start = true },
+  { id = "base.shirt_sky",   slot = "top", name = "Sky-blue shirt", piece = both("top_shirt"), hands = "tunic", swatch = "lake_light", price = 40, start = true },
   { id = "base.shirt_sage",  slot = "top", name = "Sage shirt", piece = both("top_shirt"), hands = "tunic", hue = 100, sat = 1.0, swatch = "leaf", price = 40 },
   { id = "base.shirt_rust",  slot = "top", name = "Rust shirt", piece = both("top_shirt"), hands = "tunic", hue = 12,  sat = 1.6, swatch = "barn_red", price = 40 },
   { id = "base.shirt_plum",  slot = "top", name = "Plum shirt", piece = both("top_shirt"), hands = "tunic", hue = 300, sat = 1.2, swatch = "grape", price = 45 },
   { id = "base.shirt_wheat", slot = "top", name = "Wheat shirt", piece = both("top_shirt"), hands = "tunic", hue = 42,  sat = 1.7, swatch = "wheat", price = 45 },
   { id = "base.tunic", slot = "top", name = "Cream tunic", piece = both("top_tunic"), hands = "tunic", price = 45 },
   { id = "base.tank_top", slot = "top", name = "Tank top", piece = both("top_tank"), hands = "tank", price = 20 },
-  { id = "base.tee", slot = "top", name = "T-shirt", say = "T-shirt", piece = both("top_tee"), hands = "pyjamas", price = 20 },
+  { id = "base.tee", slot = "top", name = "T-shirt", say = "T-shirt", piece = both("top_tee"), hands = "pyjamas", price = 20, city = true },
+  { id = "base.hoodie", slot = "top", name = "Hoodie", piece = both("top_hoodie"), hands = "hoodie", price = 45, city = true },
+  { id = "base.hoodie_sage", slot = "top", name = "Sage hoodie", piece = both("top_hoodie"), hands = "hoodie", dye = true, hue = 100, sat = 0.24, swatch = "leaf", price = 45 },
+  { id = "base.hoodie_rust", slot = "top", name = "Rust hoodie", piece = both("top_hoodie"), hands = "hoodie", dye = true, hue = 14, sat = 0.48, swatch = "barn_red", price = 45 },
   { id = "base.summer_shirt", slot = "top", name = "Summer shirt", piece = { theo = "top_summer_shirt" }, hands = "summer_date", price = 40 },
-  { id = "base.jacket", slot = "top", name = "Fall jacket", piece = both("top_jacket"), hands = "spring_date", price = 70 },
+  { id = "base.jacket", slot = "top", name = "Fall jacket", piece = both("top_jacket"), hands = "spring_date", price = 70, city = true },
   { id = "base.wool_coat", slot = "top", name = "Wool coat", piece = both("top_wool_coat"), hands = "winter_date", price = 100 },
   { id = "base.winter_coat", slot = "top", name = "Winter coat", piece = both("top_winter_coat"), hands = "winter", price = 90 },
   -- (Thea's running and swinging pictures are the wool coat's, in yellow)
   { id = "base.raincoat_yellow", slot = "top", name = "Yellow raincoat", piece = both("top_raincoat"), hands = "raincoat", price = 75 },
   -- bottoms
-  { id = "base.trousers", slot = "bottom", name = "Work trousers", piece = both("bottom_trousers"), price = 0, start = true },
-  { id = "base.jeans", slot = "bottom", name = "Jeans", piece = both("bottom_jeans"), price = 35, arrive = true },
+  { id = "base.trousers", slot = "bottom", name = "Work trousers", piece = both("bottom_trousers"), price = 35, start = true },
+  { id = "base.jeans", slot = "bottom", name = "Jeans", piece = both("bottom_jeans"), price = 35, city = true, arrive = true },
+  { id = "base.sweatpants", slot = "bottom", name = "Sweatpants", say = "sweatpants", piece = both("bottom_sweatpants"), price = 30, city = true },
   { id = "base.skirt", slot = "bottom", name = "Green skirt", piece = { thea = "bottom_skirt" }, price = 35 },
   { id = "base.slacks", slot = "bottom", name = "Green slacks", piece = { theo = "bottom_slacks" }, price = 35 },
   { id = "base.pyjama_bottoms", slot = "bottom", name = "Pyjama bottoms", piece = both("bottom_pyjamas"), price = 20 },
@@ -67,7 +74,7 @@ local outfits = {
   { id = "base.towel", slot = "full", name = "Bath towel", sheet = both("towel"), price = 10 },
   { id = "base.underthings", slot = "full", name = "Underthings", sheet = both("underthings"), price = 15 },
   -- shoes
-  { id = "base.boots", slot = "shoes", name = "Work boots", piece = both("shoes_boots"), price = 0, start = true, arrive = true },
+  { id = "base.boots", slot = "shoes", name = "Work boots", piece = both("shoes_boots"), price = 0, start = true, city = true, arrive = true },
   { id = "base.bare_feet", slot = "shoes", name = "Bare feet", piece = both("shoes_bare"), price = 0, free = true },
   { id = "base.slippers", slot = "shoes", name = "Slippers", piece = both("shoes_slippers"), price = 15 },
   { id = "base.sandals", slot = "shoes", name = "Sandals", piece = { thea = "shoes_sandals" }, price = 25 },
@@ -91,7 +98,7 @@ outfits.slots = {
 }
 
 -- the tops a new game can arrive in, the usual one first
-outfits.cityTops = { "base.jacket", "base.tee", "base.wool_coat" }
+outfits.cityTops = { "base.hoodie", "base.jacket", "base.tee", "base.wool_coat" }
 
 -- Outfits sold before clothes came in pieces (saves up to version 25): what an owner gets instead
 outfits.retired = {

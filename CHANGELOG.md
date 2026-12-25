@@ -3,12 +3,15 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
-- After a bit of digging in her city jeans, Thea wishes for proper work clothes; Dad's old overalls turn up in one of the boxes in the house, to wear or not (Hans).
+- After a bit of digging in city clothes, Thea wishes for proper work clothes; Dad's old overalls turn up in one of the boxes in the house, to wear or not (Hans).
 - The opening has five new paintings in the manner of Kawase Hasui, from the dark city to the lane at first light (Hans).
 - The two gravestones and the flowers she leaves there have their paintings.
 - Mum's cellar is dug into a grassy mound behind the house, its door facing down-left on screen; the pen's fence and the lane moved to make room (Hans).
 - Thea remembers why the front door is red. Which skill a mending or clearing job needs is only in the journal now, not on the farm's screen (Hans).
 - The farmhouse has a red front door you can see: wider porch steps, and the posts moved out to match (Hans).
+- Hoodies and sweatpants for Thea and Leo (Hans, painted by Gemini). A new game starts in a hoodie, jeans and boots, and owns a small city wardrobe: hoodie, fall jacket, T-shirt, jeans, sweatpants and boots. The farm shirt and work trousers are now sold at the general store, beside sage and rust hoodies. Saved games keep their clothes.
+- The day has its own sounds (Hans): birdsong in the early morning (spring and summer, a little in autumn), crickets on summer and early autumn evenings, and gusts on windy days. They follow each season's sunrise and sunset; rain quiets the birds and crickets.
+- The game has its first sounds (Hans): wind and two early-spring birds outdoors, footsteps on grass, dirt and wood, tools, and a menu tick. Soft, slow piano plays over the opening, and now and then on the farm with long silences between. The Music and Sound settings in Options now work. The sounds are made from scratch (tools/make_sounds.py), ready to be swapped for real recordings.
 - The garden shed is an open workshop (Hans): a roof on posts that Thea walks under, with Dad's workbench along the back and the tool rack down the side. Scrub rusty tools and craft at the bench, swap tools at the rack. The painting is Hans's own, from the Gemini farmhouse scenes. The rack by the lane moved inside, the paint tins colour the posts, and on older farms anything growing where it stands moves to the nearest grass. Saves are at version 31.
 - The bramble thicket and Mum's cellar have their paintings (ComfyUI on Hans's Mac).
 - Fish shadows drift under the lake by the farm's dock and along the shore, and dart away when Thea comes close. A memory at the dock hints at fishing with Dad (no rod or catching yet).

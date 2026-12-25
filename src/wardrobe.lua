@@ -82,14 +82,14 @@ function wardrobe.reset()
 end
 wardrobe.reset()
 
--- A new game: home from the city in city clothes. The farm clothes wait in the dresser,
--- and so does Mum's apron, to be found there (wardrobe.search).
+-- A new game: home from the city in city clothes, with a few more in the bags and nothing
+-- made for farm work. Mum's apron waits in the dresser, to be found there (wardrobe.search).
 function wardrobe.newGame(top)
   wardrobe.reset()
   wardrobe.worn = copy(arrive)
   if byId[top or ""] then wardrobe.worn.top = top end
+  for _, o in ipairs(outfits) do wardrobe.owned[o.id] = o.city or o.free or nil end
   for _, id in pairs(wardrobe.worn) do wardrobe.owned[id] = true end
-  for _, o in ipairs(outfits) do if o.found then wardrobe.owned[o.id] = nil end end
 end
 
 -- Looking in the dresser: what was waiting there is found, and returned (nil = nothing new)
@@ -219,6 +219,11 @@ function wardrobe.dress(heroId, worn, look)
         end
         if not o.hue then return r, g, b, a end
         local h, s, v = toHSV(r, g, b)
+        if o.dye then                      -- (blue to grey-blue: never skin or hair, which are warm)
+          if a <= 0.05 or h < 180 or h > 265 or v < 0.2 or s < 0.02 then return r, g, b, a end
+          local nr, ng, nb = fromHSV(o.hue, o.sat, v)
+          return nr, ng, nb, a
+        end
         if not isShirt(h, s, v, a) then return r, g, b, a end
         local nr, ng, nb = fromHSV(o.hue, math.min(1, s * (o.sat or 1)), v)
         return nr, ng, nb, a
@@ -259,8 +264,9 @@ function wardrobe.saveData()
   local owned = {}
   for id in pairs(wardrobe.owned) do table.insert(owned, id) end
   table.sort(owned)
-  local toFind = {}                                     -- (saves from before this have none: found already)
-  for _, o in ipairs(outfits) do if o.found and not wardrobe.owned[o.id] then toFind[#toFind + 1] = o.id end end
+  -- the farm clothes and apron they don't have yet (older saves have no list: they own them all)
+  local toFind = {}
+  for _, o in ipairs(outfits) do if o.start and not wardrobe.owned[o.id] then toFind[#toFind + 1] = o.id end end
   return { worn = copy(wardrobe.worn), owned = owned, look = wardrobe.look, toFind = toFind }
 end
 

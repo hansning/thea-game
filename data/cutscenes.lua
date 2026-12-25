@@ -26,6 +26,7 @@
 --                                    and drifts slowly; x and y slide it, -1 to 1
 --   { "pictureOff" }                 back to the farm
 --   { "tell", "words", extra }       the storyteller's words over a painting (extra seconds to rest)
+--   { "music", "name" }              a piece starts (assets/sounds/name.ogg); it fades when the scene ends
 --   { "chapter" }                    B skips to here first, not right out of the scene
 --
 -- Add  go = true  to a step to start the next one at the same time (the
@@ -41,6 +42,7 @@ return {
   -- paintings, so they suit whoever is playing.
   intro = {
     { "black" },
+    { "music", "going_home" },   -- assets/sounds/going_home.ogg, 98 seconds
     { "place", 39.5, -4, "down" },
     { "picture", "going_home/1_city", 22, from = { 1 }, to = { 1.05 } },
     { "fadeIn", 1.5 },

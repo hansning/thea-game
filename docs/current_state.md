@@ -393,10 +393,11 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 ### The hero: look and name
 - New Game opens one page (src/hero_page.lua): Thea or Leo, skin, hair, cut, top and
   name. The cursor starts on the last row, so one A keeps the usual hero.
-- They come home in city clothes (Hans, 2026-12-24): fall jacket, jeans and boots, no apron (wardrobe.newGame; `arrive`
-  and outfits.cityTops in data/outfits.lua; the top can be a T-shirt or wool coat). The farm shirt and trousers
-  wait in the dresser. Mum's apron (`found`) isn't sold: the first look in the dresser upstairs finds it
-  (wardrobe.search), and wearing it is optional. Until then a save lists it in wardrobe.toFind; saves without that
+- They come home in city clothes (Hans, 2026-12-24): hoodie, jeans and boots, no apron (wardrobe.newGame; `arrive`
+  and outfits.cityTops in data/outfits.lua; the top can be the jacket, T-shirt or wool coat). A new game owns only
+  those marked `city`: hoodie, jacket, T-shirt, jeans, sweatpants, boots. No farm clothes, so finding or buying work
+  clothes means something; the store sells the farm shirt and trousers. Mum's apron (`found`) isn't sold: the first look in the dresser upstairs finds it
+  (wardrobe.search), and wearing it is optional. Until then a save lists it in wardrobe.toFind (with any farm clothes not owned); saves without that
   list own it already, so older saves keep what they wear. mirror.onWorn(id) is called, once the mirror has
   closed, for each thing newly put on (for a memory to play).
 - Testing mode skips New Game, so the pause menu has "Change hero" (same farm, new look).
@@ -433,6 +434,9 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   was painted) and finds the tool hand in each outfit by matching it to the everyday one.
 - To add an outfit: its two paintings in the same poses, a line in LOOKS, then pack_hero_looks.py,
   make_hero_masks.py (hair and skin), a line in cut_clothes.py, that tool, and lines in data/outfits.lua.
+- Hoodie and sweatpants (Hans, 2026-12-24): painted by Gemini. Thea's walking pictures had a low ponytail and her
+  working ones the usual high one, so tools/same_hair.py puts the usual hair on them (run it after packing that sheet
+  again). The sage and rust hoodies are the same painting, recoloured: `dye` in data/outfits.lua.
 - Known gaps: both painted steps came out the same, so the walk is step, together, step, together,
   and the run is run, step. Zoomed far in, some edges between pieces are a little dotted.
 - Hats (Hans, 2026-12-23): six of Hans's Gemini hats (art_raw/hats/), fitted by tools/fit_hats.py. Each was placed by
@@ -1204,6 +1208,21 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   Check scenes with luajit tests/cutscenes.lua.
 - Scenes can have their own animals (steps "animal", "run", "gone": a fox and a raccoon so far); the farm's
   real ones take no part (Hans, 2026-12-24).
+
+## Sound (2026-12-24)
+- src/sound.lua only watches: main.lua calls sound.update once a frame, and it plays what fits what Thea is doing
+  (player.action, player.animTime), where she is (indoors, path, bed, grass) and the hour and season. Which file, how loud
+  and when: data/sounds.lua. No sound code belongs anywhere else.
+- Files: assets/sounds/, mono .ogg, made by tools/make_sounds.py (needs numpy and ffmpeg). To use a real recording, save
+  it under the same name and list it in CREDITS.md. Running the script again would overwrite it.
+- Long loops (src/sound.lua "loop"): a breath of wind, or gusts when data/weather.lua says wind; the dawn chorus and the crickets,
+  timed in hours from the season's own sunrise and sunset (data/sounds.lua "choruses"). The dawn chorus runs from when Thea
+  gets up till about 3 hours after sunrise. Not done: spring peepers for spring evenings (offered to Hans).
+- Music (Hans: soft, sparse piano, like Minecraft's mood but never its melodies): notes are written out in tools/make_music.py, which
+  plays them on a sampled piano (CC BY 3.0, credit in CREDITS.md). Streamed from the file. A scene's { "music", "name" } step
+  plays one and fades it 4 seconds after the scene ends; on the farm data/sounds.lua music.farm plays one, then 4 to 8
+  minutes of quiet. Volumes come from Options (music and sound, 0 to 10). In the background everything pauses.
+- Test: luajit tests/sound.lua.
 
 ## The open workshop (2026-12-24)
 Hans: "an open space with a roof rather than a space like a room", for the tools and a

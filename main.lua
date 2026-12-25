@@ -870,6 +870,7 @@ function love.update(dt)
   day.forceSeason = p and p.season or nil
   noteFrame(started)
   realUpdate(dt)
+  require("src.sound").update(dt, state, paused)
   state.lastUpdate = love.timer.getTime() - started                    -- (this frame's, for src/slow_log.lua)
   updateMs = updateMs * 0.9 + (love.timer.getTime() - started) * 100   -- smoothed, in ms
   state.perfUpdate = updateMs
@@ -888,6 +889,7 @@ touchUpdate = function(dt)
   x = state.scene == "overworld" and overworld.x or player.x
   y = state.scene == "overworld" and overworld.y or player.y
   touch.afterUpdate(x, y)
+  require("src.sound").update(dt, state, paused)
   updateMs = updateMs * 0.9 + (love.timer.getTime() - started) * 100
   state.perfUpdate = updateMs
 end

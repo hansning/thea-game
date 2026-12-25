@@ -52,6 +52,7 @@ LOOKS = {
     "theo_winter": (47, 63), "theo_towel": (48, 64), "theo_underthings": (55, 56), "theo_pyjamas": (69, 70),
     "theo_raincoat": (65, 66), "theo_summer_date": (73, 74), "theo_winter_date": (77, 78),
     "theo_spring_date": (81, 82), "theo_hmong": (85, 86), "theo_changshan": (88, 89), "theo_hanfu": (94, 95),
+    "thea_hoodie": (117, 118), "theo_hoodie": (119, 120),
 }
 # The tool hand in each everyday picture (pixels in the frame). The grip has two: its
 # middle is what's used.
@@ -224,6 +225,20 @@ def trousers(im):
     return Image.fromarray(px).copy()
 
 
+def sweatpants_like(im, want):
+    """The two hoodie sheets' sweatpants aren't quite the same colour: match them, or they flicker as she walks."""
+    def cloth(px):                                # below the hem and not skin or boots (those are redder)
+        c = px.astype(int)
+        spot = (c[:, :, 3] > 200) & (c[:, :, 0] - c[:, :, 2] < 14) & (c[:, :, :3].max(axis=2) > 45)
+        spot[: round(len(px) * 0.52)] = False
+        return spot
+    px, model = np.asarray(im).copy(), np.asarray(want)
+    here = cloth(px)
+    gain = model[cloth(model), :3].mean(axis=0) / px[here, :3].mean(axis=0)
+    px[here, :3] = np.clip(px[here, :3] * gain, 0, 255)
+    return Image.fromarray(px).copy()
+
+
 def place(im, scale):
     scale = min(scale, (FRAME[1] - 3) / im.height)
     return pp.pack_row([im], *FRAME, scale=scale, centre=pp.body_x)
@@ -305,6 +320,15 @@ def build(job):
             size = poses["stand"].height / late[2].height
             for key, im in zip(("run", "windup", "arms"), late):
                 poses[key] = im.resize((round(im.width * size), round(im.height * size)), Image.Resampling.LANCZOS)
+    elif name.endswith("_hoodie"):           # the walking sheet has no front run: that one is with the work poses
+        front, back = rows_of(folder, walk, 4)
+        run, sample = rows_of(folder, work, 6)      # (the back row starts with the walking sheet's back step)
+        size = back[0].height / sample[0].height
+        run, sample = ([im.resize((round(im.width * size), round(im.height * size)), Image.Resampling.LANCZOS)
+                        for im in row] for row in (run, sample))
+        front[0], back[0], back[2] = (sweatpants_like(im, run[3]) for im in (front[0], back[0], back[2]))
+        sets = [dict(zip(("step", "run", "windup", "work", "arms", "reach", "grip"), row))
+                for row in ([front[0]] + run, [back[0], back[2]] + sample[1:])]
     else:
         sets = []
         for w, j in zip(rows_of(folder, walk, 4), rows_of(folder, work, 5)):
