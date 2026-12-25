@@ -35,3 +35,19 @@ licence travels with them and we don't sell the fonts on their own.
 `assets/scenes/going_home/`: painted 2026-12-24 with ComfyUI on Hans's Mac, using Stable Diffusion XL
 base 1.0 (CreativeML Open RAIL++-M licence) and the project's own LoRA, trained on Thea's art. Cropped,
 softened in colour and shrunk to 768x768. Full-size pictures: `review/opening-stills/` on the art-review branch.
+
+## Sounds
+Everything in `assets/sounds/` except the music was made for this project on 2026-12-24 by `tools/make_sounds.py`,
+from noise and plain tones. Nothing was recorded, sampled or downloaded, so there's no outside licence. That
+includes the bird calls and crickets, which are imitations.
+When a file is replaced by a recording, list it here: file, who made it, the page it came from, its licence and the
+date. Use only CC0, public domain, CC BY (credit needed) or Hans's own recordings. Never "NonCommercial".
+
+## Music
+`assets/sounds/going_home.ogg` and `first_light.ogg`: original pieces written by Claude for Thea (2026-12-24),
+played by `tools/make_music.py` on these piano samples:
+- **Salamander Grand Piano V3** by Alexander Holm, Creative Commons Attribution 3.0
+  (https://creativecommons.org/licenses/by/3.0/). Source: https://archive.org/details/SalamanderGrandPianoV3, by way of the npm
+  packages @audio-samples/piano-velocity3 and -velocity5. Changed: softened, retuned by a semitone where
+  needed, and mixed with a made-up pad and echo. **This credit must also appear in the game or its store page
+  if Thea is released.**

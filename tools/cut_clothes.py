@@ -40,6 +40,8 @@ def denim(h, s, v): return (h > 180) & (h < 245) & (s > 0.10)
 def green(h, s, v): return (h > 70) & (h < 175) & (s > 0.08)
 def green_plaid(h, s, v): return green(h, s, v) | ((h > 35) & (h < 80) & (s < 0.28) & (v > 0.45))
 def blue_plaid(h, s, v): return (h > 180) & (h < 260) & (s > 0.08)
+def navy(h, s, v): return (h > 195) & (h < 265) & (s > 0.10) & (v < 0.47)
+def pale_grey(h, s, v): return (s < 0.17) & (v > 0.27)
 def brown(h, s, v): return (h > 3) & (h < 34) & (s > 0.36) & (v < 0.70)
 def tan(h, s, v): return (h > 22) & (h < 44) & (s > 0.28) & (s < 0.66) & (v > 0.42)
 def dark(h, s, v): return v < 0.36
@@ -210,6 +212,9 @@ def pieces_of(who):
         top("tunic", "tunic", grey)
     top("tank", "tank", denim)
     top("tee", "pyjamas", green_plaid if thea else blue_plaid)
+    sweat = navy if thea else pale_grey             # the sweatpants' colour
+    # (behind it, the waist in the hoodie's own blue, or white shows under the hem)
+    top("hoodie", "hoodie", sweat, under=recoloured(waist, waist[..., 3] > 0, 216, *((0.12, 0.66) if thea else (0.36, 0.46))))
     top("winter_coat", "winter", grey)
     top("wool_coat", "winter_date", grey)
     # the jacket hangs open: her shirt comes down over the jeans (it was tucked into the green
@@ -259,7 +264,7 @@ def pieces_of(who):
         picture = only(a, own | (parts == LEGS))
         h1, s1, v1 = hsv(a)
         m = own & (v1 > 0.3)
-        band = jeans & ((Y < 64) | (COL == 6) | (name == "trousers"))      # (the trousers were painted short, for tall boots)
+        band = jeans & ((Y < 64) | (COL == 6) | (name in ("trousers", "sweatpants")))      # (painted short, for tall boots)
         light = np.median(v1[m]) / np.median(hsv(tank)[2][jeans & (hsv(tank)[2] > 0.3)])
         behind = recoloured(only(tank, band), band, np.median(h1[m]), np.median(s1[m]), light)
         keep("bottom_" + name, over(behind, picture) if legs else behind_hands(over(behind, picture)), n, parts == LEGS)
@@ -267,6 +272,7 @@ def pieces_of(who):
     keep("bottom_jeans", behind_hands(only(tank, jeans)), "tank", zones < 0)
     bottom("trousers", "tunic", grey)
     bottom("pyjamas", "pyjamas", green_plaid if thea else blue_plaid)
+    bottom("sweatpants", "hoodie", sweat)
     if thea:
         bottom("skirt", "spring_date", green, True)
     else:

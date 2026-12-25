@@ -5,7 +5,7 @@ local scenes = require("data.cutscenes")
 
 local KINDS = {}
 for kind in ([[black card look fadeIn fadeOut pan follow place walk face say wait animal run gone
-  picture pictureOff tell chapter]]):gmatch("%S+") do KINDS[kind] = true end
+  picture pictureOff tell chapter music]]):gmatch("%S+") do KINDS[kind] = true end
 
 for name, steps in pairs(scenes) do
   local showing = false                       -- a painting is up
@@ -21,6 +21,8 @@ for name, steps in pairs(scenes) do
       assert(f:seek("end") < 400 * 1024, where .. ": keep a painting under 400 KB")
       f:close()
       showing = true
+    elseif step[1] == "music" then
+      assert(io.open("assets/sounds/" .. step[2] .. ".ogg", "rb"), where .. ": no such music"):close()
     elseif step[1] == "pictureOff" then showing = false
     elseif step[1] == "tell" then
       assert(showing, where .. ": the storyteller speaks over a painting")
