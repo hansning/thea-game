@@ -56,8 +56,8 @@ local function hips(get)
 end
 
 -- data = the finished sheet (love ImageData), with an empty third row. hero = "thea" or "theo".
--- room = extra rows above each picture, for a hat.
-function second.add(data, hero, room)
+-- room = extra rows above each picture, for a hat. breathe = called between the parts (wardrobe.breathe), or nil.
+function second.add(data, hero, room, breathe)
   local high = FH + room
   for n, made in ipairs(MADE) do
     for row = 1, 2 do
@@ -76,6 +76,7 @@ function second.add(data, hero, room)
       local from, to = hips(legs), made.middle[hero][row]
       local down = lowest(legs, 0, FW - 1) - lowest(body, 0, FW - 1)      -- both stand on the same row
       data:paste(data, newX, newTop - room, topX, top - room, FW, CUT + room)      -- (copying a block is quick)
+      if breathe then breathe() end
       for y = CUT, FH - 1 do
         for x = 0, FW - 1 do
           local r, g, b, a = 0, 0, 0, 0
@@ -211,13 +212,14 @@ local function swing(n, row, side)
 end
 
 -- Makes the fourth row, once the others are finished
-function second.swing(data, room)
+function second.swing(data, room, breathe)
   local high = FH + room
   local toY = 3 * high + room
   for row = 1, 2 do
     for n, step in ipairs(WALK) do
       local fromX, fromY = ((step.made and row or step.col) - 1) * FW, ((step.made and 3 or row) - 1) * high + room
       local toX = ((row - 1) * 4 + n - 1) * FW
+      if breathe then breathe() end
       data:paste(data, toX, toY - room, fromX, fromY - room, FW, high)
       if step.arms then
         bend(data, fromX, fromY, toX, toY, ARM[1], ARM[4], function(x, y)
