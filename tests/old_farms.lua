@@ -118,7 +118,7 @@ assert(not save.load() and not save.write(fixture(25)) and files[newest]==future
 -- A farm saved on its first morning, before she got to the shed: the tools still hang there
 do
   local d=fixture(31)
-  d.learned,d.farm.rebuilt={},{}
+  d.version,d.learned,d.farm.rebuilt=31,{},{}
   farm.setup()
   game.applySave(d)
   assert(game.state.learned["base.shed_tools"]==false and farm.rebuilt["base.garden_shed"])
