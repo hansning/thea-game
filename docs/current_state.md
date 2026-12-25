@@ -1200,6 +1200,8 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   was saved (neither = the cat). Story text says {pet}; steps that need petting name both animals and need "starter".
   opening.meet says hello the first time she's close. The dog does the cat's things, except its job is the fox's (keeping the
   raccoon away) at the cat's odds. No "grand" painting of the dog yet: the grown one is drawn bigger. Testing mode has the cat.
+- The ground in the woods round every outdoor place (src/world_draw.lua pile.woods, 2026-12-24) is the forest floor painting,
+  shared across tiles like the ground inside. It runs 8 tiles further north and east than the trees, so no dark corner shows.
 - Mum's apron: require("src.mirror").onWorn (set in main.lua) leads to opening.worn, words in data/opening.lua.
 - Dad's old overalls (Hans, 2026-12-24; data/opening.lua `clothes`): two tiles into digging the first bed, still in
   her city clothes, she wishes for work clothes, once. Any box sorted after the first three has base.plaid_overalls under its
