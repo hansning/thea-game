@@ -509,6 +509,13 @@ local function drawHeld(x, feetY)
   local tool = held and held.icon and sprites.painted[held.sheet]
   local def = sprites.painted[sheet] and sprites.painted[sheet].def
   if not (tool and def and def.hands) or (player.action and held.bag) then return end
+  -- indoors she's put her tool away, unless she's using it (Hans 2026-12-23:
+  -- "no tools in the house")
+  if not player.action then
+    local name = map.regionAt(map.tileOf(player.x, player.y))
+    local here = map.regions[name]
+    if here and here.indoors and name ~= "barn" and name ~= "greenhouse" then return end   -- (work places keep them)
+  end
   local pose = def.poses[name]
   local hand = def.hands[pose.row][sprites.poseFrame(pose, time)]
   local side, flip = sideOf()

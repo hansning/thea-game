@@ -62,7 +62,7 @@ end
 function boat.seat(facing)
   local along = (facing == "left" or facing == "right") and GX or GY
   local sign = (facing == "right" or facing == "down") and -1 or 1
-  return along[1] * 9 * sign, along[2] * 9 * sign * 0.8
+  return along[1] * 7 * sign, along[2] * 7 * sign * 0.8      -- (7: the canoe is drawn at 0.75)
 end
 
 -- Step out onto the tile (col, row); the boat stays floating where it is
@@ -119,8 +119,11 @@ end
 -- Hans's painted canoe: it lies along a column, or mirrored, along a row
 local function paintedHull(x, y, facing, near)
   love.graphics.setColor(1, 1, 1)
-  return require("src.sprites").drawPainted("base.farm_things", near and "canoe_near" or "canoe", 0, x, y + 21,
-    facing == "left" or facing == "right")
+  -- (+2, +20: the painting's middle on the boat's own point, measured
+  -- 2026-12-23. Drawn at 0.75 so it fits the one-tile slip: Hans, "did the
+  -- canoe get fatter? It doesn't even fit inside now")
+  return require("src.sprites").drawPainted("base.farm_things", near and "canoe_near" or "canoe", 0, x + 2, y + 20,
+    facing == "left" or facing == "right", 0.75)
 end
 
 function boat.draw(x, y, facing, part, stroke)
