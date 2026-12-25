@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-25
+- On rainy mornings you can hear the rain patter on the farmhouse roof for a little while (Hans).
 - After Hans's play-test: footsteps on grass and paths are a soft, quiet pat instead of a hiss, and running no longer sounds like shuffling; watering is a gentle low pour; birds sing only in the morning, for a shorter while.
 
 ## 2026-12-24

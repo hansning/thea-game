@@ -113,6 +113,18 @@ local function loop(state, dt, bed, want)
   elseif volume <= 0 and s:isPlaying() then s:stop() end
 end
 
+-- Rain on the farmhouse roof: a little while each wet morning
+local rainDay, rainHeard = nil, 0
+local function roofRain(state, dt)
+  local r = data.roofRain
+  if rainDay ~= day.number then rainDay, rainHeard = day.number, 0 end
+  local place = map.regionAt(player.feetTile())
+  local home = place == "house" or place == "house_up"
+  local on = home and state.scene == "place" and weather.today.rain and day.hour < r["until"] and rainHeard < r.lasts and not cutscene.active
+  if on then rainHeard = rainHeard + dt end
+  loop(state, dt / 3, r, on and 1 or 0)        -- (a third of the usual speed: it comes and goes over 6 seconds)
+end
+
 local function air(state, dt, outdoors)
   local windy = weather.today.wind
   loop(state, dt, data.wind.calm, outdoors and not windy and 1 or 0)
@@ -181,6 +193,7 @@ function sound.update(dt, state, away)
     and (state.scene == "overworld" or not map.isInside(col, row))
   tune(state, dt)
   air(state, dt, outdoors)
+  roofRain(state, dt)
   if state.scene == "place" then
     work(state, dt)
     feet(state, dt)
