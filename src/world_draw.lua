@@ -706,6 +706,18 @@ local function eachVisiblePlot(fn)
   end
 end
 
+-- The ground outside the fence: wild grass for the first few tiles and wherever the trees
+-- are kept back from the road, then the shady floor of the woods. Both are one big painting
+-- across many tiles; single pictures picked tile by tile looked like a checkerboard.
+function pile.woodsEdge(col, row, sx, sy)
+  local out = math.max(1 - col, col - here.cols, here.first - row, row - here.last)
+  local grass = 2 + math.sin(col * 0.9 + row * 0.35) + math.sin(row * 0.8 - col * 0.3)    -- a wavy edge, not a ruled one
+  if out <= grass or map.clearOfTrees(col, row) then
+    return drawWorldTile(30, sx, sy, 0, 0, 0, 0, 0.93, 0.95, 0.93)
+  end
+  return drawWorldTile(35, sx, sy, 0, 0, 0, 0, 0.85, 0.87, 0.85)
+end
+
 -- view = how tall the view is; viewW = how wide (only given on a wide phone screen)
 local function onScreen(sx, sy, camX, camY, view, reach, viewW)
   return sx + reach >= camX and sx - reach <= camX + (viewW or view) and sy + 32 >= camY and sy - 80 - tallReach() <= camY + view
@@ -763,6 +775,8 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
           end
         elseif pile.snow and drawWorldTile(35, sx, sy, 0, 0, 0, 0, 0.92, 0.94, 0.97) then
           -- (the woods' floor under snow)
+        elseif not here.cave and not pile.snow and pile.woodsEdge(col, row, sx, sy) then
+          -- (wild grass by the fence and the road, then the woods' floor)
         elseif not here.cave then
           pile.flush()
           love.graphics.setColor(0.85, 0.9, 0.85)    -- a little shadier under the trees

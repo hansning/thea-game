@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
+- The ground in the woods outside the farm fence, and round every other place, is one soft painting now: wild grass by the fence and road, then the shady woods floor. It used to look like a checkerboard.
 - A kitten or a puppy (Hans): New Game's last page asks who's waiting on the porch. The one you pick is the first animal you meet, and it can be petted, named, trained and taken along. Older saves keep the cat.
 - After a bit of digging in city clothes, Thea wishes for proper work clothes; Dad's old overalls turn up in one of the boxes in the house, to wear or not (Hans).
 - The opening has five new paintings in the manner of Kawase Hasui, from the dark city to the lane at first light (Hans).
@@ -47,6 +48,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Testing: "Change season" in the pause menu jumps to the next season on the same farm.
 
 ## 2026-12-24
+- The ground in the woods outside the farm fence, and round every other place, is one soft painting now: wild grass by the fence and road, then the shady woods floor. It used to look like a checkerboard.
 - An optional winter job (Hans): sharpen the scythe, axe and shovel at the workbench, one press each. A sharp tool swings a little faster until the next winter; skipping it costs nothing.
 - The area map looks like land, not tiles: rounded shores with sand, foam and paler shallows, fields with soft bent edges and hedgerow trees, groves instead of rows of lone trees, painted boulders and crags, curving roads, and home and the towns sitting in the grass.
 - The fog of war is white cloud that thins out and fades as Thea explores. Pets stay behind on the map.

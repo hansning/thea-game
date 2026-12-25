@@ -347,6 +347,7 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   `r_winery` (3 x 6) isn't used: no winery plot is that narrow. The general store (3 x 6) keeps its old picture, since
   the new one is as wide as it's deep; it stands in as the cobbler's.
 - **Winter trees and signs:** `tools/pack_winter_signs.py`. The notice board is painted, but no map has one ("N") now.
+- Outside the fence (every place): pile.woodsEdge in src/world_draw.lua paints wild grass for the first few tiles and along the road, then the forest floor, both as big joined-up paintings.
 
 ### Seasons, weather and trees
 - Art: small upgrades along the way (lighting, shadows, frames).
