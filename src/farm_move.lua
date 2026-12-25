@@ -152,8 +152,9 @@ end
 local WORKSHOP = { c1 = 24, c2 = 26, r1 = 26, r2 = 29 }
 -- Version 32 (Hans, 2026-12-25): the barn and its pen moved into the field east
 -- of the gate (beyond the open ground kept for greenhouses), with a path to the lane; the farm stand and mailbox stand by the
--- gate; Mum and Dad's stones are in the far top corner; Mum's cellar is between
--- her fenced garden and the house, a little up the screen (moveFamilyCellar).
+-- gate; Mum and Dad's stones are in the far top corner; Mum's cellar is up and
+-- left of the house (moveFamilyCellar); her fenced garden is straight down from
+-- the front door (swapGarden).
 local MOVED_32 = {
   { c1 = 55, c2 = 64, r1 = 8, r2 = 16 },     -- the barn's pen
   { c1 = 59, c2 = 60, r1 = 17, r2 = 20 },    -- its path down to the track...
@@ -161,8 +162,40 @@ local MOVED_32 = {
   { c1 = 38, c2 = 38, r1 = 2, r2 = 2 },      -- the farm stand
   { c1 = 41, c2 = 41, r1 = 2, r2 = 2 },      -- the mailbox
   { c1 = 6, c2 = 7, r1 = 6, r2 = 6 },        -- the stones
-  { c1 = 17, c2 = 18, r1 = 20, r2 = 21 },    -- Mum's cellar
+  { c1 = 16, c2 = 17, r1 = 16, r2 = 17 },    -- Mum's cellar
+  -- Mum's fenced garden, now straight down from the front door (swapGarden
+  -- swaps its beds first): its fence, the old open rows' leftover edges, and
+  -- the path up to the house
+  { c1 = 29, c2 = 35, r1 = 25, r2 = 25 }, { c1 = 29, c2 = 35, r1 = 31, r2 = 31 },
+  { c1 = 29, c2 = 29, r1 = 26, r2 = 30 }, { c1 = 35, c2 = 35, r1 = 26, r2 = 30 },
+  { c1 = 28, c2 = 28, r1 = 26, r2 = 32 }, { c1 = 29, c2 = 34, r1 = 32, r2 = 32 },
+  { c1 = 32, c2 = 32, r1 = 22, r2 = 24 },
 }
+-- Mum's garden beds (cols 14-18, rows 27-31) and the five by five beds now
+-- inside her new fence (cols 30-34, rows 26-30) change places, with whatever
+-- grows or stands on them: her garden goes under the house, and the open rows
+-- that were there go where her garden was (Hans, 2026-12-25).
+local OLD_GARDEN, NEW_GARDEN = { c1 = 14, c2 = 18, r1 = 27, r2 = 31 }, { c1 = 30, c2 = 34, r1 = 26, r2 = 30 }
+local function swapGarden(data)
+  local dc, dr = NEW_GARDEN.c1 - OLD_GARDEN.c1, NEW_GARDEN.r1 - OLD_GARDEN.r1
+  local things = {}
+  for _, p in pairs(data.farm.plots or {}) do if p.col then things[#things + 1] = p end end
+  for _, d in ipairs(data.deterrents or {}) do things[#things + 1] = d end
+  for _, t in pairs({ data.beeHotel or false, data.bees and data.bees.hive or false, data.farm.bin or false,
+                      data.farm.cellar or false, data.farm.toadHouse or false, data.hens and data.hens.coop or false }) do
+    if t then things[#things + 1] = t end
+  end
+  local movedTo = {}
+  for _, t in ipairs(things) do
+    local from = t.col .. "," .. t.row
+    if inside(OLD_GARDEN, t.col, t.row) then t.col, t.row = t.col + dc, t.row + dr
+    elseif inside(NEW_GARDEN, t.col, t.row) then t.col, t.row = t.col - dc, t.row - dr end
+    if from ~= t.col .. "," .. t.row then movedTo[from] = t.col .. "," .. t.row end
+  end
+  for _, t in ipairs(things) do
+    if t.vineOf and movedTo[t.vineOf] then t.vineOf = movedTo[t.vineOf] end
+  end
+end
 -- Mum's cellar, if she'd already found it: from the mound behind the house
 -- (its door tile was 31, 17) to its new spot (data/farm_finds.lua cellar)
 local function moveFamilyCellar(data)
@@ -266,13 +299,17 @@ end
 -- Changes data to suit the new layout. Returns true if it did anything.
 function farmMove.update(data)
   if data.version >= 32 then return false end
-  if data.version >= 31 then makeRoom(data, MOVED_32); moveFamilyCellar(data); return true end
+  if data.version >= 31 then swapGarden(data); makeRoom(data, MOVED_32); moveFamilyCellar(data); return true end
   if data.version >= 21 then
     local areas = { WORKSHOP }
     for _, a in ipairs(MOVED_32) do areas[#areas + 1] = a end
-    makeRoom(data, areas); moveFamilyCellar(data); return true
+    swapGarden(data); makeRoom(data, areas); moveFamilyCellar(data); return true
   end
-  if data.version >= 7 then moveFencedBed(data, data.version == 7 and BED_7 or BED_20); return true end
+  if data.version >= 7 then
+    moveFencedBed(data, data.version == 7 and BED_7 or BED_20)
+    swapGarden(data); makeRoom(data, MOVED_32); moveFamilyCellar(data)
+    return true
+  end
   farm.setup()                               -- the new layout, untouched
 
   -- tiles something can move to: the beds in order, then open grass, nearest first

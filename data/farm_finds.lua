@@ -19,11 +19,11 @@ return {
     lastDays = 5,                            -- how long the flowers stay
   },
   cellar = {
-    -- between Mum's fenced garden and the house, a little up the screen from
-    -- halfway (Hans, 2026-12-25; it was on the mound behind the house, door
-    -- tile 31, 17: src/farm_move.lua moves a found one), door facing down-left
-    spot = { 18, 21 },
-    also = { { 17, 21 }, { 17, 20 }, { 18, 20 } },   -- the rest of its 2 x 2 tiles
+    -- up and to the left of the house on screen, its door facing down-left
+    -- (Hans, 2026-12-25; it was on the mound behind the house, door tile 31, 17:
+    -- src/farm_move.lua moves one she'd already found)
+    spot = { 17, 17 },
+    also = { { 16, 17 }, { 16, 16 }, { 17, 16 } },   -- the rest of its 2 x 2 tiles
     tool = "base.scythe",
     cost = "repair",                         -- energy (data/farming.lua)
     label = "Cut back the brambles",
@@ -64,8 +64,17 @@ return {
     { id = "daisy", spot = { 33, 83 }, seeds = "base.shasta_daisy", count = 4,
       said = "A seed tin with a good view of the lake. Daisies. \"Not everything has to be supper,\" Mum used to say. (+4 seeds)" },
   },
-  -- Mum's green onions, up again on their own. True to life: bunching onions
-  -- (Allium fistulosum) are perennial, live through an Ontario winter in the
-  -- ground and are among the first things up in spring.
-  onions = { crop = "base.green_onion", spots = { { 16, 28 }, { 16, 29 }, { 16, 30 } } },
+  -- Mum's fenced garden, straight down the screen from the front door (Hans,
+  -- 2026-12-25): its beds, first col, first row, last col, last row. The way in
+  -- is the gap in the top fence at 32, 25. The opening grows it over in a new game.
+  garden = { 30, 26, 34, 30 },
+  -- Mum's walking onions, up again on their own (Hans, 2026-12-25: walking
+  -- onions, not green onions). True to life: Egyptian walking onions (Allium x
+  -- proliferum) are perennial, live through an Ontario winter in the ground and
+  -- are among the first things up in spring.
+  onions = { crop = "base.walking_onion", spots = { { 30, 27 }, { 30, 28 }, { 30, 29 } } },
+  -- a patch of sunchokes by the barn path, Dad's (Hans, 2026-12-25: "a nice
+  -- touch"). True to life: sunchokes (Jerusalem artichokes, Helianthus
+  -- tuberosus) are a native sunflower; the tubers left in the ground come back.
+  sunchokes = { crop = "base.sunchoke", spots = { { 41, 23 }, { 42, 23 }, { 41, 24 }, { 42, 24 } } },
 }

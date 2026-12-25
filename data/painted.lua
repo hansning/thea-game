@@ -34,7 +34,7 @@ for i, name in ipairs({ "vegetables", "flowers", "bread", "honey", "yarn", "fish
 end
 local cropPoses = {}
 for id, crop in pairs(require("data.crops")) do
-  for picture = 1, crop.flower and 0 or 3 do   -- (flowers name their own pictures)
+  for picture = 1, (crop.flower or crop.looks) and 0 or 3 do   -- (flowers and stand-ins name their own pictures)
     cropPoses[id .. "/" .. picture] = { row = crop.row, frames = { picture } }
   end
 end

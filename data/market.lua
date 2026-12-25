@@ -53,6 +53,10 @@ local market = {
     -- beekeeping (2026-12-11): County honey goes for about $12 to $15 a 500 g jar
     ["base.honey"]   = { unit = "jar", per = 1, sell = 12 },
     ["base.beeswax"] = { unit = "block", per = 1, sell = 6 },
+    -- Mum's walking onions and Dad's sunchokes (2026-12-25): no seeds to buy,
+    -- so a set price like green onions and a basket of roots
+    ["base.walking_onion"] = { unit = "bunch", per = 3, sell = 5 },
+    ["base.sunchoke"]      = { unit = "basket", per = 3, sell = 5 },
   },
 }
 

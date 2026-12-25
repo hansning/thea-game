@@ -24,15 +24,15 @@ local function plant(p,id)
   p.growth=crops[id].growTime*.65
 end
 local function act(p,t) return farm.apply{type=t,plot=p.id} end
-local p,q=farm.plotAt(30,26),farm.plotAt(29,26)
+local p,q=farm.plotAt(32,26),farm.plotAt(31,26)
 local function arrival(a)
   return rules.firstDay + (-(a.col+3*a.row+rules.firstDay))%rules.interval
 end
 local function morning(n,rain) assert(farm.apply{type="gardenMorning",day=n,rained=rain}) end
 local bag=require("src.bag")
 local house="base.toad_house"
-local h=farm.plotAt(33,26)
-local far=farm.plotAt(28,26)
+local h=farm.plotAt(34,26)
+local far=farm.plotAt(30,26)
 local function move(a) return act(a,"moveToadHouse") end
 local function place(a) return act(a,"setToadHouse") end
 assert(not place(h))
@@ -73,11 +73,11 @@ assert(save.write{day=9,farm=farm.saveData(),bag={built=bag.built,items=bag.item
 local saved=save.load()
 farm.setup()
 farm.loadData(saved.farm,false,saved.version)
-p,h,far=farm.plotAt(30,26),farm.plotAt(33,26),farm.plotAt(28,26)
+p,h,far=farm.plotAt(32,26),farm.plotAt(34,26),farm.plotAt(30,26)
 assert(farm.toadHouse.occupied and h.blocked and p.pest=="slug")
 morning(10,false)
 assert(not p.pest and far.pest=="slug")
-assert(move(h) and not h.blocked and place(farm.plotAt(29,26)) and not farm.toadHouse.occupied)
+assert(move(h) and not h.blocked and place(farm.plotAt(31,26)) and not farm.toadHouse.occupied)
 farm.season="winter"
 morning(12,true)
 assert(not p.pest and not far.pest and not farm.toadHouse.occupied)

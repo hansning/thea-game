@@ -663,10 +663,11 @@ end
 -- icon at the same size. Same arguments as drawing the crop picture.
 function sprites.drawProduce(id, x, y, s)
   local crop = require("data.crops")[id]
-  if crop and crop.flower then
+  local bloom = crop and (crop.flower or crop.looks)    -- (looks: a stand-in picture)
+  if bloom then
     -- a cut flower's bloom: a painted 48x48 picture, at half size
-    local sheet = sprites.painted[crop.flower[3][1]]
-    local pose = sheet and sheet.def.poses[crop.flower[3][2]]
+    local sheet = sprites.painted[bloom[3][1]]
+    local pose = sheet and sheet.def.poses[bloom[3][2]]
     if pose then
       love.graphics.draw(sheet.image, sheet.quads[pose.row][pose.frames[1]], x, y, 0, s * painted.scale, s * painted.scale)
     end

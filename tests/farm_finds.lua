@@ -89,7 +89,7 @@ check(finds.memory(farm, cc, cr, 0, true) == list[2].say, "one by the brambles")
 check(not finds.memory(farm, 50, top + 10, 1, true), "not straight after another")
 -- the first day's extras: rusty tools, seed tins, Mum's onions
 farm.setup(); finds.newFarm(farm)
-check(finds.onions(farm) == 3 and #farm.cropPlots() == 3, "three green onions came back")
+check(finds.onions(farm) == 3 and #farm.cropPlots() == 7, "three walking onions came back, and four sunchokes")
 for _, s in ipairs(data.onions.spots) do
   local p = farm.plotAt(s[1], top + s[2])
   check(p.field and farm.isReady(p), "ready to pick")

@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-25
+- Mum's fenced garden is straight down from the front door, with her walking onions coming back in it; Dad's sunchokes grow by the lane, and the cellar is up and to the left of the house.
 - Farm moves from Hans's first play: the barn sits in the field east of the gate, the farm stand and mailbox by the gate, Mum and Dad's stones in the far top corner, Mum's cellar between her garden and the house, and the bees over the wildflowers. Old saves move with them (save version 32).
 - The garden shed is open from the start. The greenhouse shows one set of walls from outside. The farmhouse porch stays while the roof lifts off, and Thea glides through lift-off doorways instead of jumping. The shed's and burnt barn's ink lines are thinner and lighter (tools/soften_lines.py).
 - On rainy mornings you can hear the rain patter on the farmhouse roof for a little while (Hans).

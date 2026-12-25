@@ -1170,7 +1170,7 @@ function farm.drawCrop(plot)
   local stages = crops[plot.crop].stages
   local picture = (stage >= stages) and 3 or math.min(stage, 2)
   -- its base stands on the plot's ground point (the same spot iso.standAt uses)
-  local flower = crops[plot.crop].flower
+  local flower = crops[plot.crop].flower or crops[plot.crop].looks   -- (looks: a stand-in picture)
   if flower then
     sprites.drawPainted(flower[picture][1], flower[picture][2], 0, plot.x, plot.y + 8)
   elseif not sprites.drawPainted("base.crops", plot.crop .. "/" .. picture, 0, plot.x, plot.y + 8) then
