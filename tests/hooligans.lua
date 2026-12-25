@@ -66,6 +66,17 @@ day.number = 1
 assert(repairs.missing(rep):find("can wait") and not known() and not bag.canCraft(frame))
 day.number = spring(2)
 assert(repairs.missing(rep) == nil and known() and bag.canCraft(frame))
+-- low tunnels in the second year too, the poly tunnel in the third
+local function covers()
+  local n = {}
+  for _, r in ipairs(bag.known()) do n[r.id] = true end
+  return n["base.tunnel"] or false, n["base.poly_tunnel"] or false
+end
+for year, want in ipairs({ { false, false }, { true, false }, { true, true } }) do
+  day.number = spring(year)
+  local low, poly = covers()
+  assert(low == want[1] and poly == want[2], "covers in year " .. year)
+end
 
 -- both walk to both of their spots and home again, never into anything
 villagers.reset()

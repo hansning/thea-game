@@ -40,10 +40,10 @@ local byId = {}
 for _, r in ipairs(bag.recipes) do byId[r.id] = r end
 bag.items = { ["base.wood"] = 5, ["base.fibre"] = 7 }
 assert(not bag.craft(byId["base.cold_frame"]))
-assert(bag.craft(byId["base.tunnel"]) and bag.count("base.tunnel") == 3)
 stats.values.dexterity = 3
-assert(not bag.craft(byId["base.cold_frame"]), "not in the first year")
+assert(not bag.craft(byId["base.cold_frame"]) and not bag.craft(byId["base.tunnel"]), "not in the first year")
 require("src.day").number = require("data.calendar").daysPerYear + 1
+assert(bag.craft(byId["base.tunnel"]) and bag.count("base.tunnel") == 3)
 assert(bag.craft(byId["base.cold_frame"]) and bag.count("base.wood") == 0)
 require("src.day").number = 1
 

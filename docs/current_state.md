@@ -750,7 +750,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   broken repair of a kind, through farm.apply; two new frames come with it. Before that, the only hint is what Thea says
   when she looks at a broken frame.
 - New step fields any task can use: `says` (a person's words on a "talk" step), `early` and `thanks` (for "give").
-- Cold frames start in the second year (Hans: a more advanced technique): `year = 2` in data/recipes.lua (crafting and the
+- Low tunnels and cold frames start in the second year and the poly tunnel in the third (Hans: more advanced
+  techniques): `year` in data/recipes.lua (crafting and the
   hardware store) and data/repairs.lua (mending, Dad's list), checked with day.reached. Testing mode doesn't wait.
 - Story rule: they broke the glass over the winter and nothing else. They never aim at animals, and they have nothing to
   do with the fire or Thea's parents.

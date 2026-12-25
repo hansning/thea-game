@@ -23,17 +23,18 @@ local recipes = {
   { id = "base.wind_chime", name = "Wind chime", icon = 19,
     needs = { { "base.wood", 2 }, { "base.fibre", 1 }, { "base.stone", 1 } }, makes = { "base.wind_chime", 1 },
     about = "Startles the raccoon with a clatter. Swap it with the scarecrow so it doesn't get used to either." },
-  -- glass and plastic over the beds (data/covers.lua, Hans 2026-12-22).
-  { id = "base.cold_frame", name = "Cold frame", icon = 120, skill = "base.tinkerer", year = 2,   -- (Hans, 2026-12-25: not a beginner's job)
+  -- glass and plastic over the beds (data/covers.lua, Hans 2026-12-22). Not a beginner's
+  -- job (Hans, 2026-12-25): low tunnels and cold frames in year 2, the poly tunnel in year 3.
+  { id = "base.cold_frame", name = "Cold frame", icon = 120, skill = "base.tinkerer", year = 2,
     needs = { { "base.wood", 3 }, { "base.fibre", 1 } }, makes = { "base.cold_frame", 1 },
     about = "A bed under glass: no frost, and spring and autumn feel like summer." },
   { id="base.insect_net", name="Insect netting", icon="base.insect_net",
     needs={{"base.wood",1},{"base.fibre",4}}, makes={"base.insect_net",3},
     about=require("data.covers")["base.insect_net"].about },
-  { id = "base.tunnel", name = "Low tunnel", icon = 121,
+  { id = "base.tunnel", name = "Low tunnel", icon = 121, year = 2,
     needs = { { "base.wood", 2 }, { "base.fibre", 6 } }, makes = { "base.tunnel", 3 },
     about = "3 sections of hoops and cover. Keeps frost off a row, but rain too." },
-  { id = "base.poly_tunnel", name = "Poly tunnel", icon = 122, skill = "base.tinkerer",
+  { id = "base.poly_tunnel", name = "Poly tunnel", icon = 122, skill = "base.tinkerer", year = 3,
     needs = { { "base.wood", 12 }, { "base.stone", 4 }, { "base.fibre", 20 } }, makes = { "base.poly_tunnel", 1 },
     about = "Walk-in, unheated. No frost, and hardy crops grow slowly in winter." },
   -- beekeeping (data/bees.lua, 2026-12-11).
