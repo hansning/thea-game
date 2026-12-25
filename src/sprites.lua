@@ -527,6 +527,9 @@ function sprites.wear(lookId, layers)
     return math.max(0, math.min(1, r)), math.max(0, math.min(1, g)), math.max(0, math.min(1, b)), a
   end)
   second.add(data, lookId:match("look_(%a+)_"), def.frame[2] - plain.frame[2])
+  for _, layer in ipairs(layers) do
+    if layer.file:find("_full_") then second.closeAnkles(data, def.frame[2] - plain.frame[2]) end
+  end
   local image = love.graphics.newImage(data)
   image:setFilter("linear", "linear")
   local old = sprites.painted["base.worn"]

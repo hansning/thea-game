@@ -26,7 +26,9 @@ local function sheet(room)
     if p then return p[1], p[2], p[3], p[4] end
     return 0, 0, 0, 0
   end
-  function s:setPixel(x, y, r, g, b, a) assert(x >= 864 and x < w and y >= 0 and y < h); px[y * w + x] = { r, g, b, a } end
+  function s:setPixel(x, y, r, g, b, a)
+    assert(x >= (s.any and 0 or 864) and x < w and y >= 0 and y < h)
+     px[y * w + x] = { r, g, b, a } end
   local function fill(col, row, x0, y0, x1, y1, c)
     for y = y0, y1 do for x = x0, x1 do px[((row - 1) * (100 + room) + room + y) * w + (col - 1) * 96 + x] = c end end
   end
@@ -52,5 +54,15 @@ for _, room in ipairs({ 0, 16 }) do
     local _, _, _, right = at(row, 58, 94)
     assert((right > 0.5) == (row == 1) and (left > 0.5) == (row == 2), "the leading foot")
   end
+end
+-- a crack between cuff and boot is closed with the boot's colour, a real gap isn't
+do
+  local s = sheet(0)
+  s.any = true
+  for x = 40, 45 do for y = 80, 82 do s:setPixel(96 + x, y, 0, 0, 0, 0) end end
+  for x = 50, 55 do for y = 76, 86 do s:setPixel(96 + x, y, 0, 0, 0, 0) end end
+  second.closeAnkles(s, 0)
+  local r, _, _, a = s:getPixel(96 + 42, 81); assert(r == 1 and a == 1, "closed")
+  _, _, _, a = s:getPixel(96 + 52, 81); assert(a == 0, "left open")
 end
 print("second step: all good")

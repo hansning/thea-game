@@ -466,7 +466,8 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
 - The other step (Hans, 2026-12-24): both painted steps came out the same, so src/second_step.lua makes the missing one
   each time something is put on (about 2 ms on a PC): the painted step's top half, unmoved, on the wind-up's open legs.
   It goes in a tenth column of "base.worn" only; the walk is step, together, other step, together. Works for every
-  outfit, haircut and hat with no new paintings. Test: tests/second_step.lua.
+  outfit, haircut and hat with no new paintings. `closeAnkles` there also draws the boots up to the cuffs of overalls
+  and dresses, where a crack showed. Test: tests/second_step.lua.
 - Known gaps: the run is still run, step. Leo's loafers look scrappy from behind in the other step (so they do in the
   wind-up). Zoomed far in, some edges between pieces are a little dotted.
 - Hats (Hans, 2026-12-23): six of Hans's Gemini hats (art_raw/hats/), fitted by tools/fit_hats.py. Each was placed by

@@ -99,6 +99,37 @@ function second.add(data, hero, room)
   end
 end
 
+-- Overalls and dresses were painted with taller boots than the ones worn with them, which left a
+-- crack of a few pixels between cuff and boot. Draw the boot up to the cuff.
+local ANKLES = { 74, 93 }           -- cuffs meet boots between these rows
+local CRACK = 5                     -- the tallest crack: a bigger gap is really a gap
+function second.closeAnkles(data, room)
+  local high = FH + room
+  for row = 1, 2 do
+    for _, col in ipairs({ 1, 2, 4, 5, 6, 8, second.COLUMN }) do       -- (not running or crouching)
+      local left, top = (col - 1) * FW, (row - 1) * high + room
+      for x = left, left + FW - 1 do
+        local crack                                -- the row where a crack may have started
+        for y = ANKLES[1], ANKLES[2] do
+          local _, _, _, a = data:getPixel(x, top + y)
+          if a > 0.8 then
+            if crack and y - crack <= CRACK then
+              local r, g, b, solid = data:getPixel(x, top + math.min(y + 2, FH - 1))      -- (past the boot's dark rim)
+              if solid > 0.8 then
+                for fill = crack, y do data:setPixel(x, top + fill, r, g, b, 1) end
+              end
+            end
+            crack = nil
+          else
+            local _, _, _, above = data:getPixel(x, top + y - 1)
+            if above > 0.8 then crack = y end
+          end
+        end
+      end
+    end
+  end
+end
+
 -- An outfit's sheet description with the new column in it: the walk is step, together, other step, together
 function second.describe(def)
   local new = {}
