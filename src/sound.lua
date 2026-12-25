@@ -20,7 +20,7 @@ local sources = {}          -- the loaded sounds, by file name (false = couldn't
 local held = nil            -- what was playing when the game went to the background
 local music, musicNow       -- the piece playing, and its fade, 0 to 1
 local lastAction, lastTime, due = nil, 0, nil
-local stepCount, lastStep = 0, 0
+local stepCount, untilStep = 0, 0       -- untilStep = seconds until the next footstep
 local wait = {}             -- seconds until each bird calls again
 local lastMenu, lastRow
 -- (its own dice, so sounds never change what the game's dice roll)
@@ -56,14 +56,14 @@ local function ground(state)
   return (plot or map.letter(col, row) == "d") and "dirt" or "grass"
 end
 
-local function feet(state)
-  local n = math.floor(player.animTime / data.steps.every)
-  if player.action or player.animTime == 0 then lastStep = 0; return end
-  if n > lastStep then
-    stepCount = stepCount % data.steps.kinds + 1
-    play(state, "step_" .. ground(state) .. "_" .. stepCount, data.steps.loud, 0.94 + dice:random() * 0.12)
-  end
-  lastStep = n
+local function feet(state, dt)
+  if player.action or player.animTime == 0 then untilStep = 0.12; return end
+  untilStep = untilStep - dt
+  if untilStep > 0 then return end
+  untilStep = data.steps.every[player.running and "run" or "walk"]
+  stepCount = stepCount % data.steps.kinds + 1
+  local under = ground(state)
+  play(state, "step_" .. under .. "_" .. stepCount, data.steps.loud[under], 0.94 + dice:random() * 0.12)
 end
 
 local function work(state, dt)
@@ -183,7 +183,7 @@ function sound.update(dt, state, away)
   air(state, dt, outdoors)
   if state.scene == "place" then
     work(state, dt)
-    feet(state)
+    feet(state, dt)
   end
 
   local menu = state.menu or (state.scene == "title" and state.titlePage) or nil
