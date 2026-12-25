@@ -91,18 +91,18 @@ return {
       closed = "A house. The curtains twitch." },
     { at = { 6, 4 }, art = "farmhouse", name = "The old Pell farmhouse",
       closed = "A farmhouse the town grew up to. Geese honk from somewhere behind it." },
-    { at = { 7, 19 }, art = "r_barn", name = "A barn",
+    { at = { 7, 19 }, art = "r_barn", art_flip = true, name = "A barn",
       closed = "A big old barn. It smells of hay and engine oil that hasn't been used in years." },
     { at = { 107, 46 }, art = "greenhouse", name = "The community greenhouse",
       closed = "The community greenhouse. Seedlings in rows, each pot labelled in a different hand." },
     { at = { 117, 41 }, art = "h_white", name = "A house on the hill",
       closed = "A house with a view of the whole bay. Binoculars hang by the door." },
-    { at = { 98, 62 }, art = "g_yellow_house", art_flip = true, name = "A house on East Lane",
+    { at = { 99, 61 }, art = "g_yellow_house", art_flip = true, name = "A house on East Lane",
       closed = "A cottage with a crooked chimney. It smells of woodsmoke and apples." },
     { at = { 83, 78 }, art = "g_boathouse", art_flip = true, name = "The boathouse",
       closed = "The boathouse. Canoes and a rowboat inside, oars hung neatly on the wall." },
     -- (the lighthouse stood here until Hans moved it out to the point, 2026-12-22)
-    { at = { 120, 78 }, art = "r_red_cottage", name = "A fisherman's cottage",
+    { at = { 120, 77 }, art = "r_red_cottage", name = "A fisherman's cottage",
       closed = "A cottage at the end of the beach. Nets are drying on the rail, and it smells of perch." },
     -- Attached townhouses round the town square (Hans, 2026-12-23): on Main Street
     -- the café, the bakery (building 4), the bookbinder's and these flats; on the

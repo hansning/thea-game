@@ -177,7 +177,7 @@ function title.update(state, input, ctx)
       function() state.titlePage, state.heroPage = "hero", state.newHeroPage end)
     return
   end
-  -- and who's waiting on the porch? (src/pet_page.lua)
+  -- and are they a cat person or a dog person? (src/pet_page.lua)
   if state.titlePage == "pet" then
     petPage.update(state, input,
       function(pet)
