@@ -1101,8 +1101,15 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   26-29) and greenhouse (cols 22-26, rows 34-39, door 24,39) have their right-hand walls on one line,
   the right edge of column 26 (six tiles from house to shed, four from shed to greenhouse since the shed grew,
   2026-12-24). Keep that line and those gaps when anything moves.
-  The barn pen is up the lane (cols 28-37, rows 4-12, gate 32-33,12), and the fenced bed is west of
-  the line (beds cols 14-18, rows 27-31, way in at 16,26). Mailbox 26,22. The tool rack is under the shed's roof.
+  The fenced bed is west of the line (beds cols 14-18, rows 27-31, way in at 16,26). The tool rack is under the shed's roof.
+- Moved 2026-12-25 (Hans's opening play, save version 32; src/farm_move.lua MOVED_32 makes room in old saves):
+  the barn and its pen are in the field east of the gate, beyond the open ground (pen cols 55-64, rows 8-16;
+  barn 56-62 x 9-14, door 59,14; pen gate 59-60,16), with a path down cols 59-60 and along row 20 to the lane.
+  Farm stand 38,2 and mailbox 41,2, either side of the gate (letters S and Q). Mum and Dad's stones 6-7,6 in the
+  far top corner. Mum's cellar 17-18 x 20-21 (door tile 18,21), between her fenced garden and the house; a
+  cellar already found on the old mound moves with its tiles (moveFamilyCellar). Bees fly over the wildflowers
+  east of the lane (BEE_YARD 45,22). The garden shed is open from the start (no ruin in data/places.lua;
+  farm.rebuilt["base.garden_shed"] is always true until the opening's own "has tools" flag replaces it).
 - The garden shed is an open workshop since 2026-12-24: see "The open workshop".
 - 120 x 96 tiles since 2026-12-22 (Hans: "much much bigger"), four times the land. The yard kept its
   tile numbers in the top left part; the new land is to the east and south: grassed-over fields, cart

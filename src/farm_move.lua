@@ -150,11 +150,55 @@ end
 -- 2026-12-24; it was 2 x 2). Whatever stood on the ground it now covers moves
 -- to the nearest open grass, and a poly tunnel reaching onto it comes down.
 local WORKSHOP = { c1 = 24, c2 = 26, r1 = 26, r2 = 29 }
-local function makeRoomForWorkshop(data)
+-- Version 32 (Hans, 2026-12-25): the barn and its pen moved into the field east
+-- of the gate (beyond the open ground kept for greenhouses), with a path to the lane; the farm stand and mailbox stand by the
+-- gate; Mum and Dad's stones are in the far top corner; Mum's cellar is between
+-- her fenced garden and the house, a little up the screen (moveFamilyCellar).
+local MOVED_32 = {
+  { c1 = 55, c2 = 64, r1 = 8, r2 = 16 },     -- the barn's pen
+  { c1 = 59, c2 = 60, r1 = 17, r2 = 20 },    -- its path down to the track...
+  { c1 = 41, c2 = 58, r1 = 20, r2 = 20 },    -- ...and along to the lane
+  { c1 = 38, c2 = 38, r1 = 2, r2 = 2 },      -- the farm stand
+  { c1 = 41, c2 = 41, r1 = 2, r2 = 2 },      -- the mailbox
+  { c1 = 6, c2 = 7, r1 = 6, r2 = 6 },        -- the stones
+  { c1 = 17, c2 = 18, r1 = 20, r2 = 21 },    -- Mum's cellar
+}
+-- Mum's cellar, if she'd already found it: from the mound behind the house
+-- (its door tile was 31, 17) to its new spot (data/farm_finds.lua cellar)
+local function moveFamilyCellar(data)
+  local c = data.farm.cellar
+  local first = map.regions.farm.first
+  if not (c and c.family and c.col == 31 and c.row == first + 16) then return end
+  data.farm.plots = data.farm.plots or {}
+  local spot = require("data.farm_finds").cellar
+  local old = { { 31, 17 }, { 30, 17 }, { 30, 16 }, { 31, 16 } }
+  local new = { spot.spot }
+  for _, a in ipairs(spot.also) do new[#new + 1] = a end
+  local byTile = {}
+  for _, p in pairs(data.farm.plots or {}) do if p.col then byTile[p.col .. "," .. p.row] = p end end
+  for _, t in ipairs(old) do
+    local p = byTile[t[1] .. "," .. (first + t[2] - 1)]
+    if p then p.blocked = nil end
+  end
+  for _, t in ipairs(new) do
+    local key = t[1] .. "," .. (first + t[2] - 1)
+    local p = byTile[key]
+    if not p then
+      p = { soil = "grass", wet = 0, height = 0, col = t[1], row = first + t[2] - 1 }
+      data.farm.plots[#data.farm.plots + 1] = p
+    end
+    p.blocked = true
+  end
+  c.col, c.row = spot.spot[1], first + spot.spot[2] - 1
+end
+local function makeRoom(data, areas)
   farm.setup()                             -- the new layout, untouched
   local plots, byTile = data.farm.plots or {}, {}
   for _, p in pairs(plots) do if p.col then byTile[p.col .. "," .. p.row] = p end end
-  local function mustGo(col, row) return inside(WORKSHOP, col, row) end
+  local function mustGo(col, row)
+    for _, a in ipairs(areas) do if inside(a, col, row) then return true end end
+    return false
+  end
   takeDownCovers(data, byTile, mustGo)
 
   -- what can stand on a tile and isn't part of it
@@ -177,8 +221,9 @@ local function makeRoomForWorkshop(data)
       and not map.repairAt(col, row) and not clutter.startedAt(col, row) and not finds.at(data.farm, col, row)
   end
   local movedTo, gone = {}, {}
-  for row = WORKSHOP.r1, WORKSHOP.r2 do
-    for col = WORKSHOP.c1, WORKSHOP.c2 do
+  for _, area in ipairs(areas) do
+  for row = area.r1, area.r2 do
+    for col = area.c1, area.c2 do
       local key = col .. "," .. row
       local p, thing = byTile[key], standing[key]
       if thing or (p and busy(p) and not p.vineOf and (worth(p) or p.cover or p.trellis or p.decor)) then
@@ -200,6 +245,7 @@ local function makeRoomForWorkshop(data)
       end
     end
   end
+  end
   local kept, seen = {}, {}
   for _, p in pairs(plots) do
     if not gone[p] and not seen[p] then
@@ -219,8 +265,13 @@ end
 
 -- Changes data to suit the new layout. Returns true if it did anything.
 function farmMove.update(data)
-  if data.version >= 31 then return false end
-  if data.version >= 21 then makeRoomForWorkshop(data); return true end
+  if data.version >= 32 then return false end
+  if data.version >= 31 then makeRoom(data, MOVED_32); moveFamilyCellar(data); return true end
+  if data.version >= 21 then
+    local areas = { WORKSHOP }
+    for _, a in ipairs(MOVED_32) do areas[#areas + 1] = a end
+    makeRoom(data, areas); moveFamilyCellar(data); return true
+  end
   if data.version >= 7 then moveFencedBed(data, data.version == 7 and BED_7 or BED_20); return true end
   farm.setup()                               -- the new layout, untouched
 

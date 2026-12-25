@@ -117,7 +117,7 @@ local n = 0
 for _, p in ipairs(farm.plots) do if p.crop then n = n + 1 end end
 assert(n == 11 + 435, "no crop is lost from a full farm")
 -- and a save that's already on the new layout isn't touched
-data = oldSave(); data.version = 31
+data = oldSave(); data.version = 32
 assert(not farmMove.update(data) and #data.farm.plots == 43)
 
 -- version 7: the fenced bed moves west with its crops, off the building line
@@ -208,5 +208,22 @@ end
 assert(blocked == 4, "and the tiles they left are free")
 assert(carrots == 25 and squash and trellis and vine == squash, "crops, trellis and vine come along")
 farm.loadData(data.farm)
+
+-- Mum's cellar, found before 2026-12-25 on the mound behind the house, moves
+-- to its spot between her garden and the house (save version 32)
+do
+  local first = map.regions.farm.first
+  local old = {}
+  for _, t in ipairs({ { 31, 17 }, { 30, 17 }, { 30, 16 }, { 31, 16 } }) do
+    old[#old + 1] = { col = t[1], row = first + t[2] - 1, soil = "grass", wet = 0, height = 0, blocked = true }
+  end
+  local d = { version = 31, farm = { plots = old, cellar = { col = 31, row = first + 16, stock = {}, family = true } } }
+  assert(farmMove.update(d))
+  local spot = require("data.farm_finds").cellar.spot
+  assert(d.farm.cellar.col == spot[1] and d.farm.cellar.row == first + spot[2] - 1, "Mum's cellar moves")
+  local blockedAt = {}
+  for _, p in ipairs(d.farm.plots) do if p.blocked then blockedAt[p.col .. "," .. p.row] = true end end
+  assert(blockedAt[spot[1] .. "," .. (first + spot[2] - 1)] and not blockedAt["31," .. (first + 16)], "its tiles go with it")
+end
 
 print("All farm move checks passed.")

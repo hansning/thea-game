@@ -2,6 +2,10 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-25
+- Farm moves from Hans's first play: the barn sits in the field east of the gate, the farm stand and mailbox by the gate, Mum and Dad's stones in the far top corner, Mum's cellar between her garden and the house, and the bees over the wildflowers. Old saves move with them (save version 32).
+- The garden shed is open from the start. The greenhouse shows one set of walls from outside. The farmhouse porch stays while the roof lifts off, and Thea glides through lift-off doorways instead of jumping. The shed's and burnt barn's ink lines are thinner and lighter (tools/soften_lines.py).
+
 ## 2026-12-24
 - Thea and Leo run left, right too, in every outfit, and Leo's loafers look whole from behind.
 - Thea and Leo can sit down (A) on the café, inn and hall chairs, the church pews, the farmhouse table and the café chairs on the street, and they sit in the canoe instead of standing in it. Any clothes, hair or hat: their usual picture is bent at the hips and knees.

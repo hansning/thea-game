@@ -104,6 +104,13 @@ function sprites.load()
     sprites.farmhousePainted = love.graphics.newImage(paintedHouse.file)
     sprites.farmhousePainted:setFilter("linear", "linear")
     -- its porch railing on its own, drawn over Thea when she's on the porch
+    -- and its porch floor, railings and steps on their own (tools/cut_porch.py),
+    -- which stay while the rest of the house fades for the roof lift-off
+    local porch = paintedHouse.file:gsub("%.png$", "_porch.png")
+    if love.filesystem.getInfo(porch) then
+      sprites.farmhousePaintedPorch = love.graphics.newImage(porch)
+      sprites.farmhousePaintedPorch:setFilter("linear", "linear")
+    end
     local rail = paintedHouse.file:gsub("%.png$", "_rail.png")
     if love.filesystem.getInfo(rail) then
       sprites.farmhousePaintedRail = love.graphics.newImage(rail)

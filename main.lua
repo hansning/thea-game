@@ -121,7 +121,7 @@ local state = {
 
 local game = { state = state }
 
-local BEE_YARD = { x = 25 * 24, y = 22 * 24 }   -- where bees buzz about otherwise
+local BEE_YARD = { x = 45 * 24, y = 22 * 24 }   -- where bees buzz about otherwise: the wildflower meadow east of the lane (Hans 2026-12-25: not round the mailbox)
 
 local doorway = nil       -- while walking through a door: { t = 0 to 1, ... }
 local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
@@ -1302,7 +1302,7 @@ local function drawLifted(view, viewW, zoom)
   love.graphics.push()
   love.graphics.translate(-camera.x, -camera.y)
   if b and fade > 0 then worldDraw.drawNeighboursOver(b) end
-  if b then worldDraw.drawBuildingOver(b, 1 - fade) else worldDraw.drawHouseOver(1 - fade) end
+  if b then worldDraw.drawBuildingOver(b, 1 - fade) else worldDraw.drawHouseOver(1 - fade); worldDraw.drawHousePorch(fade) end
   love.graphics.pop()
   if late > 0 then
     love.graphics.setColor(palette.get("lake_dark", late))

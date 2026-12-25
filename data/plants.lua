@@ -118,7 +118,7 @@ plants.places = {
     { "base.red_osier_dogwood", 32, 36 }, { "base.serviceberry", 18, 36 }, { "base.american_hazelnut", 11, 31 },
     { "base.staghorn_sumac", 20, 10 }, { "base.prickly_ash", 42, 22 },
     -- along the fences and down by the shore
-    { "base.american_hazelnut", 58, 13 }, { "base.prickly_ash", 2, 30 }, { "base.serviceberry", 42, 6 },
+    { "base.american_hazelnut", 67, 13 }, { "base.prickly_ash", 2, 30 }, { "base.serviceberry", 42, 6 },
     { "base.staghorn_sumac", 47, 42 }, { "base.staghorn_sumac", 16, 41 },
     { "base.red_osier_dogwood", 12, 43 }, { "base.red_osier_dogwood", 36, 43 },
     -- willows by the ponds and at the river mouth (2026-12-11)
@@ -131,7 +131,7 @@ plants.places = {
     { "base.american_hazelnut", 20, 5 }, { "base.american_hazelnut", 52, 33 },
     { "base.serviceberry", 40, 4 }, { "base.serviceberry", 24, 48 },
     { "base.red_osier_dogwood", 18, 6 }, { "base.red_osier_dogwood", 23, 22 },
-    { "base.staghorn_sumac", 58, 13 },
+    { "base.staghorn_sumac", 67, 14 },
     { "base.prickly_ash", 36, 30 }, { "base.prickly_ash", 12, 36 },
   },
   -- the woods test scene (data/places.lua base.scene_woods), placed like the target painting

@@ -13,12 +13,8 @@ farm.setup()
 local b = assert(workshop.building(), "the farm has a workshop")
 assert(b.col2 - b.col1 == 2 and b.row2 - b.row1 == 3)
 
--- before the boards are cleared: solid all over, and no roof to walk under
-for r = b.row1, b.row2 do for c = b.col1, b.col2 do
-  assert(map.isSolid((c - 0.5) * T, (r - 0.5) * T), "boarded up")
-end end
-assert(not workshop.isOpen() and #workshop.roofs() == 0)
-assert(farm.apply({ type = "rebuild", id = b.def.id }) and workshop.isOpen())
+-- open from the very start (Hans, 2026-12-25: no boards to clear first)
+assert(workshop.isOpen(), "the shed is open on a new farm")
 assert(#workshop.roofs() == 1 and workshop.roofs()[1].open)
 
 -- she walks in from the lane, along each open row of the long side
@@ -78,7 +74,7 @@ assert(#data.pickups == 1 and data.pickups[1].col == 60)
 farm.loadData(data.farm, false, 30)
 assert(farm.plotAt(crops["base.garlic"].col, crops["base.garlic"].row).crop == "base.garlic")
 -- and once more changes nothing
-data.version = 31
+data.version = 32
 assert(not require("src.farm_move").update(data))
 
 -- the winter sharpening: only in winter, once for each tool, good until the next one

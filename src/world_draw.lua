@@ -3619,7 +3619,20 @@ local function standingThings(ctx)
       require("src.hot_spring").drawSoaker(sx, sy - iso.liftAt(player.x, player.y))
       return
     end
-    iso.standSmooth(player.x, player.y, player.draw)
+    -- just through a lift-off door: she's drawn where she was, sliding to
+    -- where she is now with the camera, so she walks through rather than
+    -- jumping (Hans, 2026-12-25; src/liftoff.lua walkedThrough)
+    local lo = package.loaded["src.liftoff"]
+    if lo and (lo.shiftX ~= 0 or lo.shiftY ~= 0) then
+      local ax, ay = iso.point(lo.shiftX, lo.shiftY)
+      local bx, by = iso.point(0, 0)
+      love.graphics.push()
+      love.graphics.translate(ax - bx, ay - by)
+      iso.standSmooth(player.x, player.y, player.draw)
+      love.graphics.pop()
+    else
+      iso.standSmooth(player.x, player.y, player.draw)
+    end
     -- carrying a crate: a small wooden box held in front of her, slats and all
     if catching.crate then
       local fx, fy = player.facingVector()
@@ -4176,7 +4189,9 @@ local function standingThings(ctx)
               if not boat.aboard then iso.standSmooth(boat.x, boat.y, function() boat.draw(boat.x, boat.y, boat.facing) end) end
             end)
           end
-        elseif ch == "W" and not ROOMS[indoorName].round then
+        elseif ch == "W" and not ROOMS[indoorName].round and not sctx.noWalls then
+          -- (noWalls: a glass room seen from outside through its painting, which
+          -- has walls of its own: src/glass_rooms.lua. Hans 2026-12-25: two sets showed.)
           -- thin walls along the room's edge (the same strips that block
           -- walking): back walls stand tall, front walls stay low so we can see in
           local x, y = (col - 1) * T, (row - 1) * T
@@ -4425,6 +4440,17 @@ function world.drawHouseOver(alpha)
   if not drawFarmhouse(h, alpha) then
     drawBuildingArt("farmhouse", false, h.x, h.y, h.x + h.w, h.y + h.h, alpha)
   end
+  love.graphics.setColor(1, 1, 1)
+end
+
+-- The painted farmhouse's porch on its own, while the rest of the house fades
+-- for the roof lift-off (main.lua drawLifted): the porch isn't part of the
+-- room, so it stays (Hans, 2026-12-25). alpha = how far the house has faded.
+function world.drawHousePorch(alpha)
+  local b, img = farmhouseBox, sprites.farmhousePaintedPorch
+  if alpha <= 0 or not (b and b.painted and img) then return end
+  love.graphics.setColor(1, 1, 1, alpha)
+  love.graphics.draw(img, b[1], b[2], 0, b[3] / img:getWidth(), b[4] / img:getHeight())
   love.graphics.setColor(1, 1, 1)
 end
 

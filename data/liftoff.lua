@@ -17,6 +17,7 @@ return {
   storey = 32,             -- how far up an upper floor is drawn (screen units)
   dimBelow = 0.45,         -- how much the floor below dims while Thea is upstairs
   fadeTime = 0.45,         -- seconds for the roof to fade away or come back
+  walkThroughTime = 0.4,   -- seconds Thea takes to glide through a doorway
   ring = 3,                -- tiles round the building that stay clear
   paper = 0.82,            -- how strongly the rest fades to paper (0 to 1)
 }

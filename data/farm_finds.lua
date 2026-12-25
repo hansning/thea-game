@@ -6,7 +6,7 @@
 
 return {
   stones = {
-    spots = { { 35, 16 }, { 36, 16 } },      -- on the grass between the lane and the field
+    spots = { { 6, 6 }, { 7, 6 } },          -- in the far top corner of the farm, away from the house (Hans, 2026-12-25)
     look = "Look",
     -- how they died is never said, here or anywhere
     read = "Two fieldstones, side by side. Somebody scratched a line across them both: THEY FED THE WICK.\n"
@@ -19,10 +19,11 @@ return {
     lastDays = 5,                            -- how long the flowers stay
   },
   cellar = {
-    -- dug into the south side of the mound behind the house (the hill at 30, 14.5 in
-    -- data/maps/farm.tmx), its door facing down-left on screen (Hans, 2026-12-24)
-    spot = { 31, 17 },
-    also = { { 30, 17 }, { 30, 16 }, { 31, 16 } },   -- the rest of its 2 x 2 tiles
+    -- between Mum's fenced garden and the house, a little up the screen from
+    -- halfway (Hans, 2026-12-25; it was on the mound behind the house, door
+    -- tile 31, 17: src/farm_move.lua moves a found one), door facing down-left
+    spot = { 18, 21 },
+    also = { { 17, 21 }, { 17, 20 }, { 18, 20 } },   -- the rest of its 2 x 2 tiles
     tool = "base.scythe",
     cost = "repair",                         -- energy (data/farming.lua)
     label = "Cut back the brambles",
