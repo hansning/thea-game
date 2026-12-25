@@ -1281,7 +1281,7 @@ Changed after Hans's play-test (2026-12-25); where the notes below differ, this 
 
 ## Sound (2026-12-24)
 - src/sound.lua only watches: main.lua calls sound.update once a frame, and it plays what fits what Thea is doing
-  (player.action, player.animTime; footsteps keep their own slower beat), where she is (indoors, path, bed, grass) and the hour and season. Which file, how loud
+  (player.action); walking is silent on purpose (Hans, 2026-12-25), except two knocks coming indoors, where she is (indoors, path, bed, grass) and the hour and season. Which file, how loud
   and when: data/sounds.lua. No sound code belongs anywhere else.
 - Files: assets/sounds/, mono .ogg, made by tools/make_sounds.py (needs numpy and ffmpeg). To use a real recording, save
   it under the same name and list it in CREDITS.md. Running the script again would overwrite it.

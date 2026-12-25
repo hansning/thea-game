@@ -21,10 +21,9 @@ return {
     pick   = { file = "pick", loud = 0.45, at = 0.05 },
   },
 
-  -- Footsteps, kept soft (Hans, 2026-12-25): a few of each, so they don't sound like a machine.
-  -- every = seconds between them, walking and running. That's slower than her feet on
-  -- purpose: one sound for each picture of the walk was a constant shuffle.
-  steps = { every = { walk = 0.4, run = 0.32 }, loud = { grass = 0.12, dirt = 0.16, wood = 0.2 }, kinds = 3 },
+  -- Walking is silent (Hans, 2026-12-25: even soft steps were "very very repetitive"). Coming indoors gives
+  -- a couple of knocks on the floorboards. every = seconds between them.
+  floor = { knocks = 2, every = 0.4, loud = 0.2, kinds = 3 },
 
   -- The air outdoors: a breath of wind on most days, gusts on windy ones (Hans, 2026-12-24; "wind" in
   -- data/weather.lua)
