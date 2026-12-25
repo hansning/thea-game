@@ -1,11 +1,13 @@
 -- tests/mirror.lua: changing clothes at home (src/mirror.lua), piece by piece.
 -- Run from the repo folder:  luajit tests/mirror.lua
 package.path = "./?.lua;" .. package.path
-love = { graphics = {}, filesystem = { getInfo = function() end }, math = { random = math.random } }
+love = { graphics = {}, timer = { getTime = os.clock }, filesystem = { getInfo = function() end }, math = { random = math.random } }
 local wardrobe = require("src.wardrobe")
 local mirror = require("src.mirror")
 local shown, looked
-wardrobe.dress = function(_, worn, look) shown, looked = worn, look end      -- (no pictures here: just note what's in the glass)
+local dressed = 0
+require("src.tryon").show = function(_, worn, look) shown, looked = worn, look end      -- (no pictures here: just note what's in the glass)
+wardrobe.dress = function() dressed = dressed + 1 end                                   -- and how often the game's pictures are made
 
 local state = { hero = "thea" }
 local function press(...)
@@ -21,7 +23,21 @@ assert(#mirror.clothes("thea", "bottom") == 3 and #mirror.clothes("theo", "botto
 mirror.open(state); press("down")
 assert(shown.top == "base.tee" and wardrobe.worn.top == "base.shirt_sky")
 press("back")
-assert(shown.top == "base.shirt_sky" and not state.menu, "B leaves what was on")
+assert(wardrobe.worn.top == "base.shirt_sky" and not state.menu and dressed == 0, "B leaves what was on, and makes nothing")
+
+-- dressing takes a few frames: the page waits for it before it closes
+do
+  local parts = 0
+  local dress = wardrobe.dress
+  wardrobe.dress = function() for _ = 1, 3 do parts = parts + 1; coroutine.yield() end end
+  mirror.open(state); press("down", "confirm")
+  assert(parts == 0); press("none"); assert(parts == 1, "a little each frame")
+  press("back"); assert(state.menu and parts == 2, "not ready yet")
+  press("none", "none"); assert(not state.menu and parts == 3)
+  wardrobe.dress = dress
+  mirror.open(state); press("up", "confirm", "back")
+  assert(dressed == 1 and wardrobe.worn.top == "base.shirt_sky" and not state.menu)
+end
 
 -- a mix: the T-shirt, jeans, no apron
 mirror.open(state); press("down", "confirm", "nextPage", "down", "confirm")
@@ -45,9 +61,16 @@ press("back")
 -- every mix of layers for each hero has its pictures, poses and hands
 local painted, art = require("data.painted"), require("data.clothes_art")
 local function there(path) local f = io.open(path, "rb"); if f then f:close() end; return f ~= nil end
+-- and the sharp ones for the mirror
+local big, small = require("data.tryon_art"), require("data.hero_art")
+local function sharp(file)
+  assert(big[file] and there("assets/sprites/painted/tryon/" .. file) and (file:find("_cut") or small[file]),
+    file .. " has no sharp picture: run tools/make_tryon_art.py")
+end
 for _, hero in ipairs({ "thea", "theo" }) do
   for _, o in ipairs(wardrobe.clothesFor(hero)) do
     local name = hero .. "_" .. (o.hat or (o.piece or o.sheet)[hero])
+    sharp((o.hat and "hats/" or o.piece and "clothes/" or "looks/") .. name .. ".png")
     assert(o.hat and painted.sheets["base.hats_shop"].poses[o.hat] or art[name], name .. " has no little picture")
     assert(there("assets/sprites/painted/" .. (o.hat and "hats/" or o.piece and "clothes/" or "looks/") .. name .. ".png"), name)
     local list, hands = wardrobe.dressedIn(wardrobe.with(wardrobe.start, o.id), hero)
@@ -63,8 +86,9 @@ for _, hero in ipairs({ "thea", "theo" }) do
       local name = hero .. "_" .. s.file
       assert(there("assets/sprites/painted/hair/" .. name .. ".png") and there("assets/sprites/painted/hair/" .. name .. "_cut.png"), name)
       assert(there("assets/sprites/masks/hair/" .. name .. ".png"), name)
+      sharp("hair/" .. name .. ".png"); sharp("hair/" .. name .. "_cut.png")
       for _, o in ipairs(wardrobe.clothesFor(hero, "hat")) do
-        for _, e in ipairs({ ".png", "_cut.png" }) do assert(there("assets/sprites/painted/hats/" .. name .. "_" .. o.hat .. e), name .. o.hat) end
+        for _, e in ipairs({ ".png", "_cut.png" }) do sharp("hats/" .. name .. "_" .. o.hat .. e); assert(there("assets/sprites/painted/hats/" .. name .. "_" .. o.hat .. e), name .. o.hat) end
       end
     end
   end

@@ -3,6 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-25
+- Choosing who comes home, and trying on clothes and haircuts at the mirror, is quick now (it took the R36 about 3 seconds a shirt), and the hero is sharp on both pages. New clothes are finished in the background while you look around.
+- The slow-moment log says whether the handheld runs Lua the fast way.
 - Bramblewick has its hooligans (Hans): Dez and Pim, two bored teenagers who call themselves the Night Herons. In the third spring, after two years of watching the farm come back, they write to own up: Mum's smashed cold frames were their doing ("Stones in the glass"). Bring 6 wood, and they mend every frame and build two more. Until then nobody says who did it. Their pictures are stand-ins until they're painted.
 - Covers for the beds come in over the years (Hans): low tunnels and cold frames in the second year (mending Mum's, building and buying), the walk-in poly tunnel in the third. Dad's list leaves the frames out until then. Anything already built or mended stays.
 - Thea and Leo lift each foot and swing their arms as they walk, so it reads as left, right (Hans). Every outfit has it.
