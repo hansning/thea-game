@@ -11,7 +11,7 @@ local page = {}
 -- Call when the page is shown (it's drawn once before its first update)
 function page.open(state) state.jobIndex = state.jobIndex or 1 end
 
--- onDone(job ID) starts the game; onBack() returns to the hero page
+-- onDone(job ID) goes on to the last page (src/pet_page.lua); onBack() returns to the hero page
 function page.update(state, input, onDone, onBack)
   local n = #data.jobs
   if input.wasPressed("back") or input.wasPressed("pause") then onBack(); return end
@@ -53,7 +53,7 @@ function page.draw(state)
   love.graphics.setColor(palette.get("leaf_dark"))
   love.graphics.printf(table.concat(words, "   "), x + 16, ty + small:getHeight() + 6, w - 32, "center")
   love.graphics.setColor(palette.get("driftwood"))
-  love.graphics.printf("Up/Down choose   A start   B back", x, y + h - small:getHeight() - 16, w, "center")
+  love.graphics.printf("Up/Down choose   A next   B back", x, y + h - small:getHeight() - 16, w, "center")
 end
 
 return page

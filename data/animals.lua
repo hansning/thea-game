@@ -74,6 +74,22 @@ return {
     petEnergy = 5,         -- the first pet of the day cheers Thea up a little
     about = "Came with the farm. Keeps the mice out of the shed and likes a chin scratch.",
   },
+  -- The other animal a new game can begin with (src/pet_page.lua): it's there in place of the
+  -- barn cat, and does everything she does except the night job.
+  ["base.farm_dog"] = {
+    job = { kind = "guard", chance = { 0.10, 0.15, 0.20, 0.25 } },     -- (the fox's job, but not as good at it)
+    training = { lessonsPerLevel = 3, maxSkill = 3, treat = "carrot", skipChance = 0.1, petFirst = true },
+    guide = "Nose down, tail up, right along the fence. Dogs can smell which way an animal went, long after it's gone.",
+    size = "medium",
+    name = "Farm dog", frame = 1,
+    collar = true,         -- painted with one, so no scarf is drawn when you're friends
+    startsTame = true,
+    pet = { home = "wander", outside = "follow", combat = "come" },
+    comeTime = 12,
+    walkSpeed = 60, runSpeed = 120,
+    petEnergy = 5,
+    about = "Turned up at the porch and stayed. Now and then a bark in the night sends the raccoon home.",
+  },
   ["base.cottontail"] = {
     guide = "I nearly walked past a rabbit sitting still as a stone. A startled cottontail can dash away in zigzags.",
     size = "small",

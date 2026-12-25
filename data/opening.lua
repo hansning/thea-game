@@ -77,6 +77,13 @@ return {
     worn = "I have to roll the cuffs up twice. They still smell of hay and machine oil. All right, Dad. Let's get to work.",
   },
 
+  -- The animal picked at New Game (src/pet_page.lua): the first time she's this close (world pixels)
+  meet = {
+    near = 60,
+    ["base.barn_cat"] = "Well, hello. Have you been looking after the place while I was gone? (face the cat, A to pet)",
+    ["base.farm_dog"] = "Oh! Hello there. Where did you come from? You look hungry too. (face the dog, A to pet)",
+  },
+
   thoughts = {
     { task = "base.q_home", kind = "sort", from = 2, cost = "sort",
       wall = "I remember Mum saying: unpack before you wander. There's still one box to sort.",

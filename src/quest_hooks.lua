@@ -24,9 +24,9 @@ local function vegCount()
   return n
 end
 
--- Until "The barn cat" is done, she waits near the porch where the note says she is.
+-- Until "The barn cat" (or the farm dog) is done, it waits near the porch where the note says it is.
 critters.stayNearPorch = function(a)
-  if a.id ~= "base.barn_cat" then return false end
+  if not critters.isStarter(a.id) then return false end
   local st = quests.status["base.q_cat"]
   return not (st and st.state == "done")
 end
@@ -66,6 +66,7 @@ quests.hooks = {
   skip = function(step)
     if not step.needs then return false end
     if step.needs == "insects" then return testing.on and testing.insects == false end
+    if step.needs == "starter" then return critters.get(critters.starter) == nil end
     return critters.get(step.needs) == nil
   end,
   reward = function(q)
@@ -79,6 +80,7 @@ quests.hooks = {
     end
   end,
   say = game.sayNext,
+  words = game.heroText,                 -- {name}, {pet} and so on in the journal
   did = stats.event,                     -- jobs that count for tasks also teach Thea something
   have = function(what)
     if what == "veg" then return vegCount() end

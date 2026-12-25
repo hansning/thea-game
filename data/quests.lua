@@ -114,17 +114,18 @@ local list = {
     done = "My first night home. I'd forgotten how loud the birds are.",
   },
   {
-    id = "base.q_cat", title = "The barn cat",
+    id = "base.q_cat", title = "The {pet}",
     after = { "base.q_bed" },
     fromDay = 2,                 -- (the first day is full enough)
     from = "found", sender = "{name}'s own note",
-    intro = "A grey cat has been watching me from the porch. Mum always fed a barn cat. "
-      .. "Maybe this one was hers.\n\nShe might let me pet her, a little each day.",
+    -- {pet} is "barn cat" or "farm dog", whichever was picked at New Game
+    intro = "A {pet} has been watching me from the porch. Mum always put out scraps for one. "
+      .. "Maybe this one remembers her.\n\nIt might let me pet it, a little each day.",
     steps = {
-      { kind = "pet", what = "base.barn_cat", count = 3, needs = "base.barn_cat",
-        text = "Pet the barn cat on 3 different days" },
+      { kind = "pet", what = { "base.barn_cat", "base.farm_dog" }, count = 3, needs = "starter",
+        text = "Pet the {pet} on 3 different days" },
     },
-    done = "The barn cat has decided you belong to her now.",
+    done = "The {pet} has decided I belong here after all.",
   },
 
   -- ------------------------------------------------ part 2: meet the Wick

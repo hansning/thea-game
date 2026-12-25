@@ -2,6 +2,7 @@
 return {
   legacy={
     ["base.barn_cat"]={mood="curious",talent="agility"},
+    ["base.farm_dog"]={mood="loyal",talent="resilience"},
     ["base.cottontail"]={mood="gentle",talent="resilience"},
     ["base.red_fox"]={mood="brave",talent="strength"},
     ["base.rescue_raccoon"]={mood="cautious",talent="agility"},
