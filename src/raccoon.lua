@@ -10,6 +10,7 @@
 -- Gentle by design: the raccoon never gets hurt, it just runs home.
 
 local animals = require("data.animals")
+local testing = require("data.testing")
 local farm = require("src.farm")
 local map = require("src.map")
 local palette = require("data.palette")
@@ -92,7 +93,9 @@ function raccoon.newDay(dayNumber, sunset, weatherId, nightPassed)
   raccoon.scaredBy, raccoon.passedBy = nil, nil
   -- on snowy or frosty nights it stays curled up in its den
   raccoon.visitedTonight = def.staysHomeIn[weatherId or ""] == true
-  -- some nights it's busy elsewhere (the first night it always comes)
+  -- a new farm's first night is quiet (testing mode wants it straight away)
+  if dayNumber < (def.firstNight or 1) and not testing.on then raccoon.visitedTonight = true end
+  -- some nights it's busy elsewhere
   if (dayNumber - 1) % (def.comesEvery or 1) ~= 0 then raccoon.visitedTonight = true end
   -- in Thea's crate, or let go at the gate a few nights ago: it doesn't come
   if raccoon.inCrate or (raccoon.awayUntil and dayNumber < raccoon.awayUntil) then

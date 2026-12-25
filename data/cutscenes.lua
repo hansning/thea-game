@@ -17,44 +17,111 @@
 --   { "face", "up" / "down" / "left" / "right" }
 --   { "say", "words" }               a speech box (A hurries it on)
 --   { "wait", seconds }
+--   { "animal", "fox" or "raccoon", col, row, pose }   an animal comes on (or changes pose:
+--                                    "stand", "eat" for the raccoon, "sit" for the fox)
+--   { "run", "fox", col, row, speed }   it goes there (speed in pixels a second; Thea walks at 90)
+--   { "gone", "fox" }                it's off the stage
+--   { "picture", "folder/name", seconds, from = { zoom, x, y }, to = { zoom, x, y } }
+--                                    a painting fills the screen (assets/scenes/folder/name.jpg)
+--                                    and drifts slowly; x and y slide it, -1 to 1
+--   { "pictureOff" }                 back to the farm
+--   { "tell", "words", extra }       the storyteller's words over a painting (extra seconds to rest)
+--   { "music", "name" }              a piece starts (assets/sounds/name.ogg); it fades when the scene ends
+--   { "chapter" }                    B skips to here first, not right out of the scene
 --
 -- Add  go = true  to a step to start the next one at the same time (the
 -- camera can pan while a line of words is showing).
 -- {name} in the words becomes the hero's name (Thea or Leo).
 
 return {
-  -- The intro (Hans, 2026-12-14): a new game opens with Thea coming home.
-  -- Words by ChatGPT (docs/writing/intro.md, 2026-12-13). About 45 seconds;
-  -- B skips it. The pause menu can play it again.
+  -- The opening, "Going home" (shape by ChatGPT, words by Claude;
+  -- docs/writing/opening_cinematic.md, Hans, 2026-12-24): five paintings, from the city to the lane, in the
+  -- hero's own words. Then a short look at the farm, and the player walks in
+  -- by themselves. About 75 seconds; B skips to the farm, and B again starts
+  -- the game. The pause menu can play it again. The hero is never in the
+  -- paintings, so they suit whoever is playing.
   intro = {
     { "black" },
-    { "card", "Bramblewick", "Three years after the lights went quiet", 5 },
-    -- the old fields, gone back to meadow
-    { "look", 45, 28 },
+    { "music", "going_home" },   -- assets/sounds/going_home.ogg, 98 seconds
     { "place", 39.5, -4, "down" },
-    { "fadeIn", 2, go = true },
-    { "pan", 34, 14, 7, go = true },
-    { "wait", 1.5 },
-    { "say", "The fields have gone wild. Dad would call it a proper rest." },
-    { "wait", 1 },
-    -- in through the gap in the top fence, down the lane
-    { "follow" },
-    { "walk", 39.5, 0.5 },
-    { "say", "I used to race Dad down this lane. I thought it went on forever." },
-    { "walk", 39.5, 6 },
-    { "say", "Home. I can say the word, at least." },
-    { "walk", 39, 9.5 },
-    -- a quiet look toward the burnt barn
-    { "face", "left" },
-    { "wait", 1.2 },
-    { "say", "The barn can wait. I'm not ready to look at it." },
-    -- round to the farmhouse's front door
-    { "walk", 39, 21 },
-    { "walk", 24, 21 },
-    { "walk", 24, 20.4 },
-    { "face", "up" },
+    { "picture", "going_home/1_city", 22, from = { 1 }, to = { 1.05 } },
+    { "fadeIn", 1.5 },
+    -- (E.D.E.N. is an AI, shown by what it did and never explained: Hans, 2026-12-24)
+    { "tell", "E.D.E.N. ran the trams, the lights, the heat. You'd say good morning, and it answered." },
+    { "tell", "Then one evening, six years ago, it said goodbye. Every light in Port Aldery went out." },
+    { "tell", "People call it the Rewind. A hundred years, gone in a night." },
+    { "fadeOut", 0.7 },
+    { "picture", "going_home/2_letters", 21, from = { 1.02 }, to = { 1.08, 0, 1 } },
+    { "fadeIn", 0.8 },
+    -- (their powered arm and brace stopped with everything else: Hans, 2026-12-24)
+    { "tell", "Dad's right arm was a powered one. After the Rewind, he wrote to me left-handed." },
+    { "tell", "Mum's knee brace quit the same day. Every spring they planted a few beds fewer." },
+    { "tell", "She always squeezed one line in at the bottom. \"Don't you worry about us.\"" },
+    { "fadeOut", 0.7 },
+    -- (this one keeps still)
+    { "picture", "going_home/3_last_letter", 1, from = { 1.02 }, to = { 1.02 } },
+    { "fadeIn", 1 },
+    { "tell", "This winter, a letter came in somebody else's handwriting." },
     { "wait", 0.6 },
-    { "say", "The house is still here. So am I. I can start with that." },
-    { "wait", 0.5 },
+    { "tell", "Mum and Dad were gone.", 1.5 },
+    { "wait", 1.2 },
+    { "tell", "Marguerite, from the general store. \"The house is yours, if you want it,\" she wrote." },
+    { "fadeOut", 0.9 },
+    { "picture", "going_home/4_road", 14, from = { 1.08, -0.8 }, to = { 1.08, 0.8 } },
+    { "fadeIn", 1 },
+    { "tell", "When the ice went out, I took the boat across and found a driver with a buggy." },
+    { "tell", "Two days of mud and maple trees. She never once asked why I was going." },
+    { "fadeOut", 0.7 },
+    { "picture", "going_home/5_lane", 15, from = { 1 }, to = { 1.08 } },
+    { "fadeIn", 0.8 },
+    { "tell", "She let me down where our lane begins. \"You'll want to walk the last bit,\" she said." },
+    { "tell", "She was right. I could smell the lake before I could see it." },
+    { "fadeOut", 1 },
+    { "pictureOff" },
+
+    { "chapter" },
+    { "black" },
+    -- the house first, so the player knows where it is, then up the lane to the
+    -- gap in the fence, where the hero is standing (main.lua playIntro lets go there)
+    { "look", 26, 21 },
+    { "place", 39.5, 4, "down" },
+    { "fadeIn", 1.5, go = true },
+    { "wait", 0.8 },
+    { "pan", 39.5, 4, 3 },
+    { "say", "Hi, Mum. Hi, Dad. I'm home." },
+    { "say", "It's a little more overgrown than I remember." },
+  },
+
+  -- Short looks around in the first tasks (data/quests.lua "scene"): the
+  -- camera shows Thea where to go next, instead of a page to read.
+  shed = {
+    { "pan", 25.5, 28, 1.4 },
+    { "say", "Dad's garden shed. All I've got is a shovel and Mum's old can, but his good tools might still be in there." },
+    { "say", "The roof's caved in a little. I could shift those boards. (walk up to the shed, A)" },
+    { "follow" },
+    { "wait", 0.7 },
+  },
+  bed = {
+    { "pan", 30, 29, 1.4 },
+    { "say", "The old field. Dad had it circled on his map: \"good soil\"." },
+    { "say", "One little bed to begin with. Mow some tall grass, dig, rake, plant, then water." },
+    { "say", "(The right tool comes to hand by itself. L and R switch. The list is in my journal: Start.)" },
+    { "follow" },
+    { "wait", 0.7 },
+  },
+  wick = {
+    { "pan", 39.5, 3, 2.4 },
+    { "say", "I should really check out the Wick. Marguerite's note said to come once I'm settled." },
+    { "say", "It's east, I think, just along the bay. (out the gap in the top fence, then follow the road)" },
+    { "follow" },
+    { "wait", 0.9 },
+  },
+  -- the same, too late in the day to find anyone in town
+  wick_late = {
+    { "pan", 39.5, 3, 2.4 },
+    { "say", "I should really check out the Wick. It's east, I think, just along the bay." },
+    { "say", "They'll be closing up by now, though. I'll go in the morning. (my bed is upstairs, A)" },
+    { "follow" },
+    { "wait", 0.9 },
   },
 }

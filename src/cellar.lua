@@ -26,7 +26,7 @@ function cellar.can(farm, p, a)
       and not farm.isWater(p) and not require("src.map").isSolid(p.x, p.y)
   end
   if not c or c.col ~= p.col or c.row ~= p.row then return false end
-  if a.type == "moveCellar" then return cellar.size(c) == 0 end
+  if a.type == "moveCellar" then return cellar.size(c) == 0 and not c.family end   -- (Mum's is dug in)
   if not crops[a.crop] then return false end
   if a.type == "store" then return cellar.size(c) < capacity and carried(farm, a.crop) > 0 end
   return #(c.stock[a.crop] or {}) > 0

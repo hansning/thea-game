@@ -1,5 +1,5 @@
--- src/hero_page.lua: who comes home? Pick Thea or Leo, a skin tone, hair and
--- shirt colour, and a name. Used by New Game (src/title.lua) and, while
+-- src/hero_page.lua: who comes home? Pick Thea or Leo, a skin tone, hair
+-- colour, haircut, shirt, and a name. Used by New Game (src/title.lua) and, while
 -- testing, by "Change hero" in the pause menu (src/pause.lua).
 --
 -- Everything starts filled in, with the cursor on the last row, so one press
@@ -18,8 +18,8 @@ local page = {}
 local HERO_ORDER = { "thea", "theo" }       -- IDs in data/heroes.lua
 local NAME_LONGEST = 10                     -- letters; fits every place a name shows
 local KEYS = { "ABCDEFG", "HIJKLMN", "OPQRSTU", "VWXYZ'-", { "Space", "Erase", "Done" } }
-local ROWS = { "hero", "skin", "hair", "shirt", "name", "done" }
-local LABELS = { hero = "Hero", skin = "Skin", hair = "Hair", shirt = "Shirt", name = "Name" }
+local ROWS = { "hero", "skin", "hair", "style", "shirt", "name", "done" }
+local LABELS = { hero = "Hero", skin = "Skin", hair = "Hair", style = "Cut", shirt = "Top", name = "Name" }
 
 -- A name safe to show: letters, spaces, ' and - only, not too long.
 -- nil if nothing is left (then the hero's own name is used).
@@ -37,9 +37,10 @@ end
 local LISTS = { hero = HERO_ORDER, skin = looks.skin, hair = looks.hair }
 
 -- The choices on a row. Clothes depend on the hero, and on whether this is a new
--- game (just shirts) or "Change hero" (every top that fits them).
+-- game (just the city tops) or "Change hero" (every top that fits them).
 local function listOf(d, row)
-  if row == "shirt" then return d.changing and wardrobe.clothesFor(HERO_ORDER[d.hero], "top") or wardrobe.shirts() end
+  if row == "shirt" then return d.changing and wardrobe.clothesFor(HERO_ORDER[d.hero], "top") or wardrobe.cityTops() end
+  if row == "style" then return wardrobe.stylesFor(HERO_ORDER[d.hero]) end
   return LISTS[row]
 end
 
@@ -53,13 +54,13 @@ function page.choices(d)
   local hero = HERO_ORDER[d.hero]
   if name == heroes[hero].name then name = nil end
   return { hero = hero, name = name, shirt = listOf(d, "shirt")[d.shirt].id,
-           look = { skin = looks.skin[d.skin].id, hair = looks.hair[d.hair].id } }
+           look = { skin = looks.skin[d.skin].id, hair = looks.hair[d.hair].id, style = listOf(d, "style")[d.style].id } }
 end
 
 -- Dress the hero in what's picked so far
 local function preview(d)
   local c = page.choices(d)
-  wardrobe.dress(c.hero, wardrobe.with(d.changing and wardrobe.worn or wardrobe.start, c.shirt), c.look)
+  wardrobe.dress(c.hero, wardrobe.with(d.changing and wardrobe.worn or wardrobe.arriveIn, c.shirt), c.look)
 end
 
 -- now (optional) = the hero being changed: { hero, name, shirt, look }
@@ -72,6 +73,7 @@ function page.open(state, now)
     name = now.name or "", row = #ROWS, changing = now.hero ~= nil,
   }
   state.heroPage.shirt = indexOf(listOf(state.heroPage, "shirt"), now.shirt)
+  state.heroPage.style = indexOf(listOf(state.heroPage, "style"), look.style)
   preview(state.heroPage)
 end
 
@@ -148,7 +150,7 @@ function page.update(state, input, onDone, onBack)
     local wearing = listOf(d, "shirt")[d.shirt]
     d[row] = (d[row] - 1 + step) % #listOf(d, row) + 1
     if row == "hero" then                  -- the other hero's list is different: find the same clothes in it
-      d.shirt = 1                          -- (or a shirt, if they don't fit)
+      d.style, d.shirt = 1, 1              -- (or a shirt, if they don't fit)
       for i, o in ipairs(listOf(d, "shirt")) do if o == wearing then d.shirt = i end end
     end
     preview(d)
@@ -197,7 +199,7 @@ function page.draw(state)
     sprites.drawPainted(sheet, "stand_front", 0, x + 120, y + 350, false, 4.6)
     sprites.drawPainted(sheet, "stand_back", 0, x + 120, y + 580, false, 3.4)
 
-    local left, right, rowH = x + 234, x + w - 20, 82
+    local left, right, rowH = x + 234, x + w - 20, 71
     for i, row in ipairs(ROWS) do
       local ry = y + 100 + (i - 1) * rowH
       if i == d.row then
@@ -207,23 +209,23 @@ function page.draw(state)
       love.graphics.setColor(palette.get("bark"))
       if row == "done" then
         love.graphics.setFont(hud.font)
-        love.graphics.printf(d.changing and "That's me" or "Come home", left, ry + 14, right - left, "center")
+        love.graphics.printf(d.changing and "That's me" or "Come home", left, ry + 9, right - left, "center")
       else
         love.graphics.setFont(hud.smallFont)
-        love.graphics.print(LABELS[row], left + 16, ry + 18)
+        love.graphics.print(LABELS[row], left + 16, ry + 13)
         local item = listOf(d, row) and listOf(d, row)[d[row]]
-        local words = row == "hero" and hero.name or row == "name" and shownName(d) or item.name
+        local words = row == "hero" and hero.name or row == "name" and shownName(d) or item.name or item[HERO_ORDER[d.hero]]
         if row == "shirt" then words = words:gsub(" shirt$", "") end
         love.graphics.setColor(palette.get("ink"))
-        love.graphics.printf(words, left + 100, ry + 18, right - left - 170, "right")
+        love.graphics.printf(words, left + 100, ry + 13, right - left - 170, "right")
         if row == "skin" or row == "hair" then
           local c = item.colour or item.swatch
           love.graphics.setColor(c[1], c[2], c[3])
         elseif row == "shirt" then
-          love.graphics.setColor(palette.get(item.swatch or "cream"))
+          love.graphics.setColor(palette.get(item.swatch or "cream", item.swatch and 1 or 0))   -- (only the farm shirts have a colour to show)
         end
-        if row ~= "hero" and row ~= "name" then
-          love.graphics.circle("fill", right - 36, ry + 34, 17)
+        if row == "skin" or row == "hair" or row == "shirt" then
+          love.graphics.circle("fill", right - 36, ry + 28, 17)
         end
       end
     end

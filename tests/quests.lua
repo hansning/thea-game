@@ -23,7 +23,10 @@ end
 
 -- A pretend game: a bag with soup and vegetables, money, friendships
 local game = { money = 0, said = {}, have = {}, friends = {} }
+local date = { "spring", 1, 1 }      -- the season, the day of it and the year
 quests.hooks = {
+  date = function() return date[1], date[2], date[3] end,
+  storySkipped = function() return false end,
   already = function() return 0 end,
   skip = function(step) return step.needs == "insects" end,   -- like testing mode: no bugs
   reward = function(q)
@@ -39,21 +42,18 @@ quests.hooks = {
 local function state(id) return quests.status[id] and quests.status[id].state end
 local function pages() local n = #quests.inbox; quests.inbox = {}; return n end
 
--- 1. A new farm: the note on the table and the first bed start at once
+-- 1. A new farm: the first tasks come one after another (data/opening.lua)
 quests.reset()
-check(state("base.q_home") == "active" and state("base.q_shed") == "active", "the first two tasks start on a new farm")
-check(state("base.q_bed") == nil, "the first bed waits for the shed's tools")
-check(pages() == 2, "two pages to read at the start")
-check(state("base.q_wick") == nil, "later tasks haven't come along yet")
+check(state("base.q_home") == "active" and state("base.q_shed") == nil, "a new farm starts with one task, the boxes")
+check(quests.nextPage(false, function(p) return not p.indoors end) == nil, "the note waits until she's indoors")
+check(quests.nextPage().title == "Home again", "and then she reads it")
 
 quests.event("sort"); quests.event("sort")
 check(state("base.q_home") == "active", "two boxes isn't enough")
 quests.event("sort")
 check(state("base.q_home") == "done", "three boxes finish Home again")
-check(state("base.q_cat") == "active", "the barn cat comes next")
-check(pages() == 2, "a page of Mum's diary, then the cat's note")
-for _ = 1, 3 do quests.event("pet", "base.barn_cat") end
-check(state("base.q_cat") == "done", "the barn cat, petted on 3 days")
+check(state("base.q_shed") == "active" and state("base.q_bed") == nil, "the shed comes next, and the bed waits for its tools")
+check(quests.nextPage().title == "From Mum's diary" and quests.nextPage().scene == "shed", "a page of Mum's diary, then a look at the shed")
 
 -- clearing the shed brings the first bed along
 quests.event("shed")
@@ -63,11 +63,20 @@ pages()
 for _ = 1, 4 do quests.event("plant", "base.carrot") end
 for _, k in ipairs({ "mow", "loosen", "rake" }) do for _ = 1, 4 do quests.event(k) end end
 check(state("base.q_bed") == "active", "watering still to do")
+check(state("base.q_wick") == nil, "Meet the Wick waits for the bed")
 for _ = 1, 6 do quests.event("water") end
 check(state("base.q_bed") == "done", "a first bed is done")
-check(state("base.q_wick") == "waiting", "Meet the Wick waits for a letter in the morning")
+check(state("base.q_first_night") == "active" and state("base.q_wick") == nil and quests.nextPage() == nil,
+  "the first evening comes next, without a page to read")
+check(state("base.q_cat") == nil, "the barn cat waits for the second day")
+quests.event("supper")
+check(state("base.q_wick") == nil, "supper, and then a night's sleep")
+quests.event("sleep")
+check(state("base.q_wick") == "active" and quests.nextPage().scene == "wick", "Meet the Wick begins in the morning")
 quests.morning(2)
-check(state("base.q_wick") == "active" and pages() == 1, "the letter comes under the door")
+check(state("base.q_cat") == "active" and pages() == 1, "the cat's note comes on day 2")
+for _ = 1, 3 do quests.event("pet", "base.barn_cat") end
+check(state("base.q_cat") == "done", "the barn cat, petted on 3 days")
 
 -- 2. The Wick: visiting, then three different people
 quests.event("visit", "base.village")
@@ -157,11 +166,17 @@ for _, q in ipairs(require("data.quests")) do
     check(state(q.id) == "active", q.title .. " begins on arriving")
     for _, step in ipairs(q.steps) do
       for n = 1, step.count or 1 do quests.event(step.kind, step.what or n, 1, step.where) end
+      if step.kind == "give" then
+        game.have[step.what] = step.count
+        quests.talk(step.to)
+      end
     end
   end
 end
 local _, _, done, total = quests.journal()
-check(#done == total, "all " .. total .. " tasks done")
+local seasonal = 0
+for _, q in ipairs(list) do if q.season then seasonal = seasonal + 1 end end
+check(#done == total - seasonal, "every task without a season is done")
 
 -- 5. Saving and loading by task ID, keeping tasks this version doesn't know
 local saved = quests.saveData()
@@ -174,9 +189,13 @@ check(state("base.q_home") == "active", "an older save without tasks starts them
 
 -- 6. Testing mode without the barn cat: her task is quietly done, no note to read
 quests.hooks.skip = function(step) return step.needs ~= nil end
-quests.reset(); pages()
+quests.reset()
 for _ = 1, 3 do quests.event("sort") end
-check(state("base.q_cat") == "done" and pages() == 1, "a task testing mode can't run is skipped without a note")
+quests.event("shed")
+for _, kind in ipairs({ "mow", "loosen", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
+pages()
+quests.morning(2)
+check(state("base.q_cat") == "done" and pages() == 0, "a task testing mode can't run is skipped without a note")
 
 
 local bugs = quests.byId["base.q_bugs"]
@@ -201,4 +220,133 @@ quests.event("net", "base.monarch")
 check(state("base.q_bugs") == "active", "a repeat of an early catch cannot be the third kind")
 quests.event("net", "base.firefly")
 check(state("base.q_bugs") == "done", "a third species completes the guide")
+
+-- 7. "Quiet as a rabbit" comes after "Meet the Wick" (not after Paloma's guide)
+quests.hooks.already = function() return 0 end
+-- (a real save has the opening tasks done by now; without them they'd start again and add letters)
+local function saveWith(more)
+  local data = {}
+  for _, id in ipairs({ "base.q_home", "base.q_shed", "base.q_bed", "base.q_cat", "base.q_wick" }) do
+    local counts = {}
+    for i, step in ipairs(quests.byId[id].steps) do counts[i] = step.count or 1 end
+    data[id] = { s = "done", c = counts }
+  end
+  for id, saved in pairs(more or {}) do data[id] = saved end
+  return data
+end
+quests.loadData(saveWith(), 3)
+check(state("base.q_bugs") == "waiting" and state("base.q_rabbit") == "waiting" and pages() == 0,
+  "after Meet the Wick, both of Paloma's tasks are waiting")
+quests.talk("base.paloma")
+check(state("base.q_bugs") == "active" and state("base.q_rabbit") == "waiting" and pages() == 1,
+  "Paloma gives the field guide first, one task per chat")
+quests.talk("base.paloma")
+check(state("base.q_bugs") == "active" and state("base.q_rabbit") == "active" and pages() == 1,
+  "a second chat gives the rabbit task even while the guide is unfinished")
+
+-- Older save partway through the guide, with the rabbit already tame when Paloma asks
+quests.hooks.already = function(step)
+  return (step.kind == "tame" and step.what == "base.cottontail") and 1 or 0
+end
+quests.loadData(saveWith({ ["base.q_bugs"] = { s = "active", c = { 1, 1 } } }), 8)
+check(state("base.q_bugs") == "active" and state("base.q_rabbit") == "waiting" and pages() == 0,
+  "loading a save partway through the guide unlocks the rabbit task as waiting")
+quests.talk("base.paloma")
+check(state("base.q_rabbit") == "done" and state("base.q_bugs") == "active"
+  and quests.status["base.q_bugs"].counts[2] == 1,
+  "if the cottontail is already tame when Paloma asks, the task finishes at once")
+quests.hooks.already = function() return 0 end
+
+-- 8. The rest of the year (data/quests_year.lua)
+quests.hooks.skip = function() return false end
+quests.hooks.tally = function() return 999 end
+local function done(id)
+  local counts = {}
+  for i, step in ipairs(quests.byId[id].steps) do counts[i] = step.count or 1 end
+  return { s = "done", c = counts }
+end
+local function springDone()
+  local data = {}
+  for _, q in ipairs(list) do if not q.season and not q.at then data[q.id] = done(q.id) end end
+  return data
+end
+local function seasonTasks()      -- how many season tasks have come along
+  local n = 0
+  for _, q in ipairs(list) do if q.season and quests.status[q.id] then n = n + 1 end end
+  return n
+end
+date = { "spring", 25, 1 }
+quests.loadData(springDone(), 25)
+check(seasonTasks() == 0, "the second spring's tasks stay away in the first")
+date = { "autumn", 28, 1 }
+quests.loadData(springDone(), 88)
+check(seasonTasks() == 1, "someone who's behind gets one season task, not a heap")
+quests.morning(89)
+quests.loadData(quests.saveData(), 90)
+check(seasonTasks() == 1, "and no second one for a few days, even after a reload")
+quests.morning(91)
+check(seasonTasks() == 2, "then the next one")
+
+-- Bringing one thing isn't blocked by another task that's still half done
+date = { "autumn", 28, 1 }
+local give = { ["base.q_autumn_walnuts"] = { s = "active", c = { 0, 0 } }, ["base.q_autumn_pawpaw"] = { s = "active", c = { 1, 0 } } }
+local data = springDone()
+for id, st in pairs(give) do data[id] = st end
+quests.loadData(data, 88)
+game.have = { ["base.pawpaw_fruit"] = 2 }
+quests.talk("base.farida")
+check(state("base.q_autumn_pawpaw") == "done" and state("base.q_autumn_walnuts") == "active", "a finished errand isn't held up by an unfinished one")
+
+-- "Report back" only counts once there's something to report
+data = springDone(); data["base.q_summer_fireflies"] = { s = "active", c = { 0, 0 } }
+quests.loadData(data, 40)
+quests.talk("base.paloma")
+quests.event("net", "base.firefly", 3)
+check(state("base.q_summer_fireflies") == "active", "a chat before the fireflies isn't a report")
+quests.talk("base.paloma")
+check(state("base.q_summer_fireflies") == "done", "a chat after them is")
+
+-- Testing mode: story pages wait, the year's own pages still open
+quests.inbox = { { title = "a", story = true }, { title = "b" } }
+check(quests.nextPage(true).title == "b" and quests.nextPage(true) == nil and quests.nextPage().title == "a",
+  "testing mode only holds back the first spring's pages")
+
+-- Every one of them can be started, finished, and is kept short enough to read
+local places, people = require("data.places"), require("data.villagers").people
+local map = require("src.map")
+quests.hooks.have = function() return 999 end
+quests.hooks.take = function() end
+for _, q in ipairs(require("data.quests_year")) do
+  date = { q.season or "summer", q.seasonDay or 1, q.year or 1 }
+  data = springDone()
+  for _, a in ipairs(q.after or {}) do data[a] = done(a) end
+  for _, other in ipairs(list) do if other.season and other ~= q and not data[other.id] then data[other.id] = done(other.id) end end
+  quests.loadData(data, 200)
+  quests.morning(200)
+  if q.at then quests.arrive(q.at) end
+  if people[q.from] then quests.talk(q.from) end
+  local ok = state(q.id) == "active"
+  local last
+  for _, s in ipairs(q.steps) do
+    if s.kind == "look" then
+      -- the thing to look at is really on that place's map
+      local found = false
+      for _, region in pairs(map.regions) do
+        if region.place == s.where then
+          for row = region.first, region.last do
+            for col = 1, map.cols or 200 do if map.letter(col, row) == s.what then found = true end end
+          end
+        end
+      end
+      if s.where == "base.lookout_ridge" and s.what == "-" then found = true end   -- (the bench: src/hot_spring.lua)
+      ok = ok and found
+      if not found then print("nothing to look at:", q.id, s.where, s.what) end
+    end
+    if s.kind == "give" or s.last then last = s
+    else quests.event(s.kind, s.kind == "pet" and s.what[1] or s.what, s.count, s.where) end
+  end
+  if last then quests.talk(last.to or last.what) end
+  check(ok and state(q.id) == "done", q.id .. " can be started and finished")
+  check(#q.title <= 23 and #q.done <= 95, q.id .. " has a short title and ending")
+end
 print("All quest checks passed")

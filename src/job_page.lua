@@ -8,10 +8,12 @@ local data = require("data.stats")
 
 local page = {}
 
--- onDone(job ID) starts the game; onBack() returns to the hero page
+-- Call when the page is shown (it's drawn once before its first update)
+function page.open(state) state.jobIndex = state.jobIndex or 1 end
+
+-- onDone(job ID) goes on to the last page (src/pet_page.lua); onBack() returns to the hero page
 function page.update(state, input, onDone, onBack)
   local n = #data.jobs
-  state.jobIndex = state.jobIndex or 1
   if input.wasPressed("back") or input.wasPressed("pause") then onBack(); return end
   if input.wasPressed("up") then state.jobIndex = (state.jobIndex - 2) % n + 1 end
   if input.wasPressed("down") then state.jobIndex = state.jobIndex % n + 1 end
@@ -51,7 +53,7 @@ function page.draw(state)
   love.graphics.setColor(palette.get("leaf_dark"))
   love.graphics.printf(table.concat(words, "   "), x + 16, ty + small:getHeight() + 6, w - 32, "center")
   love.graphics.setColor(palette.get("driftwood"))
-  love.graphics.printf("Up/Down choose   A start   B back", x, y + h - small:getHeight() - 16, w, "center")
+  love.graphics.printf("Up/Down choose   A next   B back", x, y + h - small:getHeight() - 16, w, "center")
 end
 
 return page

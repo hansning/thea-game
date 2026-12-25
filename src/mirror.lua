@@ -1,7 +1,8 @@
 -- src/mirror.lua: the looking glass over the hero's dresser, upstairs at home.
 --
 -- Shows the clothes the hero owns (bought at the general store) beside a big
--- mirror, one kind at a time: tops, bottoms, one-piece, shoes, accessories.
+-- mirror, one kind at a time: tops, bottoms, one-piece, shoes, hats, accessories. The
+-- last kind is hair: every haircut is free, any time.
 -- Moving through the list tries each one on in the glass; A puts it on (or takes an
 -- accessory off), and B closes, keeping what's on. L / R changes the kind, Left / Right
 -- turns around.
@@ -23,13 +24,33 @@ function mirror.clothes(heroId, slot)
   return list
 end
 
+local tabs = {}
+for i, slot in ipairs(wardrobe.slots) do tabs[i] = slot end
+tabs[#tabs + 1] = { id = "hair", name = "Hair" }
+mirror.tabs = tabs
+
 local function heroOf(state) return state.hero or "thea" end
-local function listOf(state) return mirror.clothes(heroOf(state), wardrobe.slots[state.mirror.tab].id) end
+local function onHair(state) return tabs[state.mirror.tab].id == "hair" end
+local function listOf(state)
+  if onHair(state) then return wardrobe.stylesFor(heroOf(state)) end
+  return mirror.clothes(heroOf(state), tabs[state.mirror.tab].id)
+end
+
+-- Is this piece, or this haircut, the one they have now?
+local function isOn(state, o)
+  if onHair(state) then return wardrobe.styleOf(wardrobe.look, heroOf(state)) == o end
+  return wardrobe.isOn(o.id)
+end
+
+local function lookWith(style)
+  return { skin = wardrobe.look.skin, hair = wardrobe.look.hair, style = style }
+end
 
 -- Show the chosen piece in the glass, with the rest of what's on
 local function tryOn(state)
   local o = listOf(state)[state.mirror.row]
   local worn = wardrobe.worn
+  if onHair(state) then wardrobe.dress(heroOf(state), worn, lookWith(o.id)); return end
   if o and not wardrobe.isOn(o.id) then worn = wardrobe.with(worn, o.id) end
   wardrobe.dress(heroOf(state), worn, wardrobe.look)
 end
@@ -37,27 +58,42 @@ end
 local function openTab(state, tab)
   local m = state.mirror
   m.tab, m.row = tab, 1
-  for i, o in ipairs(listOf(state)) do if wardrobe.isOn(o.id) then m.row = i end end
+  for i, o in ipairs(listOf(state)) do if isOn(state, o) then m.row = i end end
   tryOn(state)
 end
 
 function mirror.open(state)
-  state.menu, state.mirror = "mirror", { back = false }
-  openTab(state, 1)
+  local found = wardrobe.search()          -- the first look in the dresser finds Mum's apron
+  state.menu, state.mirror = "mirror", { back = false, before = {}, found = found }
+  for _, id in pairs(wardrobe.worn) do state.mirror.before[id] = true end
+  local tab = 1
+  if found then for i, t in ipairs(tabs) do if t.id == found.slot then tab = i end end end
+  openTab(state, tab)
 end
+
+-- Other code can set this: called with each outfit ID that was put on, once the mirror has
+-- closed (so a memory can play). Nothing the hero wears is ever needed for farm work.
+mirror.onWorn = nil
 
 function mirror.update(state, input)
   local m, list = state.mirror, listOf(state)
   if input.wasPressed("back") or input.wasPressed("pause") then
     wardrobe.apply(heroOf(state))
     state.menu, state.mirror = nil, nil
+    if mirror.onWorn then
+      for _, id in pairs(wardrobe.worn) do if not m.before[id] then mirror.onWorn(id) end end
+    end
     return
   end
   if input.wasPressed("left") or input.wasPressed("right") then m.back = not m.back end
   local turn = (input.wasPressed("nextPage") and 1 or 0) - (input.wasPressed("prevPage") and 1 or 0)
-  if turn ~= 0 then openTab(state, (m.tab - 1 + turn) % #wardrobe.slots + 1); return end
+  if turn ~= 0 then openTab(state, (m.tab - 1 + turn) % #tabs + 1); return end
   if #list == 0 then return end
-  if input.wasPressed("confirm") then
+  if input.wasPressed("confirm") and onHair(state) then
+    wardrobe.setLook(lookWith(list[m.row].id))
+    wardrobe.apply(heroOf(state))
+    return
+  elseif input.wasPressed("confirm") then
     wardrobe.choose(list[m.row].id, nil, heroOf(state))      -- (owned already, so no money is needed)
     return
   end
@@ -109,7 +145,7 @@ function mirror.draw(state)
   love.graphics.printf("L", left + 14, y + 91, 60, "left")
   love.graphics.printf("R", right - 74, y + 91, 60, "right")
   love.graphics.setColor(palette.get("bark"))
-  love.graphics.printf(wardrobe.slots[m.tab].name, left, y + 91, right - left, "center")
+  love.graphics.printf(tabs[m.tab].name, left, y + 91, right - left, "center")
 
   -- the clothes, scrolling when there are more than fit
   local listTop, listBottom = y + 142, y + h - small:getHeight() * 2 - 28
@@ -123,23 +159,31 @@ function mirror.draw(state)
       love.graphics.rectangle("fill", left, ry, right - left, rowH - 8, 10)
     end
     love.graphics.setColor(palette.get("ink"))
-    love.graphics.print(o.name, left + 14, ry + (rowH - 8 - small:getHeight()) / 2)
-    if wardrobe.isOn(o.id) then                      -- a dot: it's on
+    love.graphics.print(o.name or o[id], left + 14, ry + (rowH - 8 - small:getHeight()) / 2)
+    if isOn(state, o) then                           -- a dot: it's on
       love.graphics.setColor(palette.get("leaf_dark"))
       love.graphics.circle("fill", right - 18, ry + (rowH - 8) / 2, 7)
     end
   end
   screen.clip()
   hud.scrollArrows(right - 8, listTop, listBottom, scroll > 0, scroll + view < total)
-  if #list < 2 then
+  local full = wardrobe.byId[wardrobe.worn.full or ""]
+  if onHair(state) and full and full.ownHair then
+    love.graphics.setColor(palette.get("driftwood"))
+    love.graphics.printf("My headband keeps my hair up in these.", left + 14, listTop + #list * rowH + 10, right - left - 28)
+  end
+  if m.found and list[m.row] == m.found then
+    love.graphics.setColor(palette.get("driftwood"))
+    love.graphics.printf(m.found.found, left + 14, listTop + #list * rowH + 16, right - left - 28)
+  elseif #list < 2 then
     love.graphics.setColor(palette.get("driftwood"))
     love.graphics.printf((#list == 0 and "I don't have any yet." or "Not much to choose from.")
-      .. (#wardrobe.clothesFor(id, wardrobe.slots[m.tab].id) > #list and " The general store in the Wick sells more." or ""), left + 14, listTop + #list * rowH + 16, right - left - 28)
+      .. (#wardrobe.clothesFor(id, tabs[m.tab].id) > #list and " The general store in the Wick sells more." or ""), left + 14, listTop + #list * rowH + 16, right - left - 28)
   end
 
-  local on = list[m.row] and wardrobe.comesOff(list[m.row]) and wardrobe.isOn(list[m.row].id)
+  local on = not onHair(state) and list[m.row] and wardrobe.comesOff(list[m.row]) and wardrobe.isOn(list[m.row].id)
   love.graphics.setColor(palette.get("driftwood"))
-  love.graphics.printf("Up/Down try on   Left/Right turn\n" .. (on and "A take it off" or "A wear it") .. "   B done", x, listBottom + 10, w - 20, "center")
+  love.graphics.printf("Up/Down try on   Left/Right turn\n" .. (on and "A take it off" or onHair(state) and "A keep it" or "A wear it") .. "   B done", x, listBottom + 10, w - 20, "center")
 end
 
 return mirror

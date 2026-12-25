@@ -111,7 +111,7 @@ local state = {
   titlePage = "menu",
   titleIndex = 1,
   options = { music = 7, sound = 7, showHints = true },
-  hasSave = false,
+  spots = {},                       -- the save spots, as the start screen shows them (save.peek)
   beeHotel = nil,                   -- where the bee hotel stands: { col, row }, once placed
   placing = false,                  -- what Thea is carrying to a spot: "base.bee_hotel", "base.scarecrow",
                                     -- "base.field_stakes" (marking a new field) or false
@@ -139,7 +139,7 @@ local paused = false      -- true while the game is in the background (love.focu
 local hasFocus, isVisible = true, true
 local later = {}          -- little effects waiting to happen (see wait below)
 local touchUpdate, touchDraw
-local quickStart          -- testing mode: straight into the game (written further down)
+local quickStart          -- for the speed tools: straight into the game (written further down)
 local worldToLogical, touchHold   -- touch helpers, written further down
 local lastZoom = 1        -- the zoom of the last drawn frame (touch taps use it to find the spot)
 
@@ -154,15 +154,18 @@ local function heroName()
   return state.heroName or (heroes[state.hero or "thea"] or heroes.thea).name
 end
 
--- Story lines say {name}, {they}, {them}, {their} for the hero (data/heroes.lua),
+-- Story lines say {name}, {they}, {them}, {their} for the hero (data/heroes.lua) and
+-- {pet} for the animal picked at New Game ("barn cat" or "farm dog"),
 -- so Thea and Leo share one story. Thea is the default.
 local function heroText(text)
   local hero = heroes[state.hero or "thea"] or heroes.thea
   return (text:gsub("{(%a+)}", function(key)
-    local word = key == "name" and heroName() or hero[key]
+    local word = key == "name" and heroName() or key == "pet" and critters.starterName() or hero[key]
     return type(word) == "string" and word or nil
   end))
 end
+
+game.heroText = heroText
 
 local function say(text)
   text = heroText(text)
@@ -171,11 +174,26 @@ local function say(text)
   journal.note(text, day.monthName() .. " " .. day.dayOfMonth() .. ", " .. day.clockText())   -- the journal's Notes page
 end
 
+-- A passing thought: shown like any other line, but not kept in the journal's
+-- Notes, because it can come back (src/opening.lua)
+local function think(text)
+  state.message = heroText(text)
+  state.messageTimer = hud.messageSeconds(state.message)
+end
+
 -- Lines waiting their turn: said one after another, once the last has shown
 -- for a while (a finished task's line waits behind what a villager says)
 local sayQueue = {}
 local function sayNext(text) table.insert(sayQueue, text) end
 game.sayNext = sayNext
+-- Mum's apron brings back a memory of how she started a day (data/opening.lua).
+-- (farm.finds is only on farms from this version on: older heroes always had the apron)
+require("src.mirror").onWorn = function(id)
+  if not farm.finds then return end
+  farm.finds.thought = farm.finds.thought or {}
+  local memory = require("src.opening").worn(id, farm.finds.thought)
+  if memory then sayNext(memory) end
+end
 require("src.growth").onCareLevel = sayNext
 stats.say = sayNext
 
@@ -253,12 +271,11 @@ function love.load()
   makeCanvases()
   player.energy = stats.energyMax()
   farm.setup()
-  state.hasSave = save.load() ~= nil
   local options, optionsErr = save.loadOptions()
   state.options = options
   state.optionsNote = optionsErr and ("Options could not be loaded: " .. tostring(optionsErr)) or nil
   if optionsErr then print(state.optionsNote) end
-  if testing.on and testing.quickStart then quickStart() end
+  if testing.quickStart then quickStart() end
 end
 
 -- How much energy an action takes (0 if it's free)
@@ -278,6 +295,13 @@ end
 require("src.find_target")(game)
 
 -- Sleep: fade out, start a new morning, fade back in
+-- Fade the screen out, do fn in the dark, and fade back in
+local fadeDo
+function game.fade(fn)
+  if sleepTimer then return end
+  sleepTimer, fadeDo = 0, fn
+end
+
 local function goToSleep(why)
   if sleepTimer then return end
   require("src.hot_spring").leave()        -- (out of the water first)
@@ -290,6 +314,13 @@ end
 -- How fast wet ground dries right now: the weather, and slower at night
 local function dryRate()
   return weather.today.dry * (day.isNight() and farming.nightDrying or 1)
+end
+
+-- Hours that go by at once while she's busy indoors: the crops carry on growing
+function game.passHours(hours)
+  farm.passTime(hours * farming.secondsPerHour, dryRate(), game.growRate())
+  day.hour = day.hour + hours
+  villagers.settle(day.hour)
 end
 
 require("src.wake_up")(game)
@@ -331,7 +362,7 @@ local function onCraft(recipe)
       or recipe.id == "base.poly_tunnel" and "A whole poly tunnel! It needs a big, flat, open spot. The grass east of the lane, maybe? (face the spot, A)"
       or "A cold frame! Any open spot will do. (face an empty spot, A)")
   elseif game.toolById(recipe.id) then
-    say("A " .. recipe.name:lower() .. "! It's waiting on the tool rack.")
+    say("A " .. recipe.name:lower() .. "! It's waiting on the rack in the shed.")
   elseif deterrentDefs[recipe.id] then
     state.placing = recipe.id
     say("A " .. game.placingName(recipe.id) .. "! It should go near the crops. (face an empty spot, A)")
@@ -340,9 +371,6 @@ local function onCraft(recipe)
   end
 end
 
--- Start a brand-new farm: wipe the save and put everything back to day 1.
--- (Done in place rather than restarting the program, which the browser
--- version can't do.)
 -- Testing mode's head start for a new game (data/testing.lua): every crop's
 -- seeds, materials, and a big garden of raked beds. The beds are made with the
 -- same farm actions the game uses (loosen, then rake), so they're ordinary beds.
@@ -401,11 +429,17 @@ local function testingKit()
   end
 end
 
-local function newFarm()
-  save.clear()
+-- Put everything back to day 1. (Done in place rather than restarting the
+-- program, which the browser version can't do.)
+local function resetFarm()
+  -- (out of the armchair, the water or off the rocks, if she quit from there)
+  require("src.hot_spring").leave()
+  require("src.climb").leave()
+  require("src.rest").stop()
   day.number, day.shift, day.hour = 1, 0, farming.dayStartHour
   weather.setDay(1)
   farm.setup()
+  if not testing.on then require("src.farm_finds").newFarm(farm) end
   stats.newGame(stats.job)               -- (the job picked at New Game, or the same one again)
   bag.items, bag.built = {}, {}
   market.reset()
@@ -423,7 +457,6 @@ local function newFarm()
   state.canCapacity = farming.canCapacity
   state.water = state.canCapacity
   state.toolIndex, state.speedIndex, state.menu = 1, farming.startSpeed, nil
-  state.hasSave = false
   state.seed, state.tab = "base.carrot", 1
   player.x, player.y, player.facing = map.startX, map.startY, "down"
   player.energy, player.action = stats.energyMax(), nil
@@ -431,21 +464,29 @@ local function newFarm()
   raccoon.newDay(1, day.sunset(), weather.today.id)
   require("src.encounter").stop(false)
   critters.reset(love.math.random(1,1000000))
-  critters.newDay(day.number)
   catching.reset()
   villagers.reset()
   chunks.loadData(nil)          -- the fog comes back over the area map
   later, sayQueue = {}, {}
   require("src.requests").load(nil)
+  require("src.opening").stop()
   quests.reset()                -- the tasks start again from the note on the table
+  critters.newDay(day.number)   -- after quests.reset, so the cat starts by the porch
   freshness.loadData(nil)
   farmersMarket.loadData(nil)
   plants.loadData(nil)
   seedlings.reset()
   guide.loadData(nil)
   villagers.marketDay = farmersMarket.isMarketDay(day.number)
+end
+
+-- Start a brand-new farm: wipe the save in this spot too
+local function newFarm()
+  save.clear()
+  resetFarm()
   testingKit()
-  if not (testing.on and testing.skipStory) then say("Home again. All I have is a shovel and a watering can... Dad's other tools must still be in the garden shed.") end
+  -- a real game opens with the guided first tasks (data/opening.lua)
+  if not (testing.on and testing.skipStory) then require("src.opening").start() end
 end
 
 -- The intro (src/cutscene.lua, data/cutscenes.lua): Thea comes home. It plays
@@ -461,21 +502,64 @@ local function playIntro(replay)
       if replay then
         player.x, player.y, player.facing, state.scene = back.x, back.y, back.facing, back.scene
       else
-        player.x, player.y, player.facing = map.startX, map.startY, "down"
+        -- just inside the gap in the top fence, where the scene leaves the hero
+        -- (skipped or not): the walk to the house is the player's own
+        player.x, player.y = map.gateX, map.gateY
+        player.facing = "down"
       end
       player.animTime = 0
     end,
   })
 end
 
-local function startNewGame(choices)
+-- A short scene in the middle of play (data/cutscenes.lua): it starts and ends where Thea is
+local function playScene(name)
+  cutscene.start(name, { player = player, map = map, name = heroName(), words = heroText })
+end
+
+-- What Thea's thoughts in the opening depend on (src/opening.lua)
+local function openingContext()
+  local seeds = 0
+  for id in pairs(require("data.crops")) do seeds = seeds + market.seeds(id) end
+  return {
+    region = map.regionAt(player.feetTile()), water = state.water, seeds = seeds,
+    late = day.hour >= require("data.opening").lateHour,
+    -- worn down, and hasn't had lunch yet
+    hungry = farm.finds and player.energy < require("data.opening").lunch.below
+      and not (farm.finds.thought and farm.finds.thought.lunch),
+    -- still farming in clothes from the city, with boxes left that may hold something better
+    cityClothes = farm.finds and not (farm.finds.thought and farm.finds.thought.clothes)
+      and wardrobe.worn.bottom ~= "base.trousers" and not wardrobe.worn.full
+      and not wardrobe.owned[require("data.opening").clothes.item] and require("src.house").boxesLeft() > 0,
+    -- (seed tins still hidden, and the energy to plant what's in them)
+    tins = farm.finds and farm.finds.tins and next(farm.finds.tins) ~= nil and player.energy > 40,
+    tired = function(job)
+      return player.energy < (job == "sort" and require("data.house").energy or game.energyCost(job))
+    end,
+    carries = function(id)
+      for _, c in ipairs(state.carried) do if c == id then return true end end
+      return false
+    end,
+  }
+end
+
+-- Every game lives in a spot: 1 to 3 for real games, or "testing", which also
+-- turns on the extras in data/testing.lua (and only there).
+local function useSpot(spot)
+  save.use(spot)
+  testing.on = spot == "testing"
+end
+
+local function startNewGame(spot, choices)
+  useSpot(spot)
   choices = choices or {}                 -- from src/hero_page.lua
   state.hero = heroes[choices.hero or ""] and choices.hero or "thea"
   state.heroName = choices.name
   player.hero = state.hero
-  wardrobe.reset(choices.shirt)
+  wardrobe.newGame(choices.shirt)
   wardrobe.setLook(choices.look)
   wardrobe.apply(state.hero)
+  critters.starter = choices.pet or "base.barn_cat"  -- who's waiting at the porch (src/pet_page.lua)
   stats.job = choices.job                -- their old job in the city (src/job_page.lua)
   newFarm()
   state.scene, state.menu = "place", nil
@@ -483,34 +567,33 @@ local function startNewGame(choices)
   if not (testing.on and testing.skipStory) then playIntro() end
 end
 
-local function continueGame()
+local function continueGame(spot)
+  useSpot(spot)
   local data = save.load()
   if not data then
-    state.hasSave = false
     state.titleNote = "No saved farm was found."
     return
   end
-  farm.setup()
+  resetFarm()          -- (nothing left over from another spot played before this one)
   game.applySave(data)
   day.hour = stats.wakeHour()
   player.energy = stats.energyMax()
   player.action = nil
-  sleepTimer = nil
+  sleepTimer, fadeDo = nil, nil
   game.travel = nil
   player.x, player.y = map.bedsideX, map.bedsideY
   state.scene, state.menu = "place", nil
   state.titleNote = nil
+  -- closed the game before reading the first page of the task she's on? Here it is again
+  local opening = require("src.opening")
+  local step, done = opening.current()
+  if opening.on and step and done == 0 then quests.remind(step.task) end
   say("Back on the farm. " .. day.dateText(true) .. ". " .. (weather.today.tip or "A mild day. Good for farming."))
   raccoon.newDay(day.number, day.sunset(), weather.today.id)
-  state.hasSave = true
 end
 
--- Testing mode (data/testing.lua quickStart): skip the title and carry on
--- with the saved farm, or start a new one with the testing kit
-quickStart = function()
-  if state.hasSave and not testing.freshStart then continueGame() end
-  if state.scene == "title" then startNewGame() end
-end
+-- data/testing.lua quickStart: skip the title, straight into a fresh testing farm
+quickStart = function() startNewGame("testing") end
 
 local function saveOptions(options)
   local ok, err = save.writeOptions(options)
@@ -529,7 +612,6 @@ local function saveAndQuitToTitle()
     print("Save failed: " .. tostring(err))
     return
   end
-  state.hasSave = true
   state.pauseNote = nil
   state.scene, state.menu, state.titlePage = "title", nil, "menu"
   state.titleIndex = 1
@@ -537,7 +619,12 @@ end
 
 local function titleContext()
   return {
-    hasSave = state.hasSave,
+    spots = state.spots,
+    -- look at the save files again (reading them is slow, so only when a page opens)
+    readSpots = function()
+      for i = 1, save.SPOTS do state.spots[i] = save.peek(i) end
+      state.spots.testing = save.peek("testing")
+    end,
     options = state.options,
     optionsNote = state.optionsNote,
     titleNote = state.titleNote,
@@ -598,6 +685,12 @@ local function pauseContext()
     onPerf = function() cyclePerf() end,   -- the speed tests, from Options (phones have no F1)
     onIntro = function() playIntro(true) end,
     onScene = function() nextTestScene() end,
+    onSeason = function()      -- testing: jump to the next season and see it straight away
+      state.menu = nil
+      day.skipSeason()
+      weather.setDay(day.number)
+      say(day.season().name .. " already? Where did the time go...")
+    end,
     inGame = true,
   }
 end
@@ -691,7 +784,7 @@ local function updatePlace(dt, dx, dy)
   end
   if state.missingTool and not state.target.action and not state.target.label then
     local m = state.missingTool
-    if game.toolOwned(m) then state.target.note = "This needs the " .. m.name:lower() .. ". It's in the tool shed"
+    if game.toolOwned(m) then state.target.note = "This needs the " .. m.name:lower() .. ". It's on the rack in the shed"
     elseif m.from == "shed" then state.target.note = "This needs the " .. m.name:lower() .. ". Maybe Dad left it in the garden shed?"
     else state.target.note = m.missing or ("This needs the " .. m.name:lower() .. ". I'll have to learn how first") end
   end
@@ -716,7 +809,13 @@ local function updatePlace(dt, dx, dy)
   if not game.travel and not doorway then
     local col, row = player.feetTile()
     local region = map.regionAt(col, row)
-    if region == "farm" and row <= 1 and map.letter(col, row) == "d" then   -- the gap in the top fence
+    local opening = require("src.opening")
+    if region == "farm" and row <= 1 and map.letter(col, row) == "d" and opening.holding(day.number) then
+      -- the first tasks aren't done: she stops at the gap, and remembers why
+      player.y = map.regions.farm.first * map.TILE + 1
+      local memory = opening.bump()
+      if memory then think(memory) end
+    elseif region == "farm" and row <= 1 and map.letter(col, row) == "d" then   -- the gap in the top fence
       game.travel = { t = 0, mode = "out", from = "base.farm" }
     elseif map.letter(col, row) == "Z" and map.regions[region].place then
       -- the road out of the village, a neighbour's farm or a wild area
@@ -775,6 +874,8 @@ function love.update(dt)
   day.forceSeason = p and p.season or nil
   noteFrame(started)
   realUpdate(dt)
+  require("src.sound").update(dt, state, paused)
+  state.lastUpdate = love.timer.getTime() - started                    -- (this frame's, for src/slow_log.lua)
   updateMs = updateMs * 0.9 + (love.timer.getTime() - started) * 100   -- smoothed, in ms
   state.perfUpdate = updateMs
 end
@@ -792,6 +893,7 @@ touchUpdate = function(dt)
   x = state.scene == "overworld" and overworld.x or player.x
   y = state.scene == "overworld" and overworld.y or player.y
   touch.afterUpdate(x, y)
+  require("src.sound").update(dt, state, paused)
   updateMs = updateMs * 0.9 + (love.timer.getTime() - started) * 100
   state.perfUpdate = updateMs
 end
@@ -817,8 +919,8 @@ function realUpdate(dt)
   if sleepTimer then
     local before = sleepTimer
     sleepTimer = sleepTimer + dt
-    if before < SLEEP_FADE / 2 and sleepTimer >= SLEEP_FADE / 2 then game.wakeUp() end
-    if sleepTimer >= SLEEP_FADE then sleepTimer = nil end
+    if before < SLEEP_FADE / 2 and sleepTimer >= SLEEP_FADE / 2 then (fadeDo or game.wakeUp)() end
+    if sleepTimer >= SLEEP_FADE then sleepTimer, fadeDo = nil, nil end
     state.messageTimer = state.messageTimer - dt
     state.saveNoteTimer = (state.saveNoteTimer or 0) - dt
     input.endFrame()
@@ -841,8 +943,20 @@ function realUpdate(dt)
   if not state.menu and not game.travel and not doorway then
     -- Letters picked up by hand also open when automatic story pages are off.
     local page = seedlings.letters[1] and table.remove(seedlings.letters, 1)
-    if not page and not (testing.on and testing.skipStory) then page = quests.nextPage() end
-    if page then
+    if not page then
+      page = quests.nextPage(testing.on and testing.skipStory, function(p)
+        -- scenes play out on the farm; a page may wait till she's indoors; and in the
+        -- opening, both wait until she has finished what she's doing and saying
+        local col, row = player.feetTile()
+        if p.scene and not (state.scene == "place" and map.regionAt(col, row) == "farm") then return false end
+        if p.indoors and not map.isInside(col, row) then return false end
+        return not (p.scene or require("src.opening").on)
+          or not player.isBusy() and state.messageTimer <= 0 and #sayQueue == 0
+      end)
+    end
+    if page and page.scene then
+      playScene(require("src.opening").scene(page.task, page.scene, day.hour))
+    elseif page then
       page.title, page.text = heroText(page.title or ""), heroText(page.text or "")
       page.sender = page.sender and heroText(page.sender)
       state.letter, state.menu = page, "letter"
@@ -890,7 +1004,9 @@ function realUpdate(dt)
   -- Game time runs faster or slower than real time (R2 or V)
   -- (faster still while she rests in the armchair)
   local speed = require("src.rest").speed(farming.speeds[state.speedIndex])
-  local gameDt = dt * speed
+  local gameDt = dt * speed * require("src.opening").clock(day.number)   -- (slower during the first tasks)
+  -- a long way is being covered on the area map: its clock runs quicker (data/overworld.lua)
+  if state.scene == "overworld" then gameDt = gameDt * overworldData.clock end
 
   -- the D-pad and stick go by the screen; a tapped walk already knows its way on the grid
   local dx, dy = iso.walkDirection(input.getMove())
@@ -899,7 +1015,7 @@ function realUpdate(dt)
   if player.isBusy() or doorway or game.travel then dx, dy = 0, 0 end   -- stand still while busy
   if state.scene == "overworld" then
     -- On the area map: walk across the county; step onto a place to go there
-    overworld.update(dt, dx, dy)
+    overworld.update(dt, dx, dy, touch.walkX and touch.run or input.getRun())
     player.animate(dt, dx, dy)
     if not game.travel and overworld.arrived then game.travel = { t = 0, mode = "in", to = overworld.arrived } end
     state.target = { note = overworld.placeName() or "Where to?" }
@@ -960,6 +1076,8 @@ function realUpdate(dt)
   end
   local visitors = require("src.wildlife")
   visitors.update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player, day.number, critters.follower())
+  require("src.livestock").update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player)
+  require("src.fish_shadows").update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player)
   require("src.shy_animals").update(dt, state.scene == "place" and map.regionAt(player.feetTile()) or nil, player, day.hour)
   if visitors.discovery then
     sayNext(visitors.discovery.." added to your journal!")
@@ -1018,6 +1136,33 @@ function realUpdate(dt)
   elseif #sayQueue > 0 and state.messageTimer <= 0.5 then
     say(table.remove(sayQueue, 1))
   end
+  -- Thea's thoughts about the next thing to do
+  if state.scene == "place" and not (testing.on and testing.skipStory) then
+    local thought, found = require("src.opening").update(dt, openingContext,
+      state.messageTimer <= 0 and #sayQueue == 0 and not player.isBusy() and not game.travel and not cutscene.active)
+    if found then
+      if found.item then bag.add(found.item, found.count) end
+      if found.once then                                -- (lunch and the wish for work clothes come only once)
+        farm.finds.thought = farm.finds.thought or {}
+        farm.finds.thought[found.once] = true
+      end
+    end
+    if thought then think(thought) end
+    -- the first time she reaches a part of the farm, something comes back to her
+    local col, row = player.feetTile()
+    if map.regionAt(col, row) == "farm" then
+      require("src.opening").explore(col, row)
+      local memory = require("src.farm_finds").memory(farm, col, row, dt,
+        not thought and state.messageTimer <= 0 and #sayQueue == 0 and not cutscene.active and not game.travel)
+      if memory then think(memory)
+      elseif farm.finds and not thought and state.messageTimer <= 0 and #sayQueue == 0 and not cutscene.active then
+        -- and the first time she comes across the kitten or puppy, she says hello
+        farm.finds.thought = farm.finds.thought or {}
+        local hello = require("src.opening").meet(critters.get(critters.starter), player.x, player.y, farm.finds.thought)
+        if hello then think(hello) end
+      end
+    end
+  end
   if raccoon.justAte then
     raccoon.justAte = false
     say(raccoon.passedBy and ("The raccoon walked right past the " .. game.placingName(raccoon.passedBy.id)
@@ -1069,6 +1214,11 @@ function love.draw()
   realDraw()
   drawMs = drawMs * 0.9 + (love.timer.getTime() - started) * 100
   state.perfDraw = drawMs
+  -- slow moments are noted in the log
+  local onMap = state.scene == "overworld"
+  local col, row = map.tileOf(onMap and overworld.x or player.x, onMap and overworld.y or player.y)
+  require("src.slow_log").frame(onMap and "map" or state.scene == "place" and map.regionAt(col, row) or state.scene, col, row,
+    state.lastUpdate or 0, love.timer.getTime() - started, onMap and overworld.busy or not onMap and worldDraw.busy or nil)
 end
 
 touchDraw = function()
@@ -1160,17 +1310,32 @@ local function drawLifted(view, viewW, zoom)
   love.graphics.pop()
 end
 
+-- Paused in the background: dim the picture and say so
+local function drawPaused()
+  if paused then
+    love.graphics.setColor(palette.get("ink", 0.6))
+    love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
+    love.graphics.setColor(palette.get("cream"))
+    love.graphics.setFont(hud.headFont)
+    love.graphics.printf("Paused", 0, screen.H / 2 - 20, screen.W, "center")
+  end
+end
+
 function realDraw()
   if state.scene == "title" then
     screen.begin()
     title.draw(state, titleContext())
-    if paused then
-      love.graphics.setColor(palette.get("ink", 0.6))
-      love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
-      love.graphics.setColor(palette.get("cream"))
-      love.graphics.setFont(hud.headFont)
-      love.graphics.printf("Paused", 0, screen.H / 2 - 20, screen.W, "center")
-    end
+    drawPaused()
+    screen.finish()
+    return
+  end
+
+  -- A scene's painting fills the screen: no need to draw the farm behind it
+  if cutscene.coversWorld() then
+    screen.begin()
+    cutscene.draw()
+    drawPaused()
+    love.graphics.setColor(1, 1, 1)
     screen.finish()
     return
   end
@@ -1230,7 +1395,7 @@ function realDraw()
     -- under a roof that lifts off where it stands (a greenhouse Thea built):
     -- the paper haze rings it (src/liftoff.lua roofs)
     local roof = liftoff.roof
-    if roof then
+    if roof and not roof.open then       -- (not the workshop's: it's open to the yard)
       liftoff.drawHaze({ x = (roof.col - 1) * map.TILE, y = (roof.row - 1) * map.TILE,
                          w = roof.w * map.TILE, h = roof.h * map.TILE },
                        worldDraw.liftAt(roof.col, roof.row), liftoff.eased(), camera.x, camera.y, viewW, view)
@@ -1318,14 +1483,7 @@ function realDraw()
     love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
   end
 
-  -- Paused in the background: dim the picture and say so
-  if paused then
-    love.graphics.setColor(palette.get("ink", 0.6))
-    love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
-    love.graphics.setColor(palette.get("cream"))
-    love.graphics.setFont(hud.headFont)
-    love.graphics.printf("Paused", 0, screen.H / 2 - 20, screen.W, "center")
-  end
+  drawPaused()
   love.graphics.setColor(1, 1, 1)
   screen.finish()
 end
@@ -1516,7 +1674,7 @@ local function backgroundChanged()
   if paused and not wasPaused and state.scene ~= "title"
       and not sleepTimer and not game.travel and not doorway then
     local ok, err = save.write(game.gatherSave())
-    if ok then state.hasSave = true else print("Save failed: " .. tostring(err)) end
+    if not ok then print("Save failed: " .. tostring(err)) end
   end
 end
 function love.focus(f)

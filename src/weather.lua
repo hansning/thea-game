@@ -15,7 +15,7 @@ end
 -- The weather for day n, using the chances for that day's season.
 -- Day 1 is always mild, so the start is easy.
 function weather.forDay(n)
-  if n <= 1 then return byId("base.mild") end
+  if n <= 1 and day.shift == 0 then return byId("base.mild") end    -- (not after "Change season")
   local season = day.seasonOf(n).key
   local total = 0
   for _, w in ipairs(kinds) do total = total + w.chance[season] end

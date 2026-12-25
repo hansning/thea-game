@@ -151,6 +151,7 @@ local overworld = {
   -- wide = how far its soft edge reaches (2.2 if not given; smaller = crisper,
   -- so fields and roads keep their shape from far above: Hans, 2026-12-09)
   -- tint = a colour multiplied over the painting ({ r, g, b }, 1 = as painted)
+  -- young = the colour of a ploughed lot whose crop is up
   -- scale = the painting's size (smaller = finer: the map's squares stand
   -- for whole fields, so furrows are drawn small)
   -- (road squares show the land beside them; roads are drawn on top as
@@ -160,15 +161,17 @@ local overworld = {
     { letters = "AC", file = "cobbles" },                      -- the other towns
     { letters = "gFVmYDUBILE", file = "short_grass" },                -- open grass, home, the main town
     { letters = "r", file = "meadow" },                        -- marsh
-    { letters = "k", file = "rock" },                          -- bare rock
-    { letters = "w", file = "peak" },                          -- the white tops
+    { letters = "k", file = "rock", scale = 0.55 },                          -- bare rock
+    { letters = "w", file = "peak", scale = 0.55 },                          -- the white tops
     { letters = "tN", file = "forest_floor" },                 -- woods
-    { letters = "f", file = "loose_soil", wide = 0.45, scale = 0.5, tint = { 1.12, 1.05, 0.98 } },   -- ploughed lots
-    { letters = "h", file = "mowed", wide = 0.45, scale = 0.6, tint = { 1.1, 1.02, 0.72 } },      -- hay and pasture lots
+    { letters = "f", file = "loose_soil", wide = 0.45, scale = 0.5, tint = { 1.4, 1.27, 1.14 },
+      young = { 1.2, 1.5, 0.95 } },   -- ploughed lots
+    { letters = "h", file = "mowed", wide = 0.45, scale = 0.6, tint = { 1.12, 1.02, 0.78 } },      -- hay and pasture lots
   },
   -- the roads' ribbons: painting, width in screen pixels, colour over land,
   -- and over water (a bridge's planks)
   roadPaint = { file = "packed_soil", width = 6, tint = { 0.95, 0.82, 0.66 }, bridge = { 0.7, 0.55, 0.42 } },
+  clock = 2,           -- time passes this many times faster out here (Hans, 2026-12-24)
   speed = 60,          -- how fast Thea crosses the map (map pixels a second)
   roadSpeed = 1.4,     -- a little quicker on the road
 }

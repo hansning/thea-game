@@ -15,16 +15,17 @@ local critters = require("src.critters")
 local bond = require("src.bond")
 local names = require("src.companion_names")
 local pause = {}
-local ITEMS = { "Resume", "Options", "Watch the intro", "Save and quit to title", "Companion bell" }
--- in testing mode one more row opens the sprite browser (src/sprite_browser.lua)
-if testing.on then ITEMS[#ITEMS + 1] = "Sprites (testing)" end
--- and one more hops between the test scenes (data/places.lua test = true)
-if testing.on then ITEMS[#ITEMS + 1] = "Test scenes" end
-
--- the fox and raccoon fight to try out (src/companion_trial.lua)
-if testing.on then ITEMS[#ITEMS + 1] = "Companion trial" end
--- and the New Game page, to change the hero without starting a new farm
-if testing.on then ITEMS[#ITEMS + 1] = "Change hero" end
+local PLAY = { "Resume", "Options", "Watch the intro", "Save and quit to title", "Companion bell" }
+-- Testing mode has more rows: the sprite browser (src/sprite_browser.lua), the test
+-- scenes (data/places.lua test = true), the next season (day.skipSeason), the fox and
+-- raccoon fight (src/companion_trial.lua), and the New Game page to change the hero.
+local TEST = {}
+for i, name in ipairs(PLAY) do TEST[i] = name end
+for _, name in ipairs({ "Sprites (testing)", "Test scenes", "Change season", "Companion trial", "Change hero" }) do
+  TEST[#TEST + 1] = name
+end
+-- (asked each time: the start screen turns testing mode on and off)
+local function items() return testing.on and TEST or PLAY end
 
 function pause.update(state, input, ctx, dt)
   if state.menu == "hero" then
@@ -74,6 +75,7 @@ function pause.update(state, input, ctx, dt)
     state.menu = nil
     return
   end
+  local ITEMS = items()
   state.menuIndex = math.max(1, math.min(state.menuIndex or 1, #ITEMS))
   if input.wasPressed("up") then state.menuIndex = (state.menuIndex - 2) % #ITEMS + 1 end
   if input.wasPressed("down") then state.menuIndex = state.menuIndex % #ITEMS + 1 end
@@ -104,6 +106,8 @@ function pause.update(state, input, ctx, dt)
     heroPage.open(state, ctx.hero)
   elseif item == "Test scenes" then
     if ctx.onScene then ctx.onScene() end
+  elseif item == "Change season" then
+    if ctx.onSeason then ctx.onSeason() end
   else
     ctx.onSaveQuit()
   end
@@ -133,7 +137,7 @@ function pause.draw(state, ctx)
     return
   end
 
-  local small = hud.smallFont
+  local small, ITEMS = hud.smallFont, items()
   local ROW = math.min(56, math.floor((screen.H - 250) / #ITEMS))   -- one row of the list, top to top
   local w, h = screen.W - 180, state.bellIndex and 590 or 230 + #ITEMS * ROW
   local x, y = 90, (screen.H - h) / 2

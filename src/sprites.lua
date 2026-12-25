@@ -67,7 +67,7 @@ function sprites.makeGrassTufts()
 end
 
 -- A soft puff of mist for the fog of war on the area map (src/overworld.lua):
--- white, see-through at its edges, tinted with a palette colour when drawn.
+-- white, a small billow, see-through at its edges, tinted with a palette colour when drawn.
 -- Made once here, so it costs nothing to load.
 sprites.MIST_W, sprites.MIST_H = 64, 32
 function sprites.makeMist()
@@ -75,10 +75,14 @@ function sprites.makeMist()
   local data = love.image.newImageData(W, H)
   for y = 0, H - 1 do
     for x = 0, W - 1 do
-      local dx, dy = (x + 0.5) / W * 2 - 1, (y + 0.5) / H * 2 - 1
-      local d = math.sqrt(dx * dx + dy * dy)            -- 0 in the middle, 1 at the rim
-      local a = math.max(0, 1 - d)
-      data:setPixel(x, y, 1, 1, 1, a * a)               -- fades out softly
+      -- a few soft round lobes side by side, so it's a billow and not an oval
+      local clear = 1
+      for _, l in ipairs({ { 20, 19, 17, 11 }, { 33, 14, 18, 13 }, { 46, 19, 16, 10 }, { 33, 21, 28, 9 } }) do
+        local dx, dy = (x + 0.5 - l[1]) / l[3], (y + 0.5 - l[2]) / l[4]
+        local a = math.max(0, 1 - dx * dx - dy * dy)
+        clear = clear * (1 - a * a * 0.8)
+      end
+      data:setPixel(x, y, 1, 1, 1, 1 - clear)
     end
   end
   sprites.mistImage = love.graphics.newImage(data)
@@ -156,7 +160,7 @@ function sprites.load()
   sprites.groundWorld = {}
   if sprites.groundSoftImage then
     local defs, byFile = require("data.painted"), {}
-    for n, def in pairs(defs.groundWorld or {}) do
+    local function load(n, def, into)
       local path = "assets/sprites/painted/ground_world/" .. def.file .. ".png"
       if not byFile[def.file] and love.filesystem.getInfo(path) then
         local img = love.graphics.newImage(path)
@@ -164,8 +168,12 @@ function sprites.load()
         img:setWrap("repeat", "repeat")
         byFile[def.file] = img
       end
-      if byFile[def.file] then sprites.groundWorld[n] = { image = byFile[def.file], tiles = def.tiles } end
+      if byFile[def.file] then into[n] = { image = byFile[def.file], tiles = def.tiles } end
     end
+    for n, def in pairs(defs.groundWorld or {}) do load(n, def, sprites.groundWorld) end
+    -- and the same cells under snow, for winter
+    sprites.groundWinter = {}
+    for n, def in pairs(defs.groundWinter or {}) do load(n, def, sprites.groundWinter) end
     -- the same pictures by name ("short_grass"), for the area map
     sprites.groundWorldByFile = {}
     for n, def in pairs(defs.groundWorld or {}) do
@@ -373,6 +381,7 @@ function sprites.makeShared()
       if x + w <= allW and y + h <= allH then
         reserve(x, y, w, h)
         sharedData:paste(data, x, y, 0, 0, w, h)
+        sheet.at = { x, y }
         sheet.image:release()
         -- the same frames, cut from where the sheet now sits
         local fw, fh = sheet.def.frame[1], sheet.def.frame[2]
@@ -400,6 +409,30 @@ function sprites.shareDecor(data)
   sharedData:paste(data, 672, 576, 0, 0, w, h)
   sharedImage:replacePixels(data, 1, 1, 672, 576)
   return sharedImage, 672, 576
+end
+
+-- The trees, shrubs and meadow plants for this part of the year (day.look()).
+-- A look's pictures are laid out exactly like the sheet they replace, and are
+-- copied over it, so the year takes no more video memory than one season did.
+-- Costs nothing until the look changes.
+local lookNow
+function sprites.seasonLook(look)
+  if look == lookNow then return end
+  lookNow = look
+  for id, files in pairs(painted.looks or {}) do
+    local sheet = sprites.painted[id]
+    local file = sheet and (files[look] or sheet.def.file)
+    if file and file ~= (sheet.shows or sheet.def.file) and love.filesystem.getInfo(PAINTED_DIR .. file) then
+      local data = love.image.newImageData(PAINTED_DIR .. file)
+      if sheet.at then
+        sharedData:paste(data, sheet.at[1], sheet.at[2], 0, 0, data:getDimensions())
+        sharedImage:replacePixels(data, 1, 1, sheet.at[1], sheet.at[2])
+      else
+        sheet.image:replacePixels(data)
+      end
+      sheet.shows = file
+    end
+  end
 end
 
 -- Put a picture made while playing (world_draw's fence pictures) into the
@@ -455,7 +488,17 @@ function sprites.wear(lookId, layers)
     if layer.recolour then data:mapPixel(layer.recolour) end
     local image = love.graphics.newImage(data)
     if layer.cut then love.graphics.setBlendMode("multiply", "premultiplied") end
-    if tall and not layer.tall then                     -- each row a bit further down
+    if layer.spots then                                 -- hair and hats go where this outfit's head is
+      local fw, fh = plain.frame[1], (layer.tall and def or plain).frame[2]
+      local iw, ih, down = image:getWidth(), image:getHeight(), tall and not layer.tall and HAT_ROOM or 0
+      for row = 0, ih / fh - 1 do
+        for col = 0, iw / fw - 1 do
+          local spot = layer.spots[row + 1][col + 1] or { 0, 0 }
+          love.graphics.draw(image, love.graphics.newQuad(col * fw, row * fh, fw, fh, iw, ih),
+            col * fw + spot[1], row * def.frame[2] + down + spot[2])
+        end
+      end
+    elseif tall and not layer.tall then                 -- each row a bit further down
       local iw, fh = image:getWidth(), plain.frame[2]
       for row = 0, image:getHeight() / fh - 1 do
         love.graphics.draw(image, love.graphics.newQuad(0, row * fh, iw, fh, iw, image:getHeight()),
@@ -473,10 +516,14 @@ function sprites.wear(lookId, layers)
   -- how see-through they are: undo that, or the soft edges would come out dark.)
   local data = canvas:newImageData()
   canvas:release()
+  local rich = require("data.look").heroRichness or 1
   data:mapPixel(function(_, _, r, g, b, a)
     if a < 0.06 then return 0, 0, 0, 0 end       -- (too faint to know its colour: it would smooth to white)
-    if a < 1 then return r / a, g / a, b / a, a end
-    return r, g, b, a
+    if a < 1 then r, g, b = r / a, g / a, b / a end
+    -- a little richer than the muted world: each colour a bit further from its own grey
+    local grey = r * 0.3 + g * 0.59 + b * 0.11
+    r, g, b = grey + (r - grey) * rich, grey + (g - grey) * rich, grey + (b - grey) * rich
+    return math.max(0, math.min(1, r)), math.max(0, math.min(1, g)), math.max(0, math.min(1, b)), a
   end)
   local image = love.graphics.newImage(data)
   image:setFilter("linear", "linear")
@@ -538,9 +585,10 @@ end
 -- divide the origin by f, so callers keep sizes as if it were 16x16.
 function sprites.toolIcon(n)
   local pose = painted.toolIcons and painted.toolIcons[n]
+  pose = pose and require("src.farm_finds").look(pose)       -- (rusty until she cleans it)
   -- look in Gemini's tool icons first, then Claude's craft icons and push tools
   local sheet, p
-  for _, id in ipairs({ "base.tool_icons", "base.craft_icons", "base.push_tools", "base.goods_icons", "base.coop", "base.bakery_icons" }) do
+  for _, id in ipairs({ "base.tool_icons", "base.dad_tools", "base.craft_icons", "base.push_tools", "base.goods_icons", "base.coop", "base.bakery_icons", "base.bag_icons" }) do
     local s = pose and sprites.painted[id]
     if s and s.def.poses[pose] then sheet, p = s, s.def.poses[pose]; break end
   end
@@ -573,7 +621,7 @@ function sprites.drawToolIcon(n, x, y, r, sx, sy, ox, oy)
     return
   end
   local tin = type(n)=="string" and require("data.paints").tins[n]
-  if tin then
+  if tin and not sprites.hasPainted("base.bag_icons") then
     local g, palette = love.graphics, require("data.palette")
     g.push("all")
     g.translate(x,y)
@@ -674,7 +722,10 @@ end
 local paints = require("data.paints")
 local outdoor = require("data.furniture_art").outdoor
 local ids, cache = {}, {}
-for id, target in pairs(paints.targets) do ids[target.pose] = id end
+for id, target in pairs(paints.targets) do
+  ids[target.pose] = id
+  for _, pose in ipairs(target.also or {}) do ids[pose] = id end      -- more pictures that take the same colour
+end
 
 -- paintingName = the painting to colour, when it isn't the one called name (the
 -- snowy shed: its door is in the same place, so it shares the mask)

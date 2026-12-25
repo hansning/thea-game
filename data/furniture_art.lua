@@ -51,8 +51,9 @@ return {
     cold_frame_mended = { row = 1, frames = { 5 }, sides = 48 },
     farm_stand = { row = 1, frames = { 6 }, sides = 48 },
     beehive = { row = 1, frames = { 7 }, sides = 30 },
-    board = { row = 2, frames = { 1 }, sides = 36 },
-    tin = { row = 2, frames = { 2 }, sides = 11 },
+    -- (size: drawn smaller than it was painted, to suit Thea)
+    board = { row = 2, frames = { 1 }, sides = 36, size = 0.62 },
+    tin = { row = 2, frames = { 2 }, sides = 11, size = 0.6 },
     rubble = { row = 2, frames = { 3 }, sides = 42 },
     sap_pail = { row = 2, frames = { 4 }, sides = 13 },
     swings = { row = 2, frames = { 5 }, sides = 60 },

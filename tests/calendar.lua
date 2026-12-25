@@ -98,4 +98,14 @@ check(#crowd.list == 0, "everyone has gone home by 9 PM")
 day.number = 6
 crowd.update(1 / fps, 12, true, false, false)
 check(#crowd.list == 0, "quiet again on Onesday")
+-- "Change season" in the testing menu: only the date jumps on
+day.number, day.shift = 3, 0
+local weekday, seen = day.weekday(), {}
+for _ = 1, 4 do
+  day.skipSeason()
+  seen[#seen + 1] = day.season().key
+  assert(day.number == 3 and day.weekday() == weekday and day.dayOfSeason() == 3)
+end
+check(table.concat(seen, " ") == "summer autumn winter spring", "changing season goes round the year")
+day.shift = 0
 print("All calendar checks passed.")

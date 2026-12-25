@@ -17,7 +17,18 @@ local yard = {}
 local stills = require("src.stills")
 
 -- What Gemini has painted.
-local PAINTED = { pump_mended = true, board = true, tin = true, rubble = true, cold_frame_broken = true, cold_frame_mended = true }
+local PAINTED = { pump_broken = true, pump_mended = true, board = true, tin = true, rubble = true, cold_frame_broken = true, cold_frame_mended = true }
+-- One-tile things on their own sheet (data/painted.lua "base.yard_things"), and how far
+-- above the tile's front corner each one stands (screen units).
+-- Bigger ones on "base.farm_finds": how far below the tile's middle they stand
+-- (they cover 2 x 2 tiles, and are put on the front one)
+local FINDS = { brambles = 1, family_cellar = -8, stone_1 = 6, stone_2 = 6, posy = 8 }
+-- The farm's old things (data/keepsakes.lua) and Mum's seed tins, on "base.farm_more"
+local KEPT = { seed_tin = 4 }
+for _, k in ipairs(require("data.keepsakes")) do KEPT[k.pose] = k.down end
+local ON_TILE = { leaves = 3, puddle3 = 3, puddle2 = 4, puddle1 = 5, toadHouse = 2, toad = 0,
+                  bin_empty = 0, bin_full = 0, bin_ready = 0, cellar = 0,
+                  stoneStep = 2, edgeRow = 3, edgeColumn = 3, birdhouse = 5 }
 -- The see-through ones: what's under them is drawn first, and shows through.
 local COVERS = { cold_frame_mended = "cold_frame", tunnel_alone = "alone", tunnel_front = "front",
                  tunnel_middle = "middle", tunnel_back = "back", net_alone = "net_alone",
@@ -25,6 +36,17 @@ local COVERS = { cold_frame_mended = "cold_frame", tunnel_alone = "alone", tunne
 
 local polyQuad      -- one strip of the poly tunnel's picture, reused
 local shapes        -- made once, the first time the farm is drawn
+local function stone(box, high)
+  box(5,8,19,16,high-6,0,"cream","limestone","driftwood")
+  box(7,9,17,15,3,high-6,"cream","limestone","driftwood")
+  box(9,10,15,14,2,high-3,"cream","limestone","driftwood")
+end
+local function posy(box)
+  box(8,18,15,20,1,0,"leaf","leaf_dark","leaf_dark")
+  box(8,18,10,20,2,1,"lavender_light","lavender","lavender")
+  box(11,17,13,19,3,1,"wheat_light","wheat","wheat_dark")
+  box(14,18,16,20,2,1,"cream","sand_light","limestone")
+end
 local function makeShapes(box)
   local function bin(fill)
     return function()
@@ -99,6 +121,18 @@ local function makeShapes(box)
     toad = function()
       box(12,18,21,23,4,0,"leaf","leaf_dark","bark")
       for _,x in ipairs({13,18}) do box(x,21,x+2,23,2,4,"wheat","ink","ink") end
+    end,
+    -- simple stand-ins until the paintings come (review/farm-finds)
+    stone_1 = function() stone(box, 17) end,
+    stone_2 = function() stone(box, 14) end,
+    stone_flowers = function() stone(box, 15) posy(box) end,
+    brambles = function()
+      box(2,3,22,22,8,0,"leaf_dark","grass_dark","soil_dark")
+      box(5,5,18,20,6,8,"leaf","leaf_dark","grass_dark")
+      box(9,8,19,17,5,14,"leaf_dark","grass_dark","soil_dark")
+      box(4,21,20,23,5,0,"driftwood","fence_dark","bark")
+      box(6,16,8,18,2,14,"grape","grape_dark","grape_dark")
+      box(14,18,16,20,2,8,"grape","grape_dark","grape_dark")
     end,
     cellar = function()
       box(1,1,23,23,6,0,"limestone","driftwood","bark")
@@ -183,7 +217,15 @@ local function bakeDecor(res)
     local x, y = (index-1)%2 * w, math.floor((index-1)/2) * h
     g.push()
     g.translate(x / res + 20, y / res + 34)
-    shapes[name](tint and paints.tins[tint].shades)
+    local down = T * 2 / 3 - ON_TILE[name]
+    g.setColor(1, 1, 1)
+    -- the edging is painted along a row: mirrored, it runs down a column
+    if not sprites.drawPainted("base.yard_things", name:find("^edge") and "edge" or name, 0, 0, down, name == "edgeColumn") then
+      shapes[name](tint and paints.tins[tint].shades)
+    elseif tint then
+      g.setColor(require("data.palette").get(paints.tins[tint].shades[1]))
+      sprites.drawPainted("base.yard_things", "birdhouse_walls", 0, 0, down)
+    end
     g.pop()
     quads[tint or name] = {x, y}
   end
@@ -237,8 +279,20 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
         local snow = require("src.day").season().key == "winter" and "_winter" or ""
         if sprites.drawPainted("base.covers", COVERS[name] .. snow, 0, 0, T / 3, flip) then love.graphics.pop() return end
       end
+      if KEPT[name] then
+        love.graphics.setColor(1, 1, 1)
+        if sprites.drawPainted("base.farm_more", name, 0, 0, T / 3 + KEPT[name]) then love.graphics.pop() return end
+      end
+      if FINDS[name] then
+        love.graphics.setColor(1, 1, 1)
+        if sprites.drawPainted("base.farm_finds", name, 0, 0, T / 3 + FINDS[name]) then love.graphics.pop() return end
+      end
+      if ON_TILE[name] then
+        love.graphics.setColor(1, 1, 1)
+        if sprites.drawPainted("base.yard_things", name, 0, 0, T * 2 / 3 - ON_TILE[name]) then love.graphics.pop() return end
+      end
       if not (PAINTED[name] and furniture.outdoor(name, 0, T / 3)) then
-        local key, draw = "yard:"..name, shapes[name]
+        local key, draw = "yard:"..name, shapes[name] or name == "family_cellar" and shapes.cellar
         if colour then
           key = key..":"..colour
           draw = function() shapes[name](require("data.paints").tins[colour].shades) end
@@ -319,8 +373,22 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
   elseif not still and target.setToadHouse and target.label then
     put("toadHouse",target.col,target.row)
   end
+  if still and farm.finds then                -- the stones and the brambles (data/farm_finds.lua)
+    require("src.keepsakes").draw(farm, put)
+    local finds, words = require("src.farm_finds"), require("data.farm_finds")
+    local top = map.regions.farm.first - 1
+    for i, s in ipairs(words.stones.spots) do
+      put("stone_" .. i, s[1], top + s[2])
+      if finds.flowers(farm) then put("posy", s[1], top + s[2], false, true) end
+    end
+    for _, t in ipairs(words.tins) do
+      if finds.tinAt(farm, t.spot[1], top + t.spot[2]) then put("seed_tin", t.spot[1], top + t.spot[2]) end
+    end
+    if not farm.finds.open then put("brambles", words.cellar.spot[1], top + words.cellar.spot[2]) end
+  end
   if still and farm.cellar then
-    put("cellar", farm.cellar.col, farm.cellar.row)
+    -- (Mum's is the old stone one, dug into its mound)
+    put(farm.cellar.family and "family_cellar" or "cellar", farm.cellar.col, farm.cellar.row)
   elseif not still and placing=="base.cellar" and target.setCellar and target.label then
     put("cellar", target.col, target.row)
   end
@@ -384,7 +452,7 @@ function yard.draw(add, box, bake, vis, liftOf, placing, target, still, res)
     for i = 1, t.h do strip(i, t.h, false, x1 - 1, y1 - (i - 0.5) * T) end
   end
   local liftoff = require("src.liftoff")
-  liftoff.roofs = farm.polyTunnels
+  liftoff.roofs = require("src.workshop").roofs()
   for _, t in ipairs(farm.polyTunnels) do
     putPoly(t, liftoff.roofAlpha(t))
   end

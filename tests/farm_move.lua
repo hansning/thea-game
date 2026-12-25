@@ -41,7 +41,7 @@ local function near(col, row, reach)          -- did she get within reach tiles 
     end
   end
 end
-for letter, what in pairs({ w = "well", Q = "mailbox", S = "farm stand", R = "tool rack", D = "doors",
+for letter, what in pairs({ w = "well", Q = "mailbox", S = "farm stand", D = "doors",
                             h = "beds", ["3"] = "shed", ["1"] = "barn" }) do
   local any = false
   for _, t in ipairs(map.find(letter)) do
@@ -117,7 +117,7 @@ local n = 0
 for _, p in ipairs(farm.plots) do if p.crop then n = n + 1 end end
 assert(n == 11 + 435, "no crop is lost from a full farm")
 -- and a save that's already on the new layout isn't touched
-data = oldSave(); data.version = 21
+data = oldSave(); data.version = 31
 assert(not farmMove.update(data) and #data.farm.plots == 43)
 
 -- version 7: the fenced bed moves west with its crops, off the building line

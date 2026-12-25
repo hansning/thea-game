@@ -43,7 +43,7 @@ return {
   -- Experience for each job done; anything not listed gives 1. The names are
   -- the ones quests.event uses, plus a few of main.lua's own. 0 = things that
   -- could be done over and over without any work.
-  xp = { repair = 5, tame = 10, clear = 2, shed = 5, talk = 0, look = 0, place = 0, visit = 0 },
+  xp = { repair = 5, tame = 10, clear = 2, shed = 5, talk = 0, look = 0, place = 0, visit = 0, supper = 0, sleep = 0 },
 
   -- The pace (Hans, 2026-12-08): an average player fills all seven stats by
   -- the end of year 5. 70 points - 5 from the job - 3 free = 62 levels, over

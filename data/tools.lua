@@ -5,7 +5,7 @@
 -- held = how she holds it (data/held_tools.lua); nil = the entry named like its action.
 -- row = how many tiles one push does (nil = 1).
 -- size = "big" (she can carry two big tools at a time; the rest wait on the
---   tool rack by the house), "small" (always with her: the watering can) or
+--   tool rack in the shed), "small" (always with her: the watering can) or
 --   "bag" (seeds and materials from her bag, always at hand).
 -- from = where Thea gets it, if she doesn't start with it (Hans, 2026-12-09:
 --   a new game starts with only the shovel and the watering can):

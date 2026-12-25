@@ -90,6 +90,13 @@ end
 
 -- Small weather pictures made of circles and lines (no image needed)
 function hud.weatherIcon(kind, x, y, r)
+  local sheet = require("src.sprites").painted["base.weather_icons"]       -- Gemini's paintings
+  local pose = sheet and sheet.def.poses[kind]
+  if pose then
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(sheet.image, sheet.quads[pose.row][pose.frames[1]], x, y, 0, r * 3.3 / 64, nil, 32, 32)
+    return
+  end
   local function cloud(cx, cy, col)
     love.graphics.setColor(palette.get(col))
     love.graphics.circle("fill", cx - r * 0.45, cy + r * 0.15, r * 0.45)
@@ -212,8 +219,11 @@ local function drawClock(fade)
   if fade >= 1 then
     -- a round window of sky behind it, so pale clouds show on the parchment
     local ix, iy = x + iconW / 2 + 3, 8 + h / 2
-    love.graphics.setColor(palette.get(day.isNight() and "ink" or "lake_dark"))
-    love.graphics.circle("fill", ix, iy, 14)
+    -- (the painted ones have their own outline and need none)
+    if not sprites.hasPainted("base.weather_icons") then
+      love.graphics.setColor(palette.get(day.isNight() and "ink" or "lake_dark"))
+      love.graphics.circle("fill", ix, iy, 14)
+    end
     hud.weatherIcon(icon, ix, iy, 10)
   end
   love.graphics.setColor(palette.get("ink", fade))

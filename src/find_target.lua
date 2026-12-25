@@ -131,6 +131,12 @@ local function findTarget()
     local c, r = map.tileOf(shy.x, shy.y)
     return { kind = "watch", shy = shy, col = c, row = r, label = "Watch", note = shy.def.name }
   end
+  -- a neighbour's cow, sheep and so on (src/livestock.lua)
+  local animal = not state.placing and require("src.livestock").inReach(player)
+  if animal then
+    local c, r = map.tileOf(animal.x, animal.y)
+    return { kind = "hello", animal = animal, col = c, row = r, label = "Say hello", note = animal.kind.name }
+  end
   if tins[state.placing] then
     local col,row = player.facingTile()
     local id = farm.paintTarget(col,row)
@@ -220,6 +226,11 @@ local function findTarget()
   -- or junk lying in the grass (data/clutter.lua)
   local job = repairs.target(fc, fr, player.energy, game.energyCost)
   if job then return job end
+  -- the townsfolk's stones and Mum's hidden cellar (data/farm_finds.lua)
+  local find = not state.placing and require("src.farm_finds").target(farm, fc, fr, function(id)
+    for _, c in ipairs(state.carried) do if c == id then return true end end
+  end, player.energy, game.energyCost)
+  if find then return find end
   -- the market tables on the green: Thea's stall on Fivesdays (src/farmers_market.lua)
   if letter == "!" then return stallTarget(fc, fr) end
   -- a locked town door (src/town_doors.lua: opening hours, friends' homes)
@@ -243,8 +254,18 @@ local function findTarget()
     -- a burnt-out farm building: only its foundation is left (data/places.lua "ruin")
     return { kind = "ruin", building = building.def, col = fc, row = fr, label = "Look", note = building.def.name }
   end
-  if building and building.def and building.def.toolShed then
-    return { kind = "rack", col = fc, row = fr, label = "Swap tools", note = building.def.name }
+  if building and building.def and building.def.open then
+    -- the open workshop: its rack, its bench, or just floor to walk on
+    local spot = require("src.workshop").spotAt(fc, fr)
+    if spot == "rack" then return { kind = "rack", col = fc, row = fr, label = "Swap tools", note = "The tool rack" } end
+    if spot == "bench" then
+      local rusty = require("src.farm_finds").rusty(farm)
+      if rusty then return { kind = "rust", rusty = rusty, col = fc, row = fr, label = rusty.label, note = "Dad's workbench" } end
+      local dull = require("src.workshop").toSharpen()
+      if dull then return { kind = "sharpen", dull = dull, col = fc, row = fr, label = dull.label, note = "Dad's workbench" } end
+      return { kind = "workbench", col = fc, row = fr, label = building.def.open.craftLabel, note = "Dad's workbench" }
+    end
+    building = nil
   end
   if building then
     local def = building.def
@@ -301,10 +322,11 @@ local function findTarget()
     return {kind="toadHouse",col=fc,row=fr,bHint="Move",
       note=h.occupied and "A toad lives here. I'll leave it in peace." or "I wonder if a toad will find this spot."}
   end
-  if farm.cellar and not state.placing and farm.cellar.col==fc and farm.cellar.row==fr then
+  local finds = require("src.farm_finds")
+  if farm.cellar and not state.placing and (farm.cellar.col==fc and farm.cellar.row==fr or finds.dugIn(farm) and finds.onCellar(fc, fr)) then
     local n = require("src.cellar").size(farm.cellar)
-    return {kind="cellar", label="Open cellar", col=fc, row=fr, bHint=n==0 and "Move" or nil,
-      note=n==0 and "I can move it while it's empty." or "I'll empty the cellar before moving it."}
+    return {kind="cellar", label="Open cellar", col=farm.cellar.col, row=farm.cellar.row, bHint=n==0 and not farm.cellar.family and "Move" or nil,
+      note=not farm.cellar.family and (n==0 and "I can move it while it's empty." or "I'll empty the cellar before moving it.") or nil}
   end
   if farm.bin and not state.placing and farm.bin.col==fc and farm.bin.row==fr then
     return require("src.compost").target(farm.bin,farm.plotAt(fc,fr))
@@ -346,7 +368,7 @@ local function findTarget()
   if letter == "S" then
     return { kind = "stand", col = fc, row = fr, label = "Farm stand" }
   end
-  -- the tool rack by the house: swap big tools
+  -- a tool rack standing outdoors: swap big tools
   if letter == "R" then
     return { kind = "rack", col = fc, row = fr, label = "Swap tools" }
   end
@@ -415,6 +437,11 @@ local function findTarget()
     return { kind = "mirror", col = fc, row = fr, label = "Change clothes" }
   end
   if letter == "K" then
+    -- (the first evening: Marguerite's bread, data/opening.lua. Only at home)
+    local eaten = map.regionOfRow(fr) == "house" and require("src.quests").progress("base.q_first_night", "supper")
+    if eaten == 0 then
+      return { kind = "supper", col = fc, row = fr, label = require("data.opening").supper.label }
+    end
     return { kind = "stove", col = fc, row = fr, label = "Cook" }
   end
   -- a box of junk in the house: sort through it

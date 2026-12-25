@@ -4,6 +4,7 @@ local catching = require("src.catching")
 local villagers = require("src.villagers")
 local bag = require("src.bag")
 local quests = require("src.quests")
+local day = require("src.day")
 local stats = require("src.stats")            -- Thea's own stats and skills
 local house = require("src.house")
 local crops = require("data.crops")
@@ -23,11 +24,19 @@ local function vegCount()
   return n
 end
 
+-- Until "The barn cat" (or the farm dog) is done, it waits near the porch where the note says it is.
+critters.stayNearPorch = function(a)
+  if not critters.isStarter(a.id) then return false end
+  local st = quests.status["base.q_cat"]
+  return not (st and st.state == "done")
+end
+
 quests.hooks = {
   -- how much of a step is done already, before the task came along
   already = function(step)
     local what = step.what
     if step.kind == "sort" then return house.sortedCount() end
+    if step.kind == "plant" then return #farm.cropPlots() - require("src.farm_finds").onions(farm) end   -- (planted before the task came along)
     if step.kind == "shed" then return farm.rebuilt[game.SHED] and 1 or 0 end
     if step.kind == "tame" then
       local a = critters.get(what)
@@ -46,7 +55,7 @@ quests.hooks = {
     end
     if step.kind == "cook" then return bag.count(what) end
     if step.kind == "stall" then return farmersMarket.lastMarket > 0 and 1 or 0 end
-    if step.kind == "net" then
+    if step.kind == "net" and step.distinct then      -- (Paloma's guide; the others ask for fresh catches)
       local n = 0
       for _ in pairs(catching.bugs) do n = n + 1 end
       return n, catching.bugs
@@ -57,6 +66,7 @@ quests.hooks = {
   skip = function(step)
     if not step.needs then return false end
     if step.needs == "insects" then return testing.on and testing.insects == false end
+    if step.needs == "starter" then return critters.get(critters.starter) == nil end
     return critters.get(step.needs) == nil
   end,
   reward = function(q)
@@ -70,12 +80,15 @@ quests.hooks = {
     end
   end,
   say = game.sayNext,
+  words = game.heroText,                 -- {name}, {pet} and so on in the journal
   did = stats.event,                     -- jobs that count for tasks also teach Thea something
   have = function(what)
     if what == "veg" then return vegCount() end
     if what == "base.carrot" then return farm.carrots end
     return bag.count(what)
   end,
+  date = function(today) return day.seasonOf(today).key, day.dayOfSeason(today), day.year(today) end,
+  storySkipped = function() return testing.on and testing.skipStory end,
   -- running totals some tasks wait for (data/quests.lua "needs")
   tally = function(name)
     if name == "standSold" then return market.sold end

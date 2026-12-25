@@ -75,8 +75,10 @@ function farm.setup()
   farm.sawLadybugs, farm.ladybugNews = nil, nil
   farm.toadHouse = nil
   farm.cellar = nil
+  farm.finds = {}                 -- the stones and Mum's hidden cellar (src/farm_finds.lua)
   farm.bin = nil
   farm.colours = {}
+  farm.edges = {}                  -- tool ID -> the year it was last sharpened (src/workshop.lua)
   farm.rebuilt = {}                                     -- the barn starts as a ruin
   for letter, soil in pairs(START_SOIL) do
     for _, t in ipairs(map.find(letter)) do
@@ -149,6 +151,8 @@ function farm.setTiles()
       farm.plotAt(col, row).glass = farm.rebuilt[rep.id] == true
     end
   end
+  require("src.farm_finds").setTiles(farm)
+  require("src.keepsakes").setTiles(farm)
 end
 
 -- Cold frames and tunnels Thea has set down (data/covers.lua). Which one is
@@ -260,12 +264,15 @@ function farm.underCover(plot)
   return plot.glass or plot.cover ~= nil
 end
 
--- What stands on this tile, so it can't be worked: "clutter", "pump" or
--- "cold_frame" (a broken one). nil if nothing does, or if something is
+-- What stands on this tile, so it can't be worked: "clutter", "stones",
+-- "brambles", "pump" or "cold_frame" (a broken one). nil if nothing does, or if something is
 -- already growing there (a save from before these were on the farm).
 function farm.standingOn(plot)
   if plot.crop then return nil end
   if farm.clutterAt(plot.col, plot.row) then return "clutter" end
+  local find = require("src.farm_finds").at(farm, plot.col, plot.row)
+  if find then return find end
+  if require("src.keepsakes").at(farm, plot.col, plot.row) then return "keepsake" end
   local rep = map.repairAt(plot.col, plot.row)
   if rep and rep.kind == "pump" then return "pump" end
   if rep and rep.kind == "cold_frame" and not farm.rebuilt[rep.id] then return "cold_frame" end
@@ -388,7 +395,7 @@ function farm.saveData()
   local cleared = {}
   for id in pairs(farm.cleared) do cleared[#cleared + 1] = id end
   table.sort(cleared)
-  return { toadHouse=farm.toadHouse, chores=farm.chores, savedTints=farm.savedTints, leaves=farm.leaves, puddles=farm.puddles, carrots = farm.carrots, plots = plots, grown = farm.grown, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, bin = farm.bin, cellar = farm.cellar, sawLadybugs = farm.sawLadybugs }
+  return { toadHouse=farm.toadHouse, chores=farm.chores, savedTints=farm.savedTints, leaves=farm.leaves, puddles=farm.puddles, carrots = farm.carrots, plots = plots, grown = farm.grown, trees = farm.trees, rebuilt = rebuilt, cleared = cleared, colours = farm.colours, edges = farm.edges, bin = farm.bin, cellar = farm.cellar, finds = farm.finds, sawLadybugs = farm.sawLadybugs }
 end
 
 -- Very old saves (version 1) only remember each plot's place in the list.
@@ -416,8 +423,10 @@ function farm.loadData(data, treesWerePlots, version)
   farm.savedTints=data.savedTints or {}
   farm.toadHouse = data.toadHouse
   farm.cellar = data.cellar
+  farm.finds = data.finds         -- nil on farms from before 2026-12-24: they stay as they were
   farm.bin = data.bin   -- absent through v14, scraps stay in the bag
   farm.colours = data.colours or {}
+  farm.edges = data.edges or {}   -- (absent before the winter sharpening)
   farm.carrots = data.carrots or 0
   farm.chores = data.chores or {}
   farm.leaves, farm.puddles = data.leaves or {}, data.puddles or {}
@@ -697,8 +706,8 @@ function farm.paintProblem(id, tin)
   local target = paints.targets[id]
   local p = farm.plots[id]
   if p and p.decor=="base.birdhouse" then target={} end
-  if not target then return "I could paint the mailbox, stand, pump, birdhouse or shed door." end
-  if target.clear and not farm.rebuilt[id] then return "I'd better clear the door first." end
+  if not target then return "I could paint the mailbox, stand, pump, birdhouse or the shed's posts." end
+  if target.clear and not farm.rebuilt[id] then return "I'd better clear the fallen boards first." end
   if target.repair and not map.isMended(id) then return "I'd better mend the pump first." end
   if not paints.tins[tin] or require("src.bag").count(tin)<1 then return "That tin's empty." end
   if farm.paintOf(id)==tin then return "It's already that colour. I'll save the paint." end
@@ -708,8 +717,15 @@ function farm.canApply(action)
   if action.type == "gardenMorning" then return type(action.day) == "number" end
   if action.type == "paint" then return not farm.paintProblem(action.id, action.tin) end
   if action.type == "rain" or action.type == "frost" then return true end   -- the whole farm
+  if action.type == "sharpen" then
+    local s = require("src.workshop").toSharpen()
+    return s ~= nil and s.tool == action.id
+  end
   if action.type == "rebuild" then return not farm.rebuilt[action.id] end
   if action.type == "clear" then return clutter.byId[action.id] ~= nil and not farm.cleared[action.id] end
+  if require("src.farm_finds").isAction(action.type) then
+    return require("src.farm_finds").can(farm, action)
+  end
   if action.type == "chop" then                   -- a tree, not a plot
     return map.isTree(action.col, action.row) and not farm.isStump(action.col, action.row)
   end
@@ -876,6 +892,10 @@ function farm.apply(action)
     compost.apply(farm,p,action.type)
     return true
   end
+  if action.type == "sharpen" then
+    farm.edges[action.id] = require("src.day").year()
+    return true
+  end
   if action.type == "paint" then
     require("src.bag").take(action.tin)
     if type(action.id)=="number" then farm.plots[action.id].tint=action.tin
@@ -912,6 +932,10 @@ function farm.apply(action)
       end
     end
     farm.setTiles()
+    return true
+  end
+  if require("src.farm_finds").isAction(action.type) then
+    require("src.farm_finds").apply(farm, action)
     return true
   end
   if action.type == "clear" then            -- a piece of junk picked up
@@ -1113,12 +1137,20 @@ end
 -- Straw mulch lying on one plot (at its flat world position)
 function farm.drawMulch(plot)
   love.graphics.setColor(1, 1, 1)
+  local straw = sprites.painted["base.straw"]
+  if straw then      -- one tile, 64 pixels across
+    love.graphics.draw(straw.image, plot.x - 12, plot.y - 12, 0, 24 / 64, 24 / 64)
+    return
+  end
   love.graphics.draw(sprites.itemsImage, sprites.items[3], plot.x - 12, plot.y - 12)
 end
 
 -- One growing crop (each stage is a 24x24 frame, centred on the plot)
--- A squash vine reaching into a neighbouring tile (ChatGPT's crops_vine.png)
+-- A squash vine reaching into a neighbouring tile: the painted squash in leaf and
+-- flower, a little bigger and mirrored on every second tile (or ChatGPT's old crops_vine.png)
 function farm.drawVine(plot)
+  love.graphics.setColor(1, 1, 1)
+  if sprites.drawPainted("base.crops", "base.squash/2", 0, plot.x, plot.y + 7, (plot.col + plot.row) % 2 == 0, 1.2) then return end
   if stills.listening then stills.refuse(); return end
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(sprites.vineImage, math.floor(plot.x - 12), math.floor(plot.y - 12))
@@ -1143,10 +1175,12 @@ function farm.drawCrop(plot)
   end
   -- weeds and the helpful ladybug go on top (src/garden_marks.lua)
   local helped = farm.helped(plot)
-  local mark = plot.weeds and (helped and "both" or "weeds") or (helped and "help")
+  local mark = helped and "help"
   if plot.ribbon then mark = helped and "seedHelp" or "seed" end
   if plot.pest then sprites.drawPainted(plot.pest=="slug" and "garden.slug" or "garden.marks", plot.pest, 0, plot.x, plot.y + 8) end
-  if mark then sprites.drawPainted("garden.marks", mark .. "/" .. picture, 0, plot.x, plot.y + 8) end
+  if plot.weeds and not plot.ribbon then sprites.drawPainted("garden.marks", "weeds/" .. picture, 0, plot.x, plot.y + 8) end
+  local lower = picture > 1 and require("data.painted").cropLower[plot.crop] or 0
+  if mark then sprites.drawPainted("garden.marks", mark .. "/" .. picture, 0, plot.x, plot.y + 8 + lower) end
 end
 
 return farm

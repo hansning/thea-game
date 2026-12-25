@@ -18,12 +18,14 @@ local wardrobe = {
   outfits = outfits, slots = outfits.slots,
 }
 
-local byId, start = {}, {}
+local byId, start, arrive = {}, {}, {}
 for _, o in ipairs(outfits) do
   byId[o.id] = o
   if o.start then start[o.slot] = o.id end
+  if o.arrive then arrive[o.slot] = o.id end
 end
-wardrobe.byId, wardrobe.start = byId, start
+arrive.top = outfits.cityTops[1]
+wardrobe.byId, wardrobe.start, wardrobe.arriveIn = byId, start, arrive
 
 local function copy(t) local c = {}; for k, v in pairs(t) do c[k] = v end; return c end
 
@@ -46,26 +48,56 @@ function wardrobe.clothesFor(heroId, slot)
   return list
 end
 
--- The shirts a new game can start in (the same shirt, in every colour)
-function wardrobe.shirts()
+-- The city tops a new game can arrive in
+function wardrobe.cityTops()
   local list = {}
-  for _, o in ipairs(outfits) do if o.swatch then list[#list + 1] = o end end
+  for i, id in ipairs(outfits.cityTops) do list[i] = byId[id] end
   return list
 end
 
 function wardrobe.setLook(look)
   look = type(look) == "table" and look or {}
-  wardrobe.look = { skin = wardrobe.find("skin", look.skin).id, hair = wardrobe.find("hair", look.hair).id }
+  wardrobe.look = { skin = wardrobe.find("skin", look.skin).id, hair = wardrobe.find("hair", look.hair).id,
+                    style = wardrobe.find("style", look.style).id }
 end
 
--- shirt = the outfit ID they arrive in (nil = the first one)
-function wardrobe.reset(shirt)
+-- The haircuts a hero can have (data/looks.lua)
+function wardrobe.stylesFor(heroId)
+  local list = {}
+  for _, s in ipairs(looks.style) do if s[heroId] then list[#list + 1] = s end end
+  return list
+end
+
+-- The haircut this look gives a hero (the painted one, if it's only for the other hero)
+function wardrobe.styleOf(look, heroId)
+  local s = wardrobe.find("style", look.style)
+  return s[heroId] and s or looks.style[1]
+end
+
+-- The farm clothes (what a save from before clothes were saved had on)
+function wardrobe.reset()
   wardrobe.worn, wardrobe.owned = copy(start), {}
   for _, o in ipairs(outfits) do if o.start or o.free then wardrobe.owned[o.id] = true end end
-  if byId[shirt or ""] then wardrobe.worn.top, wardrobe.owned[shirt] = shirt, true end
   wardrobe.setLook(nil)
 end
 wardrobe.reset()
+
+-- A new game: home from the city in city clothes, with a few more in the bags and nothing
+-- made for farm work. Mum's apron waits in the dresser, to be found there (wardrobe.search).
+function wardrobe.newGame(top)
+  wardrobe.reset()
+  wardrobe.worn = copy(arrive)
+  if byId[top or ""] then wardrobe.worn.top = top end
+  for _, o in ipairs(outfits) do wardrobe.owned[o.id] = o.city or o.free or nil end
+  for _, id in pairs(wardrobe.worn) do wardrobe.owned[id] = true end
+end
+
+-- Looking in the dresser: what was waiting there is found, and returned (nil = nothing new)
+function wardrobe.search()
+  for _, o in ipairs(outfits) do
+    if o.found and not wardrobe.owned[o.id] then wardrobe.owned[o.id] = true; return o end
+  end
+end
 
 -- Hats and accessories can come off, and leave nothing in their place
 function wardrobe.comesOff(o) return o.slot == "extra" or o.slot == "hat" end
@@ -158,17 +190,26 @@ function wardrobe.dress(heroId, worn, look)
   local lookId = "base.look_" .. heroId .. "_" .. hands
   local frame = require("data.painted").sheets[lookId].frame      -- the size of one picture
   local layers = {}
+  -- a new haircut is a layer too, between the clothes and the hat. (Some clothes have their
+  -- own headdress painted on: the hair stays as painted with those.)
+  local style = wardrobe.styleOf(look, heroId).file
+  for _, o in ipairs(list) do if o.ownHair then style = nil end end
+  if style then table.insert(list, list[#list].hat and #list or #list + 1, { haircut = heroId .. "_" .. style }) end
+  local spots = require("data.head_spots")[heroId .. "_" .. hands]
   for _, o in ipairs(list) do
-    if o.hat then                     -- first take away the hair that would stick out over it
-      layers[#layers + 1] = { file = "hats/" .. heroId .. "_" .. o.hat .. "_cut.png", tall = true, cut = true }
+    local file = o.haircut and "hair/" .. o.haircut
+      or o.hat and "hats/" .. heroId .. "_" .. (style and style .. "_" or "") .. o.hat
+    if file then                      -- first take away the old hair, or what would stick out over the hat
+      layers[#layers + 1] = { file = file .. "_cut.png", tall = o.hat ~= nil, cut = true, spots = spots }
     end
-    local layer = { tall = o.hat ~= nil, file = o.hat and "hats/" .. heroId .. "_" .. o.hat .. ".png"
+    local layer = { tall = o.hat ~= nil, spots = file and spots, file = file and file .. ".png"
       or o.sheet and "looks/" .. heroId .. "_" .. o.sheet[heroId] .. ".png"
       or "clothes/" .. heroId .. "_" .. o.piece[heroId] .. ".png" }
     local marked
     if not o.hat and (colours.skin or colours.hair) then
       local mask, picture = sprites.heroMask(layer.file)
-      marked = mask and recolour.mapper({ "hair", "skin" }, colours, mask, picture, frame)
+      local with = (style and not o.haircut) and { skin = colours.skin } or colours   -- (the old hair is gone)
+      marked = mask and recolour.mapper({ "hair", "skin" }, with, mask, picture, frame)
     end
     if o.hue or marked then
       layer.recolour = function(x, y, r, g, b, a)
@@ -178,6 +219,11 @@ function wardrobe.dress(heroId, worn, look)
         end
         if not o.hue then return r, g, b, a end
         local h, s, v = toHSV(r, g, b)
+        if o.dye then                      -- (blue to grey-blue: never skin or hair, which are warm)
+          if a <= 0.05 or h < 180 or h > 265 or v < 0.2 or s < 0.02 then return r, g, b, a end
+          local nr, ng, nb = fromHSV(o.hue, o.sat, v)
+          return nr, ng, nb, a
+        end
         if not isShirt(h, s, v, a) then return r, g, b, a end
         local nr, ng, nb = fromHSV(o.hue, math.min(1, s * (o.sat or 1)), v)
         return nr, ng, nb, a
@@ -218,7 +264,10 @@ function wardrobe.saveData()
   local owned = {}
   for id in pairs(wardrobe.owned) do table.insert(owned, id) end
   table.sort(owned)
-  return { worn = copy(wardrobe.worn), owned = owned, look = wardrobe.look }
+  -- the farm clothes and apron they don't have yet (older saves have no list: they own them all)
+  local toFind = {}
+  for _, o in ipairs(outfits) do if o.start and not wardrobe.owned[o.id] then toFind[#toFind + 1] = o.id end end
+  return { worn = copy(wardrobe.worn), owned = owned, look = wardrobe.look, toFind = toFind }
 end
 
 -- What an ID in a save means now: outfits sold before version 23 came as a whole
@@ -233,6 +282,7 @@ function wardrobe.loadData(data)
   for _, saved in ipairs(data.owned or {}) do
     for _, id in ipairs(meaning(saved)) do wardrobe.owned[id] = true end
   end
+  for _, id in ipairs(data.toFind or {}) do wardrobe.owned[id] = nil end
   wardrobe.setLook(data.look)                           -- saves from before looks: as painted
   if type(data.worn) == "string" then                   -- up to version 22: one whole outfit
     for _, id in ipairs(meaning(data.worn)) do

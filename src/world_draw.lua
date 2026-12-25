@@ -306,6 +306,12 @@ local curCol, curRow
 -- (Each tile is asked about by its four neighbours too, so the answers are
 -- remembered while one stretch of ground is being drawn: pile.names)
 pile.names, pile.pictures = {}, {}
+-- Is the ground under snow? (asked for outdoor ground only)
+function pile.snowy() return not here.cave and day.season().key == "winter" end
+-- The big painting for a ground cell: the snowy one while pile.snow is set
+function pile.painting(n)
+  return pile.snow and sprites.groundWinter[n] or sprites.groundWorld and sprites.groundWorld[n]
+end
 local function pictureAt(col, row)
   local k = row * 4096 + col
   local image = pile.pictures[k]
@@ -313,7 +319,7 @@ local function pictureAt(col, row)
     local name = pile.names[k] or groundName(col, row)
     pile.names[k] = name
     local n = name and ISO_TILE[name]
-    local t = n and sprites.groundWorld[n]
+    local t = n and pile.painting(n)
     image = t and t.image or false
     pile.pictures[k] = image
   end
@@ -331,7 +337,7 @@ end
 -- spread = the whole tile drawn this much bigger (a wild trail, 1.3).
 -- Returns false if this ground has no big painting (draw it the old way).
 local function drawWorldTile(n, sx, sy, a, b, c, d, r, g, bl, lights, spread)
-  local tex = sprites.groundWorld and sprites.groundWorld[n]
+  local tex = pile.painting(n)
   if not tex or perf.off.softGround then return false end
   pile.start(tex.image)
   UP[1], UP[2], UP[3], UP[4] = a * LEVEL, b * LEVEL, d * LEVEL, c * LEVEL
@@ -640,6 +646,7 @@ local function drawGround(col, row)
         local gy = cornerHeight(cc, rr + 1) - cornerHeight(cc, rr - 1)
         local l = 1 + (gx * 0.16 + gy * 0.10) * (here.shade or 1.3)
         l = l * (0.94 + 0.025 * math.min(7, h))
+        if pile.snow then l = 1 + (l - 1) * 0.5 end      -- (snow scatters light: gentler shade, or it looks dirty)
         return math.max(0.55, math.min(1.35, l))
       end
       drawSlope(n, sx, sy, a, b, c, d, shade, wet, {
@@ -739,13 +746,18 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
   end
   r1, r2 = math.max(r1, vis.r1), math.min(r2, vis.r2)
   c1, c2 = math.max(c1, vis.c1), math.min(c2, vis.c2)
+  pile.snow = not inside and pile.snowy()
   pile.names, pile.pictures = {}, {}       -- (the farm may have changed since last time)
   local waters = {}     -- creeks and ponds in a wild place, drawn last (below)
   for row = r1, r2 do
     for col = c1, c2 do
       local sx, sy = iso.point((col - 1) * T, (row - 1) * T)
-      -- skip tiles off screen (a tile reaches 16 left and right, and 32 down)
-      if onScreen(sx, sy, camX, camY, view, 16, viewW) then
+      -- skip tiles off screen (a tile reaches 16 left and right, and 32 down).
+      -- Below the view, only ground raised high enough to reach up into it is
+      -- drawn (14 = its soft edge): that halves the work for a flat square.
+      if onScreen(sx, sy, camX, camY, view, 16, viewW) and (sy - 14 <= camY + view
+          or sy - 14 - LEVEL * max(cornerHeight(col, row), cornerHeight(col + 1, row),
+               cornerHeight(col, row + 1), cornerHeight(col + 1, row + 1)) <= camY + view) then
         local ch = not inside and inFarm(col, row) and map.letter(col, row)
         if ch == "~" or ch == "+" or ch == "F" or ch == "=" then
           waters[#waters + 1] = { col, row, sx, sy }
@@ -771,6 +783,8 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
           else
             love.graphics.draw(isoSheet, isoQuads[n], sx - 16, sy - 8, 0, K, K)
           end
+        elseif pile.snow and drawWorldTile(35, sx, sy, 0, 0, 0, 0, 0.92, 0.94, 0.97) then
+          -- (the woods' floor under snow)
         elseif not here.cave then
           pile.flush()
           love.graphics.setColor(0.85, 0.9, 0.85)    -- a little shadier under the trees
@@ -778,6 +792,7 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
         end
       end
     end
+    if pile.rest then pile.rest() end      -- (a ground square being painted bit by bit: paintSquare)
   end
   pile.flush()
   -- Creeks and ponds go on top of the banks, with a rounded pool of shallow
@@ -796,10 +811,20 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
         local h = hash(c, r)
         local ox, oy = h % 7 - 3, (h / 7) % 5 - 2
         -- (wet stone instead of earth on a rocky shore: data/places.lua "rocky")
-        love.graphics.setColor(palette.get(here.rocky and "limestone" or "soil", here.rocky and 0.8 or 0.45))
-        love.graphics.ellipse("fill", w[3] + ox, w[4] + 8 + oy * 0.5, 22 + h % 6, 12 + h % 4)
-        love.graphics.setColor(palette.get(here.rocky and "fur_grey" or "soil_dark", here.rocky and 0.6 or 0.35))
-        love.graphics.ellipse("fill", w[3] - ox * 0.5, w[4] + 8, 19 + h % 4, 10.5 + h % 3)
+        if here.rocky then
+          love.graphics.setColor(palette.get("limestone", 0.8))
+          love.graphics.ellipse("fill", w[3] + ox, w[4] + 8 + oy * 0.5, 22 + h % 6, 12 + h % 4)
+          love.graphics.setColor(palette.get("fur_grey", 0.6))
+          love.graphics.ellipse("fill", w[3] - ox * 0.5, w[4] + 8, 19 + h % 4, 10.5 + h % 3)
+        else
+          -- many faint rings, so the ground gets damp little by little: two solid ones
+          -- looked like a smooth brown rim (Hans, 2026-12-24: "a bit odd")
+          love.graphics.setColor(palette.get("soil", 0.075))
+          for i = 0, 6 do
+            love.graphics.ellipse("fill", w[3] + ox * (1 - i / 6), w[4] + 8 + oy * 0.5 * (1 - i / 6),
+              24 + h % 5 - i * 1.1, 13 + h % 3 - i * 0.6)
+          end
+        end
       end
     end
     love.graphics.setColor(palette.get("lake"))
@@ -815,6 +840,7 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
       else
         drawGround(w[1], w[2])
       end
+      if pile.rest then pile.rest() end
     end
     pile.flush()
   end
@@ -832,20 +858,23 @@ end
 -- Each square is painted once and kept while it's near the view:
 --   * squares the view needs and doesn't have yet are painted at once
 --     (only when the game starts, or after a jump such as a door or a zoom);
---   * one more square a frame is painted ahead of time, just outside the
---     view, so walking finds them ready;
+--   * the ones just outside the view are painted ahead of time, a few
+--     milliseconds a frame, so walking finds them ready;
 --   * squares are repainted one at a time, oldest first, every REFRESH
 --     seconds (drying soil, the sun's shadows moving);
 --   * when the farm changes (till, water, dig...) only the squares around
---     that tile are repainted, straight away (farm.changes).
--- So the cost is spread thinly over many frames instead of in big lumps.
+--     that tile are repainted, first in the queue (farm.changes).
+-- Painting one whole square takes the handheld about a tenth of a second, so
+-- doing one a frame meant 10 fps whenever a few were due (Hans, 2026-12-24:
+-- "random spots that drop to 10 fps"). Now a square is painted a bit at a
+-- time on a spare picture (pile.job below) and copied over when it's done.
 -- Only at normal zoom outdoors; indoors the room is drawn directly.
 local SQUARE = 128            -- world units per square (256 canvas pixels at RES 2)
-local AHEAD = 64              -- paint squares this far outside the view, ahead of time
+pile.AHEAD = { 112, 64 }       -- paint squares this far outside the view, ahead of time (the second on a big view)
 -- seconds between repaints of each square (was 3: with ~25 squares kept that
 -- was 8 repaints a second, which phones felt even standing still; Hans
--- 2026-12-10). The sun's shadows move slowly, so a lag of 20 s doesn't show.
-local REFRESH = 20
+-- 2026-12-10). The sun's shadows move slowly, so a lag of 40 s doesn't show.
+local REFRESH = 40
 local SHADOW_REACH = 160      -- tree shadows this far outside a square can fall into it
 -- (a number for each square: joining "i,j" as text dozens of times a frame was slow)
 function stills.squareKey(i, j) return i * 65536 + j end
@@ -893,42 +922,60 @@ local function drawWash(x, y, size, sizeW)
   love.graphics.setBlendMode("alpha")
 end
 
-local function paintSquare(sq, res)
-  local x, y = sq.i * SQUARE, sq.j * SQUARE
-  local px, py = slotCorner(sq.slot, res)
+-- How long to spend on ground squares each frame, in seconds: for one that's
+-- only being freshened, for one Thea is walking toward, and for one that shows
+-- something she just did (digging, watering)
+pile.TIME = { fresh = 0.002, stale = 0.005, ahead = 0.005, urgent = 0.008 }
+
+-- Get ready to paint a square with its top-left inner corner at px, py of a canvas
+function pile.aim(sq, res, canvas, px, py)
   local size = SQUARE * res
   love.graphics.push("all")
-  love.graphics.setCanvas(sq.canvas)
+  love.graphics.setCanvas(canvas)
   love.graphics.origin()
-  -- only this slot (and its border) is touched: wipe it, then paint
+  -- only this slot (and its border) is touched
   love.graphics.setScissor(px - PAD, py - PAD, size + 2 * PAD, size + 2 * PAD)
-  love.graphics.setBlendMode("replace")
-  love.graphics.setColor(0, 0, 0, 0)
-  love.graphics.rectangle("fill", px - PAD, py - PAD, size + 2 * PAD, size + 2 * PAD)
   love.graphics.setBlendMode("alpha")
   love.graphics.setColor(1, 1, 1)
   love.graphics.translate(px, py)
   love.graphics.scale(res)
-  love.graphics.translate(-x, -y)
+  love.graphics.translate(-sq.i * SQUARE, -sq.j * SQUARE)
+end
+
+-- Paint one square, from the ground up. rest() is called between the parts:
+-- it does nothing when the square is painted all at once.
+local function paintSquare(sq, res, canvas, px, py, rest)
+  local x, y = sq.i * SQUARE, sq.j * SQUARE
+  pile.aim(sq, res, canvas, px, py)
+  -- wipe it, then paint
+  love.graphics.setBlendMode("replace")
+  love.graphics.setColor(0, 0, 0, 0)
+  love.graphics.rectangle("fill", x - PAD, y - PAD, SQUARE + 2 * PAD, SQUARE + 2 * PAD)
+  love.graphics.setBlendMode("alpha")
+  love.graphics.setColor(1, 1, 1)
   local area = { camX = x, camY = y, view = SQUARE }
   findVisible(area)
   drawGroundLayer(x, y, SQUARE, false)
   local shore = require("src.shore_painting")
   if shore.has(here) then shore.draw(here, x, y, SQUARE)       -- (a whole shore in one painting: no glaze over it)
-  elseif not here.cave then drawWash(x, y, SQUARE) end
+  elseif not here.cave and not pile.snow then drawWash(x, y, SQUARE) end      -- (the glaze would turn snow green)
   if here.first then require("src.kerbs").draw(here, vis.c1, vis.c2, vis.r1, vis.r2) end     -- the streets' edges
+  rest()
   -- the clumps and flowers, back to front, on top of the ground
   local plants = {}
   local function addPlant(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end
   addWildPlants(addPlant, area)
   waterside.addPlants(addPlant, area)
   require("src.rock_edges").add(addPlant, here, waterside.tile, vis.c1 - 2, vis.c2 + 2, vis.r1 - 2, vis.r2 + 2)
+  if not here.indoors then require("src.ground_dress").add(addPlant, here, waterside.tile, vis.c1 - 3, vis.c2 + 3, vis.r1 - 3, vis.r2 + 3) end
   table.sort(plants, byDepth)
-  for _, p in ipairs(plants) do p.draw() end
+  rest()
+  for _, p in ipairs(plants) do p.draw(); rest() end
   -- the woods' tree shadows (long ones reach in from trees outside the square)
   local wide = { camX = x - SHADOW_REACH, camY = y - SHADOW_REACH, view = SQUARE + 2 * SHADOW_REACH, inside = false }
   findVisible(wide)
   bakeTreeShadows(wide)
+  rest()
   findVisible(area)
   world.drawMulch()         -- straw lying on the plots
   findVisible(wide)
@@ -936,15 +983,78 @@ local function paintSquare(sq, res)
   love.graphics.pop()
   sq.at, sq.stale = love.timer.getTime(), false
 end
+function pile.noRest() end
+function pile.paintNow(sq, res)
+  if pile.job and pile.job.sq == sq then pile.job = nil end
+  local px, py = slotCorner(sq.slot, res)
+  sq.urgent, sq.blank = nil, nil
+  paintSquare(sq, res, sq.canvas, px, py, pile.noRest)
+end
+
+-- A square being painted a bit at a time, on a spare picture. It's a
+-- coroutine: a function that can stop half-way (rest) and carry on from the
+-- same spot next frame. While it's stopped the game draws everything else, so
+-- what the painting was using is put aside and brought back.
+function pile.start_job(sq, res)
+  local size = SQUARE * res + 2 * PAD
+  if not pile.spare or pile.spare:getWidth() ~= size then
+    if pile.spare then pile.spare:release() end
+    pile.spare = love.graphics.newCanvas(size, size)
+  end
+  sq.urgent = nil
+  pile.job = { sq = sq, here = here, key = squareKey, res = res, run = coroutine.create(function()
+    paintSquare(sq, res, pile.spare, PAD, PAD, pile.pause)
+  end) }
+end
+function pile.pause()
+  if love.timer.getTime() < pile.stopAt then return end
+  pile.flush()
+  love.graphics.pop()
+  local job = pile.job
+  local names, pictures, snow = pile.names, pile.pictures, pile.snow
+  local c1, c2, r1, r2, x0, y0, x1, y1 = vis.c1, vis.c2, vis.r1, vis.r2, vis.x0, vis.y0, vis.x1, vis.y1
+  coroutine.yield()
+  pile.names, pile.pictures, pile.snow = names, pictures, snow
+  vis.c1, vis.c2, vis.r1, vis.r2, vis.x0, vis.y0, vis.x1, vis.y1 = c1, c2, r1, r2, x0, y0, x1, y1
+  pile.aim(job.sq, job.res, pile.spare, PAD, PAD)
+end
+-- Carry on painting for up to "time" seconds. Returns true when the square is done.
+function pile.work(time)
+  local job = pile.job
+  pile.stopAt = love.timer.getTime() + time
+  pile.rest = pile.pause
+  local ok, err = coroutine.resume(job.run)
+  pile.rest = nil
+  if not ok then error(err, 0) end
+  if coroutine.status(job.run) ~= "dead" then return false end
+  -- done: copy it into its place in the big picture
+  local px, py = slotCorner(job.sq.slot, job.res)
+  love.graphics.push("all")
+  love.graphics.setCanvas(job.sq.canvas)
+  love.graphics.origin()
+  love.graphics.setShader()
+  love.graphics.setScissor()
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.setBlendMode("replace", "premultiplied")
+  love.graphics.draw(pile.spare, px - PAD, py - PAD)
+  love.graphics.pop()
+  job.sq.blank = nil
+  pile.job = nil
+  return true
+end
 
 -- Which squares a farm tile's picture can reach into (its diamond, plus the
 -- soft edges, clumps and flowers drawn around it). Marks them to repaint now.
 local function markAround(col, row)
   local sx, sy = iso.point((col - 1) * T, (row - 1) * T)
+  local mi, mj = math.floor(sx / SQUARE), math.floor((sy + 8 - liftOf(col, row)) / SQUARE)
   for j = math.floor((sy - 96) / SQUARE), math.floor((sy + 64) / SQUARE) do
     for i = math.floor((sx - 64) / SQUARE), math.floor((sx + 64) / SQUARE) do
       local sq = squares[stills.squareKey(i, j)]
-      if sq then sq.urgent = true end
+      if sq then
+        if i == mi and j == mj then sq.urgent = 2 else sq.urgent = sq.urgent or 1 end     -- (2 = the tile's own square: painted first)
+        if pile.job and pile.job.sq == sq then pile.job = nil end                         -- (half painted already: start over)
+      end
     end
   end
 end
@@ -952,6 +1062,7 @@ end
 local function dropSquare(key)
   local sq = squares[key]
   squares[key] = nil
+  if pile.job and pile.job.sq == sq then pile.job = nil end
   table.insert(freeSlots, sq.slot)
 end
 
@@ -1080,15 +1191,16 @@ local function drawGroundCached(ctx)
     end)
     return
   end
-  -- a new place, or other settings: start again
+  -- a new place or season (snow!), or other settings: start again
   -- (the speed tests that change what's baked into the squares count too)
   -- (the text is only put together again when one of its parts changed)
   local off = perf.off
   local key = squareKey
-  if squareFor.here ~= here or squareFor.res ~= res or squareFor.off ~= off then
-    squareFor.here, squareFor.res, squareFor.off = here, res, off
+  if squareFor.here ~= here or squareFor.res ~= res or squareFor.off ~= off or squareFor.season ~= day.look() then
+    squareFor.here, squareFor.res, squareFor.off, squareFor.season = here, res, off, day.look()
     key = tostring(here) .. "|" .. res .. "|" .. tostring(off.softGround) .. tostring(off.forest)
     .. tostring(off.shadows) .. tostring(off.plants) .. tostring(off.shrubs)
+    .. squareFor.season
   end
   if key ~= squareKey then
     for k in pairs(squares) do dropSquare(k) end
@@ -1117,58 +1229,75 @@ local function drawGroundCached(ctx)
   local viewW = ctx.viewW or ctx.view       -- (wider than tall on a phone held sideways)
   local i1, i2 = math.floor(ctx.camX / SQUARE), math.floor((ctx.camX + viewW) / SQUARE)
   local j1, j2 = math.floor(ctx.camY / SQUARE), math.floor((ctx.camY + ctx.view) / SQUARE)
-  local a1, a2 = math.floor((ctx.camX - AHEAD) / SQUARE), math.floor((ctx.camX + viewW + AHEAD) / SQUARE)
-  local b1, b2 = math.floor((ctx.camY - AHEAD) / SQUARE), math.floor((ctx.camY + ctx.view + AHEAD) / SQUARE)
+  local a1, a2, b1, b2 = i1, i2, j1, j2
   -- stepped back on a wide phone, the view alone nearly fills the atlas: then
-  -- don't paint ahead, or squares would be dropped and repainted every frame
-  if (a2 - a1 + 1) * (b2 - b1 + 1) > SLOTS * SLOTS then a1, a2, b1, b2 = i1, i2, j1, j2 end
+  -- look less far ahead (or not at all), or squares would be dropped and
+  -- repainted every frame
+  for _, far in ipairs(pile.AHEAD) do
+    local c1, c2 = math.floor((ctx.camX - far) / SQUARE), math.floor((ctx.camX + viewW + far) / SQUARE)
+    local d1, d2 = math.floor((ctx.camY - far) / SQUARE), math.floor((ctx.camY + ctx.view + far) / SQUARE)
+    if (c2 - c1 + 1) * (d2 - d1 + 1) <= SLOTS * SLOTS then a1, a2, b1, b2 = c1, c2, d1, d2; break end
+  end
+  -- how far a square is from the middle of the view
+  local midX, midY = ctx.camX + viewW / 2, ctx.camY + ctx.view / 2
+  local function away(i, j)
+    return max(math.abs((i + 0.5) * SQUARE - midX) - viewW / 2, math.abs((j + 0.5) * SQUARE - midY) - ctx.view / 2)
+  end
   local function make(i, j)
     if #freeSlots == 0 then
-      -- all slots in use: give up the oldest square that isn't in view
-      local oldKey, oldAt
+      -- all slots in use: give up the farthest square that isn't in view
+      local oldKey, oldAway
       for k, sq in pairs(squares) do
         local inView = sq.i >= i1 and sq.i <= i2 and sq.j >= j1 and sq.j <= j2
-        if not inView and (not oldAt or sq.at < oldAt) then oldKey, oldAt = k, sq.at end
+        local d = away(sq.i, sq.j)
+        if not inView and (not oldAway or d > oldAway) then oldKey, oldAway = k, d end
       end
       if not oldKey then return nil end
       dropSquare(oldKey)
     end
-    local sq = { canvas = sqAtlas, slot = table.remove(freeSlots), i = i, j = j }
+    -- blank = its slot still holds an older picture: not to be shown yet
+    local sq = { canvas = sqAtlas, slot = table.remove(freeSlots), i = i, j = j, at = now, blank = true }
     squares[stills.squareKey(i, j)] = sq
     return sq
   end
-  -- 1. squares in view: missing ones and ones just changed are painted now
+  world.busy = nil                           -- (what the slow-moment log says: src/slow_log.lua)
+  local rushed
+  -- 1. squares in view that have no picture yet are painted now
   for j = j1, j2 do
     for i = i1, i2 do
-      local sq = squares[stills.squareKey(i, j)]
-      if not sq then
-        sq = make(i, j)
-        if sq then paintSquare(sq, res) end
-      elseif sq.urgent then sq.urgent = false; paintSquare(sq, res) end
+      local sq = squares[stills.squareKey(i, j)] or make(i, j)
+      if sq and sq.blank then pile.paintNow(sq, res); rushed = true end
     end
   end
-  -- 2. one more a frame: a square just outside the view (ready before Thea
-  --    gets there), else the oldest one that needs freshening
-  local best, bestAge = nil, REFRESH
-  for j = b1, b2 do
-    for i = a1, a2 do
-      local sq = squares[stills.squareKey(i, j)]
-      if not sq then
-        if not best or bestAge < math.huge then best, bestAge = { i, j }, math.huge end
-      else
-        local age = now - sq.at
-        if sq.stale or sq.urgent then age = age + 1000 end
-        if age > bestAge then best, bestAge = sq, age end
+  -- 2. a few milliseconds a frame for the others: first what Thea just
+  --    changed, then squares just outside the view (the nearest first, so
+  --    they're ready before she gets there), then the oldest one due a repaint
+  if pile.job and (pile.job.key ~= squareKey or pile.job.res ~= res) then pile.job = nil end
+  local job = pile.job
+  if not job or job.kind ~= "urgent" then
+    local best, kind, score = nil, nil, 0
+    for j = b1, b2 do
+      for i = a1, a2 do
+        local sq = squares[stills.squareKey(i, j)]
+        local n, what
+        if sq and sq.urgent and not sq.blank then n, what = 2e6 + sq.urgent, "urgent"
+        elseif not sq or sq.blank then n, what = 1e6 - away(i, j), "ahead"
+        elseif sq.stale then n, what = 2e5 - away(i, j), "stale"           -- (rain, frost: nearest first)
+        elseif now - sq.at > REFRESH then n, what = now - sq.at, "fresh" end
+        if n and n > score and not (job and job.sq == sq and sq) then best, kind, score = sq or { i, j }, what, n end
       end
     end
-  end
-  if best then
-    if best.slot then best.urgent = false; paintSquare(best, res)
-    else
-      local sq = make(best[1], best[2])
-      if sq then paintSquare(sq, res) end
+    -- (one that's under way is only put aside for something more pressing)
+    if best and (not job or kind == "urgent" or kind == "ahead" and job.kind == "fresh") then
+      if not best.slot then best = make(best[1], best[2]) end
+      if best then pile.start_job(best, res); pile.job.kind = kind end
     end
   end
+  if pile.job then
+    world.busy = "painting ground (" .. pile.job.kind .. ")"
+    pile.work(pile.TIME[pile.job.kind])
+  end
+  if rushed then world.busy = "painting ground in a hurry" end
   findVisible(ctx)
   -- 3. squares far from the view are let go
   --    (only looked at when the view has moved on to other squares)
@@ -1384,14 +1513,15 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still,
   local own = treeArt.own[kind]
   if own then
     if key == "winter" then
+      if sprites.drawPainted("base.trees_bare", kind, 0, sx, sy, false, scale) then return true end
       return sprites.drawPainted("base.trees_winter", "bare", 0, sx, sy, false, (scale or 1) * own.winter)
     end
     return sprites.drawPainted(own.sheet, fruit and own.fruit or own[key] or own.leaves, 0, sx, sy, false, scale)
   end
   if stills.listening and weather.today and weather.today.wind and not still then stills.refuse(); return true end   -- it sways
   if kind == "willow" then
-    -- one stand-in picture for every season until ComfyUI paints the others
-    -- (on windy days it flips between its still and windy rows about once a second)
+    -- (its picture for the time of year is copied over this one: data/painted.lua "looks";
+    -- on windy days it flips between its still and windy rows about once a second)
     local windy = weather.today and weather.today.wind and not still
     local swing = windy and math.floor(love.timer.getTime() + (n or 0) * 0.37) % 2 == 1
     return sprites.drawPainted("base.willow", swing and "willow_wind" or "willow", 0, sx, sy, false, (scale or 1) * 1.2)
@@ -1403,8 +1533,11 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still,
     return sprites.drawPainted("base.white_pine", swing and "pine_wind" or "pine", 0, sx, sy, false, (scale or 1) * 1.2)
   end
   local sheet, pose = "base.trees_summer", kind
-  if key == "autumn" and not treeArt.evergreen[kind] then sheet = "base.trees_autumn"
-  elseif key == "winter" then sheet, pose = "base.trees_winter", treeArt.evergreen[kind] and "snowy" or "bare" end
+  -- (in early spring the just-opening trees lie where the autumn ones do: data/painted.lua "looks")
+  if (key == "autumn" or day.look() == "early") and not treeArt.evergreen[kind] then sheet = "base.trees_autumn"
+  elseif key == "winter" then sheet, pose = "base.trees_winter", treeArt.evergreen[kind] and "snowy" or "bare"
+    if pose == "bare" and sprites.drawPainted("base.trees_bare", kind, 0, sx, sy, false, scale) then return true end
+  end
   local windy = weather.today and weather.today.wind
   -- time 0 = the still picture; on windy days a clock that steps the pose
   local time = (windy and not still) and (love.timer.getTime() + (n or 0) * 0.37) or 0
@@ -2089,6 +2222,7 @@ local function addClumps(add, ctx, plot, n)
   local count = 1 + n % 2
   local windy = weather.today.wind and "_wind" or ""
   local winter = day.season().key == "winter" and sprites.hasPainted("base.winter_meadow")
+  local early = day.look() == "early" and sprites.hasPainted("base.winter_meadow")
   for i = 1, count do
     local h = (n * 7 + i * 131) % 997
     -- up to 10 world pixels off the middle (a tile is 24), so they spill over
@@ -2099,7 +2233,9 @@ local function addClumps(add, ctx, plot, n)
     if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW)
         and not waterside.wet(map.tileOf(wx, wy)) then
       local sheet, pose = "base.tufts", "tuft" .. (h % 3 + 1) .. windy
-      if winter then sheet, pose = "base.winter_meadow", "tuft" .. windy end
+      if winter then sheet, pose = "base.winter_meadow", "tuft" .. windy
+      -- early spring: mostly last year's straw, with new green coming up between
+      elseif early and h % 5 < 3 then sheet, pose = "base.winter_meadow", h % 5 < 2 and "early_old" or "early_new" end
       local flip = h % 2 == 0
       add(wx, wy, function()
         love.graphics.setColor(1, 1, 1)
@@ -2149,6 +2285,8 @@ function addWildPlants(add, ctx)
         if sprites.hasPainted("base.winter_meadow") then
           painted = { "base.winter_meadow", plant and "plant" .. plant or weather.today.wind and "tuft_wind" or "tuft" }
         end
+      elseif plot.soil == "meadow" and day.look() == "early" and sprites.hasPainted("base.winter_meadow") then
+        painted = { "base.winter_meadow", "early" .. n % 6 + 1 }      -- the first flowers of the year
       elseif sprites.hasPainted("base.tufts") then
         if plant then
           painted = { "base.wildflowers", PAINTED_FLOWERS[n % #PAINTED_FLOWERS + 1] }
@@ -2218,6 +2356,10 @@ end
 -- clumps (paintSquare), so they cost nothing per frame.
 -- (what src/rock_edges.lua asks about a tile)
 waterside.tile = { hash = hash, wet = waterside.wet, name = groundName }
+-- Cattails are painted green; in winter a straw glaze dries them out
+function waterside.reedColour(winter)
+  if winter then love.graphics.setColor(1, 0.80, 0.62) else love.graphics.setColor(1, 1, 1) end
+end
 function waterside.addPlants(add, ctx)
   if perf.off.plants or here.rocky or here.dunes or not sprites.hasPainted("base.waterside") then return end
   local wet = waterside.wet
@@ -2249,7 +2391,7 @@ function waterside.addPlants(add, ctx)
             local sx, sy = iso.point(cx, cy)
             if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW) then
               add(cx, cy, function()
-                love.graphics.setColor(1, 1, 1)
+                waterside.reedColour(winter)
                 sprites.drawPainted("base.waterside", m % 2 == 0 and "cattails1" or "cattails2", 0,
                   sx, sy + 3, m % 4 < 2, 0.8 + (m % 5) * 0.09)
               end)
@@ -2260,7 +2402,7 @@ function waterside.addPlants(add, ctx)
           local sx, sy = iso.point(wx, wy)
           if onScreen(sx, sy, ctx.camX, ctx.camY, ctx.view, 20, ctx.viewW) then
             add(wx, wy, function()
-              love.graphics.setColor(1, 1, 1)
+              waterside.reedColour(winter)
               sprites.drawPainted("base.waterside", n % 2 == 0 and "cattails1" or "cattails2", 0,
                 sx, sy + 3, n % 4 < 2, 0.75 + (n % 4) * 0.08)
             end)
@@ -2462,7 +2604,7 @@ WILD_THINGS = {
   -- a bleached driftwood log lying on the sand
   L = function(col, row, sx, sy)
     love.graphics.setColor(1, 1, 1)
-    if sprites.drawPainted("base.farm_rows", "driftwood", 0, sx, sy + 5, (col + row) % 2 == 0) then return end
+    if sprites.drawPainted("base.town_signs", (col * 3 + row) % 4 == 0 and "tangle" or "log", 0, sx, sy + 3, (col + row) % 2 == 0) then return end
     local x, y = (col - 1) * T, (row - 1) * T
     box(x + 2, y + 9, x + 22, y + 15, 5, 0, "driftwood", "limestone", "driftwood")
     box(x + 17, y + 6, x + 19, y + 9, 3, 2, "driftwood", "limestone", "driftwood")        -- a stub of branch
@@ -2660,7 +2802,7 @@ local function drawFarmhouseParts(h, alpha, railOnly)
     for _, w in ipairs(wear.rail or {}) do brokenRail[w.col] = true end
     for col = p.from, p.to do
       local cx0, cx1 = (col - 1) * T, col * T
-      if col ~= p.steps then
+      if col < p.steps or col > p.stepsTo then
         if brokenRail[col] then
           -- a broken section: one rail hanging down at an angle
           line("fence_dark", 1, cx0 + 2, py1 - 2, p.height + 12, cx1 - 6, py1 - 2, p.height + 3)
@@ -2744,7 +2886,7 @@ local function drawFarmhouseParts(h, alpha, railOnly)
   -- the porch: its floor, the steps by the door, posts, railings and its roof
   local px0 = (p.from - 1) * T
   box(px0, y1, px1, py1, p.height, lift, "fence_light", "fence", "fence_dark")
-  local sx0, sx1 = (p.steps - 1) * T + 4, p.steps * T - 4
+  local sx0, sx1 = (p.steps - 1) * T + 4, p.stepsTo * T - 4
   box(sx0, py1, sx1, py1 + 4, p.height - 2, lift, "fence_light", "fence", "fence_dark")
   box(sx0, py1 + 4, sx1, py1 + 8, p.height - 4, lift, "fence_light", "fence", "fence_dark")
   railing()
@@ -2837,7 +2979,7 @@ iso.liftAt = function(x, y)
   local p = FARMHOUSE.outside and FARMHOUSE.outside.porch
   if map.onPorch(x, y) then
     lift = lift + p.height
-  elseif p and x >= (p.steps - 1) * T and x < p.steps * T then
+  elseif p and x >= (p.steps - 1) * T and x < p.stepsTo * T then
     -- on the steps in front of the door: part way up
     local below = y - (map.house.y + map.house.h + p.depth)   -- how far in front of the porch
     if below >= 0 and below < 8 then lift = lift + p.height * (1 - below / 8) end
@@ -3167,8 +3309,8 @@ local function drawRuinBoxes(b, x1, y1, x2, y2)
   box(x2 - 5, y1 + 1, x2 - 1, y1 + 5, 22, H, "bark", "ink", "ink")
 end
 
--- The garden shed as Thea finds it (Hans, 2026-12-09): weathered plank walls
--- with a gap, a roof sagging at one end, and fallen boards across the door.
+-- The garden shed as Thea finds it (Hans, 2026-12-09): weathered plank walls,
+-- a sagging roof, and fallen boards across the front.
 -- Boxes until there's a painting. x1..x2, y1..y2 = its footprint in world pixels.
 local function drawBrokenShedBoxes(x1, y1, x2, y2)
   box(x1, y1, x2, y1 + 4, 22, 0, "fence_light", "fence", "fence_dark")          -- the low back wall
@@ -3180,6 +3322,23 @@ local function drawBrokenShedBoxes(x1, y1, x2, y2)
   -- fallen boards across the front
   box(x1 + 4, y2 + 2, x1 + 24, y2 + 5, 3, 0, "fence", "fence_dark", "ink")
   box(x1 + 10, y2 + 1, x1 + 13, y2 + 4, 16, 0, "fence_light", "fence", "fence_dark")
+end
+
+-- One tile of the greenhouse's painted glass walls (Gemini, 2026-12-24). b = its strip
+-- (map.wallStrips). false for any other glass room, or if the pictures aren't there.
+function world.glassWall(region, col, row, b)
+  if region ~= "greenhouse" then return false end
+  local r = map.rooms[region]
+  local across, down = col - r.x / T - 1, row - r.y / T - 1      -- 1 = the first tile of floor
+  local pose
+  if b.notch then pose = b[1] == 0 and "end" or "post"
+  elseif b.top then pose = "back" .. across
+  elseif b.left then pose = "left" .. down
+  elseif b[2] == 18 then pose = "front" .. (across > 3 and across - 1 or across)     -- (the door is the third tile)
+  else pose = "side" .. down end
+  local sx, sy = iso.point((col - 1) * T, (row - 1) * T)
+  love.graphics.setColor(1, 1, 1)
+  return sprites.drawPainted("base.glass_walls", pose, 0, sx, sy)
 end
 
 -- Paints the woods above and left of the place, and the farm's top and left
@@ -3217,7 +3376,7 @@ bakeBehind = function(x, y)
     for row = here.first + 1, here.last do fence(1, row) end
   end
   table.sort(list, byDepth)
-  for _, item in ipairs(list) do item.draw() end
+  for _, item in ipairs(list) do item.draw(); if pile.rest then pile.rest() end end
 end
 
 -- Both are many boxes, so each is drawn once into its own picture (bakeArea)
@@ -3227,15 +3386,14 @@ drawRuin = function(b, x1, y1, x2, y2)
   bakeArea("ruin:" .. b.col1 .. "," .. b.row1, farm.version, x1, y1, x2, y2, 54, 1,
     function() drawRuinBoxes(b, x1, y1, x2, y2) end)
 end
--- mended = the cleared shed: only its painting (returns false without one)
-drawBrokenShed = function(b, x1, y1, x2, y2, mended)
+-- (once it's cleared it's the open workshop, src/workshop.lua)
+drawBrokenShed = function(b, x1, y1, x2, y2)
   local alpha = boxAlpha      -- see-through while Thea is behind it
-  if b.def.structure and drawStructure(b.def.structure .. (mended and "_mended" or "_broken"),
+  if b.def.structure and drawStructure(b.def.structure .. "_broken",
       (b.col1 - 1) * T, (b.row1 - 1) * T, 0, false, alpha) then
     boxAlpha = 1
     return true
   end
-  if mended then return false end
   boxAlpha = 1
   bakeArea("shed:" .. b.col1 .. "," .. b.row1, farm.version, x1 - 4, y1 - 4, x2 + 4, y2 + 10, 34, alpha,
     function() drawBrokenShedBoxes(x1, y1, x2, y2) end)
@@ -3247,7 +3405,12 @@ end
 -- hold any more names.)
 local function addYardThings(add, ctx, still)
   if here == map.regions.farm then require("src.yard_draw").draw(add, box, bakeArea, vis, liftOf, ctx.state.placing, ctx.state.target, still, drawRes) end   -- junk, pump, cold frames
-  if not still then return end
+  if still then require("src.ground_dress").addWeeds(add, here) end
+  if not still then
+    local shed = here == map.regions.farm and require("src.workshop")
+    if shed and shed.building() then shed.draw(add, ctx, vis, liftOf(shed.building().col1, shed.building().row1), seeThrough) end
+    return
+  end
   add((wellTile.col - 0.5) * T, (wellTile.row - 0.5) * T, function() drawWellBox(wellTile.col, wellTile.row) end)
   if here ~= map.regions.farm or not (sprites.structures and sprites.structures.dock_mended) then return end
   for _, rep in ipairs(map.repairs) do
@@ -3264,12 +3427,9 @@ end
 -- outdoors ("out") and one for each room on show (the farmhouse has two floors).
 -- Each: list (being drawn), coming (being made), made (what list was made for)
 local statics = { out = {} }
--- Shrub tints for the seasons without their own pictures yet
 -- Shrubs and things lying on the ground, kept in one table (this file is near
 -- Lua's limit of 200 names at its top level)
 local shrubs = {}
-shrubs.TINT = { nil, nil, { 1, 0.8, 0.6 }, { 0.8, 0.76, 0.74 } }
-shrubs.REDDENS = { sumac = true, dogwood = true }       -- these go scarlet in autumn
 -- Whether a shrub shows its fruit, worked out once a day (not every frame)
 shrubs.fruitCache = { day = nil, of = {} }
 function shrubs.fruit(p)
@@ -3285,7 +3445,7 @@ function shrubs.fruit(p)
   return f
 end
 
-function shrubs.add(add, season)
+function shrubs.add(add)
   if perf.off.shrubs then return end
   for _, p in ipairs(map.plants) do
     if p.def.form == "shrub" and p.row >= vis.r1 - 2 and p.row <= vis.r2 + 2
@@ -3293,10 +3453,8 @@ function shrubs.add(add, season)
       local wx, wy = (p.col - 0.5) * T, (p.row - 0.5) * T
       add(wx, wy, function()
         local sx, sy = iso.point(wx, wy)
-        local tint = shrubs.TINT[season]
-        if season == 3 and shrubs.REDDENS[p.def.art] then tint = { 1, 0.62, 0.52 } end
         local a = seeThrough(sx, sy + 4, wx + wy, 40, 50)
-        if tint then love.graphics.setColor(tint[1], tint[2], tint[3], a) else love.graphics.setColor(1, 1, 1, a) end
+        love.graphics.setColor(1, 1, 1, a)
         local fruit = shrubs.fruit(p)
         sprites.drawPainted("base.shrubs", p.def.art .. (fruit and "_fruit" or ""), 0, sx, sy + 3)
       end)
@@ -3402,9 +3560,9 @@ function stills.addThings(add, ctx, watch)
   end
 
   -- shrubs (data/plants.lua): the painted shrub sheet, showing its berries,
-  -- nuts or flowers while they're in season; tinted for autumn and winter
-  -- until they have seasonal pictures. A tapped tree shows its pail.
-  shrubs.add(add, season)
+  -- nuts or flowers while they're in season. The sheet itself changes with the
+  -- time of year (data/painted.lua "looks"). A tapped tree shows its pail.
+  shrubs.add(add)
 end
 
 local function standingThings(ctx)
@@ -3452,6 +3610,8 @@ local function standingThings(ctx)
   end)
   require("src.wildlife_draw")(add, player)
   require("src.shy_animals").draw(add)
+  require("src.livestock").draw(add)
+  require("src.cutscene").addAnimals(add, iso.standAt)
   add(raccoon.x, raccoon.y, function() iso.standAt(raccoon.x, raccoon.y, raccoon.draw) end)
   for _, a in ipairs(critters.list) do
     if a.state ~= "away" then
@@ -3792,7 +3952,7 @@ local function standingThings(ctx)
         local _, bottomY = iso.point(x2, y2)
         local seen = rightX + 40 >= sctx.camX and leftX - 40 <= sctx.camX + (sctx.viewW or sctx.view)
           and bottomY - lift + 30 >= sctx.camY and topY - lift - (rightX - leftX) - 100 <= sctx.camY + sctx.view
-        if seen and b ~= sctx.hideBuilding then sadd((x1 + x2) / 2, (y1 + y2) / 2, function()
+        if seen and b ~= sctx.hideBuilding and not (def.open and not map.isRuined(def)) then sadd((x1 + x2) / 2, (y1 + y2) / 2, function()
           love.graphics.push()
           love.graphics.translate(0, -math.floor(lift + 0.5))
           local fx, fy = iso.point((x1 + x2) / 2, y2)
@@ -3810,12 +3970,6 @@ local function standingThings(ctx)
           if map.isRuined(def) then
             boxAlpha = 1
             drawRuin(b, x1 - 2, y1 - 2, x2 + 2, y2 + 2)
-            love.graphics.pop()
-            return
-          end
-          -- a painted farm structure (the garden shed, once it's cleared)
-          if def.structure and drawBrokenShed(b, x1, y1, x2, y2, true) then
-            boxAlpha = 1
             love.graphics.pop()
             return
           end
@@ -3956,6 +4110,9 @@ local function standingThings(ctx)
           -- the village notice board: two posts and a board with a little roof
           sadd(wx, wy, function()
             local x, y = (col - 1) * T, (row - 1) * T
+            local sx, sy = iso.point(wx, wy)
+            love.graphics.setColor(1, 1, 1)
+            if sprites.drawPainted("base.town_signs", pile.snow and "board_winter" or "board", 0, sx, sy, true) then return end
             box(x + 6, y + 11, x + 8, y + 13, 20, 0, "fence", "fence", "fence_dark")
             box(x + 16, y + 11, x + 18, y + 13, 20, 0, "fence", "fence", "fence_dark")
             box(x + 5, y + 11, x + 19, y + 13, 10, 10, "sand_light", "cream", "fence_dark")
@@ -4011,6 +4168,7 @@ local function standingThings(ctx)
             local behind = b[1] == 0 and b[3] == 6 and row > rowFrom and world.houseRooms.has(indoorName) and 13 or 0
             sadd(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2 - behind, function()
               if world.houseRooms.wall(indoorName, col, row, b, roomWindows(), day.darkness()) then return end   -- the painted farmhouse
+              if look.glass and world.glassWall(indoorName, col, row, b) then return end                        -- the painted greenhouse
               if world.houseRooms.townWall(indoorName, col, row, b, roomWindows(), look) then return end   -- painted plaster in town rooms
               -- (the greenhouse's glass: see-through, with a thin frame on top)
               if look.glass then boxAlpha = 0.45 end
@@ -4119,6 +4277,7 @@ end
 function world.draw(ctx)
   drawRes = ctx.res or 1
   if not isoSheet then loadTiles() end
+  sprites.seasonLook(day.look())
   -- greenhouses: a fresh picture of the room behind the glass, if one is due
   if not ctx.inside then require("src.glass_rooms").update(ctx, world.draw) end
   -- the outdoor place Thea is in (the farm when she's in the house)
@@ -4138,6 +4297,8 @@ function world.draw(ctx)
   drawGroundCached(ctx)
   if not plantsBaked and not ctx.inside then world.drawMulch() end
   if not ctx.inside then require("src.rock_edges").drawFoam(here, waterside.tile, ctx) end
+  -- fish under the lake (the ground is still flat on the screen here)
+  if not ctx.inside then require("src.fish_shadows").draw(ctx.region, vis.x0, vis.y0, vis.x1, vis.y1) end
   -- the rowboat, if it's floating here without Thea in it (src/boat.lua)
   if not ctx.inside then require("src.boat").drawParked(ctx.region, iso) end
   -- shadows: Thea, the raccoon, trees (farm and forest) and a few objects

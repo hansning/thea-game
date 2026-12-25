@@ -21,15 +21,21 @@ local function open(now) state, picked, left = {}, nil, nil; page.open(state, no
 
 -- one press of A: Thea exactly as painted
 open(); press("z")
-assert(picked.hero == "thea" and picked.name == nil and picked.shirt == "base.shirt_sky")
+assert(picked.hero == "thea" and picked.name == nil and picked.shirt == "base.hoodie")
 assert(picked.look.skin == looks.skin[1].id and picked.look.hair == looks.hair[1].id)
-assert(#worn == 4 and worn[4].file == "clothes/thea_extra_apron.png" and not worn[3].recolour)
+assert(#worn == 3 and worn[2].file == "clothes/thea_bottom_jeans.png" and worn[3].file == "clothes/thea_top_hoodie.png")
 
--- Leo, second skin, last hair, second shirt
-open(); press("down", "right", "down", "right", "down", "left", "down", "right", "down", "down", "z")
+-- Leo, second skin, last hair, second top
+open(); press("down", "right", "down", "right", "down", "left", "down", "left", "down", "right", "down", "down", "z")
 assert(picked.hero == "theo" and picked.name == nil)
 assert(picked.look.skin == looks.skin[2].id and picked.look.hair == looks.hair[#looks.hair].id)
-assert(picked.shirt == "base.shirt_sage")
+assert(picked.shirt == "base.jacket" and picked.look.style == "base.style_curls")
+-- the haircut lies over the clothes, after the old hair is taken away; a hat fits it
+assert(#worn == 5 and worn[4].cut and worn[5].file == "hair/theo_curls.png")
+wardrobe.dress("theo", wardrobe.with(wardrobe.start, "base.toque"), picked.look)
+assert(#worn == 8 and worn[7].file == "hats/theo_curls_toque_cut.png" and worn[8].tall)
+wardrobe.dress("thea", wardrobe.with(wardrobe.start, "base.hmong"), { style = "base.style_bob" })
+assert(#worn == 1, "a painted headdress keeps the painted hair")
 
 -- type "Ab", and go to Done
 open(); press("up", "z", "z", "right", "z")
@@ -50,7 +56,7 @@ assert(page.cleanName("  Mei-Lin ") == "Mei-Lin" and page.cleanName("{they}") ==
 assert(page.cleanName("' -") == nil and page.cleanName(7) == nil and page.cleanName(nil) == nil)
 
 -- saving: looks and shirt come back; older or strange saves get the painted look
-wardrobe.reset("base.shirt_plum"); wardrobe.setLook({ skin = looks.skin[5].id, hair = "gone" })
+wardrobe.reset(); wardrobe.owned["base.shirt_plum"], wardrobe.worn.top = true, "base.shirt_plum"; wardrobe.setLook({ skin = looks.skin[5].id, hair = "gone" })
 local kept = wardrobe.saveData()
 wardrobe.reset(); wardrobe.loadData(kept)
 assert(wardrobe.worn.top == "base.shirt_plum" and wardrobe.owned["base.shirt_sky"])
@@ -65,7 +71,7 @@ assert(wardrobe.look.hair == looks.hair[1].id)
 -- clothes worn whole (the qipao): Thea's only, and never a starting shirt
 local coat = "base.qipao"
 local function has(list) for _, o in ipairs(list) do if o.id == coat then return true end end end
-assert(has(wardrobe.clothesFor("thea")) and not has(wardrobe.clothesFor("theo")) and not has(wardrobe.shirts()))
+assert(has(wardrobe.clothesFor("thea")) and not has(wardrobe.clothesFor("theo")) and not has(wardrobe.cityTops()))
 assert(wardrobe.choose(coat, { money = 10 }, "thea") == nil and not wardrobe.isOn(coat))
 assert(wardrobe.choose(coat, { money = 500 }, "thea") == "bought")
 assert(#worn == 1 and worn.look == "base.look_thea_qipao" and worn[1].file == "looks/thea_qipao.png")
