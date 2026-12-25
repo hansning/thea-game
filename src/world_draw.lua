@@ -4450,7 +4450,7 @@ end
 -- see-through, over the rooms: outside the rooms it lands on the neighbour
 -- itself and changes nothing; over them it's a faint ghost, so the room and
 -- Thea still show (like the see-through roofs when she walks behind one).
-local NEIGHBOUR_GHOST = 0.4
+local NEIGHBOUR_GHOST = 0.2
 function world.drawNeighboursOver(b)
   local x1, y1, x2, y2 = (b.col1 - 1) * T, (b.row1 - 1) * T, b.col2 * T, b.row2 * T
   local leftX, rightX = iso.point(x1, y2), iso.point(x2, y1)
