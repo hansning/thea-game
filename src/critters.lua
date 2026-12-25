@@ -32,8 +32,15 @@ local RECOVER_TIME = 12     -- seconds to get back one point of stamina
 critters.REACH = 40         -- how close Thea's feet must be to offer food, pet or sweep
 
 -- The animals, in a fixed order (saves use their IDs, never positions)
-local ORDER = { "base.barn_cat", "base.cottontail", "base.red_fox" }
+local ORDER = { "base.barn_cat", "base.farm_dog", "base.cottontail", "base.red_fox" }
 critters.list = {}
+
+-- The animal waiting at the porch when a game begins: the cat or the dog, picked at New
+-- Game (src/pet_page.lua). Only that one lives on the farm. A save knows which by its animals.
+critters.STARTERS = { "base.barn_cat", "base.farm_dog" }
+critters.starter = "base.barn_cat"
+function critters.starterName() return animals[critters.starter].name:lower() end
+function critters.isStarter(id) return id == critters.STARTERS[1] or id == critters.STARTERS[2] end
 
 -- Where Thea is, for the pets (data/animals.lua "pet"): "home" on the farm,
 -- "outside" on the county map and in other outdoor places.
@@ -120,6 +127,7 @@ end
 
 -- In testing mode, data/testing.lua "creatures" can limit who comes to the farm
 local function allowed(id)
+  if critters.isStarter(id) and id ~= critters.starter then return false end
   local testing = require("data.testing")
   if not (testing.on and testing.creatures) then return true end
   for _, c in ipairs(testing.creatures) do if c == id then return true end end
@@ -621,6 +629,7 @@ function critters.saveData()
 end
 
 function critters.loadData(data, dayNumber, noNewDay)
+  critters.starter = data and data["base.farm_dog"] and "base.farm_dog" or "base.barn_cat"
   critters.reset()
   if data and data["base.rescue_raccoon"] then critters.adoptRaccoon() end
   for _, a in ipairs(critters.list) do
@@ -760,7 +769,7 @@ function critters.drawOne(a)
     love.graphics.setColor(palette.get("lake_light"))
     love.graphics.rectangle("fill",x-11,bar+1,22*a.fightStamina/a.fightMax,2)
   end
-  if a.tame and bond.hearts(a) >= 2 then
+  if a.tame and bond.hearts(a) >= 2 and not a.def.collar then
     local dx, dy = a.dirX or 1, a.dirY or 1
     -- the way the picture faces (see drawPainted above)
     local side = (dx > dy or dx == dy and dx + dy < 0) and 1 or -1

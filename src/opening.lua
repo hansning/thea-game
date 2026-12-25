@@ -137,6 +137,14 @@ function opening.clothesIn(sorted, owned)
   return c.found
 end
 
+-- Has she just come across the animal waiting at the porch? pet = it (src/critters.lua), or nil.
+-- Returns what she says to it, the first time only.
+function opening.meet(pet, x, y, had)
+  if not pet or had.pet or (pet.x - x) ^ 2 + (pet.y - y) ^ 2 > data.meet.near ^ 2 then return nil end
+  had.pet = true
+  return data.meet[pet.id]
+end
+
 -- She has put something on at the mirror. Returns what Mum's apron or Dad's overalls
 -- bring back, the first time only. had = the memories she's had (farm.finds.thought).
 function opening.worn(id, had)

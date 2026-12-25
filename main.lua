@@ -154,15 +154,18 @@ local function heroName()
   return state.heroName or (heroes[state.hero or "thea"] or heroes.thea).name
 end
 
--- Story lines say {name}, {they}, {them}, {their} for the hero (data/heroes.lua),
+-- Story lines say {name}, {they}, {them}, {their} for the hero (data/heroes.lua) and
+-- {pet} for the animal picked at New Game ("barn cat" or "farm dog"),
 -- so Thea and Leo share one story. Thea is the default.
 local function heroText(text)
   local hero = heroes[state.hero or "thea"] or heroes.thea
   return (text:gsub("{(%a+)}", function(key)
-    local word = key == "name" and heroName() or hero[key]
+    local word = key == "name" and heroName() or key == "pet" and critters.starterName() or hero[key]
     return type(word) == "string" and word or nil
   end))
 end
+
+game.heroText = heroText
 
 local function say(text)
   text = heroText(text)
@@ -556,6 +559,7 @@ local function startNewGame(spot, choices)
   wardrobe.newGame(choices.shirt)
   wardrobe.setLook(choices.look)
   wardrobe.apply(state.hero)
+  critters.starter = choices.pet or "base.barn_cat"  -- who's waiting at the porch (src/pet_page.lua)
   stats.job = choices.job                -- their old job in the city (src/job_page.lua)
   newFarm()
   state.scene, state.menu = "place", nil
@@ -1150,7 +1154,13 @@ function realUpdate(dt)
       require("src.opening").explore(col, row)
       local memory = require("src.farm_finds").memory(farm, col, row, dt,
         not thought and state.messageTimer <= 0 and #sayQueue == 0 and not cutscene.active and not game.travel)
-      if memory then think(memory) end
+      if memory then think(memory)
+      elseif farm.finds and not thought and state.messageTimer <= 0 and #sayQueue == 0 and not cutscene.active then
+        -- and the first time she comes across the kitten or puppy, she says hello
+        farm.finds.thought = farm.finds.thought or {}
+        local hello = require("src.opening").meet(critters.get(critters.starter), player.x, player.y, farm.finds.thought)
+        if hello then think(hello) end
+      end
     end
   end
   if raccoon.justAte then

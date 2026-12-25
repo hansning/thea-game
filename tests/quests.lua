@@ -343,7 +343,7 @@ for _, q in ipairs(require("data.quests_year")) do
       if not found then print("nothing to look at:", q.id, s.where, s.what) end
     end
     if s.kind == "give" or s.last then last = s
-    else quests.event(s.kind, s.what, s.count, s.where) end
+    else quests.event(s.kind, s.kind == "pet" and s.what[1] or s.what, s.count, s.where) end
   end
   if last then quests.talk(last.to or last.what) end
   check(ok and state(q.id) == "done", q.id .. " can be started and finished")
