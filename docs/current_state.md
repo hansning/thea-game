@@ -1217,7 +1217,8 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
   it under the same name and list it in CREDITS.md. Running the script again would overwrite it.
 - Long loops (src/sound.lua "loop"): a breath of wind, or gusts when data/weather.lua says wind; the dawn chorus and the crickets,
   timed in hours from the season's own sunrise and sunset (data/sounds.lua "choruses"). The dawn chorus runs from when Thea
-  gets up till about 3 hours after sunrise. Not done: spring peepers for spring evenings (offered to Hans).
+  gets up till about 3 hours after sunrise. Spring peepers (little frogs) take the evenings from the start of spring until
+  near its end, before any crickets.
 - Music (Hans: soft, sparse piano, like Minecraft's mood but never its melodies): notes are written out in tools/make_music.py, which
   plays them on a sampled piano (CC BY 3.0, credit in CREDITS.md). Streamed from the file. A scene's { "music", "name" } step
   plays one and fades it 4 seconds after the scene ends; on the farm data/sounds.lua music.farm plays one, then 4 to 8

@@ -38,6 +38,9 @@ return {
       seasons = { spring = 1, summer = 0.7, autumn = 0.15 } },
     { file = "crickets", loud = 0.28, from = "sunset", when = { -2, -0.5, 7, 9 }, wet = 0.2,
       seasons = { summer = 1, autumn = 0.6 }, lastPart = { autumn = 5 } },
+    -- Spring peepers, tiny frogs, before there are any crickets. They like a wet evening.
+    { file = "peepers", loud = 0.22, from = "sunset", when = { -2, -0.75, 7, 9 }, wet = 1,
+      seasons = { spring = 1 }, lastPart = { spring = 8 } },
   },
 
   -- Birds heard now and then outdoors. seasons and hours say when; gap = seconds between

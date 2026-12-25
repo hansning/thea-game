@@ -40,7 +40,7 @@ pictures: `review/opening-stills-hasui/` on the art-review branch.
 ## Sounds
 Everything in `assets/sounds/` except the music was made for this project on 2026-12-24 by `tools/make_sounds.py`,
 from noise and plain tones. Nothing was recorded, sampled or downloaded, so there's no outside licence. That
-includes the bird calls and crickets, which are imitations.
+includes the bird calls, crickets and frogs, which are imitations.
 When a file is replaced by a recording, list it here: file, who made it, the page it came from, its licence and the
 date. Use only CC0, public domain, CC BY (credit needed) or Hans's own recordings. Never "NonCommercial".
 

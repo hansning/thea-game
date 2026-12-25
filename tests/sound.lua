@@ -75,6 +75,8 @@ assert(heard("crickets", "summer", 14) == 0 and heard("crickets", "summer", 20.6
 assert(heard("crickets", "summer", 1) > 0.2 or heard("crickets", "summer", 25) > 0.2, "still going after midnight")
 assert(heard("crickets", "autumn", 20, 5) > 0 and heard("crickets", "autumn", 20, 28) == 0, "the cold ends them")
 assert(heard("crickets", "spring", 21) == 0, "none in spring")
+assert(heard("peepers", "spring", 19.5) > 0.2 and heard("peepers", "spring", 13) == 0, "peepers on a spring evening")
+assert(heard("peepers", "spring", 19.5, 30) == 0 and heard("peepers", "summer", 21) == 0, "and done by summer")
 local dry = heard("crickets", "summer", 22)
 sky.today = { rain = true }; assert(heard("crickets", "summer", 22) < dry / 2, "rain quiets them"); sky.today = {}
 sky.today = { wind = true }; run(4)
