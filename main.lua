@@ -1699,6 +1699,8 @@ local function backgroundChanged()
     if not ok then print("Save failed: " .. tostring(err)) end
   end
 end
+function love.quit() require("src.sound").quit() end      -- (ends its thread)
+
 function love.focus(f)
   hasFocus = f
   backgroundChanged()
