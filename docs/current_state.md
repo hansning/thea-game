@@ -486,9 +486,11 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   again). The sage and rust hoodies are the same painting, recoloured: `dye` in data/outfits.lua.
 - The other steps (Hans, 2026-12-24): both painted steps came out the same, so src/second_step.lua makes the missing
   ones each time something is put on (a few ms on a PC): the painted step's top half, unmoved, on the wind-up's
-  open legs, and the painted run's top half on the legs of "grip". They go in a third row of "base.worn" only, and
-  are found as pictures 10 and 11 of the front and back rows (`second.quads`). The walk is step, together, other
-  step, together; the run is run, step, other run, other step. Works for every outfit, haircut and hat with no new
+  open legs, and the painted run's top half on the legs of "grip". The steps go in a third row of "base.worn" only, and
+  are found as pictures 10 and 11 of the front and back rows (`second.quads`). A fourth row (`second.swing`, pictures 12
+  to 15) is the walk itself, because Hans couldn't see left, right in it (2026-12-25): step with the arms apart, back
+  foot lifted through, other step with the arms crossing over, other foot lifted. The arms and the lifted leg are
+  bent out of the same pictures, and what she holds moves with her hand. The run is run, step, other run, other step. Works for every outfit, haircut and hat with no new
   paintings. `closeAnkles` there also draws the boots up to the cuffs of overalls and dresses, where a crack
   showed. Test: tests/second_step.lua.
 - Known gap: zoomed far in, some edges between pieces are a little dotted.

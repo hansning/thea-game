@@ -476,7 +476,7 @@ end
 --   colour, breathe  wardrobe.colour and wardrobe.breathe
 function sprites.wear(lookId, layers, colour, breathe)
   local second = require("src.second_step")
-  local plain = second.describe(painted.sheets[lookId])      -- (with a row for the other steps)
+  local plain = second.describe(painted.sheets[lookId])      -- (with rows for the steps we make)
   local def, tall = plain, layers[#layers].tall         -- (the hat is always on top)
   if tall then def = withHatRoom(plain) end
   local w, h = def.size[1], def.size[2]
@@ -562,6 +562,7 @@ function sprites.wear(lookId, layers, colour, breathe)
     if layer.file:find("_full_") then second.closeAnkles(data, room) end
   end
   breathe()
+  second.swing(data, room, breathe)
   local image = love.graphics.newImage(data)
   image:setFilter("linear", "linear")
   local old = sprites.painted["base.worn"]
