@@ -117,7 +117,7 @@ local n = 0
 for _, p in ipairs(farm.plots) do if p.crop then n = n + 1 end end
 assert(n == 11 + 435, "no crop is lost from a full farm")
 -- and a save that's already on the new layout isn't touched
-data = oldSave(); data.version = 31
+data = oldSave(); data.version = 32
 assert(not farmMove.update(data) and #data.farm.plots == 43)
 
 -- version 7: the fenced bed moves west with its crops, off the building line
@@ -155,12 +155,12 @@ end
 farm.loadData(data.farm)
 local carrots, garlic = 0, 0
 for _, p in ipairs(farm.plots) do
-  if p.crop == "base.carrot" then carrots = carrots + 1; assert(p.col >= 14 and p.col <= 18 and p.row >= 27 and p.row <= 31) end
+  if p.crop == "base.carrot" then carrots = carrots + 1; assert(p.col >= 30 and p.col <= 34 and p.row >= 26 and p.row <= 30) end
   if p.crop == "base.garlic" then garlic = garlic + 1; assert(not p.blocked) end
 end
 assert(carrots == 23 and garlic == 6, "no crop is lost")
-assert(farm.plotAt(14, 27).crop == "base.squash" and farm.plotAt(15, 27).vineOf == "14,27")
-assert(data.deterrents[1].col == 16 and data.deterrents[1].row == 29)
+assert(farm.plotAt(30, 26).crop == "base.squash" and farm.plotAt(31, 26).vineOf == "30,26")
+assert(data.deterrents[1].col == 32 and data.deterrents[1].row == 28)
 local hive = data.bees.hive
 assert(farm.plotAt(hive.col, hive.row) and not farm.plotAt(hive.col, hive.row).crop and not farm.plotAt(hive.col, hive.row).field)
 assert(data.bag.items["base.poly_tunnel"] == 1 and farm.plotAt(46, 12).cover and not farm.plotAt(12, 34).cover)
@@ -185,14 +185,14 @@ local function clear(t)
   assert(not used[key] and farm.plotAt(t.col, t.row), "nothing else on " .. key); used[key] = true
 end
 clear(data.farm.bin); clear(data.farm.cellar); clear(data.hens.coop)
-assert(data.deterrents[1].col == 16 and data.deterrents[1].row == 29, "the scarecrow stays in its bed")
+assert(data.deterrents[1].col == 32 and data.deterrents[1].row == 28, "the scarecrow stays in its bed")
 local squash, trellis, vine
 carrots = 0
 for _, p in ipairs(data.farm.plots) do
   if p.crop then clear(p) end
   if p.crop == "base.carrot" then
     carrots = carrots + 1
-    assert(p.col >= 14 and p.col <= 18 and p.row >= 27 and p.row <= 31)
+    assert(p.col >= 30 and p.col <= 34 and p.row >= 26 and p.row <= 30)
   end
   if p.crop == "base.squash" then squash = p.col .. "," .. p.row end
   if p.crop == "base.garlic" then trellis = p.trellis end
@@ -201,12 +201,29 @@ end
 local blocked = 0
 for _, p in ipairs(data.farm.plots) do
   if p.blocked then blocked = blocked + 1 end
-  if p.col == 16 and p.row == 29 then assert(p.blocked and p.tired and p.lastFamily == "carrot", "the soil remembers") end
+  if p.col == 32 and p.row == 28 then assert(p.blocked and p.tired and p.lastFamily == "carrot", "the soil remembers") end
   if p.col == data.farm.bin.col and p.row == data.farm.bin.row then assert(p.blocked, "nothing can be planted in the bin") end
   if p.col == data.farm.cellar.col and p.row == data.farm.cellar.row then assert(p.blocked, "or on the cellar") end
 end
 assert(blocked == 4, "and the tiles they left are free")
 assert(carrots == 25 and squash and trellis and vine == squash, "crops, trellis and vine come along")
 farm.loadData(data.farm)
+
+-- Mum's cellar, found before 2026-12-25 on the mound behind the house, moves
+-- to its spot between her garden and the house (save version 32)
+do
+  local first = map.regions.farm.first
+  local old = {}
+  for _, t in ipairs({ { 31, 17 }, { 30, 17 }, { 30, 16 }, { 31, 16 } }) do
+    old[#old + 1] = { col = t[1], row = first + t[2] - 1, soil = "grass", wet = 0, height = 0, blocked = true }
+  end
+  local d = { version = 31, farm = { plots = old, cellar = { col = 31, row = first + 16, stock = {}, family = true } } }
+  assert(farmMove.update(d))
+  local spot = require("data.farm_finds").cellar.spot
+  assert(d.farm.cellar.col == spot[1] and d.farm.cellar.row == first + spot[2] - 1, "Mum's cellar moves")
+  local blockedAt = {}
+  for _, p in ipairs(d.farm.plots) do if p.blocked then blockedAt[p.col .. "," .. p.row] = true end end
+  assert(blockedAt[spot[1] .. "," .. (first + spot[2] - 1)] and not blockedAt["31," .. (first + 16)], "its tiles go with it")
+end
 
 print("All farm move checks passed.")

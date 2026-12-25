@@ -17,6 +17,7 @@ local function fixture(v)
     p.col,p.row=21,27
     if v>=8 then p.row=35 end
     if v>=21 then p.col,p.row=14,27 end
+    if v>=32 then p.col,p.row=30,26 end   -- (Mum's garden moved under the house)
   end
   local f={carrots=2,plots={p}}
   local d={day=3,farm=f,water=5,toolIndex=1,speedIndex=1,pickups={},
@@ -71,9 +72,9 @@ for v=1,current do
     assert(out.bag.items["base.wood"]==4 and out.bag.built["base.big_can"])
     assert(out.water==5 and out.carried[2]=="base.broadfork" and out.farm.carrots==2)
     local crops=farm.cropPlots()
-    assert(#crops==1 and crops[1].crop==(v>=14 and "base.tomato" or "base.carrot") and crops[1].growth>0)
+    assert(#crops==1 and crops[1].crop==(v>=14 and "base.tomato" or "base.carrot") and crops[1].growth>0, "v"..v.." crops "..#crops)
     local p=crops[1]
-    if v>=7 then assert(p.col==14 and p.row==27 and farm.rebuilt["base.garden_shed"]) end
+    if v>=7 then assert(p.col==30 and p.row==26 and farm.rebuilt["base.garden_shed"], "v"..v..": "..p.col..","..p.row) end
     local a=out.animals["base.cottontail"]
     if v>=3 then assert(a.tame and a.trust==2) end
     if v>=6 then assert(a.nickname=="Pip") end

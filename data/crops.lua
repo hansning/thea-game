@@ -147,6 +147,34 @@ local crops = {
     regrowHours = 50, picks = 3, yield = 2,    -- cut and come again
     pests = {},
   },
+  -- Mum's walking onions (Hans, 2026-12-25), only from her garden: no seeds
+  -- sold. Egyptian walking onions (Allium x proliferum) are perennial and make
+  -- little bulbs on top of their stalks, which bend over and root: they "walk".
+  -- Painted like green onions until they have their own picture (looks).
+  ["base.walking_onion"] = {
+    family = "onion",
+    guide = "Little bulbs grow at the top of the stalk. When it bends over, they root where they land. That's the walk.",
+    name = "Walking onions", realDays = 60, stages = 3,
+    keeps = 3.5,
+    likes = "cool", frost = "hardy", water = "medium", harvest = "repeat",
+    regrowHours = 50, picks = 3, yield = 2,    -- cut and come again
+    looks = { { "base.crops", "base.green_onion/1" }, { "base.crops", "base.green_onion/2" }, { "base.crops", "base.green_onion/3" } },
+    pests = {},
+  },
+  -- Dad's sunchokes (Hans, 2026-12-25), a patch by the lane: no seeds sold.
+  -- Sunchokes (Jerusalem artichokes, Helianthus tuberosus) are a sunflower
+  -- native to Ontario; the knobbly tubers are dug in autumn and the bits left
+  -- in the ground come up again. Painted like black-eyed Susans for now (looks).
+  ["base.sunchoke"] = {
+    family = "daisy",
+    guide = "A sunflower that keeps its treasure underground. Dad said you never get them all out, so you never have to plant them twice.",
+    name = "Sunchokes", realDays = 100, stages = 3,
+    keeps = 5,
+    likes = "warm", frost = "hardy", water = "low", harvest = "repeat",
+    regrowHours = 200, picks = 2, yield = 3,
+    looks = { { "base.young_flowers", "susan_1" }, { "base.young_flowers", "susan_2" }, { "base.wildflowers", "susan" } },
+    pests = {},
+  },
   ["base.cilantro"] = {
     family = "carrot",
     guide = "I let a patch flower and saved the seeds. In the spice cupboard they go by another name, coriander.",
@@ -214,7 +242,7 @@ local crops = {
 -- The order crops are listed in (the seed pouch, and their rows of pictures)
 local ORDER = { "carrot", "bok_choy", "cauliflower", "gai_lan", "tomato", "green_bean",
                 "snow_pea", "pepper", "onion", "green_onion", "cilantro", "corn", "squash",
-                "shasta_daisy", "black_eyed_susan", "new_england_aster" }
+                "shasta_daisy", "black_eyed_susan", "new_england_aster", "walking_onion", "sunchoke" }
 for i, key in ipairs(ORDER) do crops["base." .. key].row = i end
 
 -- growHours and growTime (real seconds, which is what the game counts in)

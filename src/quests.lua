@@ -224,7 +224,17 @@ end
 -- usual one, or nil. A task they were waiting to give starts here (shown as
 -- a page), and a "give" step is handed over here.
 function quests.talk(villagerId)
+  -- 0. a "talk" step may have words of its own for this person, the first time
+  local says
+  for _, q in ipairs(list) do
+    local st = quests.status[q.id]
+    for i, step in ipairs(st and st.state == "active" and q.steps or {}) do
+      if step.kind == "talk" and step.says and st.counts[i] < stepCount(step)
+          and not st.seen[i .. ":" .. villagerId] then says = says or step.says[villagerId] end
+    end
+  end
   quests.event("talk", villagerId)
+  if says then return says end
   -- 1. something she can hand over now (every other step has to be done first:
   --    cook the soup, then bring it). Any task will do, not just the first, so
   --    one she hasn't finished never blocks another.
@@ -239,9 +249,9 @@ function quests.talk(villagerId)
             quests.hooks.take(step.what, need)
             st.counts[i] = stepCount(step)
             if isDone(q, st) then finish(q) end
-            return "For me? Oh, thank you!"
+            return step.thanks or "For me? Oh, thank you!"
           end
-          reminder = reminder or step.remind or (step.text .. ", when you can.")
+          reminder = reminder or (not othersDone(q, st, i) and step.early) or step.remind or (step.text .. ", when you can.")
         end
       end
     end

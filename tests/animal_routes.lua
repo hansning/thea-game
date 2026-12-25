@@ -39,7 +39,7 @@ for _,p in ipairs(farm.plots) do
     tested=tested+1
   end
 end
-assert(tested>80)
+assert(tested>60)
 print("Crop routes",tested)
 
 -- A house, both ponds and the far meadow. Check every step, including

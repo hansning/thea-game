@@ -79,7 +79,10 @@ function farm.setup()
   farm.bin = nil
   farm.colours = {}
   farm.edges = {}                  -- tool ID -> the year it was last sharpened (src/workshop.lua)
-  farm.rebuilt = {}                                     -- the barn starts as a ruin
+  -- the barn starts as a ruin. The shed is open from the start (2026-12-25), and
+  -- its flag still stands for "Dad's tools are down off the rack" (data/tools.lua
+  -- from = "shed") until the opening gives that a flag of its own.
+  farm.rebuilt = { ["base.garden_shed"] = true }
   for letter, soil in pairs(START_SOIL) do
     for _, t in ipairs(map.find(letter)) do
      -- (no plot under a tree or shrub from data/plants.lua: it isn't ground to work)
@@ -441,6 +444,7 @@ function farm.loadData(data, treesWerePlots, version)
   farm.trees = data.trees or {}
   farm.rebuilt = {}                       -- (older saves: nothing rebuilt yet)
   for _, id in ipairs(data.rebuilt or {}) do farm.rebuilt[id] = true end
+  farm.rebuilt["base.garden_shed"] = true               -- (open from the start: see farm.setup)
   farm.cleared = {}
   for _, id in ipairs(data.cleared or {}) do farm.cleared[id] = true end
   if not data.cleared then                -- (older saves: a tidy farm stays tidy)
@@ -1207,7 +1211,7 @@ function farm.drawCrop(plot)
   local stages = crops[plot.crop].stages
   local picture = (stage >= stages) and 3 or math.min(stage, 2)
   -- its base stands on the plot's ground point (the same spot iso.standAt uses)
-  local flower = crops[plot.crop].flower
+  local flower = crops[plot.crop].flower or crops[plot.crop].looks   -- (looks: a stand-in picture)
   if flower then
     sprites.drawPainted(flower[picture][1], flower[picture][2], 0, plot.x, plot.y + 8)
   elseif not sprites.drawPainted("base.crops", plot.crop .. "/" .. picture, 0, plot.x, plot.y + 8) then

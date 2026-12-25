@@ -477,9 +477,11 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   again). The sage and rust hoodies are the same painting, recoloured: `dye` in data/outfits.lua.
 - The other steps (Hans, 2026-12-24): both painted steps came out the same, so src/second_step.lua makes the missing
   ones each time something is put on (a few ms on a PC): the painted step's top half, unmoved, on the wind-up's
-  open legs, and the painted run's top half on the legs of "grip". They go in a third row of "base.worn" only, and
-  are found as pictures 10 and 11 of the front and back rows (`second.quads`). The walk is step, together, other
-  step, together; the run is run, step, other run, other step. Works for every outfit, haircut and hat with no new
+  open legs, and the painted run's top half on the legs of "grip". The steps go in a third row of "base.worn" only, and
+  are found as pictures 10 and 11 of the front and back rows (`second.quads`). A fourth row (`second.swing`, pictures 12
+  to 15) is the walk itself, because Hans couldn't see left, right in it (2026-12-25): step with the arms apart, back
+  foot lifted through, other step with the arms crossing over, other foot lifted. The arms and the lifted leg are
+  bent out of the same pictures, and what she holds moves with her hand. The run is run, step, other run, other step. Works for every outfit, haircut and hat with no new
   paintings. `closeAnkles` there also draws the boots up to the cuffs of overalls and dresses, where a crack
   showed. Test: tests/second_step.lua.
 - Known gap: zoomed far in, some edges between pieces are a little dotted.
@@ -787,6 +789,22 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   the road from Sweetroot Farm (not on the map yet).
 - The hardware store (building 0, data/hardware.lua, market.buyStock) sells materials and
   ready-made crafts dearly, set hours, no keeper yet.
+
+### The Wick's hooligans (2026-12-25)
+- Dez and Pim (data/villagers.lua, "townsfolk"): on the green 10 to 1, on the beach by the dock 1 to 8 PM. `later` =
+  the lines a townsperson says once a task is done.
+- Their task is base.q_hooligans, "Stones in the glass" (data/quests_year.lua): a letter in the third spring (Hans: they've
+  grown up, seen the hard work and own up). It works whether or not the frames are mended by then. `reward.mend` mends every
+  broken repair of a kind, through farm.apply; two new frames come with it. Before that, the only hint is what Thea says
+  when she looks at a broken frame.
+- New step fields any task can use: `says` (a person's words on a "talk" step), `early` and `thanks` (for "give").
+- Low tunnels and cold frames start in the second year and the poly tunnel in the third (Hans: more advanced
+  techniques): `year` in data/recipes.lua (crafting and the
+  hardware store) and data/repairs.lua (mending, Dad's list), checked with day.reached. Testing mode doesn't wait.
+- Story rule: they broke the glass over the winter and nothing else. They never aim at animals, and they have nothing to
+  do with the fire or Thea's parents.
+- Pictures: base.hooligans, stand-ins from tools/make_hooligans.sh (Thea and Leo's clothes, other colours).
+- Tests: tests/hooligans.lua.
 
 ### Playtest rework (2026-12-06)
 - Playtest rework (Hans, 2026-12-06): 40 s a game hour at 1x. Shy animals (data/animals.lua
@@ -1101,8 +1119,20 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   26-29) and greenhouse (cols 22-26, rows 34-39, door 24,39) have their right-hand walls on one line,
   the right edge of column 26 (six tiles from house to shed, four from shed to greenhouse since the shed grew,
   2026-12-24). Keep that line and those gaps when anything moves.
-  The barn pen is up the lane (cols 28-37, rows 4-12, gate 32-33,12), and the fenced bed is west of
-  the line (beds cols 14-18, rows 27-31, way in at 16,26). Mailbox 26,22. The tool rack is under the shed's roof.
+  The tool rack is under the shed's roof.
+- Moved 2026-12-25 (Hans's opening play, save version 32; src/farm_move.lua MOVED_32 makes room in old saves):
+  the barn and its pen are in the field east of the gate, beyond the open ground (pen cols 55-64, rows 8-16;
+  barn 56-62 x 9-14, door 59,14; pen gate 59-60,16), with a path down cols 59-60 and along row 20 to the lane.
+  Farm stand 38,2 and mailbox 41,2, either side of the gate (letters S and Q). Mum and Dad's stones 6-7,6 in the
+  far top corner. Mum's cellar 16-17 x 16-17 (door tile 17,17), up and left of the house; a
+  cellar already found on the old mound moves with its tiles (moveFamilyCellar). Mum's fenced garden is
+  straight down the screen from the front door: fence cols 29-35, rows 25-31, beds 30-34 x 26-30, way in at
+  32,25 with a path up col 32 to the house path (data/farm_finds.lua garden). The open rows that stood there
+  are now unfenced beds at 14-18 x 27-31, where her garden was; swapGarden swaps the two in old saves.
+  A new farm has Mum's walking onions (30,27-29) and Dad's sunchokes (41-42 x 23-24), two crops with no
+  seeds to buy, painted like green onions and black-eyed Susans for now (data/crops.lua "looks"). Bees fly over the wildflowers
+  east of the lane (BEE_YARD 45,22). The garden shed is open from the start (no ruin in data/places.lua;
+  farm.rebuilt["base.garden_shed"] is always true until the opening's own "has tools" flag replaces it).
 - The garden shed is an open workshop since 2026-12-24: see "The open workshop".
 - 120 x 96 tiles since 2026-12-22 (Hans: "much much bigger"), four times the land. The yard kept its
   tile numbers in the top left part; the new land is to the east and south: grassed-over fields, cart

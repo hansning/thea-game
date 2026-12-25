@@ -34,7 +34,7 @@ for i, name in ipairs({ "vegetables", "flowers", "bread", "honey", "yarn", "fish
 end
 local cropPoses = {}
 for id, crop in pairs(require("data.crops")) do
-  for picture = 1, crop.flower and 0 or 3 do   -- (flowers name their own pictures)
+  for picture = 1, (crop.flower or crop.looks) and 0 or 3 do   -- (flowers and stand-ins name their own pictures)
     cropPoses[id .. "/" .. picture] = { row = crop.row, frames = { picture } }
   end
 end
@@ -637,6 +637,21 @@ local painted = {
       },
     },
     -- People who come to market and into town: standing, a step, from behind, a step from behind
+    -- Dez and Pim (stand-ins until they're painted: tools/make_hooligans.sh)
+    ["base.hooligans"] = {
+      file = "hooligans.png", frame = { 96, 124 }, anchor = { 48, 122 }, size = 0.6,
+      poses = (function()
+        local poses = {}
+        for row, name in ipairs({ "dez", "pim" }) do
+          poses[name] = { row = row, frames = { 1 } }
+          poses[name .. "_talk"] = poses[name]
+          poses[name .. "_walk"] = { row = row, frames = { 2, 1 }, fps = 4 }
+          poses[name .. "_back"] = { row = row, frames = { 3 } }
+          poses[name .. "_walk_back"] = { row = row, frames = { 4, 3 }, fps = 4 }
+        end
+        return poses
+      end)(),
+    },
     ["base.shoppers"] = {
       file = "shoppers.png", frame = { 80, 112 }, anchor = { 40, 110 }, size = 0.6,
       poses = (function()

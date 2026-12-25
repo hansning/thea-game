@@ -24,7 +24,7 @@ local function plant(p,id)
   p.growth=crops[id].growTime*.65
 end
 local function act(p,t) return farm.apply{type=t,plot=p.id} end
-local p,q=farm.plotAt(30,26),farm.plotAt(29,26)
+local p,q=farm.plotAt(32,26),farm.plotAt(31,26)
 local function arrival(a)
   return rules.firstDay + (-(a.col+3*a.row+rules.firstDay))%rules.interval
 end
@@ -71,7 +71,7 @@ assert(save.write({day=10,farm=farm.saveData()}))
 local saved=save.load()
 farm.setup()
 farm.loadData(saved.farm,false,saved.version)
-assert(farm.plotAt(30,26).cover==net)
+assert(farm.plotAt(32,26).cover==net)
 farm.setup()
 farm.loadData(old,false,25)
-assert(not farm.plotAt(30,26).cover)
+assert(not farm.plotAt(32,26).cover)

@@ -56,7 +56,7 @@ local function paint(name, r, ctx, drawWorld, key)
   love.graphics.clear(0, 0, 0, 0)
   love.graphics.scale(res)
   love.graphics.translate(-left, -top)
-  drawWorld({ state = ctx.state, tools = ctx.tools, region = name, inside = true, roomOnly = true, noCursor = true,
+  drawWorld({ state = ctx.state, tools = ctx.tools, region = name, inside = true, roomOnly = true, noCursor = true, noWalls = true,
               night = 0, camX = left, camY = top, view = h, viewW = w, zoom = 1, res = res })
   love.graphics.pop()
 end

@@ -94,9 +94,11 @@ end
 
 -- Thea has just walked through a lift-off door (or up or down the stairs):
 -- fromX, fromY and toX, toY are where she was and is now, in the farm frame.
--- The camera keeps the difference and lets it ease away, so the view doesn't jump.
+-- The camera and Thea's picture keep the difference and let it ease away, so
+-- neither jumps (world_draw draws her shifted by it).
 function liftoff.walkedThrough(fromX, fromY, toX, toY)
   liftoff.shiftX, liftoff.shiftY = fromX - toX, fromY - toY
+  liftoff.shift = { x = liftoff.shiftX, y = liftoff.shiftY, t = 0 }
 end
 
 -- Roofs that lift off right where they stand, over farm ground (Hans,
@@ -132,9 +134,15 @@ function liftoff.update(dt, region, col, row)
   local step = dt / data.fadeTime
   if liftoff.fade < target then liftoff.fade = math.min(target, liftoff.fade + step)
   elseif liftoff.fade > target then liftoff.fade = math.max(target, liftoff.fade - step) end
-  local keep = math.max(0, 1 - step * 1.5)
-  liftoff.shiftX, liftoff.shiftY = liftoff.shiftX * keep, liftoff.shiftY * keep
-  if math.abs(liftoff.shiftX) + math.abs(liftoff.shiftY) < 0.2 then liftoff.shiftX, liftoff.shiftY = 0, 0 end
+  -- the jump through the door eases away at walking pace: slow, quicker,
+  -- slow again (smoothstep), so Thea and the camera glide through together
+  local sh = liftoff.shift
+  if sh then
+    sh.t = math.min(1, sh.t + dt / data.walkThroughTime)
+    local left = 1 - sh.t * sh.t * (3 - 2 * sh.t)
+    liftoff.shiftX, liftoff.shiftY = sh.x * left, sh.y * left
+    if sh.t >= 1 then liftoff.shift, liftoff.shiftX, liftoff.shiftY = nil, 0, 0 end
+  end
   if liftoff.fade == 0 and not d then liftoff.door = nil end
   if liftoff.fade == 0 and not under then liftoff.roof = nil end
 end

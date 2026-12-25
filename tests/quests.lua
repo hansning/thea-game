@@ -347,6 +347,7 @@ for _, q in ipairs(require("data.quests_year")) do
       if not found then print("nothing to look at:", q.id, s.where, s.what) end
     end
     if s.kind == "give" or s.last then last = s
+    elseif s.distinct and type(s.what) == "table" then for _, w in ipairs(s.what) do quests.event(s.kind, w, 1, s.where) end
     else quests.event(s.kind, s.kind == "pet" and s.what[1] or s.what, s.count, s.where) end
   end
   if last then quests.talk(last.to or last.what) end

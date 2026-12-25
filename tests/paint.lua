@@ -44,11 +44,8 @@ for _,rep in ipairs(map.repairs) do
 end
 print("PASS paint purchases, repair, repaint, no waste, empty tin, pump and old saves")
 
+-- (the garden shed is open from the start, so it can be painted straight away)
 local shed = "base.garden_shed"
-bag.add(red)
-assert(not farm.apply{type="paint",id=shed,tin=red} and bag.count(red)==1)
-bag.take(red)
-assert(farm.apply{type="rebuild",id=shed})
 for id,target in pairs(paints.targets) do
   if target.letter then
     local p = map.find(target.letter)[1]

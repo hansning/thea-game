@@ -492,6 +492,34 @@ return {
     done = "The soil smelled sharp and ready, and the {pet} slept in the sun straight through.",
     reward = { money = 30, items = { { "base.wind_chime", 1 } } },
   },
+  -- ------------------------------------------------ the third spring
+  -- Who smashed Mum's cold frames (Hans, 2026-12-25). Dez and Pim have grown up a bit,
+  -- have watched two years of hard work, and own up by themselves. It works whether or
+  -- not the frames are mended by then.
+  {
+    id = "base.q_hooligans", title = "Stones in the glass",
+    after = { "base.q_supper" }, season = "spring", seasonDay = 3, year = 3,
+    from = "door", sender = "A letter under the door",
+    intro = "Dear {name},\n\nIt's Dez and Pim, from the green.\n\n"
+      .. "Two years we've watched you bring that farm back. Out in the rain, out in the dark. "
+      .. "Every time we walk by there's more of it, and every time we feel worse.\n\n"
+      .. "There's something we never told you. We'd like to say it to your face. Will you come and find us?",
+    steps = {
+      { kind = "talk", what = { "base.townsfolk_dez", "base.townsfolk_pim" }, count = 2, distinct = true,
+        text = "Hear Dez and Pim out, in Bramblewick (on the green before 1, then the beach by the dock)",
+        says = {
+          ["base.townsfolk_dez"] = "Your mum's cold frames. That was us, the winter before you came. Slingshots. We thought nobody was coming back.",
+          ["base.townsfolk_pim"] = "We were being stupid. Then you came home and worked so hard, and we never said. I'm so sorry about your mum's glass.",
+        } },
+      { kind = "give", what = "base.wood", count = 6, to = "base.townsfolk_dez",
+        text = "Bring Dez 6 wood, so they can make it right",
+        remind = "Let us make it right. Bring us 6 wood. We'll see to your mum's frames, and build you two more.",
+        early = "Let us make it right. Hear Pim out too, then bring us 6 wood.",
+        thanks = "Good boards, these. Pim's got the glass. Leave it with us." },
+    },
+    done = "Mum's frames are whole, and I have two new ones. On the last, somebody scratched a tiny heron.",
+    reward = { mend = "cold_frame", items = { { "base.cold_frame", 2 } } },
+  },
   -- ------------------------------------------------ the wild places and the farms, any time of year
   {
     id = "base.q_place_marsh", title = "Where the mud sighs",

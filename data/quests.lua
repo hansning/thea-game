@@ -15,7 +15,8 @@
 --            (year = 2: the second spring). They come at least 3 days apart.
 --   needs  = optional: { tally = name, count = n }: not before a running total
 --            reaches n (main.lua quests.hooks.tally; "standSold" = bunches sold
---            at the farm stand, all time). Checked each morning.
+--            at the farm stand, all time).
+--            Checked each morning.
 --   from   = how it arrives:
 --              "found"  - straight away (Thea's own idea, or a note she finds)
 --              "door"   - a letter under the door the next morning
@@ -42,12 +43,18 @@
 --              needs = optional: an animal ID, or "insects". If testing mode
 --                      (data/testing.lua) has switched that off, the step is
 --                      skipped instead of getting stuck.
+--              says  = optional, for kind "talk": what each villager says the first time,
+--                      { [villager ID] = "..." }, instead of their usual line
+--              early = optional, for kind "give": said instead of "remind" while other steps
+--                      are left (she may be carrying it already)
+--              thanks = optional, for kind "give": what they say when they get it
 --              text  = how the journal says it
 --   done   = the line when it's finished (also kept in the journal's Notes)
 --   page   = optional: a page from Mum's diary, shown when it's finished
 --   finale = optional: a longer ending, shown as a letter when it's finished
 --   reward = optional: { money = dollars, items = { { item ID, how many } },
---                        friends = { [villager ID] = friendship points } }
+--                        friends = { [villager ID] = friendship points },
+--                        mend = a kind in data/repairs.lua: all of those are mended }
 --
 -- Every villager line here is gentle and short: two kids will read them.
 

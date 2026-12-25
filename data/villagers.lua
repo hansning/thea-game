@@ -25,6 +25,8 @@
 --   lines    = what they say, by friendship level: 1 = just met,
 --              2 = friendly (after 3 chats), 3 = friends (after 8). One line a day,
 --              taking turns.
+--   later    = optional: { task = a task's ID, lines = { ... } }: a townsperson says
+--              these instead once that task (data/quests.lua) is done
 -- Talking to someone the first time each day adds a friendship point.
 
 return {
@@ -399,6 +401,59 @@ return {
                 "The bench by the square is mine from eleven. Everyone knows.",
                 "Your mother used to bring me eggs. Such a kind girl.",
                 "Honey on Fivesdays, and jam from last summer's berries." },
+    },
+
+    -- The Wick's hooligans (Hans, 2026-12-25): two bored teenagers who call themselves
+    -- the Night Herons. Over the winter they used the empty farm's cold frames for
+    -- slingshot practice (data/quests.lua "Stones in the glass"). Mischief, never
+    -- malice: they'd not aim at anything alive, and the broken glass is all they did.
+    ["base.townsfolk_dez"] = {
+      name = "Dez", townsfolk = true, painted = "dez", sheet = "base.hooligans",
+      look = { shirt = "leaf", trousers = "lake", skin = "skin", hair = "ink" },
+      spots = { green = { 47.5, 43.5 }, beach = { 50.5, 79.5 } },
+      day = { { 10, 13, "green" }, { 13, 20, "beach" } },
+      roam = 1,
+      firstSpring = {
+        "You didn't see us. We were never here.",
+        "We're the Night Herons. It's a gang. There are two of us.",
+        "I can hit a tin can from thirty steps. Ask anybody. Actually, don't.",
+        "Owen says find a hobby. I had one. It needed electricity.",
+        "This is our bench. We haven't got a bench. This is our grass.",
+        "We only shoot at cans. Never birds. We're named after one.",
+      },
+      lines = { "Somebody rang the store bell and ran. Terrible. Who'd do that?",
+                "Pim's lookout. Pim is looking at a cloud.",
+                "Five skips! You saw that. Tell Pim you saw that.",
+                "We're not loitering. We're standing here on purpose." },
+      later = { task = "base.q_hooligans", lines = {
+        "How are the frames? I check them from the road. In a normal way.",
+        "Turns out I'm good at putting glass in. Don't tell anyone.",
+        "Owen's got a list of loose boards. He says I've got the hands for it.",
+        "The Night Herons are on your side now. That's official." } },
+    },
+    ["base.townsfolk_pim"] = {
+      name = "Pim", townsfolk = true, painted = "pim", sheet = "base.hooligans",
+      look = { shirt = "barn_red", trousers = "driftwood", skin = "skin", hair = "carrot" },
+      spots = { green = { 49.5, 44.5 }, beach = { 47.5, 80.5 } },
+      day = { { 10, 13, "green" }, { 13, 20, "beach" } },
+      roam = 1,
+      firstSpring = {
+        "Dez said not to talk to you. Oh no.",
+        "I drew our badge. The bird's standing on one leg. That's not a mistake.",
+        "I'm the lookout. What am I looking out for? Nobody's told me.",
+        "Flat stones skip. Round ones just go plop.",
+        "We were going to be six Herons, but the others had chores.",
+        "I saw a real night heron once. It looked grumpy. It was brilliant.",
+      },
+      lines = { "Best skipping stones are down by the dock. That's a secret. Was a secret.",
+                "Dez had a plan today. It was mostly sitting.",
+                "I've still got one of Marguerite's humbugs. We paid for it. Later.",
+                "Is that mud on your boots? You've got the best mud." },
+      later = { task = "base.q_hooligans", lines = {
+        "I scratched a heron on the end frame. You can sand it off. Please don't.",
+        "Did anything come up yet? Under our glass?",
+        "Your mum gave me a tomato once, over the fence. I should've remembered that.",
+        "Dez whistles while fixing things. Dez doesn't know." } },
     },
   },
 }

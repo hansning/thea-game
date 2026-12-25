@@ -11,6 +11,7 @@ local crops = require("data.crops")
 local market = require("src.market")
 local farmersMarket = require("src.farmers_market")
 local deterrents = require("src.deterrents")
+local repairs = require("src.repairs")
 local testing = require("data.testing")
 
 return function(game)
@@ -84,6 +85,7 @@ quests.hooks = {
     if not r then return end
     if r.money then market.money = market.money + r.money end
     for _, it in ipairs(r.items or {}) do bag.add(it[1], it[2]) end
+    for _, rep in ipairs(r.mend and repairs.broken(r.mend) or {}) do farm.apply({ type = "rebuild", id = rep.id }) end
     for id, n in pairs(r.friends or {}) do
       local v = villagers.get(id)
       if v then v.friendship = v.friendship + n end

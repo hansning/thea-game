@@ -104,6 +104,13 @@ function sprites.load()
     sprites.farmhousePainted = love.graphics.newImage(paintedHouse.file)
     sprites.farmhousePainted:setFilter("linear", "linear")
     -- its porch railing on its own, drawn over Thea when she's on the porch
+    -- and its porch floor, railings and steps on their own (tools/cut_porch.py),
+    -- which stay while the rest of the house fades for the roof lift-off
+    local porch = paintedHouse.file:gsub("%.png$", "_porch.png")
+    if love.filesystem.getInfo(porch) then
+      sprites.farmhousePaintedPorch = love.graphics.newImage(porch)
+      sprites.farmhousePaintedPorch:setFilter("linear", "linear")
+    end
     local rail = paintedHouse.file:gsub("%.png$", "_rail.png")
     if love.filesystem.getInfo(rail) then
       sprites.farmhousePaintedRail = love.graphics.newImage(rail)
@@ -475,7 +482,7 @@ end
 
 function sprites.wear(lookId, layers)
   local second = require("src.second_step")
-  local plain = second.describe(painted.sheets[lookId])      -- (with a row for the other steps)
+  local plain = second.describe(painted.sheets[lookId])      -- (with rows for the steps we make)
   local def, tall = plain, layers[#layers].tall         -- (the hat is always on top)
   if tall then def = withHatRoom(plain) end
   local w, h = def.size[1], def.size[2]
@@ -530,6 +537,7 @@ function sprites.wear(lookId, layers)
   for _, layer in ipairs(layers) do
     if layer.file:find("_full_") then second.closeAnkles(data, def.frame[2] - plain.frame[2]) end
   end
+  second.swing(data, def.frame[2] - plain.frame[2])
   local image = love.graphics.newImage(data)
   image:setFilter("linear", "linear")
   local old = sprites.painted["base.worn"]
@@ -656,10 +664,11 @@ end
 -- icon at the same size. Same arguments as drawing the crop picture.
 function sprites.drawProduce(id, x, y, s)
   local crop = require("data.crops")[id]
-  if crop and crop.flower then
+  local bloom = crop and (crop.flower or crop.looks)    -- (looks: a stand-in picture)
+  if bloom then
     -- a cut flower's bloom: a painted 48x48 picture, at half size
-    local sheet = sprites.painted[crop.flower[3][1]]
-    local pose = sheet and sheet.def.poses[crop.flower[3][2]]
+    local sheet = sprites.painted[bloom[3][1]]
+    local pose = sheet and sheet.def.poses[bloom[3][2]]
     if pose then
       love.graphics.draw(sheet.image, sheet.quads[pose.row][pose.frames[1]], x, y, 0, s * painted.scale, s * painted.scale)
     end
