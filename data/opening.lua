@@ -118,7 +118,7 @@ return {
       wall = "I remember Mum saying: leave a place nicer than you found it. The yard first.",
       wallAfter = "I remember Mum saying: leave a place nicer than you found it. There's still junk in the yard.",
       say = { "Look at this yard. Old boards and tins everywhere. I'll pick a few up. (face one, A)",
-              "There's more junk near the house and up by the stones. (face a board or a tin, A)" } },
+              "There's more junk near the house and along the lane. (face a board or a tin, A)" } },
     { task = "base.q_shed", kind = "shed",
       wall = "I remember Dad saying a farmer without tools is only a visitor. The shed first.",
       say = { "The garden shed is just below the porch. (walk in under the roof, face the rack, A)",

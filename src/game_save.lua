@@ -144,7 +144,8 @@ local function applySave(data)
   state.water = math.min(data.water or state.canCapacity, state.canCapacity)
   state.carried = data.carried or { "base.scythe", "base.broadfork" }
   state.learned = data.learned
-  if not state.learned then
+  local learnedOld = not state.learned
+  if learnedOld then
     -- older saves (before the shovel-and-can start, 2026-12-09) keep every
     -- tool: the broadfork is known, and the shed counts as cleared
     state.learned = { ["base.broadfork"] = true }
@@ -156,7 +157,10 @@ local function applySave(data)
   -- the shed stands open from the start now, and its tools are hers once she has taken
   -- them down (2026-12-25). Farms where she had cleared the boards have them already.
   if state.learned["base.shed_tools"] == nil then
-    state.learned["base.shed_tools"] = farm.rebuilt[game.SHED] == true
+    state.learned["base.shed_tools"] = learnedOld or false
+    for _, id in ipairs(data.farm and data.farm.rebuilt or {}) do       -- (from the save itself: the shed is always open now)
+      if id == game.SHED then state.learned["base.shed_tools"] = true end
+    end
   end
   farm.rebuilt[game.SHED] = true
   state.toolIndex, state.heldId = data.toolIndex or 1, nil

@@ -65,6 +65,7 @@ for v=1,current do
     if pass==1 and v<current then assert(files["thea-backup-v"..v..".sav"]==files[d.file]) end
     farm.setup()
     game.applySave(d)
+    assert(game.state.learned["base.shed_tools"]==true, "older farms have the shed's tools")
     local out=game.gatherSave()
     assert(out.market.money==(v>=4 and 37 or require("data.market").startMoney))
     assert(out.bag.items["base.wood"]==4 and out.bag.built["base.big_can"])
@@ -113,3 +114,12 @@ local future=files[newest]
 assert(save.load().file==first.file and not save.write(fixture(25)))
 files[first.file]=nil
 assert(not save.load() and not save.write(fixture(25)) and files[newest]==future)
+
+-- A farm saved on its first morning, before she got to the shed: the tools still hang there
+do
+  local d=fixture(31)
+  d.learned,d.farm.rebuilt={},{}
+  farm.setup()
+  game.applySave(d)
+  assert(game.state.learned["base.shed_tools"]==false and farm.rebuilt["base.garden_shed"])
+end
