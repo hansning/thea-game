@@ -1295,9 +1295,11 @@ local function drawLifted(view, viewW, zoom)
       love.graphics.pop()
     end
   end
-  -- 4. the house picture, fading away as the roof lifts off
+  -- 4. the house picture, fading away as the roof lifts off (after its
+  --    neighbours in front, drawn again over the rooms)
   love.graphics.push()
   love.graphics.translate(-camera.x, -camera.y)
+  if b and fade > 0 then worldDraw.drawNeighboursOver(b) end
   if b then worldDraw.drawBuildingOver(b, 1 - fade) else worldDraw.drawHouseOver(1 - fade) end
   love.graphics.pop()
   if late > 0 then

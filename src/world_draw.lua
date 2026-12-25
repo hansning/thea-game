@@ -169,7 +169,14 @@ local function groundName(col, row)
     if ch == "t" and map.letter(col, row + 1) ~= "a" and map.letter(col - 1, row) ~= "a" then return "sand" end
   end
   if ch == "d" then return "path" end
-  if ch == "E" then return "path" end            -- the way out: a dirt doorstep
+  if ch == "E" then
+    -- (a town room's doorway shows the street under it: a dirt doorstep or a
+    -- floor tile there jutted out past the walls, at the boathouse onto the
+    -- water: Hans 2026-12-23 and 2026-12-24)
+    local r = map.regions[map.regionOfRow(row)]
+    if r and r.look then return nil end
+    return "path"                                 -- the way out: a dirt doorstep
+  end
   -- the town's rooms: the room's own floor runs under all its furniture
   local under = world.furniture.floorUnder(ch, map.regionOfRow(row))
   if under then ch = under end
@@ -189,7 +196,14 @@ local function groundName(col, row)
   if ch == "W" then                            -- walls are thin: floor runs under them
     local region = map.regionOfRow(row)
     -- (a walk-in building's walls hug its floor: nothing beyond them)
-    if map.regions[region] and map.regions[region].look then return nil end
+    -- (but a wall on the footprint's own edge, the front wall or a side
+    -- door's wall, has room floor in front of it)
+    if map.regions[region] and map.regions[region].look then
+      for _, b in ipairs(map.wallStrips(col, row)) do
+        if (b[2] == 18 and not b.top) or (b[1] == 18 and not b.left) then return "floor" end
+      end
+      return nil
+    end
     if region == "barn" then return "field_bare" end
     if region == "greenhouse" then return "slab" end
     return "floor"
@@ -209,6 +223,14 @@ local function groundName(col, row)
   if ch == "v" then return "plot" end                    -- someone else's vegetable rows
   if ch == "x" or ch == "J" or ch == "U" then return "field_bare" end
   if ch == "b" or ch == "L" or ch == "^" or ch == "/" or ch == "[" or ch == "]" then return "sand" end   -- (the playground's sand too)
+  if ch == "~" then
+    -- (the boathouse slip: its own water is drawn tile by tile over the
+    -- room's floor (drawRoomFloor), since the painted water square spills
+    -- onto the walkway beside it; its last row, the gap in the front wall, is
+    -- left clear so the lake outside shows through: Hans 2026-12-23)
+    local r = map.regions[map.regionOfRow(row)]
+    if r and r.look then return nil end
+  end
   if ch == "~" or ch == "F" then return "water" end     -- (F: the beaver lodge stands in the pond)
   -- the North Woods: shady forest floor (also under boulders, logs, the snag
   -- and the fox den), the trail in and out, and stepping stones on the creek
@@ -1107,7 +1129,7 @@ local function drawRoundRoom(r, look)
         local shade = math.cos(a) > 0 and walls[3] or walls[2]
         love.graphics.setColor(palette.get(shade, glass))
         love.graphics.polygon("fill", x1, y1, x2, y2, x3, y3, x4, y4)
-        love.graphics.setColor(palette.get(walls[1], 1))
+        love.graphics.setColor(palette.get(look.glass and walls[1] or "ink", 1))   -- (the cut top: see the town rooms' walls)
         love.graphics.line(x4, y4, x3, y3)                    -- the wall's top edge
         if look.glass and back and i % 4 == 0 then            -- the lamp room's window frames
           love.graphics.setColor(palette.get("fence_dark"))
@@ -1129,27 +1151,57 @@ local function drawGroundCached(ctx)
     -- (tile by tile it cost as much as half the town)
     local h = map.regions[indoorName]
     forgetOldRooms(indoorName)
-    bakeArea("room:" .. indoorName .. ":floor", farm.version, 0, (h.first - 1) * T, h.cols * T, h.last * T, 48, 1, function()
+    bakeArea("room:" .. indoorName .. ":floor", farm.version, 0, (h.first - 1) * T, h.cols * T, h.last * T + 12, 48, 1, function()
       if h.look and h.look.round then drawRoundRoom(h, h.look); return end
       local r1, r2, c1, c2 = vis.r1, vis.r2, vis.c1, vis.c2
       vis.r1, vis.r2, vis.c1, vis.c2 = h.first, h.last, 1, h.cols
       drawGroundLayer(-100000, -100000, 200000, ctx.inside, 200000)
       vis.r1, vis.r2, vis.c1, vis.c2 = r1, r2, c1, c2
-      -- the boathouse slip: water between the planks, a little below them
+      -- the boathouse slip: one run of the bay's own water between the planks
+      -- (the same colour as the lake outside, no edges between tiles, so it
+      -- reads as the lake coming in). The gap in the front wall (the last
+      -- row) is half see-through, so it fades into the lake outside.
       for row = h.first, h.last do
         for col = 1, h.cols do
-          if map.letter(col, row) == "~" then
+          -- (the gap in the front wall, the last row, is left to the lake
+          -- outside: a second coat there made a pale square, Hans 2026-12-23)
+          if map.letter(col, row) == "~" and row < h.last then
+            local fade = 1
             local x, y = (col - 1) * T, (row - 1) * T
             local ax, ay = iso.point(x, y); local bx, by = iso.point(x + T, y)
-            local cx, cy = iso.point(x + T, y + T); local dx, dy = iso.point(x, y + T)
-            love.graphics.setColor(palette.get("lake_dark"))
+            local cx, cy = iso.point(x + T, y + T + 1); local dx, dy = iso.point(x, y + T + 1)
+            love.graphics.setColor(palette.get("lake", fade))
             love.graphics.polygon("fill", ax, ay, bx, by, cx, cy, dx, dy)
-            love.graphics.setColor(palette.get("lake", 0.9))
-            love.graphics.polygon("fill", ax, ay + 3, bx - 3, by + 1.5, cx, cy - 1, dx + 3, dy + 1.5)
-            love.graphics.setColor(palette.get("cream", 0.7))
-            love.graphics.line(ax - 4, ay + 8, ax, ay + 7, ax + 5, ay + 8)
+            love.graphics.setColor(palette.get("cream", 0.6 * fade))
+            local mx, my = iso.point(x + 12, y + 12)
+            love.graphics.line(mx - 5, my, mx - 1, my - 1, mx + 4, my)     -- a ripple
+            -- depth (Hans 2026-12-23: "show some depth between the indoor dock
+            -- and water"): the water sits below the boards, so the walkway's
+            -- edge shows its plank side (a shadow band on the water looked wrong, Hans)
+            if map.letter(col + 1, row) ~= "~" then
+              local function at(wx, wy, down) local px, py = iso.point(wx, wy); return px, py + (down or 0) end
+              local e1x, e1y = at(x + T, y); local e2x, e2y = at(x + T, y + T + 1)
+              love.graphics.setColor(palette.get("fence_dark"))           -- the boards' side, dipping to the water
+              love.graphics.polygon("fill", e1x, e1y, e2x, e2y, e2x - 2, e2y + 3, e1x - 2, e1y + 3)
+              love.graphics.setColor(palette.get("ink", 0.6))
+              love.graphics.line(e1x - 2, e1y + 3, e2x - 2, e2y + 3)
+            end
           end
         end
+      end
+      -- the boathouse stands out over the bay on stilts (Hans 2026-12-23:
+      -- "maybe we need stilts"): posts under its front edge, into the water
+      if h.look and h.look.slip then
+        local function post(wx, wy)
+          local px, py = iso.point(wx, wy)
+          love.graphics.setColor(palette.get("fence_dark"))
+          love.graphics.rectangle("fill", px - 1.5, py, 3, 9)
+          love.graphics.setColor(palette.get("ink", 0.7))
+          love.graphics.line(px - 1.5, py, px - 1.5, py + 9)
+          love.graphics.setColor(palette.get("cream", 0.55))
+          love.graphics.line(px - 4, py + 9.5, px + 4, py + 9.5)       -- where it meets the water
+        end
+        for _, p in ipairs(require("src.boathouse_view").posts(h)) do post(p[1], p[2]) end
       end
       love.graphics.setColor(1, 1, 1)
     end)
@@ -1893,8 +1945,11 @@ end
 local function drawBuildingArt(name, flip, x1, y1, x2, y2, alpha)
   local image = world.placeBuildingArt(name, flip, x1, y1, x2, y2)
   if not image then return false end
+  local bview = require("src.boathouse_view")      -- (the boathouse's stilts and canoe)
+  bview.before(name, artTransform)
   love.graphics.setColor(1, 1, 1, alpha or 1)
   love.graphics.draw(image, artTransform)
+  bview.after(name, image, artTransform)
   return true
 end
 -- The screen box that picture covers: left, top, right, bottom (nil if there's no picture)
@@ -4105,6 +4160,17 @@ local function standingThings(ctx)
               box(x, y, x + 6, y + T, 36, 0, look[1], look[2], look[3])
             end)
           end
+        elseif ch == "~" and sctx.inside then
+          -- the canoe in the boathouse slip stands among the walls and Thea, so
+          -- the room's walls don't cover it (Hans 2026-12-23: "still off");
+          -- out on the lake it's drawn on the water instead (src/boat.lua)
+          local boat = require("src.boat")
+          local bc, br = map.tileOf(boat.x or -1, boat.y or -1)
+          if bc == col and br == row then
+            sadd(boat.x, boat.y + 40, function()   -- (after the front wall it sticks out past)
+              if not boat.aboard then iso.standSmooth(boat.x, boat.y, function() boat.draw(boat.x, boat.y, boat.facing) end) end
+            end)
+          end
         elseif ch == "W" and not ROOMS[indoorName].round then
           -- thin walls along the room's edge (the same strips that block
           -- walking): back walls stand tall, front walls stay low so we can see in
@@ -4119,9 +4185,13 @@ local function standingThings(ctx)
             sadd(x + (b[1] + b[3]) / 2, y + (b[2] + b[4]) / 2 - behind, function()
               if world.houseRooms.wall(indoorName, col, row, b, roomWindows(), day.darkness()) then return end   -- the painted farmhouse
               if look.glass and world.glassWall(indoorName, col, row, b) then return end                        -- the painted greenhouse
+              if world.houseRooms.townWall(indoorName, col, row, b, roomWindows(), look) then return end   -- painted plaster in town rooms
               -- (the greenhouse's glass: see-through, with a thin frame on top)
               if look.glass then boxAlpha = 0.45 end
-              box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, look.walls[1], look.walls[2], look.walls[3])
+              -- the cut top of the wall: one plain warm near-black for every
+              -- building, like a cutaway drawing (Hans 2026-12-23), so it
+              -- never clashes with a building's own colours
+              box(x + b[1], y + b[2], x + b[3], y + b[4], height, 0, look.glass and look.walls[1] or "ink", look.walls[2], look.walls[3])
               boxAlpha = 1
               if look.glass then box(x + b[1], y + b[2], x + b[3], y + b[4], 2, height, "fur_grey", "fur_grey", "fur_dark") end
               if back and not b.notch then
@@ -4246,7 +4316,7 @@ function world.draw(ctx)
   -- fish under the lake (the ground is still flat on the screen here)
   if not ctx.inside then require("src.fish_shadows").draw(ctx.region, vis.x0, vis.y0, vis.x1, vis.y1) end
   -- the rowboat, if it's floating here without Thea in it (src/boat.lua)
-  require("src.boat").drawParked(ctx.region, iso)
+  if not ctx.inside then require("src.boat").drawParked(ctx.region, iso) end
   -- shadows: Thea, the raccoon, trees (farm and forest) and a few objects
   if not ctx.inside then
     local objects = {
@@ -4367,6 +4437,32 @@ function world.drawBuildingOver(b, alpha)
   drawBuildingArt(def.art, def.art_flip, x1, y1, x2, y2, alpha)
   love.graphics.pop()
   love.graphics.setColor(1, 1, 1)
+end
+
+-- With a roof lifted off, the rooms are drawn over the town (main.lua
+-- drawLifted), so a neighbour standing in front of the building (further down
+-- the screen) would be covered by them. This draws those neighbours again,
+-- see-through, over the rooms: outside the rooms it lands on the neighbour
+-- itself and changes nothing; over them it's a faint ghost, so the room and
+-- Thea still show (like the see-through roofs when she walks behind one).
+local NEIGHBOUR_GHOST = 0.4
+function world.drawNeighboursOver(b)
+  local x1, y1, x2, y2 = (b.col1 - 1) * T, (b.row1 - 1) * T, b.col2 * T, b.row2 * T
+  local leftX, rightX = iso.point(x1, y2), iso.point(x2, y1)
+  local _, bottomY = iso.point(x2, y2)
+  for _, o in ipairs(map.buildings) do
+    if o ~= b and o.region == b.region and o.def and o.def.art
+      and (o.row1 > b.row2 or o.col1 > b.col2) then       -- in front of it
+      local ox1, oy1, ox2, oy2 = (o.col1 - 1) * T, (o.row1 - 1) * T, o.col2 * T, o.row2 * T
+      local oLeft, oRight = iso.point(ox1, oy2), iso.point(ox2, oy1)
+      local _, oTop = iso.point(ox1, oy1)
+      local tall = oRight - oLeft                         -- (a painting is about as tall as it is wide)
+      -- only one that overlaps the building's patch of screen
+      if oRight > leftX and oLeft < rightX and oTop - tall < bottomY + 12 then
+        world.drawBuildingOver(o, NEIGHBOUR_GHOST)
+      end
+    end
+  end
 end
 
 -- How high the ground is lifted at a tile (screen units), for main.lua to
