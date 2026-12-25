@@ -742,6 +742,18 @@ batch2-2026-12-22/ and batch3-2026-12-22/).
 - The hardware store (building 0, data/hardware.lua, market.buyStock) sells materials and
   ready-made crafts dearly, set hours, no keeper yet.
 
+### The Wick's hooligans (2026-12-25)
+- Dez and Pim (data/villagers.lua, "townsfolk"): on the green 10 to 1, on the beach by the dock 1 to 8 PM. `later` =
+  the lines a townsperson says once a task is done.
+- Their task is base.q_hooligans, "Stones in the glass" (data/quests.lua): a note under the door from day 4, after "Meet
+  the Wick", and only while a cold frame is still broken (`needs` tally "brokenFrames"). `reward.mend` mends every broken
+  repair of a kind, through farm.apply. Mending them herself still works, and the task can still be finished.
+- New step fields any task can use: `says` (words the moment a step counts), `early` and `thanks` (for "give").
+- Story rule: they broke the glass over the winter and nothing else. They never aim at animals, and they have nothing to
+  do with the fire or Thea's parents.
+- Pictures: base.hooligans, stand-ins from tools/make_hooligans.sh (Thea and Leo's clothes, other colours).
+- Tests: tests/hooligans.lua.
+
 ### Playtest rework (2026-12-06)
 - Playtest rework (Hans, 2026-12-06): 40 s a game hour at 1x. Shy animals (data/animals.lua
   "shy": the cottontail) bolt when Thea walks close and creep up when she stands still.

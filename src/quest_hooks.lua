@@ -11,6 +11,7 @@ local crops = require("data.crops")
 local market = require("src.market")
 local farmersMarket = require("src.farmers_market")
 local deterrents = require("src.deterrents")
+local repairs = require("src.repairs")
 local testing = require("data.testing")
 
 return function(game)
@@ -53,6 +54,9 @@ quests.hooks = {
       end
       return 0
     end
+    if step.kind == "look" and what == "cold_frame" then      -- (nothing broken left to look at)
+      return #repairs.broken("cold_frame") == 0 and 1 or 0
+    end
     if step.kind == "cook" then return bag.count(what) end
     if step.kind == "stall" then return farmersMarket.lastMarket > 0 and 1 or 0 end
     if step.kind == "net" and step.distinct then      -- (Paloma's guide; the others ask for fresh catches)
@@ -73,6 +77,7 @@ quests.hooks = {
     if not r then return end
     if r.money then market.money = market.money + r.money end
     for _, it in ipairs(r.items or {}) do bag.add(it[1], it[2]) end
+    for _, rep in ipairs(r.mend and repairs.broken(r.mend) or {}) do farm.apply({ type = "rebuild", id = rep.id }) end
     for id, n in pairs(r.friends or {}) do
       local v = villagers.get(id)
       if v then v.friendship = v.friendship + n end
@@ -90,6 +95,7 @@ quests.hooks = {
   -- running totals some tasks wait for (data/quests.lua "needs")
   tally = function(name)
     if name == "standSold" then return market.sold end
+    if name == "brokenFrames" then return #repairs.broken("cold_frame") end
     return 0
   end,
   take = function(what, n)

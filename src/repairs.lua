@@ -72,6 +72,18 @@ function repairs.count(kind)
   return done, all
 end
 
+-- The ones of a kind still broken (not where an older save has a crop or a beehive)
+function repairs.broken(kind)
+  local out = {}
+  for _, rep in ipairs(list) do
+    if rep.kind == kind and not map.isMended(rep.id) then
+      local plot = farm.plotAt(rep.tiles[1][1], map.regions.farm.first + rep.tiles[1][2] - 1)
+      if not (plot and (plot.crop or plot.blocked)) then out[#out + 1] = rep end
+    end
+  end
+  return out
+end
+
 -- A whole fence keeps the raccoon out some nights: more of them the more
 -- gaps are mended. By the day number, not a random roll, so two players agree.
 function repairs.fenceHolds(dayNumber)

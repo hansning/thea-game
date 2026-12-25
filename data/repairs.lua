@@ -52,7 +52,7 @@ return {
       look = "Dad's old hand pump. Rusted solid.",
       done = "Creak... gurgle... water! Dad would be pleased. I can fill the can here now." },
     cold_frame = { name = "Cold frames", skill = "base.tinkerer", cost = { { "base.wood", 3 }, { "base.fibre", 1 } },
-      look = "One of Mum's cold frames, all broken glass and weeds.",
+      look = "One of Mum's cold frames, all weeds and smashed glass. I don't think that was the weather.",
       done = "Good as new. Mum started her tomatoes in here while there was still frost about." },
   },
   -- the order they're written on Dad's list

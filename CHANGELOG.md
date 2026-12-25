@@ -2,6 +2,9 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-25
+- Bramblewick has its hooligans (Hans): Dez and Pim, two bored teenagers with slingshots who call themselves the Night Herons. A new task, "Stones in the glass", starts with an unsigned note a few days in: they're why Mum's cold frames are smashed. Find them, bring 6 wood, and they mend every frame. They talk differently afterwards. Their pictures are stand-ins made from Thea and Leo's clothes until they're painted.
+
 ## 2026-12-24
 - Hoodies and sweatpants for Thea and Leo (Hans, painted by Gemini). A new game starts in a hoodie, jeans and boots, and owns a small city wardrobe: hoodie, fall jacket, T-shirt, jeans, sweatpants and boots. The farm shirt and work trousers are now sold at the general store, beside sage and rust hoodies. Saved games keep their clothes.
 - The day has its own sounds (Hans): birdsong in the early morning (spring and summer, a little in autumn), crickets on summer and early autumn evenings, and gusts on windy days. They follow each season's sunrise and sunset; rain quiets the birds and crickets.

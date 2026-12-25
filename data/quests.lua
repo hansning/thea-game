@@ -15,7 +15,8 @@
 --            (year = 2: the second spring). They come at least 3 days apart.
 --   needs  = optional: { tally = name, count = n }: not before a running total
 --            reaches n (main.lua quests.hooks.tally; "standSold" = bunches sold
---            at the farm stand, all time). Checked each morning.
+--            at the farm stand, all time; "brokenFrames" = Mum's cold frames still
+--            broken). Checked each morning.
 --   from   = how it arrives:
 --              "found"  - straight away (Thea's own idea, or a note she finds)
 --              "door"   - a letter under the door the next morning
@@ -42,12 +43,18 @@
 --              needs = optional: an animal ID, or "insects". If testing mode
 --                      (data/testing.lua) has switched that off, the step is
 --                      skipped instead of getting stuck.
+--              says  = optional: what's said the moment it counts. For "talk", a line for
+--                      each villager: { [villager ID] = "..." }; else Thea's own thought
+--              early = optional, for kind "give": said instead of "remind" while other steps
+--                      are left (she may be carrying it already)
+--              thanks = optional, for kind "give": what they say when they get it
 --              text  = how the journal says it
 --   done   = the line when it's finished (also kept in the journal's Notes)
 --   page   = optional: a page from Mum's diary, shown when it's finished
 --   finale = optional: a longer ending, shown as a letter when it's finished
 --   reward = optional: { money = dollars, items = { { item ID, how many } },
---                        friends = { [villager ID] = friendship points } }
+--                        friends = { [villager ID] = friendship points },
+--                        mend = a kind in data/repairs.lua: all of those are mended }
 --
 -- Every villager line here is gentle and short: two kids will read them.
 
@@ -174,6 +181,36 @@ local list = {
     done = "Raccoon tracks that turn right around. Owen left a wind chime on the gatepost: "
       .. "\"Swap it with the scarecrow now and then.\"",
     reward = { items = { { "base.wind_chime", 1 } }, friends = { ["base.owen"] = 1 } },
+  },
+  -- The Wick's hooligans (Hans, 2026-12-25): who broke Mum's cold frames, and how they
+  -- make it right. It only comes along while there's a broken one left to mend.
+  {
+    id = "base.q_hooligans", title = "Stones in the glass",
+    after = { "base.q_wick" }, fromDay = 4,
+    needs = { tally = "brokenFrames", count = 1 },
+    from = "door", sender = "A note under the door, not signed",
+    intro = "sorry about the glass boxes by your house.\n\n"
+      .. "it was winter and nobody lived there and we were seeing who had the best aim. "
+      .. "we didn't know anyone was coming home.\n\n"
+      .. "don't come looking for us.\n\n"
+      .. "(There's no name. Only a drawing of a bird with very long legs, standing on one of them.)",
+    steps = {
+      { kind = "look", what = "cold_frame", text = "Look at Mum's broken cold frames, beside the house",
+        says = "A round beach stone, right in the middle of the glass. So it wasn't the weather. That was a slingshot." },
+      { kind = "talk", what = { "base.townsfolk_dez", "base.townsfolk_pim" }, count = 2, distinct = true,
+        text = "Find the two who did it, in Bramblewick (on the green before 1, then the beach by the dock)",
+        says = {
+          ["base.townsfolk_dez"] = "The frames? ...Fine. It was us. Only the glass, I swear. We thought nobody was coming back.",
+          ["base.townsfolk_pim"] = "You found us! I told Dez the bird was too good a clue. I'm really sorry about your mum's glass.",
+        } },
+      { kind = "give", what = "base.wood", count = 6, to = "base.townsfolk_dez",
+        text = "Bring Dez 6 wood, and the two of them will mend the frames",
+        remind = "Bring us 6 wood and we'll mend every frame. Pim's uncle has old window glass. Deal?",
+        early = "We'll mend them, promise. Have a word with Pim too, and count the broken frames at home. Then bring us 6 wood.",
+        thanks = "You really came back. Right. Pim, get the glass. We're fixing this today." },
+    },
+    done = "They ran all the way to the farm. Mum's cold frames are whole again, and on the end one, very small, somebody has scratched a heron.",
+    reward = { mend = "cold_frame" },
   },
   -- ------------------------------------------------ part 3: wild neighbours
   {

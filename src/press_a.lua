@@ -248,7 +248,11 @@ local function pressA()
     end
     return
   elseif target.kind == "repair" then
-    if not target.ready then game.say(target.look) return end
+    if not target.ready then
+      game.say(target.look)
+      quests.event("look", target.repair.kind)
+      return
+    end
     farm.apply({ type = "rebuild", id = target.repair.id })
     repairs.pay(target.repair)
     player.energy = player.energy - game.energyCost("repair")
@@ -259,6 +263,7 @@ local function pressA()
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     game.say(target.done)
+    quests.event("look", target.repair.kind)      -- (she sees what broke it as she mends it)
     stats.event("repair")
     return
   elseif target.kind == "clutter" then
