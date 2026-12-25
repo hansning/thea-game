@@ -93,11 +93,24 @@ assert(wardrobe.worn.shoes == "base.bare_feet" and not wardrobe.worn.extra and w
 for _, hero in ipairs({ "thea", "theo" }) do
   wardrobe.newGame()
   local list = wardrobe.dressedIn(wardrobe.worn, hero)
-  assert(#list == 3 and list[1].id == "base.boots" and list[2].id == "base.jeans" and list[3].id == "base.jacket", hero)
+  assert(#list == 3 and list[1].id == "base.boots" and list[2].id == "base.jeans" and list[3].id == "base.hoodie", hero)
 end
 wardrobe.newGame("base.wool_coat")
-assert(wardrobe.worn.top == "base.wool_coat" and wardrobe.owned["base.wool_coat"] and wardrobe.owned["base.shirt_sky"])
-assert(not wardrobe.owned["base.jacket"] and not wardrobe.owned["base.apron"])
+assert(wardrobe.worn.top == "base.wool_coat" and wardrobe.owned["base.wool_coat"] and wardrobe.owned["base.hoodie"] and wardrobe.owned["base.sweatpants"])
+assert(not wardrobe.owned["base.shirt_sky"] and not wardrobe.owned["base.trousers"] and not wardrobe.owned["base.apron"])
+-- the farm clothes stay unowned after saving, and can be bought
+do
+  wardrobe.loadData(wardrobe.saveData())
+  assert(not wardrobe.owned["base.trousers"] and not wardrobe.owned["base.apron"] and wardrobe.owned["base.boots"])
+  assert(wardrobe.worn.bottom == "base.jeans" and wardrobe.worn.top == "base.wool_coat")
+  local money = { money = 100 }
+  assert(wardrobe.choose("base.trousers", money, "thea") == "bought" and money.money < 100)
+  wardrobe.loadData(wardrobe.saveData()); assert(wardrobe.isOn("base.trousers"))
+  -- a save from before today, with only the apron still to find, keeps its farm clothes
+  wardrobe.loadData({ worn = { top = "base.jacket" }, owned = { "base.jacket" }, toFind = { "base.apron" } })
+  assert(wardrobe.owned["base.shirt_sky"] and wardrobe.owned["base.trousers"] and not wardrobe.owned["base.apron"])
+  wardrobe.newGame("base.wool_coat")
+end
 wardrobe.loadData(wardrobe.saveData())
 assert(not wardrobe.owned["base.apron"] and wardrobe.worn.top == "base.wool_coat" and wardrobe.worn.bottom == "base.jeans", "saved before it's found")
 local put = {}
