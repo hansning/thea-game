@@ -55,8 +55,8 @@ local function hips(get)
 end
 
 -- data = the finished sheet (love ImageData), with an empty third row. hero = "thea" or "theo".
--- room = extra rows above each picture, for a hat.
-function second.add(data, hero, room)
+-- room = extra rows above each picture, for a hat. breathe = called between the parts (wardrobe.breathe), or nil.
+function second.add(data, hero, room, breathe)
   local high = FH + room
   for n, made in ipairs(MADE) do
     for row = 1, 2 do
@@ -74,12 +74,12 @@ function second.add(data, hero, room)
       end
       local from, to = hips(legs), made.middle[hero][row]
       local down = lowest(legs, 0, FW - 1) - lowest(body, 0, FW - 1)      -- both stand on the same row
-      for y = -room, FH - 1 do
+      data:paste(data, newX, newTop - room, topX, top - room, FW, CUT + room)      -- (everything above the legs)
+      if breathe then breathe() end
+      for y = CUT, FH - 1 do
         for x = 0, FW - 1 do
           local r, g, b, a
-          if y < CUT then
-            r, g, b, a = body(x, y)
-          else
+          do
             r, g, b, a = 0, 0, 0, 0
             if y + down < FH then
               local narrow = made.hip + (made.foot - made.hip) * (y - CUT) / (FH - 3 - CUT)

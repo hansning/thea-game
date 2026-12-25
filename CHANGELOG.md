@@ -2,6 +2,10 @@
 
 Newest first. One line per meaningful change; see the pull requests for details.
 
+## 2026-12-25
+- Choosing who comes home, and trying on clothes and haircuts at the mirror, is quick now (it took the R36 about 3 seconds a shirt), and the hero is sharp on both pages. New clothes are finished in the background while you look around.
+- The slow-moment log says whether the handheld runs Lua the fast way.
+
 ## 2026-12-24
 - Thea and Leo run left, right too, in every outfit, and Leo's loafers look whole from behind.
 - Thea and Leo can sit down (A) on the café, inn and hall chairs, the church pews, the farmhouse table and the café chairs on the street, and they sit in the canoe instead of standing in it. Any clothes, hair or hat: their usual picture is bent at the hips and knees.

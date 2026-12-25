@@ -4,9 +4,10 @@ local worn
 -- (no pictures here: remember which pieces would be laid over each other)
 local sprites = require("src.sprites")
 sprites.wear = function(look, layers) worn = layers; worn.look = look end
-sprites.heroMask = function() return nil end
 local page = require("src.hero_page")
 local wardrobe = require("src.wardrobe")
+-- the page shows its own two big pictures (src/tryon.lua), and never makes all the game's
+require("src.tryon").show = function(...) worn = wardrobe.layers(...) end
 local looks, heroes = require("data.looks"), require("data.heroes")
 
 local state, picked, left

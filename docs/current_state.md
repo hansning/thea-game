@@ -440,7 +440,7 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   closed, for each thing newly put on (for a memory to play).
 - Testing mode skips New Game, so the pause menu has "Change hero" (same farm, new look).
 - Colours are in data/looks.lua. src/wardrobe.lua (dress) recolours the sheet being
-  worn once, when something is picked. Hair and skin come from small masks in
+  worn once, when they're done picking. Hair and skin come from small masks in
   assets/sprites/masks/, made by tools/make_hero_masks.py. Run that again if a hero sheet changes.
 - Saved as wardrobe.look (IDs) and heroName. Both are optional, so older saves load as the
   painted hero with the usual name and save.VERSION didn't need to change.
@@ -463,7 +463,16 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   toggles. `dressedIn` lists the layers, with something this hero has for anything that doesn't fit.
 - sprites.wear lays the layers over each other once, when something is put on, into the sheet
   "base.worn", recolouring shirts, skin and hair on the way. Drawing the hero costs what it did
-  before. Dressing takes 0.02 to 0.05 s on a PC, so expect a short hitch on the R36 (not measured).
+  before. It only looks at the pixels where something is (data/hero_art.lua).
+- **While choosing, never call wardrobe.dress** (2026-12-25). Hans's R36 took about 3 s for each shirt: all
+  18 poses were made again for the two that show. The mirror and "Who is coming home?" use src/tryon.lua instead:
+  just the two standing pictures, at twice the size (so they're sharp), with finished pieces kept until the page closes.
+  Without LuaJIT's compiler on a PC, a change went from 250 to 480 ms to under 15 ms, and dressing all the poses from about
+  590 to 130 ms. The mirror does that last part a little each frame after A (wardrobe.applySlowly and
+  wardrobe.work), finishing under "Getting dressed..." if they leave early. The room behind the mirror isn't redrawn (game.drawStill).
+- The sharp pieces (assets/sprites/painted/tryon/), data/tryon_art.lua and data/hero_art.lua come from
+  tools/make_tryon_art.py. **Run it last, after any change to clothes, hair, hats or their masks**:
+  `python3 tools/make_tryon_art.py /mnt/project-files/thea/gemini-art/outfits-2026-12-22` (about 45 s; tests/mirror.lua fails if a piece is missing).
 - Old saves (version 25 and before) had one outfit: `outfits.retired` says which pieces it became.
 - tools/pack_hero_looks.py <folder> cuts the paintings (kept in
   /mnt/project-files/thea/gemini-art/outfits-2026-12-22/, numbered; LOOKS says which is which) into sheets:
@@ -471,7 +480,7 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   wrong way, builds the standing picture (the walk's top half on the legs of "arms wide", because none
   was painted) and finds the tool hand in each outfit by matching it to the everyday one.
 - To add an outfit: its two paintings in the same poses, a line in LOOKS, then pack_hero_looks.py,
-  make_hero_masks.py (hair and skin), a line in cut_clothes.py, that tool, and lines in data/outfits.lua.
+  make_hero_masks.py (hair and skin), a line in cut_clothes.py, that tool, lines in data/outfits.lua, and make_tryon_art.py.
 - Hoodie and sweatpants (Hans, 2026-12-24): painted by Gemini. Thea's walking pictures had a low ponytail and her
   working ones the usual high one, so tools/same_hair.py puts the usual hair on them (run it after packing that sheet
   again). The sage and rust hoodies are the same painting, recoloured: `dye` in data/outfits.lua.

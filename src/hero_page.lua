@@ -8,10 +8,10 @@
 local screen = require("src.screen")
 local palette = require("data.palette")
 local hud = require("src.hud")
-local sprites = require("src.sprites")
 local heroes = require("data.heroes")
 local looks = require("data.looks")
 local wardrobe = require("src.wardrobe")
+local tryon = require("src.tryon")
 
 local page = {}
 
@@ -57,10 +57,10 @@ function page.choices(d)
            look = { skin = looks.skin[d.skin].id, hair = looks.hair[d.hair].id, style = listOf(d, "style")[d.style].id } }
 end
 
--- Dress the hero in what's picked so far
+-- Show the hero in what's picked so far
 local function preview(d)
   local c = page.choices(d)
-  wardrobe.dress(c.hero, wardrobe.with(d.changing and wardrobe.worn or wardrobe.arriveIn, c.shirt), c.look)
+  tryon.show(c.hero, wardrobe.with(d.changing and wardrobe.worn or wardrobe.arriveIn, c.shirt), c.look)
 end
 
 -- now (optional) = the hero being changed: { hero, name, shirt, look }
@@ -126,6 +126,7 @@ function page.update(state, input, onDone, onBack)
   if d.typing then updateTyping(d, input); return end
   if input.wasPressed("back") or input.wasPressed("pause") then
     state.heroPage = nil
+    tryon.close()
     onBack()
     return
   end
@@ -136,6 +137,7 @@ function page.update(state, input, onDone, onBack)
     if a then
       local choices = page.choices(d)
       state.heroPage = nil
+      tryon.close()
       onDone(choices)
     end
     return
@@ -190,14 +192,13 @@ function page.draw(state)
     drawTyping(d, x, y, w)
   else
     -- the hero on the left, front and back
+    if not tryon.showing() then preview(d) end       -- (back from the next page)
     local hero = heroes[HERO_ORDER[d.hero]]
     love.graphics.setColor(palette.get("grass_light", 0.6))
     love.graphics.ellipse("fill", x + 120, y + 345, 96, 26)
     love.graphics.ellipse("fill", x + 120, y + 575, 70, 20)
-    love.graphics.setColor(1, 1, 1)
-    local sheet = wardrobe.sheet() or hero.walk
-    sprites.drawPainted(sheet, "stand_front", 0, x + 120, y + 350, false, 4.6)
-    sprites.drawPainted(sheet, "stand_back", 0, x + 120, y + 580, false, 3.4)
+    tryon.draw(false, x + 120, y + 350, 4.6)
+    tryon.draw(true, x + 120, y + 580, 3.4)
 
     local left, right, rowH = x + 234, x + w - 20, 71
     for i, row in ipairs(ROWS) do

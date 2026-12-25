@@ -178,17 +178,15 @@ end
 
 local recolour = require("src.recolour")
 
--- Dress a hero in this: what they wear, a skin tone and a hair colour. For trying
--- things on too: it changes the pictures, not what's worn.
-function wardrobe.dress(heroId, worn, look)
+-- The pictures to lay over each other for a hero in this, from the bottom up, and the ID of
+-- the painted outfit whose poses and hands they have. Each layer has a file, and says how it's
+-- laid (tall, cut, spots: see sprites.wear); with = the skin and hair colours it takes,
+-- outfit = the clothes it is (they may have a colour of their own).
+function wardrobe.layers(heroId, worn, look)
   if not require("data.heroes")[heroId] then heroId = "thea" end
-  local colours = {
-    skin = wardrobe.find("skin", look.skin).colour,
-    hair = wardrobe.find("hair", look.hair).colour,
-  }
+  local skin, hair = wardrobe.find("skin", look.skin), wardrobe.find("hair", look.hair)
+  local colours = { skin = skin.colour, skinId = skin.id, hair = hair.colour, hairId = hair.id }
   local list, hands = dressedIn(worn, heroId)
-  local lookId = "base.look_" .. heroId .. "_" .. hands
-  local frame = require("data.painted").sheets[lookId].frame      -- the size of one picture
   local layers = {}
   -- a new haircut is a layer too, between the clothes and the hat. (Some clothes have their
   -- own headdress painted on: the hair stays as painted with those.)
@@ -202,41 +200,104 @@ function wardrobe.dress(heroId, worn, look)
     if file then                      -- first take away the old hair, or what would stick out over the hat
       layers[#layers + 1] = { file = file .. "_cut.png", tall = o.hat ~= nil, cut = true, spots = spots }
     end
-    local layer = { tall = o.hat ~= nil, spots = file and spots, file = file and file .. ".png"
+    local layer = { outfit = o, tall = o.hat ~= nil, spots = file and spots, file = file and file .. ".png"
       or o.sheet and "looks/" .. heroId .. "_" .. o.sheet[heroId] .. ".png"
       or "clothes/" .. heroId .. "_" .. o.piece[heroId] .. ".png" }
-    local marked
-    if not o.hat and (colours.skin or colours.hair) then
-      local mask, picture = sprites.heroMask(layer.file)
-      local with = (style and not o.haircut) and { skin = colours.skin } or colours   -- (the old hair is gone)
-      marked = mask and recolour.mapper({ "hair", "skin" }, with, mask, picture, frame)
-    end
-    if o.hue or marked then
-      layer.recolour = function(x, y, r, g, b, a)
-        if marked then
-          local nr, ng, nb, alpha = marked(x, y, r, g, b, a)
-          if nr then return nr, ng, nb, alpha end
-        end
-        if not o.hue then return r, g, b, a end
-        local h, s, v = toHSV(r, g, b)
-        if o.dye then                      -- (blue to grey-blue: never skin or hair, which are warm)
-          if a <= 0.05 or h < 180 or h > 265 or v < 0.2 or s < 0.02 then return r, g, b, a end
-          local nr, ng, nb = fromHSV(o.hue, o.sat, v)
-          return nr, ng, nb, a
-        end
-        if not isShirt(h, s, v, a) then return r, g, b, a end
-        local nr, ng, nb = fromHSV(o.hue, math.min(1, s * (o.sat or 1)), v)
-        return nr, ng, nb, a
-      end
+    if not o.hat and (colours.skin or colours.hair) then      -- (under a new haircut, the old hair is gone)
+      layer.with = (style and not o.haircut) and { skin = colours.skin, skinId = colours.skinId } or colours
     end
     layers[#layers + 1] = layer
   end
-  sprites.wear(lookId, layers)
+  return layers, "base.look_" .. heroId .. "_" .. hands
+end
+
+-- Colour one layer's picture: the clothes' own colour, then hair and skin.
+--   data   its picture (a love ImageData)
+--   marks  where hair and skin are, and their average colour (data/hero_art.lua, data/tryon_art.lua)
+--   mask   the file that says which pixels are hair (red) and which skin (green)
+--   boxes  where the picture isn't empty, or nil for everywhere
+function wardrobe.colour(data, layer, marks, mask, boxes)
+  local o, with = layer.outfit, layer.with
+  if o.hue then
+    local function change(_, _, r, g, b, a)
+      if a <= 0.05 then return r, g, b, a end
+      local h, s, v = toHSV(r, g, b)
+      if o.dye then                      -- (blue to grey-blue: never skin or hair, which are warm)
+        if h < 180 or h > 265 or v < 0.2 or s < 0.02 then return r, g, b, a end
+        local nr, ng, nb = fromHSV(o.hue, o.sat, v)
+        return nr, ng, nb, a
+      end
+      if not isShirt(h, s, v, a) then return r, g, b, a end
+      local nr, ng, nb = fromHSV(o.hue, math.min(1, s * (o.sat or 1)), v)
+      return nr, ng, nb, a
+    end
+    for _, box in ipairs(boxes or { { 0, 0, data:getDimensions() } }) do
+      data:mapPixel(change, box[1], box[2], box[3], box[4])
+      wardrobe.breathe()
+    end
+  end
+  if not with then return end
+  local maskData
+  for _, mark in ipairs(marks) do
+    local tint, average = with[mark.part], mark.average
+    if tint then
+      maskData = maskData or love.image.newImageData(mask)
+      local hair = mark.part == "hair"
+      local function change(x, y, r, g, b, a)
+        if a == 0 then return r, g, b, a end
+        local red, green = maskData:getPixel(x, y)
+        if (hair and red or green) < 0.5 then return r, g, b, a end
+        local nr, ng, nb = recolour.tint(mark.part, tint, average, r, g, b)
+        return nr, ng, nb, a
+      end
+      for _, box in ipairs(mark) do data:mapPixel(change, box[1], box[2], box[3], box[4]) end
+      wardrobe.breathe()
+    end
+  end
+end
+
+-- Dress a hero in this: what they wear, a skin tone and a hair colour. It changes the game's
+-- pictures, all poses, not what's worn. Slow on the handheld: to show clothes while
+-- choosing, use src/tryon.lua.
+function wardrobe.dress(heroId, worn, look)
+  local layers, lookId = wardrobe.layers(heroId, worn, look)
+  sprites.wear(lookId, layers, wardrobe.colour, wardrobe.breathe)
 end
 
 -- Dress the hero in what's worn now
+local job                  -- dressing bit by bit: a coroutine, or nil
+local restAt               -- when this frame's share of it is used up
 function wardrobe.apply(heroId)
+  job = nil                -- (this replaces it)
   wardrobe.dress(heroId or "thea", wardrobe.worn, wardrobe.look)
+end
+
+-- The same, a little each frame, so the handheld doesn't stop: begin it here, and call
+-- wardrobe.work each frame until it says true. They keep the old clothes until then.
+function wardrobe.applySlowly(heroId)
+  job = coroutine.create(function() wardrobe.dress(heroId or "thea", wardrobe.worn, wardrobe.look) end)
+end
+
+-- Do some of it, for about this many seconds. True = nothing left to do.
+function wardrobe.work(seconds)
+  if not job then return true end
+  restAt = love.timer.getTime() + seconds
+  local ok, problem = coroutine.resume(job)
+  if not ok then job = nil; error(problem) end
+  if job and coroutine.status(job) == "dead" then job = nil end
+  return job == nil
+end
+
+-- Called between the small parts of dressing: stop here for this frame if the time is up
+function wardrobe.breathe()
+  if job and coroutine.running() == job and love.timer.getTime() > restAt then coroutine.yield() end
+end
+
+-- Put on something they own (or take off a hat or an accessory). The game's pictures
+-- stay as they are until wardrobe.apply. Returns "worn" or "off".
+function wardrobe.putOn(id)
+  wardrobe.worn = wardrobe.with(wardrobe.worn, id)
+  return wardrobe.comesOff(byId[id]) and not wardrobe.worn[byId[id].slot] and "off" or "worn"
 end
 
 -- Buy (money from src/market.lua) or put on something you own.
@@ -252,10 +313,9 @@ function wardrobe.choose(id, market, heroId)
     wardrobe.owned[id] = true
     result = "bought"
   end
-  wardrobe.worn = wardrobe.with(wardrobe.worn, id)
-  if o.slot == "extra" and not wardrobe.worn.extra then result = "off" end
+  local put = wardrobe.putOn(id)
   wardrobe.apply(heroId)
-  return result
+  return put == "off" and put or result
 end
 
 -- ------------------------------------------------------------ saving

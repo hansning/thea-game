@@ -34,6 +34,9 @@ local function sheet(room)
   function s:setPixel(x, y, r, g, b, a)
     assert(x >= 0 and x < w and y >= (s.any and 0 or 2 * (100 + room)) and y < h)
      px[y * w + x] = { r, g, b, a } end
+  function s:paste(from, dx, dy, sx, sy, sw, sh)
+    for y = 0, sh - 1 do for x = 0, sw - 1 do s:setPixel(dx + x, dy + y, from:getPixel(sx + x, sy + y)) end end
+  end
   local function fill(col, row, x0, y0, x1, y1, c)
     for y = y0, y1 do for x = x0, x1 do px[((row - 1) * (100 + room) + room + y) * w + (col - 1) * 96 + x] = c end end
   end

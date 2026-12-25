@@ -9,9 +9,8 @@
 local screen = require("src.screen")
 local palette = require("data.palette")
 local hud = require("src.hud")
-local sprites = require("src.sprites")
-local heroes = require("data.heroes")
 local wardrobe = require("src.wardrobe")
+local tryon = require("src.tryon")
 
 local mirror = {}
 
@@ -50,9 +49,9 @@ end
 local function tryOn(state)
   local o = listOf(state)[state.mirror.row]
   local worn = wardrobe.worn
-  if onHair(state) then wardrobe.dress(heroOf(state), worn, lookWith(o.id)); return end
+  if onHair(state) then tryon.show(heroOf(state), worn, lookWith(o.id)); return end
   if o and not wardrobe.isOn(o.id) then worn = wardrobe.with(worn, o.id) end
-  wardrobe.dress(heroOf(state), worn, wardrobe.look)
+  tryon.show(heroOf(state), worn, wardrobe.look)
 end
 
 local function openTab(state, tab)
@@ -77,8 +76,13 @@ mirror.onWorn = nil
 
 function mirror.update(state, input)
   local m, list = state.mirror, listOf(state)
-  if input.wasPressed("back") or input.wasPressed("pause") then
-    wardrobe.apply(heroOf(state))
+  -- New clothes on all the game's pictures take a while on the handheld: a little is done each
+  -- frame while they look around, and the rest when they leave.
+  if input.wasPressed("back") or input.wasPressed("pause") then m.leaving = true end
+  local ready = wardrobe.work(m.leaving and 0.04 or 0.008)
+  if m.leaving then
+    if not ready then return end
+    tryon.close()
     state.menu, state.mirror = nil, nil
     if mirror.onWorn then
       for _, id in pairs(wardrobe.worn) do if not m.before[id] then mirror.onWorn(id) end end
@@ -91,10 +95,13 @@ function mirror.update(state, input)
   if #list == 0 then return end
   if input.wasPressed("confirm") and onHair(state) then
     wardrobe.setLook(lookWith(list[m.row].id))
-    wardrobe.apply(heroOf(state))
+    wardrobe.applySlowly(heroOf(state))
+    tryOn(state)
     return
   elseif input.wasPressed("confirm") then
-    wardrobe.choose(list[m.row].id, nil, heroOf(state))      -- (owned already, so no money is needed)
+    wardrobe.putOn(list[m.row].id)
+    wardrobe.applySlowly(heroOf(state))
+    tryon.show(heroOf(state), wardrobe.worn, wardrobe.look)
     return
   end
   local step = (input.wasPressed("down") and 1 or 0) - (input.wasPressed("up") and 1 or 0)
@@ -107,8 +114,6 @@ end
 function mirror.draw(state)
   local m, id = state.mirror, heroOf(state)
   local list, small = listOf(state), hud.smallFont
-  love.graphics.setColor(palette.get("ink", 0.68))
-  love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
   local x, y, w, h = 24, 24, screen.W - 48, screen.H - 48
   require("src.frame").page(x, y, w, h)
   love.graphics.setFont(hud.headFont)
@@ -133,8 +138,7 @@ function mirror.draw(state)
   love.graphics.setLineWidth(1)
   love.graphics.setColor(palette.get("driftwood", 0.4))
   love.graphics.ellipse("fill", cx, cy + 156, 72, 16)
-  love.graphics.setColor(1, 1, 1)
-  sprites.drawPainted(wardrobe.sheet() or heroes[id].walk, m.back and "stand_back" or "stand_front", 0, cx, cy + 162, false, 6.4)
+  tryon.draw(m.back, cx, cy + 162, 6.4)
 
   -- which kind, between the two shoulder buttons
   local left, right, rowH = x + 304, x + w - 20, 62
@@ -183,6 +187,7 @@ function mirror.draw(state)
 
   local on = not onHair(state) and list[m.row] and wardrobe.comesOff(list[m.row]) and wardrobe.isOn(list[m.row].id)
   love.graphics.setColor(palette.get("driftwood"))
+  if m.leaving then love.graphics.printf("Getting dressed...", x, listBottom + 10, w - 20, "center"); return end
   love.graphics.printf("Up/Down try on   Left/Right turn\n" .. (on and "A take it off" or onHair(state) and "A keep it" or "A wear it") .. "   B done", x, listBottom + 10, w - 20, "center")
 end
 
