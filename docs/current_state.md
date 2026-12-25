@@ -477,9 +477,11 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   again). The sage and rust hoodies are the same painting, recoloured: `dye` in data/outfits.lua.
 - The other steps (Hans, 2026-12-24): both painted steps came out the same, so src/second_step.lua makes the missing
   ones each time something is put on (a few ms on a PC): the painted step's top half, unmoved, on the wind-up's
-  open legs, and the painted run's top half on the legs of "grip". They go in a third row of "base.worn" only, and
-  are found as pictures 10 and 11 of the front and back rows (`second.quads`). The walk is step, together, other
-  step, together; the run is run, step, other run, other step. Works for every outfit, haircut and hat with no new
+  open legs, and the painted run's top half on the legs of "grip". The steps go in a third row of "base.worn" only, and
+  are found as pictures 10 and 11 of the front and back rows (`second.quads`). A fourth row (`second.swing`, pictures 12
+  to 15) is the walk itself, because Hans couldn't see left, right in it (2026-12-25): step with the arms apart, back
+  foot lifted through, other step with the arms crossing over, other foot lifted. The arms and the lifted leg are
+  bent out of the same pictures, and what she holds moves with her hand. The run is run, step, other run, other step. Works for every outfit, haircut and hat with no new
   paintings. `closeAnkles` there also draws the boots up to the cuffs of overalls and dresses, where a crack
   showed. Test: tests/second_step.lua.
 - Known gap: zoomed far in, some edges between pieces are a little dotted.
@@ -787,6 +789,22 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   the road from Sweetroot Farm (not on the map yet).
 - The hardware store (building 0, data/hardware.lua, market.buyStock) sells materials and
   ready-made crafts dearly, set hours, no keeper yet.
+
+### The Wick's hooligans (2026-12-25)
+- Dez and Pim (data/villagers.lua, "townsfolk"): on the green 10 to 1, on the beach by the dock 1 to 8 PM. `later` =
+  the lines a townsperson says once a task is done.
+- Their task is base.q_hooligans, "Stones in the glass" (data/quests_year.lua): a letter in the third spring (Hans: they've
+  grown up, seen the hard work and own up). It works whether or not the frames are mended by then. `reward.mend` mends every
+  broken repair of a kind, through farm.apply; two new frames come with it. Before that, the only hint is what Thea says
+  when she looks at a broken frame.
+- New step fields any task can use: `says` (a person's words on a "talk" step), `early` and `thanks` (for "give").
+- Low tunnels and cold frames start in the second year and the poly tunnel in the third (Hans: more advanced
+  techniques): `year` in data/recipes.lua (crafting and the
+  hardware store) and data/repairs.lua (mending, Dad's list), checked with day.reached. Testing mode doesn't wait.
+- Story rule: they broke the glass over the winter and nothing else. They never aim at animals, and they have nothing to
+  do with the fire or Thea's parents.
+- Pictures: base.hooligans, stand-ins from tools/make_hooligans.sh (Thea and Leo's clothes, other colours).
+- Tests: tests/hooligans.lua.
 
 ### Playtest rework (2026-12-06)
 - Playtest rework (Hans, 2026-12-06): 40 s a game hour at 1x. Shy animals (data/animals.lua
@@ -1275,7 +1293,7 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
 
 ## Sound (2026-12-24)
 - src/sound.lua only watches: main.lua calls sound.update once a frame, and it plays what fits what Thea is doing
-  (player.action, player.animTime; footsteps keep their own slower beat), where she is (indoors, path, bed, grass) and the hour and season. Which file, how loud
+  (player.action); walking is silent on purpose (Hans, 2026-12-25), except two knocks coming indoors, where she is (indoors, path, bed, grass) and the hour and season. Which file, how loud
   and when: data/sounds.lua. No sound code belongs anywhere else.
 - Files: assets/sounds/, mono .ogg, made by tools/make_sounds.py (needs numpy and ffmpeg). To use a real recording, save
   it under the same name and list it in CREDITS.md. Running the script again would overwrite it.

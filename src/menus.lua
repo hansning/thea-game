@@ -142,7 +142,9 @@ function menus.rows(state, ctx)
   if state.menu == "hardware" then
     local rows = {}
     for _, stock in ipairs(hardware.stock) do
-      table.insert(rows, { kind = stock.item and "material" or "readymade", stock = stock })
+      if not stock.recipe or day.reached(stock.recipe.year) then
+        table.insert(rows, { kind = stock.item and "material" or "readymade", stock = stock })
+      end
     end
     return rows
   end

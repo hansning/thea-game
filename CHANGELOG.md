@@ -6,6 +6,10 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Mum's fenced garden is straight down from the front door, with her walking onions coming back in it; Dad's sunchokes grow by the lane, and the cellar is up and to the left of the house.
 - Farm moves from Hans's first play: the barn sits in the field east of the gate, the farm stand and mailbox by the gate, Mum and Dad's stones in the far top corner, Mum's cellar between her garden and the house, and the bees over the wildflowers. Old saves move with them (save version 32).
 - The garden shed is open from the start. The greenhouse shows one set of walls from outside. The farmhouse porch stays while the roof lifts off, and Thea glides through lift-off doorways instead of jumping. The shed's and burnt barn's ink lines are thinner and lighter (tools/soften_lines.py).
+- Bramblewick has its hooligans (Hans): Dez and Pim, two bored teenagers who call themselves the Night Herons. In the third spring, after two years of watching the farm come back, they write to own up: Mum's smashed cold frames were their doing ("Stones in the glass"). Bring 6 wood, and they mend every frame and build two more. Until then nobody says who did it. Their pictures are stand-ins until they're painted.
+- Covers for the beds come in over the years (Hans): low tunnels and cold frames in the second year (mending Mum's, building and buying), the walk-in poly tunnel in the third. Dad's list leaves the frames out until then. Anything already built or mended stays.
+- Thea and Leo lift each foot and swing their arms as they walk, so it reads as left, right (Hans). Every outfit has it.
+- Walking and running are silent now (Hans: even soft steps were too repetitive). Coming indoors gives two soft knocks on the floorboards.
 - On rainy mornings you can hear the rain patter on the farmhouse roof for a little while (Hans).
 - After Hans's play-test: footsteps on grass and paths are a soft, quiet pat instead of a hiss, and running no longer sounds like shuffling; watering is a gentle low pour; birds sing only in the morning, for a shorter while.
 

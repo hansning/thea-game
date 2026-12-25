@@ -209,18 +209,10 @@ def roof_rain():
     return around(length, parts)
 
 
-# --- Thea's feet -------------------------------------------------------------
-def step(kind):
-    tune = rng.uniform(0.9, 1.1)          # no two steps are quite alike
-    # (Hans, 2026-12-25: the first grass and dirt were all hiss, like shuffling and static. So these are
-    # a soft, dull pat, with only a breath of grass over it.)
-    if kind == "grass":
-        return mix(0.3, (0, 1, noise(0.24, 70, 240 * tune, -.5) * hit(0.24, 0.022, 0.05)),
-                   (0.01, 0.1, noise(0.18, 500, 1300 * tune, -.6) * swell(0.18, 2)))
-    if kind == "dirt":
-        return mix(0.3, (0, 1, noise(0.22, 80, 300 * tune, -.4) * hit(0.22, 0.01, 0.045)),
-                   (0.01, 0.16, noise(0.12, 500, 1500, -.5) * hit(0.12, 0.012, 0.03)))
-    t = seconds(0.25)                     # wood: a hollow knock
+# --- Coming indoors (walking itself is silent: Hans, 2026-12-25) ---
+def floor_knock():
+    tune = rng.uniform(0.9, 1.1)          # no two are quite alike
+    t = seconds(0.25)                     # a hollow knock on floorboards
     knock = sum(a * np.sin(2 * np.pi * f * tune * t) * np.exp(-t / d) for f, a, d in
                 ((118, 1, 0.05), (236, 0.55, 0.035), (410, 0.25, 0.02)))
     return mix(0.3, (0, 1, knock * np.minimum(1, t / 0.003)), (0, 0.35, noise(0.1, 500, 2500) * hit(0.1, 0.002, 0.015)))
@@ -276,9 +268,8 @@ SOUNDS = {"wind": (wind, .5, 1), "bird_chickadee": (chickadee, .5, 2),
           "pick": (pick, .6, 2), "plant": (plant, .7, 2), "tick": (tick, .4, 2),
           "gusts": (gusts, .6, 1), "dawn": (dawn, .6, 2), "crickets": (crickets, .5, 2),
           "peepers": (peepers, .5, 1), "roof_rain": (roof_rain, .5, 1)}
-for ground in ("grass", "dirt", "wood"):
-    for i in (1, 2, 3):
-        SOUNDS["step_%s_%d" % (ground, i)] = ((lambda g=ground: step(g)), .55, 2)
+for i in (1, 2, 3):
+    SOUNDS["step_wood_%d" % i] = (floor_knock, .55, 2)
 
 
 def save(samples, loud, quality, path):
