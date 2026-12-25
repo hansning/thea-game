@@ -460,7 +460,7 @@ end
 -- never per frame, so it costs no more to draw than a painting.
 --   lookId  the painted outfit (data/painted.lua) whose poses and hands it has
 --   layers  a list from the bottom up: { file = in assets/sprites/painted/,
---           recolour = a love ImageData:mapPixel function, or nil,
+--           with, outfit = its colours (wardrobe.colour),
 --           tall = its pictures have HAT_ROOM more pixels at the top (hats),
 --           cut = see-through where what's under it goes away (hair under a hat) }
 local HAT_ROOM = 16                   -- (TALL in tools/fit_hats.py)
@@ -480,21 +480,44 @@ local function withHatRoom(def)
   return new
 end
 
-function sprites.wear(lookId, layers)
+--   colour, breathe  wardrobe.colour and wardrobe.breathe
+function sprites.wear(lookId, layers, colour, breathe)
   local second = require("src.second_step")
   local plain = second.describe(painted.sheets[lookId])      -- (with rows for the steps we make)
   local def, tall = plain, layers[#layers].tall         -- (the hat is always on top)
   if tall then def = withHatRoom(plain) end
   local w, h = def.size[1], def.size[2]
+  local fw, high, room = def.frame[1], def.frame[2], def.frame[2] - plain.frame[2]
+  -- First the pictures, in their colours; and the box round each pose, so the last part below only looks there
+  local images, boxes, columns = {}, {}, math.floor(w / fw)
+  for n, layer in ipairs(layers) do
+    local data = love.image.newImageData(PAINTED_DIR .. layer.file)
+    breathe()
+    local art = not layer.cut and require("data.hero_art")[layer.file]
+    local places = {}
+    for i, box in ipairs(art and art.cells or {}) do
+      if box then
+        local col, row = (i - 1) % columns, math.floor((i - 1) / columns)
+        places[#places + 1] = { col * fw + box[1], row * (layer.tall and high or plain.frame[2]) + box[2], box[3], box[4] }
+        local spot = layer.spots and layer.spots[row + 1][col + 1] or { 0, 0 }
+        local x0, y0 = math.max(0, box[1] + spot[1]), math.max(0, box[2] + spot[2] + (layer.tall and 0 or room))
+        local x1, y1 = math.min(fw, box[1] + spot[1] + box[3]), math.min(high, box[2] + spot[2] + (layer.tall and 0 or room) + box[4])
+        local b = boxes[i]
+        boxes[i] = b and { math.min(b[1], x0), math.min(b[2], y0), math.max(b[3], x1), math.max(b[4], y1) } or { x0, y0, x1, y1 }
+      end
+    end
+    if art then colour(data, layer, art, "assets/sprites/masks/" .. layer.file, places) end
+    images[n] = love.graphics.newImage(data)
+    breathe()
+  end
+  -- then lay them over each other
   local canvas = love.graphics.newCanvas(w, h, { dpiscale = 1 })
   love.graphics.push("all")
   love.graphics.reset()
   love.graphics.setCanvas(canvas)
   love.graphics.clear(0, 0, 0, 0)
-  for _, layer in ipairs(layers) do
-    local data = love.image.newImageData(PAINTED_DIR .. layer.file)
-    if layer.recolour then data:mapPixel(layer.recolour) end
-    local image = love.graphics.newImage(data)
+  for n, layer in ipairs(layers) do
+    local image = images[n]
     if layer.cut then love.graphics.setBlendMode("multiply", "premultiplied") end
     if layer.spots then                                 -- hair and hats go where this outfit's head is
       local fw, fh = plain.frame[1], (layer.tall and def or plain).frame[2]
@@ -525,32 +548,34 @@ function sprites.wear(lookId, layers)
   local data = canvas:newImageData()
   canvas:release()
   local rich = require("data.look").heroRichness or 1
-  data:mapPixel(function(_, _, r, g, b, a)
+  breathe()
+  local function finish(_, _, r, g, b, a)
     if a < 0.06 then return 0, 0, 0, 0 end       -- (too faint to know its colour: it would smooth to white)
     if a < 1 then r, g, b = r / a, g / a, b / a end
     -- a little richer than the muted world: each colour a bit further from its own grey
     local grey = r * 0.3 + g * 0.59 + b * 0.11
     r, g, b = grey + (r - grey) * rich, grey + (g - grey) * rich, grey + (b - grey) * rich
     return math.max(0, math.min(1, r)), math.max(0, math.min(1, g)), math.max(0, math.min(1, b)), a
-  end)
-  second.add(data, lookId:match("look_(%a+)_"), def.frame[2] - plain.frame[2])
-  for _, layer in ipairs(layers) do
-    if layer.file:find("_full_") then second.closeAnkles(data, def.frame[2] - plain.frame[2]) end
   end
-  second.swing(data, def.frame[2] - plain.frame[2])
+  for i = 1, columns * 2 do
+    local box = boxes[i]
+    if box then
+      data:mapPixel(finish, (i - 1) % columns * fw + box[1], math.floor((i - 1) / columns) * high + box[2], box[3] - box[1], box[4] - box[2])
+      breathe()
+    end
+  end
+  second.add(data, lookId:match("look_(%a+)_"), room, breathe)
+  for _, layer in ipairs(layers) do
+    if layer.file:find("_full_") then second.closeAnkles(data, room) end
+  end
+  breathe()
+  second.swing(data, room, breathe)
   local image = love.graphics.newImage(data)
   image:setFilter("linear", "linear")
   local old = sprites.painted["base.worn"]
   if old then old.image:release() end
   sprites.painted["base.worn"] = { image = image, def = def,
     quads = old and old.def.frame[2] == def.frame[2] and old.quads or second.quads(cut(image, def.frame[1], def.frame[2])) }
-end
-
--- The hair (red) and skin (green) mask of a hero picture, and the picture, or nil
-function sprites.heroMask(file)
-  local path = "assets/sprites/masks/" .. file
-  if not love.filesystem.getInfo(path) then return nil end
-  return love.image.newImageData(path), love.image.newImageData(PAINTED_DIR .. file)
 end
 
 -- Is this painted sheet ready to use? (Flag on and the file loaded.)

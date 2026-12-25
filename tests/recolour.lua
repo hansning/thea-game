@@ -1,6 +1,5 @@
 -- Pixel regression for the hero mask. Two 2x2 frames with uneven lighting,
 -- partial transparency, unmarked pixels and both skin and hair.
-local sprites = require("src.sprites")
 local wardrobe = require("src.wardrobe")
 local looks = require("data.looks")
 local skin,hair = looks.skin[4],looks.hair[5]
@@ -15,38 +14,39 @@ function mask:getPixel(x,y)
   if x%2==0 then return 1,0,0 end
   return 0,1,0
 end
-sprites.heroMask = function() return mask,picture end
-for id,sheet in pairs(require("data.painted").sheets) do
-  if id:find("^base.look_thea") then sheet.frame = {2,2} end
+love = love or {}
+love.image = { newImageData = function() return mask end }
+-- the averages the tool writes down (tools/make_tryon_art.py): each colour, by how solid the pixel is
+local function average(x)
+  local a,b,c = picture:getPixel(x,0)
+  local d,e,f = picture:getPixel(x,1)
+  local w = x==3 and 0 or 0.5                  -- (one pixel isn't marked)
+  return {(a+d*w)/(1+w),(b+e*w)/(1+w),(c+f*w)/(1+w),1}
 end
+local marks = {}
+for x=0,3 do marks[x+1] = {part=x%2==0 and "hair" or "skin",average=average(x),{x,0,1,2}} end
 local checked = 0
-sprites.wear = function(_,layers)
-  local fn = layers[1].recolour
-  for x=0,3 do
-    local a,b,c = picture:getPixel(x,0)
-    local d,e,f = picture:getPixel(x,1)
-    local weight = x==3 and 0 or 0.5
-    local avg = {a+d*weight,b+e*weight,c+f*weight}
-    for y=0,1 do
-      local r,g,b,alpha = picture:getPixel(x,y)
-      local u,v,w,t = fn(x,y,r,g,b,alpha)
-      local expected = {r,g,b}
-      for i,actual in ipairs({u,v,w}) do
+function picture:mapPixel(change,x0,y0,w,h)
+  for x=x0,x0+w-1 do
+    for y=y0,y0+h-1 do
+      local r,g,b,alpha = self:getPixel(x,y)
+      local got = {change(x,y,r,g,b,alpha)}
+      local avg,expected = average(x),{r,g,b}
+      for i=1,3 do
         if x%2==0 then
-          local light = math.min(1.25,(r+g+b)*(1+weight)/(avg[1]+avg[2]+avg[3]))
-          expected[i] = math.min(1,hair.colour[i]*light)
+          expected[i] = math.min(1,hair.colour[i]*math.min(1.25,(r+g+b)/(avg[1]+avg[2]+avg[3])))
         elseif x~=3 or y==0 then
-          expected[i] = math.min(1,expected[i]*skin.colour[i]*(1+weight)/avg[i])
+          expected[i] = math.min(1,expected[i]*skin.colour[i]/avg[i])
         end
-        assert(actual==expected[i])
+        assert(math.abs(got[i]-expected[i])<1e-9)
       end
-      assert(t==alpha)
+      assert(got[4]==alpha)
       checked = checked+1
     end
   end
 end
-wardrobe.dress("thea",{top="base.shirt_sky"},{skin=skin.id,hair=hair.id})
-assert(checked==8)      -- (one sheet now, not a walking and a working one)
+wardrobe.colour(picture,{outfit={},with={skin=skin.colour,hair=hair.colour}},marks,"mask")
+assert(checked==8)
 local recolour = require("src.recolour")
 assert(not recolour.mapper({}, {}, nil))
 function mask:getPixel() return 0,0,1 end

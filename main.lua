@@ -670,8 +670,8 @@ local function changeHero(choices)
     wardrobe.owned[choices.shirt] = true
     if choices.shirt ~= wardrobe.worn.top then wardrobe.worn = wardrobe.with(wardrobe.worn, choices.shirt) end
     wardrobe.setLook(choices.look)
+    wardrobe.apply(state.hero)
   end
-  wardrobe.apply(state.hero)
 end
 
 local function pauseContext()
@@ -1323,6 +1323,21 @@ local function drawPaused()
   end
 end
 
+-- The room as it was last drawn, with the mirror's page over it (src/mirror.lua)
+function game.drawStill()
+  screen.begin()
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(canvas, 0, 0, 0, screen.W / CANVAS_W, screen.H / CANVAS)
+  love.graphics.setColor(palette.get("ink", 0.68))
+  love.graphics.rectangle("fill", 0, 0, screen.W, screen.H)
+  screen.beginSquare()
+  mirror.draw(state)
+  screen.endSquare()
+  drawPaused()
+  love.graphics.setColor(1, 1, 1)
+  screen.finish()
+end
+
 function realDraw()
   if state.scene == "title" then
     screen.begin()
@@ -1341,6 +1356,9 @@ function realDraw()
     screen.finish()
     return
   end
+
+  -- At the mirror nothing moves behind the page: show the last picture of the room again
+  if state.menu == "mirror" and state.mirror.still then game.drawStill(); return end
 
   -- 1. Work out the zoom and where the camera looks
   local zoom, cx, cy
@@ -1443,6 +1461,8 @@ function realDraw()
   -- 3. Shrink the 800x800 canvas smoothly to 720
   love.graphics.setColor(1, 1, 1)   -- white = draw the canvas with its own colours
 
+  if state.menu == "mirror" then state.mirror.still = true; game.drawStill(); return end
+
   -- From here on we draw the 720x720 picture, fitted into the real window
   screen.begin()
   love.graphics.draw(canvas, 0, 0, 0, screen.W / CANVAS_W, screen.H / CANVAS)
@@ -1460,12 +1480,11 @@ function realDraw()
     minimap.draw(state, overworld, player)
   end
   if state.menu == "letter" then letter.draw(state)
-  elseif state.menu == "mirror" then mirror.draw(state)
   elseif state.menu == "backpack" then backpack.draw(state, game.menuContext())
   elseif state.menu == "journal" then journal.draw(state)
   elseif state.menu == "pause" or state.menu == "options" or state.menu == "sprites" or state.menu == "trial" or state.menu == "hero" then pauseMenu.draw(state, pauseContext())
   elseif state.menu then menus.draw(state, game.menuContext()) end
-  if state.menu and state.menu ~= "letter" and state.menu ~= "hero" and state.menu ~= "mirror" then hud.drawMessage(state, screen.H - 70) end
+  if state.menu and state.menu ~= "letter" and state.menu ~= "hero" then hud.drawMessage(state, screen.H - 70) end
   screen.endSquare()
   -- a wide phone screen: dim the world beside the square too while a menu is open
   if state.menu and screen.W > screen.H then
@@ -1492,6 +1511,7 @@ end
 
 -- The window changed size (on a PC): fit the picture again
 function love.resize(w, h)
+  if state.mirror then state.mirror.still = nil end      -- (its picture of the room is gone)
   refit(w, h)
 end
 

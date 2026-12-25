@@ -5,6 +5,7 @@
 -- game slowed down and what it was busy with. main.lua calls slowLog.frame()
 -- at the end of each frame.
 --   SLOW farm tile 34,36: 4 slow frames, worst 140 ms (rules 3, drawing 90, waiting 47), 80 batches, 41 MB, painting ground (ahead)
+--   LUA LuaJIT 2.1 arm64, fast mode on
 --   SPEED farm: 38 fps over 30 s, 5 slow frames
 -- "waiting" is the graphics chip and the screen: if it's the big one, the
 -- game's own work isn't what's slow.
@@ -31,6 +32,9 @@ end
 function slowLog.frame(place, col, row, update, draw, busy)
   if not (ALWAYS or testing.on) then return end
   local now = love.timer.getTime()
+  if not last then                                -- once: can this machine run Lua the fast way (LuaJIT's compiler)?
+    say("LUA " .. (type(jit) == "table" and jit.version .. " " .. jit.arch .. ", fast mode " .. (jit.status() and "on" or "off") or _VERSION))
+  end
   local took = last and now - last or 0
   last = now
   if sumPlace ~= place or not sumAt or now - sumAt > SUMMARY_EVERY then
