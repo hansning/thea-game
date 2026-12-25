@@ -232,6 +232,17 @@ The notes below keep their original wording. Checked against the code on 2026-12
   (overworld place / unplace), and what stands still is grouped (stills.group). The next picture is
   worked out a few milliseconds a frame (assemble, a coroutine; built.coming) while the old one shows.
   New ground was slowest the first time through (Hans), because lifting fog remakes squares.
+- Hitches in the R36's log of 2026-12-25 (v8, 36 fps on the farm on average). Over half the slow lines had
+  the rules at almost exactly 120 or 180 ms, more than half the rest were ground painting:
+  - Villagers wander, and each little wander worked out a whole way through town (villagers.buildField), 600 tiles
+    a frame for 15 frames, even while Thea was on the farm. Now nobody walks while she's away (villagers.update
+    "away", main.lua game.inTown), wanders go in a straight line, and a way is worked out 3 ms a frame.
+  - Each order to the sound card can wait for it (a guess from how the R36's sound works, not proven): now
+    src/sound_player.lua does that in a thread. A SOUND line in the log says how long it waited.
+  - src/ground_dress.lua looked at every tile around a square, most too far off to matter, in one go. Now only near ones.
+  - Ground squares ahead of Thea get as much time a frame as it takes to be ready when she arrives
+    (pile.framesUntil, pile.cost), and a half-painted one is finished rather than begun again.
+- The R36 behaves as if LuaJIT's compiler is off (the log's LUA line will say): NOJIT=1 bash tools/r36/walk.sh farm.
 - LuaJIT's store for machine code was too small and kept being thrown away: conf.lua makes it bigger.
 - The game writes SLOW and SPEED lines (src/slow_log.lua; ALWAYS = false there: only in testing mode) to ports/thea/log.txt on the SD card.
 - Bench: bash tools/r36/walk.sh farm (or map) walks everywhere and lists the worst stretches
@@ -1303,6 +1314,9 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   plays them on a sampled piano (CC BY 3.0, credit in CREDITS.md). Streamed from the file. A scene's { "music", "name" } step
   plays one and fades it 4 seconds after the scene ends; on the farm data/sounds.lua music.farm plays one, then 4 to 8
   minutes of quiet. Volumes come from Options (music and sound, 0 to 10). In the background everything pauses.
+- Nothing in src/sound.lua touches the sound card: it sends orders (tables) to src/sound_player.lua, which runs in a
+  thread (src/sound_thread.lua) so the game never waits for the card; in the browser, which has no threads, straight away.
+  A loop's volume is only sent when it changes. love.quit in main.lua ends the thread.
 - Test: luajit tests/sound.lua.
 
 ## The open workshop (2026-12-24)

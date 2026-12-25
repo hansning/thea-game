@@ -305,7 +305,7 @@ local UP = { 0, 0, 0, 0 }
 local curCol, curRow
 -- (Each tile is asked about by its four neighbours too, so the answers are
 -- remembered while one stretch of ground is being drawn: pile.names)
-pile.names, pile.pictures = {}, {}
+pile.names, pile.pictures, pile.lights = {}, {}, {}      -- (lights: how bright each corner is, shared by four tiles)
 -- Is the ground under snow? (asked for outdoor ground only)
 function pile.snowy() return not here.cave and day.season().key == "winter" end
 -- The big painting for a ground cell: the snowy one while pile.snow is set
@@ -642,13 +642,18 @@ local function drawGround(col, row)
       -- slope around it (smooth shading, no facets), a little stronger than
       -- on the farm so the hills read; higher ground is a touch lighter and
       -- valleys a touch darker
+      local lights = pile.lights
       local function cornerLight(cc, rr, h)
+        local key = rr * 4096 + cc
+        if lights[key] then return lights[key] end
         local gx = cornerHeight(cc + 1, rr) - cornerHeight(cc - 1, rr)
         local gy = cornerHeight(cc, rr + 1) - cornerHeight(cc, rr - 1)
         local l = 1 + (gx * 0.16 + gy * 0.10) * (here.shade or 1.3)
         l = l * (0.94 + 0.025 * math.min(7, h))
         if pile.snow then l = 1 + (l - 1) * 0.5 end      -- (snow scatters light: gentler shade, or it looks dirty)
-        return math.max(0.55, math.min(1.35, l))
+        l = math.max(0.55, math.min(1.35, l))
+        lights[key] = l
+        return l
       end
       drawSlope(n, sx, sy, a, b, c, d, shade, wet, {
         cornerLight(col, row, a), cornerLight(col + 1, row, b),
@@ -763,10 +768,14 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
   r1, r2 = math.max(r1, vis.r1), math.min(r2, vis.r2)
   c1, c2 = math.max(c1, vis.c1), math.min(c2, vis.c2)
   pile.snow = not inside and pile.snowy()
-  pile.names, pile.pictures = {}, {}       -- (the farm may have changed since last time)
+  pile.names, pile.pictures, pile.lights = {}, {}, {}       -- (the farm may have changed since last time)
   local waters = {}     -- creeks and ponds in a wild place, drawn last (below)
+  -- (the view lies slantwise across the tiles, so each row only has a short run of columns in it: see
+  -- eachVisiblePlot. A tile's top point is at x = (col - row) * 16, y = (col + row - 2) * 8.)
+  local left, right = math.floor((camX - 16) / 16), math.ceil((camX + (viewW or view) + 16) / 16)
+  local top, bottom = math.floor((camY - 32) / 8) + 2, math.ceil((camY + view + 80 + tallReach()) / 8) + 2
   for row = r1, r2 do
-    for col = c1, c2 do
+    for col = math.max(c1, row + left, top - row), math.min(c2, row + right, bottom - row) do
       local sx, sy = iso.point((col - 1) * T, (row - 1) * T)
       -- skip tiles off screen (a tile reaches 16 left and right, and 32 down).
       -- Below the view, only ground raised high enough to reach up into it is
@@ -806,9 +815,9 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
           love.graphics.setColor(0.85, 0.9, 0.85)    -- a little shadier under the trees
           love.graphics.draw(isoSheet, isoQuads[FOREST_FLOOR[hash(col, row) % #FOREST_FLOOR + 1]], sx - 16, sy - 8, 0, K, K)
         end
+        if pile.rest then pile.rest() end      -- (a ground square being painted bit by bit: paintSquare)
       end
     end
-    if pile.rest then pile.rest() end      -- (a ground square being painted bit by bit: paintSquare)
   end
   pile.flush()
   -- Creeks and ponds go on top of the banks, with a rounded pool of shallow
@@ -940,8 +949,23 @@ end
 
 -- How long to spend on ground squares each frame, in seconds: for one that's
 -- only being freshened, for one Thea is walking toward, and for one that shows
--- something she just did (digging, watering)
-pile.TIME = { fresh = 0.002, stale = 0.005, ahead = 0.005, urgent = 0.008 }
+-- something she just did (digging, watering). Squares ahead get more (up to
+-- hurried) when she's going too fast for them: a few slightly longer frames
+-- instead of one long stop when bare ground comes into view.
+pile.TIME = { fresh = 0.002, stale = 0.005, ahead = 0.004, urgent = 0.008, hurried = 0.016 }
+pile.cost = 0.05              -- how long one square takes on this machine (measured as we go)
+pile.vx, pile.vy = 0, 0       -- how far the view moves each frame, evened out over a few
+
+-- How many frames until a square comes into view, the way the view is moving
+-- now (gapX, gapY = how far outside it is on each side, x0 to y1): math.huge = it isn't coming
+function pile.framesUntil(sq_x, sq_y, camX, camY, viewW, viewH)
+  local function axis(from, low, high, v)            -- one direction at a time
+    if from > high then return v > 0.05 and (from - high) / v or math.huge end
+    if from + SQUARE < low then return v < -0.05 and (low - from - SQUARE) / -v or math.huge end
+    return 0
+  end
+  return max(axis(sq_x, camX, camX + viewW, pile.vx), axis(sq_y, camY, camY + viewH, pile.vy))
+end
 
 -- Get ready to paint a square with its top-left inner corner at px, py of a canvas
 function pile.aim(sq, res, canvas, px, py)
@@ -979,12 +1003,15 @@ local function paintSquare(sq, res, canvas, px, py, rest)
   rest()
   -- the clumps and flowers, back to front, on top of the ground
   local plants = {}
-  local function addPlant(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, draw = fn } end
+  local function addPlant(wx, wy, fn) plants[#plants + 1] = { depth = wx + wy, x = wx, draw = fn } end
   addWildPlants(addPlant, area)
+  rest()
   waterside.addPlants(addPlant, area)
+  rest()
   require("src.rock_edges").add(addPlant, here, waterside.tile, vis.c1 - 2, vis.c2 + 2, vis.r1 - 2, vis.r2 + 2)
-  if not here.indoors then require("src.ground_dress").add(addPlant, here, waterside.tile, vis.c1 - 3, vis.c2 + 3, vis.r1 - 3, vis.r2 + 3) end
-  table.sort(plants, byDepth)
+  if not here.indoors then require("src.ground_dress").add(addPlant, here, waterside.tile, vis.c1 - 3, vis.c2 + 3, vis.r1 - 3, vis.r2 + 3, x, y, SQUARE, rest) end
+  -- (x settles ties, so two squares that share a piece never disagree about what's in front)
+  table.sort(plants, function(a, b) if a.depth ~= b.depth then return a.depth < b.depth end return a.x < b.x end)
   rest()
   for _, p in ipairs(plants) do p.draw(); rest() end
   -- the woods' tree shadows (long ones reach in from trees outside the square)
@@ -1001,7 +1028,13 @@ local function paintSquare(sq, res, canvas, px, py, rest)
 end
 function pile.noRest() end
 function pile.paintNow(sq, res)
-  if pile.job and pile.job.sq == sq then pile.job = nil end
+  if pile.job and pile.job.sq == sq then
+    if sq.blank and pile.job.res == res and pile.job.key == squareKey then      -- (begun already: just finish it)
+      pile.work(math.huge)
+      return
+    end
+    pile.job = nil
+  end
   local px, py = slotCorner(sq.slot, res)
   sq.urgent, sq.blank = nil, nil
   paintSquare(sq, res, sq.canvas, px, py, pile.noRest)
@@ -1027,20 +1060,22 @@ function pile.pause()
   pile.flush()
   love.graphics.pop()
   local job = pile.job
-  local names, pictures, snow = pile.names, pile.pictures, pile.snow
+  local names, pictures, lights, snow = pile.names, pile.pictures, pile.lights, pile.snow
   local c1, c2, r1, r2, x0, y0, x1, y1 = vis.c1, vis.c2, vis.r1, vis.r2, vis.x0, vis.y0, vis.x1, vis.y1
   coroutine.yield()
-  pile.names, pile.pictures, pile.snow = names, pictures, snow
+  pile.names, pile.pictures, pile.lights, pile.snow = names, pictures, lights, snow
   vis.c1, vis.c2, vis.r1, vis.r2, vis.x0, vis.y0, vis.x1, vis.y1 = c1, c2, r1, r2, x0, y0, x1, y1
   pile.aim(job.sq, job.res, pile.spare, PAD, PAD)
 end
 -- Carry on painting for up to "time" seconds. Returns true when the square is done.
 function pile.work(time)
   local job = pile.job
-  pile.stopAt = love.timer.getTime() + time
+  local began = love.timer.getTime()
+  pile.stopAt = began + time
   pile.rest = pile.pause
   local ok, err = coroutine.resume(job.run)
   pile.rest = nil
+  job.spent = (job.spent or 0) + love.timer.getTime() - began
   if not ok then error(err, 0) end
   if coroutine.status(job.run) ~= "dead" then return false end
   -- done: copy it into its place in the big picture
@@ -1055,6 +1090,7 @@ function pile.work(time)
   love.graphics.draw(pile.spare, px - PAD, py - PAD)
   love.graphics.pop()
   job.sq.blank = nil
+  pile.cost = pile.cost + (job.spent - pile.cost) * 0.2
   pile.job = nil
   return true
 end
@@ -1278,6 +1314,11 @@ local function drawGroundCached(ctx)
   end
   world.busy = nil                           -- (what the slow-moment log says: src/slow_log.lua)
   local rushed
+  -- (a jump, like coming through a door, isn't a speed)
+  local movedX, movedY = ctx.camX - (pile.camX or ctx.camX), ctx.camY - (pile.camY or ctx.camY)
+  pile.camX, pile.camY = ctx.camX, ctx.camY
+  if math.abs(movedX) + math.abs(movedY) > 32 then movedX, movedY = 0, 0 end
+  pile.vx, pile.vy = pile.vx + (movedX - pile.vx) * 0.15, pile.vy + (movedY - pile.vy) * 0.15
   -- 1. squares in view that have no picture yet are painted now
   for j = j1, j2 do
     for i = i1, i2 do
@@ -1297,7 +1338,8 @@ local function drawGroundCached(ctx)
         local sq = squares[stills.squareKey(i, j)]
         local n, what
         if sq and sq.urgent and not sq.blank then n, what = 2e6 + sq.urgent, "urgent"
-        elseif not sq or sq.blank then n, what = 1e6 - away(i, j), "ahead"
+        elseif not sq or sq.blank then       -- (what she'll reach first, then the nearest)
+          n, what = 1e6 - 100 * math.min(5000, pile.framesUntil(i * SQUARE, j * SQUARE, ctx.camX, ctx.camY, viewW, ctx.view)) - away(i, j), "ahead"
         elseif sq.stale then n, what = 2e5 - away(i, j), "stale"           -- (rain, frost: nearest first)
         elseif now - sq.at > REFRESH then n, what = now - sq.at, "fresh" end
         if n and n > score and not (job and job.sq == sq and sq) then best, kind, score = sq or { i, j }, what, n end
@@ -1311,7 +1353,27 @@ local function drawGroundCached(ctx)
   end
   if pile.job then
     world.busy = "painting ground (" .. pile.job.kind .. ")"
-    pile.work(pile.TIME[pile.job.kind])
+    local time = pile.TIME[pile.job.kind]
+    if pile.job.kind == "ahead" then
+      -- enough each frame to have every square done by the time it's needed
+      local missing, last = 0, 1
+      for j = b1, b2 do
+        for i = a1, a2 do
+          local sq = squares[stills.squareKey(i, j)]
+          if not sq or sq.blank then
+            local frames = pile.framesUntil(i * SQUARE, j * SQUARE, ctx.camX, ctx.camY, viewW, ctx.view)
+            if frames < math.huge then
+              local left = sq and pile.job.sq == sq and max(0.2 * pile.cost, pile.cost - (pile.job.spent or 0)) or pile.cost
+              missing = missing + left
+              time = max(time, left / max(1, frames))
+              last = max(last, frames)
+            end
+          end
+        end
+      end
+      time = math.min(max(time, missing / last * 1.2), pile.TIME.hurried)
+    end
+    pile.work(time)
   end
   if rushed then world.busy = "painting ground in a hurry" end
   findVisible(ctx)

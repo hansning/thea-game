@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-25
+- The farm stutters much less on the handheld (from the R36's own speed log): townspeople no longer work out their way round Bramblewick while you're on the farm, sounds play beside the game instead of holding it up, and the ground ahead of Thea takes half the work and is ready before she gets there.
 - Choosing who comes home, and trying on clothes and haircuts at the mirror, is quick now (it took the R36 about 3 seconds a shirt), and the hero is sharp on both pages. New clothes are finished in the background while you look around.
 - The slow-moment log says whether the handheld runs Lua the fast way.
 - Bramblewick has its hooligans (Hans): Dez and Pim, two bored teenagers who call themselves the Night Herons. In the third spring, after two years of watching the farm come back, they write to own up: Mum's smashed cold frames were their doing ("Stones in the glass"). Bring 6 wood, and they mend every frame and build two more. Until then nobody says who did it. Their pictures are stand-ins until they're painted.

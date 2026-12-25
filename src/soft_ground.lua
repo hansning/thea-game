@@ -52,16 +52,20 @@ function soft.tile(emit, sx, sy, up, lights, r, g, b, pw, ph, fringe, spread, al
   local mx, my = sx, sy + 8                         -- the middle, on flat ground
   local l1, l2, l3, l4 = 1, 1, 1, 1
   if lights then l1, l2, l3, l4 = lights[1], lights[2], lights[3], lights[4] end
-  local L = { l1, l2, l3, l4 }
   if not fringe then
-    -- two triangles: top-right-bottom and top-bottom-left
-    local function c(i)
-      local px, py = mx + FX[i] * k, my + FY[i] * k
-      emit(px, py - up[i], px / pw, py / ph, r * L[i], g * L[i], b * L[i], A[i])
-    end
-    c(1); c(2); c(3); c(1); c(3); c(4)
+    -- two triangles: top-right-bottom and top-bottom-left. Written out in full, with nothing made
+    -- on the way: most of the ground is these, and the handheld feels every one
+    local x1, y1, x2, y2, x3, y3, x4, y4 = mx, my - 8 * k, mx + 16 * k, my, mx, my + 8 * k, mx - 16 * k, my
+    local u1, v1, u3, v3 = x1 / pw, y1 / ph, x3 / pw, y3 / ph
+    emit(x1, y1 - up[1], u1, v1, r * l1, g * l1, b * l1, A[1])
+    emit(x2, y2 - up[2], x2 / pw, y2 / ph, r * l2, g * l2, b * l2, A[2])
+    emit(x3, y3 - up[3], u3, v3, r * l3, g * l3, b * l3, A[3])
+    emit(x1, y1 - up[1], u1, v1, r * l1, g * l1, b * l1, A[1])
+    emit(x3, y3 - up[3], u3, v3, r * l3, g * l3, b * l3, A[3])
+    emit(x4, y4 - up[4], x4 / pw, y4 / ph, r * l4, g * l4, b * l4, A[4])
     return 6
   end
+  local L = { l1, l2, l3, l4 }
   -- the ring of points round the diamond's edge (STEPS per side)
   local n = 0
   for i = 1, 4 do

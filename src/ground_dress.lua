@@ -19,10 +19,21 @@ local T = map.TILE
 -- What a ground picture counts as (src/world_draw.lua groundName, src/farm.lua tileName)
 local KIND = { path = "path", sand = "sand", grass_1 = "lawn", grass_2 = "lawn", grass_flower = "lawn", mowed = "lawn",
                meadow = "tall", meadow_2 = "tall", soil_hard = "soil" }
+-- Each tile is asked about by its neighbours too, so the answers are kept while one square is painted
+-- (kinds: emptied by dress.add, because the farm changes).
+local kinds = {}
 local function kindOf(tile, col, row)
-  if tile.wet(col, row) then return "wet" end
-  local name = tile.name(col, row)
-  return name and (KIND[name] or name:find("^fallow") and "tall") or nil
+  local k = row * 65536 + col
+  local kind = kinds[k]
+  if kind == nil then
+    if tile.wet(col, row) then kind = "wet"
+    else
+      local name = tile.name(col, row)
+      kind = name and (KIND[name] or name:find("^fallow") and "tall") or false
+    end
+    kinds[k] = kind
+  end
+  return kind or nil
 end
 
 -- Which strip covers the line between two kinds of ground, by season ("wide" = both sides are the same to it)
@@ -71,13 +82,26 @@ local LAWN_AUTUMN = { { 7, "thin_leaves" }, { 13, "leaves" }, { 83, "worn" } }
 local function hasSheets() return sprites.hasPainted("base.ground_strips") and sprites.hasPainted("base.ground_bits") end
 
 -- add(wx, wy, draw) = put a picture in the ground square being painted; tile = the drawing
--- code's helpers: hash(col, row), wet(col, row), name(col, row); c1, c2, r1, r2 = the tiles in view
-function dress.add(add, here, tile, c1, c2, r1, r2)
+-- code's helpers: hash(col, row), wet(col, row), name(col, row); c1, c2, r1, r2 = the tiles in view;
+-- x0, y0, size = the square, on the screen's scale; rest() = called between tiles (world_draw pile.pause)
+local REACH_X, REACH_Y = 56, 44      -- how far from its tile a piece can reach
+function dress.add(add, here, tile, c1, c2, r1, r2, x0, y0, size, rest)
   local season = SEASON[day.season().key]
   if here ~= map.regions.farm or not season or not hasSheets() then return end
+  kinds = {}
   for row = math.max(here.first, r1), math.min(here.last, r2) do
     for col = math.max(1, c1), math.min(here.cols, c2) do
-      local kind = kindOf(tile, col, row)
+      -- the tiles in view are a slanted block with the square in its middle: most of them are too far
+      -- off to reach it, and looking at them all took the handheld up to a tenth of a second
+      local midX, midY = (col - 0.5) * T, (row - 0.5) * T
+      local sx, sy = iso.point(midX, midY)
+      local near = sx > x0 - REACH_X and sx < x0 + size + REACH_X and sy > y0 - REACH_Y
+      if near then
+        sy = sy - iso.liftAt(midX, midY)
+        near = sy > y0 - REACH_Y and sy < y0 + size + REACH_Y
+        rest()
+      end
+      local kind = near and kindOf(tile, col, row)
       if kind then
         local x, y, n = (col - 1) * T, (row - 1) * T, tile.hash(col, row)
         for side = 1, 2 do                  -- the edges to the next column (side 1) and the next row (side 2)

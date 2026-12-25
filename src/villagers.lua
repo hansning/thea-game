@@ -29,29 +29,23 @@ local COST = { c = 1, Z = 1, s = 1, N = 1, ["="] = 1, b = 1.6, l = 2.2 }   -- st
 local fields = {}
 local function vr() return map.regions.village end
 local function index(col, row) local r = vr(); return (row - r.first) * r.cols + col end
--- What each village tile is like, looked up once (the handheld is slow, and
--- the flow fields ask about every tile many times): can someone stand
+-- What each village tile is like, looked up once, the first time it's asked
+-- about (the flow fields ask about every tile many times): can someone stand
 -- there, how high is it, and how costly is it to cross
-local openA, heightA, costA
-local function learnTiles()
-  if openA then return end
-  openA, heightA, costA = {}, {}, {}
-  local r = vr()
-  for row = r.first, r.last do
-    for col = 1, r.cols do
-      local i = index(col, row)
-      openA[i] = #map.shapeOf(col, row) == 0
-      heightA[i] = map.heightAt(col, row)
-      costA[i] = COST[map.letter(col, row)] or 3
-    end
-  end
+local openA, heightA, costA = {}, {}, {}
+local function learn(col, row, i)
+  openA[i] = #map.shapeOf(col, row) == 0
+  heightA[i] = map.heightAt(col, row)
+  costA[i] = COST[map.letter(col, row)] or 3
+  return openA[i]
 end
 -- can a villager stand on this tile?
 local function open(col, row)
   local r = vr()
   if col < 1 or col > r.cols or row < r.first or row > r.last then return false end
-  learnTiles()
-  return openA[index(col, row)]
+  local i = index(col, row)
+  if openA[i] == nil then return learn(col, row, i) end
+  return openA[i]
 end
 local NEXT = { { 1, 0, 1 }, { -1, 0, 1 }, { 0, 1, 1 }, { 0, -1, 1 },
                { 1, 1, 1.41 }, { -1, 1, 1.41 }, { 1, -1, 1.41 }, { -1, -1, 1.41 } }
@@ -65,59 +59,72 @@ local function canStep(c, r, dc, dr)
   return true
 end
 -- Working out a whole flow field takes far too long for one frame on the
--- handheld, so it's done a slice at a time (a coroutine: a function that can
+-- handheld, so it's done a bit at a time (a coroutine: a function that can
 -- stop partway and carry on later). One field at a time; villagers.update
--- does the next slice each frame, and whoever is waiting stands still.
-local SLICE = 600                -- tiles looked at per frame
+-- does a few milliseconds each frame, and whoever is waiting stands still.
+-- (It used to do 600 tiles a frame, however long they took: about a tenth of
+-- a second on the R36, for 15 frames in a row. Hans, 2026-12-25.)
+local TIME = 0.003               -- seconds a frame
+local seconds = love and love.timer and love.timer.getTime or os.clock
 local job, jobKey                -- the field being worked out, and its place in fields
--- All of one field: a list of distances by tile
+local stopAt = 0
+-- All of one field: a list of distances by tile (a street tile straight ahead is 10)
+local RING = 64                  -- more than the dearest single step (3 * 14.1, rounded)
 local function buildField(gc, gr, slowly)
-  local looked = 0
-  learnTiles()
-  local dist = {}
-  -- Dijkstra's way: always grow from the closest tile found so far (kept
-  -- in a small heap, so the closest is quick to find). The heap holds
-  -- distances and tiles in two lists.
-  local hd, hc, hr, n = { 0 }, { gc }, { gr }, 1
-  local function swap(a, b)
-    hd[a], hd[b] = hd[b], hd[a]; hc[a], hc[b] = hc[b], hc[a]; hr[a], hr[b] = hr[b], hr[a]
-  end
-  while n > 0 do
-    local d, c, r = hd[1], hc[1], hr[1]
-    hd[1], hc[1], hr[1] = hd[n], hc[n], hr[n]
-    hd[n], hc[n], hr[n] = nil, nil, nil
-    n = n - 1
-    local i = 1
-    while true do
-      local l, rr, m = i * 2, i * 2 + 1, i
-      if l <= n and hd[l] < hd[m] then m = l end
-      if rr <= n and hd[rr] < hd[m] then m = rr end
-      if m == i then break end
-      swap(m, i); i = m
-    end
-    local here = index(c, r)
-    if not dist[here] then
-      dist[here] = d
-      looked = looked + 1
-      if slowly and looked % SLICE == 0 then coroutine.yield() end
-      for _, step in ipairs(NEXT) do
-        local nc, nr = c + step[1], r + step[2]
-        -- (walking backwards from the goal: the step is from the next tile to this one)
-        if canStep(nc, nr, -step[1], -step[2]) then
-          local j = index(nc, nr)
-          if not dist[j] then
-            n = n + 1
-            hd[n], hc[n], hr[n] = d + step[3] * costA[j], nc, nr
-            local k = n
-            while k > 1 do
-              local up = math.floor(k / 2)
-              if hd[up] <= hd[k] then break end
-              swap(up, k); k = up
+  local r = vr()
+  local cols, first, last = r.cols, r.first, r.last
+  local dist, done = {}, {}
+  local goal = index(gc, gr)
+  open(gc, gr)
+  dist[goal] = 0
+  -- Dijkstra's way: always grow from the closest tile found so far. The tiles
+  -- waiting are kept in one list per distance (in a ring: no step is longer
+  -- than RING), so the closest are simply the next list along.
+  local waiting = {}
+  for d = 0, RING - 1 do waiting[d] = {} end
+  waiting[0][1] = goal
+  local left, d, looked = 1, 0, 0
+  while left > 0 do
+    local list = waiting[d % RING]
+    local n = #list
+    while n > 0 do
+      local i = list[n]
+      list[n] = nil
+      left = left - 1
+      if not done[i] then
+        done[i] = true
+        looked = looked + 1
+        if slowly and looked % 16 == 0 and seconds() > stopAt then coroutine.yield() end
+        local c = (i - 1) % cols + 1
+        local row = first + (i - c) / cols
+        local high = heightA[i]
+        for k = 1, 8 do
+          local step = NEXT[k]
+          local dc, dr = step[1], step[2]
+          local nc, nr = c + dc, row + dr
+          if nc >= 1 and nc <= cols and nr >= first and nr <= last then
+            local j = i + dc + dr * cols
+            if not done[j] then
+              local isOpen = openA[j]
+              if isOpen == nil then isOpen = learn(nc, nr, j) end
+              -- (the same rules as canStep, which is the same both ways)
+              if isOpen and heightA[j] - high <= 1 and high - heightA[j] <= 1
+                  and (k <= 4 or open(nc, row) and open(c, nr)) then
+                local far = d + math.floor(step[3] * costA[j] * 10 + 0.5)
+                if not dist[j] or far < dist[j] then
+                  dist[j] = far
+                  local to = waiting[far % RING]
+                  to[#to + 1] = j
+                  left = left + 1
+                end
+              end
             end
           end
         end
       end
+      n = #list
     end
+    d = d + 1
   end
   return dist
 end
@@ -138,6 +145,7 @@ end
 -- One more slice of the field being worked out
 local function workOnField()
   if not job then return end
+  stopAt = seconds() + TIME
   local ok, dist = coroutine.resume(job)
   assert(ok, dist)
   if dist then fields[jobKey] = dist; job = nil end
@@ -220,10 +228,11 @@ end
 -- Walk toward (tx, ty) along the streets: step to the tile next door
 -- that's closest to the goal, and straight to it once in the last tile.
 -- Returns true on arrival.
-local function walk(v, tx, ty, dt)
+-- straight = nothing is in the way (a little wander: roamTarget)
+local function walk(v, tx, ty, dt, straight)
   local c, r = map.tileOf(v.x, v.y)
   local gc, gr = map.tileOf(tx, ty)
-  if (c ~= gc or r ~= gr) and map.regionOfRow(r) == "village" then
+  if not straight and (c ~= gc or r ~= gr) and map.regionOfRow(r) == "village" then
     local dist = fieldTo(gc, gr)
     if not dist then v.moving = false; return false end   -- being worked out
     local best, bc, br = dist[index(c, r)] or math.huge, nil, nil
@@ -254,8 +263,21 @@ local function homeXY(v)
   return exitPoint()
 end
 
+-- Can someone walk straight from one place to another?
+local function clearWay(x1, y1, x2, y2)
+  local steps = math.ceil(math.max(math.abs(x2 - x1), math.abs(y2 - y1)) / 6)
+  local c, r = map.tileOf(x1, y1)
+  for i = 1, steps do
+    local nc, nr = map.tileOf(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps)
+    if (nc ~= c or nr ~= r) and not canStep(c, r, nc - c, nr - r) then return false end
+    c, r = nc, nr
+  end
+  return true
+end
+
 -- Someone who likes to wander a little (def.roam = tiles) picks a new
--- open spot near their spot every few seconds
+-- open spot near their spot every few seconds, one they can walk straight to
+-- (finding a way round things for each little wander kept the R36 busy all day)
 local function roamTarget(v, x, y, dt)
   local roam = v.def.roam
   if not roam then return x, y end
@@ -265,7 +287,7 @@ local function roamTarget(v, x, y, dt)
     for _ = 1, 6 do
       local rx, ry = x + (math.random() * 2 - 1) * roam * T, y + (math.random() * 2 - 1) * roam * T
       local c, r = map.tileOf(rx, ry)
-      if open(c, r) then v.roamX, v.roamY = rx, ry; break end
+      if open(c, r) and clearWay(v.x, v.y, rx, ry) then v.roamX, v.roamY = rx, ry; break end
     end
   end
   return v.roamX or x, v.roamY or y
@@ -283,9 +305,28 @@ local function stepIn(v, dt)
   if d ~= 0 then v.facingUp = d < 0 else v.facingUp, v.facingRight = false, false end
 end
 
+-- Where their routine has them at this hour, without the walk there
+local function settleOne(v, hour)
+  v.spot = villagers.spotAt(v.def, hour)
+  v.present = v.spot ~= "home"
+  v.arrived, v.moving, v.stepped, v.roamX = v.present, false, 0, nil
+  if v.present then v.x, v.y = spotXY(v.def.spots[v.spot]) else v.x, v.y = homeXY(v) end
+end
+
 -- hour = the time of day. Everyone keeps to their routine even while Thea
--- is away on the farm.
-function villagers.update(dt, hour)
+-- is away on the farm (away = nobody can see them: then they don't walk,
+-- they're simply where they should be, which is no work at all).
+local wasAway = false
+function villagers.update(dt, hour, away)
+  if away then
+    for _, v in ipairs(villagers.list) do
+      if not wasAway or v.spot ~= villagers.spotAt(v.def, hour) then settleOne(v, hour) end
+      v.talking = 0
+    end
+    wasAway = true
+    return
+  end
+  wasAway = false
   workOnField()
   for _, v in ipairs(villagers.list) do
     local before = v.spot
@@ -307,8 +348,9 @@ function villagers.update(dt, hour)
       -- Shops check the keeper's actual position. Stay at the counter
       -- during a shift, just as vendors stay behind their market tables.
       local onDuty = v.spot == "stall" or (v.spot == "work" and v.def.building)
-      if v.arrived and v.def.roam and not onDuty then x, y = roamTarget(v, x, y, dt) end
-      if walk(v, x, y, dt) then v.arrived = true end
+      local roaming = v.arrived and v.def.roam and not onDuty
+      if roaming then x, y = roamTarget(v, x, y, dt) end
+      if walk(v, x, y, dt, roaming) then v.arrived = true end
     end
   end
 end
@@ -316,12 +358,7 @@ end
 -- After a rest in the armchair (src/rest.lua): everyone is already where
 -- their routine has them at this hour. Only call it while Thea is at home.
 function villagers.settle(hour)
-  for _, v in ipairs(villagers.list) do
-    v.spot = villagers.spotAt(v.def, hour)
-    v.present = v.spot ~= "home"
-    v.arrived, v.moving, v.stepped, v.roamX = v.present, false, 0, nil
-    if v.present then v.x, v.y = spotXY(v.def.spots[v.spot]) else v.x, v.y = homeXY(v) end
-  end
+  for _, v in ipairs(villagers.list) do settleOne(v, hour) end
 end
 
 -- After sleeping: everyone starts the day at home

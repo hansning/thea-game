@@ -81,7 +81,7 @@ do
     if os.getenv('PROF') and frame > 60 and d > tonumber(os.getenv('PROF')) then slowN = (slowN or 0) + 1; for _, st in ipairs(prof) do local seen = {}; for f in st:gmatch('[^;]+') do if not seen[f] then seen[f] = true; tot[f] = (tot[f] or 0) + 1 end end; nS = (nS or 0) + 1 end end
     if frame > tonumber(os.getenv("FROM") or 60) and io.type(out) == 'file' then
       local st = g.getStats()
-      out:write(string.format("%d,%d,%d,%.2f,%.2f,%d,%d,%d,%d,%d,%d,%d,%.1f,%d,%s\n", frame, px, py, um, d, calls, st.drawcalls, st.canvasswitches, collectgarbage("count"), traces, aborts, flushes, st.texturememory/1048576, lap, tostring(ow.busy)))
+      out:write(string.format("%d,%d,%d,%.2f,%.2f,%d,%d,%d,%d,%d,%d,%d,%.1f,%d,%s\n", frame, px, py, um, d, calls, st.drawcalls, st.canvasswitches, collectgarbage("count"), traces, aborts, flushes, st.texturememory/1048576, lap, (tostring(where == "map" and ow.busy or require("src.world_draw").busy or "")):gsub(",", ";")))
     end
   end
 end
