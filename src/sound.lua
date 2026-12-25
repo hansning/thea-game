@@ -4,6 +4,8 @@
 -- Thea is doing and where she is, and plays what fits (data/sounds.lua). So
 -- nothing else in the game has to know about sound, and no sound can change the game.
 -- If a file is missing or the machine has no sound, it stays quiet.
+-- It never touches the sound card itself, because that can make the game wait: it sends orders to
+-- src/sound_player.lua, which works in a thread beside the game (straight away in the browser).
 
 local data = require("data.sounds")
 local player = require("src.player")
@@ -15,8 +17,7 @@ local calendar = require("data.calendar")
 
 local sound = {}
 
-local sources = {}          -- the loaded sounds, by file name (false = couldn't be loaded)
-local held = nil            -- what was playing when the game went to the background
+local away = false          -- the game is in the background
 local music, musicNow       -- the piece playing, and its fade, 0 to 1
 local lastAction, lastTime, due = nil, 0, nil
 local wait = {}             -- seconds until each bird calls again
@@ -24,25 +25,33 @@ local lastMenu, lastRow
 -- (its own dice, so sounds never change what the game's dice roll)
 local dice = love.math.newRandomGenerator(os.time())
 
--- Short sounds stay in memory; long music is read from the file bit by bit.
-local function get(file, kind)
-  if sources[file] == nil then
-    local ok, s = pcall(love.audio.newSource, "assets/sounds/" .. file .. ".ogg", kind or "static")
-    sources[file] = ok and s or false
+-- Orders go to the thread, or straight to the player where there are no threads.
+local thread, orders, ended, direct
+local function send(order)
+  if not thread and not direct then
+    local web = love.system and love.system.getOS() == "Web"
+    if love.thread and not web then
+      thread = love.thread.newThread("src/sound_thread.lua")
+      orders, ended = love.thread.getChannel("sound orders"), love.thread.getChannel("sound ended")
+      thread:start()
+    else
+      direct = require("src.sound_player")
+    end
   end
-  return sources[file]
+  if direct then direct.carryOut(order) else orders:push(order) end
+end
+
+-- The number of a piece of music that has ended since the last look, or nil
+local function finished()
+  if direct then return direct.finished() end
+  return ended and ended:pop()
 end
 
 local function level(state, which) return (state.options and state.options[which] or 7) / 10 end
 
 local function play(state, file, loud, pitch)
-  local s = get(file)
   local volume = loud * level(state, "sound")
-  if not s or volume <= 0 then return end
-  s:stop()
-  s:setVolume(volume)
-  s:setPitch(pitch or 1)
-  s:play()
+  if volume > 0 then send({ order = "play", file = file, volume = volume, pitch = pitch }) end
 end
 
 -- Walking makes no sound, because any step gets tiresome over a whole day (Hans, 2026-12-25). Only
@@ -93,19 +102,32 @@ local function fullness(c)
   return much
 end
 
+-- Tells a playing sound its volume, only when it has changed enough to hear (not 60 times a second)
+local volumeOf = {}
+local function setVolume(file, volume)
+  volume = math.floor(volume * 200 + 0.5) / 200
+  if volume ~= volumeOf[file] then
+    volumeOf[file] = volume
+    send({ order = "volume", file = file, volume = volume })
+  end
+end
+
 -- A long loop that drifts towards how full it should be (want, 0 to 1), never jumping
-local fullNow = {}
+local fullNow, looping = {}, {}      -- looping = the ones playing now
 local function loop(state, dt, bed, want)
   local now = fullNow[bed.file] or 0
   now = now + math.max(-dt / 2, math.min(dt / 2, want - now))
   fullNow[bed.file] = now
   local volume = now * bed.loud * level(state, "sound")
-  -- (looked up only when needed, so a file isn't loaded before its season)
-  local s = (volume > 0 or sources[bed.file]) and get(bed.file)
-  if not s then return end
-  s:setVolume(volume)
-  if volume > 0 and not s:isPlaying() then s:setLooping(true); s:play()
-  elseif volume <= 0 and s:isPlaying() then s:stop() end
+  if volume > 0 and not looping[bed.file] then      -- (a file isn't loaded before its season)
+    looping[bed.file], volumeOf[bed.file] = true, volume
+    send({ order = "play", file = bed.file, volume = volume, loop = true })
+  elseif volume <= 0 and looping[bed.file] then
+    looping[bed.file] = nil
+    send({ order = "stop", file = bed.file })
+  elseif volume > 0 then
+    setVolume(bed.file, volume)
+  end
 end
 
 -- Rain on the farmhouse roof: a little while each wet morning
@@ -143,12 +165,12 @@ end
 local fromScene, quiet = false, nil      -- quiet = seconds of silence left before the farm's next piece
 local function between(range) return range[1] + dice:random() * (range[2] - range[1]) end
 
+local piece = 0                          -- counts the pieces started, so an old one's end isn't taken for a new one's
 local function start(state, file, scene)
-  local old = music and get(music, "stream")
-  if old then old:stop() end
-  music, musicNow, fromScene = file, 1, scene
-  local s = get(file, "stream")
-  if s then s:setVolume(data.music.loud * level(state, "music")); s:play() end
+  if music then send({ order = "stop", file = music }) end
+  music, musicNow, fromScene, piece = file, 1, scene, piece + 1
+  volumeOf[file] = data.music.loud * level(state, "music")
+  send({ order = "play", file = file, kind = "stream", volume = volumeOf[file], tell = piece })
 end
 
 local sceneMusic                         -- the scene music already started, so it plays only once
@@ -158,11 +180,11 @@ local function tune(state, dt)
   if want and want ~= sceneMusic then start(state, want, true) end
   sceneMusic = want
   if music then
-    local s = get(music, "stream")
     if (fromScene and not want) or state.scene == "title" then musicNow = musicNow - dt / 4 end
-    if s then s:setVolume(math.max(0, musicNow) * data.music.loud * level(state, "music")) end
-    if musicNow <= 0 or not s or not s:isPlaying() then
-      if s then s:stop() end
+    setVolume(music, math.max(0, musicNow) * data.music.loud * level(state, "music"))
+    local over = finished() == piece
+    if musicNow <= 0 or over then
+      if not over then send({ order = "stop", file = music }) end
       music, quiet = nil, between(fromScene and farmMusic.first or farmMusic.gap)
     end
   elseif state.scene == "place" and not cutscene.active and map.regionAt(player.feetTile()) == "farm" then
@@ -171,16 +193,14 @@ local function tune(state, dt)
   end
 end
 
--- away = the game is in the background: everything holds its breath
-function sound.update(dt, state, away)
+-- inBackground = the game is in the background: everything holds its breath
+function sound.update(dt, state, inBackground)
   if not love.audio then return end
-  if away then
-    held = held or love.audio.pause()
-    return
-  elseif held then
-    love.audio.play(held)
-    held = nil
+  if away ~= (inBackground or false) then
+    away = inBackground or false
+    send({ order = away and "pause" or "resume" })
   end
+  if away then return end
 
   local playing = state.scene ~= "title"
   local col, row = player.feetTile()
@@ -199,6 +219,14 @@ function sound.update(dt, state, away)
     if lastRow then play(state, data.menu.file, data.menu.loud) end
     lastMenu, lastRow = menu, state.titleIndex
   end
+end
+
+-- The game is closing: let the thread finish what it's doing and end
+function sound.quit()
+  if not thread then return end
+  orders:push({ order = "quit" })
+  thread:wait()
+  thread = nil
 end
 
 return sound

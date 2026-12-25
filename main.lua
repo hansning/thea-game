@@ -1086,7 +1086,7 @@ function realUpdate(dt)
     visitors.discovery = nil
   end
   raccoon.update(dt, day.hour)
-  villagers.update(dt, day.hour)
+  villagers.update(dt, day.hour, not game.inTown())
   -- people in for the weekend, while Thea is in the village
   require("src.town_crowd").update(dt, day.hour, state.scene == "place" and map.regionAt(player.feetTile()) == "village",
     villagers.marketDay, weather.today.rain)
@@ -1699,6 +1699,15 @@ local function backgroundChanged()
     if not ok then print("Save failed: " .. tostring(err)) end
   end
 end
+-- Is Thea in the village, or in a room there with the street still showing round it?
+function game.inTown()
+  if state.scene ~= "place" then return false end
+  local door = liftoff.floor and liftoff.door
+  return (door and map.regionOfRow(door.row) or map.regionAt(player.feetTile())) == "village"
+end
+
+function love.quit() require("src.sound").quit() end      -- (ends its thread)
+
 function love.focus(f)
   hasFocus = f
   backgroundChanged()
