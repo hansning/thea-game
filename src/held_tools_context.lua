@@ -12,21 +12,25 @@ local tools = require("data.tools")
 return function(game)
 local state = game.state
 
--- What Thea has in hand: the two big tools she chose at the rack, the
+-- What Thea has in hand: the big tools she chose at the rack, the
 -- watering can, and the seeds and materials in her bag (data/tools.lua, size)
 local function toolById(id)
   for _, t in ipairs(tools) do if t.id == id then return t end end
 end
--- Does Thea have this tool yet? (data/tools.lua "from": a new game starts
--- with the shovel and the can; the shed holds the scythe, rake and axe)
-local SHED = "base.garden_shed"
+-- Does Thea have this tool yet? (data/tools.lua "from": a new game starts with
+-- empty hands, and every hand tool hangs in the shed until she takes them down)
+local SHED, SHED_TOOLS = "base.garden_shed", "base.shed_tools"
+local function hasShedTools() return state.learned[SHED_TOOLS] == true end
 local function toolOwned(t)
   if testing.on and testing.allTools then return true end   -- data/testing.lua
-  if t.from == "shed" then return farm.rebuilt[SHED] == true end
-  if t.from == "skill" then return state.learned[t.id] == true end
+  if t.from == "shed" then return hasShedTools() end
+  if t.from == "quest" then
+    return state.learned[t.id] == true or (hasShedTools() and require("src.quests").status[t.quest] ~= nil)
+  end
   if t.from == "made" then return bag.built[t.id] == true end
   return true
 end
+local HANDS = { id = "base.hands", name = "Empty hands" }
 local function handTools()
   local list = {}
   for _, t in ipairs(tools) do
@@ -34,7 +38,10 @@ local function handTools()
     for _, id in ipairs(state.carried) do if id == t.id then carried = true end end
     if testing.on and testing.allTools then carried = true end   -- data/testing.lua
     if not toolOwned(t) then carried = false end
-    if t.size ~= "big" or carried then table.insert(list, t) end
+    -- (the can and the seed pouch are always with her once she has them; earth and
+    -- mulch only come along while there's some in her bag)
+    local small = t.size ~= "big" and toolOwned(t) and (not t.item or bag.count(t.item) > 0)
+    if carried or small then table.insert(list, t) end
   end
   return list
 end
@@ -42,7 +49,6 @@ end
 -- except in the wild places: there she holds one tool that could fend an animal off
 -- (data/tools.lua "defence"), from those she carries. It can't dig or chop out there, so
 -- it's handed out without its "action". state.toolIndex is kept for when she's home.
-local HANDS = { id = "base.hands", name = "Empty hands" }
 local function toolsHere()
   local _, row = player.feetTile()
   return map.onFarm(row)
@@ -70,12 +76,19 @@ end
 local function currentTool()
   if not toolsHere() then state.hand = {}; return (wildTool()) end
   state.hand = handTools()
+  if #state.hand == 0 then state.toolIndex = 1; return HANDS end   -- (nothing yet: the tools are in the shed)
   state.toolIndex = math.max(1, math.min(state.toolIndex, #state.hand))
-  return state.hand[state.toolIndex]
+  -- the bag's things come and go (earth, mulch): she keeps hold of the same tool
+  local held = state.hand[state.toolIndex]
+  if state.heldId and held.id ~= state.heldId and #state.hand ~= state.handCount then
+    for i, t in ipairs(state.hand) do if t.id == state.heldId then state.toolIndex, held = i, t end end
+  end
+  state.heldId, state.handCount = held.id, #state.hand
+  return held
 end
 local function selectTool(id)
   for i, t in ipairs(handTools()) do
-    if t.id == id then state.toolIndex = i; return true end
+    if t.id == id then state.toolIndex, state.heldId = i, id; return true end
   end
   return false
 end
@@ -90,11 +103,14 @@ local function switchTool(step)
     end
     return
   end
-  local n = #handTools()
-  state.toolIndex = (state.toolIndex - 1 + step) % n + 1
-  -- she chose this herself: don't swap it automatically while she faces this tile
-  local fc, fr = player.facingTile()
-  state.manualTile = fc .. "," .. fr
+  local list = handTools()
+  if #list == 0 then
+    game.say("Nothing to work with yet. Dad kept his tools in the shed.")
+    return
+  end
+  currentTool()                        -- (the list and the place in it are up to date)
+  state.toolIndex = (state.toolIndex - 1 + step) % #list + 1
+  state.heldId = list[state.toolIndex].id
   game.say(currentTool().name)
 end
 
@@ -108,7 +124,8 @@ local function swing()
 end
 
 -- The tool that fits what Thea is facing (the next step for that ground).
--- Returns a tool id, or nil if any tool will do.
+-- Returns a tool id, or nil if any tool will do. It's only for the note by the A
+-- button: the game never changes what's in her hand (Hans, 2026-12-25: "way too random").
 local function bestToolFor(col, row)
   local letter = map.letter(col, row)
   if map.isTree(col, row) then
@@ -130,38 +147,85 @@ local function bestToolFor(col, row)
     return crops[plot.crop].root and "base.garden_fork" or nil   -- (the fork lifts roots best)
   end
   if plot.crop then return plot.wet <= 0 and "base.watering_can" or nil end
+  if plot.overgrown then return nil end                         -- (weeds come out by hand)
   if farm.isTall(plot) then return "base.scythe" end
   if plot.soil == "grass" or plot.soil == "hard" then
-    -- the broadfork once she knows it; until then the shovel digs farmland over
-    local knows = state.learned["base.broadfork"] or (testing.on and testing.allTools)
-    if not plot.field then return knows and "base.broadfork" or nil end   -- (it says "not farmland")
-    return knows and "base.broadfork" or "base.shovel"
+    return plot.field and "base.broadfork" or nil
   end
   if plot.soil == "loose" then return "base.rake" end
   if plot.soil == "bed" then return "base.carrot_seeds" end
 end
 
--- Every frame: pick the right tool for what she faces, if she has it.
--- If she doesn't, remember which one she'd need, to say so.
-local function autoPickTool()
+-- Aiming (Hans, 2026-12-25: "aiming the tools is also annoying"). The D-pad turns her in
+-- eight directions and she has to step to turn, so the tile she means is often just beside
+-- the one she faces. When what she holds can't do anything on the tile in front, the A
+-- button goes to the closest tile around her where it can: standing in the middle of a bed,
+-- pressing A again and again does the whole bed. Never the shovel, the axe or earth: those
+-- change the ground for good, so they only work where she points.
+local function ripeFor(plot, tool)
+  if not plot or plot.blocked or plot.height < 0 then return false end
+  if plot.overgrown or farm.isReady(plot) or plot.pest == "caterpillar" or plot.pest == "slug" then return true end
+  if plot.vineOf then return false end
+  local act = tool.action
+  if act == "water" then return state.water > 0 and plot.wet <= 0 and (plot.crop ~= nil or plot.soil == "bed") end
+  if plot.crop then return false end
+  if act == "rake" or act == "loosen" then return farm.canApply({ type = act, plot = plot.id }) end
+  if act == "mow" then return farm.isTall(plot) and not (tool.row and plot.soil == "meadow") end
+  if act == "plant" then
+    return plot.soil == "bed" and (bag.count(state.seed .. "_seedling") > 0 or bag.count(state.seed .. "_seeds") > 0)
+  end
+  return false
+end
+local AIMED = { dig = true, pile = true, chop = true }
+-- plot = the one she faces (or nil). Returns it, or a better one close by.
+local function aim(plot)
+  local tool = currentTool()
+  if AIMED[tool.action or ""] or ripeFor(plot, tool) then return plot end
+  local c, r = player.feetTile()
+  local fx, fy = player.facingVector()
+  local best, bestScore
+  for dr = -1, 1 do for dc = -1, 1 do
+    local p = farm.plotAt(c + dc, r + dr)
+    if p ~= plot and ripeFor(p, tool) then
+      -- the closest to where she looks: a little ahead of her feet
+      local x, y = (c + dc - 0.5) * map.TILE - (player.x + fx * 14), (r + dr - 0.5) * map.TILE - (player.y + fy * 14)
+      local score = x * x + y * y
+      if not best or score < bestScore then best, bestScore = p, score end
+    end
+  end end
+  return best or plot
+end
+
+-- Every frame: the tool this ground needs, if it isn't the one in her hand
+-- (main.lua says so by the A button). nil when what she holds will do.
+local function noteTool()
   state.missingTool = nil
   if not toolsHere() then return end
   local fc, fr = player.facingTile()
-  local key = fc .. "," .. fr
-  if state.manualTile == key then return end      -- she chose for herself
-  state.manualTile = nil
+  local near = farm.plotAt(fc, fr) and aim(farm.plotAt(fc, fr))
+  if near then fc, fr = near.col, near.row end      -- (the tile A would work on)
   local id = bestToolFor(fc, fr)
-  -- a push tool for the same job, if she brought one along and it can work here
-  local best, plot = id and toolById(id), farm.plotAt(fc, fr)
-  for _, t in ipairs(best and plot and handTools() or {}) do
-    if t.row and t.action == best.action and farm.rowTile(t.action, plot) then id = t.id end
-  end
-  if not id or currentTool().id == id then return end
-  if not selectTool(id) then state.missingTool = toolById(id) end
+  local best = id and toolById(id)
+  local held = currentTool()
+  -- (a push tool does the same job as its hand tool)
+  if best and held.action ~= best.action then state.missingTool = best end
+end
+-- Is it with her (L / R), or still on the rack?
+local function inHand(id)
+  for _, t in ipairs(handTools()) do if t.id == id then return true end end
+  return false
 end
 
--- At the tool rack: take a big tool, or put one back. Two at most: taking a
--- third puts back the one she's had longest.
+-- The first time at the rack: what a first bed needs comes along (the rake, the can
+-- and the seed pouch). The rest hang there until she wants them.
+local function takeShedTools()
+  state.learned[SHED_TOOLS] = true
+  state.carried = { "base.rake" }
+  selectTool("base.rake")
+end
+
+-- At the tool rack: take a big tool, or put one back. Three at most : taking a fourth puts back the one she's had longest.
+local CARRY = 3
 local function onRack(tool)
   for i, id in ipairs(state.carried) do
     if id == tool.id then
@@ -171,17 +235,22 @@ local function onRack(tool)
     end
   end
   local note = ""
-  if #state.carried >= 2 then
+  if #state.carried >= CARRY then
     local old = toolById(table.remove(state.carried, 1))
     note = " (and put back the " .. old.name:lower() .. ")"
   end
   table.insert(state.carried, tool.id)
   selectTool(tool.id)
+  require("src.quests").event("fetch", tool.id)
   game.say("I take the " .. tool.name:lower() .. note .. ".")
 end
 
 game.SHED = SHED
-game.autoPickTool = autoPickTool
+game.aim = aim
+game.noteTool = noteTool
+game.inHand = inHand
+game.takeShedTools = takeShedTools
+game.hasShedTools = hasShedTools
 game.currentTool = currentTool
 game.onRack = onRack
 game.switchTool = switchTool

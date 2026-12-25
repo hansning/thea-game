@@ -232,6 +232,17 @@ The notes below keep their original wording. Checked against the code on 2026-12
   (overworld place / unplace), and what stands still is grouped (stills.group). The next picture is
   worked out a few milliseconds a frame (assemble, a coroutine; built.coming) while the old one shows.
   New ground was slowest the first time through (Hans), because lifting fog remakes squares.
+- Hitches in the R36's log of 2026-12-25 (v8, 36 fps on the farm on average). Over half the slow lines had
+  the rules at almost exactly 120 or 180 ms, more than half the rest were ground painting:
+  - Villagers wander, and each little wander worked out a whole way through town (villagers.buildField), 600 tiles
+    a frame for 15 frames, even while Thea was on the farm. Now nobody walks while she's away (villagers.update
+    "away", main.lua game.inTown), wanders go in a straight line, and a way is worked out 3 ms a frame.
+  - Each order to the sound card can wait for it (a guess from how the R36's sound works, not proven): now
+    src/sound_player.lua does that in a thread. A SOUND line in the log says how long it waited.
+  - src/ground_dress.lua looked at every tile around a square, most too far off to matter, in one go. Now only near ones.
+  - Ground squares ahead of Thea get as much time a frame as it takes to be ready when she arrives
+    (pile.framesUntil, pile.cost), and a half-painted one is finished rather than begun again.
+- The R36 behaves as if LuaJIT's compiler is off (the log's LUA line will say): NOJIT=1 bash tools/r36/walk.sh farm.
 - LuaJIT's store for machine code was too small and kept being thrown away: conf.lua makes it bigger.
 - The game writes SLOW and SPEED lines (src/slow_log.lua; ALWAYS = false there: only in testing mode) to ports/thea/log.txt on the SD card.
 - Bench: bash tools/r36/walk.sh farm (or map) walks everywhere and lists the worst stretches
@@ -377,7 +388,7 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
 - Insects (data/insects.lua) and the raccoon follow real daily and seasonal cycles.
 - Shovel (dig, gives earth) and earth (pile) reshape the ground; ponds fill the can.
 - Axe fells trees (farm.trees: chops, stumps regrow).
-- Thea carries 2 big tools (data/tools.lua size) plus the can; the tool rack (under the shed's roof) swaps them,
+- Thea carries 3 big tools (data/tools.lua size) plus the can; the tool rack (under the shed's roof) swaps them,
   and the right tool is picked automatically.
 
 ### Walking and facing (2026-12-22)
@@ -493,6 +504,7 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   bent out of the same pictures, and what she holds moves with her hand. The run is run, step, other run, other step. Works for every outfit, haircut and hat with no new
   paintings. `closeAnkles` there also draws the boots up to the cuffs of overalls and dresses, where a crack
   showed. Test: tests/second_step.lua.
+- Leo is about 8% taller than Thea (`size` in data/heroes.lua); pages that show them big multiply by the same difference.
 - Known gap: zoomed far in, some edges between pieces are a little dotted.
 - Hats (Hans, 2026-12-23): six of Hans's Gemini hats (art_raw/hats/), fitted by tools/fit_hats.py. Each was placed by
   hand on the standing picture; the tool finds how the head moved and tilted in every other pose and moves the hat
@@ -1128,8 +1140,20 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   26-29) and greenhouse (cols 22-26, rows 34-39, door 24,39) have their right-hand walls on one line,
   the right edge of column 26 (six tiles from house to shed, four from shed to greenhouse since the shed grew,
   2026-12-24). Keep that line and those gaps when anything moves.
-  The barn pen is up the lane (cols 28-37, rows 4-12, gate 32-33,12), and the fenced bed is west of
-  the line (beds cols 14-18, rows 27-31, way in at 16,26). Mailbox 26,22. The tool rack is under the shed's roof.
+  The tool rack is under the shed's roof.
+- Moved 2026-12-25 (Hans's opening play, save version 32; src/farm_move.lua MOVED_32 makes room in old saves):
+  the barn and its pen are in the field east of the gate, beyond the open ground (pen cols 55-64, rows 8-16;
+  barn 56-62 x 9-14, door 59,14; pen gate 59-60,16), with a path down cols 59-60 and along row 20 to the lane.
+  Farm stand 38,2 and mailbox 41,2, either side of the gate (letters S and Q). Mum and Dad's stones 6-7,6 in the
+  far top corner. Mum's cellar 16-17 x 16-17 (door tile 17,17), up and left of the house; a
+  cellar already found on the old mound moves with its tiles (moveFamilyCellar). Mum's fenced garden is
+  straight down the screen from the front door: fence cols 29-35, rows 25-31, beds 30-34 x 26-30, way in at
+  32,25 with a path up col 32 to the house path (data/farm_finds.lua garden). The open rows that stood there
+  are now unfenced beds at 14-18 x 27-31, where her garden was; swapGarden swaps the two in old saves.
+  A new farm has Mum's walking onions (30,27-29) and Dad's sunchokes (41-42 x 23-24), two crops with no
+  seeds to buy, painted like green onions and black-eyed Susans for now (data/crops.lua "looks"). Bees fly over the wildflowers
+  east of the lane (BEE_YARD 45,22). The garden shed is open from the start (no ruin in data/places.lua;
+  farm.rebuilt["base.garden_shed"] is always true until the opening's own "has tools" flag replaces it).
 - The garden shed is an open workshop since 2026-12-24: see "The open workshop".
 - 120 x 96 tiles since 2026-12-22 (Hans: "much much bigger"), four times the land. The yard kept its
   tile numbers in the top left part; the new land is to the east and south: grassed-over fields, cart
@@ -1199,6 +1223,28 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   tests/plants.lua.
 
 ### The guided opening (Hans, 2026-12-24)
+Changed after Hans's play-test (2026-12-25); where the notes below differ, this wins:
+- Empty hands at the start. All hand tools, the can and the seed pouch are `from = "shed"`; the first A at the
+  shed's rack (held_tools_context.lua takeShedTools) sets state.learned["base.shed_tools"] and hands over the
+  rake, can and seed pouch; the other tools hang there. farm.rebuilt["base.garden_shed"] is always true now (open shed); older saves
+  that had cleared it have the tools. Earth and mulch show in the tool bar only while there's some in the bag.
+- Nothing picks a tool for the player. game.noteTool only works out which tool the ground needs, for the note.
+- Order: q_home (boxes), q_tidy (kind "clear", 5 pieces of clutter; its page leads to spring), q_shed (kinds
+  "shed" and "scrub"), q_bed (kinds "pull", "rake", "plant", "water").
+- Mum's garden: data/farm_finds.lua `garden` is the box of columns and rows that starts as weeds
+  (plot.overgrown, farm_finds.lua overgrow, once per farm: finds.garden). Action "pull" needs no tool and
+  leaves loose soil. Saves from before get it only if the first bed wasn't planted.
+- Broadfork: `from = "quest"` in data/tools.lua: owned once base.q_broadfork (first summer, data/quests_year.lua)
+  has come along, or state.learned["base.broadfork"] (farms that had the shed's tools before this).
+- Aiming: held_tools_context.lua `aim`: if the held tool can't do anything on the faced tile, the closest of the
+  tiles round her where it can. Never for dig, pile or chop.
+- Holes: plot.dry = a hole without water, farm.isSunk = hole or pond, farm.isWater = pond only. plot.under = the
+  farmland that comes back when it's filled. "pour" (a full can) or a pond next to it makes it a pond. Bare earth
+  off the farmland (farm.isBare) is drawn as a shrinking round patch and is grass after farming.wild.healAfter days.
+- Energy: data/farming.lua energyCost; running, planting and fillIn are 0.
+- data/opening.lua: bread (kitchen counter, opening.breadOut), lessons (notebook, catalogue; flags in
+  farm.finds.thought), catalogue (the page at the kitchen table; menu "catalogue" only shows, mail orders).
+
 - Words and numbers: data/opening.lua. Rules: src/opening.lua. Test: luajit tests/opening.lua.
 - Order: q_home (boxes) -> q_shed -> q_bed -> q_wick. The barn cat (q_cat) waits for day 2.
 - Thoughts: one entry per task step. She thinks it 2 seconds after the step begins, then after 35, 60 and
@@ -1220,6 +1266,8 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   (game.fade), game.passHours moves the clock to 7 PM and grows the crops, and she gets 40 energy. Words and numbers:
   data/opening.lua "supper". Waking up reports "supper" and "sleep", so going to bed hungry counts too.
 
+- While the opening holds, the shovel only digs soil over (src/find_target.lua, words in data/opening.lua `dig`): a second
+  press on the first bed used to dig a pond in it.
 - Lunch: the first time energy drops below 40 during the opening, she finds two pieces of rye bread in her bag
   (data/opening.lua "lunch", given like the spare seeds; remembered as farm.finds.thought.lunch).
 
@@ -1246,6 +1294,8 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   was saved (neither = the cat). Story text says {pet}; steps that need petting name both animals and need "starter".
   opening.meet says hello the first time she's close. The dog does the cat's things, except its job is the fox's (keeping the
   raccoon away) at the cat's odds. No "grand" painting of the dog yet: the grown one is drawn bigger. Testing mode has the cat.
+- Tree shadows are painted into the ground squares, each up to 40 seconds apart, so anything that changes fast shows as
+  squares: sunlight() in src/world_draw.lua fades over 2.5 hours, long shadows are fainter, and the woods' are at 0.4.
 - The ground in the woods round every outdoor place (src/world_draw.lua pile.woods, 2026-12-24) is the forest floor painting,
   shared across tiles like the ground inside. It runs 8 tiles further north and east than the trees, so no dark corner shows.
 - Mum's apron: require("src.mirror").onWorn (set in main.lua) leads to opening.worn, words in data/opening.lua.
@@ -1303,6 +1353,9 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   plays them on a sampled piano (CC BY 3.0, credit in CREDITS.md). Streamed from the file. A scene's { "music", "name" } step
   plays one and fades it 4 seconds after the scene ends; on the farm data/sounds.lua music.farm plays one, then 4 to 8
   minutes of quiet. Volumes come from Options (music and sound, 0 to 10). In the background everything pauses.
+- Nothing in src/sound.lua touches the sound card: it sends orders (tables) to src/sound_player.lua, which runs in a
+  thread (src/sound_thread.lua) so the game never waits for the card; in the browser, which has no threads, straight away.
+  A loop's volume is only sent when it changes. love.quit in main.lua ends the thread.
 - Test: luajit tests/sound.lua.
 
 ## The open workshop (2026-12-24)

@@ -100,14 +100,14 @@ local function layer(name, sx, sy, alpha, x1, x2)
   love.graphics.setColor(1, 1, 1)
 end
 
--- The big tools hanging on the rack: all she owns but the two she's carrying,
+-- The big tools hanging on the rack: all she owns but the ones she's carrying,
 -- spread along the rail
 local MOST = 7                  -- (more than that wouldn't show)
 local hanging = {}
 local function drawTools(ctx, x, y)
   local n = 0
   for _, t in ipairs(ctx.tools or {}) do
-    local here = t.size == "big" and (not workshop.owned or workshop.owned(t))
+    local here = t.size == "big" and (t.from == "shed" or not workshop.owned or workshop.owned(t))
     for _, id in ipairs(ctx.state.carried) do if id == t.id then here = false end end
     if here and n < MOST then n = n + 1; hanging[n] = t end
   end

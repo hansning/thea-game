@@ -42,12 +42,14 @@ local function playActionEffect(action, plot, tool)
   local fx = player.facingVector()
   local slow = require("src.workshop").swing(tool, action)      -- (a rusty tool, or a sharp one)
   local function wait(seconds, fn) game.wait(seconds * slow, fn) end
-  player.startAction(action == "harvest" and (tool and "fork" or "pick") or action, tool and tool.icon, tool and tool.held, slow)
+  player.startAction(action == "harvest" and (tool and "fork" or "pick") or action == "weed" and "pick" or action, tool and tool.icon, tool and tool.held, slow)
   if plot.lively and (action == "loosen" or action == "rake") and (plot.id + day.number) % 3 == 0 then
     wait(0.45, function() effects.worm(x, y) end)
   end
   if action == "mow" then
     wait(0.15, function() effects.clippings(x, y + 2, fx) end)
+  elseif action == "weed" then
+    wait(0.2, function() effects.clippings(x, y + 2, 0) end)
   elseif action == "loosen" then
     wait(0.4, function() effects.clods(x, y + 4) end)
     wait(0.6, function() effects.dust(x, y + 6) end)
@@ -75,11 +77,13 @@ end
 local MESSAGES = {
   mow = "Swish! +1 fibre. Mowed grass grows better than tall grass.",
   mulch = "Straw mulch keeps the soil moist and cool.",
-  loosen = "The broadfork opens the soil without turning it over.",
-  digOver = "The soil's dark and crumbly underneath. Dad was right about this spot.",   -- (with the shovel)
+  loosen = "Dad's broadfork opens the soil without turning it over. Dark and crumbly underneath.",
+  fillIn = "The earth goes back in, and I stamp it flat.",
+  pour = "The water settles. A little pond, all my own.",
+  pull = "Out they come, roots and all. Good dark soil underneath.",
   rake = "Smooth and level: the best bed for seeds.",
   water = "Ahh. Crops grow while the soil is wet.",
-  dig = "Dug a level down. +1 earth.",
+  dig = "That's a hole. The earth's in my bag, so I can put it back. (A again: fill it in)",
   pile = "Piled the earth up a level.",
 }
 
@@ -271,8 +275,14 @@ local function pressA()
     if def.money then market.money = market.money + def.money end
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
-    game.say(def.said)
-    stats.event("clear")
+    -- (the first tin says a little more: data/clutter.lua)
+    local first = def.first and farm.finds and not (farm.finds.thought and farm.finds.thought[def.kind])
+    if first then
+      farm.finds.thought = farm.finds.thought or {}
+      farm.finds.thought[def.kind] = true
+    end
+    game.say(first and def.first or def.said)
+    quests.event("clear")
     return
   elseif target.kind == "find" then           -- the stones, or the brambles over Mum's cellar
     local words = require("data.farm_finds")
@@ -311,18 +321,6 @@ local function pressA()
     game.say(second and words.cellar.foundSecond or words.cellar.found)
     if not second then quests.event("craft", "base.cellar") end      -- autumn's "have a cellar ready"
     stats.event("clear")
-    return
-  elseif target.kind == "ruin" and target.building.ruin == "broken" then
-    if not target.label then return end
-    farm.apply({ type = "rebuild", id = target.building.id })
-    player.energy = player.energy - game.energyCost("clearShed")
-    bag.add("base.wood", 2)
-    if #state.carried < 2 then table.insert(state.carried, "base.scythe") end   -- the next job needs it
-    player.startAction("pick")
-    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
-    quests.event("shed")
-    game.say("I heave the fallen boards aside (+2 wood). And there, on their hooks: Dad's scythe, rake and axe, "
-      .. "all gone to rust. I'll take the scythe along. (under the roof: scrub them at the workbench, swap them at the rack)")
     return
   elseif target.kind == "ruin" then
     if testing.on then
@@ -488,12 +486,31 @@ local function pressA()
     game.fade(function()
       if day.hour < supper.hour then game.passHours(supper.hour - day.hour) end
       player.energy = math.min(stats.energyMax(), player.energy + supper.energy)
-      local onions = bag.count("base.green_onion") > 0
-      if onions then bag.take("base.green_onion", 1) end
+      local onion = bag.count("base.walking_onion") > 0 and "base.walking_onion" or bag.count("base.green_onion") > 0 and "base.green_onion"
+      local onions = onion ~= false
+      if onions then bag.take(onion, 1) end
       game.say(supper.bread .. (bag.count("base.honey") > 0 and supper.honey or supper.butter)
         .. (onions and supper.onions or "") .. supper.evening)
       quests.event("supper")
     end)
+  elseif target.kind == "bread" then
+    -- into the bag, and how to eat it (data/opening.lua)
+    local bread = require("data.opening").bread
+    farm.finds.thought = farm.finds.thought or {}
+    farm.finds.thought.lunch = true
+    bag.add(bread.item, bread.count)
+    player.startAction("pick")
+    game.say(bread.say)
+  elseif target.kind == "catalogue" then
+    -- the first time, a page about how ordering works; then straight to the seeds
+    local page = require("data.opening").catalogue
+    local function open() state.menu, state.menuIndex = "catalogue", 1 end
+    if farm.finds and not (farm.finds.thought and farm.finds.thought.read) then
+      farm.finds.thought = farm.finds.thought or {}
+      farm.finds.thought.read = true
+      state.letter = { title = page.title, text = page.text, choice = "look through it", confirm = open }
+      state.menu = "letter"
+    else open() end
   elseif target.kind == "stove" then
     state.menu, state.menuIndex = "cook", 1
   elseif target.kind == "bench" then
@@ -507,6 +524,7 @@ local function pressA()
     end
   elseif target.kind == "rust" then          -- the workbench, while Dad's tools are still rusty
     farm.apply({ type = "cleanTool", id = target.rusty.tool })
+    quests.event("scrub")
     player.startAction("pick")
     effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
     game.say(target.rusty.said)
@@ -517,6 +535,14 @@ local function pressA()
     game.say(target.dull.said)
   elseif target.kind == "workbench" then     -- the backpack, open at its Craft pocket
     state.menu, state.menuIndex, state.tab = "backpack", 1, 3
+  elseif target.kind == "rack" and target.first then
+    -- the first time: everything a first bed needs comes along (src/held_tools_context.lua)
+    game.takeShedTools()
+    player.startAction("pick")
+    effects.sparkle((target.col - 0.5) * map.TILE, (target.row - 1) * map.TILE)
+    quests.event("shed")
+    game.say(require("data.opening").rack)
+    return
   elseif target.kind == "rack" then
     state.menu, state.menuIndex = "rack", 1
   elseif target.kind == "mailbox" then
@@ -734,10 +760,13 @@ local function pressA()
     if farm.apply(action) then
       player.energy = player.energy - game.energyCost(target.energyKey or action.type)
       if action.type == "water" then state.water = state.water - 1 end
-      if action.type == "mulch" or action.type == "pile" then bag.take(tool.item) end
+      if action.type == "pour" then state.water = 0 end
+      if action.type == "mulch" then bag.take(tool.item) end
+      if action.type == "pile" then bag.take("base.earth") end      -- (with the shovel, or from the bag)
       if action.type == "plant" then bag.take(action.seedling and state.seed .. "_seedling" or market.seedItem(state.seed)) end
       if action.type == "dig" then bag.add("base.earth") end
-      playActionEffect(action.type, plot, (action.type ~= "harvest" or action.fork) and tool or nil)
+      if target.aimed then player.faceToward(plot.x, plot.y) end
+      playActionEffect(action.type == "pour" and "water" or action.type == "pull" and "weed" or action.type, plot, (action.type ~= "harvest" and action.type ~= "pull" or action.fork) and tool or nil)
       if action.type == "harvest" then quests.event("harvest", farm.lastPickedCrop, farm.lastPicked or 1)
       else quests.event(action.type, action.crop) end
       if action.seedling then game.say("In you go. A nice head start on the season, little " .. crops[action.crop].name:lower() .. ".")

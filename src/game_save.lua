@@ -83,7 +83,7 @@ local function gatherSave()
     water = state.water,
     toolIndex = state.toolIndex,
     carried = state.carried,
-    learned = state.learned,               -- tools learned as skills (the broadfork)
+    learned = state.learned,               -- what she has: the shed's tools ("base.shed_tools")
     speedIndex = state.speedIndex,
     beeHotel = state.beeHotel or false,   -- false = built but not set down yet
     plough = state.ploughOrder or false,  -- a field the neighbour will plough tomorrow
@@ -144,7 +144,8 @@ local function applySave(data)
   state.water = math.min(data.water or state.canCapacity, state.canCapacity)
   state.carried = data.carried or { "base.scythe", "base.broadfork" }
   state.learned = data.learned
-  if not state.learned then
+  local learnedOld = not state.learned
+  if learnedOld then
     -- older saves (before the shovel-and-can start, 2026-12-09) keep every
     -- tool: the broadfork is known, and the shed counts as cleared
     state.learned = { ["base.broadfork"] = true }
@@ -153,7 +154,19 @@ local function applySave(data)
       if rep.kind == "fence_gap" or rep.kind == "dock" then farm.rebuilt[rep.id] = true end
     end
   end
-  state.toolIndex = data.toolIndex or 1
+  -- the shed stands open from the start now, and its tools are hers once she has taken
+  -- them down (2026-12-25). Farms where she had cleared the boards have them already.
+  local olderTools = state.learned["base.shed_tools"] == nil
+  if olderTools then
+    state.learned["base.shed_tools"] = learnedOld or false
+    for _, id in ipairs(data.farm and data.farm.rebuilt or {}) do       -- (from the save itself: the shed is always open now)
+      if id == game.SHED then state.learned["base.shed_tools"] = true end
+    end
+  end
+  -- (her shovel used to do the broadfork's job: those farms get the broadfork at once)
+  if olderTools and state.learned["base.shed_tools"] then state.learned["base.broadfork"] = true end
+  farm.rebuilt[game.SHED] = true
+  state.toolIndex, state.heldId = data.toolIndex or 1, nil
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
   require("src.encounter").stop(false)
   critters.loadData(data.animals, data.day, true)   -- placed after quests load below
@@ -166,7 +179,12 @@ local function applySave(data)
   require("src.apothecary").loadData(data.apothecary)
   require("src.bakery").loadData(data.bakery)      -- older saves: nothing sold there yet
   market.loadData(data.market)      -- older saves: starting money and carrot seeds
+  -- (the first bed used to start with mowing and digging; its steps are weeds, rake, seeds, water now)
+  local oldBed = olderTools and data.quests and data.quests["base.q_bed"]
+  if oldBed and oldBed.c and #oldBed.c == 5 then table.remove(oldBed.c, 1) end
   quests.loadData(data.quests, data.day)   -- older saves: the first tasks start now
+  local firstBed = quests.status["base.q_bed"]          -- (not planted yet: Mum's garden still needs weeding)
+  if farm.finds and not (firstBed and firstBed.state == "done") then require("src.farm_finds").overgrow(farm) end
   require("src.opening").loadData(data.opening)   -- older saves: she can leave whenever she likes
   critters.newDay(data.day)                -- after quests load, so the cat starts by the porch if needed
   freshness.loadData(data.freshness)       -- older saves: everything picked counts as picked today

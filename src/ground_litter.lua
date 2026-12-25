@@ -9,7 +9,7 @@ function L.open(farm,c,r)
   local p=farm.plotAt(c,r)
   if not p then return map.letter(c,r)=="d" end
   return not (p.crop or p.blocked or p.trellis or p.vineOf or farm.underCover(p)
-    or farm.standingOn(p) or farm.isWater(p) or p.soil=="bed" or p.soil=="loose")
+    or farm.standingOn(p) or farm.isSunk(p) or p.soil=="bed" or p.soil=="loose")
 end
 
 function L.at(farm,list,c,r)

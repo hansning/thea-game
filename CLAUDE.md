@@ -186,9 +186,9 @@ Step 2, farm basics (in progress). Built so far, each with a section in docs/cur
   with routines and friendship.
 - **Places:** walk-in house (roof lifts off), Bramblewick, neighbour farms, North Woods, and the
   big area map with fog of war.
-- **Story:** the intro cutscene, the first spring as 12 tasks, 39 more for the rest of the year, and the journal with its field guide.
+- **Story:** the intro cutscene, the first spring as 13 tasks, 40 more for the rest of the year, and the journal with its field guide.
 
 Not built yet, according to those notes (check the code first): bolting, tall
 corn, blocks, lasso (large animals), birds, animals walking in the North Woods, a hardware store keeper, people at the
 neighbour farms, and a painting for the burnt barn. Ask before starting any of these.
-Newest changes: CHANGELOG.md. Saves are at version 31 (save.VERSION in src/save.lua).
+Newest changes: CHANGELOG.md. Saves are at version 32 (save.VERSION in src/save.lua).

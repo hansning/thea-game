@@ -15,7 +15,7 @@ assert(not pets.canOfferLesson(cat,1))
 require("src.bond").pet(cat,1)
 assert(pets.canOfferLesson(cat,1))
 assert(#pets.morningJobs(false,2)==0) -- no planted seed to return
-farm.plotAt(28,26).crop="base.carrot"
+farm.plotAt(30,26).crop="base.carrot"
 cat.tame,coon.tame=false,false
 for d=1,30 do assert(#pets.morningJobs(false,d)==0) end
 local previous={0,0}

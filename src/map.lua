@@ -1419,7 +1419,7 @@ end
 -- Where she wakes up: beside the lower half of the bed
 do
   local bed = map.find("B")[2]
-  map.bedsideX, map.bedsideY = (bed.col + 0.5) * map.TILE, (bed.row - 0.4) * map.TILE
+  map.bedsideX, map.bedsideY = (bed.col + 0.2) * map.TILE, (bed.row - 0.4) * map.TILE
   -- Where she stands after coming in the front door: just above the way out
   local exit = map.find("E")[1]
   map.entryX, map.entryY = (exit.col - 0.5) * map.TILE, (exit.row - 1.4) * map.TILE

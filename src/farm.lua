@@ -79,7 +79,9 @@ function farm.setup()
   farm.bin = nil
   farm.colours = {}
   farm.edges = {}                  -- tool ID -> the year it was last sharpened (src/workshop.lua)
-  farm.rebuilt = {}                                     -- the barn starts as a ruin
+  -- the barn starts as a ruin. The shed is open from the start (2026-12-25); having its
+  -- tools is another flag, state.learned["base.shed_tools"] (src/held_tools_context.lua)
+  farm.rebuilt = { ["base.garden_shed"] = true }
   for letter, soil in pairs(START_SOIL) do
     for _, t in ipairs(map.find(letter)) do
      -- (no plot under a tree or shrub from data/plants.lua: it isn't ground to work)
@@ -290,8 +292,11 @@ end
 
 -- Is this plot under water (a pond)?
 function farm.isWater(plot)
-  return plot ~= nil and plot.height < 0
+  return plot ~= nil and plot.height < 0 and not plot.dry
 end
+-- A pond, or a hole dug with the shovel (Hans, 2026-12-25: digging makes a plain
+-- hole, not a pond). plot.dry = a hole with no water in it yet.
+function farm.isSunk(plot) return plot ~= nil and plot.height < 0 end
 
 -- How high the ground is at a tile (a plot's own height; elsewhere the
 -- wild places' hills, src/map.lua groundHeight)
@@ -328,7 +333,12 @@ end
 -- (Its place on the map never changes, so that isn't saved.)
 local SAVED_FIELDS = { "soil", "wet", "crop", "growth", "mowed", "mulched", "blocked", "gaveStone",
                        "height", "wild", "lastFamily", "tired", "lively", "pest", "trellis", "composted", "helped", "weeds", "ribbon", "picks", "vineOf", "vines", "field",
-                       "cover", "frameBed", "coverCorner", "decor", "tint" }
+                       "cover", "frameBed", "coverCorner", "decor", "tint", "dry", "under", "overgrown" }
+
+-- Turned earth out on the grass, not in the garden: a hole, or one filled in
+function farm.isBare(plot)
+  return plot.soil == "loose" and not plot.field and not plot.crop and not plot.cover and not plot.vineOf and not plot.blocked
+end
 
 -- One morning of growing for wild ground: returns its new soil and wild count
 local function growGrass(soil, wild)
@@ -433,6 +443,7 @@ function farm.loadData(data, treesWerePlots, version)
   farm.trees = data.trees or {}
   farm.rebuilt = {}                       -- (older saves: nothing rebuilt yet)
   for _, id in ipairs(data.rebuilt or {}) do farm.rebuilt[id] = true end
+  farm.rebuilt["base.garden_shed"] = true               -- (open from the start: see farm.setup)
   farm.cleared = {}
   for _, id in ipairs(data.cleared or {}) do farm.cleared[id] = true end
   if not data.cleared then                -- (older saves: a tidy farm stays tidy)
@@ -501,7 +512,10 @@ function farm.growWild(frozen)
   if frozen then return end
   farm.grown = farm.grown + 1
   for _, plot in ipairs(farm.plots) do
-    if not plot.crop and not plot.blocked and not plot.cover and plot.height >= 0 then
+    if farm.isBare(plot) and plot.height >= 0 then
+      plot.wild = (plot.wild or 0) + 1             -- turned earth: grass creeps back in from the sides
+      if plot.wild >= farming.wild.healAfter then plot.soil, plot.wild, plot.mowed = "grass", 0, true end
+    elseif not plot.crop and not plot.blocked and not plot.cover and plot.height >= 0 then
       local soil, wild = growGrass(plot.soil, plot.wild or 0)
       if soil ~= plot.soil then plot.soil, plot.mowed = soil, false end
       plot.wild = wild
@@ -713,6 +727,16 @@ function farm.paintProblem(id, tin)
   if farm.paintOf(id)==tin then return "It's already that colour. I'll save the paint." end
 end
 
+local SIDES = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+-- Water fills this hole, and runs on into any dry ones beside it
+local function flood(plot)
+  plot.dry = nil
+  for _, d in ipairs(SIDES) do
+    local p = farm.plotAt(plot.col + d[1], plot.row + d[2])
+    if p and p.dry then flood(p) end
+  end
+end
+
 function farm.canApply(action)
   if action.type == "gardenMorning" then return type(action.day) == "number" end
   if action.type == "paint" then return not farm.paintProblem(action.id, action.tin) end
@@ -781,7 +805,8 @@ function farm.canApply(action)
       and (plot.height > 0 or map.groundHeight(plot.col, plot.row) < 0.3)
   end
   if t == "pile" then return not plot.crop and plot.height < terrain.highest end
-  if plot.height < 0 then return false end              -- nothing else works in a pond
+  if t == "pour" then return plot.height < 0 and plot.dry == true end
+  if plot.height < 0 then return false end              -- nothing else works in a pond or a hole
   if t == "saveSeed" then
     return farm.isReady(plot) and not plot.weeds and not plot.ribbon
       and crops[plot.crop].seedNote ~= nil and stats.has("base.seed_saver")
@@ -794,6 +819,7 @@ function farm.canApply(action)
   if t=="liftTrellis" then return plot.trellis and not plot.crop end
   if t == "pickPest" then return plot.pest == "caterpillar" or plot.pest == "slug" end
   if t == "weed" then return plot.crop ~= nil and plot.weeds == true end
+  if t == "pull" then return plot.overgrown == true and not plot.crop end
   if t == "mow" then return farm.isTall(plot) and not plot.crop end
   if t == "mulch" then return not farm.isTall(plot) and not plot.mulched end
   if t == "loosen" then return plot.field and (plot.soil == "hard" or plot.soil == "grass") and not plot.crop end
@@ -985,11 +1011,29 @@ function farm.apply(action)
     plot.wet = farming.wetTime
   elseif t == "dig" then             -- the shovel: one level down
     plot.height = plot.height - 1
+    -- (what the ground was comes back when the hole is filled in; tall grass comes back short)
+    if plot.height == -1 then
+      plot.under = (plot.soil == "fallow" or plot.soil == "meadow") and "grass"
+        or plot.soil == "bed" and "loose" or plot.soil
+    end
     plot.soil, plot.mowed, plot.mulched = "loose", true, false
-    if plot.height < 0 then plot.wet = 0 end
+    if plot.height < 0 then
+      plot.wet, plot.wild = 0, 0
+      -- a dry hole, unless it opens into a pond beside it
+      plot.dry = true
+      for _, d in ipairs(SIDES) do
+        if farm.isWater(farm.plotAt(plot.col + d[1], plot.row + d[2])) then plot.dry = nil end
+      end
+      if not plot.dry then flood(plot) end
+    end
+  elseif t == "pull" then            -- years of weeds out of Mum's garden, by hand: loose soil under them
+    plot.overgrown, plot.soil, plot.wild, plot.mowed = nil, "loose", 0, true
+  elseif t == "pour" then            -- a can of water into a hole: it's a pond now
+    flood(plot)
   elseif t == "pile" then            -- earth: one level up (or fill a pond)
     plot.height = plot.height + 1
-    plot.soil, plot.mowed, plot.mulched = "loose", true, false
+    plot.soil, plot.mowed, plot.mulched = plot.field and plot.height == 0 and plot.under or "loose", true, false
+    plot.dry, plot.under, plot.wild = nil, nil, 0
   elseif t == "cover" then            -- a cold frame or a tunnel section set down
     local def = coverDefs[action.cover]
     if def.w then
@@ -1166,7 +1210,7 @@ function farm.drawCrop(plot)
   local stages = crops[plot.crop].stages
   local picture = (stage >= stages) and 3 or math.min(stage, 2)
   -- its base stands on the plot's ground point (the same spot iso.standAt uses)
-  local flower = crops[plot.crop].flower
+  local flower = crops[plot.crop].flower or crops[plot.crop].looks   -- (looks: a stand-in picture)
   if flower then
     sprites.drawPainted(flower[picture][1], flower[picture][2], 0, plot.x, plot.y + 8)
   elseif not sprites.drawPainted("base.crops", plot.crop .. "/" .. picture, 0, plot.x, plot.y + 8) then

@@ -33,10 +33,29 @@ return {
   -- A packet for a player who has used up every seed before the first bed is done
   spareSeeds = { item = "base.carrot_seeds", count = 6,
     say = "One more packet of carrot seeds, at the very bottom of my bag. Mum must have tucked it in there years ago." },
-  -- Lunch, once: when her energy first drops below this, she remembers the bread in
-  -- her bag. It's the ordinary rye loaf (data/meals.lua), so it also shows how to eat.
-  lunch = { item = "base.rye_loaf", count = 2, below = 40, once = "lunch",
-    say = "I'm running on empty. Good thing I tucked some of Marguerite's rye bread in my bag. (X: my bag, then A to eat)" },
+  -- Marguerite's bread, on the kitchen counter (Hans, 2026-12-25). It's the ordinary rye
+  -- loaf (data/meals.lua), so taking it is also the lesson about the backpack and eating.
+  bread = { item = "base.rye_loaf", count = 2,
+    say = "Marguerite's rye bread, still soft. I'll save it for when I'm tired. (X opens my backpack: choose the bread, then A to eat)" },
+  -- The first time at the shed's rack (src/held_tools_context.lua takeShedTools)
+  rack = "Dad's tools, gone to rust. The rake, the can and the seed pouch can come with me. The rest can wait here. "
+    .. "(L and R: change tools. The workbench is right beside, to scrub them)",
+  -- Short lessons about the menus, each once. They come up while this task is going on and
+  -- at least "from" of it is done (or once it's all done), in this part of the map.
+  lessons = {
+    { once = "notebook", task = "base.q_home", from = 1, region = "house",
+      say = "I'll keep a list, like Mum did. (Start: my notebook, for what to do. X: my backpack, for what I'm carrying)" },
+    { once = "catalogue", task = "base.q_first_night", done = true, region = "house",
+      say = "Mum's seed catalogue is still on the kitchen table. I should see what grows in spring. (face the table, A)" },
+  },
+  -- Mum's seed catalogue on the kitchen table: this page the first time, then the seeds
+  catalogue = {
+    title = "Mum's seed catalogue",
+    text = "The corners are folded down where Mum liked something.\n\n"
+      .. "Each kind says what a packet costs and how many seeds are in it.\n\n"
+      .. "To order, go to the mailbox and choose one. The packet comes the next morning, in the same mailbox. "
+      .. "Then pick the seed to plant in my backpack (X, then R for Seeds).",
+  },
   tired = "I'm worn right out. Mum always said the work will still be there in the morning. (my bed is upstairs, A)",
   empty = "The can's empty. The old well is just below the field. (face it, A)",
   -- while a finished step's words are still showing at the gate
@@ -48,7 +67,7 @@ return {
     bread = "Marguerite's bread, toasted on the wood stove, ",
     butter = "with the last of the butter.",
     honey = "with Mum's honey on top. It tastes like being seven.",      -- if she has found some
-    onions = " Mum's green onions on the side, sharp as ever.",         -- if she has picked some (it takes one)
+    onions = " Mum's walking onions on the side, sharp as ever.",         -- if she has picked some (it takes one)
     evening = " By the time I look up, the sun's going down.",
   },
 
@@ -59,16 +78,16 @@ return {
     item = "base.apron",
     before = "base.q_bed",               -- the full hint, until this task is done
     say = "Mum used to tie this on me, twice around. \"Tools from the shed first,\" she'd say. "
-      .. "\"Then one small bed: cut the grass, turn the soil, rake, seed, water. The rest can wait.\"",
+      .. "\"Then one small bed: weed, rake, seed, water. The rest can wait.\"",
     after = "Mum used to tie this on me, twice around. \"One small bed at a time,\" she'd say. I think she'd like mine.",
   },
 
-  -- Proper work clothes (Hans): once the digging has begun in her city jeans, she wishes
+  -- Proper work clothes (Hans): once the weeding has begun in her city jeans, she wishes
   -- for some. The next box she sorts after the first few has Dad's old overalls at the
   -- bottom. Only for looks and the memory: nothing needs them.
   clothes = {
     item = "base.plaid_overalls",
-    task = "base.q_bed", kind = "loosen", from = 2,      -- the wish comes after this many tiles dug
+    task = "base.q_bed", kind = "pull", from = 2,      -- the wish comes after this many spots weeded
     wish = "Mud to the knees already. I should probably get some proper work clothes. "
       .. "There's still one box in the house I haven't opened.",
     boxes = 3,                                           -- not in the first ones (the first task's boxes)
@@ -95,33 +114,36 @@ return {
       say = { "I should see if the house is still all right. (down the lane, then up to the front door)",
               "The boxes are inside, by the stairs. (face one, A)" } },
 
-    { task = "base.q_shed", kind = "shed", cost = "clearShed",
+    { task = "base.q_tidy", kind = "clear", cost = "clear",
+      wall = "I remember Mum saying: leave a place nicer than you found it. The yard first.",
+      wallAfter = "I remember Mum saying: leave a place nicer than you found it. There's still junk in the yard.",
+      say = { "Look at this yard. Old boards and tins everywhere. I'll pick a few up. (face one, A)",
+              "There's more junk near the house and along the lane. (face a board or a tin, A)" } },
+    { task = "base.q_shed", kind = "shed",
       wall = "I remember Dad saying a farmer without tools is only a visitor. The shed first.",
-      say = { "The garden shed is just below the porch. I could shift those boards. (face it, A)",
-              "Dad's good tools must still be in that shed. (the roof with the hole, below the house: face it, A)" } },
+      say = { "That tool shed needs a good clean. I'll see what Dad left on the rack. (below the porch: walk in, face the rack, A)",
+              "Dad's tools must still be hanging in the shed. (under the roof, face the rack, A)" } },
+    { task = "base.q_shed", kind = "scrub",
+      wall = "I remember Dad saying you put a tool away clean or you don't put it away. Back to the shed.",
+      say = { "All that rust. Dad would have something to say. (the workbench in the shed, A)",
+              "A few more to scrub. (the workbench in the shed, A)" } },
 
-    { task = "base.q_bed", kind = "mow", needs = "base.scythe", cost = "mow",
-      fetch = "I'll want Dad's scythe for the tall grass. It's on the rack in the shed. (under the shed roof, face the rack, A)",
-      wall = "I remember Dad saying: never walk away from a job half started. The tall grass first.",
-      say = { "The tall grass first. There's lots of it past the field. (face it, A)",
-              "Dad made mowing look like dancing. (scythe in hand, face tall grass, A)" } },
-    { task = "base.q_bed", kind = "loosen", needs = "base.shovel", cost = "digOver",
-      fetch = "I'll need the shovel to dig. I left it in the shed. (under the shed roof, face the rack, A)",
-      wall = "I remember Dad saying the soil has to breathe before it can feed you. I should dig that bed.",
-      say = { "Now the old field, just below the shed. Four tiles is plenty. (face the bare soil, A)",
-              "Dad always turned the soil before anything else. (face the bare field below the shed, A)" } },
+    { task = "base.q_bed", kind = "pull",
+      wall = "I remember Mum saying: weeds don't take a day off, so we do them first. Her garden's waiting.",
+      say = { "Mum's little garden, under all those weeds. I'll pull some. (face the weeds, A. No tool needed)",
+              "Mum's garden first. They come out easily by hand. (face the weeds, A)" } },
     { task = "base.q_bed", kind = "rake", needs = "base.rake", cost = "rake",
       fetch = "Time to rake it smooth. The rake's still in the shed. (under the shed roof, face the rack, A)",
       wall = "I remember Mum raking every bed until it looked like a made-up blanket. Mine's still all lumps.",
-      say = { "Now rake those clods smooth. (face the soil I dug, A)",
-              "Mum could rake a bed flat as a tabletop. (face the soil I dug, A)" } },
+      say = { "Now rake it smooth. (L / R: the rake, then A)",
+              "Mum could rake a bed flat as a tabletop. (rake in hand, face the bare soil, A)" } },
     { task = "base.q_bed", kind = "plant", cost = "plant",
       wall = "I remember Mum saying an empty bed is a promise nobody kept. Seeds first, then visiting.",
-      say = { "Seeds! Mum let me push them in with my thumb. (face a raked bed, A)",
+      say = { "Seeds! Mum let me push them in with my thumb. (L / R: the seed pouch, then A)",
               "Four carrot seeds, one to a bed. (face a raked bed, A)" } },
     { task = "base.q_bed", kind = "water", cost = "water",
       wall = "I remember Mum saying you never leave a seed thirsty. A drink of water, then I can go.",
-      say = { "And a good drink of water, or they won't grow. (face a planted bed, A)",
+      say = { "And a good drink of water, or they won't grow. (L / R: the watering can, then A)",
               "The seeds are still thirsty. (face a planted bed, A)" } },
 
     -- The first evening: supper, then her old bed

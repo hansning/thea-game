@@ -38,7 +38,7 @@ function compost.can(farm, p, action)
   if action == "setBin" then
     return bag.built["base.compost_bin"] and not farm.bin and not p.trellis and not p.crop and not p.blocked
       and not p.vineOf and not farm.underCover(p) and not farm.standingOn(p)
-      and not farm.isWater(p) and not require("src.map").isSolid(p.x,p.y)
+      and not farm.isSunk(p) and not require("src.map").isSolid(p.x,p.y)
   elseif action == "spread" then
     return not p.crop and not p.composted and not p.blocked and not p.vineOf
       and not farm.standingOn(p) and (p.soil=="bed" or p.soil=="loose")

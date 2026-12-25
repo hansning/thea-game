@@ -3,7 +3,7 @@
 
 local farming = {
   runSpeed = 1.6,  -- times walking speed, including touch
-  runEnergyPerSecond = 1,
+  runEnergyPerSecond = 0,  -- running is free (Hans, 2026-12-25: "you get tired way too easily")
   tiredGrowth = 0.85,
   cellarCapacity = 40,
   compost = {scraps=4, fibre=2, mornings=5, yield=4, growth=1.25},
@@ -25,8 +25,8 @@ local farming = {
   -- and gives more carrots. growth = how fast (1 = full speed),
   -- yield = carrots you pick from one plant.
   --
-  -- How it balances: a raked bed costs 7 energy to prepare (mow 2 + broadfork 3
-  -- + rake 2) but grows at full speed and gives 3 carrots. Planting straight
+  -- How it balances: a raked bed costs 3.5 energy to prepare (mow 1 + broadfork 1.5
+  -- + rake 1) but grows at full speed and gives 3 carrots. Planting straight
   -- into tall grass costs nothing extra, but grows at less than half speed and
   -- gives 1. Loosened soil is the middle road: 2 carrots, a bit less work.
   weeds = { interval=3, growth=0.75, soils={fallow=true, meadow=true, grass=true, hard=true} },
@@ -40,15 +40,18 @@ local farming = {
     bed    = { name = "a raked bed",   growth = 1.0,  yield = 3 },
   },
 
-  -- Energy: tools use some, a night's sleep fills it back up
+  -- Energy: tools use some, a night's sleep fills it back up. Only real work costs
+  -- any: walking, running, planting and filling in a hole are free, so she can always
+  -- get home, get a seed in, and put right a hole (Hans, 2026-12-25; about half of
+  -- what it was). A full day is about 60 to 100 jobs.
   energyMax = 100,
   energyCost = {
-    mow = 2, loosen = 3, rake = 2, plant = 1, water = 1, sweep = 1,
-    dig = 4, pile = 2, chop = 3,
-    digOver = 5,    -- loosening farmland with the shovel: more work than the broadfork
-    clear = 2,      -- picking up a piece of clutter (data/clutter.lua)
-    repair = 3,     -- mending something (data/repairs.lua)
-    clearShed = 4,  -- shifting the fallen boards from the garden shed's door
+    mow = 1, loosen = 1.5, rake = 1, plant = 0, water = 0.5, sweep = 0.5,
+    dig = 2, pile = 1, chop = 2,
+    fillIn = 0,     -- putting the earth back in a hole
+    pull = 0,       -- weeds out by hand
+    clear = 1,      -- picking up a piece of clutter (data/clutter.lua)
+    repair = 2,     -- mending something (data/repairs.lua)
   },
   forkBonus = 1,    -- how many more carrots or onions (crops with root = true) come up with the garden fork
   rowEffort = 0.5,  -- push tools: each tile after the first costs half the energy
@@ -56,7 +59,9 @@ local farming = {
   -- days, and tall grass becomes a weedy wildflower meadow after
   -- meadowAfter days (counted from the last mowing). Nothing grows in winter.
   -- Mowing a meadow gives meadowFibre fibre.
-  wild = { tallAfter = 4, meadowAfter = 10, meadowFibre = 2 },
+  -- Bare earth outside the garden (a hole filled in, a mound) is grass again after
+  -- healAfter mornings (Hans, 2026-12-25). Farmland stays open: beds never grow over.
+  wild = { tallAfter = 4, meadowAfter = 10, meadowFibre = 2, healAfter = 3 },
   -- How fast a crop grows in each season, by what it likes (data/crops.lua
   -- "likes"). Warm crops (tomato, squash) crawl in cool spring and autumn;
   -- cool crops (lettuce-like greens, peas) slow down in summer heat.

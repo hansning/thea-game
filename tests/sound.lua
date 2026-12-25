@@ -98,4 +98,39 @@ today.number, today.hour = 7, 15; run(8); assert(not playing.roof_rain, "not in 
 today.number, today.hour, sky.today = 8, 7, {}; run(8); assert(not playing.roof_rain, "not on a dry morning")
 inside = false
 state.options.sound = 0; local before = count("step"); inside = true; run(1, walk); assert(count("step") == before, "Sound 0 is silent")
+
+-- With threads, the game only sends orders: it never touches the sound card itself
+package.loaded["src.sound"], package.loaded["src.sound_player"] = nil, nil
+local sent, back, started, waited = {}, {}, 0, 0
+love.audio.newSource = function() error("the game touched the sound card") end
+love.audio.pause, love.audio.play = love.audio.newSource, love.audio.newSource
+love.thread = {
+  newThread = function(file) assert(file == "src/sound_thread.lua"); return { start = function() started = started + 1 end, wait = function() waited = waited + 1 end } end,
+  getChannel = function(name)
+    if name == "sound ended" then return { pop = function() return table.remove(back, 1) end } end
+    return { push = function(_, o) sent[#sent + 1] = o end }
+  end }
+sound = require("src.sound")
+state.scene, scene.active, inside, player.action = "place", false, false, nil
+state.options.sound = 10
+today.key, today.hour = "spring", 12
+run(5)
+assert(started == 1, "one thread, got " .. started)
+local breeze = 0
+for _, o in ipairs(sent) do if o.file == "wind" then breeze = breeze + 1 end end
+assert(breeze > 5 and breeze < 80, "a fading sound sends a few orders, not one a frame, got " .. breeze)
+local before = #sent
+run(10); assert(#sent == before, "nothing to say when nothing changes")
+run(130)
+local piece
+for _, o in ipairs(sent) do if o.tell then piece = o end end
+assert(piece and piece.file == "first_light" and piece.kind == "stream", "the farm's piece is ordered")
+back[1] = piece.tell - 1; run(1); before = #sent
+run(500); assert(#sent == before, "an old piece's end doesn't count: this one is still playing")
+back[1] = piece.tell; run(1); run(490)
+assert(sent[#sent].tell == piece.tell + 1, "once it's over, the next comes after the silence")
+sound.update(1 / 60, state, true); sound.update(1 / 60, state, true)
+assert(sent[#sent].order == "pause" and sent[#sent - 1].order ~= "pause", "told to pause once")
+sound.update(1 / 60, state, false); assert(sent[#sent].order == "resume")
+sound.quit(); assert(sent[#sent].order == "quit" and waited == 1, "the thread ends with the game")
 print("sound: all good")

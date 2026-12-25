@@ -104,6 +104,13 @@ function sprites.load()
     sprites.farmhousePainted = love.graphics.newImage(paintedHouse.file)
     sprites.farmhousePainted:setFilter("linear", "linear")
     -- its porch railing on its own, drawn over Thea when she's on the porch
+    -- and its porch floor, railings and steps on their own (tools/cut_porch.py),
+    -- which stay while the rest of the house fades for the roof lift-off
+    local porch = paintedHouse.file:gsub("%.png$", "_porch.png")
+    if love.filesystem.getInfo(porch) then
+      sprites.farmhousePaintedPorch = love.graphics.newImage(porch)
+      sprites.farmhousePaintedPorch:setFilter("linear", "linear")
+    end
     local rail = paintedHouse.file:gsub("%.png$", "_rail.png")
     if love.filesystem.getInfo(rail) then
       sprites.farmhousePaintedRail = love.graphics.newImage(rail)
@@ -682,10 +689,11 @@ end
 -- icon at the same size. Same arguments as drawing the crop picture.
 function sprites.drawProduce(id, x, y, s)
   local crop = require("data.crops")[id]
-  if crop and crop.flower then
+  local bloom = crop and (crop.flower or crop.looks)    -- (looks: a stand-in picture)
+  if bloom then
     -- a cut flower's bloom: a painted 48x48 picture, at half size
-    local sheet = sprites.painted[crop.flower[3][1]]
-    local pose = sheet and sheet.def.poses[crop.flower[3][2]]
+    local sheet = sprites.painted[bloom[3][1]]
+    local pose = sheet and sheet.def.poses[bloom[3][2]]
     if pose then
       love.graphics.draw(sheet.image, sheet.quads[pose.row][pose.frames[1]], x, y, 0, s * painted.scale, s * painted.scale)
     end

@@ -22,28 +22,50 @@ local function onTile(spot, col, row)
 end
 
 -- A new game (main.lua resetFarm): rust on Dad's tools, Mum's seed tins in the
--- grass, and her green onions up again
+-- grass, her walking onions up again, and Dad's sunchokes
 function finds.newFarm(farm)
   local f = { rusty = {}, tins = {} }
   farm.finds = f
   for _, r in ipairs(data.rust) do f.rusty[r.tool] = true end
   for _, t in ipairs(data.tins) do f.tins[t.id] = true end
   local crops = require("data.crops")
-  for _, s in ipairs(data.onions.spots) do
-    local p = farm.plotAt(s[1], map.regions.farm.first + s[2] - 1)
-    p.soil, p.mowed, p.wild = "bed", true, 0
-    p.crop, p.growth = data.onions.crop, crops[data.onions.crop].growTime
+  -- Mum's walking onions in her garden, and Dad's sunchokes by the lane
+  for _, patch in ipairs({ data.onions, data.sunchokes }) do
+    for _, s in ipairs(patch.spots) do
+      local p = farm.plotAt(s[1], map.regions.farm.first + s[2] - 1)
+      p.soil, p.mowed, p.wild = "bed", true, 0
+      p.crop, p.growth = patch.crop, crops[patch.crop].growTime
+    end
   end
+  finds.overgrow(farm)
   farm.version = farm.version + 1
 end
 
--- How many of those onions still stand (they aren't the player's own planting)
+-- Mum's garden has gone to weeds: she pulls them by hand (farm.apply "pull"), and the soil
+-- under them is ready to rake (Hans, 2026-12-25). Once for each farm; only ground nobody
+-- has worked. Called for a new farm, and for one saved before its first bed was planted.
+function finds.overgrow(farm)
+  if not farm.finds or farm.finds.garden then return end
+  farm.finds.garden = true
+  local g = data.garden
+  for row = g[2], g[4] do for col = g[1], g[3] do
+    local p = farm.plotAt(col, map.regions.farm.first + row - 1)
+    if p and p.field and not p.crop and p.soil == "hard" and not p.blocked and not p.cover then
+      p.soil, p.wild, p.overgrown = "fallow", 0, true
+    end
+  end end
+  farm.version = farm.version + 1
+end
+
+-- How many of those onions and sunchokes still stand (they aren't the player's own planting)
 function finds.onions(farm)
   local n = 0
   if not (farm.finds and farm.finds.tins) then return n end
-  for _, s in ipairs(data.onions.spots) do
-    local p = farm.plotAt(s[1], map.regions.farm.first + s[2] - 1)
-    if p.crop == data.onions.crop then n = n + 1 end
+  for _, patch in ipairs({ data.onions, data.sunchokes }) do
+    for _, s in ipairs(patch.spots) do
+      local p = farm.plotAt(s[1], map.regions.farm.first + s[2] - 1)
+      if p.crop == patch.crop then n = n + 1 end
+    end
   end
   return n
 end

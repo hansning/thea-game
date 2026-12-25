@@ -38,7 +38,17 @@ quests.hooks = {
     local what = step.what
     if step.kind == "sort" then return house.sortedCount() end
     if step.kind == "plant" then return #farm.cropPlots() - require("src.farm_finds").onions(farm) end   -- (planted before the task came along)
-    if step.kind == "shed" then return farm.rebuilt[game.SHED] and 1 or 0 end
+    if step.kind == "scrub" then
+      local left = 0
+      for _ in pairs(farm.finds and farm.finds.rusty or {}) do left = left + 1 end
+      return #require("data.farm_finds").rust - left
+    end
+    if step.kind == "clear" then
+      local n = 0
+      for _ in pairs(farm.cleared) do n = n + 1 end
+      return n
+    end
+    if step.kind == "shed" then return game.hasShedTools() and 1 or 0 end
     if step.kind == "tame" then
       local a = critters.get(what)
       return (a and a.tame) and 1 or 0

@@ -172,8 +172,9 @@ local function findTarget()
     return { kind = "raccoon", label = "Shoo" }
   end
   -- an animal close by: pet a friend, or offer a carrot to a wild one
+  -- (but someone to talk to comes before a pet at her heels: it can be petted any time)
   local animal = critters.inReach(player)
-  if animal then
+  if animal and not (animal.tame and villagers.inReach(player)) then
     local t = { kind = "critter", animal = animal }
     if animal.tame then
       if critters.canOfferLesson(animal, day.number) then
@@ -244,19 +245,15 @@ local function findTarget()
   local counter = letter == "(" and map.regions[map.regionOfRow(fr) or ""]
   if counter and counter.building then building = counter.building end
   if building and building.def and map.isRuined(building.def) then
-    if building.def.ruin == "broken" then
-      -- the garden shed: shift the fallen boards from its front
-      local t = { kind = "ruin", building = building.def, col = fc, row = fr, note = building.def.name }
-      if player.energy < game.energyCost("clearShed") then t.note = "I'm too tired. I need a rest in bed"
-      else t.label = "Clear the boards" end
-      return t
-    end
     -- a burnt-out farm building: only its foundation is left (data/places.lua "ruin")
     return { kind = "ruin", building = building.def, col = fc, row = fr, label = "Look", note = building.def.name }
   end
   if building and building.def and building.def.open then
     -- the open workshop: its rack, its bench, or just floor to walk on
     local spot = require("src.workshop").spotAt(fc, fr)
+    if spot == "rack" and not game.hasShedTools() then
+      return { kind = "rack", first = true, col = fc, row = fr, label = "Take the tools", note = "Dad's tool rack" }
+    end
     if spot == "rack" then return { kind = "rack", col = fc, row = fr, label = "Swap tools", note = "The tool rack" } end
     if spot == "bench" then
       local rusty = require("src.farm_finds").rusty(farm)
@@ -275,7 +272,7 @@ local function findTarget()
     if def.shop == "hardware" then open = day.hour >= hardware.open and day.hour < hardware.close end
     return { kind = "building", building = def, number = building.number, keeper = keeper, open = open,
              label = counter and (open and def.shop and "Shop" or "Ring the bell")
-                     or ((open and def.shop) and "Go in" or "Knock"), note = def.name }
+                     or ((open and def.shop) and "Go in" or building.region == "farm" and "Look" or "Knock"), note = def.name }
   end
   if letter == "N" then return { kind = "notice", col = fc, row = fr, label = "Read the notice board" } end
   -- something to look at in the neighbouring farms and wild areas
@@ -363,7 +360,7 @@ local function findTarget()
   -- the mailbox: seed orders come here; the farm stand: sell produce
   if letter == "Q" then
     return { kind = "mailbox", col = fc, row = fr,
-             label = market.hasMail() and "Collect mail" or "Seed catalogue" }
+             label = market.hasMail() and "Collect mail" or "Order seeds" }
   end
   if letter == "S" then
     return { kind = "stand", col = fc, row = fr, label = "Farm stand" }
@@ -461,6 +458,15 @@ local function findTarget()
   -- any other chair or pew: sit down (src/sit.lua)
   local seat = require("src.sit").target(fc, fr)
   if seat then return seat end
+  -- Marguerite's bread, on the kitchen counter until the first night is over
+  if letter == "u" and require("src.opening").breadOut() and map.regionOfRow(fr) == "house" then
+    return { kind = "bread", col = fc, row = fr, label = "Take the bread", note = "Marguerite's rye bread" }
+  end
+  -- Mum's seed catalogue on the kitchen table: look through it here, order at the mailbox
+  if letter == "T" and map.regionOfRow(fr) == "house" then
+    return { kind = "catalogue", col = fc, row = fr, label = "Look at the seeds", note = "Mum's seed catalogue" }
+  end
+
   -- the rest of the furniture: have a look
   local houseLook = houseData.looks[letter] or require("data.farmhouse").looks[letter]   -- (the bathroom, stairs, rotten boards)
   if map.isInside(fc, fr) and houseLook then
@@ -475,7 +481,7 @@ local function findTarget()
     local t = { kind = "well", col = fc, row = fr }
     if not map.onFarm(fr) then t.note = letter == "u" and "A kitchen sink" or "A well. Cold and clear"
     elseif tool.id ~= "base.watering_can" then
-      t.note = pond and "The pond. I could fill the can here, or reshape it with the shovel"
+      t.note = pond and "The pond. I could fill the can here"
         or (pump and "Dad's old pump. I could fill the can here")
         or (letter == "u" and "The kitchen sink. I could fill the can here")
         or "The well. I could fill the can here"
@@ -576,17 +582,21 @@ local function findTarget()
       elseif state.placing=="base.insect_net" then t.note="I need a raked bed without a trellis."
       elseif spot and farm.isTall(spot) then t.note = "Too tall to cover. I should mow it first"
       else t.note = "It won't fit here" end
-    elseif spot and not spot.crop and not spot.blocked and not spot.vineOf and not farm.isWater(spot)
+    elseif spot and not spot.crop and not spot.blocked and not spot.vineOf and not farm.isSunk(spot)
         and not farm.underCover(spot) then t.label = "Set " .. game.placingName(state.placing) .. " here"
     else t.note = "I need an empty patch of ground for this" end
     return t
   end
 
-  -- Generous: the plot she faces, or else the one she's standing on
+  -- Generous: the plot she faces, or else the one she's standing on; or the closest one
+  -- her tool can work, if it can't do anything there (src/held_tools_context.lua aim)
   local plot = facingPlot or farm.plotAt(player.feetTile())
+  local aimed = game.aim(facingPlot)
+  if aimed and aimed ~= facingPlot then plot, facingPlot = aimed, aimed end
+  local turned = aimed ~= nil and aimed == plot and aimed ~= farm.plotAt(fc, fr)
   if not plot then return { kind = "none", col = fc, row = fr } end
 
-  local t = { kind = "plot", plot = plot, col = plot.col, row = plot.row }
+  local t = { kind = "plot", plot = plot, col = plot.col, row = plot.row, aimed = turned or nil }
   if plot==facingPlot and plot.trellis and not plot.crop then
     t.bHint, t.liftTrellis = "Lift trellis", true
   end
@@ -615,6 +625,10 @@ local function findTarget()
     end
     return t
   end
+  if plot.overgrown and not plot.crop and tool.action ~= "dig" and tool.action ~= "pile" then
+    t.action, t.label, t.note = "pull", "Pull the weeds", "Mum's garden, gone to weeds"
+    return t
+  end
   local underFoot = plot ~= facingPlot
   -- the shovel lifts a cold frame or tunnel section off again
   local poly = farm.polyTunnelAt(plot.col, plot.row)
@@ -636,26 +650,34 @@ local function findTarget()
   end
   if (tool.action == "dig" or tool.action == "pile") and underFoot then
     t.note = "Which bit of ground should I reshape?"
-  elseif tool.action == "dig" and plot.field and (soil == "hard" or soil == "grass") and not plot.crop then
-    -- on farmland the shovel digs the soil over, like a slower broadfork
-    t.action, t.label, t.energyKey = "loosen", "Dig over", "digOver"
   elseif tool.action == "dig" then
+    -- the shovel digs a hole, and fills a hole in again. Nothing else: opening a
+    -- garden bed is the broadfork's job (Hans, 2026-12-25)
     if plot.crop then t.note = "Something is growing here"
-    elseif plot.height <= -1 then t.note = "This pond can't get any deeper"
+    elseif farm.isSunk(plot) and plot.startHeight < 0 then t.note = "The old pond. Best left for the frogs"
+    elseif farm.isSunk(plot) and bag.count("base.earth") > 0 then
+      t.action, t.label, t.energyKey = "pile", "Fill it in", "fillIn"
+    elseif farm.isSunk(plot) then t.note = "I've no earth left to fill this in. Digging gives me some"
+    elseif not farm.canApply({ type = "dig", plot = plot.id }) then t.note = "No digging here"
     else
       t.action = "dig"
-      t.label = plot.height == 0 and "Dig a pond" or "Dig down"
+      t.label = plot.height == 0 and "Dig a hole" or "Dig down"
     end
   elseif tool.action == "pile" then
-    if bag.count(tool.item) <= 0 then t.note = "I'm out of earth. I'll have to dig some up with the shovel"
+    if bag.count(tool.item) <= 0 then t.note = "I'm out of earth. The shovel would dig some up"
     elseif plot.crop then t.note = "Something is growing here"
     elseif plot.height >= 2 then t.note = "That's as high as I can pile it"
     else
       t.action = "pile"
+      if farm.isSunk(plot) then t.energyKey = "fillIn" end
       t.label = (plot.height < 0 and "Fill in" or "Pile up") .. " (" .. bag.count(tool.item) .. " earth)"
     end
   elseif farm.isWater(plot) then
     t.note = "That's the pond"
+  elseif farm.isSunk(plot) then
+    if tool.action == "water" and state.water >= state.canCapacity then t.action, t.label = "pour", "Make a pond"
+    elseif tool.action == "water" then t.note = "The shovel fills this hole in. A full can would make it a pond"
+    else t.note = "A hole. The shovel fills it in again (L / R)" end
   elseif tool.action == "fork" then
     t.note = "Dad's fork is for lifting carrots and onions, once they're ready"
   elseif tool.action == "mow" then
@@ -676,7 +698,7 @@ local function findTarget()
     elseif soil == "loose" and not plot.crop then t.action = "rake"
     elseif soil == "bed" then t.note = "Already raked smooth"
     elseif plot.crop then t.note = "Something is growing here"
-    else t.note = "Dad always loosened the soil first. I could dig it over with the shovel" end
+    else t.note = "Dad always loosened the soil first. That's what his broadfork is for" end
   elseif tool.action == "plant" then
     local young = tool.row and 0 or bag.count(state.seed .. "_seedling")     -- seedlings go in before seeds (the push seeder only takes seeds)
     if not plot.crop and market.seeds(state.seed) <= 0 and young <= 0 then
@@ -720,7 +742,7 @@ local function findTarget()
   end
   if t.action then
     if player.energy < game.energyCost(t.energyKey or t.action) then
-      t.action, t.label = nil, nil
+      t.action, t.label, t.tired = nil, nil, true
       t.note = "I'm too tired. I need a rest in bed"
     else
       t.label = t.label or tool.verb

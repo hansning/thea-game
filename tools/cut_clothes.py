@@ -104,7 +104,9 @@ def sort_parts(a, bottom, shoe, zones=None, legs=False):
     line = (v < 0.25) & solid                       # outlines belong to whatever they go round
     if zones is None:                               # the jeans themselves
         low = Y > np.where(COL == 6, 66, 49)
-        feet = (Y > np.where(COL == 6, 86, 78)) | ((COL == 2) & (X < 33) & (Y > 62))
+        # (crouching from the front, the forward boot stands taller than the one she kneels on)
+        shin = (COL == 6) & (np.arange(H)[:, None] < FH) & (X > 53) & (Y > 77)
+        feet = (Y > np.where(COL == 6, 86, 78)) | ((COL == 2) & (X < 33) & (Y > 62)) | shin
     else:
         low = nd.binary_dilation(zones == BOTTOM, iterations=4)
         feet = nd.binary_dilation(zones == SHOES, iterations=3)
@@ -112,6 +114,8 @@ def sort_parts(a, bottom, shoe, zones=None, legs=False):
     seeds = np.where(solid & ~line, TOP, 0)
     seeds[bottom(h, s, v) & solid & ~line & low & ~skin] = BOTTOM
     seeds[shoe(h, s, v) & solid & (~line | (shoe is dark)) & feet & ~skin] = SHOES
+    if zones is None:                               # the pale cuff above that boot
+        seeds[shin & solid & ~line & ~skin & (seeds == TOP) & (Y < 88)] = BOTTOM
     for k in (TOP, BOTTOM, SHOES):                  # specks join what's round them
         lab, sizes = islands(seeds == k)
         for i, z in enumerate(sizes, 1):

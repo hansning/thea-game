@@ -1004,13 +1004,11 @@ local data = {
             ruin = "burnt",
             ruinText = "The barn can wait. I'm not ready to look at it. The stones are still standing, though, strong as ever.",
             closed = "Mum and Dad's old barn. Swallows nest in the rafters; it's empty, waiting for animals." },
-    -- the garden shed by the yard (Hans, 2026-12-09): it starts broken,
-    -- blocked by fallen boards; clearing them finds Dad's scythe, rake and axe
-    -- (data/tools.lua from = "shed"), and then it's an open workshop: a roof on
-    -- posts to walk under, with a tool rack and a workbench (Hans, 2026-12-24).
+    -- the garden shed by the yard: an open workshop, a roof on posts to walk
+    -- under, with a tool rack and a workbench (Hans, 2026-12-24). It's open
+    -- from the start (Hans, 2026-12-25: "you should be able to get in at the
+    -- beginning"); it used to start blocked by fallen boards.
     [3] = { id = "base.garden_shed", name = "The garden shed", structure = "workshop", open = require("data.workshop"), wall = "fence_light", roof = "barn_dark", trim = "fence_dark",
-            ruin = "broken",
-            ruinText = "Dad's garden shed. Its roof has a hole and fallen boards block the way in. I can see his tools behind them.",
             closed = "My workshop. Dad's tools, right where he kept them." },
     [2] = { id = "base.farm_greenhouse", name = "The greenhouse", art = "greenhouse", wall = "cream", roof = "sky", trim = "fence_dark",
             inside = "greenhouse",

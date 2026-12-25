@@ -3,6 +3,21 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-25
+- The first jobs in a new order: tidy inside, tidy the yard (the last piece hides a page of Mum's journal, "Spring is when we get started"), clean up the tool shed (take the tools down, scrub the rust off three), then Mum's garden: pull the weeds by hand, rake, plant, water.
+- Dad's broadfork isn't in the shed at first: Owen brings it back in the first summer, with a small job for it. Farms that already had the shed's tools keep it.
+- Easier aiming: when the tool in her hand can't work the spot in front of her, A works the closest one that it can. The shovel and the axe still only work where she points.
+- Opening, from Hans's play-test: Thea starts with empty hands and finds every tool on the shed's rack (the shed stands open from the start). The tool in her hand never changes by itself: L and R pick it, and a note says which one the ground needs. She can carry three big tools instead of two.
+- The shovel and the broadfork are two tools again: the broadfork opens garden soil, the shovel digs a plain hole and fills it back in (A again, free even when tired). A full watering can turns a hole into a pond.
+- Bare earth outside the garden is a rounded patch, not a square, and turns back to grass in three days. Garden beds stay open.
+- Walking, running, planting and filling a hole cost no energy, and other jobs about half of what they did.
+- Marguerite's bread is on the kitchen counter; taking it says how to eat it. Mum's seed catalogue is on the kitchen table to look through; seeds are still ordered at the mailbox. Short lessons for the notebook, the backpack and the catalogue.
+- A new first job, "Tidy the yard": pick up five boards or tins. The first tin has dents in it.
+- The first scene shows the hero walking in from the lane. She wakes right beside the bed. The speed counter is on by default and easier to read. The notebook says Harrowmere instead of the County.
+- Mum's fenced garden is straight down from the front door, with her walking onions coming back in it; Dad's sunchokes grow by the lane, and the cellar is up and to the left of the house.
+- Farm moves from Hans's first play: the barn sits in the field east of the gate, the farm stand and mailbox by the gate, Mum and Dad's stones in the far top corner, Mum's cellar between her garden and the house, and the bees over the wildflowers. Old saves move with them (save version 32).
+- The garden shed is open from the start. The greenhouse shows one set of walls from outside. The farmhouse porch stays while the roof lifts off, and Thea glides through lift-off doorways instead of jumping. The shed's and burnt barn's ink lines are thinner and lighter (tools/soften_lines.py).
+- Leo is slightly taller than Thea, as in the look Hans picked, in the game, on the choosing page and in the mirror. His leg is whole again when he crouches, and their hips no longer smear as their arms swing.
+- The farm stutters much less on the handheld (from the R36's own speed log): townspeople no longer work out their way round Bramblewick while you're on the farm, sounds play beside the game instead of holding it up, and the ground ahead of Thea takes half the work and is ready before she gets there.
 - Choosing who comes home, and trying on clothes and haircuts at the mirror, is quick now (it took the R36 about 3 seconds a shirt), and the hero is sharp on both pages. New clothes are finished in the background while you look around.
 - The slow-moment log says whether the handheld runs Lua the fast way.
 - Bramblewick has its hooligans (Hans): Dez and Pim, two bored teenagers who call themselves the Night Herons. In the third spring, after two years of watching the farm come back, they write to own up: Mum's smashed cold frames were their doing ("Stones in the glass"). Bring 6 wood, and they mend every frame and build two more. Until then nobody says who did it. Their pictures are stand-ins until they're painted.
@@ -13,6 +28,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - After Hans's play-test: footsteps on grass and paths are a soft, quiet pat instead of a hiss, and running no longer sounds like shuffling; watering is a gentle low pour; birds sing only in the morning, for a shorter while.
 
 ## 2026-12-24
+- Day one polish, from playing it through as Thea and Leo with the cat and the dog: until the first tasks are done the shovel only turns soil over (a second press on the first bed dug a pond), the shed no longer flashes its old walls when its boards are cleared, Mum's greenhouse says "Look" instead of "Knock", talking to someone comes before petting the animal at your heels, and tree shadows are lighter and fade slowly, so no dark squares show on the ground before sunset.
+- 2026-12-25: A building standing in front of a room Thea is in is now only a faint ghost over it, so the room's tables and shelves are easy to see (the café's stone neighbour hid too much).
 - Thea and Leo run left, right too, in every outfit, and Leo's loafers look whole from behind.
 - Thea and Leo can sit down (A) on the café, inn and hall chairs, the church pews, the farmhouse table and the café chairs on the street, and they sit in the canoe instead of standing in it. Any clothes, hair or hat: their usual picture is bent at the hips and knees.
 - Every seat has a map of its surfaces (data/seats.lua), so the backrest covers whoever sits there and the seat does not. The gaps between the wooden chairs' slats are see-through now, not white.

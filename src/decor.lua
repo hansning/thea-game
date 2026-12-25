@@ -27,7 +27,7 @@ function D.problem(farm,p,id)
   if #farm.decor>=D.limit then return "I can have 60 decorations. I'll lift one first." end
   if not D.known(id) or bag.count(id)<1 then return "I'll need to make one first." end
   if not p or map.regionAt(p.col,p.row)~="farm" or p.crop or p.blocked or p.vineOf or p.trellis
-    or farm.underCover(p) or farm.standingOn(p) or farm.isWater(p) or map.repairAt(p.col,p.row)
+    or farm.underCover(p) or farm.standingOn(p) or farm.isSunk(p) or map.repairAt(p.col,p.row)
     or map.isSolid(p.x,p.y) then return "I need open, dry ground on the farm." end
 end
 

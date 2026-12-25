@@ -76,7 +76,7 @@ end
 -- The small heading above each kind of row (short: the details of the chosen
 -- row say the rest)
 local HEADINGS = { store = "Put in", withdraw = "Take out", place = "Build", eat = "Eat", cook = "Cook",
-                   rack = "Carry two big tools", stand = "Put out to sell", takeBack = "Take back",
+                   rack = "Carry three big tools", stand = "Put out to sell", takeBack = "Take back",
                    load = "Load for Fivesday market", unload = "Load for Fivesday market",
                    tray = "On the bench", sow = "Sow a tray",
                    order = "Seeds by mail", hen = "Hens by mail", bees = "Bees by mail", plough = "Help from " .. farming.plough.who,
@@ -113,7 +113,7 @@ function menus.rows(state, ctx)
     end
     return rows
   end
-  if state.menu == "mail" or state.menu == "shop" then
+  if state.menu == "mail" or state.menu == "shop" or state.menu == "catalogue" then
     local rows = {}
     local kind = state.menu == "shop" and "buy" or "order"
     -- by mail you can also hire the neighbour to plough a new field
@@ -162,7 +162,7 @@ function menus.rows(state, ctx)
     return rows
   end
   if state.menu == "rack" then
-    -- the big tools: Thea carries two at a time
+    -- the big tools: Thea carries three at a time
     local rows = {}
     for _, t in ipairs(ctx.tools) do
       if t.size == "big" and (not ctx.owned or ctx.owned(t)) then
@@ -470,7 +470,7 @@ local function drawList(state, ctx, title)
 
   -- top right: Thea's money in the shops, or what's in her bag
   -- (carrots, wood, stone, fibre, mulch) at the stove and the rack
-  local shopping = state.menu == "stand" or state.menu == "mail" or state.menu == "shop" or state.menu == "hardware" or state.menu == "bakery" or state.menu == "apothecary"
+  local shopping = state.menu == "stand" or state.menu == "mail" or state.menu == "catalogue" or state.menu == "shop" or state.menu == "hardware" or state.menu == "bakery" or state.menu == "apothecary"
   if state.menu == "cellar" then
     love.graphics.setFont(small)
     love.graphics.print("Only food in my bag counts for sales, cooking and tasks.", x + 24, top)
@@ -586,7 +586,7 @@ local function drawList(state, ctx, title)
 
   love.graphics.setFont(small)
   love.graphics.setColor(palette.get("bark"))
-  love.graphics.printf("Up/Down choose   " .. (state.menu == "shop" and "L/R jump   " or "") .. "A " .. (({ cellar = "move one", cook = "cook", bench = "sow", stand = "sell, take back or load", mail = "order", shop = "buy", hardware = "buy", bakery = "buy or sell", apothecary = "sell" })[state.menu] or "pick") .. "   B close",
+  love.graphics.printf("Up/Down choose   " .. (state.menu == "shop" and "L/R jump   " or "") .. "A " .. (({ cellar = "move one", cook = "cook", bench = "sow", stand = "sell, take back or load", mail = "order", catalogue = "how to order", shop = "buy", hardware = "buy", bakery = "buy or sell", apothecary = "sell" })[state.menu] or "pick") .. "   B close",
     x, y + h - small:getHeight() - 12, w, "center")
 end
 
@@ -600,6 +600,7 @@ function menus.draw(state, ctx)
   elseif state.menu == "rack" then drawList(state, ctx, "Tool rack")
   elseif state.menu == "stand" then drawList(state, ctx, "Farm stand")
   elseif state.menu == "mail" then drawList(state, ctx, "Mail order")
+  elseif state.menu == "catalogue" then drawList(state, ctx, "Seed catalogue")
   elseif state.menu == "shop" then drawList(state, ctx, "General store")
   elseif state.menu == "hardware" then drawList(state, ctx, "Hardware store")
   elseif state.menu == "bakery" then drawList(state, ctx, "Bakery")

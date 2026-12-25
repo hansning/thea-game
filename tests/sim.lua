@@ -112,7 +112,7 @@ end
 local counts = {}
 for _, p in ipairs(farm.plots) do counts[p.soil] = (counts[p.soil] or 0) + 1 end
 check(counts.fallow > #farm.plots / 2, "most of the farm is fallow (" .. counts.fallow .. " of " .. #farm.plots .. ")")
-check(counts.hard == 94, "the beds have 94 tiles of packed soil")
+check(counts.hard == 70, "the beds have 70 tiles of packed soil")
 local function firstWith(soil)
   for _, p in ipairs(farm.plots) do if p.soil == soil and not p.crop then return p end end
 end
@@ -125,7 +125,7 @@ check(not act("mow", f), "can't mow twice")
 check(not act("loosen", f), "mowed grass outside a field can't be broadforked (not farmland)")
 check(act("plough", f) and f.field and f.soil == "loose", "the neighbour's horses plough it into farmland")
 check(not act("plough", f), "can't plough a field twice")
--- the garden shed starts broken (its door blocked); clearing it is a rebuild
+-- the garden shed is open from the start (Hans, 2026-12-25)
 do
   local shed
   for _, t in ipairs(map.find("3")) do
@@ -133,9 +133,7 @@ do
     if b and b.region == "farm" then shed = b end
   end
   check(shed and shed.def.id == "base.garden_shed", "the farm has a garden shed")
-  check(shed and farm.isRuined(shed.def) and #map.shapeOf(shed.col1, shed.row1) > 0, "it starts broken, and solid")
-  check(farm.apply({ type = "rebuild", id = "base.garden_shed" }) and not farm.isRuined(shed.def), "clearing the door opens it")
-  farm.rebuilt["base.garden_shed"] = nil
+  check(shed and not farm.isRuined(shed.def), "it starts open")
 end
 -- a new field is drawn between two corner stakes, any way round, sides capped
 do
@@ -589,8 +587,17 @@ save.clear()
 farm.setup()
 local spot = farm.plotAt(20, 5)
 check(spot.height == 0, "ground starts level")
-check(farm.apply({ type = "dig", plot = spot.id }) and farm.isWater(spot), "digging level ground makes a pond")
-check(not farm.apply({ type = "plant", plot = spot.id, crop = "base.carrot" }), "can't plant in a pond")
+check(farm.apply({ type = "dig", plot = spot.id }) and farm.isSunk(spot) and not farm.isWater(spot), "digging makes a hole, not a pond")
+check(not farm.apply({ type = "plant", plot = spot.id, crop = "base.carrot" }), "can't plant in a hole")
+check(farm.apply({ type = "pile", plot = spot.id }) and spot.height == 0 and spot.soil == "loose" and not spot.dry and not spot.under,
+  "the earth goes back in")
+for _ = 1, 3 do farm.growWild(false) end
+check(spot.soil == "grass", "and three mornings later it's grass again")
+farm.apply({ type = "dig", plot = spot.id })
+check(farm.apply({ type = "pour", plot = spot.id }) and farm.isWater(spot), "a can of water makes the hole a pond")
+local beside = farm.plotAt(21, 5)
+check(farm.apply({ type = "dig", plot = beside.id }) and farm.isWater(beside), "a hole beside a pond fills by itself")
+farm.apply({ type = "pile", plot = beside.id })
 check(not farm.apply({ type = "dig", plot = spot.id }), "a pond can't go deeper")
 farm.apply({ type = "pile", plot = spot.id }); farm.apply({ type = "pile", plot = spot.id })
 check(spot.height == 1, "earth fills the pond and makes a mound")
@@ -1234,7 +1241,7 @@ do
   p.energy = 80
   local walked, ran = go(0), go(1)
   check(walked > 0 and ran > walked * 1.3, "she can run on the map (" .. math.floor(walked) .. " then " .. math.floor(ran) .. ")")
-  check(p.energy < 80, "and it costs a little energy, as on the farm")
+  check(p.energy == 80, "and it's free, as on the farm")
   p.energy = energy
 end
 -- the cloud clears bit by bit, once the land under it is drawn
@@ -1590,8 +1597,8 @@ do
     return math.floor(player.x-300+0.5)
   end
   check(stride(false,5,false,1)==90 and player.energy==5, "walk")
-  check(stride(true,5,false,1)==144 and math.abs(player.energy-4)<0.001, "run")
-  check(stride(true,0,false,1)==90, "tired")
+  check(stride(true,5,false,1)==144 and player.energy==5, "run, for free")
+  check(stride(true,0,false,1)==144, "even when tired")
   check(stride(true,5,true,1)==90, "indoors")
   check(stride(true,5,false,3)==144, "run at triple world speed")
   critters.reset()

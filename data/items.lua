@@ -8,7 +8,7 @@ local items = {
   ["base.wood"]  = { name = "Wood",  icon = 8,  about = "Fallen branches. A few turn up each morning." },
   ["base.stone"] = { name = "Stone", icon = 9,  about = "Turns up when you loosen the soil, or lies about the farm." },
   ["base.fibre"] = { name = "Fibre", icon = 10, about = "Cut grass. You get some every time you mow." },
-  ["base.earth"] = { name = "Earth", icon = 16, about = "Dug up with the shovel. Pile it up to raise the ground, or fill a pond." },
+  ["base.earth"] = { name = "Earth", icon = 16, about = "Dug up with the shovel. Pile it up to raise the ground, or fill a hole or a pond." },
   ["base.trellis"] = {name="Trellis",icon=8,about="Set before planting or beside a sprout. Lift with B when empty."},
   ["base.mulch"] = { name = "Straw mulch", icon = 7, about = "Spread it on a plot to keep it wet longer." },
   ["base.scarecrow"] = { name = "Scarecrow", icon = 18, about = "Set it down near your crops (A). Move it every few days." },

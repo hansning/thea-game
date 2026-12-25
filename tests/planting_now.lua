@@ -9,7 +9,7 @@ local days=require("data.calendar").daysPerSeason
 local menus=require("src.menus")
 require("src.stats").newGame("base.engineer")
 farm.setup()
-local p=farm.plotAt(28,26)
+local p=farm.plotAt(30,26)
 p.soil="bed"
 farm.worked={p}
 local seen={}

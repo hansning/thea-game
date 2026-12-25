@@ -94,9 +94,8 @@ local state = {
   message = "", messageTimer = 0,   -- a short line shown above the tool bar
   target = {},                      -- what A would do right now (worked out every frame)
   toolIndex = 1,                    -- which tool in her hand list she's holding
-  carried = { "base.shovel" },      -- her big tools in hand, two at most (the rest are on the rack)
-  learned = {},                     -- tools learned as skills (data/tools.lua from = "skill"), by ID
-  manualTile = nil,                 -- the tile she picked a tool for herself (L / R)
+  carried = {},                     -- her big tools in hand, three at most (the rest are on the rack)
+  learned = {},                     -- "base.shed_tools" = she has taken the shed's tools down
   water = farming.canCapacity,      -- how much is in the watering can
   canCapacity = farming.canCapacity,
   speedIndex = farming.startSpeed,  -- how fast time passes (see farming.speeds)
@@ -121,7 +120,7 @@ local state = {
 
 local game = { state = state }
 
-local BEE_YARD = { x = 25 * 24, y = 22 * 24 }   -- where bees buzz about otherwise
+local BEE_YARD = { x = 45 * 24, y = 22 * 24 }   -- where bees buzz about otherwise: the wildflower meadow east of the lane (Hans 2026-12-25: not round the mailbox)
 
 local doorway = nil       -- while walking through a door: { t = 0 to 1, ... }
 local DOORWAY_TIME = 0.7  -- seconds for the zoom through a door
@@ -279,7 +278,7 @@ function love.load()
 end
 
 -- How much energy an action takes (0 if it's free)
--- (action can also be a key of its own, like "digOver" for the shovel on farmland)
+-- (action can also be a key of its own, like "fillIn" for the shovel on a hole)
 local function energyCost(action)
   if testing.on and testing.freeEnergy then return 0 end   -- testing mode (data/testing.lua)
   return stats.energyCost(farming.energyCost[action] or 0)   -- (less with Strength)
@@ -454,7 +453,9 @@ local function resetFarm()
   house.reset()
   deterrents.reset()
   game.toolById("base.watering_can").icon = 4   -- the small can again
-  state.carried, state.learned = { "base.shovel" }, {}   -- the shed holds the rest
+  state.carried, state.heldId = {}, nil                      -- empty hands: the tools hang in the shed,
+  state.learned = { ["base.shed_tools"] = false }            -- (true once she takes them down)
+  farm.rebuilt[game.SHED] = true                             -- which stands open from the start
   state.canCapacity = farming.canCapacity
   state.water = state.canCapacity
   state.toolIndex, state.speedIndex, state.menu = 1, farming.startSpeed, nil
@@ -525,9 +526,8 @@ local function openingContext()
   return {
     region = map.regionAt(player.feetTile()), water = state.water, seeds = seeds,
     late = day.hour >= require("data.opening").lateHour,
-    -- worn down, and hasn't had lunch yet
-    hungry = farm.finds and player.energy < require("data.opening").lunch.below
-      and not (farm.finds.thought and farm.finds.thought.lunch),
+    -- the memories and lessons she's had already (nil on farms from before them)
+    had = farm.finds and (farm.finds.thought or {}),
     -- still farming in clothes from the city, with boxes left that may hold something better
     cityClothes = farm.finds and not (farm.finds.thought and farm.finds.thought.clothes)
       and wardrobe.worn.bottom ~= "base.trousers" and not wardrobe.worn.full
@@ -770,7 +770,7 @@ local function updatePlace(dt, dx, dy)
     elseif door then doorway = { t = 0, goingIn = goingIn, door = door } end
   end
 
-  game.autoPickTool()
+  game.noteTool()
   state.target = game.findTarget()
   -- B is the wildlife button: crate a tired animal, or net a bug
   if not catching.crate and not state.placing then
@@ -783,11 +783,11 @@ local function updatePlace(dt, dx, dy)
       if bug then t.bHint = "Net the " .. bug.def.one end
     end
   end
-  if state.missingTool and not state.target.action and not state.target.label then
+  if state.missingTool and not state.target.action and not state.target.label and not state.target.tired then
     local m = state.missingTool
-    if game.toolOwned(m) then state.target.note = "This needs the " .. m.name:lower() .. ". It's on the rack in the shed"
-    elseif m.from == "shed" then state.target.note = "This needs the " .. m.name:lower() .. ". Maybe Dad left it in the garden shed?"
-    else state.target.note = m.missing or ("This needs the " .. m.name:lower() .. ". I'll have to learn how first") end
+    state.target.note = m.from == "quest" and not game.toolOwned(m) and "Packed hard. This wants Dad's broadfork, and it's not on the rack"
+      or "This needs the " .. m.name:lower() .. (game.inHand(m.id) and " (L / R)"
+      or game.toolOwned(m) and ". It's on the rack in the shed" or ". Maybe Dad left one in the shed?")
   end
   -- the tool in her hand while she walks (how she holds it: data/held_tools.lua)
   player.carry = game.currentTool().held or game.currentTool().action      -- (nil away from the farm)
@@ -983,8 +983,8 @@ function realUpdate(dt)
     input.endFrame()
     return
   end
-  if input.wasPressed("menu") and not player.soaking and not require("src.encounter").active then state.menu, state.menuIndex = "backpack", 1 end
-  if input.wasPressed("journal") then state.menu = "journal"; guide.scan(game.guideContext()) end
+  if input.wasPressed("menu") and not player.soaking and not require("src.encounter").active then state.menu, state.menuIndex, state.messageTimer = "backpack", 1, 0 end
+  if input.wasPressed("journal") then state.menu, state.messageTimer = "journal", 0; guide.scan(game.guideContext()) end
   -- the little map in the corner: hidden until the player wants it (Hans, 2026-12-09)
   if input.wasPressed("minimap") then
     state.showMinimap = not state.showMinimap
@@ -1086,7 +1086,7 @@ function realUpdate(dt)
     visitors.discovery = nil
   end
   raccoon.update(dt, day.hour)
-  villagers.update(dt, day.hour)
+  villagers.update(dt, day.hour, not game.inTown())
   -- people in for the weekend, while Thea is in the village
   require("src.town_crowd").update(dt, day.hour, state.scene == "place" and map.regionAt(player.feetTile()) == "village",
     villagers.marketDay, weather.today.rain)
@@ -1144,7 +1144,7 @@ function realUpdate(dt)
       state.messageTimer <= 0 and #sayQueue == 0 and not player.isBusy() and not game.travel and not cutscene.active)
     if found then
       if found.item then bag.add(found.item, found.count) end
-      if found.once then                                -- (lunch and the wish for work clothes come only once)
+      if found.once then                                -- (the lessons and the wish for work clothes come only once)
         farm.finds.thought = farm.finds.thought or {}
         farm.finds.thought[found.once] = true
       end
@@ -1302,7 +1302,7 @@ local function drawLifted(view, viewW, zoom)
   love.graphics.push()
   love.graphics.translate(-camera.x, -camera.y)
   if b and fade > 0 then worldDraw.drawNeighboursOver(b) end
-  if b then worldDraw.drawBuildingOver(b, 1 - fade) else worldDraw.drawHouseOver(1 - fade) end
+  if b then worldDraw.drawBuildingOver(b, 1 - fade) else worldDraw.drawHouseOver(1 - fade); worldDraw.drawHousePorch(fade) end
   love.graphics.pop()
   if late > 0 then
     love.graphics.setColor(palette.get("lake_dark", late))
@@ -1699,6 +1699,15 @@ local function backgroundChanged()
     if not ok then print("Save failed: " .. tostring(err)) end
   end
 end
+-- Is Thea in the village, or in a room there with the street still showing round it?
+function game.inTown()
+  if state.scene ~= "place" then return false end
+  local door = liftoff.floor and liftoff.door
+  return (door and map.regionOfRow(door.row) or map.regionAt(player.feetTile())) == "village"
+end
+
+function love.quit() require("src.sound").quit() end      -- (ends its thread)
+
 function love.focus(f)
   hasFocus = f
   backgroundChanged()

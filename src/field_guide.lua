@@ -120,7 +120,7 @@ function guide.plants()
     if p.gives then
       lines[#lines + 1] = items[p.gives.item].name .. ": " .. window(p.gives) .. "."
     end
-    if p.native == false then lines[#lines + 1] = "Not native to the County." end
+    if p.native == false then lines[#lines + 1] = "Not native to Harrowmere." end
     list[#list + 1] = { id = id, name = cap(p.name), lines = lines, kind = p.form }
   end
   -- trees first, then shrubs, each by name
