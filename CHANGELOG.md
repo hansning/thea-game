@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-25
+- Thea and Leo lift each foot and swing their arms as they walk, so it reads as left, right (Hans). Every outfit has it.
 - Walking and running are silent now (Hans: even soft steps were too repetitive). Coming indoors gives two soft knocks on the floorboards.
 - On rainy mornings you can hear the rain patter on the farmhouse roof for a little while (Hans).
 - After Hans's play-test: footsteps on grass and paths are a soft, quiet pat instead of a hiss, and running no longer sounds like shuffling; watering is a gentle low pour; birds sing only in the morning, for a shorter while.
