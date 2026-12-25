@@ -4,6 +4,8 @@ Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
 - Thea and Leo run left, right too, in every outfit, and Leo's loafers look whole from behind.
+- Thea and Leo can sit down (A) on the café, inn and hall chairs, the church pews, the farmhouse table and the café chairs on the street, and they sit in the canoe instead of standing in it. Any clothes, hair or hat: their usual picture is bent at the hips and knees.
+- Every seat has a map of its surfaces (data/seats.lua), so the backrest covers whoever sits there and the seat does not. The gaps between the wooden chairs' slats are see-through now, not white.
 - Thea and Leo walk left, right, left, right in every outfit now; they used to step with the same foot each time. No more gap between boots and overalls.
 - The grass beyond the fences is one soft painting, like the ground inside, instead of a checkerboard, and there's no dark corner behind the woods. Every place with woods round it gets this.
 - A cat person or a dog person? (Hans) New Game's last question is about who you are, not a choice of pet. The answer decides whether a kitten or a puppy is waiting at the farm, and it can be petted, named, trained and taken along. Older saves keep the cat.
@@ -63,6 +65,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Testing: the game notes slow moments, where and why, in its log (ports/thea/log.txt on the SD card).
 
 ## 2026-12-23
+- Thea and Leo really sit in Dad's armchair, under the quilt from the bed, in whatever clothes, hair and hat they have on.
 - 2026-12-23: Boathouse stands on stilts over the bay (posts under its front edge), no shadow band on the slip, and town rooms' doorways use the room's own floor (no dirt doorstep spilling out past the walls).
 - 2026-12-23: Boathouse: the canoe is drawn at three-quarter size so it fits its one-tile slip, the walkway's edge shows its plank side and a shadow on the water, and the slip's water no longer spills onto the walkway.
 - 2026-12-23: Room fixes, round 4 (Hans's pins): the corner shelf lines up with the left-wall shelves, chimney tops are cut along the wall's slope, the painted walls meet cleanly in the back corner, Thea puts her tool away indoors (not in the barn or greenhouse), the farmhouse table sits by the kitchen, and the stove's flame moved away from the cabinet.

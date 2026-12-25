@@ -307,6 +307,7 @@ local function goToSleep(why)
   require("src.hot_spring").leave()        -- (out of the water first)
   require("src.climb").leave()             -- (and down off the rocks)
   require("src.rest").stop()               -- (and out of the armchair)
+  require("src.sit").stop()
   sleepTimer = 0
   say(why)
 end
@@ -974,6 +975,7 @@ function realUpdate(dt)
     return
   end
   -- dozing in the armchair: up again when something needs her, or at a button
+  require("src.sit").update(dt)
   local upAgain = require("src.rest").update(dt)
   if upAgain then say(upAgain) end
   if input.wasPressed("pause") then
