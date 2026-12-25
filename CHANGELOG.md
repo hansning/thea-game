@@ -5,6 +5,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 ## 2026-12-25
 - Choosing who comes home, and trying on clothes and haircuts at the mirror, is quick now (it took the R36 about 3 seconds a shirt), and the hero is sharp on both pages. New clothes are finished in the background while you look around.
 - The slow-moment log says whether the handheld runs Lua the fast way.
+- Walking and running are silent now (Hans: even soft steps were too repetitive). Coming indoors gives two soft knocks on the floorboards.
 - On rainy mornings you can hear the rain patter on the farmhouse roof for a little while (Hans).
 - After Hans's play-test: footsteps on grass and paths are a soft, quiet pat instead of a hiss, and running no longer sounds like shuffling; watering is a gentle low pour; birds sing only in the morning, for a shorter while.
 
