@@ -474,7 +474,8 @@ local function withHatRoom(def)
 end
 
 function sprites.wear(lookId, layers)
-  local plain = painted.sheets[lookId]
+  local second = require("src.second_step")
+  local plain = second.describe(painted.sheets[lookId])      -- (with a column for the other step)
   local def, tall = plain, layers[#layers].tall         -- (the hat is always on top)
   if tall then def = withHatRoom(plain) end
   local w, h = def.size[1], def.size[2]
@@ -525,6 +526,10 @@ function sprites.wear(lookId, layers)
     r, g, b = grey + (r - grey) * rich, grey + (g - grey) * rich, grey + (b - grey) * rich
     return math.max(0, math.min(1, r)), math.max(0, math.min(1, g)), math.max(0, math.min(1, b)), a
   end)
+  second.add(data, lookId:match("look_(%a+)_"), def.frame[2] - plain.frame[2])
+  for _, layer in ipairs(layers) do
+    if layer.file:find("_full_") then second.closeAnkles(data, def.frame[2] - plain.frame[2]) end
+  end
   local image = love.graphics.newImage(data)
   image:setFilter("linear", "linear")
   local old = sprites.painted["base.worn"]

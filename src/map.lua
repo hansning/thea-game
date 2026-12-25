@@ -527,7 +527,7 @@ do
     if layout[1]:sub(col, col) == "d" then c1 = c1 or col; c2 = col end
   end
   map.farmExit = { c1 = c1, c2 = c2 }
-  for row = -9, 0 do                                                                -- north of the farm
+  for row = -17, 0 do                                                               -- north of the farm
     for col = c1, c2 do map.roadsOut[col .. "," .. row] = "path" end
   end
 end

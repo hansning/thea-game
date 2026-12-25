@@ -463,8 +463,13 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
 - Hoodie and sweatpants (Hans, 2026-12-24): painted by Gemini. Thea's walking pictures had a low ponytail and her
   working ones the usual high one, so tools/same_hair.py puts the usual hair on them (run it after packing that sheet
   again). The sage and rust hoodies are the same painting, recoloured: `dye` in data/outfits.lua.
-- Known gaps: both painted steps came out the same, so the walk is step, together, step, together,
-  and the run is run, step. Zoomed far in, some edges between pieces are a little dotted.
+- The other step (Hans, 2026-12-24): both painted steps came out the same, so src/second_step.lua makes the missing one
+  each time something is put on (about 2 ms on a PC): the painted step's top half, unmoved, on the wind-up's open legs.
+  It goes in a tenth column of "base.worn" only; the walk is step, together, other step, together. Works for every
+  outfit, haircut and hat with no new paintings. `closeAnkles` there also draws the boots up to the cuffs of overalls
+  and dresses, where a crack showed. Test: tests/second_step.lua.
+- Known gaps: the run is still run, step. Leo's loafers look scrappy from behind in the other step (so they do in the
+  wind-up). Zoomed far in, some edges between pieces are a little dotted.
 - Hats (Hans, 2026-12-23): six of Hans's Gemini hats (art_raw/hats/), fitted by tools/fit_hats.py. Each was placed by
   hand on the standing picture; the tool finds how the head moved and tilted in every other pose and moves the hat
   with it, so one painting does all 16 pictures per hero. `<hero>_<hat>_cut.png` takes away the hair that is under
@@ -1195,11 +1200,14 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
 - Saved as farm.finds (optional, no new save version). A farm saved before this has none, and gets neither the finds nor
   the memories, because its player may have built on those tiles.
 - opening.explore: new ground (8x8 tiles) holds back the tutorial's reminders, but not the first thought of a new step.
-- Kitten or puppy (Hans, 2026-12-24): src/pet_page.lua is New Game's last page (hero, job, pet). It sets critters.starter,
+- Kitten or puppy (Hans, 2026-12-24): src/pet_page.lua is New Game's last page (hero, job, then "I've always been
+  a cat person / dog person": Hans wants it to read as personality, so nothing there gives the animal away). It sets critters.starter,
   "base.barn_cat" or "base.farm_dog"; only that one is on the farm. No save change: critters.loadData sees which of the two
   was saved (neither = the cat). Story text says {pet}; steps that need petting name both animals and need "starter".
   opening.meet says hello the first time she's close. The dog does the cat's things, except its job is the fox's (keeping the
   raccoon away) at the cat's odds. No "grand" painting of the dog yet: the grown one is drawn bigger. Testing mode has the cat.
+- The ground in the woods round every outdoor place (src/world_draw.lua pile.woods, 2026-12-24) is the forest floor painting,
+  shared across tiles like the ground inside. It runs 8 tiles further north and east than the trees, so no dark corner shows.
 - Mum's apron: require("src.mirror").onWorn (set in main.lua) leads to opening.worn, words in data/opening.lua.
 - Dad's old overalls (Hans, 2026-12-24; data/opening.lua `clothes`): two tiles into digging the first bed, still in
   her city clothes, she wishes for work clothes, once. Any box sorted after the first three has base.plaid_overalls under its
