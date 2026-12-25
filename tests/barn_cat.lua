@@ -20,7 +20,7 @@ local quests = require("src.quests")
 local farming = require("data.farming")
 
 farm.setup()
-require("src.quest_hooks")({ sayNext = function() end, SHED = "base.shed" })
+require("src.quest_hooks")({ sayNext = function() end, SHED = "base.shed", hasShedTools = function() return false end })
 
 local function check(ok, msg)
   print((ok and "PASS " or "FAIL ") .. msg)
@@ -80,7 +80,7 @@ checkSafeSpot(cat, "new farm start")
 
 -- Activate base.q_cat and run 5 whole days with it unfinished.
 for _ = 1, 3 do quests.event("sort") end
-quests.event("shed")
+for _ = 1, 5 do quests.event("clear") end quests.event("shed")
 for _, kind in ipairs({ "mow", "loosen", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
 quests.morning(2)            -- (her task waits for the second day)
 check(quests.status["base.q_cat"] and quests.status["base.q_cat"].state == "active",
@@ -163,7 +163,7 @@ critters.reset(2)
 quests.reset()
 critters.newDay(1)
 for _ = 1, 3 do quests.event("sort") end
-quests.event("shed")
+for _ = 1, 5 do quests.event("clear") end quests.event("shed")
 for _, kind in ipairs({ "mow", "loosen", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
 quests.morning(2)
 check(critters.get("base.barn_cat") == nil, "testing mode without the cat has no cat")
@@ -180,7 +180,7 @@ local dog = critters.get("base.farm_dog")
 check(dog and dog.tame and not critters.get("base.barn_cat"), "a puppy's farm has a tame dog and no cat")
 check(critters.stayNearPorch(dog) and distFromPorch(dog) <= PORCH_LIMIT, "the dog waits by the porch")
 for _ = 1, 3 do quests.event("sort") end
-quests.event("shed")
+for _ = 1, 5 do quests.event("clear") end quests.event("shed")
 for _, kind in ipairs({ "mow", "loosen", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
 quests.morning(2)
 for _ = 1, 3 do quests.event("pet", "base.farm_dog") end

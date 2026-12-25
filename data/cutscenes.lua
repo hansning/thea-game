@@ -81,31 +81,34 @@ return {
 
     { "chapter" },
     { "black" },
-    -- the house first, so the player knows where it is, then up the lane to the
-    -- gap in the fence, where the hero is standing (main.lua playIntro lets go there)
-    { "look", 26, 21 },
-    { "place", 39.5, 4, "down" },
+    -- the hero comes down the lane and in through the gap in the fence (Hans,
+    -- 2026-12-25), then a look at the house, so the player knows where to go.
+    -- (main.lua playIntro lets go where the walk ends)
+    { "look", 39.5, 1 },
+    { "place", 39.5, -5, "down" },
     { "fadeIn", 1.5, go = true },
-    { "wait", 0.8 },
-    { "pan", 39.5, 4, 3 },
+    { "walk", 39.5, 4 },
+    { "wait", 0.5 },
     { "say", "Hi, Mum. Hi, Dad. I'm home." },
+    { "pan", 26, 21, 3 },
     { "say", "It's a little more overgrown than I remember." },
+    { "pan", 39.5, 4, 1.6 },
   },
 
   -- Short looks around in the first tasks (data/quests.lua "scene"): the
   -- camera shows Thea where to go next, instead of a page to read.
   shed = {
     { "pan", 25.5, 28, 1.4 },
-    { "say", "Dad's garden shed. All I've got is a shovel and Mum's old can, but his good tools might still be in there." },
-    { "say", "The roof's caved in a little. I could shift those boards. (walk up to the shed, A)" },
+    { "say", "Dad's garden shed. I came home with empty hands, but he kept every tool he owned under that roof." },
+    { "say", "They should still be hanging on the rack. (walk in under the roof, face the rack, A)" },
     { "follow" },
     { "wait", 0.7 },
   },
   bed = {
     { "pan", 30, 29, 1.4 },
     { "say", "The old field. Dad had it circled on his map: \"good soil\"." },
-    { "say", "One little bed to begin with. Mow some tall grass, dig, rake, plant, then water." },
-    { "say", "(The right tool comes to hand by itself. L and R switch. The list is in my journal: Start.)" },
+    { "say", "One little bed to begin with. Mow some tall grass, broadfork the soil, rake, plant, then water." },
+    { "say", "(L and R change the tool in my hand. The list is in my notebook: Start.)" },
     { "follow" },
     { "wait", 0.7 },
   },

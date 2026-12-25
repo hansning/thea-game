@@ -23,7 +23,7 @@ function cellar.can(farm, p, a)
   if a.type == "setCellar" then
     return not c and bag.built["base.cellar"] and not p.blocked and not p.crop and not p.vineOf
       and not p.trellis and not farm.standingOn(p) and not farm.underCover(p)
-      and not farm.isWater(p) and not require("src.map").isSolid(p.x, p.y)
+      and not farm.isSunk(p) and not require("src.map").isSolid(p.x, p.y)
   end
   if not c or c.col ~= p.col or c.row ~= p.row then return false end
   if a.type == "moveCellar" then return cellar.size(c) == 0 and not c.family end   -- (Mum's is dug in)

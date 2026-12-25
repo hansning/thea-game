@@ -470,21 +470,22 @@ function hud.draw(state, carrots, energy)
   local testing = require("data.testing")
   if state.showFps or (state.options and state.options.showFps) or (testing.on and testing.showInfo) then
     love.graphics.setFont(smallFont)   -- (under the money, clear of the clock)
-    love.graphics.setColor(palette.get("wheat_light"))
+    chip(6, 86, 345, 3 * smallFont:getHeight() + 8, 0.8)      -- (readable over pale grass and in rooms)
+    love.graphics.setColor(palette.get("bark"))
     love.graphics.print(string.format("FPS %d  cpu %.0f+%.0f  wait %.0f ms", love.timer.getFPS(),
-      state.perfUpdate or 0, state.perfDraw or 0, state.perfWait or 0), 10, 90)
+      state.perfUpdate or 0, state.perfDraw or 0, state.perfWait or 0), 14, 90)
     -- which speed test, the real window size and the world's sharpness
     local ww, wh = love.graphics.getDimensions()
-    love.graphics.print(string.format("%s  %dx%d  res %d", require("data.perf").name or "", ww, wh, require("src.iso").res or 0), 10, 90 + smallFont:getHeight())
+    love.graphics.print(string.format("%s  %dx%d  res %d", require("data.perf").name or "", ww, wh, require("src.iso").res or 0), 14, 90 + smallFont:getHeight())
     -- drawing batches so far this frame, and where Thea is (for bug reports)
     local player = require("src.player")
     love.graphics.print(string.format("batches %d  %s  tile %d,%d", love.graphics.getStats().drawcalls,
       state.scene == "overworld" and "map" or tostring(require("src.map").regionAt(player.feetTile())),
-      player.feetTile()), 10, 90 + 2 * smallFont:getHeight())
+      player.feetTile()), 14, 90 + 2 * smallFont:getHeight())
     -- on the area map: how many map chunks are loaded, and memory in use
     if state.scene == "overworld" then
       local chunks = require("src.chunks")
-      love.graphics.print(string.format("chunks %d  %.1f MB", chunks.count, collectgarbage("count") / 1024), 10, 90 + 3 * smallFont:getHeight())
+      love.graphics.print(string.format("chunks %d  %.1f MB", chunks.count, collectgarbage("count") / 1024), 14, 90 + 3 * smallFont:getHeight())
     end
   end
 end

@@ -10,7 +10,7 @@
 --   money = dollars found (optional)
 
 return {
-  energy = 2,        -- sorting a box is a little work
+  energy = 1,        -- sorting a box is a little work
 
   -- What Thea notices when she faces the furniture and presses A,
   -- by its letter in src/map.lua's HOUSE

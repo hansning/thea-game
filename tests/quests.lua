@@ -52,8 +52,11 @@ quests.event("sort"); quests.event("sort")
 check(state("base.q_home") == "active", "two boxes isn't enough")
 quests.event("sort")
 check(state("base.q_home") == "done", "three boxes finish Home again")
-check(state("base.q_shed") == "active" and state("base.q_bed") == nil, "the shed comes next, and the bed waits for its tools")
-check(quests.nextPage().title == "From Mum's diary" and quests.nextPage().scene == "shed", "a page of Mum's diary, then a look at the shed")
+check(state("base.q_tidy") == "active" and state("base.q_shed") == nil, "the yard to tidy comes next")
+check(quests.nextPage().title == "From Mum's diary", "a page of Mum's diary")
+for _ = 1, 5 do quests.event("clear") end
+check(state("base.q_shed") == "active" and state("base.q_bed") == nil, "then the shed, and the bed waits for its tools")
+check(quests.nextPage().scene == "shed", "a look at the shed")
 
 -- clearing the shed brings the first bed along
 quests.event("shed")
@@ -191,6 +194,7 @@ check(state("base.q_home") == "active", "an older save without tasks starts them
 quests.hooks.skip = function(step) return step.needs ~= nil end
 quests.reset()
 for _ = 1, 3 do quests.event("sort") end
+for _ = 1, 5 do quests.event("clear") end
 quests.event("shed")
 for _, kind in ipairs({ "mow", "loosen", "rake", "plant", "water" }) do quests.event(kind, nil, 4) end
 pages()
@@ -226,7 +230,7 @@ quests.hooks.already = function() return 0 end
 -- (a real save has the opening tasks done by now; without them they'd start again and add letters)
 local function saveWith(more)
   local data = {}
-  for _, id in ipairs({ "base.q_home", "base.q_shed", "base.q_bed", "base.q_cat", "base.q_wick" }) do
+  for _, id in ipairs({ "base.q_home", "base.q_tidy", "base.q_shed", "base.q_bed", "base.q_cat", "base.q_wick" }) do
     local counts = {}
     for i, step in ipairs(quests.byId[id].steps) do counts[i] = step.count or 1 end
     data[id] = { s = "done", c = counts }

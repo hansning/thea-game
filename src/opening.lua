@@ -99,9 +99,14 @@ function opening.update(dt, context, quiet)
   end
   if not quiet then return nil end
   local ctx = context()
-  if opening.on and ctx.hungry then
-    idle = 0
-    return data.lunch.say, data.lunch
+  -- the short lessons about the menus, each once (data/opening.lua "lessons")
+  for _, l in ipairs(opening.on and ctx.had and data.lessons or {}) do
+    local st = quests.status[l.task]
+    if st and not ctx.had[l.once] and l.region == ctx.region
+        and (l.done and st.state == "done" or not l.done and l.task == t.task and n >= l.from) then
+      idle = 0
+      return l.say, l
+    end
   end
   if opening.on and ctx.cityClothes and (quests.progress(data.clothes.task, data.clothes.kind) or 0) >= data.clothes.from then
     idle = 0
@@ -116,6 +121,15 @@ function opening.update(dt, context, quiet)
   local text = opening.thought(ctx, turn)
   idle, turn = 0, turn + 1
   return text
+end
+
+-- Is Marguerite's bread still on the kitchen counter? (a new game, until it's
+-- taken or the first night is over)
+function opening.breadOut()
+  local finds = require("src.farm").finds
+  if not finds or (finds.thought and finds.thought.lunch) then return false end
+  local st = quests.status["base.q_first_night"]
+  return quests.status["base.q_home"] ~= nil and not (st and st.state == "done")
 end
 
 -- She's walking about the farm. New ground holds back the reminders: someone

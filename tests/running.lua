@@ -9,6 +9,7 @@ local input, player = require("src.input"), require("src.player")
 local journal, hud = require("src.journal"), require("src.hud")
 local stats, testing = require("src.stats"), require("data.testing")
 testing.on = false
+require("data.farming").runEnergyPerSecond = 1     -- (free in the game since 2026-12-25; the rule still works)
 stats.newGame()
 local map = require("src.map")
 map.isSolid = function() return false end

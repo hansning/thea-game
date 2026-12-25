@@ -56,7 +56,7 @@ local list = {
   {
     id = "base.q_home", title = "Home again",
     from = "found", sender = "A note on the kitchen table", indoors = true,
-    intro = "Dear {name},\n\nI've aired the house out and left bread in the box.\n\n"
+    intro = "Dear {name},\n\nI've aired the house out and left you bread on the kitchen counter.\n\n"
       .. "Your folks' things are still packed up inside. Take your time with them.\n\n"
       .. "When you're settled, come and see us in town. We're all so glad you're home.\n\n"
       .. "Love, Marguerite (at the general store)",
@@ -68,17 +68,28 @@ local list = {
       .. "{name} asked why we leave the dandelions. Told {them}: the bees wake up hungry, "
       .. "and dandelions are breakfast.\"",
   },
-  -- (Hans, 2026-12-09: a new game starts with only the shovel and the can;
-  -- Dad's other tools are in the broken garden shed)
+  -- (Hans, 2026-12-25: "maybe one of the first things we do around the farm is just to
+  -- clean it up"). Any junk counts, wherever it lies (data/clutter.lua).
+  {
+    id = "base.q_tidy", title = "Tidy the yard",
+    after = { "base.q_home" }, unless = "base.q_shed",
+    from = "found", sender = "{name}'s own note", quiet = true,
+    intro = "Loose boards in the grass, and old tins everywhere. Mum would never have stood for it.\n\n"
+      .. "I don't need any tools to pick things up. Five pieces, and it'll look like somebody lives here again.",
+    steps = {
+      { kind = "clear", count = 5, text = "Pick up 5 boards or tins around the yard" },
+    },
+    done = "There. It looks like somebody lives here again.",
+  },
+  -- (Hans, 2026-12-25: the hero starts with empty hands and finds every tool at the shed)
   {
     id = "base.q_shed", title = "The garden shed",
-    after = { "base.q_home" }, scene = "shed",
+    after = { "base.q_tidy" }, scene = "shed",
     from = "found", sender = "{name}'s own note",
-    intro = "All I've got is a shovel and Mum's old watering can.\n\n"
-      .. "Dad kept his tools in the garden shed by the yard. The roof has a hole "
-      .. "and boards have fallen across the way in, but they might still be in there.",
+    intro = "I came home with empty hands. Dad kept every tool he owned in the garden shed, "
+      .. "just below the porch.\n\nThey should still be hanging on the rack. (walk in under the roof, face the rack, A)",
     steps = {
-      { kind = "shed", text = "Clear the boards from the garden shed" },
+      { kind = "shed", text = "Take Dad's tools down from the rack in the garden shed" },
     },
     done = "Rusty, every one of them, but good underneath. Thanks, Dad.",
   },
@@ -87,15 +98,15 @@ local list = {
     after = { "base.q_shed" }, scene = "bed",
     from = "found", sender = "{name}'s own note",
     intro = "Dad's old map has \"good soil\" circled in pencil by the old field.\n\n"
-      .. "A first bed, then. Mow the tall grass, dig the old field over with the shovel, "
+      .. "A first bed, then. Mow some tall grass with the scythe, open the old field with the broadfork, "
       .. "rake it smooth, plant, and water.\n\n"
-      .. "(The right tool comes to hand by itself. L / R switch tools.)",
+      .. "(L / R change the tool in my hand.)",
     steps = {
-      { kind = "mow",    count = 4, text = "Mow 4 patches of tall grass" },
-      { kind = "loosen", count = 4, text = "Dig over 4 tiles of the old field" },
-      { kind = "rake",   count = 4, text = "Rake 4 tiles into beds" },
-      { kind = "plant",  count = 4, text = "Plant 4 seeds" },
-      { kind = "water",  count = 4, text = "Water them" },
+      { kind = "mow",    count = 4, text = "Mow 4 patches of tall grass (scythe)" },
+      { kind = "loosen", count = 4, text = "Loosen 4 tiles of the old field (broadfork)" },
+      { kind = "rake",   count = 4, text = "Rake 4 tiles into beds (rake)" },
+      { kind = "plant",  count = 4, text = "Plant 4 seeds (seed pouch)" },
+      { kind = "water",  count = 4, text = "Water them (watering can)" },
     },
     done = "Four little rows of seeds. It's a start.",
   },
@@ -106,7 +117,7 @@ local list = {
     id = "base.q_first_night", title = "The first night home",
     after = { "base.q_home", "base.q_bed" }, unless = "base.q_wick",
     from = "found", sender = "{name}'s own note", quiet = true,
-    intro = "Marguerite left bread in the box. Supper, then bed. The Wick can wait for the morning.",
+    intro = "Marguerite left bread in the kitchen. Supper, then bed. The Wick can wait for the morning.",
     steps = {
       { kind = "supper", text = "Have supper at the wood stove (it lets the day go by)" },
       { kind = "sleep", text = "Sleep in my old bed upstairs" },

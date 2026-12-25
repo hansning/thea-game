@@ -83,7 +83,7 @@ local function gatherSave()
     water = state.water,
     toolIndex = state.toolIndex,
     carried = state.carried,
-    learned = state.learned,               -- tools learned as skills (the broadfork)
+    learned = state.learned,               -- what she has: the shed's tools ("base.shed_tools")
     speedIndex = state.speedIndex,
     beeHotel = state.beeHotel or false,   -- false = built but not set down yet
     plough = state.ploughOrder or false,  -- a field the neighbour will plough tomorrow
@@ -153,7 +153,13 @@ local function applySave(data)
       if rep.kind == "fence_gap" or rep.kind == "dock" then farm.rebuilt[rep.id] = true end
     end
   end
-  state.toolIndex = data.toolIndex or 1
+  -- the shed stands open from the start now, and its tools are hers once she has taken
+  -- them down (2026-12-25). Farms where she had cleared the boards have them already.
+  if state.learned["base.shed_tools"] == nil then
+    state.learned["base.shed_tools"] = farm.rebuilt[game.SHED] == true
+  end
+  farm.rebuilt[game.SHED] = true
+  state.toolIndex, state.heldId = data.toolIndex or 1, nil
   state.speedIndex = math.min(data.speedIndex or farming.startSpeed, #farming.speeds)
   require("src.encounter").stop(false)
   critters.loadData(data.animals, data.day, true)   -- placed after quests load below

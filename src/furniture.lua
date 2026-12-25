@@ -185,7 +185,15 @@ end
 -- How each letter is drawn: col, row = its tile; x, y = the tile's back corner
 -- in world pixels; room = the room's own entry in data/interiors.lua (or nil).
 local pieces = {
-  u = function(col, row, x, y) return put("counter_sink", x + 13, y + 10) end,
+  u = function(col, row, x, y)
+    if not put("counter_sink", x + 13, y + 10) then return false end
+    -- Marguerite's bread, on the drainboard (src/opening.lua)
+    if map.regionOfRow(row) == "house" and require("src.opening").breadOut() then
+      local sx, sy = iso.point(x + 18, y + 12)
+      sprites.drawToolIcon("base.rye_loaf", math.floor(sx) - 8, math.floor(sy) - 25, 0, 1, 1)
+    end
+    return true
+  end,
   i = function(col, row, x, y) return put("fridge", x + 12, y + 10) end,
   K = function(col, row, x, y)
     if not put("stove", x + 12, y + 10) then return false end

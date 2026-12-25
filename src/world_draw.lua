@@ -161,7 +161,12 @@ local function groundName(col, row)
     local name = world.houseRooms.floor(col, row, ch)
     if name then return name end
   end
-  if ch == "g" or ch == "m" or ch == "h" then return farm.tileName(col, row, grassTile(col, row)) end
+  if ch == "g" or ch == "m" or ch == "h" then
+    -- (a hole, or bare earth out on the grass: grass, with a rounded patch on top: drawGroundLayer)
+    local plot = here == map.regions.farm and farm.plotAt(col, row)
+    if plot and (plot.dry or farm.isBare(plot)) then return grassTile(col, row) end
+    return farm.tileName(col, row, grassTile(col, row))
+  end
   if here.cave and ch == "X" then return nil end          -- solid rock: dark (src/cave.lua)
   if ch == "." or (here.rocky and (ch == "L" or ch == "e")) or (here.cave and ch == "E") then return "limestone" end
   if here.dunes then           -- dune grass, the buried tree, and trees standing out in the sand
@@ -458,7 +463,7 @@ function waterside.findWet(c, r)
   if ch == "~" or ch == "+" or ch == "F" or ch == "=" then return true end
   if lakeAt(c, r) then return true end
   local plot = here == map.regions.farm and farm.plotAt(c, r)
-  return plot and plot.height < 0 or false
+  return farm.isWater(plot or nil)
 end
 -- The farm's river in the woods past the east fence (data/terrain.lua
 -- "river"): worked out once into a set of tiles. Its banks wobble a little
@@ -599,7 +604,7 @@ local function drawGround(col, row)
     local sx, sy = iso.point(x, y)
     local plot = farm.plotAt(col, row)
     local h = plot and plot.height or 0
-    if h < 0 then
+    if h < 0 and not plot.dry then
       -- a pond: the water dips gently from the shore, the same way as the
       -- wild places' ponds (waterside.dip: smooth, following its curves)
       local dip = waterside.dip
@@ -747,6 +752,7 @@ function pile.woods(col, row, sx, sy)
 end
 
 local function drawGroundLayer(camX, camY, view, inside, viewW)
+  local holes = {}
   local F = ringOf(here)
   local r1, r2, c1, c2 = here.first - F, here.last + F, 1 - F, here.cols + F
   if here.shore then   -- the lake reaches further than the woods would
@@ -782,6 +788,8 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
           waters[#waters + 1] = { col, row, sx, sy }
         elseif inside or inFarm(col, row) then
           drawGround(col, row)
+          local plot = ch and here == map.regions.farm and farm.plotAt(col, row)
+          if plot and (plot.dry or farm.isBare(plot)) then holes[#holes + 1] = { sx, sy - liftOf(col, row), hash(col, row), plot } end
         elseif waterside.river(col, row) then
           waters[#waters + 1] = { col, row, sx, sy, river = true }   -- (rounded, below)
         elseif lakeAt(col, row) then
@@ -811,6 +819,24 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
     if pile.rest then pile.rest() end      -- (a ground square being painted bit by bit: paintSquare)
   end
   pile.flush()
+  -- Turned earth out on the grass: a rounded patch, smaller each morning as the grass
+  -- creeps back. A hole has the same rim, and is dark inside (all part of the cached
+  -- ground picture too)
+  for _, h in ipairs(holes) do
+    local x, y, wob, plot = h[1], h[2] + 8, h[3] % 3 * 0.5, h[4]
+    local left = plot.dry and 1 or 1 - 0.28 * math.min(2, plot.wild or 0)
+    for i = 0, 4 do
+      love.graphics.setColor(palette.get(i > 2 and "soil" or "soil_light", 0.34))
+      love.graphics.ellipse("fill", x + (h[3] % 5 - 2) * 0.4, y, (15.5 + wob - i * 1.2) * left, (8.2 + wob / 2 - i * 0.7) * left)
+    end
+    if plot.dry then
+      love.graphics.setColor(palette.get("soil_dark"))
+      love.graphics.ellipse("fill", x, y + 0.6, 10.6 + wob, 5)
+      love.graphics.setColor(palette.get("bark"))
+      love.graphics.ellipse("fill", x, y + 1.6, 9 + wob, 3.8)
+    end
+  end
+  love.graphics.setColor(1, 1, 1)
   -- Creeks and ponds go on top of the banks, with a rounded pool of shallow
   -- water under each tile first: the pools overlap into wavy, rounded banks
   -- instead of a staircase of diamonds (Hans doesn't like square shapes).

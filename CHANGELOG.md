@@ -3,6 +3,13 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-25
+- Opening, from Hans's play-test: Thea starts with empty hands and finds every tool on the shed's rack (the shed stands open from the start). The tool in her hand never changes by itself: L and R pick it, and a note says which one the ground needs. She can carry three big tools instead of two.
+- The shovel and the broadfork are two tools again: the broadfork opens garden soil, the shovel digs a plain hole and fills it back in (A again, free even when tired). A full watering can turns a hole into a pond.
+- Bare earth outside the garden is a rounded patch, not a square, and turns back to grass in three days. Garden beds stay open.
+- Walking, running, planting and filling a hole cost no energy, and other jobs about half of what they did.
+- Marguerite's bread is on the kitchen counter; taking it says how to eat it. Mum's seed catalogue is on the kitchen table to look through; seeds are still ordered at the mailbox. Short lessons for the notebook, the backpack and the catalogue.
+- A new first job, "Tidy the yard": pick up five boards or tins. The first tin has dents in it.
+- The first scene shows the hero walking in from the lane. She wakes right beside the bed. The speed counter is on by default and easier to read. The notebook says Harrowmere instead of the County.
 - After Hans's play-test: footsteps on grass and paths are a soft, quiet pat instead of a hiss, and running no longer sounds like shuffling; watering is a gentle low pour; birds sing only in the morning, for a shorter while.
 
 ## 2026-12-24

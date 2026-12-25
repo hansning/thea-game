@@ -12,6 +12,9 @@ return {
   { kind = "board", count = 25, label = "Pick up the board", gives = { "base.wood", 1 },
     said = "An old board, grey but still sound. +1 wood" },
   { kind = "tin", count = 10, label = "Pick up the tin", money = 1,
+    -- (the first one hints at the town's teens and their slingshots. Nobody is named until
+    -- year 3: data/quests_year.lua)
+    first = "A tin with three round dents, all on the same side. Somebody's been lining these up and knocking them down. +$1",
     said = "A rusty tin... and it rattles! Dad and his hiding spots. +$1" },
   { kind = "rubble", count = 12, label = "Clear the rubble", gives = { "base.stone", 2 },
     skill = "base.clear_rubble", solid = true,

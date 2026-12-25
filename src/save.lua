@@ -101,8 +101,9 @@ local function serialize(value, out)
   end
 end
 
+-- (the speed counter is on for now, while Hans hunts for slow spots: 2026-12-25)
 local function defaultOptions()
-  return { music = 7, sound = 7, showHints = true, showFps = false }
+  return { music = 7, sound = 7, showHints = true, showFps = true }
 end
 
 -- Options are separate from the farm, so starting a new game keeps them.

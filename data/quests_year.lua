@@ -35,7 +35,7 @@ return {
       { kind = "net", what = "base.firefly", count = 3, needs = "insects", text = "Catch and release 3 fireflies at dusk" },
       { kind = "talk", what = "base.paloma", last = true, text = "Report back to Paloma" },
     },
-    done = "Paloma added a neat pencil note in the margin of the county ledger.",
+    done = "Paloma added a neat pencil note in the margin of the town ledger.",
     reward = { money = 20, friends = { ["base.paloma"] = 1 } },
   },
   {

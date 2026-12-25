@@ -107,6 +107,10 @@ local function menuContext()
              game.say("I unload " .. n .. " back into my bag.")
            end,
            onOrder = function(cropId)
+             if state.menu == "catalogue" then          -- (only reading, at the kitchen table)
+               game.say("I can post an order for these at the mailbox, by the farm stand.")
+               return
+             end
              if market.order(cropId) then
                game.say("Ordered " .. crops[cropId].name:lower() .. " seeds. They should come in the mail tomorrow.")
              else

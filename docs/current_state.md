@@ -377,7 +377,7 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
 - Insects (data/insects.lua) and the raccoon follow real daily and seasonal cycles.
 - Shovel (dig, gives earth) and earth (pile) reshape the ground; ponds fill the can.
 - Axe fells trees (farm.trees: chops, stumps regrow).
-- Thea carries 2 big tools (data/tools.lua size) plus the can; the tool rack (under the shed's roof) swaps them,
+- Thea carries 3 big tools (data/tools.lua size) plus the can; the tool rack (under the shed's roof) swaps them,
   and the right tool is picked automatically.
 
 ### Walking and facing (2026-12-22)
@@ -1172,6 +1172,20 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   tests/plants.lua.
 
 ### The guided opening (Hans, 2026-12-24)
+Changed after Hans's play-test (2026-12-25); where the notes below differ, this wins:
+- Empty hands at the start. All hand tools, the can and the seed pouch are `from = "shed"`; the first A at the
+  shed's rack (held_tools_context.lua takeShedTools) sets state.learned["base.shed_tools"] and hands over the
+  scythe, broadfork and rake. farm.rebuilt["base.garden_shed"] is always true now (open shed); older saves
+  that had cleared it have the tools. Earth and mulch show in the tool bar only while there's some in the bag.
+- Nothing picks a tool for the player. game.noteTool only works out which tool the ground needs, for the note.
+- Order: q_home (boxes), q_tidy (kind "clear", 5 pieces of clutter), q_shed, q_bed (broadfork, not shovel).
+- Holes: plot.dry = a hole without water, farm.isSunk = hole or pond, farm.isWater = pond only. plot.under = the
+  farmland that comes back when it's filled. "pour" (a full can) or a pond next to it makes it a pond. Bare earth
+  off the farmland (farm.isBare) is drawn as a shrinking round patch and is grass after farming.wild.healAfter days.
+- Energy: data/farming.lua energyCost; running, planting and fillIn are 0.
+- data/opening.lua: bread (kitchen counter, opening.breadOut), lessons (notebook, catalogue; flags in
+  farm.finds.thought), catalogue (the page at the kitchen table; menu "catalogue" only shows, mail orders).
+
 - Words and numbers: data/opening.lua. Rules: src/opening.lua. Test: luajit tests/opening.lua.
 - Order: q_home (boxes) -> q_shed -> q_bed -> q_wick. The barn cat (q_cat) waits for day 2.
 - Thoughts: one entry per task step. She thinks it 2 seconds after the step begins, then after 35, 60 and

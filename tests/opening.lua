@@ -20,7 +20,7 @@ for _, t in ipairs(data.thoughts) do
   check(found and (t.say or t.people), t.task .. " " .. t.kind .. " is a real step with something to think")
   check(not t.needs or t.fetch, t.kind .. ": a thought for when the tool is in the shed")
 end
-for _, id in ipairs({ "base.q_home", "base.q_shed", "base.q_bed", "base.q_first_night" }) do      -- everything before the gate
+for _, id in ipairs({ "base.q_home", "base.q_tidy", "base.q_shed", "base.q_bed", "base.q_first_night" }) do      -- everything before the gate
   for _, s in ipairs(quests.byId[id].steps) do
     local found = false
     for _, t in ipairs(data.thoughts) do found = found or t.task == id and t.kind == s.kind and t.wall ~= nil end
@@ -59,6 +59,8 @@ check(nagged, "but not going round the same spot")
 check(opening.bump():find("unpack") ~= nil, "at the gate she remembers Mum")
 check(opening.bump() == nil, "without saying it twice in a row")
 for _ = 1, 3 do quests.event("sort") end
+check(saying("clear", wait(3)), "then the yard to tidy")
+for _ = 1, 5 do quests.event("clear") end
 check(saying("shed", wait(3)), "then the shed")
 quests.event("shed")
 ctx.carries = function(id) return id ~= "base.scythe" end
@@ -96,13 +98,9 @@ check(opening.worn(data.clothes.item, had) == data.clothes.worn and opening.worn
   "so do Dad's overalls, once")
 
 -- 2. Never trapped
-ctx.hungry = true
-local line, lunch = wait(3)
-check(line == data.lunch.say and lunch == data.lunch, "running low: Marguerite's bread")
 local bread
-for _, m in ipairs(require("data.meals")) do bread = m.id == data.lunch.item and m or bread end
-check(bread and bread.energy * data.lunch.count >= 50, "enough for another small bed or two")
-ctx.hungry = nil
+for _, m in ipairs(require("data.meals")) do bread = m.id == data.bread.item and m or bread end
+check(bread and bread.energy * data.bread.count >= 50, "Marguerite's bread keeps her going")
 ctx.seeds = 0
 local _, packet = wait(3)
 check(packet == data.spareSeeds and require("data.items")[packet.item], "out of seeds: a packet turns up")
@@ -149,6 +147,7 @@ check(wait(200) == nil, "and once everyone's met she has nothing more to say")
 quests.reset()
 quests.hooks.already = function(step) return step.kind == "shed" and 1 or 0 end
 for _ = 1, 3 do quests.event("sort") end
+for _ = 1, 5 do quests.event("clear") end
 local stale = false
 for _, p in ipairs(quests.inbox) do stale = stale or p.scene == "shed" end
 check(not stale and quests.status["base.q_bed"].state == "active", "no scene about a shed she's already cleared")
@@ -169,7 +168,7 @@ do
   raccoon.newDay(4, 20, "base.clear")
   assert(not raccoon.visitedTonight, "the raccoon comes later on")
   local place
-  for _, step in ipairs(require("data.cutscenes").intro) do if step[1] == "place" then place = step end end
+  for _, step in ipairs(require("data.cutscenes").intro) do if step[1] == "walk" then place = step end end
   assert(map.gateX == (place[2] - 0.5) * map.TILE
     and map.gateY == (place[3] - 0.5 + map.regions.farm.first - 1) * map.TILE, "the hero doesn't jump when the intro ends")
   print("PASS a quiet first night, and the intro ends where the player starts")

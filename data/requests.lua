@@ -52,7 +52,7 @@ return {
   { key = "paloma_cilantro", who = "paloma", item = "cilantro", n = 4, label = "bunches of cilantro",
    note = "The soup cookbook insists on fresh herbs. I have dried ink and hope instead." },
   { key = "paloma_fibre", who = "paloma", item = "fibre", n = 4, label = "tufts of fibre",
-   note = "Stitching loose spines on two old county maps. Good cord makes honest work." },
+   note = "Stitching loose spines on two old maps of Harrowmere. Good cord makes honest work." },
   { key = "paloma_tomato", who = "paloma", item = "tomato", n = 5, label = "tomatoes",
    note = "My plants are all leaf and no fruit. Borrowing someone else's luck for supper." },
   { key = "paloma_gonion", who = "paloma", item = "green_onion", n = 5, label = "green onions",
