@@ -3,7 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-24
-- The ground looks lived in (Gemini's paintings, Hans): ragged grass where lawn, meadow, lane and beach meet, pebbles and washed-up reeds along the shore, clover and daisies on the lawn, ruts and hoof prints on the lane, and weeds at the foot of the house, greenhouse and barn. Each season has its own; winter has none. All but the weeds are painted into the kept ground pictures, so they cost nothing per frame.
+- The ground looks lived in (Gemini's paintings, Hans): ragged grass where lawn, meadow, lane and beach meet, pebbles and washed-up reeds along the shore, clover and daisies on the lawn, ruts and hoof prints on the lane, and weeds at the foot of the house, greenhouse and barn. The smooth brown rim round lakes and ponds is now a soft damp edge. Each season has its own; winter has none. All but the weeds are painted into the kept ground pictures, so they cost nothing per frame.
 - Dad's scythe, rake and axe have new paintings, rusty until they're scrubbed, on the tool bar and in Thea's hands. The weather beside the clock and in the calendar is painted too.
 - Fifteen repainted buildings, summer and winter, painted on the real plots so they no longer look skewed: the inn, the community hall, the library, barns, a boathouse, bait shop, cider house, an old crossroads inn and new village homes. Gull Harbour's chapel and boathouse have smaller plots to match.
 - Bare maples, oaks, birches, hickories, walnuts and pawpaws each keep their own shape in winter. The gateway into the North Woods and the driftwood are painted.

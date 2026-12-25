@@ -789,10 +789,20 @@ local function drawGroundLayer(camX, camY, view, inside, viewW)
         local h = hash(c, r)
         local ox, oy = h % 7 - 3, (h / 7) % 5 - 2
         -- (wet stone instead of earth on a rocky shore: data/places.lua "rocky")
-        love.graphics.setColor(palette.get(here.rocky and "limestone" or "soil", here.rocky and 0.8 or 0.45))
-        love.graphics.ellipse("fill", w[3] + ox, w[4] + 8 + oy * 0.5, 22 + h % 6, 12 + h % 4)
-        love.graphics.setColor(palette.get(here.rocky and "fur_grey" or "soil_dark", here.rocky and 0.6 or 0.35))
-        love.graphics.ellipse("fill", w[3] - ox * 0.5, w[4] + 8, 19 + h % 4, 10.5 + h % 3)
+        if here.rocky then
+          love.graphics.setColor(palette.get("limestone", 0.8))
+          love.graphics.ellipse("fill", w[3] + ox, w[4] + 8 + oy * 0.5, 22 + h % 6, 12 + h % 4)
+          love.graphics.setColor(palette.get("fur_grey", 0.6))
+          love.graphics.ellipse("fill", w[3] - ox * 0.5, w[4] + 8, 19 + h % 4, 10.5 + h % 3)
+        else
+          -- many faint rings, so the ground gets damp little by little: two solid ones
+          -- looked like a smooth brown rim (Hans, 2026-12-24: "a bit odd")
+          love.graphics.setColor(palette.get("soil", 0.075))
+          for i = 0, 6 do
+            love.graphics.ellipse("fill", w[3] + ox * (1 - i / 6), w[4] + 8 + oy * 0.5 * (1 - i / 6),
+              24 + h % 5 - i * 1.1, 13 + h % 3 - i * 0.6)
+          end
+        end
       end
     end
     love.graphics.setColor(palette.get("lake"))

@@ -101,7 +101,7 @@ function dress.add(add, here, tile, c1, c2, r1, r2)
               -- on the sand's side of the water line
               local back = kind == "wet" and 5 or -5
               if east then wx = wx + back else wy = wy + back end
-              local pose = ({ "pebbles", "drift", "small_pebbles", "wet_stones", "reeds", "pebbles", "slabs", "drift", "rushes" })[m % 13 + 1]
+              local pose = ({ "pebbles", "drift", "small_pebbles", "wet_stones", "reeds", "pebbles", "slabs", "drift", "rushes" })[m % 10 + 1]
               if pose then bit(add, wx, wy, pose, not east, 0.75 + m % 5 * 0.07) end
             elseif pair == "tall/wet" and m % 3 == 0 then
               bit(add, wx, wy, m % 2 == 0 and "bank" or "rushes", not east, 0.8)
