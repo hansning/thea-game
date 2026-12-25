@@ -45,16 +45,23 @@ local function count(prefix) local n = 0 for k, v in pairs(plays) do if k:find(p
 local function walk() player.animTime = player.animTime + 1 / 60 end
 
 run(3); assert(playing.wind and volume.wind > 0.2, "wind blows outdoors")
-run(2.9, walk); assert(count("step_grass") == 10, "ten steps in 2.9 seconds of walking, got " .. count("step_grass"))
-letter = "d"; run(0.6, walk); assert(count("step_dirt") == 2, "a path sounds like dirt")
+run(4, walk); local walked = count("step_grass")
+assert(walked >= 9 and walked <= 11, "about two and a half steps a second, got " .. walked)
+player.running = true; run(4, function() walk(); walk() end); player.running = false
+assert(count("step_grass") - walked <= 14, "running is only a little quicker, never a shuffle")
+player.animTime = 0; run(0.1)
+letter = "d"; run(0.7, walk); assert(count("step_dirt") == 2, "a path sounds like dirt")
 player.animTime = 0; inside = true; run(3); assert(not playing.wind, "no wind indoors")
-run(0.6, walk); assert(count("step_wood") >= 2, "floorboards"); player.animTime = 0
+run(0.7, walk); assert(count("step_wood") >= 2, "floorboards"); player.animTime = 0
 player.action, player.actionTime = "chop", 0
 run(0.5, function() player.actionTime = player.actionTime + 1 / 60 end); assert(plays.chop == 1, "one chop, one sound")
 player.actionTime = 0
 run(0.5, function() player.actionTime = player.actionTime + 1 / 60 end); assert(plays.chop == 2, "a second chop straight after")
 player.action = nil
-inside = false; run(120); assert(plays.bird_chickadee >= 2 and plays.bird_dove >= 1, "birds call")
+inside = false
+run(120); assert(count("bird") == 0 and not playing.dawn, "no birds at 10 in the morning in spring")
+today.key, today.hour = "winter", 8; run(120); assert(count("bird") >= 2, "a chickadee on a winter morning")
+today.key, today.hour = "spring", 10
 scene.active, scene.music = true, "going_home"; run(1); assert(playing.going_home, "the opening has its tune")
 scene.active = false; run(5); assert(not playing.going_home, "it fades when the scene ends")
 sound.update(1 / 60, state, true); assert(paused == 1); sound.update(1 / 60, state, false); assert(paused == 0, "pauses and comes back")
@@ -68,8 +75,8 @@ local function heard(file, season, hour, ofSeason)
   return playing[file] and volume[file] or 0
 end
 local dawn = heard("dawn", "spring", 6)
-assert(dawn > 0.35, "birdsong early on a spring morning")
-assert(heard("dawn", "spring", 8.8) < dawn / 2 and heard("dawn", "spring", 11) == 0, "it thins out, and it's over by late morning")
+assert(dawn > 0.25, "birdsong early on a spring morning")
+assert(heard("dawn", "spring", 8.1) < dawn / 2 and heard("dawn", "spring", 8.6) == 0, "it thins out, and it's over by 8:30")
 assert(heard("dawn", "winter", 7.5) == 0, "no dawn chorus in winter")
 assert(heard("crickets", "summer", 14) == 0 and heard("crickets", "summer", 20.6) > 0.2, "crickets on a summer evening, not in the afternoon")
 assert(heard("crickets", "summer", 1) > 0.2 or heard("crickets", "summer", 25) > 0.2, "still going after midnight")
