@@ -489,6 +489,14 @@ local function woodsGate(x, y)
   return x + 60, y + 98, function()
     local box = worldRef.box
     local gx, gy = x + 60, y + 98
+    local sx, sy = iso.point(gx, gy)
+    love.graphics.setColor(1, 1, 1)
+    local winter = require("src.day").season().key == "winter"
+    if sprites.drawPainted("base.town_signs", winter and "gate_winter" or "gate", 0, sx, sy, true) then
+      box(gx + 14, gy + 5, gx + 15, gy + 6, 9, 0, "fence_dark", "fence_dark", "bark")    -- the signpost
+      box(gx + 11, gy + 4.5, gx + 19, gy + 6.5, 4, 7, "cream", "sand_light", "fence")    -- its board
+      return
+    end
     box(gx - 9, gy - 2, gx - 6, gy + 1, 16, 0, "bark", "bark", "fence_dark")           -- left post
     box(gx + 6, gy - 2, gx + 9, gy + 1, 16, 0, "bark", "bark", "fence_dark")           -- right post
     box(gx - 11, gy - 1.5, gx + 11, gy + 0.5, 3, 15, "fence", "fence_dark", "bark")    -- the log across the top

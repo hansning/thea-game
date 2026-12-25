@@ -282,6 +282,20 @@ local painted = {
       file = "trees_winter.png", frame = { 168, 252 }, anchor = { 84, 250 },
       poses = { bare = { row = 1, frames = { 1 } }, snowy = { row = 1, frames = { 2 } } },
     },
+    -- the farm's own trees in winter, each the same tree as in its other seasons
+    -- (tools/pack_winter_signs.py; the pictures above are for the rest)
+    ["base.trees_bare"] = {
+      file = "trees_bare.png", frame = { 168, 252 }, anchor = { 84, 250 },
+      poses = { maple = { row = 1, frames = { 1 } }, oak = { row = 1, frames = { 2 } }, birch = { row = 1, frames = { 3 } },
+                hickory = { row = 1, frames = { 4 } }, walnut = { row = 1, frames = { 5 } }, pawpaw = { row = 1, frames = { 6 } } },
+    },
+    -- the notice board, the gateway into the North Woods, and driftwood
+    ["base.town_signs"] = {
+      file = "town_signs.png", frame = { 96, 72 }, anchor = { 48, 64 },
+      poses = { board = { row = 1, frames = { 1 } }, board_winter = { row = 1, frames = { 2 } },
+                gate = { row = 1, frames = { 3 } }, gate_winter = { row = 1, frames = { 4 } },
+                log = { row = 1, frames = { 5 } }, tangle = { row = 1, frames = { 6 } } },
+    },
     -- Gemini's meadow and scenery (art_raw/scenery/, 2026-12-08)
     ["base.wildflowers"] = {
       file = "wildflowers.png", frame = { 48, 48 }, anchor = { 24, 46 },

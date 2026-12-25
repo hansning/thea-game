@@ -65,8 +65,8 @@ local function free(col, row)
 end
 
 -- What lies about, one tile in so many: { one in, picture, ... }
-local LAWN = { { 9, "clover" }, { 17, "daisies" }, { 41, "worn" }, { 97, "molehill" } }
-local LAWN_AUTUMN = { { 7, "thin_leaves" }, { 13, "leaves" }, { 41, "worn" } }
+local LAWN = { { 9, "clover" }, { 17, "daisies" }, { 83, "worn" }, { 211, "molehill" } }
+local LAWN_AUTUMN = { { 7, "thin_leaves" }, { 13, "leaves" }, { 83, "worn" } }
 
 local function hasSheets() return sprites.hasPainted("base.ground_strips") and sprites.hasPainted("base.ground_bits") end
 

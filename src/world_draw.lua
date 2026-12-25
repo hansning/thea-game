@@ -1451,6 +1451,7 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still,
   local own = treeArt.own[kind]
   if own then
     if key == "winter" then
+      if sprites.drawPainted("base.trees_bare", kind, 0, sx, sy, false, scale) then return true end
       return sprites.drawPainted("base.trees_winter", "bare", 0, sx, sy, false, (scale or 1) * own.winter)
     end
     return sprites.drawPainted(own.sheet, fruit and own.fruit or own[key] or own.leaves, 0, sx, sy, false, scale)
@@ -1472,7 +1473,9 @@ local function drawPaintedTree(letter, season, forestN, sx, sy, n, scale, still,
   local sheet, pose = "base.trees_summer", kind
   -- (in early spring the just-opening trees lie where the autumn ones do: data/painted.lua "looks")
   if (key == "autumn" or day.look() == "early") and not treeArt.evergreen[kind] then sheet = "base.trees_autumn"
-  elseif key == "winter" then sheet, pose = "base.trees_winter", treeArt.evergreen[kind] and "snowy" or "bare" end
+  elseif key == "winter" then sheet, pose = "base.trees_winter", treeArt.evergreen[kind] and "snowy" or "bare"
+    if pose == "bare" and sprites.drawPainted("base.trees_bare", kind, 0, sx, sy, false, scale) then return true end
+  end
   local windy = weather.today and weather.today.wind
   -- time 0 = the still picture; on windy days a clock that steps the pose
   local time = (windy and not still) and (love.timer.getTime() + (n or 0) * 0.37) or 0
@@ -2536,7 +2539,7 @@ WILD_THINGS = {
   -- a bleached driftwood log lying on the sand
   L = function(col, row, sx, sy)
     love.graphics.setColor(1, 1, 1)
-    if sprites.drawPainted("base.farm_rows", "driftwood", 0, sx, sy + 5, (col + row) % 2 == 0) then return end
+    if sprites.drawPainted("base.town_signs", (col * 3 + row) % 4 == 0 and "tangle" or "log", 0, sx, sy + 3, (col + row) % 2 == 0) then return end
     local x, y = (col - 1) * T, (row - 1) * T
     box(x + 2, y + 9, x + 22, y + 15, 5, 0, "driftwood", "limestone", "driftwood")
     box(x + 17, y + 6, x + 19, y + 9, 3, 2, "driftwood", "limestone", "driftwood")        -- a stub of branch
@@ -4042,6 +4045,9 @@ local function standingThings(ctx)
           -- the village notice board: two posts and a board with a little roof
           sadd(wx, wy, function()
             local x, y = (col - 1) * T, (row - 1) * T
+            local sx, sy = iso.point(wx, wy)
+            love.graphics.setColor(1, 1, 1)
+            if sprites.drawPainted("base.town_signs", pile.snow and "board_winter" or "board", 0, sx, sy, true) then return end
             box(x + 6, y + 11, x + 8, y + 13, 20, 0, "fence", "fence", "fence_dark")
             box(x + 16, y + 11, x + 18, y + 13, 20, 0, "fence", "fence", "fence_dark")
             box(x + 5, y + 11, x + 19, y + 13, 10, 10, "sand_light", "cream", "fence_dark")

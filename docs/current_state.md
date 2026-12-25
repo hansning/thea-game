@@ -331,6 +331,21 @@ Gemini's farm sheets (jobs A30 to A37, A01, A15, A17) are cut by `tools/pack_far
 - **Greenhouse walls:** `world.glassWall` draws one painted piece a tile; without the sheet it's the old boxes.
 - **Ready, not used yet:** `base.farm_dog_grown` and `base.farm_dog_young` (the cat's poses), for the pet choice.
 
+### Ground details, Dad's tools and the repainted town (2026-12-24)
+Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-art/round-2026-12-24c), not the repo.
+- **Ground:** src/ground_dress.lua, cut by `tools/pack_ground_dress.py`. `dress.add` runs while a ground square is
+  being painted (world_draw `paintSquare`, beside the rock edges) and picks strips and bits by each tile's position.
+  `EDGE` says which strip covers which pair of grounds, per season; `LAWN` how often things lie about. Farm only.
+  `dress.addWeeds` stands weeds against the two walls that face us; they're still things, drawn in groups.
+- **Tools:** "base.dad_tools" has a clean and a rusty picture; `finds.look(name)` picks one. The points where her hand
+  holds them are in data/held_tools.lua.
+- **Weather icons:** `hud.weatherIcon` draws "base.weather_icons", or the old shapes without it.
+- **Buildings:** the `r_` pictures (`tools/pack_town_repaint.py`; don't run pack_buildings.py for them). Their bases in
+  data/building_base.lua note the plot each fits best. A plot of another shape makes the picture stick out past it.
+  `r_winery` (3 x 6) isn't used: no winery plot is that narrow. The general store (3 x 6) keeps its old picture, since
+  the new one is as wide as it's deep; it stands in as the cobbler's.
+- **Winter trees and signs:** `tools/pack_winter_signs.py`. The notice board is painted, but no map has one ("N") now.
+
 ### Seasons, weather and trees
 - Art: small upgrades along the way (lighting, shadows, frames).
 - Seasons and a calendar (Start; data/calendar.lua): weather, daylight and growth follow the
