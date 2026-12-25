@@ -3,6 +3,7 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-25
+- Leo is slightly taller than Thea, as in the look Hans picked, in the game, on the choosing page and in the mirror. His leg is whole again when he crouches, and their hips no longer smear as their arms swing.
 - Bramblewick has its hooligans (Hans): Dez and Pim, two bored teenagers who call themselves the Night Herons. In the third spring, after two years of watching the farm come back, they write to own up: Mum's smashed cold frames were their doing ("Stones in the glass"). Bring 6 wood, and they mend every frame and build two more. Until then nobody says who did it. Their pictures are stand-ins until they're painted.
 - Covers for the beds come in over the years (Hans): low tunnels and cold frames in the second year (mending Mum's, building and buying), the walk-in poly tunnel in the third. Dad's list leaves the frames out until then. Anything already built or mended stays.
 - Thea and Leo lift each foot and swing their arms as they walk, so it reads as left, right (Hans). Every outfit has it.

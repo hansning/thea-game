@@ -196,8 +196,9 @@ function page.draw(state)
     love.graphics.ellipse("fill", x + 120, y + 575, 70, 20)
     love.graphics.setColor(1, 1, 1)
     local sheet = wardrobe.sheet() or hero.walk
-    sprites.drawPainted(sheet, "stand_front", 0, x + 120, y + 350, false, 4.6)
-    sprites.drawPainted(sheet, "stand_back", 0, x + 120, y + 580, false, 3.4)
+    local tall = hero.size / heroes.thea.size          -- (Leo is a bit taller)
+    sprites.drawPainted(sheet, "stand_front", 0, x + 120, y + 350, false, 4.6 * tall)
+    sprites.drawPainted(sheet, "stand_back", 0, x + 120, y + 580, false, 3.4 * tall)
 
     local left, right, rowH = x + 234, x + w - 20, 71
     for i, row in ipairs(ROWS) do

@@ -484,6 +484,7 @@ Gemini's batches 17 and 18. The big sheets are in the project's files (gemini-ar
   bent out of the same pictures, and what she holds moves with her hand. The run is run, step, other run, other step. Works for every outfit, haircut and hat with no new
   paintings. `closeAnkles` there also draws the boots up to the cuffs of overalls and dresses, where a crack
   showed. Test: tests/second_step.lua.
+- Leo is about 8% taller than Thea (`size` in data/heroes.lua); pages that show them big multiply by the same difference.
 - Known gap: zoomed far in, some edges between pieces are a little dotted.
 - Hats (Hans, 2026-12-23): six of Hans's Gemini hats (art_raw/hats/), fitted by tools/fit_hats.py. Each was placed by
   hand on the standing picture; the tool finds how the head moved and tilted in every other pose and moves the hat

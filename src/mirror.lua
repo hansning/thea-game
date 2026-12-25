@@ -134,7 +134,8 @@ function mirror.draw(state)
   love.graphics.setColor(palette.get("driftwood", 0.4))
   love.graphics.ellipse("fill", cx, cy + 156, 72, 16)
   love.graphics.setColor(1, 1, 1)
-  sprites.drawPainted(wardrobe.sheet() or heroes[id].walk, m.back and "stand_back" or "stand_front", 0, cx, cy + 162, false, 6.4)
+  sprites.drawPainted(wardrobe.sheet() or heroes[id].walk, m.back and "stand_back" or "stand_front", 0, cx, cy + 162, false,
+    6.4 * heroes[id].size / heroes.thea.size)          -- (Leo is a bit taller)
 
   -- which kind, between the two shoulder buttons
   local left, right, rowH = x + 304, x + w - 20, 62

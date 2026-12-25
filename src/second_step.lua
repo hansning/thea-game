@@ -111,12 +111,13 @@ end
 -- crack of a few pixels between cuff and boot. Draw the boot up to the cuff.
 local ANKLES = { 74, 93 }           -- cuffs meet boots between these rows
 local CRACK = 5                     -- the tallest crack: a bigger gap is really a gap
+local KNEE = 54                     -- crouching, only the front leg, right of here: the rest is knees and hands
 function second.closeAnkles(data, room)
   local high = FH + room
   for row = 1, 3 do
-    for _, col in ipairs(row == 3 and { 1, 2, 3, 4 } or { 1, 2, 3, 4, 5, 6, 8 }) do       -- (not crouching)
+    for _, col in ipairs(row == 3 and { 1, 2, 3, 4 } or row == 1 and { 1, 2, 3, 4, 5, 6, 7, 8 } or { 1, 2, 3, 4, 5, 6, 8 }) do       -- (not crouching from behind)
       local left, top = (col - 1) * FW, (row - 1) * high + room
-      for x = left, left + FW - 1 do
+      for x = left + (col == 7 and row == 1 and KNEE or 0), left + FW - 1 do
         local crack                                -- the row where a crack may have started
         for y = ANKLES[1], ANKLES[2] do
           local _, _, _, a = data:getPixel(x, top + y)
@@ -221,7 +222,8 @@ function second.swing(data, room)
       if step.arms then
         bend(data, fromX, fromY, toX, toY, ARM[1], ARM[4], function(x, y)
           local side = x < MID and -1 or 1
-          local much = smooth(math.abs(x - MID), 6, 12) * smooth(y, ARM[1], ARM[2]) * (1 - smooth(y, ARM[3], ARM[4]))
+          local low = smooth(y, 42, 52)                -- (further down the arm is clear of her: leave her hips alone)
+          local much = smooth(math.abs(x - MID), 6 + 4 * low, 12 + 2 * low) * smooth(y, ARM[1], ARM[2]) * (1 - smooth(y, ARM[3], ARM[4]))
           local mx, my = swing(n, row, side)
           return mx * much, my * much
         end)
