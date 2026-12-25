@@ -175,7 +175,7 @@ for _, q in ipairs(require("data.quests")) do
 end
 local _, _, done, total = quests.journal()
 local seasonal = 0
-for _, q in ipairs(list) do if q.season or (q.needs and q.needs.tally == "brokenFrames") then seasonal = seasonal + 1 end end   -- (that one: tests/hooligans.lua)
+for _, q in ipairs(list) do if q.season then seasonal = seasonal + 1 end end
 check(#done == total - seasonal, "every task without a season is done")
 
 -- 5. Saving and loading by task ID, keeping tasks this version doesn't know
@@ -343,6 +343,7 @@ for _, q in ipairs(require("data.quests_year")) do
       if not found then print("nothing to look at:", q.id, s.where, s.what) end
     end
     if s.kind == "give" or s.last then last = s
+    elseif s.distinct and type(s.what) == "table" then for _, w in ipairs(s.what) do quests.event(s.kind, w, 1, s.where) end
     else quests.event(s.kind, s.what, s.count, s.where) end
   end
   if last then quests.talk(last.to or last.what) end

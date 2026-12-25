@@ -8,6 +8,7 @@ local items = require("data.items")
 local map = require("src.map")
 local stats = require("src.stats")
 local farm = require("src.farm")
+local day = require("src.day")
 
 local repairs = {}
 
@@ -22,6 +23,7 @@ end
 function repairs.missing(rep)
   local kind = list.kinds[rep.kind]
   local skill = stats.skill(kind.skill)
+  if not day.reached(kind.year) then return kind.notYet end
   if not stats.has(kind.skill) then
     return "I don't know how to mend this yet (" .. skill.name .. ": " .. stats.needsText(skill) .. ")"
   end

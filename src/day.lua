@@ -56,6 +56,12 @@ function day.year(n)
   return math.floor((day.calendarDay(n) - 1) / calendar.daysPerYear) + 1
 end
 
+-- Has the farm got to this year yet? For jobs that aren't a beginner's (year = 2 in
+-- data/recipes.lua and data/repairs.lua; nil = any time). Testing mode doesn't wait.
+function day.reached(year)
+  return not year or require("data.testing").on or day.year(day.number) >= year
+end
+
 function day.monthName(n)
   return calendar.months[math.floor((day.dayOfYear(n) - 1) / calendar.daysPerMonth) + 1]
 end

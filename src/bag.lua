@@ -3,6 +3,7 @@
 
 local recipes = require("data.recipes")
 local stats = require("src.stats")
+local day = require("src.day")
 
 local bag = {
   items = {},    -- item id -> how many, e.g. items["base.wood"] = 3
@@ -30,6 +31,7 @@ function bag.have(id) return id == "base.carrot" and bag.carrots.count() or bag.
 function bag.canCraft(recipe)
   if recipe.once and bag.built[recipe.id] then return false end
   if recipe.skill and not stats.has(recipe.skill) then return false end
+  if not day.reached(recipe.year) then return false end
   for _, need in ipairs(recipe.needs) do
     if bag.have(need[1]) < need[2] then return false end
   end
@@ -59,7 +61,7 @@ bag.recipes = recipes
 function bag.known()
   local list = {}
   for _, r in ipairs(recipes) do
-    if not r.skill or stats.has(r.skill) then list[#list + 1] = r end
+    if (not r.skill or stats.has(r.skill)) and day.reached(r.year) then list[#list + 1] = r end
   end
   return list
 end

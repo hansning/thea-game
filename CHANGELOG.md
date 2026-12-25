@@ -3,7 +3,8 @@
 Newest first. One line per meaningful change; see the pull requests for details.
 
 ## 2026-12-25
-- Bramblewick has its hooligans (Hans): Dez and Pim, two bored teenagers with slingshots who call themselves the Night Herons. A new task, "Stones in the glass", starts with an unsigned note a few days in: they're why Mum's cold frames are smashed. Find them, bring 6 wood, and they mend every frame. They talk differently afterwards. Their pictures are stand-ins made from Thea and Leo's clothes until they're painted.
+- Bramblewick has its hooligans (Hans): Dez and Pim, two bored teenagers who call themselves the Night Herons. In the third spring, after two years of watching the farm come back, they write to own up: Mum's smashed cold frames were their doing ("Stones in the glass"). Bring 6 wood, and they mend every frame and build two more. Until then nobody says who did it. Their pictures are stand-ins until they're painted.
+- Cold frames aren't a first-year job any more (Hans): mending Mum's, building them and buying them start in the second year, and Dad's list leaves them out until then. Frames already mended or built stay as they are.
 
 ## 2026-12-24
 - Hoodies and sweatpants for Thea and Leo (Hans, painted by Gemini). A new game starts in a hoodie, jeans and boots, and owns a small city wardrobe: hoodie, fall jacket, T-shirt, jeans, sweatpants and boots. The farm shirt and work trousers are now sold at the general store, beside sage and rust hoodies. Saved games keep their clothes.

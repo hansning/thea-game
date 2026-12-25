@@ -19,7 +19,6 @@
 --   visit (place ID), talk (villager ID), earn (n = dollars), craft (recipe ID),
 --   place (deterrent ID), net (insect ID), look (map letter; where = place ID),
 --   watch (a shy animal, data/shy_animals.lua; where = place ID), soak (in the hot spring),
---   look at "cold_frame" (one of Mum's broken ones, on the farm),
 --   cook (meal ID), supper (the first evening), sleep, give (handled in quests.talk: bring something to someone),
 --   stall (set up at the Fivesday market), serve (n customers served there).
 --
@@ -213,7 +212,6 @@ function quests.event(kind, what, n, where)
             st.counts[i] = math.min(stepCount(step), st.counts[i] + n)
             changed = true
           end
-          if type(step.says) == "string" and st.counts[i] >= stepCount(step) then quests.hooks.say(step.says) end
         end
       end
       if changed and isDone(q, st) then finish(q) end
@@ -230,7 +228,7 @@ function quests.talk(villagerId)
   for _, q in ipairs(list) do
     local st = quests.status[q.id]
     for i, step in ipairs(st and st.state == "active" and q.steps or {}) do
-      if step.kind == "talk" and type(step.says) == "table" and st.counts[i] < stepCount(step)
+      if step.kind == "talk" and step.says and st.counts[i] < stepCount(step)
           and not st.seen[i .. ":" .. villagerId] then says = says or step.says[villagerId] end
     end
   end

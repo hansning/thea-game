@@ -39,7 +39,9 @@ return {
   { id = "base.cold_frame_3", kind = "cold_frame", tiles = { { 30, 20 } } },
 
   -- What each kind takes, what it's called on the fix-it list, what Thea
-  -- thinks when she looks at a broken one, and what she says once it's mended
+  -- thinks when she looks at a broken one, and what she says once it's mended.
+  -- year = not before this year of the farm (notYet = what she thinks till then;
+  -- it isn't on Dad's list till then either)
   kinds = {
     fence_gap = { name = "Fence gaps", skill = "base.clear_rubble", cost = { { "base.wood", 2 } },
       keepsOut = 0.06,       -- each one mended keeps the raccoon out this much of the time (all 8: about half)
@@ -51,8 +53,9 @@ return {
     pump = { name = "The old pump", skill = "base.tinkerer", cost = { { "base.stone", 3 }, { "base.wood", 2 } },
       look = "Dad's old hand pump. Rusted solid.",
       done = "Creak... gurgle... water! Dad would be pleased. I can fill the can here now." },
-    cold_frame = { name = "Cold frames", skill = "base.tinkerer", cost = { { "base.wood", 3 }, { "base.fibre", 1 } },
+    cold_frame = { name = "Cold frames", skill = "base.tinkerer", year = 2, cost = { { "base.wood", 3 }, { "base.fibre", 1 } },
       look = "One of Mum's cold frames, all weeds and smashed glass. I don't think that was the weather.",
+      notYet = "They can wait. Plain beds first",
       done = "Good as new. Mum started her tomatoes in here while there was still frost about." },
   },
   -- the order they're written on Dad's list

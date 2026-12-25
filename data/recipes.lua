@@ -4,6 +4,7 @@
 --   makes = { item id, how many } for things that go in the bag
 --   once = true for something you only build once (an upgrade or a building)
 --   icon = which 16x16 picture in assets/sprites/tools.png
+--   year = only shown from this year of the farm on, here and at the hardware store
 --   skill = only shown once Thea has this skill (data/stats.lua)
 
 local recipes = {
@@ -23,7 +24,7 @@ local recipes = {
     needs = { { "base.wood", 2 }, { "base.fibre", 1 }, { "base.stone", 1 } }, makes = { "base.wind_chime", 1 },
     about = "Startles the raccoon with a clatter. Swap it with the scarecrow so it doesn't get used to either." },
   -- glass and plastic over the beds (data/covers.lua, Hans 2026-12-22).
-  { id = "base.cold_frame", name = "Cold frame", icon = 120, skill = "base.tinkerer",
+  { id = "base.cold_frame", name = "Cold frame", icon = 120, skill = "base.tinkerer", year = 2,   -- (Hans, 2026-12-25: not a beginner's job)
     needs = { { "base.wood", 3 }, { "base.fibre", 1 } }, makes = { "base.cold_frame", 1 },
     about = "A bed under glass: no frost, and spring and autumn feel like summer." },
   { id="base.insect_net", name="Insect netting", icon="base.insect_net",
