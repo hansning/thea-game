@@ -10,6 +10,7 @@
 local wardrobe = require("src.wardrobe")
 local painted = require("data.painted")
 local art = require("data.tryon_art")
+local heroes = require("data.heroes")
 
 local tryon = {}
 
@@ -89,7 +90,8 @@ function tryon.draw(back, x, y, scale)
   quads = quads or { love.graphics.newQuad(0, 0, FW * BIG, ROW, FW * BIG, ROW * 2),
                      love.graphics.newQuad(0, ROW, FW * BIG, ROW, FW * BIG, ROW * 2) }
   local anchor = painted.sheets["base.look_thea_everyday"].anchor        -- (the same for every outfit)
-  local s = painted.scale * scale / BIG
+  local tall = heroes[want[1]].size / heroes.thea.size                    -- (Leo is a bit taller)
+  local s = painted.scale * scale * tall / BIG
   -- (on a canvas, colours are already multiplied by how see-through they are)
   love.graphics.setBlendMode("alpha", "premultiplied")
   love.graphics.setColor(1, 1, 1)
