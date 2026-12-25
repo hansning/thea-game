@@ -10,6 +10,7 @@ Newest first. One line per meaningful change; see the pull requests for details.
 - Marguerite's bread is on the kitchen counter; taking it says how to eat it. Mum's seed catalogue is on the kitchen table to look through; seeds are still ordered at the mailbox. Short lessons for the notebook, the backpack and the catalogue.
 - A new first job, "Tidy the yard": pick up five boards or tins. The first tin has dents in it.
 - The first scene shows the hero walking in from the lane. She wakes right beside the bed. The speed counter is on by default and easier to read. The notebook says Harrowmere instead of the County.
+- On rainy mornings you can hear the rain patter on the farmhouse roof for a little while (Hans).
 - After Hans's play-test: footsteps on grass and paths are a soft, quiet pat instead of a hiss, and running no longer sounds like shuffling; watering is a gentle low pour; birds sing only in the morning, for a shorter while.
 
 ## 2026-12-24

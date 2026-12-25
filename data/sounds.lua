@@ -44,6 +44,10 @@ return {
       seasons = { spring = 1 }, lastPart = { spring = 8 } },
   },
 
+  -- Rain on the roof, indoors on a rainy morning, "just for a little bit" (Hans, 2026-12-25). until = the
+  -- hour it stops being morning; lasts = seconds heard each day before it fades (it waits while she's outside).
+  roofRain = { file = "roof_rain", loud = 0.3, ["until"] = 10, lasts = 40 },
+
   -- One bird calling now and then. Birds are for the morning only (Hans, 2026-12-25), so this is just the
   -- chickadee on winter mornings, when there's no dawn chorus. hours = when; gap = seconds between
   -- calls (shortest, longest).
