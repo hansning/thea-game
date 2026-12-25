@@ -8,6 +8,7 @@ local items = require("data.items")
 local map = require("src.map")
 local stats = require("src.stats")
 local farm = require("src.farm")
+local day = require("src.day")
 
 local repairs = {}
 
@@ -23,6 +24,7 @@ end
 -- farm isn't covered in numbers (Hans, 2026-12-24).
 function repairs.missing(rep)
   local kind = list.kinds[rep.kind]
+  if not day.reached(kind.year) then return kind.notYet end
   if not stats.has(kind.skill) then
     return "I don't know how to mend this yet. It's one for my journal", true
   end
@@ -71,6 +73,18 @@ function repairs.count(kind)
     end
   end
   return done, all
+end
+
+-- The ones of a kind still broken (not where an older save has a crop or a beehive)
+function repairs.broken(kind)
+  local out = {}
+  for _, rep in ipairs(list) do
+    if rep.kind == kind and not map.isMended(rep.id) then
+      local plot = farm.plotAt(rep.tiles[1][1], map.regions.farm.first + rep.tiles[1][2] - 1)
+      if not (plot and (plot.crop or plot.blocked)) then out[#out + 1] = rep end
+    end
+  end
+  return out
 end
 
 -- A whole fence keeps the raccoon out some nights: more of them the more

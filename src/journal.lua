@@ -230,12 +230,14 @@ local function fixitPage(y)
     local kind, example = repairData.kinds[id], nil
     for _, rep in ipairs(repairData) do example = example or rep.kind == id and rep or nil end
     local done, all = repairs.count(id)
-    local skill = stats.skill(kind.skill)
-    y = line(kind.name .. (all > 1 and "   " .. done .. " of " .. all or ""), LEFT_X, y, done == all and "driftwood" or "ink")
-    local text = done == all and "Done!" or
-      repairs.costText(example) .. (all > 1 and " each" or "")
-      .. (stats.has(kind.skill) and "" or ". First: " .. skill.name .. " (" .. stats.needsText(skill) .. ")")
-    y = para(text, LEFT_X, y, done == all and "leaf_dark" or "bark") + 12
+    if day.reached(kind.year) or done > 0 then
+      local skill = stats.skill(kind.skill)
+      y = line(kind.name .. (all > 1 and "   " .. done .. " of " .. all or ""), LEFT_X, y, done == all and "driftwood" or "ink")
+      local text = done == all and "Done!" or
+        repairs.costText(example) .. (all > 1 and " each" or "")
+        .. (stats.has(kind.skill) and "" or ". First: " .. skill.name .. " (" .. stats.needsText(skill) .. ")")
+      y = para(text, LEFT_X, y, done == all and "leaf_dark" or "bark") + 12
+    end
   end
   return y
 end
